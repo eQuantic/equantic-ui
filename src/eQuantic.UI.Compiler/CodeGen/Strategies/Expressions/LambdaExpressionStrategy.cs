@@ -28,11 +28,14 @@ public class LambdaExpressionStrategy : IExpressionIrStrategy
             // untyped-parameters (`(text, out result) => …`) made these easy to write — and the
             // lambda used to keep its outs as plain parameters, so the unwrap read undefined.
             var byReference = OutParameters.Of(parenthesized.ParameterList);
+            // A parameter the body never reads takes an underscore and keeps its place (UnreadParameters,
+            // #1992): the runtime's build refuses an unused name, and an app hands a callback that passes
+            // an argument a lambda that does not need it.
+            var signature = parenthesized.ParameterList.Parameters.Where(p => !OutParameters.IsOut(p)).ToList();
+            var names = UnreadParameters.Of(signature, parenthesized.Body);
             if (byReference.Count > 0)
             {
-                var kept = string.Join(", ", parenthesized.ParameterList.Parameters
-                    .Where(p => !OutParameters.IsOut(p))
-                    .Select(p => Typed(p.Identifier.ValueText.ToJsIdentifier(), p, context)));
+                var kept = string.Join(", ", signature.Select(p => Typed(names.NameOf(p), p, context)));
                 // Never async: C# refuses an `out` or a `ref` parameter on an async lambda (CS1988).
                 return JsExpr.ArrowBlock(kept,
                     OutParameters.Body(parenthesized.Block, parenthesized.ExpressionBody, byReference, context.Converter),
@@ -42,8 +45,7 @@ public class LambdaExpressionStrategy : IExpressionIrStrategy
             // The parameter TYPES come from the semantic model: a lambda handed to a config object
             // has nothing to infer from on the other side, and an untyped parameter is an error in
             // the runtime's own build rather than merely a missing type.
-            var parameters = string.Join(", ", parenthesized.ParameterList.Parameters
-                .Select(p => Typed(p.Identifier.ValueText.ToJsIdentifier(), p, context)));
+            var parameters = string.Join(", ", signature.Select(p => Typed(names.NameOf(p), p, context)));
             var isAsyncLambda = parenthesized.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.AsyncKeyword);
             return parenthesized.Block != null
                 ? Block(parameters, parenthesized.Block, isAsyncLambda, context)
@@ -52,7 +54,7 @@ public class LambdaExpressionStrategy : IExpressionIrStrategy
         
         if (node is SimpleLambdaExpressionSyntax simple)
         {
-            var param = Typed(simple.Parameter.Identifier.ValueText.ToJsIdentifier(), simple.Parameter, context);
+            var param = Typed(UnreadParameters.Of([simple.Parameter], simple.Body).NameOf(simple.Parameter), simple.Parameter, context);
             var isAsyncLambda = simple.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.AsyncKeyword);
             return simple.Block != null
                 ? Block(param, simple.Block, isAsyncLambda, context)
@@ -107,7 +109,7 @@ public class LambdaExpressionStrategy : IExpressionIrStrategy
 
     /// <summary>A parameter with its TS type, resolved through the model. Falls back to the bare
     /// name when nothing can be said — an untyped parameter beats a wrong one.</summary>
-    private static string Typed(string name, ParameterSyntax parameter, ConversionContext context)
+    internal static string Typed(string name, ParameterSyntax parameter, ConversionContext context)
     {
         // A lambda parameter is DECLARED by the lambda, so it answers to GetDeclaredSymbol —
         // GetSymbolInfo is for references, and asking it here came back empty every time.

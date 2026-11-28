@@ -71,36 +71,15 @@ internal sealed class MethodLowering
         if (Parser.ComponentParser.StaysOnTheServer(method, inAComponent: false, _modelFor(method))) return null;
 
         var byReference = OutParameters.Of(method.ParameterList);
-        // The names the body mentions, by their value: a search of its TEXT found `class` inside a
-        // function `_class`, and `@class` nowhere a body reads it as `class` (#704).
-        var source = (SyntaxNode?)method.Body ?? method.ExpressionBody;
-        var mentioned = source?.DescendantNodes()
-            .OfType<IdentifierNameSyntax>()
-            .Select(identifier => identifier.Identifier.ValueText)
-            .ToHashSet(StringComparer.Ordinal) ?? [];
         var signature = method.ParameterList.Parameters.Where(parameter => !OutParameters.IsOut(parameter)).ToList();
-        // The names an unread parameter's underscore must not meet: those the read parameters keep,
-        // every name the body declares or reads, and those the unread ones took so far. An unread `y`
-        // beside a read `_y`, or beside a body's own `int _y`, is `__y`, never a second `_y`, which no
-        // module parses.
-        var named = signature.Where(parameter => mentioned.Contains(parameter.Identifier.ValueText))
-            .Select(parameter => parameter.Identifier.ValueText)
-            .Concat(source?.DescendantTokens().Where(token => token.IsKind(SyntaxKind.IdentifierToken))
-                .Select(token => token.ValueText) ?? [])
-            .Select(name => name.ToJsIdentifier())
-            .ToHashSet(StringComparer.Ordinal);
+        // A parameter the body never mentions takes the underscore convention (UnreadParameters): the
+        // interface a tokenizer implements hands over state that a simple language never reads, and the
+        // runtime's own build rejects an unused name.
+        var names = UnreadParameters.Of(signature, (SyntaxNode?)method.Body ?? method.ExpressionBody);
         var parameters = string.Join(", ", signature
             .Select(parameter =>
             {
-                // A parameter the body never mentions takes the underscore convention — the
-                // interface a tokenizer implements hands over state that a simple language never
-                // reads, and the runtime's own build rejects an unused name.
-                var name = parameter.Identifier.ValueText.ToJsIdentifier();
-                if (!mentioned.Contains(parameter.Identifier.ValueText))
-                {
-                    do name = "_" + name;
-                    while (!named.Add(name));
-                }
+                var name = names.NameOf(parameter);
                 // An optional parameter keeps its default, converted for the parameter's type, so a
                 // caller that omits the trailing arguments runs it.
                 return ParamWithDefault(name, declaredType(parameter.Type),
@@ -125,8 +104,66 @@ internal sealed class MethodLowering
             + (isAsync ? "async " : "");
         // The name every call bound to it reaches: a method that hides one holds a name of its own (#563).
         return JsClassMember.Method(modifiers, TwinMethodName.Of(method, _modelFor(method)), generics, parameters,
-            returns?.Invoke(method.ReturnType) ?? "", body);
+            Returns(method, declaredType, returns), body);
     }
+
+    /// <summary>
+    /// A method's return annotation: what <paramref name="said"/> says of its declared return (a tuple's, which
+    /// crosses as an array literal TypeScript would read as an array of the union of its elements, #412), else the
+    /// return C# declares where the method reaches itself (<see cref="Recursion"/>, #1991), which TypeScript cannot
+    /// infer. Every other return is left to inference, which reads the value it returns right. Nothing where the output
+    /// is JavaScript. One rule for a class's, a component's, a record's and a struct's methods.
+    /// </summary>
+    public string Returns(MethodDeclarationSyntax method, Func<TypeSyntax?, string> declaredType, Func<TypeSyntax, string>? said)
+    {
+        if (!TypeAnnotations) return "";
+        if (said?.Invoke(method.ReturnType) is { Length: > 0 } annotation) return annotation;
+        if (_modelFor(method) is not { } model
+            || model.GetDeclaredSymbol(method) is not IMethodSymbol symbol
+            || _converter.Compilation is not { } compilation
+            || !Recursion.ReachesItself(symbol, compilation))
+            return "";
+        return DeclaredReturn(method, symbol, model, declaredType) is { } declared ? ": " + declared : "";
+    }
+
+    /// <summary>The return C# declares, as the twin returns it: an async method's, or one returning a task, as the
+    /// promise of the task's argument (<see cref="IsAsync"/>), and a reference C# lets be null as one that may be
+    /// (<see cref="NullableReturn"/>). Null where nothing is returned and nothing needs saying
+    /// (<see cref="SaysItReturnsNothing"/>).</summary>
+    private string? DeclaredReturn(MethodDeclarationSyntax method, IMethodSymbol symbol, SemanticModel model,
+        Func<TypeSyntax?, string> declaredType)
+    {
+        ITypeSymbol? TypeOf(ExpressionSyntax expression) => model.GetTypeInfo(expression).Type;
+        if (IsAsync(method))
+        {
+            if (TaskArgument(method.ReturnType) is { } argument && symbol.ReturnType is INamedTypeSymbol { TypeArguments: [var inner] })
+                return $"Promise<{NullableReturn.MayBeNull(declaredType(argument), argument, inner, method.Body, method.ExpressionBody)}>";
+            return SaysItReturnsNothing(method.ExpressionBody, TypeOf) ? "Promise<void>" : null;
+        }
+        if (symbol.ReturnsVoid) return SaysItReturnsNothing(method.ExpressionBody, TypeOf) ? "void" : null;
+        return NullableReturn.MayBeNull(declaredType(method.ReturnType), method.ReturnType, symbol.ReturnType, method.Body,
+            method.ExpressionBody);
+    }
+
+    /// <summary>
+    /// Whether a function that returns nothing says so. One whose body is a block returns no value, so TypeScript
+    /// infers its return without asking the function itself, and it is left alone. One whose body is an expression
+    /// returns that expression's value, as the twin writes it, so it says it returns nothing only where the expression
+    /// is itself of no value (<c>void Visit(Node n) =&gt; n.Children.ForEach(Visit)</c>): a void method's expression
+    /// may be a call that answers one, which a declared <c>void</c> would refuse.
+    /// </summary>
+    internal static bool SaysItReturnsNothing(ArrowExpressionClauseSyntax? arrow, Func<ExpressionSyntax, ITypeSymbol?> typeOf) =>
+        arrow is not null && typeOf(arrow.Expression) is { SpecialType: SpecialType.System_Void };
+
+    /// <summary>The type argument of a declared <c>Task&lt;T&gt;</c>, written bare or qualified, or null for any other
+    /// return.</summary>
+    internal static TypeSyntax? TaskArgument(TypeSyntax returnType) => returnType switch
+    {
+        GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } => argument,
+        QualifiedNameSyntax { Right: GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } } => argument,
+        AliasQualifiedNameSyntax { Name: GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } } => argument,
+        _ => null,
+    };
 
     /// <summary>
     /// An instance indexer as the two methods its twin carries (#427): its getter as

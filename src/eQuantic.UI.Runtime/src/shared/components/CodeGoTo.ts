@@ -523,7 +523,7 @@ export class CodeGoTo {
         return true;
     }
 
-    requestPlaces(mode: $CodeGoToModeValue, kind: $CodeDefinitionKindValue, muted: boolean) {
+    requestPlaces(mode: $CodeGoToModeValue, kind: $CodeDefinitionKindValue, muted: boolean): boolean {
         this.unsay();
         this.stopAsking();
         let generation = this._placesGeneration;

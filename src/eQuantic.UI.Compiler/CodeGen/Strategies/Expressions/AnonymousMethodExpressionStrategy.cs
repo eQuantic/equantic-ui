@@ -15,9 +15,15 @@ public class AnonymousMethodExpressionStrategy : IExpressionIrStrategy
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
         var anon = (AnonymousMethodExpressionSyntax)node;
-        var parameters = anon.ParameterList is null
-            ? ""
-            : string.Join(", ", anon.ParameterList.Parameters.Select(p => p.Identifier.ValueText.ToJsIdentifier()));
+        // Named and typed as a lambda's are: a parameter the block never reads takes an underscore
+        // (UnreadParameters, #1992), and each says its type, where the anonymous method's said none and
+        // the runtime's build refused it as an implicit any (TS7006).
+        var parameters = "";
+        if (anon.ParameterList is { } list)
+        {
+            var names = UnreadParameters.Of(list.Parameters, anon.Block);
+            parameters = string.Join(", ", list.Parameters.Select(p => LambdaExpressionStrategy.Typed(names.NameOf(p), p, context)));
+        }
         // `async delegate { … }` keeps its async, for the same reason the local function does:
         // an arrow that is not async makes `await` in its body a SyntaxError, and the module then
         // fails to parse rather than misbehaving somewhere visible.
