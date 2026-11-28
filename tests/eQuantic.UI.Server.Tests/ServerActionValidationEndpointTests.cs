@@ -51,8 +51,20 @@ public class ServerActionValidationEndpointTests
         [RegularExpression("^[0-9]{8}$")] public string PostalCode { get; set; } = "";
     }
 
+    /// <summary>A model that carries no DataAnnotations: what every action took before validation existed.</summary>
+    public sealed class Memo
+    {
+        public string Text { get; set; } = "";
+        public int Priority { get; set; }
+        public List<Memo> Replies { get; set; } = [];
+    }
+
     public sealed class Clinic : StatelessComponent
     {
+        [ServerAction]
+        public Task<string> Echo(Memo memo, string? tag, int count) =>
+            Task.FromResult($"{memo.Text}|{memo.Priority}|{memo.Replies.Count}|{tag ?? "none"}|{count}");
+
         [ServerAction]
         public Task<string> Save(Patient patient)
         {
@@ -156,5 +168,17 @@ public class ServerActionValidationEndpointTests
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/json");
         JsonDocument.Parse(text).RootElement.EnumerateObject().Select(p => p.Name).Should().Equal("success", "result");
         lock (Ran) Ran.Should().Contain($"Save:{name}");
+    }
+
+    /// <summary>An action whose arguments carry no DataAnnotations runs exactly as it did before validation
+    /// existed: an empty text, a negative number and a null are no refusal, because no rule says so.</summary>
+    [Fact]
+    public async Task AnActionWithNoDataAnnotations_RunsExactlyAsBefore()
+    {
+        var response = await Call("Echo", """[{"text":"","priority":-5,"replies":[{"text":""},{}]},null,0]""");
+        var text = await response.Content.ReadAsStringAsync();
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, text);
+        JsonDocument.Parse(text).RootElement.GetProperty("result").GetString().Should().Be("|-5|2|none|0");
     }
 }

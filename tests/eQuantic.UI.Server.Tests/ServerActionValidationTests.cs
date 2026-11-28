@@ -54,8 +54,40 @@ public class ServerActionValidationTests
         public Node? Next { get; set; }
     }
 
+    /// <summary>A graph that carries no rule anywhere, whose every model-holding property throws when read: a
+    /// walk that reads it is a walk that costs something an unvalidated action never paid.</summary>
+    public sealed class Plain
+    {
+        public string Note { get; set; } = "";
+        public Untouchable Inner { get => throw new InvalidOperationException("the walk read a graph that holds no rule"); set { } }
+        public List<Untouchable> Many { get => throw new InvalidOperationException("the walk read a graph that holds no rule"); set { } }
+    }
+
+    public sealed class Untouchable
+    {
+        public string Text { get; set; } = "";
+        public Untouchable? Next { get; set; }
+    }
+
+    /// <summary>Rules of its own, and beside them a graph that holds none, which the walk never reads.</summary>
+    public sealed class Annotated
+    {
+        [Required] public string Name { get; set; } = "";
+        public Untouchable Side { get => throw new InvalidOperationException("the walk read a graph that holds no rule"); set { } }
+    }
+
+    /// <summary>A getter that builds a new model on every read: no cycle the walk could see, and no end.</summary>
+    public sealed class Endless
+    {
+        [Required] public string Label { get; set; } = "x";
+        public Endless Next => new();
+    }
+
     private sealed class Actions
     {
+        public void Note(Plain plain, List<Untouchable> many, Untouchable one) { }
+        public void Mixed(Annotated annotated) { }
+        public void Forever(Endless endless) { }
         public void Save(Patient patient) { }
         public void Load([Range(1, 100)] int page) { }
         public void Place(Order order) { }
@@ -65,10 +97,17 @@ public class ServerActionValidationTests
         public void Untouched(string note, Patient? patient) { }
     }
 
+    /// <summary>The models of this assembly, as the middleware names the app's: a class or a struct that is no
+    /// collection.</summary>
+    private static bool IsModel(Type type) =>
+        (type.IsClass || type.IsValueType) && !type.IsPrimitive && !type.IsEnum
+        && !typeof(System.Collections.IEnumerable).IsAssignableFrom(type)
+        && type.Assembly == typeof(ServerActionValidationTests).Assembly;
+
+    private static readonly ServerActionArgumentValidator Walker = new(IsModel);
+
     private static Dictionary<string, string[]> Validate(string action, params object?[] arguments) =>
-        ServerActionArgumentValidator.Validate(typeof(Actions).GetMethod(action)!, arguments,
-            type => type.Assembly == typeof(ServerActionValidationTests).Assembly && !typeof(System.Collections.IEnumerable).IsAssignableFrom(type),
-            new ServiceCollection().BuildServiceProvider());
+        Walker.Validate(typeof(Actions).GetMethod(action)!, arguments, new ServiceCollection().BuildServiceProvider());
 
     [Fact]
     public void ANestedModel_IsReported_ByItsPathFromTheArgument()
@@ -132,5 +171,27 @@ public class ServerActionValidationTests
         Validate(nameof(Actions.Save), new Patient { Name = "Ana", Age = 30, Address = new Address { PostalCode = "01310100" } })
             .Should().BeEmpty();
         Validate(nameof(Actions.Untouched), null, null).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AnArgumentWithNoDataAnnotations_IsNeverRead_SoItRunsAsBefore()
+    {
+        var errors = Validate(nameof(Actions.Note), new Plain(), new List<Untouchable> { new(), new() { Next = new() } }, new Untouchable());
+
+        errors.Should().BeEmpty("a graph that carries no rule is never entered, so nothing of it is read or refused");
+    }
+
+    [Fact]
+    public void BesideItsRules_AModelsRulelessGraph_IsNeverRead()
+    {
+        Validate(nameof(Actions.Mixed), new Annotated { Name = "" }).Keys.Should().Equal("Name");
+    }
+
+    [Fact]
+    public void AGraphDeeperThanTheWalkGoes_FailsBounded()
+    {
+        var walking = () => Validate(nameof(Actions.Forever), new Endless());
+
+        walking.Should().Throw<InvalidOperationException>().WithMessage($"*deeper than {ServerActionArgumentValidator.MaxDepth} levels*");
     }
 }

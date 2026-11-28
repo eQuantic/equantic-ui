@@ -21,32 +21,127 @@ namespace eQuantic.UI.Server;
 /// (<c>Name</c>, <c>Address.PostalCode</c>, <c>Items[0].Name</c>), a scalar argument and a collection by its
 /// parameter's name, so the walk is replaced by it, when that API leaves evaluation, without a page noticing.
 /// </para>
+/// <para>
+/// It enters only what can hold a rule. Each type's shape is read once: whether it carries rules of its own, and
+/// which of its properties lead, through any depth of models, to a type that does. A model whose graph carries no
+/// rule is never read, so an action whose arguments have no DataAnnotations runs as it did before validation
+/// existed, at the cost of one cached lookup per argument.
+/// </para>
 /// </summary>
-internal static class ServerActionArgumentValidator
+internal sealed class ServerActionArgumentValidator
 {
-    /// <summary>Each model type's properties that may hold another model, read once.</summary>
-    private static readonly ConcurrentDictionary<Type, PropertyInfo[]> Descents = new();
+    /// <summary>How deep the walk enters models before it refuses to go on, the depth
+    /// <c>Microsoft.Extensions.Validation</c> stops at. A page's call cannot reach it: the request is read with a
+    /// depth of 32, the envelope's two levels included. A graph that does is the app's own, a getter that builds a
+    /// new model on every read, and the walk ends there rather than going on forever.</summary>
+    internal const int MaxDepth = 32;
+
+    private readonly Func<Type, bool> _isModel;
+    private readonly ConcurrentDictionary<Type, bool> _ownRules = new();
+    private readonly ConcurrentDictionary<Type, bool> _reaches = new();
+    private readonly ConcurrentDictionary<Type, PropertyInfo[]> _descents = new();
+
+    /// <summary>A walk over the models <paramref name="isModel"/> names: the types an action may receive, which
+    /// are the app's own. Every other type is a value, its own attributes answered by its holder's.</summary>
+    public ServerActionArgumentValidator(Func<Type, bool> isModel) => _isModel = isModel;
 
     /// <summary>
     /// The errors of <paramref name="arguments"/>, the deserialized arguments of <paramref name="action"/> in its
     /// parameters' order, as a map from each failing path to its messages, written in the current culture. Empty
-    /// when every argument holds. <paramref name="isModel"/> says which types are models the walk enters: the
-    /// types the action may receive, which are the app's own.
+    /// when every argument holds.
     /// </summary>
     [RequiresUnreferencedCode("DataAnnotations validation reads the members of the arguments' types by reflection.")]
-    public static Dictionary<string, string[]> Validate(MethodInfo action, IReadOnlyList<object?> arguments,
-        Func<Type, bool> isModel, IServiceProvider services)
+    public Dictionary<string, string[]> Validate(MethodInfo action, IReadOnlyList<object?> arguments, IServiceProvider services)
     {
-        var walk = new Walk(isModel, services);
+        var walk = new Walk(this, services);
         var parameters = action.GetParameters();
         for (var i = 0; i < parameters.Length && i < arguments.Count; i++)
             walk.Argument(parameters[i], arguments[i]);
         return walk.Errors.ToDictionary(entry => entry.Key, entry => entry.Value.ToArray());
     }
 
+    /// <summary>Whether a model of <paramref name="type"/> carries rules of its own: a validation attribute on the
+    /// type or on one of its properties, a buddy class that may carry them, or <see cref="IValidatableObject"/>.</summary>
+    private bool OwnRules(Type type) => _ownRules.GetOrAdd(type, static type =>
+        typeof(IValidatableObject).IsAssignableFrom(type)
+        || type.IsDefined(typeof(ValidationAttribute), inherit: true)
+        || type.IsDefined(typeof(MetadataTypeAttribute), inherit: true)
+        || Readable(type).Any(property => property.IsDefined(typeof(ValidationAttribute), inherit: true)));
+
+    /// <summary>Whether a value of <paramref name="type"/> can lead to a rule: a model with rules of its own, or one
+    /// a property of it leads from, at any depth, a type the walk cannot see past (an interface, an abstract
+    /// class, <see cref="object"/>, a collection that does not say its element) counted as one that can. Read once
+    /// per type, over the graph of its types, which a cycle in it does not make endless.</summary>
+    private bool Reaches(Type type) => _reaches.GetOrAdd(type, start =>
+    {
+        var seen = new HashSet<Type> { start };
+        var next = new Queue<Type>([start]);
+        while (next.TryDequeue(out var at))
+        {
+            if (Opaque(at)) return true;
+            if (IsCollection(at))
+            {
+                if (ElementOf(at) is not { } element) return true;
+                if (Holder(element) is { } held && seen.Add(held)) next.Enqueue(held);
+                continue;
+            }
+            if (!_isModel(at)) continue;
+            if (OwnRules(at)) return true;
+            foreach (var property in Readable(at))
+                if (Holder(property.PropertyType) is { } held && seen.Add(held)) next.Enqueue(held);
+        }
+        return false;
+    });
+
+    /// <summary>The properties of a model of <paramref name="type"/> the walk reads: those whose type can lead to
+    /// a rule, read once.</summary>
+    private PropertyInfo[] Descents(Type type) => _descents.GetOrAdd(type, type =>
+        Readable(type).Where(property => Holder(property.PropertyType) is { } held && Reaches(held)).ToArray());
+
+    /// <summary>What a property's type leads the walk to: the type itself, a collection's element type, or nothing
+    /// for a scalar, whose attributes its holder answers for.</summary>
+    private static Type? Holder(Type type)
+    {
+        if (IsScalar(type)) return null;
+        if (!IsCollection(type)) return type;
+        var element = ElementOf(type);
+        return element is null || Holder(element) is not null ? type : null;
+    }
+
+    private static Type? ElementOf(Type collection)
+    {
+        if (collection.IsArray) return collection.GetElementType();
+        var enumerable = collection.IsGenericType && collection.GetGenericTypeDefinition() == typeof(IEnumerable<>)
+            ? collection
+            : collection.GetInterfaces().FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEnumerable<>));
+        return enumerable?.GetGenericArguments()[0];
+    }
+
+    private static bool IsCollection(Type type) => type != typeof(string) && typeof(IEnumerable).IsAssignableFrom(type);
+
+    /// <summary>A type the walk cannot see past by its declaration, what it holds being decided by the value:
+    /// <see cref="object"/>, an interface that is no collection, an abstract model.</summary>
+    private bool Opaque(Type type) =>
+        type == typeof(object)
+        || !IsCollection(type) && (type.IsInterface || type.IsAbstract && _isModel(type));
+
+    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "The walk declares RequiresUnreferencedCode.")]
+    private static IEnumerable<PropertyInfo> Readable(Type type) =>
+        type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(property => property.GetIndexParameters().Length == 0 && property.GetMethod is { IsPublic: true });
+
+    private static bool IsScalar(Type type)
+    {
+        var underlying = Nullable.GetUnderlyingType(type) ?? type;
+        return underlying.IsPrimitive || underlying.IsEnum || underlying == typeof(string)
+            || underlying == typeof(decimal) || underlying == typeof(DateTime) || underlying == typeof(DateTimeOffset)
+            || underlying == typeof(DateOnly) || underlying == typeof(TimeOnly) || underlying == typeof(TimeSpan)
+            || underlying == typeof(Guid) || underlying == typeof(Uri);
+    }
+
     /// <summary>One call's walk: the errors it found, and the objects it has entered, which it never enters
     /// twice, so a cycle in a model graph ends.</summary>
-    private sealed class Walk(Func<Type, bool> isModel, IServiceProvider services)
+    private sealed class Walk(ServerActionArgumentValidator shapes, IServiceProvider services)
     {
         private readonly HashSet<object> _entered = new(ReferenceEqualityComparer.Instance);
 
@@ -69,43 +164,54 @@ internal static class ServerActionArgumentValidator
                     foreach (var result in results) Add(name, result.ErrorMessage);
             }
 
-            if (value is null) return;
-            if (isModel(value.GetType())) Model(value, string.Empty);
-            else if (value is IEnumerable elements and not string) Elements(elements, name);
+            if (value is not null) Enter(value, string.Empty, name, depth: 0);
+        }
+
+        /// <summary>Enters <paramref name="value"/> when it can lead to a rule: a model at <paramref name="path"/>,
+        /// or a collection whose elements are named under <paramref name="collectionPath"/>.</summary>
+        [RequiresUnreferencedCode("DataAnnotations validation reads the members of the arguments' types by reflection.")]
+        private void Enter(object value, string path, string collectionPath, int depth)
+        {
+            var type = value.GetType();
+            if (!shapes.Reaches(type)) return;
+            if (shapes._isModel(type)) Model(value, path, depth);
+            else if (value is IEnumerable elements and not string)
+            {
+                var index = 0;
+                foreach (var element in elements)
+                {
+                    if (element is not null && shapes._isModel(element.GetType()) && shapes.Reaches(element.GetType()))
+                        Model(element, $"{collectionPath}[{index}]", depth);
+                    index++;
+                }
+            }
         }
 
         [RequiresUnreferencedCode("DataAnnotations validation reads the members of the arguments' types by reflection.")]
-        private void Model(object model, string path)
+        private void Model(object model, string path, int depth)
         {
+            if (depth >= MaxDepth)
+                throw new InvalidOperationException(
+                    $"A Server Action's argument nests models deeper than {MaxDepth} levels at '{path}', which its validation does not walk.");
             if (!_entered.Add(model)) return;
 
-            var results = new List<ValidationResult>();
-            if (!Validator.TryValidateObject(model, new ValidationContext(model, services, items: null), results,
-                    validateAllProperties: true))
-                foreach (var result in results)
-                {
-                    var members = result.MemberNames.ToList();
-                    if (members.Count == 0) Add(path, result.ErrorMessage);
-                    foreach (var member in members) Add(Join(path, member), result.ErrorMessage);
-                }
-
-            foreach (var property in Descents.GetOrAdd(model.GetType(), Holders))
+            var type = model.GetType();
+            if (shapes.OwnRules(type))
             {
-                if (property.GetValue(model) is not { } held) continue;
-                if (isModel(held.GetType())) Model(held, Join(path, property.Name));
-                else if (held is IEnumerable elements and not string) Elements(elements, Join(path, property.Name));
+                var results = new List<ValidationResult>();
+                if (!Validator.TryValidateObject(model, new ValidationContext(model, services, items: null), results,
+                        validateAllProperties: true))
+                    foreach (var result in results)
+                    {
+                        var members = result.MemberNames.ToList();
+                        if (members.Count == 0) Add(path, result.ErrorMessage);
+                        foreach (var member in members) Add(Join(path, member), result.ErrorMessage);
+                    }
             }
-        }
 
-        [RequiresUnreferencedCode("DataAnnotations validation reads the members of the arguments' types by reflection.")]
-        private void Elements(IEnumerable elements, string path)
-        {
-            var index = 0;
-            foreach (var element in elements)
-            {
-                if (element is not null && isModel(element.GetType())) Model(element, $"{path}[{index}]");
-                index++;
-            }
+            foreach (var property in shapes.Descents(type))
+                if (property.GetValue(model) is { } held)
+                    Enter(held, Join(path, property.Name), Join(path, property.Name), depth + 1);
         }
 
         private void Add(string path, string? message)
@@ -115,23 +221,5 @@ internal static class ServerActionArgumentValidator
         }
 
         private static string Join(string path, string member) => path.Length == 0 ? member : $"{path}.{member}";
-
-        /// <summary>A type's public instance properties that can be read and may hold a model or a collection
-        /// of them: none of the scalars a model's own attributes already answer for.</summary>
-        [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "The walk declares RequiresUnreferencedCode.")]
-        private static PropertyInfo[] Holders(Type type) =>
-            type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(property => property.CanRead && property.GetIndexParameters().Length == 0
-                    && property.GetMethod is { IsPublic: true } && !IsScalar(property.PropertyType))
-                .ToArray();
-
-        private static bool IsScalar(Type type)
-        {
-            var underlying = Nullable.GetUnderlyingType(type) ?? type;
-            return underlying.IsPrimitive || underlying.IsEnum || underlying == typeof(string)
-                || underlying == typeof(decimal) || underlying == typeof(DateTime) || underlying == typeof(DateTimeOffset)
-                || underlying == typeof(DateOnly) || underlying == typeof(TimeOnly) || underlying == typeof(TimeSpan)
-                || underlying == typeof(Guid) || underlying == typeof(Uri);
-        }
     }
 }

@@ -56,7 +56,12 @@ errors.**
   - A model goes through `Validator.TryValidateObject`, which also runs `IValidatableObject`. The walk then
     descends into each property that holds a model, and into each element of a collection.
 - **Paths:** errors are named by their path from the argument (`Cpf`, `Address.PostalCode`, `Items[0].Name`). A
-  scalar argument is named by its parameter.
+  scalar argument and a collection argument are named by their parameter (`page`, `items[0].Name`), and an
+  `IValidatableObject` result that names no member by the object's path, empty at the root.
+- **Models:** the walk enters a value as a model when its type is of the assemblies an action may receive one
+  from, the app's own (the deserialization allow-list's), and walks a collection's elements instead.
+- **The refusal is written by .NET:** `TypedResults.ValidationProblem(errors)`, so its shape and content type
+  are minimal APIs' own.
 - **Reflection** reads each type's properties once and caches them. The Server is not AOT-compatible (it sets no
   `IsAotCompatible`), and the walk declares `RequiresUnreferencedCode`, as `Validator` does.
 - **When `Microsoft.Extensions.Validation`'s host API leaves evaluation**, the walk is replaced by it, with the
@@ -67,11 +72,15 @@ errors.**
 1. A refused action answers `400` with `application/problem+json`, .NET's own `HttpValidationProblemDetails`
    shape: `status`, `title` and `errors`, a map from path to messages.
 2. `server-actions.ts` throws `ServerValidationException`: a `[TwinIsTranspiled]` class in
-   `eQuantic.UI.Primitives.Forms`, deriving from `Exception`, with `Errors` as an `IReadOnlyList<FieldError>`.
-   A C# `catch (ServerValidationException e)` around an action call catches it.
+   `eQuantic.UI.Primitives`, beside `FieldError` and `FormController` in the `Forms` folder, deriving from
+   `Exception`, with the problem's title as its `Message` and `Errors` as an `IReadOnlyList<FieldError>`.
+   A C# `catch (ServerValidationException e)` around an action call catches it. The bridge sits in `core`,
+   under the twins, so the twin is handed to it once loaded (`registerValidationRefusal`, from
+   `shared/runtime-exports`), as the element engine is.
 3. `FormController.SubmitAsync` catches it and calls `ApplyServerErrors(e.Errors)`, so a form submitted with
    `form.SubmitAsync(() => Save(model))` shows the server's messages on its fields with no line of the
-   developer's. A path no field is named by goes into `SubmitError`.
+   developer's. A path no field is named by goes into `SubmitError`, after the form's own error, and
+   `ApplyServerErrors` called by hand does the same: it dropped such an error before.
 4. Messages are written in the request's culture (DataAnnotations' resources, and an attribute's own, `[Mask]`'s from `SdkStrings` once it ships),
    which is the page's.
 

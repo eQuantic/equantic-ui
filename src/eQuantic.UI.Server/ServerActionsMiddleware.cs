@@ -37,6 +37,7 @@ public class ServerActionsMiddleware
     private readonly HashSet<Assembly> _allowedAssemblies;
     private readonly AllowedRequestOrigins _origins;
     private readonly IOptionsMonitor<ServerActionsOptions> _actions;
+    private readonly ServerActionArgumentValidator _validator;
 
     private const string ActionsPath = "/api/_equantic/actions";
 
@@ -71,6 +72,8 @@ public class ServerActionsMiddleware
         // A reloaded appsettings.json changes the allowed origins without a restart.
         _origins = new AllowedRequestOrigins(actions);
         _actions = actions;
+        // The walk enters the models an action may receive, and reads each type's shape once, for the app's life.
+        _validator = new ServerActionArgumentValidator(IsModel);
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -243,7 +246,7 @@ public class ServerActionsMiddleware
 
             // Arguments that break their DataAnnotations never reach the action: the refusal is .NET's own
             // validation problem, written in the request's culture, the page's (#1984).
-            var refused = ServerActionArgumentValidator.Validate(descriptor.Method, args, IsModel, context.RequestServices);
+            var refused = _validator.Validate(descriptor.Method, args, context.RequestServices);
             if (refused.Count > 0)
             {
                 _logger.LogInformation("Server Action {ActionId} refused {Count} invalid argument paths", loggedId, refused.Count);
