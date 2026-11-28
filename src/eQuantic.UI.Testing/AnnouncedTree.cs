@@ -352,17 +352,22 @@ internal sealed class AnnouncedTree
     }
 
     /// <summary>
-    /// What a node an <c>aria-labelledby</c> points at contributes to a name: its own label or
-    /// <c>alt</c> when it has one, and otherwise what its children contribute, hidden ones included,
-    /// as the accessible-name rule reads a node that is referenced directly.
+    /// What a node an <c>aria-labelledby</c> or <c>aria-describedby</c> points at contributes: its own label or
+    /// <c>alt</c> when it has one, and otherwise what its children contribute. A node referenced while it is hidden is
+    /// read whole, hidden descendants included, as the accessible-name rule reads one (step 2A), which is how a merged
+    /// row names its control by the parts it hides; a node referenced while it shows leaves out what is hidden inside
+    /// it, which is how a dialog whose title part hides its text falls through to its <c>aria-label</c> (#1916).
     /// </summary>
-    private string AlternativeOf(HtmlNode node)
+    private string AlternativeOf(HtmlNode node) => AlternativeOf(node, readsHidden: Hidden(node));
+
+    private string AlternativeOf(HtmlNode node, bool readsHidden)
     {
         if (node.Tag == "#text") return node.TextContent ?? "";
+        if (!readsHidden && Hidden(node)) return "";
         if (Attribute(node, "aria-label") is { } label && Collapse(label) is { Length: > 0 } named) return $" {named} ";
         if (node.Tag == "img" && Attribute(node, "alt") is { } alt && Collapse(alt) is { Length: > 0 } described)
             return $" {described} ";
-        var text = string.Concat(ReadingChildren(node).Select(AlternativeOf));
+        var text = string.Concat(ReadingChildren(node).Select(child => AlternativeOf(child, readsHidden)));
         return node.Tag is "div" or "p" or "li" or "section" or "article" ? $" {text} " : text;
     }
 

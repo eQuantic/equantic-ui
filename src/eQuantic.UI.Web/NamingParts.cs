@@ -88,10 +88,21 @@ internal sealed class NamingParts
             only ??= _controls[i];
             count++;
         }
-        if (count == 0) return;
-        if (count > 1) throw new InvalidOperationException(Refusal(_pending[at.Parts].Describes, kind, count));
-        Reach(at, only!.Target);
-        only.Claimed = true;
+        // Only a part that may still name a control reaches one, or is refused for two.
+        Pending? seeking = null;
+        for (var i = at.Parts; i < _pending.Count && seeking is null; i++)
+            if (!_pending[i].ContainerOnly) seeking = _pending[i];
+        if (count > 1 && seeking is not null)
+            throw new InvalidOperationException(Refusal(seeking.Describes, kind, count));
+        if (count == 1 && seeking is not null)
+        {
+            Reach(at, only!.Target, byCandidate: true);
+            only.Claimed = true;
+        }
+        // A node holding a control, claimed or not, leaves what still waits to a container alone: the controls beside
+        // those parts named themselves, and a control in another branch further up is not theirs.
+        if (_controls.Count > at.Controls)
+            for (var i = at.Parts; i < _pending.Count; i++) _pending[i].ContainerOnly = true;
     }
 
     /// <summary>The words every producer refuses two candidates with (TS twin: <c>refusal</c>; Photon: <c>NamedByParts</c>).</summary>
@@ -100,16 +111,25 @@ internal sealed class NamingParts
         + $"{(describes ? "describe" : "name")}, and it {(describes ? "describes" : "names")} none of them: give each "
         + "field its own Column or Group, with its label and its control inside (#1916).";
 
-    /// <summary>Every part past the mark reaches <paramref name="target"/>, in reading order, and leaves the list.</summary>
-    private void Reach(Mark at, HtmlElement target)
+    /// <summary>The parts past the mark reach <paramref name="target"/>, in reading order, and leave the list: every one
+    /// of them for a container or a control they stand inside, and, for the one candidate a node holds
+    /// (<paramref name="byCandidate"/>), those that may still name a control.</summary>
+    private void Reach(Mark at, HtmlElement target, bool byCandidate = false)
     {
+        var kept = new List<Pending>();
         for (var i = at.Parts; i < _pending.Count; i++)
         {
             var part = _pending[i];
+            if (byCandidate && part.ContainerOnly)
+            {
+                kept.Add(part);
+                continue;
+            }
             part.Host.Id = part.Id;
             List(target, part.Describes ? "aria-describedby" : "aria-labelledby", part.Id);
         }
         _pending.RemoveRange(at.Parts, _pending.Count - at.Parts);
+        _pending.AddRange(kept);
     }
 
     /// <summary>
@@ -130,8 +150,12 @@ internal sealed class NamingParts
 
     private static string Joined(string? listed, string id) => listed is { Length: > 0 } ? $"{listed} {id}" : id;
 
-    /// <summary>A part that reached nothing yet.</summary>
-    private sealed record Pending(bool Describes, HtmlElement Host, string Id);
+    /// <summary>A part that reached nothing yet, and whether it names only a container from now on: it passed a node
+    /// holding a control, and the controls nearest to it named themselves.</summary>
+    private sealed record Pending(bool Describes, HtmlElement Host, string Id)
+    {
+        public bool ContainerOnly { get; set; }
+    }
 
     /// <summary>A nameable control the walk met, and whether a nearer part already reached it.</summary>
     private sealed class Candidate(HtmlElement target)

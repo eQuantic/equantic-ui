@@ -3,7 +3,9 @@ import { lowerVisualNode } from './lowering';
 import type { LoweringContext } from './lowering';
 import { photonTheme } from './design-system.generated';
 import type { HtmlNode } from '../core/types';
-import { beginParts, inPartsWalk, partLowered } from './naming-parts';
+import { beginParts, containerLowered, inPartsWalk, partLowered } from './naming-parts';
+import { lowerRecorded, patchableAt, recordOf } from './lowered-records';
+import type { Element as Position } from './runtime-exports';
 import {
   Anchored,
   Column,
@@ -92,7 +94,8 @@ function input(tree: HtmlNode): HtmlNode {
 /**
  * The browser's half of the parts that name and describe their nearest nameable (#1916; C# twin: NamingParts, held to
  * the same markup by the component-parity fixture). What the fixture cannot say is drawn here: a dialog panel, the
- * nearest layer, two parts, a field and its own label, the refusal, and a part lowered again alone.
+ * nearest layer, two parts, a field and its own label, a part the fields beside it leave to a container, the refusal,
+ * and a component a part writes into from above.
  */
 describe('the part that names a dialog, on the web', () => {
   it('names a modal layer by the words of a composite part', () => {
@@ -182,6 +185,29 @@ describe('the parts that name and describe a field, a group and a check, on the 
     expect(referenced(withRole(tree, 'checkbox'), tree, 'aria-labelledby')).toBe('I accept');
   });
 
+  it('names no control in another branch once the fields beside it named themselves', () => {
+    const tree = lower(
+      column(
+        column(new LabelPart(text('Contact')), new TextEntry('', null, { label: 'Name' })),
+        new Pressable(text('Remember me'), () => {}, { role: 'checkbox', selected: false }),
+      ),
+    );
+    expect(withRole(tree, 'checkbox').attributes['aria-labelledby']).toBeUndefined();
+  });
+
+  it('still names the dialog around a part the fields beside it left waiting', () => {
+    const tree = lower(
+      new Overlay(
+        column(
+          column(new LabelPart(text('Contact')), new TextEntry('', null, { label: 'Name' })),
+          new Pressable(text('Remember me'), () => {}, { role: 'checkbox', selected: false }),
+        ),
+      ),
+    );
+    expect(withRole(tree, 'checkbox').attributes['aria-labelledby']).toBeUndefined();
+    expect(referenced(withRole(tree, 'dialog'), tree, 'aria-labelledby')).toBe('Contact');
+  });
+
   it('refuses a part beside two fields it could name, in the words every producer uses', () => {
     expect(() =>
       lower(column(new LabelPart(text('Email')), new TextEntry('', null), new TextEntry('', null))),
@@ -189,19 +215,51 @@ describe('the parts that name and describe a field, a group and a check, on the 
   });
 });
 
-describe('a part lowered again alone', () => {
+describe('a component a part writes into from above', () => {
   const host = (): HtmlNode => ({ tag: 'div', attributes: {}, events: {}, children: [] });
+  const position = (parent: Position | null = null) => ({ parent }) as unknown as Position;
 
-  it('keeps the id its nameable, lowered before, already lists', () => {
-    const part = inPartsWalk(() => {
-      const lowered = host();
-      partLowered(beginParts(), false, lowered, 'eq-label-r-0');
-      return lowered;
-    }, true);
-    expect(part.attributes['id']).toBe('eq-label-r-0');
+  /** A page whose dialog is named by a title its own component lowers, as a layer's title of the app's own is. */
+  function titledPage(page: Position, title: Position, titleInside: boolean) {
+    inPartsWalk(() =>
+      lowerRecorded(page, null, () => {
+        const dialog = host();
+        const mark = beginParts();
+        const titleRoot = lowerRecorded(title, null, () => {
+          const titleMark = beginParts();
+          const part = host();
+          partLowered(beginParts(), false, part, 'eq-label-r-0');
+          if (!titleInside) return part;
+          const own = host();
+          own.children.push(part);
+          containerLowered(titleMark, own);
+          return own;
+        });
+        dialog.children.push(titleRoot!);
+        containerLowered(mark, dialog);
+        return dialog;
+      }),
+    );
+  }
+
+  it('is marked reached into, so it draws again with the page rather than alone and losing the id', () => {
+    const page = position();
+    const title = position(page);
+    titledPage(page, title, false);
+    expect(recordOf(title)!.reachedInto).toBe(true);
+    expect(recordOf(page)!.reachedInto).toBe(false);
+    expect(patchableAt(title)).toBe(recordOf(page));
   });
 
-  it('takes no id in a whole walk, where a part that reaches nothing names nothing', () => {
+  it('stays its own when its part names a nameable inside it', () => {
+    const page = position();
+    const title = position(page);
+    titledPage(page, title, true);
+    expect(recordOf(title)!.reachedInto).toBe(false);
+    expect(patchableAt(title)).toBe(recordOf(title));
+  });
+
+  it('gives a part that reaches nothing no id', () => {
     const part = inPartsWalk(() => {
       const lowered = host();
       partLowered(beginParts(), false, lowered, 'eq-label-r-0');

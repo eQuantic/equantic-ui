@@ -262,7 +262,8 @@ internal sealed partial class SemanticsVisitor
     private void TableCell(TableViewCell cell, LayoutNode laidOut, bool grid)
     {
         var inside = new List<SemanticNode>();
-        var walker = new SemanticsVisitor(inside);
+        // The cell's own walk reads the frame's panels and parts, so a field in a cell is named as it is anywhere else.
+        var walker = new SemanticsVisitor(inside, _panels, _named);
         foreach (var child in laidOut) SemanticsTree.Walk(child, walker);
         var name = string.Join(" ", inside
             .Where(each => each.Role == SemanticRole.StaticText && each.Label.Length > 0)

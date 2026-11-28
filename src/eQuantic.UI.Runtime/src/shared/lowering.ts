@@ -416,7 +416,6 @@ export function relowerBuilt(node: VisualNodeValue, context: LoweringContext): R
     root.owner.drewOnly([]);
     return null;
   };
-  // The components lowered again alone keep the ids of their parts whose nameable they do not hold (#1916).
   return runLoweringWalk(() => inPartsWalk(() => {
     const tree = nextTree();
     treeOfOwner.set(root.owner, tree);
@@ -441,7 +440,7 @@ export function relowerBuilt(node: VisualNodeValue, context: LoweringContext): R
     if (root.owner.waitsForALayer) return drewNothing();
     root.owner.drewOnly(topmost.map((record) => record.position));
     return { patches, declaredBy: (binding) => declarerAmong(topmost, binding.within) };
-  }, true));
+  }));
 }
 
 /** Whether `record` stands below `above`. */

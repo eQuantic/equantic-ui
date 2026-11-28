@@ -38,7 +38,7 @@ whose label and helper are merged into the field's semantics node.
 - **The web** writes the part as a host with an id, path-scoped like `MergedReading`'s, and the nameable's
   `aria-labelledby` or `aria-describedby` lists those ids, after any it already lists. The server's lowering and the
   browser's write the same markup. The name is the browser's to compute, so it follows the part's text when the text
-  changes, and a component the browser lowers again alone keeps its parts' ids.
+  changes, and a component an ancestor's part writes into is drawn again with that ancestor, never alone.
 - **Photon** names and describes the nameable's stop by the text gathered under its parts. `SemanticNode` gains
   `Description`, which carries a `TextEntry.Description` too, the description the native track had fenced until now.
 - **Email** passes through both, since a message has no nameable.

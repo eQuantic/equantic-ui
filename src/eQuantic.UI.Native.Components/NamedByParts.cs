@@ -158,11 +158,21 @@ internal sealed class NamedByParts
             only ??= _controls[i];
             count++;
         }
-        if (count == 0) return;
-        if (count > 1)
-            throw new InvalidOperationException(Refusal(_pending[at.Parts].Describes, kind, count));
-        Reach(at, only!.Target);
-        only.Claimed = true;
+        // Only a part that may still name a control reaches one, or is refused for two.
+        Pending? seeking = null;
+        for (var i = at.Parts; i < _pending.Count && seeking is null; i++)
+            if (!_pending[i].ContainerOnly) seeking = _pending[i];
+        if (count > 1 && seeking is not null)
+            throw new InvalidOperationException(Refusal(seeking.Describes, kind, count));
+        if (count == 1 && seeking is not null)
+        {
+            Reach(at, only!.Target, byCandidate: true);
+            only.Claimed = true;
+        }
+        // A node holding a control, claimed or not, leaves what still waits to a container alone: the controls beside
+        // those parts named themselves, and a control in another branch further up is not theirs.
+        if (_controls.Count > at.Controls)
+            for (var i = at.Parts; i < _pending.Count; i++) _pending[i].ContainerOnly = true;
     }
 
     /// <summary>The web's words for two candidates (<c>NamingParts.Refusal</c>, <c>refusal</c>), so a developer meets
@@ -172,20 +182,30 @@ internal sealed class NamedByParts
         + $"{(describes ? "describe" : "name")}, and it {(describes ? "describes" : "names")} none of them: give each "
         + "field its own Column or Group, with its label and its control inside (#1916).";
 
-    private void Reach(Mark at, LayoutNode target)
+    private void Reach(Mark at, LayoutNode target, bool byCandidate = false)
     {
         if (_pending.Count == at.Parts) return;
         if (!_named.TryGetValue(target, out var names)) _named[target] = names = new Names();
+        var kept = new List<Pending>();
         for (var i = at.Parts; i < _pending.Count; i++)
         {
             var part = _pending[i];
+            if (byCandidate && part.ContainerOnly)
+            {
+                kept.Add(part);
+                continue;
+            }
             if (part.Words.Length == 0) continue;
             (part.Describes ? names.Descriptions : names.Labels).Add(part.Words);
         }
         _pending.RemoveRange(at.Parts, _pending.Count - at.Parts);
+        _pending.AddRange(kept);
     }
 
-    private sealed record Pending(bool Describes, string Words);
+    private sealed record Pending(bool Describes, string Words)
+    {
+        public bool ContainerOnly { get; set; }
+    }
 
     private sealed class Candidate(LayoutNode target)
     {

@@ -196,7 +196,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
         // A dialog named by the part that titles it (#1916): a part that is a composite, a part beside a label and
         // one that says nothing beside it, two parts, a part inside a layer that is no dialog, and a dialog panel.
         yield return new("case layer titled by a composite part", () => ComponentCatalog.Page(Layer(null, Lines(
-            new LabelPart(Line(new Text("Rename", TypeRole.Title), new Text("file", TypeRole.Title))),
+            new LabelPart(Line(new Icon(Icons.Check, IconSize.Sm), new Text("Rename file", TypeRole.Title))),
             new Text("The name is shared.", TypeRole.BodyM)))));
         yield return new("case layer titled beside a label", () => ComponentCatalog.Page(Layer("Settings",
             new LabelPart(new Text("Rename file", TypeRole.Title)))));
@@ -237,6 +237,12 @@ public class SemanticsParityTests(ITestOutputHelper output)
         yield return new("case dialog titled over a field that names itself", () => ComponentCatalog.Page(Layer(null,
             Lines(new LabelPart(new Text("Rename file", TypeRole.Title)),
                 new TextEntry("notes.txt", _ => { }) { Label = "Name" }))));
+        // A part the fields beside it named themselves past names no check in another branch, and a field in a table's
+        // cell is named by the part beside it as it is anywhere else (#1916).
+        yield return new("case part left to a container by the fields beside it", () => Lines(
+            Lines(new LabelPart(new Text("Contact", TypeRole.Title)), new TextEntry("", _ => { }) { Label = "Name" }),
+            new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { }) { Role = PressableRole.Checkbox }));
+        yield return new("case field in a cell named by its part", FieldInACell);
     }
 
     /// <summary>A row of what a case reads, in order.</summary>
@@ -305,6 +311,19 @@ public class SemanticsParityTests(ITestOutputHelper output)
         var viewport = new TableViewport(rows, columns, scroll) { Label = "Ledger", Role = TableRole.Table };
         foreach (var (row, column) in new[] { (0, 0), (1, 0), (0, 1), (1, 1) })
             viewport.Add(new TableViewCell(row, column, new Text($"{row}:{column}", TypeRole.BodyM)));
+        return viewport;
+    }
+
+    /// <summary>A viewport of one cell holding a field and the label part beside it.</summary>
+    private static VisualNode FieldInACell()
+    {
+        var rows = new UniformTableSpans(1, 96);
+        var columns = new UniformTableSpans(1, 240);
+        var scroll = new TableScroll();
+        scroll.Arrange(new Size(400, 300), columns.Total, rows.Total, 240, 96, reduceMotion: true);
+        var viewport = new TableViewport(rows, columns, scroll) { Label = "Order", Role = TableRole.Table };
+        viewport.Add(new TableViewCell(0, 0, Lines(new LabelPart(new Text("Quantity", TypeRole.Label)),
+            new TextEntry("", _ => { }))));
         return viewport;
     }
 

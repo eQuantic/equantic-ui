@@ -42,7 +42,8 @@ internal sealed partial class SemanticsVisitor(List<SemanticNode> nodes,
     : IVisualNodeVisitor<LayoutNode, bool>
 {
     /// <summary>The words the frame's <see cref="LabelPart"/>s and <see cref="DescriptionPart"/>s name and describe each
-    /// nameable by (#1916). Null for a walk over one subtree, a live region's, which names nothing anew.</summary>
+    /// nameable by (#1916). Null for the walk over a live region's content alone (<see cref="SemanticsTree.CollectChildren"/>),
+    /// which compares what the region says from one frame to the next and has no frame to settle.</summary>
     private readonly NamedByParts? _named = named;
 
     /// <summary>The name of <paramref name="nameable"/>: what its label parts say, over <paramref name="own"/>, and

@@ -64,6 +64,10 @@ So the parts beside a field in a `Column` name and describe that field, and a di
 holds, names the dialog once the field is named by its own label or its own part. A field that carries its own label is
 claimed from the start: it names itself, and a title beside it is no field's.
 
+A part that passes a node holding a control, claimed or not, names only a container from then on. The controls beside it
+named themselves, so a control in another branch further up is not the one it stood beside: a section's heading over a
+field with its own label names no "Remember me" check below the section, and still names the dialog around both.
+
 Every `Overlay` and every anchored panel is a scope: a part inside a layer that is no dialog names nothing, and a
 part outside every nameable names nothing. Several parts name or describe one nameable together, in reading order.
 
@@ -87,7 +91,7 @@ and each node takes a mark of both before its subtree:
 - a control reaches the parts inside it, and becomes a candidate;
 - a layer that is no dialog drops both lists past its mark;
 - any other node hands its parts to the one unclaimed candidate past its mark, refuses two, and otherwise leaves both
-  to the node above.
+  to the node above; when it holds a control at all, the parts still waiting name only a container from then on.
 
 The web's C# lowering (`NamingParts`) and the browser's (`naming-parts.ts`) settle it in the one funnel every node
 lowers through, and Photon's `NamedByParts` settles it over the laid-out frame, before a stop is announced: the page
@@ -101,13 +105,15 @@ On Photon the nameable's stop is named by the text gathered under its parts (`Te
 `SemanticNode.Description`, which AppKit reads as the element's help, UIKit as its hint and Android as its node's hint
 text (#1920 carries it to the bridges). Email has no nameable, and passes through both parts.
 
-### 5. A component lowered again alone keeps its parts' ids
+### 5. A component a part writes into from above is never lowered alone
 
-The browser lowers a component again alone when only it changed (`relowerBuilt`, #1455). A part inside it whose
-nameable lies outside reaches nothing in that walk, and would lose its id while the nameable, lowered before, still
-lists it. Such a walk gives every part left waiting its id anyway (`inPartsWalk(…, alone)`): the id is scoped by the
-part's path, which the record keeps, so it is the id the nameable lists. A dialog whose title is a component of the
-app's own keeps its name when the title draws again.
+The browser lowers a component again alone when only it changed (`relowerBuilt`, #1455), and patches the difference
+from what it kept of the component's own lowering. A part's id, and the ids a control is named by, are written by an
+ancestor after that, below the component's root, where `reachedInto` does not look: a title of the app's own would lose
+its id when it drew again alone, and a field of the app's own its `aria-labelledby` when its description changed. So a
+part and a candidate remember the component they were lowered in, and a reach from a node of another component marks
+that one, and every one between, reached into (`reachedFrom`): it draws again with its ancestor, which settles its
+parts again. A part that reaches nothing takes no id in any walk.
 
 ## Risks / Trade-offs
 
@@ -115,7 +121,7 @@ app's own keeps its name when the title draws again.
   part. That is the browser's rule too: the accessible-name computation takes an `aria-labelledby` only when the text
   it gathers is not empty, and goes on to `aria-label` otherwise. The test harness learns the same fall-through, and the
   parity suite holds a part beside a `Label` both when the part speaks and when it says nothing.
-- [A part added only when a component inside the nameable is lowered again alone] → the nameable is not lowered again,
+- [A part that first appears when a component inside the nameable is lowered again alone] → the nameable is not lowered again,
   so its reference misses the new part until it is. A title is part of the nameable's own composition, built with it,
   so the case needs a part conditional on a nested component's state.
 - [A form composed by hand with two fields in one `Column` and one label] → refused at the realizer, naming the node

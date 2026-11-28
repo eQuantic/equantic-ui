@@ -313,8 +313,8 @@ public enum SemanticCheck : byte
 /// <param name="Description">
 /// What a reader hears after the stop's name and state: the words of the <see cref="DescriptionPart"/>s that reach it,
 /// joined in reading order, or a <see cref="TextEntry"/>'s own <see cref="TextEntry.Description"/> beside them. Null when
-/// nothing describes it. The web says the same with <c>aria-describedby</c> (#1916); AppKit reads it as the element's
-/// help, UIKit as its hint and Android as its node's hint text (#1920). Appended, as every parameter before it.
+/// nothing describes it. The web says the same with <c>aria-describedby</c> (#1916). No native shell reads it yet:
+/// AppKit's help, UIKit's hint and Android's hint text are #1920. Appended, as every parameter before it.
 /// </param>
 [ServerOnly]
 public readonly record struct SemanticNode(
