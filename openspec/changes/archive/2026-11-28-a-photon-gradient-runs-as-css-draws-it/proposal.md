@@ -59,6 +59,7 @@ rather than carrying a default one call site would have to override.
 - `AGradientRunsAsTheBrowserDrawsItTests` holds every measured value, on the Reference backend, Metal and Vulkan:
   - the wide box, the tall box and `to bottom left`;
   - the fade into transparent and the half-transparent stop beside an opaque one;
+  - a box's glow fading into transparent;
   - an artwork's straight run;
   - a text's gradient, its line and its mix.
 

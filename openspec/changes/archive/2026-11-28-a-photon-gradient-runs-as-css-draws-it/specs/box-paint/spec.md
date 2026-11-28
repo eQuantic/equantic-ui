@@ -45,6 +45,12 @@ mix its stops straight, as an SVG paint server does. The CPU reference and the s
 - **WHEN** a box's gradient runs from blue at half alpha to red, drawn over nothing
 - **THEN** Photon reads (170, 0, 85, 192) at its middle, within 2
 
+#### Scenario: A box's glow into transparent
+
+- **WHEN** a box's glow runs from red at its centre to transparent at its radius, drawn over nothing
+- **THEN** Photon reads (255, 0, 0, 191), (255, 0, 0, 127) and (255, 0, 0, 64) a quarter, half and three quarters
+  of the way out, within 2, on the Reference backend, Metal and Vulkan
+
 #### Scenario: An artwork's run
 
 - **WHEN** an artwork's run goes from red to transparent black

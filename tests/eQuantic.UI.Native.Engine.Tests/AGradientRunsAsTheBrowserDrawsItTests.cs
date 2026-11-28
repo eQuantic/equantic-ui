@@ -13,7 +13,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <summary>
 /// A box's gradient on Photon, against the browser's own pixels for the CSS the web realizer writes for
 /// the same box (#1955, #1956). The oracle was measured in Chromium 156: each CSS gradient drawn into a
-/// canvas through an SVG image and read back with <c>getImageData</c>, over white.
+/// canvas through an SVG image and read back with <c>getImageData</c>: over white for the opaque corner
+/// gradients, and over nothing for the translucent stops, whose colour and alpha a blend would change.
 /// <list type="bullet">
 /// <item>A corner's gradient line runs through the other two corners at its middle (CSS's "magic
 /// corners"), where Photon ran it corner to corner: on a box that is not square, the top-right corner sat
@@ -113,6 +114,28 @@ public class AGradientRunsAsTheBrowserDrawsItTests
     }
 
     /// <summary>
+    /// A box's glow is a CSS <c>radial-gradient</c> on the web, which mixes its stops as a linear one does, so
+    /// red fading into transparent keeps its colour along the radius over nothing: half its alpha halfway out, a
+    /// quarter of it three quarters out. The radial path reads the paint's mix as the linear one does, on the
+    /// CPU and in the shader.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData(Target.Reference)]
+    [InlineData(Target.Metal)]
+    [InlineData(Target.Vulkan)]
+    public void ABoxGlowIntoTransparent_KeepsItsColour(Target target)
+    {
+        var glow = new RadialGradient(new ColorToken(Color.FromRgb(255, 0, 0)), new ColorToken(Color.Transparent),
+            CenterX: 0, CenterY: 0.5f, RadiusX: 200, RadiusY: 200);
+        var pixels = DrawAlone(target, 200, 20, new BoxStyle { Glow = glow }, PaintKind.RadialGradient);
+
+        Near(Straight(pixels, 200, 50, 10), (255, 0, 0, 191), "red at three quarters of its alpha, a quarter out");
+        Near(Straight(pixels, 200, 100, 10), (255, 0, 0, 127),
+            "red at half its alpha halfway out, where a straight mix towards transparent black reads (128, 0, 0, 128)");
+        Near(Straight(pixels, 200, 150, 10), (255, 0, 0, 64), "red at a quarter of its alpha, three quarters out");
+    }
+
+    /// <summary>
     /// An artwork's runs are SVG paint servers on the web, and the browser mixes those straight: an SVG
     /// <c>linearGradient</c> from red into transparent black reads (129, 0, 0, 127) at its middle over nothing,
     /// in Chromium 156. So the artwork's paint keeps the straight mix.
@@ -132,10 +155,13 @@ public class AGradientRunsAsTheBrowserDrawsItTests
         Near((middle.R, middle.G, middle.B, middle.A), (129, 0, 0, 127), "the browser's SVG mix, straight");
     }
 
-    private static DisplayList Frame(int width, int height, LinearGradient gradient)
+    private static DisplayList Frame(int width, int height, LinearGradient gradient) =>
+        Frame(width, height, new BoxStyle { Gradient = gradient });
+
+    private static DisplayList Frame(int width, int height, BoxStyle style)
     {
         var page = new Box(new BoxStyle { Background = White },
-            new Box(new BoxStyle { Width = width, Height = height, Gradient = gradient }));
+            new Box(style with { Width = width, Height = height }));
         var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, width, height) { SmoothScroll = false };
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
@@ -200,10 +226,13 @@ public class AGradientRunsAsTheBrowserDrawsItTests
     /// The realizer's own gradient command for the box, drawn alone on a surface of nothing, so what reads
     /// back is the paint's colour and alpha and no blend with anything under it.
     /// </summary>
-    private static byte[] DrawAlone(Target target, int width, int height, LinearGradient gradient)
+    private static byte[] DrawAlone(Target target, int width, int height, LinearGradient gradient) =>
+        DrawAlone(target, width, height, new BoxStyle { Gradient = gradient }, PaintKind.LinearGradient);
+
+    private static byte[] DrawAlone(Target target, int width, int height, BoxStyle style, PaintKind kind)
     {
-        var fade = Frame(width, height, gradient).Commands.ToArray()
-            .Single(c => c.Paint.Kind == PaintKind.LinearGradient);
+        var fade = Frame(width, height, style).Commands.ToArray()
+            .Single(c => c.Paint.Kind == kind);
         var alone = new DisplayListBuilder();
         alone.Replay(fade, Matrix2D.Identity);
         return Render(target, width, height, alone.Build());
