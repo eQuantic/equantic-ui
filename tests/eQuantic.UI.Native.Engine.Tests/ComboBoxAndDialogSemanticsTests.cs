@@ -3,6 +3,7 @@ using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -90,6 +91,14 @@ public class ComboBoxAndDialogSemanticsTests
         var labels = Texts(host.LastFrame!.Root).Where(text => text != "Lisbon").ToList();
         if (drawn) labels.Should().Equal([label], "the label is drawn above the field");
         else labels.Should().BeEmpty("nothing is drawn above the field: the form draws its own label, or there is none");
+
+        // The web draws the same: the text the realized page holds, beside the name the parity suite compares.
+        using var web = new ComponentTester(Theme, width: 400);
+        web.Pump(new Select(["Lisbon", "Porto"], 0, _ => { }, label: label) { LabelHidden = hidden });
+        var drawnOnTheWeb = System.Text.RegularExpressions.Regex.Matches(web.Html, ">([^<]+)<").Select(match => match.Groups[1].Value)
+            .Where(text => text != "Lisbon").ToList();
+        if (drawn) drawnOnTheWeb.Should().Equal([label], "the web draws the label above the field too");
+        else drawnOnTheWeb.Should().BeEmpty("the web draws nothing above the field either");
     }
 
     private static IEnumerable<string> Texts(LayoutNode node)
