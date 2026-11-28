@@ -100,7 +100,17 @@ swap changes no page.
 - **An action that wanted an invalid model** (a draft saved half filled) is refused. → It takes a type without the
   attributes; there is no opt-out (the owner's decision 4).
 - **A cycle in a model graph.** → The walk keeps the objects it has visited and does not enter one twice.
-- **Reflection cost per call.** → Each type's members are read once and cached.
+- **Reflection cost per call.** → Each type's shape is read once and cached: its own rules, and the properties
+  that lead to a type carrying one. A graph that carries no rule is never read, so an action whose arguments have
+  no DataAnnotations pays one cached lookup per argument.
+- **A caller that floods the walk** (a collection of thousands of empty models). → The walk stops at 200
+  messages, MVC's `MaxModelValidationErrors`, and the depth it enters is 32, `Microsoft.Extensions.Validation`'s,
+  which a request read at a depth of 32 cannot reach. A getter that builds a new model on every read ends there
+  with a 500, the app's own defect.
+- **A dictionary's values are not walked.** → Its elements are the framework's pairs and a key is the caller's text,
+  which a path never carries; `Microsoft.Extensions.Validation` enters none either.
+- **An app that sets `JsonOptions.DictionaryKeyPolicy`** renames the `errors` keys, as it does for its minimal
+  APIs, and the form's fields no longer match them: the messages then reach `SubmitError` rather than vanishing.
 
 ## Migration Plan
 

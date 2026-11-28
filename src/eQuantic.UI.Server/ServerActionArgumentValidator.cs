@@ -22,6 +22,11 @@ namespace eQuantic.UI.Server;
 /// parameter's name, so the walk is replaced by it, when that API leaves evaluation, without a page noticing.
 /// </para>
 /// <para>
+/// A dictionary is not entered: its elements are pairs of the framework's, and a key is the caller's text, which a
+/// path never carries (<c>Microsoft.Extensions.Validation</c> enters none either). A model kept as a dictionary's value
+/// is validated by the action.
+/// </para>
+/// <para>
 /// It enters only what can hold a rule. Each type's shape is read once: whether it carries rules of its own, and
 /// which of its properties lead, through any depth of models, to a type that does. A model whose graph carries no
 /// rule is never read, so an action whose arguments have no DataAnnotations runs as it did before validation
@@ -35,6 +40,11 @@ internal sealed class ServerActionArgumentValidator
     /// depth of 32, the envelope's two levels included. A graph that does is the app's own, a getter that builds a
     /// new model on every read, and the walk ends there rather than going on forever.</summary>
     internal const int MaxDepth = 32;
+
+    /// <summary>How many messages a refusal carries before the walk stops, the number MVC's
+    /// <c>MaxModelValidationErrors</c> stops at. A caller that sends a collection of a hundred thousand empty
+    /// models is answered with the first of their errors, and the walk does not go on running the rest's rules.</summary>
+    internal const int MaxErrors = 200;
 
     private readonly Func<Type, bool> _isModel;
     private readonly ConcurrentDictionary<Type, bool> _ownRules = new();
@@ -102,6 +112,8 @@ internal sealed class ServerActionArgumentValidator
     /// for a scalar, whose attributes its holder answers for.</summary>
     private static Type? Holder(Type type)
     {
+        // A nullable struct model is the struct: boxed, a value of it is one.
+        type = Nullable.GetUnderlyingType(type) ?? type;
         if (IsScalar(type)) return null;
         if (!IsCollection(type)) return type;
         var element = ElementOf(type);
@@ -140,16 +152,21 @@ internal sealed class ServerActionArgumentValidator
     }
 
     /// <summary>One call's walk: the errors it found, and the objects it has entered, which it never enters
-    /// twice, so a cycle in a model graph ends.</summary>
+    /// twice, so a cycle in a model graph ends. It stops at <see cref="MaxErrors"/> messages.</summary>
     private sealed class Walk(ServerActionArgumentValidator shapes, IServiceProvider services)
     {
         private readonly HashSet<object> _entered = new(ReferenceEqualityComparer.Instance);
+        private int _messages;
 
         public Dictionary<string, List<string>> Errors { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>The refusal holds as many messages as it carries: the walk goes no further.</summary>
+        private bool Full => _messages >= MaxErrors;
 
         [RequiresUnreferencedCode("DataAnnotations validation reads the members of the arguments' types by reflection.")]
         public void Argument(ParameterInfo parameter, object? value)
         {
+            if (Full) return;
             var name = parameter.Name ?? string.Empty;
             var attributes = parameter.GetCustomAttributes<ValidationAttribute>(inherit: true).ToList();
             if (attributes.Count > 0)
@@ -180,6 +197,7 @@ internal sealed class ServerActionArgumentValidator
                 var index = 0;
                 foreach (var element in elements)
                 {
+                    if (Full) return;
                     if (element is not null && shapes._isModel(element.GetType()) && shapes.Reaches(element.GetType()))
                         Model(element, $"{collectionPath}[{index}]", depth);
                     index++;
@@ -193,7 +211,7 @@ internal sealed class ServerActionArgumentValidator
             if (depth >= MaxDepth)
                 throw new InvalidOperationException(
                     $"A Server Action's argument nests models deeper than {MaxDepth} levels at '{path}', which its validation does not walk.");
-            if (!_entered.Add(model)) return;
+            if (Full || !_entered.Add(model)) return;
 
             var type = model.GetType();
             if (shapes.OwnRules(type))
@@ -210,12 +228,14 @@ internal sealed class ServerActionArgumentValidator
             }
 
             foreach (var property in shapes.Descents(type))
-                if (property.GetValue(model) is { } held)
+                if (!Full && property.GetValue(model) is { } held)
                     Enter(held, Join(path, property.Name), Join(path, property.Name), depth + 1);
         }
 
         private void Add(string path, string? message)
         {
+            if (Full) return;
+            _messages++;
             if (!Errors.TryGetValue(path, out var messages)) Errors[path] = messages = [];
             messages.Add(message ?? string.Empty);
         }

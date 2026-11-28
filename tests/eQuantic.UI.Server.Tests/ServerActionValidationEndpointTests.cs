@@ -73,6 +73,9 @@ public class ServerActionValidationEndpointTests
         }
 
         [ServerAction]
+        public Task<int> Admit(List<Patient> patients) => Task.FromResult(patients.Count);
+
+        [ServerAction]
         public Task<int> Load([Range(1, 100)] int page)
         {
             lock (Ran) Ran.Add($"{nameof(Load)}:{page}");
@@ -180,5 +183,18 @@ public class ServerActionValidationEndpointTests
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, text);
         JsonDocument.Parse(text).RootElement.GetProperty("result").GetString().Should().Be("|-5|2|none|0");
+    }
+
+    /// <summary>A body of thousands of empty models is answered with the first errors MVC would carry, not with
+    /// one per model.</summary>
+    [Fact]
+    public async Task AFloodOfInvalidModels_IsAnsweredWithABoundedRefusal()
+    {
+        var response = await Call("Admit", "[[" + string.Join(",", Enumerable.Repeat("{}", 5000)) + "]]");
+        var errors = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("errors");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        errors.EnumerateObject().Sum(e => e.Value.GetArrayLength()).Should().Be(ServerActionArgumentValidator.MaxErrors);
+        errors.EnumerateObject().First().Name.Should().Be("patients[0].Name");
     }
 }

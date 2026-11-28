@@ -83,8 +83,32 @@ public class ServerActionValidationTests
         public Endless Next => new();
     }
 
+    /// <summary>A model whose own rule counts the times it is asked: a rule that could be a query.</summary>
+    public sealed class Counted : IValidatableObject
+    {
+        public static int Asked;
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            Interlocked.Increment(ref Asked);
+            yield return new ValidationResult("Refused.", ["Value"]);
+        }
+    }
+
+    public struct Corner
+    {
+        [Range(0, 10)] public int X { get; set; }
+    }
+
+    public sealed class Frame
+    {
+        public Corner? Origin { get; set; }
+    }
+
     private sealed class Actions
     {
+        public void Count(List<Counted> counted) { }
+        public void Draw(Frame frame) { }
         public void Note(Plain plain, List<Untouchable> many, Untouchable one) { }
         public void Mixed(Annotated annotated) { }
         public void Forever(Endless endless) { }
@@ -193,5 +217,25 @@ public class ServerActionValidationTests
         var walking = () => Validate(nameof(Actions.Forever), new Endless());
 
         walking.Should().Throw<InvalidOperationException>().WithMessage($"*deeper than {ServerActionArgumentValidator.MaxDepth} levels*");
+    }
+
+    /// <summary>A caller's collection of empty models is answered with the first errors, and the rest's rules never
+    /// run: the refusal stops where MVC's stops.</summary>
+    [Fact]
+    public void TheWalk_StopsAtTheErrorsARefusalCarries()
+    {
+        Counted.Asked = 0;
+        var errors = Validate(nameof(Actions.Count), Enumerable.Range(0, 1000).Select(_ => new Counted()).ToList());
+
+        errors.Values.Sum(messages => messages.Length).Should().Be(ServerActionArgumentValidator.MaxErrors);
+        Counted.Asked.Should().Be(ServerActionArgumentValidator.MaxErrors, "a model past the cap is never asked");
+        errors.Keys.Should().StartWith(["counted[0].Value", "counted[1].Value"]);
+    }
+
+    [Fact]
+    public void ANullableStructModel_IsWalked()
+    {
+        Validate(nameof(Actions.Draw), new Frame { Origin = new Corner { X = 20 } }).Keys.Should().Equal("Origin.X");
+        Validate(nameof(Actions.Draw), new Frame()).Should().BeEmpty();
     }
 }
