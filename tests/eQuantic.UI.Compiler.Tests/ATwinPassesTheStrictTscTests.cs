@@ -1,0 +1,123 @@
+using FluentAssertions;
+
+namespace eQuantic.UI.Compiler.Tests;
+
+/// <summary>
+/// What a twin says so that the runtime's strict <c>tsc</c> reads it. A function that reaches itself crossed with no
+/// return, which TypeScript cannot infer, and was refused (TS7023, TS7022, #1991). A lambda, an anonymous method and a
+/// local function kept a parameter their body never reads, which <c>noUnusedParameters</c> refused (TS6133, #1992),
+/// where a method's already took an underscore. The shape the runtime's <c>tsc</c> reads is <c>EmittedWalk</c>.
+/// </summary>
+public sealed class ATwinPassesTheStrictTscTests
+{
+    private static string Compile(string members) =>
+        new ComponentCompiler().CompileSource($$"""
+            #nullable enable
+            using System;
+            using System.Collections.Generic;
+            using System.Threading.Tasks;
+            public class Node
+            {
+                public int Depth;
+                public List<Node> Children = new();
+                public int Heard;
+                {{members}}
+            }
+            """).Single(result => result.ComponentName == "Node").TypeScript;
+
+    [Fact]
+    public void AMethodThatCallsItself_DeclaresItsReturn() =>
+        Compile("""
+            public int Landing(int target)
+            {
+                if (Depth == target) return Depth;
+                foreach (var child in Children)
+                {
+                    var inChild = child.Landing(target);
+                    if (inChild >= 0) return inChild;
+                }
+                return -1;
+            }
+            """).Should().Contain("landing(target: number): number {");
+
+    [Fact]
+    public void TwoMethodsThatCallEachOther_BothDeclareTheirReturn() =>
+        Compile("""
+            public static bool IsEven(int n) => n == 0 || IsOdd(n - 1);
+            public static bool IsOdd(int n) => n != 0 && IsEven(n - 1);
+            """).Should().Contain("static isEven(n: number): boolean {").And.Contain("static isOdd(n: number): boolean {");
+
+    /// <summary>The app's own type is named, and where C# lets the return be null the declared one lets it too: written
+    /// with <c>?</c>, or with nullable annotations off.</summary>
+    [Theory]
+    [InlineData("public Node Deepest() { Node deepest = this; foreach (var c in Children) { var u = c.Deepest(); if (u.Depth > deepest.Depth) deepest = u; } return deepest; }",
+        "deepest(): Node {")]
+    [InlineData("public Node? Find(int d) { if (Depth == d) return this; foreach (var c in Children) if (c.Find(d) is { } f) return f; return null; }",
+        "find(d: number): Node | null {")]
+    [InlineData("""
+        #nullable disable
+        public Node Find(int d) { if (Depth == d) return this; foreach (var c in Children) { var f = c.Find(d); if (f != null) return f; } return null; }
+        #nullable restore
+        """, "find(d: number): Node | null {")]
+    public void ADeclaredReturn_IsTheTypeCSharpDeclares(string members, string head) =>
+        Compile(members).Should().Contain(head);
+
+    [Fact]
+    public void AnAsyncMethodThatCallsItself_DeclaresThePromiseOfItsReturn() =>
+        Compile("""
+            public async Task<int> CountAsync(int n)
+            {
+                if (n <= 0) return 0;
+                await Task.Yield();
+                return 1 + await CountAsync(n - 1);
+            }
+            """).Should().Contain("async countAsync(n: number): Promise<number> {");
+
+    /// <summary>A function that returns nothing from a block is inferred without asking itself, so nothing is said; one
+    /// whose expression is of no value says <c>void</c>, where a declared <c>void</c> over a value would be refused.</summary>
+    [Fact]
+    public void AMethodThatReturnsNothing_SaysItOnlyFromAnExpression()
+    {
+        var twin = Compile("""
+            public void Mark(int depth) { if (depth > 0) Mark(depth - 1); }
+            public void Visit(Node node) => node.Children.ForEach(Visit);
+            """);
+
+        twin.Should().Contain("mark(depth: number) {").And.Contain("visit(node: Node): void {");
+    }
+
+    [Fact]
+    public void AMethodThatDoesNotReachItself_LeavesItsReturnToInference() =>
+        Compile("public int Twice(int n) => n * 2;").Should().Contain("twice(n: number) {");
+
+    [Fact]
+    public void ALocalFunctionThatCallsItself_DeclaresItsReturn() =>
+        Compile("""
+            public int Sum(int n)
+            {
+                int Add(int k) => k <= 0 ? 0 : k + Add(k - 1);
+                return Add(n);
+            }
+            """).Should().Contain("const add = (k: number): number =>");
+
+    [Theory]
+    [InlineData("public Action<bool> Hear() => hasFocus => Heard++;", "(_hasFocus: boolean) =>")]
+    [InlineData("public Action<int, string> Hear() => (count, label) => { Heard++; };", "(_count: number, _label: string) =>")]
+    [InlineData("public Action<bool> Hear() => delegate (bool hasFocus) { Heard++; };", "(_hasFocus: boolean) =>")]
+    [InlineData("public int Count(int[] values) { int Step(int total, int value) => total + 1; var t = 0; foreach (var v in values) t = Step(t, v); return t; }",
+        "const step = (total: number, _value: number) =>")]
+    public void AParameterTheBodyNeverReads_TakesAnUnderscore(string members, string head) =>
+        Compile(members).Should().Contain(head);
+
+    [Fact]
+    public void AParameterTheBodyReads_KeepsItsName() =>
+        Compile("public Func<int, int> Add() => amount => Heard + amount;").Should().Contain("(amount: number) =>");
+
+    /// <summary>The underscore meets no name the function holds, and two discards take two names, where one name twice
+    /// is a module no engine parses.</summary>
+    [Theory]
+    [InlineData("public Func<int, int> Pick() => y => { var _y = 1; return _y; };", "(__y: number) =>")]
+    [InlineData("public Func<int, int, int> Zero() => (_, _) => 0;", "(_: number, __: number) =>")]
+    public void AnUnderscore_MeetsNoNameTheFunctionHolds(string members, string head) =>
+        Compile(members).Should().Contain(head);
+}
