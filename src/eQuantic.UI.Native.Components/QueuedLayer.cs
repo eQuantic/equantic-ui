@@ -26,5 +26,9 @@ namespace eQuantic.UI.Native.Components;
 /// <param name="KeptInside">The anchored panel the layer holds, or null: the pass moves it back inside the viewport,
 /// <see cref="Anchored.ViewportInset"/> from its edges, once it is laid out (#1933). The panel itself, never the node
 /// that places it, which for a centred placement is a row twice as wide as the anchor's centre.</param>
+/// <param name="Focus">The <see cref="Focus"/> and <see cref="FocusScope"/> nodes the node that queued the layer stands
+/// under, outermost first (<see cref="InputSink.FocusChain"/>, #1897): the layer stands in the focus tree where its node
+/// does, as it stands in the element tree, so a menu opened from inside a modal layer is in the layer's walk.</param>
 internal readonly record struct QueuedLayer(Overlay Layer, NodeElement? Holder, bool InScrolledHeader,
-    ContentStyle? Content, ComboAnnouncement? Combo = null, VisualNode? KeptInside = null);
+    ContentStyle? Content, ComboAnnouncement? Combo = null, VisualNode? KeptInside = null,
+    IReadOnlyList<FocusAttachment>? Focus = null);

@@ -40,6 +40,7 @@ public sealed partial class PhotonHost
         // instance store reported a root it already held as entering every frame, and the host
         // added a handler each time).
         _owner.BuildRequested += RequestFrame;
+        _focus.RequestAsked += AskedForFocus;
 
         // Hot reload reaches a running app through a static seam — every live host signs up, so an
         // applied edit wakes this one too. Weakly: a host is not kept alive by having existed.
@@ -421,6 +422,8 @@ public sealed partial class PhotonHost
             ForgetFocus();
         }
         if (_textAt is { IsActive: false }) EndEditing();
+        // The frame's stops go to the focus manager, which tells the nodes whose stop left (#1897).
+        AttachFocus();
         // WHAT CHANGED, once per frame. Here rather than in the semantics walk because that walk is
         // asked by a bridge whenever assistive tech is curious — never, once, or three times in a
         // frame — and an announcement posted from it would fire a number of times nobody chose.
@@ -430,6 +433,7 @@ public sealed partial class PhotonHost
         KeepModalFocus();
         AdoptFocusRequests();
         AdoptCompositeFocus();
+        AdoptFocusNodes();
         // A subscribed frame ticker IS motion: frames keep flowing while anyone wants them, and the
         // loop goes idle the moment the last subscription is disposed. Motion builds nothing, as no
         // request does unless something marked a position. A position still waiting to build keeps
@@ -610,10 +614,11 @@ public sealed partial class PhotonHost
     public Pressable? Focused => _focused;
 
     /// <summary>
-    /// Moves focus to the next ENABLED pressable in paint order (wrapping; spec: traversal = child
-    /// order, depth-first — hit regions register in exactly that order). Returns false when the
-    /// frame has no focusable region. While a modal layer is shown, the walk stays inside the topmost
-    /// one and wraps there (#1066).
+    /// Moves focus to the next stop by the one traversal the vocabulary's <see cref="FocusManager"/> decides (#1897):
+    /// the stops in paint order, which is child order, depth-first; the innermost <see cref="FocusScope"/> around the
+    /// focus bounds the walk and its edge behaviour says what lies past the last stop, and at the outermost edge it
+    /// wraps. Returns false when the frame has no stop. While a modal layer is shown, the walk stays inside the topmost
+    /// one and wraps there (#1066): the layer is a closed-loop scope of its own.
     /// </summary>
     public bool FocusNext() => MoveFocus(1);
 
@@ -626,36 +631,11 @@ public sealed partial class PhotonHost
         var stops = _lastFrame?.FocusStops;
         if (stops is null || stops.Count == 0) return false;
 
-        // Where the focus is NOW, found by its id: the tree has been rebuilt on every keystroke since
-        // it was set, so the node it once pointed at is long gone. Reference identity here meant Tab
-        // silently restarting from the first control every time the app called SetState.
-        var current = -1;
-        if (FocusedId is { } here)
-        {
-            for (var i = 0; i < stops.Count; i++)
-            {
-                if (stops[i].Id != here) continue;
-                current = i;
-                break;
-            }
-        }
-
-        // A modal layer holds the walk (#1066): the stops of the topmost one are the only ones Tab visits,
-        // and it wraps among them, as the web's focus trap cycles (focus-trap.ts). From a stop behind the
-        // layer, the walk goes on in paint order to the layer's first stop, or back to its last.
-        var trap = _lastFrame!.ModalLayerRoot();
-        var start = current < 0 ? (step > 0 ? 0 : stops.Count - 1) : current + step;
-        for (var walked = 0; walked < stops.Count; walked++)
-        {
-            var index = (((start + walked * step) % stops.Count) + stops.Count) % stops.Count;
-            if (trap is null || Holds(trap, stops[index].Element)) return Land(stops[index]);
-        }
-
-        // A modal layer with nothing to stop on holds the keyboard all the same: nothing behind it takes
-        // the focus, as the web's trap focuses the layer itself.
-        EndEditing();
-        ClearFocus();
-        return true;
+        // The walk is the manager's, the same one a node's NextFocus runs and the browser's Tab: its scope, its edges and
+        // the modal layer that holds it (#1066) are decided there. It starts from where the focus is NOW, which a press or
+        // a key since the last frame may have moved, so that is told first.
+        ReportFocus();
+        return LandOn(_focus.Traverse(step > 0));
     }
 
     /// <summary>Whether <paramref name="element"/> is <paramref name="root"/> or under it.</summary>

@@ -1,0 +1,551 @@
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+using Xunit;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// The focus node on Photon (#1897): a held <see cref="FocusNode"/> handed to a <see cref="Focus"/> around any child
+/// stands for that child's keyboard focus, and one <see cref="FocusManager"/> decides where Tab, Shift+Tab, a request
+/// and <c>NextFocus()</c> go. Driven through the host as a shell drives it: keys, a pointer and frames over a laid-out
+/// tree. Each case is a scenario of <c>openspec/specs/focus-traversal</c> that names Photon, and the web runs the same
+/// ones against the same manager in <c>focus-traversal.fixture.json</c>.
+/// </summary>
+public class FocusNodeHostTests
+{
+    private static PhotonHost Host(VisualNode root) =>
+        new(root, PhotonTheme.Instance, ThemeMode.Light, 600, 400)
+        {
+            TextRasterizer = new FixedWidthRasterizer(),
+            Density = Density.Compact,
+            SmoothScroll = false,
+        };
+
+    private static RealizeResult Frame(PhotonHost host) => host.RenderFrame(new DisplayListBuilder());
+
+    private static PhotonHost Settle(PhotonHost host)
+    {
+        Frame(host);
+        Frame(host);
+        return host;
+    }
+
+    private static Pressable Button(string label) =>
+        new(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(32) }), () => { })
+        {
+            Label = label,
+        };
+
+    private static Column Controls(params VisualNode[] children)
+    {
+        var column = new Column(gap: 8);
+        foreach (var child in children) column.Add(child);
+        return column;
+    }
+
+    private static string? Held(PhotonHost host) => host.Focused?.Label;
+
+    /// <summary>A component the cases rebuild by hand, which builds what <paramref name="build"/> says.</summary>
+    private sealed class Screen(Func<Screen, VisualNode> build) : StatefulComponent
+    {
+        public void Change(Action change) => SetState(change);
+
+        public override VisualNode Build(ComponentContext context) => build(this);
+    }
+
+    /// <summary>The labels Tab lands on, <paramref name="presses"/> times, from where the focus is.</summary>
+    private static List<string?> Tab(PhotonHost host, int presses, KeyModifiers modifiers = KeyModifiers.None)
+    {
+        var landed = new List<string?>();
+        for (var i = 0; i < presses; i++)
+        {
+            host.KeyDown("Tab", modifiers);
+            Frame(host);
+            landed.Add(Held(host));
+        }
+        return landed;
+    }
+
+    private static IEnumerable<LayoutNode> Walk(LayoutNode node)
+    {
+        yield return node;
+        foreach (var child in node.Children)
+            foreach (var below in Walk(child))
+                yield return below;
+    }
+
+    private static Point CenterOf(PhotonHost host, string label) =>
+        Walk(host.LastFrame!.Root).First(n => n.Source is Pressable { Label: var l } && l == label).Bounds.Center;
+
+    private static DrawCommand[] Paint(PhotonHost host)
+    {
+        var builder = new DisplayListBuilder();
+        host.RenderFrame(builder);
+        return builder.Build().Commands.ToArray();
+    }
+
+    // ---- a request, and the node that asked ---------------------------------------------------------
+
+    [Fact]
+    public void RequestFocus_GivesTheWrappedButtonTheKeyboard_AfterTheNextFrame()
+    {
+        var node = new FocusNode();
+        var host = Settle(Host(Controls(Button("A"), new Focus(Button("B"), node))));
+        host.NeedsRender.Should().BeFalse("nothing is moving, so the next frame is only built when asked for");
+
+        node.RequestFocus();
+
+        host.NeedsRender.Should().BeTrue("a request waits for a frame, which Photon builds only when asked");
+        Held(host).Should().BeNull("a request is applied after the write that follows it, never in the call");
+        Frame(host);
+        Held(host).Should().Be("B");
+        node.HasFocus.Should().BeTrue();
+        node.HasPrimaryFocus.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Unfocus_TakesTheKeyboardAway_WhenTheNodeHasIt()
+    {
+        var node = new FocusNode();
+        var host = Settle(Host(Controls(Button("A"), new Focus(Button("B"), node))));
+        node.RequestFocus();
+        Frame(host);
+        Held(host).Should().Be("B");
+
+        node.Unfocus();
+        host.NeedsRender.Should().BeTrue();
+        Frame(host);
+
+        Held(host).Should().BeNull("no control has the keyboard");
+        host.FocusedId.Should().BeNull();
+        node.HasFocus.Should().BeFalse();
+        node.HasPrimaryFocus.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Unfocus_OnANodeThatDoesNotHaveTheKeyboard_MovesNothing()
+    {
+        var node = new FocusNode();
+        var other = new FocusNode();
+        var host = Settle(Host(Controls(new Focus(Button("A"), other), new Focus(Button("B"), node))));
+        other.RequestFocus();
+        Frame(host);
+
+        node.Unfocus();
+        Frame(host);
+
+        Held(host).Should().Be("A");
+    }
+
+    [Fact]
+    public void AGroupAroundAFieldAndAButton_IsFocusedWhileEitherHoldsTheKeyboard_AndAsksForItsFirstStop()
+    {
+        var group = new FocusNode();
+        var elsewhere = new FocusNode();
+        var host = Settle(Host(Controls(
+            new Focus(Controls(new TextEntry("", _ => { }) { Placeholder = "Name" }, Button("Save")), group),
+            new Focus(Button("Other"), elsewhere))));
+
+        Tab(host, 2).Should().Equal(new string?[] { null, "Save" }, "the first stop of the group is its field, which Tab starts editing");
+        group.HasFocus.Should().BeTrue();
+        group.HasPrimaryFocus.Should().BeTrue("the button is the group's own stop");
+
+        elsewhere.RequestFocus();
+        Frame(host);
+        Held(host).Should().Be("Other");
+        group.HasFocus.Should().BeFalse();
+
+        group.RequestFocus();
+        Frame(host);
+
+        (host.TextTarget?.Placeholder).Should().Be("Name", "a request lands on the first of the group's own stops");
+        group.HasFocus.Should().BeTrue();
+        group.HasPrimaryFocus.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ARequest_IsAppliedAfterTheWriteThatRemovesTheControl_AndTheLostFocusIsToldFirst()
+    {
+        var renaming = true;
+        var told = new List<string>();
+        var tree = new FocusNode();
+        var screen = new Screen(_ =>
+        {
+            var column = new Column(gap: 8);
+            column.Add(new Focus(Button("Tree"), tree, onFocusChange: has => told.Add($"tree {has}")));
+            if (renaming)
+                column.Add(new Focus(new TextEntry("", _ => { }) { Placeholder = "Rename" },
+                    onFocusChange: has => told.Add($"field {has}")));
+            return column;
+        });
+        var host = Settle(Host(screen));
+        Tab(host, 2);
+        (host.TextTarget?.Placeholder).Should().Be("Rename", "the field has the keyboard");
+        told.Should().Equal("tree True", "tree False", "field True");
+
+        // One handler removes the field and gives the keyboard to the tree.
+        screen.Change(() => renaming = false);
+        tree.RequestFocus();
+        Frame(host);
+
+        Held(host).Should().Be("Tree");
+        host.TextTarget.Should().BeNull();
+        told.Should().Equal(["tree True", "tree False", "field True", "field False", "tree True"],
+            "the field's focus is lost before the tree's stop takes the keyboard");
+        tree.HasFocus.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ARequestBeforeTheFirstBuild_IsHonouredWhenTheNodeIsFirstShown()
+    {
+        var node = new FocusNode();
+        node.RequestFocus();
+        var host = Host(Controls(Button("A"), new Focus(Button("B"), node)));
+
+        Frame(host);
+
+        Held(host).Should().Be("B", "the ask was kept on the node until a Focus showed it");
+        node.HasPrimaryFocus.Should().BeTrue();
+    }
+
+    [Fact]
+    public void OfTwoRequestsBeforeOneFrame_TheLaterWins_AndTheFirstNeverHadTheKeyboard()
+    {
+        var first = new FocusNode();
+        var second = new FocusNode();
+        var heard = 0;
+        first.Changed += () => heard++;
+        var host = Settle(Host(Controls(new Focus(Button("A"), first), new Focus(Button("B"), second))));
+
+        first.RequestFocus();
+        second.RequestFocus();
+        Frame(host);
+
+        Held(host).Should().Be("B");
+        first.HasFocus.Should().BeFalse();
+        heard.Should().Be(0, "A never had the keyboard");
+    }
+
+    // ---- one traversal -------------------------------------------------------------------------------
+
+    [Fact]
+    public void NextFocus_LandsWhereTabLands()
+    {
+        PhotonHost Page(out FocusNode a)
+        {
+            a = new FocusNode();
+            var host = Settle(Host(Controls(new Focus(Button("A"), a), Button("B"), Button("C"))));
+            a.RequestFocus();
+            Frame(host);
+            Held(host).Should().Be("A");
+            return host;
+        }
+
+        var viaNode = Page(out var node);
+        node.NextFocus().Should().BeTrue("the keyboard has somewhere to go");
+        Frame(viaNode);
+
+        var viaTab = Page(out _);
+        viaTab.KeyDown("Tab");
+        Frame(viaTab);
+
+        Held(viaNode).Should().Be("B");
+        Held(viaTab).Should().Be(Held(viaNode), "the stop a Tab from A reaches");
+    }
+
+    [Fact]
+    public void PreviousFocus_LandsWhereShiftTabLands()
+    {
+        var node = new FocusNode();
+        var host = Settle(Host(Controls(Button("A"), new Focus(Button("B"), node), Button("C"))));
+        node.RequestFocus();
+        Frame(host);
+
+        node.PreviousFocus().Should().BeTrue();
+        Frame(host);
+
+        Held(host).Should().Be("A");
+    }
+
+    private static PhotonHost Scoped(TraversalEdgeBehavior? edge)
+    {
+        var scope = new FocusScope(Controls(Button("B"), Button("C")), traversalEdgeBehavior: edge);
+        return Settle(Host(Controls(Button("A"), scope, Button("D"))));
+    }
+
+    [Fact]
+    public void AClosedLoopScope_WrapsInsideItself_AndDIsNotReached()
+    {
+        var host = Scoped(TraversalEdgeBehavior.ClosedLoop);
+
+        Tab(host, 3).Should().Equal("A", "B", "C");
+        Tab(host, 3).Should().Equal(["B", "C", "B"], "past C the scope wraps to B, and D is never reached");
+    }
+
+    [Fact]
+    public void ADefaultScope_IsClosedLoop()
+    {
+        var host = Scoped(edge: null);
+
+        Tab(host, 5).Should().Equal(["A", "B", "C", "B", "C"]);
+    }
+
+    [Fact]
+    public void AParentScopeEdge_GoesOnPastTheScope_BothWays()
+    {
+        var host = Scoped(TraversalEdgeBehavior.ParentScope);
+
+        Tab(host, 4).Should().Equal(["A", "B", "C", "D"], "past C the walk goes on in the enclosing scope, after the scope");
+        Tab(host, 1).Should().Equal(["A"], "and the root wraps");
+        Tab(host, 2).Should().Equal(["B", "C"]);
+        Tab(host, 2, KeyModifiers.Shift).Should().Equal(["B", "A"], "Shift+Tab from B goes on to A");
+    }
+
+    [Fact]
+    public void AStopEdge_KeepsTheKeyboardWhereItIs()
+    {
+        var host = Scoped(TraversalEdgeBehavior.Stop);
+
+        Tab(host, 3).Should().Equal(["A", "B", "C"]);
+        Tab(host, 2).Should().Equal(["C", "C"], "past C a stop scope leaves the keyboard on C, and does not wrap");
+        Tab(host, 1, KeyModifiers.Shift).Should().Equal(["B"]);
+        Tab(host, 1, KeyModifiers.Shift).Should().Equal(["B"], "before B it stays too");
+    }
+
+    [Fact]
+    public void WithNoScope_TabFromThePagesLastControl_WrapsToTheFirst()
+    {
+        var host = Settle(Host(Controls(Button("A"), Button("B"), Button("C"))));
+
+        Tab(host, 4).Should().Equal(["A", "B", "C", "A"]);
+        Tab(host, 1, KeyModifiers.Shift).Should().Equal(["C"]);
+    }
+
+    [Fact]
+    public void ANodeThatSkipsTraversal_IsPassedByTab_ButCanStillBeAsked()
+    {
+        var node = new FocusNode();
+        var host = Settle(Host(Controls(Button("A"), new Focus(Button("B"), node, skipTraversal: true), Button("C"))));
+
+        Tab(host, 3).Should().Equal(["A", "C", "A"], "Tab goes past B");
+
+        node.RequestFocus();
+        Frame(host);
+
+        Held(host).Should().Be("B", "a request still gives it the keyboard");
+        Tab(host, 1).Should().Equal(["C"]);
+    }
+
+    [Fact]
+    public void ANodeThatMayNotTakeTheKeyboard_IsPassedByTab_AndARequestMovesNothing()
+    {
+        var node = new FocusNode();
+        var host = Settle(Host(Controls(Button("A"), new Focus(Button("B"), node, canRequestFocus: false), Button("C"))));
+
+        Tab(host, 2).Should().Equal(["A", "C"]);
+
+        node.RequestFocus();
+        Frame(host);
+
+        Held(host).Should().Be("C", "the keyboard stays where it was");
+        node.HasFocus.Should().BeFalse();
+    }
+
+    // ---- a Focus around no control --------------------------------------------------------------------
+
+    [Fact]
+    public void AFocusAroundNoControl_MakesItsChildAStop_AFocusScopedShortcutAnswers_AndTheRingIsDrawn()
+    {
+        var deleted = 0;
+        var panel = new Box(new BoxStyle { Width = SizeValue.Fixed(120), Height = SizeValue.Fixed(40) },
+            new Text("Row", TypeRole.Label));
+        var shortcut = new Shortcut(new Focus(panel), new KeyChord("Delete"), () => deleted++) { FocusScoped = true };
+        var host = Settle(Host(Controls(Button("A"), shortcut)));
+        var bounds = host.LastFrame!.FocusStops.Single(stop => stop.Pressable is null).Bounds;
+        var before = Paint(host);
+
+        Tab(host, 1).Should().Equal("A");
+        host.KeyDown("Delete").Should().BeFalse("the keyboard is not inside the shortcut's subtree");
+        deleted.Should().Be(0);
+        Tab(host, 1).Should().Equal(new string?[] { null }, "the panel is a stop, and no pressable has the keyboard");
+
+        host.FocusedId.Should().Be(host.LastFrame!.FocusStops.Single(stop => stop.Pressable is null).Id);
+        var after = Paint(host);
+        after.Length.Should().BeGreaterThan(before.Length, "the panel has the keyboard with its focus ring");
+        after.Where(c => c.StrokeWidth > 0).Should().Contain(c => Rings(c.Shape, bounds),
+            "the ring is drawn around the panel, not around the button before it");
+        host.KeyDown("Delete").Should().BeTrue();
+        deleted.Should().Be(1, "the shortcut answers for the focus inside it");
+    }
+
+    private static bool Rings(RRect shape, Rect control) =>
+        MathF.Abs(shape.Rect.Center.X - control.Center.X) < 0.5f
+        && MathF.Abs(shape.Rect.Center.Y - control.Center.Y) < 0.5f
+        && shape.Rect.Width > control.Width;
+
+    [Fact]
+    public void AFocusAroundControls_AddsNoStopOfItsOwn()
+    {
+        var host = Settle(Host(Controls(new Focus(Controls(Button("A"), Button("B"))), new Focus(Button("C")))));
+
+        host.LastFrame!.FocusStops.Should().HaveCount(3);
+        Tab(host, 4).Should().Equal(["A", "B", "C", "A"]);
+    }
+
+    // ---- what a node tells ----------------------------------------------------------------------------
+
+    [Fact]
+    public void OnFocusChange_IsCalledOnce_WhenAButtonIsPressedWithAPointer()
+    {
+        var told = new List<bool>();
+        var node = new FocusNode();
+        var changed = 0;
+        node.Changed += () => changed++;
+        var host = Settle(Host(Controls(Button("A"), new Focus(Button("B"), node, onFocusChange: told.Add))));
+        var at = CenterOf(host, "B");
+
+        host.PressDown(at.X, at.Y);
+        host.PressUp(at.X, at.Y);
+        Frame(host);
+        Frame(host);
+
+        Held(host).Should().Be("B");
+        told.Should().Equal(true);
+        changed.Should().Be(1, "HasFocus and HasPrimaryFocus changed together, once");
+        node.HasPrimaryFocus.Should().BeTrue();
+    }
+
+    [Fact]
+    public void WhenTheFocusedControlLeaves_ItsNodeRaisesChanged_AndTellsItHasLostTheFocus()
+    {
+        var shown = true;
+        var told = new List<bool>();
+        var node = new FocusNode();
+        var changed = 0;
+        node.Changed += () => changed++;
+        var screen = new Screen(_ => shown
+            ? Controls(Button("A"), new Focus(Button("B"), node, onFocusChange: told.Add))
+            : Controls(Button("A")));
+        var host = Settle(Host(screen));
+        node.RequestFocus();
+        Frame(host);
+        told.Should().Equal(true);
+
+        screen.Change(() => shown = false);
+        Frame(host);
+
+        told.Should().Equal(true, false);
+        changed.Should().Be(2);
+        node.HasFocus.Should().BeFalse();
+        Held(host).Should().BeNull();
+    }
+
+    [Fact]
+    public void TheNodesOfTheChain_AreToldOutermostFirst()
+    {
+        var told = new List<string>();
+        var outer = new FocusNode();
+        var inner = new FocusNode();
+        var host = Settle(Host(Controls(Button("A"),
+            new Focus(new Focus(Button("B"), inner, onFocusChange: has => told.Add($"inner {has}")), outer,
+                onFocusChange: has => told.Add($"outer {has}")))));
+
+        Tab(host, 2);
+
+        told.Should().Equal("outer True", "inner True");
+    }
+
+    // ---- autofocus -------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Autofocus_AsksOnce_AndATabAwayIsNotUndoneByTheNextBuild()
+    {
+        var screen = new Screen(_ => Controls(Button("A"), new Focus(Button("B"), autofocus: true)));
+        var host = Settle(Host(screen));
+        Held(host).Should().Be("B", "the position asked for the keyboard when it was first built");
+
+        Tab(host, 1).Should().Equal("A");
+        screen.Change(() => { });
+        Frame(host);
+        Frame(host);
+
+        Held(host).Should().Be("A", "the second build does not ask again");
+    }
+
+    [Fact]
+    public void Autofocus_DoesNotTakeTheKeyboard_WhenAStopInsideItsScopeAlreadyHasIt()
+    {
+        var showB = false;
+        var screen = new Screen(_ =>
+        {
+            var column = Controls(Button("A"));
+            if (showB) column.Add(new Focus(Button("B"), autofocus: true));
+            return column;
+        });
+        var host = Settle(Host(screen));
+        Tab(host, 1).Should().Equal("A");
+
+        screen.Change(() => showB = true);
+        Frame(host);
+
+        Held(host).Should().Be("A", "the keyboard was already inside the root scope");
+    }
+
+    // ---- a modal layer --------------------------------------------------------------------------------
+
+    private static Overlay Dialog(params VisualNode[] controls) => new(Controls(controls)) { Label = "Dialog" };
+
+    private static PhotonHost Page(params VisualNode[] layers)
+    {
+        var page = new Stack();
+        foreach (var child in layers) page.Add(child);
+        return Settle(Host(page));
+    }
+
+    [Fact]
+    public void NextFocus_FromCodeInsideADialog_WalksTheDialogAlone()
+    {
+        var second = new FocusNode();
+        var host = Page(Button("Behind"),
+            Dialog(Button("First"), new Focus(Button("Second"), second)));
+        Held(host).Should().Be("First", "the dialog took the keyboard when it opened");
+        second.RequestFocus();
+        Frame(host);
+        Held(host).Should().Be("Second");
+
+        second.NextFocus().Should().BeTrue();
+        Frame(host);
+        Held(host).Should().Be("First", "the dialog wraps, and the page's button is never reached");
+
+        second.NextFocus();
+        Frame(host);
+        second.PreviousFocus();
+        Frame(host);
+        Held(host).Should().Be("Second");
+    }
+
+    [Fact]
+    public void ARequestForAControlBehindADialog_MovesNothing()
+    {
+        var behind = new FocusNode();
+        var host = Page(new Focus(Button("Behind"), behind), Dialog(Button("First"), Button("Second")));
+        Held(host).Should().Be("First");
+
+        behind.RequestFocus();
+        Frame(host);
+
+        Held(host).Should().Be("First", "the control in the dialog keeps the keyboard");
+        behind.HasFocus.Should().BeFalse();
+    }
+
+    [Fact]
+    public void AMenuOpenInADialog_IsPartOfTheDialogsWalk_ThroughItsChain()
+    {
+        var menu = new Anchored(Button("Pick"), Controls(Button("Option"))) { Open = true };
+        var host = Page(Button("Behind"), Dialog(Button("First"), menu));
+
+        Tab(host, 4).Should().Equal(["Pick", "Option", "First", "Pick"]);
+    }
+}

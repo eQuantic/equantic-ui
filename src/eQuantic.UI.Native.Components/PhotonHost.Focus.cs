@@ -1,0 +1,105 @@
+using eQuantic.UI.Primitives;
+
+namespace eQuantic.UI.Native.Components;
+
+/// <summary>
+/// The focus walk on Photon (#1897): one <see cref="FocusManager"/> decides where Tab, Shift+Tab, a request and a
+/// node's <c>NextFocus</c> go, as it does in the browser, and the host lands on what it answers. Every DECISION about
+/// where the focus goes is the manager's; a WRITE the host makes for its own reasons (a press, a field that took the
+/// keyboard when it appeared, a modal layer's focus on the way in and out, Photon's sort following a moved item) is
+/// reported to it, never a second order. The precedent is the arena beside it (<see cref="GestureRouter"/>,
+/// <c>PhotonHost.Gestures.cs</c>): a mechanism of the vocabulary that the host drives.
+/// <para>
+/// The manager keeps its stops by an object it can compare by identity, and a stop's identity is its id (a linked run
+/// and a drawing's input shape have their own, inside the position of the paragraph or the drawing). The host keeps one
+/// <see cref="FocusPlace"/> for each id a frame holds, and hands the manager the same object frame after frame.
+/// </para>
+/// </summary>
+public sealed partial class PhotonHost
+{
+    /// <summary>The one walk of this host. Photon wraps at the outermost edge, so a Tab from the last control goes to
+    /// the first.</summary>
+    private readonly FocusManager _focus = new(leavesViewAtRoot: false);
+
+    /// <summary>What the manager knows a stop by: the stop's id, and the frame that last held it.</summary>
+    private sealed class FocusPlace(int id)
+    {
+        public int Id { get; } = id;
+        public int Seen { get; set; }
+    }
+
+    private readonly Dictionary<int, FocusPlace> _places = [];
+    private readonly List<int> _leftPlaces = [];
+
+    /// <summary>The frame's stops as the manager takes them, refilled by every <see cref="AttachFocus"/>.</summary>
+    private readonly List<TraversalStop> _traversal = [];
+
+    private int _attachedFrames;
+
+    /// <summary>The chain of a stop that stands under no focus node.</summary>
+    private static readonly IReadOnlyList<FocusAttachment> NoFocusNodes = Array.Empty<FocusAttachment>();
+
+    /// <summary>A node asked for the focus, or for it to move, between two frames: a request waits for the frame that
+    /// follows the write it was made in, and Photon builds a frame only when asked.</summary>
+    private void AskedForFocus() => NeedsRender = true;
+
+    /// <summary>
+    /// After a frame is realized: its stops, in paint order, each with the chain of focus nodes the walk kept, and the
+    /// scope of the topmost modal layer. The manager makes the tree of nodes from them, and a stop that had the focus and
+    /// left tells its nodes so.
+    /// </summary>
+    private void AttachFocus()
+    {
+        var frame = _lastFrame!;
+        _attachedFrames++;
+        _traversal.Clear();
+        var stops = frame.FocusStops;
+        for (var i = 0; i < stops.Count; i++)
+        {
+            var stop = stops[i];
+            if (!_places.TryGetValue(stop.Id, out var place)) _places.Add(stop.Id, place = new FocusPlace(stop.Id));
+            place.Seen = _attachedFrames;
+            _traversal.Add(new TraversalStop(place, stop.Chain ?? NoFocusNodes));
+        }
+        foreach (var (id, place) in _places)
+            if (place.Seen != _attachedFrames) _leftPlaces.Add(id);
+        foreach (var id in _leftPlaces) _places.Remove(id);
+        _leftPlaces.Clear();
+        _focus.Attach(_traversal, frame.ModalFocusScope);
+    }
+
+    /// <summary>Tells the manager where the focus is now, whatever put it there. Nothing changes for a report that
+    /// repeats the last, so the host may say it whenever it is about to ask the manager something.</summary>
+    private void ReportFocus() =>
+        _focus.Focused(FocusedId is { } id && _places.TryGetValue(id, out var place) ? place : null);
+
+    /// <summary>
+    /// The end of a frame's adoption: the position that holds the focus is reported, and what a node asked for since the
+    /// write the frame shows is applied, where a composite's version used to be (<see cref="AdoptCompositeFocus"/>). The
+    /// report comes first because the manager answers a request by where the focus is: a request for the stop that
+    /// already has it moves nothing.
+    /// </summary>
+    private void AdoptFocusNodes()
+    {
+        ReportFocus();
+        if (_focus.TakeRequest() is not { } move) return;
+        LandOn(move);
+        ReportFocus();
+    }
+
+    /// <summary>Puts the focus where the manager's answer says: on its stop, whatever kind it is, or nowhere, which is
+    /// what a modal layer with nothing to stop on holds the keyboard by and what an unfocus asks for.</summary>
+    private bool LandOn(FocusMove move)
+    {
+        if (move.To is FocusPlace place)
+        {
+            var stops = _lastFrame!.FocusStops;
+            for (var i = 0; i < stops.Count; i++)
+                if (stops[i].Id == place.Id) return Land(stops[i]);
+            return false;
+        }
+        EndEditing();
+        ClearFocus();
+        return true;
+    }
+}

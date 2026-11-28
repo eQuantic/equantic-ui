@@ -21,7 +21,7 @@ namespace eQuantic.UI.Native.Components;
 /// </para>
 /// </summary>
 internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool suppressFocusStops = false,
-    Matrix2D? transform = null)
+    Matrix2D? transform = null, IReadOnlyList<FocusAttachment>? focus = null)
 {
     /// <summary>The visible rectangle, or null at the top level where nothing is clipped.</summary>
     public Rect? Clip { get; } = clip;
@@ -29,6 +29,11 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// <summary>Where the subtree's layout is drawn: the transforms of the boxes around it, composed,
     /// or null where none is.</summary>
     public Matrix2D? Transform { get; } = transform;
+
+    /// <summary>The <see cref="Focus"/> and <see cref="FocusScope"/> nodes the subtree stands under, outermost first
+    /// (#1897): what every stop registered through this sink records. One list shared by every stop under the same
+    /// nodes, null at the top level where none is.</summary>
+    public IReadOnlyList<FocusAttachment>? FocusChain { get; } = focus;
 
     /// <summary>How many hit regions the frame holds so far: where the next one will stand.</summary>
     public int HitCount => regions.Hits.Count;
@@ -44,7 +49,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     public InputSink Under(Rect rect)
     {
         var placed = Place(rect);
-        return new(regions, Clip is { } outer ? Intersect(outer, placed) : placed, suppressFocusStops, Transform);
+        return new(regions, Clip is { } outer ? Intersect(outer, placed) : placed, suppressFocusStops, Transform, FocusChain);
     }
 
     /// <summary>
@@ -54,13 +59,30 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// the presses and the hover over the strip it had left and none over itself (#513).
     /// </summary>
     public InputSink Under(Matrix2D matrix) =>
-        new(regions, Clip, suppressFocusStops, Transform is { } outer ? matrix * outer : matrix);
+        new(regions, Clip, suppressFocusStops, Transform is { } outer ? matrix * outer : matrix, FocusChain);
 
     /// <summary>
     /// The same sink, with Tab stops suppressed — a control that is ONE stop for what it holds
     /// descends with this, so the controls inside it stay pointer-only.
     /// </summary>
-    public InputSink WithoutFocusStops() => new(regions, Clip, suppressFocusStops: true, Transform);
+    public InputSink WithoutFocusStops() => new(regions, Clip, suppressFocusStops: true, Transform, FocusChain);
+
+    /// <summary>
+    /// The same sink, for a subtree that stands under <paramref name="attachment"/>'s node as well (#1897): a
+    /// <see cref="Focus"/> or a <see cref="FocusScope"/>. The chain it makes is one list, shared by every stop the
+    /// subtree registers, which is why a steady frame allocates one per node and none per stop.
+    /// </summary>
+    public InputSink UnderFocus(FocusAttachment attachment)
+    {
+        var chain = new List<FocusAttachment>((FocusChain?.Count ?? 0) + 1);
+        if (FocusChain is not null) chain.AddRange(FocusChain);
+        chain.Add(attachment);
+        return new(regions, Clip, suppressFocusStops, Transform, chain);
+    }
+
+    /// <summary>The same sink, for a layer queued where <paramref name="chain"/> stood: a layer lays out against the
+    /// viewport and paints above the page, and stands in the focus tree where its node did (#1897).</summary>
+    public InputSink WithFocus(IReadOnlyList<FocusAttachment>? chain) => new(regions, Clip, suppressFocusStops, Transform, chain);
 
     /// <summary>The frame's pointer targets, once its first listener started them (#1562), or null.</summary>
     public PointerTargets? Targets => regions.Pointer;
@@ -126,7 +148,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     {
         if (suppressFocusStops) return;
         Note(regions.Stops, regions.Stops.Count, stop.Bounds, stop.Bounds);
-        regions.Stops.Add(stop with { Bounds = Place(stop.Bounds) });
+        regions.Stops.Add(stop with { Bounds = Place(stop.Bounds), Chain = FocusChain });
     }
 
     public void Add(HitRegion region)
@@ -314,7 +336,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     private void AddStop(FocusStop stop, Rect local)
     {
         Note(regions.Stops, regions.Stops.Count, local, local);
-        regions.Stops.Add(stop);
+        regions.Stops.Add(stop with { Chain = FocusChain });
     }
 
     /// <summary>A chord is not a place — being on screen is the whole subscription (spec S8), and a

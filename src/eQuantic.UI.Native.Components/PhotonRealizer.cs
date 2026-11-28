@@ -140,10 +140,15 @@ public readonly record struct CodeRegion(Rect Bounds, CodeSurface Surface, Eleme
 /// in, which the host walks up from to find what holds it: the same position's id for a control, and
 /// for a linked run the id its paragraph keeps for it, inside the paragraph's position.
 /// </para>
+/// <para>
+/// <see cref="Chain"/> is the <see cref="Focus"/> and <see cref="FocusScope"/> nodes the stop stands under, outermost
+/// first, as the paint walk kept them (#1897): one list shared by every stop under the same nodes, which the host hands
+/// the <see cref="FocusManager"/> beside the stop. Null for a stop under none.
+/// </para>
 /// </summary>
 public readonly record struct FocusStop(int Id, Element Element, Pressable? Pressable, TextEntry? Entry, Rect Bounds,
     Adjustable? Adjustable = null, CodeSurface? Code = null, Navigable? Grid = null,
-    SheetSurface? Sheet = null, TableViewport? Table = null);
+    SheetSurface? Sheet = null, TableViewport? Table = null, IReadOnlyList<FocusAttachment>? Chain = null);
 
 /// <summary>The realized frame: the laid-out tree (absolute bounds) and the interactive hit regions.</summary>
 public sealed class RealizeResult
@@ -206,6 +211,10 @@ public sealed class RealizeResult
     /// <summary>The sortable lists and their items, in tree order, a list before what it holds (#1537). Empty
     /// in a frame with nothing to sort.</summary>
     internal IReadOnlyList<SortRegion> SortRegions { get; init; } = Array.Empty<SortRegion>();
+
+    /// <summary>The scope of the topmost modal and open layer, which every stop under the layer stands under, or null when
+    /// none is shown (#1897): what the focus walk keeps inside, as it keeps to <see cref="ModalLayerRoot"/>'s layer.</summary>
+    internal FocusScopeNode? ModalFocusScope { get; init; }
 
     /// <summary>Editable code surfaces, in paint order (topmost last).</summary>
     public IReadOnlyList<CodeRegion> CodeRegions { get; }
@@ -439,6 +448,8 @@ public static class PhotonRealizer
         var overlayRoots = new List<LayoutNode>();
         var realizedLayers = new List<Overlay>();
         var layerLooks = new List<ContentStyle?>();
+        // The scope of the topmost modal, open layer, which the focus walk keeps inside (#1897).
+        FocusScopeNode? modalScope = null;
         for (var i = 0; i < overlays.Count; i++)
         {
             // A CLOSED layer is realized NOWHERE — no pixels, no hit region, no focus stop, no
@@ -472,8 +483,15 @@ public static class PhotonRealizer
             realizedLayers.Add(queued.Layer);
             layerLooks.Add(queued.Content);
             // The UNCLIPPED sink: a layer lays out against the viewport, not inside whatever the
-            // page happens to be scrolling.
-            EmitVisitor.Shared.Emit(new EmitState(overlayLayout, input, new PressScope(pressed, focused, hovered, pressedAt, focusedId, textAt, caretIndex, caretVisible, selectionStart, selectionEnd, density, hoveredAt) { HoveredPart = hoveredPart, MarkedText = markedText, Composing = composing, Surface = new Rect(0, 0, viewportWidth, viewportHeight), ReportsInView = reportsInView, InScrolledHeader = queued.InScrolledHeader },
+            // page happens to be scrolling. It stands in the focus tree where its node was queued, and a modal, open
+            // one is a closed-loop scope there, kept at its position (#1897): the focus walk stays inside the topmost.
+            var layerInput = input.WithFocus(queued.Focus);
+            if (queued.Layer is { Modal: true, Open: true } && NodeStates.For<FocusNodeState>(queued.Holder) is { } kept)
+            {
+                modalScope = kept.Layer;
+                layerInput = layerInput.UnderFocus(new FocusAttachment(modalScope, null, false));
+            }
+            EmitVisitor.Shared.Emit(new EmitState(overlayLayout, layerInput, new PressScope(pressed, focused, hovered, pressedAt, focusedId, textAt, caretIndex, caretVisible, selectionStart, selectionEnd, density, hoveredAt) { HoveredPart = hoveredPart, MarkedText = markedText, Composing = composing, Surface = new Rect(0, 0, viewportWidth, viewportHeight), ReportsInView = reportsInView, InScrolledHeader = queued.InScrolledHeader },
                 theme, mode, contrast, builder, motion, overlays) { Content = queued.Content });
             // What an editable combobox's list says, ONE mark a frame, read from the layer's layout (#1088).
             if (queued.Combo is { } combo) input.Add(combo.Mark(overlayLayout));
@@ -521,6 +539,7 @@ public static class PhotonRealizer
             PointerTargets = regions.PointerOrEmpty,
             SortRegions = regions.SortsOrEmpty,
             OverlayLooks = layerLooks,
+            ModalFocusScope = modalScope,
         };
     }
 
