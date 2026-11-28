@@ -1,0 +1,43 @@
+#nullable enable
+eQuantic.UI.Primitives.ILayoutChildren
+eQuantic.UI.Primitives.ILayoutChildren.Has(object! id) -> bool
+eQuantic.UI.Primitives.ILayoutChildren.Layout(object! id, eQuantic.UI.Primitives.BoxConstraints! constraints) -> eQuantic.UI.Primitives.Size
+eQuantic.UI.Primitives.ILayoutChildren.Position(object! id, eQuantic.UI.Primitives.Point offset) -> void
+eQuantic.UI.Primitives.MultiChildLayoutDelegate
+eQuantic.UI.Primitives.MultiChildLayoutDelegate.MultiChildLayoutDelegate() -> void
+virtual eQuantic.UI.Primitives.MultiChildLayoutDelegate.GetSize(eQuantic.UI.Primitives.BoxConstraints! constraints) -> eQuantic.UI.Primitives.Size
+virtual eQuantic.UI.Primitives.MultiChildLayoutDelegate.PerformLayout(eQuantic.UI.Primitives.Size size) -> void
+virtual eQuantic.UI.Primitives.MultiChildLayoutDelegate.Layout(eQuantic.UI.Primitives.BoxConstraints! constraints) -> eQuantic.UI.Primitives.Size
+virtual eQuantic.UI.Primitives.MultiChildLayoutDelegate.ShouldRelayout(eQuantic.UI.Primitives.MultiChildLayoutDelegate! oldDelegate) -> bool
+eQuantic.UI.Primitives.MultiChildLayoutDelegate.HasChild(object! id) -> bool
+eQuantic.UI.Primitives.MultiChildLayoutDelegate.LayoutChild(object! id, eQuantic.UI.Primitives.BoxConstraints! constraints) -> eQuantic.UI.Primitives.Size
+eQuantic.UI.Primitives.MultiChildLayoutDelegate.PositionChild(object! id, eQuantic.UI.Primitives.Point offset) -> void
+eQuantic.UI.Primitives.MultiChildLayoutDelegate.LayoutWith(eQuantic.UI.Primitives.ILayoutChildren! children, eQuantic.UI.Primitives.BoxConstraints! room, System.Collections.Generic.IReadOnlyList<object!>! ids) -> eQuantic.UI.Primitives.Size
+virtual eQuantic.UI.Primitives.SingleChildLayoutDelegate.GetSize(eQuantic.UI.Primitives.BoxConstraints! constraints) -> eQuantic.UI.Primitives.Size
+virtual eQuantic.UI.Primitives.SingleChildLayoutDelegate.GetConstraintsForChild(eQuantic.UI.Primitives.BoxConstraints! constraints) -> eQuantic.UI.Primitives.BoxConstraints!
+virtual eQuantic.UI.Primitives.SingleChildLayoutDelegate.GetPositionForChild(eQuantic.UI.Primitives.Size size, eQuantic.UI.Primitives.Size childSize) -> eQuantic.UI.Primitives.Point
+virtual eQuantic.UI.Primitives.SingleChildLayoutDelegate.ShouldRelayout(eQuantic.UI.Primitives.SingleChildLayoutDelegate! oldDelegate) -> bool
+eQuantic.UI.Primitives.SingleChildLayoutDelegate
+eQuantic.UI.Primitives.SingleChildLayoutDelegate.SingleChildLayoutDelegate() -> void
+eQuantic.UI.Primitives.CustomMultiChildLayout
+eQuantic.UI.Primitives.CustomMultiChildLayout.CustomMultiChildLayout(eQuantic.UI.Primitives.MultiChildLayoutDelegate! layoutDelegate, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.LayoutId!>? children = null) -> void
+override sealed eQuantic.UI.Primitives.CustomMultiChildLayout.NodeKind.get -> string!
+eQuantic.UI.Primitives.CustomMultiChildLayout.Delegate.get -> eQuantic.UI.Primitives.MultiChildLayoutDelegate!
+eQuantic.UI.Primitives.CustomMultiChildLayout.Children.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.LayoutId!>!
+override sealed eQuantic.UI.Primitives.CustomMultiChildLayout.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
+eQuantic.UI.Primitives.CustomSingleChildLayout.CustomSingleChildLayout(eQuantic.UI.Primitives.SingleChildLayoutDelegate! layoutDelegate, eQuantic.UI.Primitives.VisualNode! child) -> void
+override sealed eQuantic.UI.Primitives.CustomSingleChildLayout.NodeKind.get -> string!
+eQuantic.UI.Primitives.CustomSingleChildLayout.Delegate.get -> eQuantic.UI.Primitives.SingleChildLayoutDelegate!
+eQuantic.UI.Primitives.CustomSingleChildLayout.Child.get -> eQuantic.UI.Primitives.VisualNode!
+eQuantic.UI.Primitives.CustomSingleChildLayout.MultiChildDelegate.get -> eQuantic.UI.Primitives.MultiChildLayoutDelegate!
+eQuantic.UI.Primitives.CustomSingleChildLayout.LaidOutChild.get -> eQuantic.UI.Primitives.LayoutId!
+override sealed eQuantic.UI.Primitives.CustomSingleChildLayout.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
+eQuantic.UI.Primitives.CustomSingleChildLayout
+eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.CustomMultiChildLayout! node, TState state) -> TResult
+eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.CustomSingleChildLayout! node, TState state) -> TResult
+eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.LayoutId! node, TState state) -> TResult
+override sealed eQuantic.UI.Primitives.LayoutId.NodeKind.get -> string!
+eQuantic.UI.Primitives.LayoutId.LayoutId(object! id, eQuantic.UI.Primitives.VisualNode! child) -> void
+eQuantic.UI.Primitives.LayoutId.Id.get -> object!
+override sealed eQuantic.UI.Primitives.LayoutId.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
+eQuantic.UI.Primitives.LayoutId
