@@ -847,8 +847,9 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement LowerCustomLayout(IReadOnlyList<LayoutId> children)
     {
         var element = LowerBox(UnbuiltBuilder);
-        element.Style.Position = Position.Relative;
-        element.Style.Visibility = "hidden";
+        var style = element.Style ??= new HtmlStyle();
+        style.Position = Position.Relative;
+        style.Visibility = "hidden";
         for (var i = 0; i < children.Count; i++)
         {
             var child = children[i];
@@ -864,7 +865,7 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement? LowerLaidOutChild(LayoutId child)
     {
         var box = LowerBox(new Box(default, child.Child));
-        box.Style.PointerEvents = "auto";
+        (box.Style ??= new HtmlStyle()).PointerEvents = "auto";
         var wrapper = new RealizedElement("div")
         {
             Style = new HtmlStyle
