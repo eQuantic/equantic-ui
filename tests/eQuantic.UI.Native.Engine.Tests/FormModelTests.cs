@@ -234,6 +234,35 @@ public class FormModelTests
         form.Valid.Should().BeFalse();
     }
 
+    /// <summary>
+    /// A Server Action refused by its arguments' DataAnnotations throws its verdict (#1984), and the
+    /// submit puts it on the fields with no code of the page's: the message on the field its path
+    /// names, a path no field is named by in <see cref="FormController.SubmitError"/>, and false.
+    /// </summary>
+    [Fact]
+    public async Task AServerRefusal_LandsOnTheFieldsItNames_AndWhatNamesNoFieldOnTheForm()
+    {
+        var form = Filled();
+
+        var ok = await form.SubmitAsync(() => throw new ServerValidationException("One or more validation errors occurred.",
+            [new FieldError("email", "That address is already registered."), new FieldError("", "The plan is full.")]));
+
+        ok.Should().BeFalse();
+        form.Field("email")!.VisibleError.Should().Be("That address is already registered.");
+        form.SubmitError.Should().Be("The plan is full.", "a verdict about no field of the form is still the server's answer");
+        form.Submitting.Should().BeFalse();
+    }
+
+    [Fact]
+    public void AServerVerdictForNoField_IsTheFormsError_AfterTheFormsOwn()
+    {
+        var form = Filled();
+
+        form.ApplyServerErrors([new FieldError("Address.PostalCode", "Too short.")], "Check the address.");
+
+        form.SubmitError.Should().Be("Check the address. Too short.");
+    }
+
     /// <summary>What a successful save does to a form the user stays on: the values become the new
     /// baseline, so nothing is dirty and nothing is shouting.</summary>
     [Fact]

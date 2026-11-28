@@ -10,8 +10,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { FieldError } from './components/FieldError';
 import { FormController } from './components/FormController';
 import { Rules } from './components/Rules';
+import { ServerValidationException } from './components/ServerValidationException';
 
 const signUp = () => {
   const form = new FormController();
@@ -173,6 +175,25 @@ describe('the form model in the browser (C# cross-pin)', () => {
 
     expect(ok).toBe(false);
     expect(form.submitError).toBe('Service unavailable');
+    expect(form.submitting).toBe(false);
+  });
+
+  it("puts a server's refusal on the fields it names, and what names no field on the form", async () => {
+    const form = signUp();
+    form.set('email', 'ana@equantic.tech');
+    form.set('password', 'correcthorse');
+    form.set('confirm', 'correcthorse');
+
+    const ok = await form.submitAsync(async () => {
+      throw new ServerValidationException('One or more validation errors occurred.', [
+        new FieldError('email', 'That address is already registered.'),
+        new FieldError('', 'The plan is full.'),
+      ]);
+    });
+
+    expect(ok).toBe(false);
+    expect(form.field('email')?.visibleError).toBe('That address is already registered.');
+    expect(form.submitError).toBe('The plan is full.');
     expect(form.submitting).toBe(false);
   });
 

@@ -22,6 +22,7 @@ namespace eQuantic.UI.Server;
 /// <list type="bullet">
 ///   <item>Validates request payload size and format</item>
 ///   <item>Enforces authorization via <see cref="IServerActionAuthorizationService"/></item>
+///   <item>Validates the deserialized arguments' DataAnnotations, refusing invalid ones with a validation problem</item>
 ///   <item>Invokes the Server Action method with deserialized arguments</item>
 ///   <item>Returns JSON responses with success/failure status</item>
 /// </list>
@@ -240,6 +241,16 @@ public class ServerActionsMiddleware
                 return;
             }
 
+            // Arguments that break their DataAnnotations never reach the action: the refusal is .NET's own
+            // validation problem, written in the request's culture, the page's (#1984).
+            var refused = ServerActionArgumentValidator.Validate(descriptor.Method, args, IsModel, context.RequestServices);
+            if (refused.Count > 0)
+            {
+                _logger.LogInformation("Server Action {ActionId} refused {Count} invalid argument paths", loggedId, refused.Count);
+                await TypedResults.ValidationProblem(refused).ExecuteAsync(context);
+                return;
+            }
+
             var component = ActivatorUtilities.CreateInstance(context.RequestServices, descriptor.ComponentType);
 
             // Invoke the method
@@ -392,6 +403,16 @@ public class ServerActionsMiddleware
 
         return result;
     }
+
+    /// <summary>
+    /// Whether the validation walk enters a value of <paramref name="type"/> as a model: a class or a struct of
+    /// the assemblies an action may receive one from, which are the app's own, and no collection, whose elements
+    /// the walk enters instead.
+    /// </summary>
+    private bool IsModel(Type type) =>
+        (type.IsClass || type.IsValueType) && !type.IsPrimitive && !type.IsEnum
+        && !typeof(System.Collections.IEnumerable).IsAssignableFrom(type)
+        && _allowedAssemblies.Contains(type.Assembly);
 
     /// <summary>
     /// Validates that a type is safe for deserialization.

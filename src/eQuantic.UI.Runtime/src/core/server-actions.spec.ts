@@ -118,3 +118,56 @@ describe('a server action waits as long as it states', () => {
     await failed;
   });
 });
+
+/**
+ * A call whose arguments break their DataAnnotations is refused by the server before the action runs, with
+ * .NET's validation problem (#1984). The call throws the vocabulary's ServerValidationException, which a C#
+ * `catch (ServerValidationException e)` takes by the type it says it is, each path's message a FieldError.
+ * Any other failure throws the plain error it always did.
+ */
+describe('a server action refused by its arguments throws the server validation exception', () => {
+  const answer = (status: number, body: unknown, type: string) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': type } })),
+    );
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('carries every path and message, in the order the server wrote them', async () => {
+    const { FieldError, ServerValidationException } = await import('../shared/runtime-exports');
+    const { is } = await import('../utils/exceptions');
+    answer(
+      400,
+      {
+        type: 'https://tools.ietf.org/html/rfc9110#section-15.5.1',
+        title: 'One or more validation errors occurred.',
+        status: 400,
+        errors: { Name: ['O campo Name é obrigatório.'], 'Address.PostalCode': ['inválido', 'curto'] },
+      },
+      'application/problem+json; charset=utf-8',
+    );
+
+    const thrown = await new ServerActionsClient().invoke('Clinic/Save', [{}]).catch((error: unknown) => error);
+
+    expect(thrown).toBeInstanceOf(ServerValidationException);
+    expect(is(thrown, 'eQuantic.UI.Primitives.ServerValidationException')).toBe(true);
+    expect(is(thrown, 'System.Exception')).toBe(true);
+    const refusal = thrown as InstanceType<typeof ServerValidationException>;
+    expect(refusal.message).toBe('One or more validation errors occurred.');
+    expect(refusal.errors).toEqual([
+      new FieldError('Name', 'O campo Name é obrigatório.'),
+      new FieldError('Address.PostalCode', 'inválido'),
+      new FieldError('Address.PostalCode', 'curto'),
+    ]);
+  });
+
+  it('throws the plain error for a 400 that is no validation problem', async () => {
+    await import('../shared/runtime-exports');
+    answer(400, { success: false, error: 'Invalid request format.' }, 'application/json; charset=utf-8');
+
+    await expect(new ServerActionsClient().invoke('Clinic/Save')).rejects.toThrow(
+      'Server action Clinic/Save failed with HTTP 400: {"success":false,"error":"Invalid request format."}',
+    );
+  });
+});
