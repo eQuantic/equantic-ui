@@ -60,19 +60,31 @@ def queue_dir(path):
     return path + ".queue"
 
 
+def tickets(queue):
+    """The queue's tickets, oldest first. A name that starts with a dot is a ticket still being made."""
+    try:
+        return sorted(name for name in os.listdir(queue) if not name.startswith("."))
+    except FileNotFoundError:
+        return []
+
+
 def take_ticket(queue):
-    """This waiter's ticket, named by its arrival and locked for as long as it waits."""
+    """This waiter's ticket, named by its arrival and locked for as long as it waits. It is locked under a
+    hidden name and then renamed, so no waiter ever finds it unlocked and removes it as a dead one's."""
     os.makedirs(queue, exist_ok=True)
     name = f"{time.time_ns():020d}-{os.getpid()}"
-    ticket = open(os.path.join(queue, name), "a+")
+    making = os.path.join(queue, "." + name)
+    ticket = open(making, "a+")
     fcntl.flock(ticket, fcntl.LOCK_EX)
+    os.replace(making, os.path.join(queue, name))
     return name, ticket
 
 
 def is_live(queue, name):
     """Whether the ticket's waiter still holds it: a lock it cannot take is a waiter still there."""
     try:
-        with open(os.path.join(queue, name), "a+") as probe:
+        # Read-only, so a ticket removed since the queue was listed is not made again by the probe.
+        with open(os.path.join(queue, name), "rb") as probe:
             try:
                 fcntl.flock(probe, fcntl.LOCK_SH | fcntl.LOCK_NB)
             except BlockingIOError:
@@ -85,7 +97,7 @@ def is_live(queue, name):
 
 def first_live(queue, mine):
     """The oldest ticket whose waiter is still there, removing the dead ones older than this waiter's."""
-    for name in sorted(os.listdir(queue)):
+    for name in tickets(queue):
         if name == mine:
             return name
         if is_live(queue, name):
@@ -142,7 +154,8 @@ def run(command):
                 waited = int(time.monotonic() - started)
                 if waited - said >= 60:
                     said = waited
-                    ahead = sorted(os.listdir(queue)).index(name) if name in os.listdir(queue) else 0
+                    waiting = tickets(queue)
+                    ahead = waiting.index(name) if name in waiting else 0
                     print(f"one-build-at-a-time: another build holds {path}, waiting ({waited}s, "
                           f"{ahead} ahead)", file=sys.stderr, flush=True)
                 try:
@@ -161,10 +174,7 @@ def run(command):
 
 def has_ticket(queue, pid):
     """Whether the waiter of this pid has left its ticket in the queue."""
-    try:
-        return any(name.endswith(f"-{pid}") for name in os.listdir(queue))
-    except FileNotFoundError:
-        return False
+    return any(name.endswith(f"-{pid}") for name in tickets(queue))
 
 
 def wait_for(condition, seconds=10):
@@ -283,6 +293,31 @@ def self_test():
         ran = open(after).read().split() if os.path.exists(after) else []
         if ran != ["next"]:
             failures.append(f"after a dead waiter, the commands that ran were {ran}, where only the next one should")
+        # A ticket is never in the queue under its name before it is locked: a newer waiter would take it
+        # for a dead one's and remove it, and its waiter would then wait until the queue was empty.
+        made = os.path.join(scratch, "made.queue")
+        listed = []
+        flock = fcntl.flock
+
+        def watched(handle, operation):
+            if operation == fcntl.LOCK_EX:
+                listed.append(tickets(made))
+            return flock(handle, operation)
+
+        fcntl.flock = watched
+        try:
+            name, ticket = take_ticket(made)
+        finally:
+            fcntl.flock = flock
+        if any(name in names for names in listed):
+            failures.append("a ticket was in the queue under its name before it was locked")
+        if not is_live(made, name):
+            failures.append("a ticket its waiter holds read as dead")
+        ticket.close()
+        # A probe of a ticket removed since the queue was listed does not make it again.
+        gone = f"{2:020d}-2"
+        if is_live(made, gone) or os.path.exists(os.path.join(made, gone)):
+            failures.append("probing a ticket that was gone made it again")
         relative = subprocess.run([sys.executable, me, "--", "true"], cwd=scratch, text=True,
                                   env=dict(os.environ, EQ_BUILD_LOCK="relative.lock"),
                                   capture_output=True)
