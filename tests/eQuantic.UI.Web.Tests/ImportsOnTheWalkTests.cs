@@ -50,4 +50,20 @@ public class ImportsOnTheWalkTests
             "every write of these names is on record now, so they leave the baseline: regenerate with "
             + "EQ_UPDATE_IMPORTS_ON_THE_WALK=1");
     }
+
+    /// <summary>
+    /// Every twin a writer wrote into a module is a name the module imports or declares (#1989): a target-typed
+    /// <c>new(0.7f, 0.35f)</c> of the vocabulary's <c>Point</c> wrote <c>new Point(...)</c> with nothing importing it,
+    /// and the page hydrated into a <c>ReferenceError</c> where its server's HTML was right. Over the same corpus,
+    /// <c>EmittedTargetTyped</c> among it, and with no baseline: a write with no import is the browser's error.
+    /// </summary>
+    [Fact]
+    public void EveryTwinAModuleWrites_IsANameItImportsOrDeclares()
+    {
+        var unimported = SharedComponentTranspilationTests.TranspiledSharedComponents()
+            .SelectMany(module => module.Result.WrittenUnimported.Select(name => $"{module.Result.ComponentName}: {name}"))
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        unimported.Should().BeEmpty("a writer that writes a twin's name registers it (RegisterIntroduced), which imports it");
+    }
 }

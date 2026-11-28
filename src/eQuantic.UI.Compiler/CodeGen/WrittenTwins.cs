@@ -23,15 +23,27 @@ internal sealed class WrittenTwins
 {
     private readonly Dictionary<string, List<INamedTypeSymbol>> _written = new(StringComparer.Ordinal);
 
+    /// <summary>The names of the runtime's twins a writer wrote, which a module imports from the runtime (#1989).</summary>
+    private readonly HashSet<string> _runtime = new(StringComparer.Ordinal);
+
+    /// <summary>Every twin's name a writer wrote, the source's and the runtime's: each one is a name the module
+    /// imports or declares, or the browser meets a name nothing defines (#1989).</summary>
+    public IEnumerable<string> Names => _written.Keys.Concat(_runtime);
+
     /// <summary>The types written under <paramref name="name"/>, one entry for each write.</summary>
     public IReadOnlyList<INamedTypeSymbol> Under(string name) =>
         _written.TryGetValue(name, out var written) ? written : [];
 
-    /// <summary>Records one write of <paramref name="type"/>'s twin, when it is a type of the source.</summary>
+    /// <summary>Records one write of <paramref name="type"/>'s twin: by its symbol for a type of the source, and by its
+    /// name for one the runtime provides.</summary>
     public void Wrote(INamedTypeSymbol? type)
     {
-        if (type?.OriginalDefinition is not { } definition || !definition.Locations.Any(location => location.IsInSource))
+        if (type?.OriginalDefinition is not { } definition) return;
+        if (!definition.Locations.Any(location => location.IsInSource))
+        {
+            if (definition.IsRuntimeProvided()) _runtime.Add(definition.TwinReference());
             return;
+        }
         var name = definition.TwinReference();
         if (!_written.TryGetValue(name, out var written)) _written[name] = written = [];
         written.Add(definition);
@@ -39,8 +51,8 @@ internal sealed class WrittenTwins
 
     /// <summary>
     /// Records what <paramref name="written"/>, a name or an annotation a writer built as text, writes of
-    /// <paramref name="type"/>: each type of the source within it (its elements, its type arguments, what
-    /// it is nested in) once for each use of its twin's name the text holds.
+    /// <paramref name="type"/>: each type of the source or of the runtime within it (its elements, its type
+    /// arguments, what it is nested in) once for each use of its twin's name the text holds.
     /// </summary>
     public void Wrote(ITypeSymbol? type, string? written)
     {
@@ -52,7 +64,23 @@ internal sealed class WrittenTwins
                 Wrote(each);
     }
 
-    public void Clear() => _written.Clear();
+    public void Clear()
+    {
+        _written.Clear();
+        _runtime.Clear();
+    }
+
+    /// <summary>
+    /// The twins' names a writer wrote into <paramref name="code"/>, a module's text without its imports, that the
+    /// module neither imports nor declares (#1989): the browser would meet each one as a name nothing defines.
+    /// </summary>
+    public IReadOnlyList<string> Unimported(string code, string typeScript) =>
+        Names.Distinct(StringComparer.Ordinal)
+            .Where(name => Uses(code, name) > 0
+                && !Regex.IsMatch(typeScript, $@"\bimport\s*(?:type\s*)?\{{[^}}]*(?<![\w$]){Regex.Escape(name)}(?![\w$])[^}}]*\}}")
+                && !Regex.IsMatch(code, $@"\b(?:class|const|let|var|function|interface|type)\s+{Regex.Escape(name)}(?![\w$])"))
+            .Order(StringComparer.Ordinal)
+            .ToList();
 
     /// <summary>
     /// How many times <paramref name="code"/> uses <paramref name="name"/> as a name of its own: never as a
@@ -81,7 +109,8 @@ internal sealed class WrittenTwins
             case INamedTypeSymbol each:
                 foreach (var argument in each.TypeArguments) Collect(argument, named);
                 if (each.ContainingType is { } owner) Collect(owner, named);
-                if (each.OriginalDefinition.Locations.Any(location => location.IsInSource)) named.Add(each.OriginalDefinition);
+                if (each.OriginalDefinition.Locations.Any(location => location.IsInSource) || each.OriginalDefinition.IsRuntimeProvided())
+                    named.Add(each.OriginalDefinition);
                 return;
         }
     }

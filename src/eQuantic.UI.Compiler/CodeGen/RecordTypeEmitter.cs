@@ -111,6 +111,8 @@ public class RecordTypeEmitter
         if (InterfaceTwin.NameOf(bound) is { } face)
         {
             (bound.IsRuntimeProvided() ? _converter.UsedRuntimeTypes : _converter.UsedAppTypes).Add(face);
+            // And a write of it, recorded (#830).
+            _converter.WrittenTwins.Wrote(bound);
             return face;
         }
         return bound is { TypeKind: TypeKind.Class, IsGenericType: false } && Strategies.Expressions.CastExpressionStrategy.NamesATwin(bound)

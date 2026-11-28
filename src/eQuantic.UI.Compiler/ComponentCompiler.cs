@@ -596,6 +596,7 @@ public class ComponentCompiler
         {
             result.ReferencedTypes = referenced.ImportedBy(result.TypeScript, result.Written);
             result.ImportsOnTheWalk = ReferencedNames.OnTheWalk(result.TypeScript, result.Written);
+            result.WrittenUnimported = result.Written.Unimported(ReferencedNames.CodeOf(result.TypeScript), result.TypeScript);
         }
         return result;
     }
@@ -1008,6 +1009,13 @@ public class CompilationResult
     /// baseline that may only shrink holds it, so a new writer records its writes or is named.
     /// </summary>
     public IReadOnlyList<string> ImportsOnTheWalk { get; set; } = [];
+
+    /// <summary>
+    /// The twins' names a writer wrote into the module that it neither imports nor declares (#1989): each one a name the
+    /// browser meets with nothing defining it, which the page only finds when it hydrates. Empty for a module whose
+    /// writers registered what they wrote.
+    /// </summary>
+    public IReadOnlyList<string> WrittenUnimported { get; set; } = [];
 
     /// <summary>Each twin the module's writers wrote, by its symbol (#830), from the converter that wrote it: a
     /// record's own, or the emitter's for every other module.</summary>

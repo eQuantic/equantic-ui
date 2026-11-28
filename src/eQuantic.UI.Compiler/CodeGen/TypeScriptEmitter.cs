@@ -73,7 +73,12 @@ public class TypeScriptEmitter
         if (!TypeAnnotations) return null;
         if (ModelFor(type)?.GetTypeInfo(type).Type is not INamedTypeSymbol bound) return null;
         string name;
-        if (InterfaceTwin.NameOf(bound) is { } face) name = face;
+        if (InterfaceTwin.NameOf(bound) is { } face)
+        {
+            // The header writes the interface's twin by its name, a write of it (#830); a class's is DeclaredType's.
+            _converter.WrittenTwins.Wrote(bound);
+            name = face;
+        }
         else if (bound is { TypeKind: TypeKind.Class, IsGenericType: false } && Strategies.Expressions.CastExpressionStrategy.NamesATwin(bound))
             name = DeclaredType(type);
         else return null;
