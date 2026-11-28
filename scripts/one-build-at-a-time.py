@@ -159,6 +159,14 @@ def run(command):
         return guarded(command, handle)
 
 
+def has_ticket(queue, pid):
+    """Whether the waiter of this pid has left its ticket in the queue."""
+    try:
+        return any(name.endswith(f"-{pid}") for name in os.listdir(queue))
+    except FileNotFoundError:
+        return False
+
+
 def wait_for(condition, seconds=10):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
@@ -223,17 +231,26 @@ def self_test():
         # held. A loop that tries the lock every second hands it to whichever tries next, and these arrivals
         # try at phases 0, 0.8, 0.6, 0.4 and 0.2 of a second, so after any release it serves them in a
         # rotation of A E D C B: never in the order they came.
+        # The holder holds until the test lets it go, so a slow host cannot end the hold before the last one
+        # arrives, and a wrapper slow to start cannot be overtaken by the next: where the queue exists, the
+        # next one starts only once this one's ticket is in it. Without a queue the cadence is the spacing.
+        queue = queue_dir(env["EQ_BUILD_LOCK"])
         order = os.path.join(scratch, "order")
         ready = os.path.join(scratch, "ready-order")
+        release = os.path.join(scratch, "release-order")
         spacing = 0.8
         holder = subprocess.Popen([sys.executable, me, "--", "sh", "-c",
-                                   f"touch {ready}; sleep {spacing * 4 + 1.0}"], env=env)
+                                   f"touch {ready}; while [ ! -e {release} ]; do sleep 0.05; done"], env=env)
         wait_for(lambda: os.path.exists(ready))
         waiters = []
         for name in "ABCDE":
+            arrived = time.monotonic()
             waiters.append(subprocess.Popen([sys.executable, me, "--", "sh", "-c", f"echo {name} >> {order}"],
                                             env=env, stderr=subprocess.DEVNULL))
-            time.sleep(spacing)
+            wait_for(lambda: has_ticket(queue, waiters[-1].pid)
+                     or (not os.path.isdir(queue) and time.monotonic() - arrived >= spacing))
+            time.sleep(max(0.0, spacing - (time.monotonic() - arrived)))
+        open(release, "w").close()
         codes = [w.wait() for w in waiters] + [holder.wait()]
         served = open(order).read().split() if os.path.exists(order) else []
         if served != list("ABCDE"):
@@ -241,20 +258,24 @@ def self_test():
         if codes != [0] * 6:
             failures.append(f"the ordered waiters' exit codes were {codes}")
         # A waiter killed while it waits, and a ticket left from a wrapper long gone, block nobody.
-        queue = queue_dir(env["EQ_BUILD_LOCK"])
+        # The holder holds until both waiters are in the queue, so neither can find the lock free first.
         ready = os.path.join(scratch, "ready-dead")
+        release = os.path.join(scratch, "release-dead")
         after = os.path.join(scratch, "after-dead")
-        holder = subprocess.Popen([sys.executable, me, "--", "sh", "-c", f"touch {ready}; sleep 1.0"], env=env)
+        holder = subprocess.Popen([sys.executable, me, "--", "sh", "-c",
+                                   f"touch {ready}; while [ ! -e {release} ]; do sleep 0.05; done"], env=env)
         wait_for(lambda: os.path.exists(ready))
         dying = subprocess.Popen([sys.executable, me, "--", "sh", "-c", f"echo dead >> {after}"], env=env,
                                  stderr=subprocess.DEVNULL)
-        wait_for(lambda: os.path.isdir(queue) and len(os.listdir(queue)) > 0)
+        wait_for(lambda: has_ticket(queue, dying.pid))
         dying.kill()
         dying.wait()
         os.makedirs(queue, exist_ok=True)
         open(os.path.join(queue, f"{1:020d}-1"), "w").close()
         nextone = subprocess.Popen([sys.executable, me, "--", "sh", "-c", f"echo next >> {after}"], env=env,
                                    stderr=subprocess.DEVNULL)
+        wait_for(lambda: has_ticket(queue, nextone.pid))
+        open(release, "w").close()
         holder.wait()
         if not wait_for(lambda: nextone.poll() is not None, seconds=5):
             nextone.kill()
