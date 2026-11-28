@@ -15,4 +15,4 @@
   the two most plausible wrong fixes
 - [x] 3.2 The diagonal test and the shimmer goldens, looked at before and after
 - [x] 3.3 A ledger entry under `docs/ledger/`
-- [ ] 3.4 Every test project of the solution with the Conformance suite in full, each read by its exit code
+- [x] 3.4 Every test project of the solution with the Conformance suite in full, each read by its exit code
