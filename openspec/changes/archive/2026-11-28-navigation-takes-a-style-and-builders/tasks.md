@@ -18,6 +18,6 @@
 
 ## 4. Docs and archive
 
-- [ ] 4.1 The wiki's Components page in every language it is written in (`Components.md` and `locale/<culture>/Components-<culture>.md` for pt-BR, es, fr and de), in one commit on a wiki branch named `feat/navigation-takes-a-style-and-builders`: the navigation family's record, the builders, and the three new factories
-- [ ] 4.2 A ledger entry under `docs/ledger/`, citing #1610
-- [ ] 4.3 `./scripts/check-openspec.sh` passes, then `openspec archive navigation-takes-a-style-and-builders --yes`
+- [x] 4.1 The wiki's Components page in every language it is written in (`Components.md` and `locale/<culture>/Components-<culture>.md` for pt-BR, es, fr and de), in one commit on a wiki branch named `feat/navigation-takes-a-style-and-builders`: the navigation family's record, the builders, and the three new factories
+- [x] 4.2 A ledger entry under `docs/ledger/`, citing #1610
+- [x] 4.3 `./scripts/check-openspec.sh` passes, then `openspec archive navigation-takes-a-style-and-builders --yes`
