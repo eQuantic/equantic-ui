@@ -197,6 +197,16 @@ describe('the form model in the browser (C# cross-pin)', () => {
     expect(form.submitting).toBe(false);
   });
 
+  it('puts a server error naming no field on the form when the page applies the verdict itself', () => {
+    const form = signUp();
+
+    form.applyServerErrors([new FieldError('Address.PostalCode', 'Too short.')]);
+    expect(form.submitError).toBe('Too short.');
+
+    form.applyServerErrors([new FieldError('Address.PostalCode', 'Too short.')], 'Check the address.');
+    expect(form.submitError).toBe('Check the address. Too short.');
+  });
+
   /**
    * Conditional validation, cross-pinned with FormModelTests.cs. A rule that only applies under a
    * condition, and a field that is not being asked at all — the two halves of a form whose shape

@@ -253,13 +253,18 @@ public class FormModelTests
         form.Submitting.Should().BeFalse();
     }
 
+    /// <summary>A server error whose path names no field reaches <see cref="FormController.SubmitError"/>
+    /// when the page applies the verdict by hand too: it was dropped, and the form refused to submit
+    /// without saying why (#1984).</summary>
     [Fact]
-    public void AServerVerdictForNoField_IsTheFormsError_AfterTheFormsOwn()
+    public void AServerVerdictForNoField_ReachesTheFormsError_AfterTheFormsOwn()
     {
         var form = Filled();
 
-        form.ApplyServerErrors([new FieldError("Address.PostalCode", "Too short.")], "Check the address.");
+        form.ApplyServerErrors([new FieldError("Address.PostalCode", "Too short.")]);
+        form.SubmitError.Should().Be("Too short.", "an error no field owns is still the server's answer");
 
+        form.ApplyServerErrors([new FieldError("Address.PostalCode", "Too short.")], "Check the address.");
         form.SubmitError.Should().Be("Check the address. Too short.");
     }
 
