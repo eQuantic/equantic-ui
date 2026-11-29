@@ -128,8 +128,10 @@ public class RadioGroupRealizerTests
             var themed = ThemeVarMap.For(Theme);
             sink.Css.Should().Contain($"{{color:{themed.Rewrite(TokenCss.Value(colour))}}}",
                 $"the builder's text takes the option's {(disabled ? "muted" : "primary")} colour from the box around it");
-            sink.Css.Should().NotContain($"{{color:{themed.Rewrite(TokenCss.Value(other))}}}",
-                "and no other text colour reaches it");
+            // The other text colour reaches it in no form: through the theme's variable, as the token writes it,
+            // or as its Standard pair alone. This is what proves the colour comes from the option, not a caption.
+            foreach (var form in new[] { themed.Rewrite(TokenCss.Value(other)), TokenCss.Value(other), TokenCss.ValueAt(other, ContrastLevel.Standard) })
+                sink.Css.Should().NotContain($"{{color:{form}}}", "and no other text colour reaches it");
         }
     }
 }
