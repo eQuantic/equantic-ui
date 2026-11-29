@@ -23,13 +23,14 @@ public class TwinIsTranspiledTests
             .SelectMany(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetRoot()
                 .DescendantNodes().OfType<TypeDeclarationSyntax>())
             .Where(type => type is ClassDeclarationSyntax or StructDeclarationSyntax or RecordDeclarationSyntax)
-            .Select(type => type.Identifier.ValueText)
+            // Named with its arity as metadata names it, so `Foo` and `Foo<T>` stay two types.
+            .Select(type => type.TypeParameterList is { Parameters.Count: > 0 } parameters
+                ? $"{type.Identifier.ValueText}`{parameters.Parameters.Count}"
+                : type.Identifier.ValueText)
             .ToHashSet();
         var marked = typeof(VisualNode).Assembly.GetTypes()
             .Where(type => type.IsDefined(typeof(TwinIsTranspiledAttribute), inherit: false))
-            // A generic type's metadata name carries its arity (`GestureRecognizerFactoryWithHandlers`1`), which its
-            // declaration does not.
-            .Select(type => type.Name.Split('`')[0])
+            .Select(type => type.Name)
             .ToHashSet();
 
         declared.Should().NotBeEmpty("the folders the runtime transpiles were found and read");

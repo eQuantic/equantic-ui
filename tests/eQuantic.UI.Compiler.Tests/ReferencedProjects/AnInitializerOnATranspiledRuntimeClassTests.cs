@@ -144,4 +144,53 @@ public sealed class AnInitializerOnATranspiledRuntimeClassTests
         tap.Should().MatchRegex(@"import \{[^}]*\bGestureRecognizer\b[^}]*\} from ""@equantic/runtime""", $"the base is the runtime's:\n{tap}");
         tap.Should().NotContain("from \"./GestureRecognizer\"");
     }
+
+    /// <summary>
+    /// An app's own language over the code editor's <c>CurlyBraceLanguage</c>, of a namespace the runtime transpiles whole:
+    /// its module imports the base from the runtime too. The runtime's own languages (<c>CSharpLanguage</c>) hold it as a
+    /// sibling; an app's named <c>./CurlyBraceLanguage</c>, a module it never writes (found by the secondary review).
+    /// </summary>
+    [Fact]
+    public void AnAppsLanguageOverTheEnginesBase_ImportsItsBaseFromTheRuntime()
+    {
+        using var solution = new Solution()
+            .App("App", globalUsings: SharedLibrary.Factories, files:
+            [
+                ("Languages/Toy.cs",
+                    """
+                    using System.Collections.Generic;
+                    using eQuantic.UI.Code;
+
+                    namespace App.Languages;
+
+                    public sealed class Toy : CurlyBraceLanguage
+                    {
+                        public override string Name => "Toy";
+                        protected override IReadOnlySet<string> ReservedWords { get; } = new HashSet<string> { "let" };
+                        protected override IReadOnlySet<string> TypeWords { get; } = new HashSet<string> { "int" };
+                        protected override IReadOnlySet<string> ConstantWords { get; } = new HashSet<string> { "nil" };
+                    }
+                    """),
+                ("Screens/Home.cs",
+                    """
+                    using eQuantic.UI.Primitives;
+                    using App.Languages;
+
+                    namespace App.Screens;
+
+                    public sealed class Home : StatelessComponent
+                    {
+                        public override VisualNode Build(ComponentContext context) =>
+                            Text(new Toy().Name, TypeRole.BodyM, context.Theme.TextPrimary, maxLines: 1);
+                    }
+                    """),
+            ]);
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        var toy = built.Module("Toy")!;
+        toy.Should().Contain("extends CurlyBraceLanguage");
+        toy.Should().MatchRegex(@"import \{[^}]*\bCurlyBraceLanguage\b[^}]*\} from ""@equantic/runtime""", $"the base is the runtime's:\n{toy}");
+        toy.Should().NotContain("from \"./CurlyBraceLanguage\"");
+    }
 }

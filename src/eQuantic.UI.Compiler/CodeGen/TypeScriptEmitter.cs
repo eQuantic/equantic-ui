@@ -2817,9 +2817,12 @@ public class TypeScriptEmitter
             if (_semanticModel.GetSymbolInfo(entry.Type).Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class } resolved)
                 continue;
             var space = resolved.ContainingNamespace?.ToDisplayString() ?? "";
-            if (!RuntimeProvidedTypeScanner.IsVocabularyNamespace(space) || RuntimeProvidedTypeScanner.IsTranspiledNamespace(space))
-                return false;
-            if (!resolved.GetAttributes().Any(a => a.AttributeClass?.Name == "TwinIsTranspiledAttribute")) return true;
+            if (!RuntimeProvidedTypeScanner.IsVocabularyNamespace(space)) return false;
+            // Hand-written: through the runtime, always. Transpiled, by its namespace (the code editor's engine,
+            // `CurlyBraceLanguage`) or by its mark: a sibling of the runtime's own modules, and the runtime's to any other.
+            if (!RuntimeProvidedTypeScanner.IsTranspiledNamespace(space)
+                && !resolved.GetAttributes().Any(a => a.AttributeClass?.Name == "TwinIsTranspiledAttribute"))
+                return true;
             return _semanticModel.GetDeclaredSymbol(cls) is not INamedTypeSymbol { } self || !self.IsRuntimeProvided();
         }
         return false;
