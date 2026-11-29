@@ -25,14 +25,19 @@ public class VectorCatalogOnBothSdksTests
         foreach (var name in Targets)
         {
             var (ours, theirs) = (Comparable(Target(web, name)), Comparable(Target(native, name)));
-            if (ours.Attribute("BeforeTargets") is { } moment)
+            var (webMoment, nativeMoment) = ((string?)ours.Attribute("BeforeTargets"), (string?)theirs.Attribute("BeforeTargets"));
+            if (webMoment is null)
             {
-                moment.Value.Split(';').Should().Contain("BeforeCompile");
-                theirs.Attribute("BeforeTargets")?.Value.Should().Be("BeforeCompile",
-                    "the native SDK writes the catalog before the compile, and has no transpiler to write it before");
+                nativeMoment.Should().BeNull($"{name} runs where the web SDK's runs, as another target's dependency");
             }
-            ours.SetAttributeValue("BeforeTargets", null);
-            theirs.SetAttributeValue("BeforeTargets", null);
+            else
+            {
+                webMoment.Split(';').Should().Contain("BeforeCompile");
+                nativeMoment.Should().Be("BeforeCompile",
+                    "the native SDK writes the catalog before the compile, and has no transpiler to write it before");
+                ours.SetAttributeValue("BeforeTargets", null);
+                theirs.SetAttributeValue("BeforeTargets", null);
+            }
             XNode.DeepEquals(ours, theirs).Should().BeTrue(
                 $"{name} is the web SDK's own target in the native SDK, or the two targets write different catalogs:\nweb:\n{ours}\nnative:\n{theirs}");
         }

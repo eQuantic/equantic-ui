@@ -124,6 +124,7 @@ public class VectorCatalogTests
     [Theory]
     [InlineData("removed")]
     [InlineData("left with no shape")]
+    [InlineData("taken out with its folder")]
     public void TheLastDrawingGone_TakesTheCatalogAnEarlierBuildWrote(string how)
     {
         var assets = Directory.CreateTempSubdirectory("eq-vectors-").FullName;
@@ -135,10 +136,12 @@ public class VectorCatalogTests
             VectorCatalog.Write(assets, output, "Sample.App").Should().Be(1);
             File.Exists(output).Should().BeTrue();
 
+            var folder = assets;
             if (how == "removed") File.Delete(mark);
-            else File.WriteAllText(mark, """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>""");
+            else if (how == "left with no shape") File.WriteAllText(mark, """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>""");
+            else folder = Path.Combine(assets, "an assets folder taken out");
 
-            VectorCatalog.Write(assets, output, "Sample.App").Should().Be(0);
+            VectorCatalog.Write(folder, output, "Sample.App").Should().Be(0);
             File.Exists(output).Should().BeFalse("a catalog of drawings the app no longer has is not compiled into it");
         }
         finally

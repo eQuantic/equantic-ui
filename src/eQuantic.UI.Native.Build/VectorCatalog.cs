@@ -30,7 +30,7 @@ public static class VectorCatalog
     /// </summary>
     public static int Write(string assetsDir, string outputPath, string @namespace)
     {
-        if (!Directory.Exists(assetsDir)) return 0;
+        if (!Directory.Exists(assetsDir)) return Nothing(outputPath);
 
         var files = Directory.GetFiles(assetsDir, "*.svg", SearchOption.AllDirectories)
             .OrderBy(path => path, StringComparer.Ordinal)

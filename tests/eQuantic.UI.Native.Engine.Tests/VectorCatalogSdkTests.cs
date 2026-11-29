@@ -113,14 +113,18 @@ public sealed class VectorCatalogSdkTests : IDisposable
         File.WriteAllText(Path.Combine(_dir, "Assets", "Brand", "notes.txt"), "beside the artwork");
         var project = Consumer("eQuantic.UI.Sdk.Native", "net10.0-android");
 
-        var (exit, output, error) = ChildProcess.Dotnet(["msbuild", project, "-nologo", "-getItem:AndroidAsset"], Deadline, RepoRoot());
+        var (exit, output, error) = ChildProcess.Dotnet(
+            ["msbuild", project, "-nologo", "-getProperty:UsingAndroidNETSdk", "-getItem:AndroidAsset"], Deadline, RepoRoot());
 
         exit.Should().Be(0, output + error);
         using var json = JsonDocument.Parse(output[output.IndexOf('{')..]);
+        // Skipped by the workload's own word, never by an empty list: a removal that took every asset under
+        // Assets left none, and was told as a workload that is not installed.
+        Skip.IfNot(json.RootElement.GetProperty("Properties").GetProperty("UsingAndroidNETSdk").GetString() == "true",
+            "the Android workload is not installed here, so no default asset is packed to ask about");
         var assets = json.RootElement.GetProperty("Items").TryGetProperty("AndroidAsset", out var found)
             ? found.EnumerateArray().Select(item => item.GetProperty("Identity").GetString()!).ToList()
             : [];
-        Skip.If(assets.Count == 0, "the Android workload is not installed here, so no default asset is packed to ask about");
         assets.Should().Contain(asset => asset.EndsWith("notes.txt"), "the defaults ran")
             .And.NotContain(asset => asset.EndsWith(".svg"), "the catalog carries the drawing");
     }
