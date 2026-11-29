@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using eQuantic.UI.Components;
 using eQuantic.UI.Web;
 using eQuantic.UI.Primitives;
@@ -123,10 +122,13 @@ public class RadioGroupRealizerTests
             texts.Should().Contain(shown, "the builder draws what each option shows");
             texts.Should().NotContain(["Standard", "Express"], "the names are not drawn beside the builder's content");
 
-            // The atomizer writes a theme's colour as its variable with the value as the fallback.
-            sink.Css.Should().MatchRegex($@"\{{color:(var\(--eq-color-[a-z-]+, )?{Regex.Escape(TokenCss.Value(colour))}",
+            // A theme's colour is written as the atomizer writes it (#2021): through the theme's variable, whose
+            // declaration at More is the colour's More pair, with its Standard pair as the fallback (#2013). Read
+            // from the atomizer's own map, so a colour that lost its variable, and with it its More pair, fails.
+            var themed = ThemeVarMap.For(Theme);
+            sink.Css.Should().Contain($"{{color:{themed.Rewrite(TokenCss.Value(colour))}}}",
                 $"the builder's text takes the option's {(disabled ? "muted" : "primary")} colour from the box around it");
-            sink.Css.Should().NotMatchRegex($@"\{{color:(var\(--eq-color-[a-z-]+, )?{Regex.Escape(TokenCss.Value(other))}",
+            sink.Css.Should().NotContain($"{{color:{themed.Rewrite(TokenCss.Value(other))}}}",
                 "and no other text colour reaches it");
         }
     }
