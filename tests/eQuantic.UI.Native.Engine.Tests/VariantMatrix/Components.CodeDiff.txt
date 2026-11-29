@@ -12,7 +12,7 @@
 <button disabled="" aria-label="Previous change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -22,7 +22,7 @@
 <button disabled="" aria-label="Next change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -154,12 +154,12 @@
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1x60j26{line-height:16px}
 .eq-1xtjgfe{width:32px}
-.eq-1xwp9fx{color:light-dark(#4b556361, #c7d1dc61)}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
 .eq-6gdbvu{justify-content:center}
+.eq-6mv1cu{color:var(--eq-on-more, light-dark(#4b556361, #c7d1dc61)) var(--eq-on-std, light-dark(#2b344161, #dee9f461))}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-a486u3{-webkit-user-select:none}
@@ -288,7 +288,7 @@ CodeDiff 0 0 480x82
 <button disabled="" aria-label="Previous change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eb13m5 eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -298,7 +298,7 @@ CodeDiff 0 0 480x82
 <button disabled="" aria-label="Next change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eb13m5 eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -428,13 +428,13 @@ CodeDiff 0 0 480x82
 .eq-1uykvw{padding:0}
 .eq-1vzw3dm{min-width:64px}
 .eq-1w1wt6p{align-items:flex-start}
-.eq-1xwp9fx{color:light-dark(#4b556361, #c7d1dc61)}
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
 .eq-6gdbvu{justify-content:center}
+.eq-6mv1cu{color:var(--eq-on-more, light-dark(#4b556361, #c7d1dc61)) var(--eq-on-std, light-dark(#2b344161, #dee9f461))}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-a486u3{-webkit-user-select:none}
@@ -565,7 +565,7 @@ CodeDiff 0 0 480x75
 <button disabled="" aria-label="Previous change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -575,7 +575,7 @@ CodeDiff 0 0 480x75
 <button disabled="" aria-label="Next change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -707,12 +707,12 @@ CodeDiff 0 0 480x75
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1x60j26{line-height:16px}
 .eq-1xtjgfe{width:32px}
-.eq-1xwp9fx{color:light-dark(#4b556361, #c7d1dc61)}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
 .eq-6gdbvu{justify-content:center}
+.eq-6mv1cu{color:var(--eq-on-more, light-dark(#4b556361, #c7d1dc61)) var(--eq-on-std, light-dark(#2b344161, #dee9f461))}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-a486u3{-webkit-user-select:none}
@@ -843,7 +843,7 @@ CodeDiff 0 0 480x86
 <button disabled="" aria-label="Previous change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eb13m5 eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -853,7 +853,7 @@ CodeDiff 0 0 480x86
 <button disabled="" aria-label="Next change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eb13m5 eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -985,13 +985,13 @@ CodeDiff 0 0 480x86
 .eq-1vzw3dm{min-width:64px}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1x60j26{line-height:16px}
-.eq-1xwp9fx{color:light-dark(#4b556361, #c7d1dc61)}
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
 .eq-6gdbvu{justify-content:center}
+.eq-6mv1cu{color:var(--eq-on-more, light-dark(#4b556361, #c7d1dc61)) var(--eq-on-std, light-dark(#2b344161, #dee9f461))}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-a486u3{-webkit-user-select:none}
@@ -1122,7 +1122,7 @@ CodeDiff 0 0 480x76
 <button disabled="" aria-label="Previous change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -1132,7 +1132,7 @@ CodeDiff 0 0 480x76
 <button disabled="" aria-label="Next change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -1265,12 +1265,12 @@ CodeDiff 0 0 480x76
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1x60j26{line-height:16px}
 .eq-1xtjgfe{width:32px}
-.eq-1xwp9fx{color:light-dark(#4b556361, #c7d1dc61)}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
 .eq-6gdbvu{justify-content:center}
+.eq-6mv1cu{color:var(--eq-on-more, light-dark(#4b556361, #c7d1dc61)) var(--eq-on-std, light-dark(#2b344161, #dee9f461))}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-a486u3{-webkit-user-select:none}
@@ -1400,7 +1400,7 @@ CodeDiff 0 0 480x87
 <button disabled="" aria-label="Previous change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eb13m5 eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -1410,7 +1410,7 @@ CodeDiff 0 0 480x87
 <button disabled="" aria-label="Next change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eb13m5 eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -1542,13 +1542,13 @@ CodeDiff 0 0 480x87
 .eq-1uykvw{padding:0}
 .eq-1vzw3dm{min-width:64px}
 .eq-1w1wt6p{align-items:flex-start}
-.eq-1xwp9fx{color:light-dark(#4b556361, #c7d1dc61)}
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
 .eq-6gdbvu{justify-content:center}
+.eq-6mv1cu{color:var(--eq-on-more, light-dark(#4b556361, #c7d1dc61)) var(--eq-on-std, light-dark(#2b344161, #dee9f461))}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-a486u3{-webkit-user-select:none}
@@ -1679,7 +1679,7 @@ CodeDiff 0 0 480x79
 <button disabled="" aria-label="Previous change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -1689,7 +1689,7 @@ CodeDiff 0 0 480x79
 <button disabled="" aria-label="Next change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -1821,12 +1821,12 @@ CodeDiff 0 0 480x79
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1x60j26{line-height:16px}
 .eq-1xtjgfe{width:32px}
-.eq-1xwp9fx{color:light-dark(#4b556361, #c7d1dc61)}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
 .eq-6gdbvu{justify-content:center}
+.eq-6mv1cu{color:var(--eq-on-more, light-dark(#4b556361, #c7d1dc61)) var(--eq-on-std, light-dark(#2b344161, #dee9f461))}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-a486u3{-webkit-user-select:none}
@@ -1957,7 +1957,7 @@ CodeDiff 0 0 480x88
 <button disabled="" aria-label="Previous change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eb13m5 eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -1967,7 +1967,7 @@ CodeDiff 0 0 480x88
 <button disabled="" aria-label="Next change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eb13m5 eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -2098,13 +2098,13 @@ CodeDiff 0 0 480x88
 .eq-1vzw3dm{min-width:64px}
 .eq-1w14u2f{font-size:15.5px}
 .eq-1w1wt6p{align-items:flex-start}
-.eq-1xwp9fx{color:light-dark(#4b556361, #c7d1dc61)}
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
 .eq-6gdbvu{justify-content:center}
+.eq-6mv1cu{color:var(--eq-on-more, light-dark(#4b556361, #c7d1dc61)) var(--eq-on-std, light-dark(#2b344161, #dee9f461))}
 .eq-79lkgi{line-height:19.5px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
