@@ -217,10 +217,14 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         // A nested type, a component among them, is constructed by its twin's name and imported from
         // there, whichever branch below builds it (#584): `new Host.Page()` constructed `Page`.
         if (createdType is INamedTypeSymbol keptOut && keptOut.ReportIfKeptOut(creation, context)) return Undefined;
+        // Whoever names the type records the write (#830): a name registered as introduced (a nested
+        // type's twin, an alias's type) is recorded there, and every other where `new` writes it, below.
+        var introduced = false;
         if (createdType is INamedTypeSymbol nestedType && nestedType.RenamedTwin() is not null)
         {
             typeName = nestedType.IntroduceTwin(context);
             genericTypeName = null;
+            introduced = true;
         }
 
         // A type named through a using alias is built by its own name and imported by it, as a read of
@@ -230,6 +234,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         {
             aliased.RegisterIntroduced(context);
             typeName = aliased.TwinReference();
+            introduced = true;
         }
 
         // A HOST-ONLY type constructed from client code. `new Matrix2D(...)` compiled, emitted an
@@ -307,7 +312,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             && !IsCollectionLikeTypeName(typeName))
         {
             return AddPerElementConstruction(
-                creation.Initializer, JsExpr.New(JsExpr.Identifier(genericTypeName ?? typeName), arguments), context);
+                creation.Initializer, JsExpr.New(Constructed(createdType, genericTypeName ?? typeName, introduced, context), arguments), context);
         }
 
         // A list built with an element an EXTENSION adds (`new List<string> { 1 }` over
@@ -328,7 +333,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         if (creation.Initializer is { } applied && TwinIsWritten(createdType)
             && applied.IsKind(SyntaxKind.ObjectInitializerExpression) && !ObjectInitializer.OnlyAssigns(applied))
         {
-            return ObjectInitializer.Apply(JsExpr.New(JsExpr.Identifier(genericTypeName ?? typeName), arguments), applied, context);
+            return ObjectInitializer.Apply(JsExpr.New(Constructed(createdType, genericTypeName ?? typeName, introduced, context), arguments), applied, context);
         }
 
         JsExpr? initializer = null;
@@ -393,8 +398,8 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
 
         if (assignInitializerAfterConstruction)
             return JsExpr.Call(JsExpr.Identifier("Object.assign"),
-                JsExpr.New(JsExpr.Identifier(genericTypeName ?? typeName), arguments), initializer!);
-        return JsExpr.New(JsExpr.Identifier(genericTypeName ?? typeName), arguments);
+                JsExpr.New(Constructed(createdType, genericTypeName ?? typeName, introduced, context), arguments), initializer!);
+        return JsExpr.New(Constructed(createdType, genericTypeName ?? typeName, introduced, context), arguments);
     }
 
     /// <summary>
@@ -806,7 +811,8 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         if (!TwinIsWritten(type)
             && Services.RuntimeProvidedTypeScanner.IsVocabularyNamespace(type.ContainingNamespace?.ToDisplayString() ?? string.Empty))
         {
-            // Each way out of this branch writes the twin's name, so it is registered for the module's import (#1989).
+            // Each way out of this branch writes the name once, so it is registered here (#830, #1989); the
+            // construction below names it itself.
             if (type is INamedTypeSymbol vocabulary) vocabulary.RegisterIntroduced(context);
             var parts = new List<JsExpr>();
             if (creation.ArgumentList != null)
@@ -874,7 +880,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                     $"'{type.ToDisplayString()}' is built where its type argument '{argument.ToDisplayString()}' is a type " +
                     "parameter, which JavaScript erases, so what it receives could not be revived as that type. Build it " +
                     "where the type argument is a concrete type, as in a static member of the type that declares the topic.");
-            specs.Add(JsExpr.Opaque(HydrationSpec.Of(argument, context.UsedAppTypes, context.UsedRuntimeTypes) ?? "null"));
+            specs.Add(JsExpr.Opaque(HydrationSpec.Of(argument, context.UsedAppTypes, context.UsedRuntimeTypes, context.WrittenTwins.Wrote) ?? "null"));
         }
         return specs;
     }
@@ -896,18 +902,35 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                     : JsExpr.Call(JsExpr.Identifier(Eq.ExceptionConstruct),
                         [JsExpr.Identifier(TwinOf(type, context)), types, .. ConstructorArguments(creation, ctor, context)]);
 
+    /// <summary>The name <c>new</c> writes, registered as the type it builds where it is a twin a module imports,
+    /// which imports it and records the write (#830, #1989), and recorded as text otherwise, unless the twin that named
+    /// it registered it already.</summary>
+    private static JsExpr Constructed(ITypeSymbol? created, string name, bool introduced, ConversionContext context)
+    {
+        if (!introduced)
+        {
+            if (created is INamedTypeSymbol named && named.TwinReference() == name && Imported(named)) named.RegisterIntroduced(context);
+            else context.WrittenTwins.Wrote(created, name);
+        }
+        return JsExpr.Identifier(name);
+    }
+
+    /// <summary>Whether a module imports <paramref name="named"/>'s twin: one of the source, a renamed twin, or one the
+    /// runtime provides. A .NET class is none of them, and registered it would be taken for the app's own class of its
+    /// name.</summary>
+    private static bool Imported(INamedTypeSymbol named) =>
+        named.RenamedTwin() is not null || named.Locations.Any(location => location.IsInSource) || named.IsRuntimeProvided();
+
     /// <summary>The name a construction calls, its type's twin's: named by its owner where it is nested
     /// (#584), and imported from there, and the type's own name otherwise.</summary>
     private static string TwinOf(ITypeSymbol type, ConversionContext context)
     {
         if (type is not INamedTypeSymbol named) return type.Name;
-        // The construction writes the twin's name, so it registers it, and the module imports what it builds, from the
-        // runtime or from a sibling (#1989). A target-typed `new(0.7f, 0.35f)` has no type in its syntax for the import
-        // scan to read, and a `Point` built so, as an argument in a page's tree, was written with nothing importing it.
-        // Only a twin a module imports: one of the source, or one the runtime provides. A .NET class is neither, and
-        // registered it would be taken for the app's own class of its name.
-        if (named.RenamedTwin() is not null || named.Locations.Any(location => location.IsInSource) || named.IsRuntimeProvided())
-            named.RegisterIntroduced(context);
+        // The construction writes the twin's name, so it registers it: the module imports what it builds, from the
+        // runtime or from a sibling, and the write is on record (#830, #1989). A target-typed `new(0.7f, 0.35f)` has
+        // no type in its syntax, and a `Point` built so was written with nothing importing it. Only a twin a module
+        // imports is registered (Imported).
+        if (Imported(named)) named.RegisterIntroduced(context);
         return named.TwinReference();
     }
 
