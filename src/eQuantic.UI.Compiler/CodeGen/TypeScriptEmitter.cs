@@ -3123,12 +3123,12 @@ public class TypeScriptEmitter
         // aggregator's binding is still undefined and the class fails to define at all. A method
         // body is fine through it (it dereferences when called); a base class is not.
         var baseName = BaseClassOf(cls);
-        // …unless it is a HAND-WRITTEN twin of the vocabulary: the runtime's own modules define it
-        // before any transpiled module evaluates, so it comes through the runtime as every other
-        // vocabulary name does, and `./Base` names a module nobody writes.
-        var handWrittenBase = baseName is not null && BaseComesThroughTheRuntime(cls);
-        if (baseName is not null && !handWrittenBase) runtimeProvided.Remove(baseName);
-        if (handWrittenBase) runtimeProvided.Add(baseName!);
+        // …unless it comes through the runtime: a HAND-WRITTEN twin of the vocabulary, which the runtime's own modules
+        // define before any transpiled module evaluates, and a twin the runtime transpiles extended by any module but
+        // the runtime's own, an app's recognizer among them. For either, `./Base` names a module nobody writes.
+        var baseThroughTheRuntime = baseName is not null && BaseComesThroughTheRuntime(cls);
+        if (baseName is not null && !baseThroughTheRuntime) runtimeProvided.Remove(baseName);
+        if (baseThroughTheRuntime) runtimeProvided.Add(baseName!);
         // The runtime's exception base is reached through `$eq`, which the module imports, and is no
         // module of its own (#611).
         if (baseName == Eq.ExceptionBase)
@@ -3154,7 +3154,7 @@ public class TypeScriptEmitter
         if (core.Count > 0) imports.Add(new JsImport(core.ToList(), "@equantic/runtime"));
         // The base class is imported whether or not the syntax scanner noticed it: `extends` is the
         // one reference that must resolve before this module's first statement runs.
-        if (baseName is not null && !handWrittenBase) imports.Add(new JsImport([baseName], $"./{baseName}"));
+        if (baseName is not null && !baseThroughTheRuntime) imports.Add(new JsImport([baseName], $"./{baseName}"));
         foreach (var t in CollectComponentTypesFromNode(cls, asComponent: false, new HashSet<string> { name })
                      .Concat(inheritedDefaults.SelectMany(inherited => CollectComponentTypesFromNode(inherited, asComponent: false, new HashSet<string> { name })))
                      .Concat(_converter.UsedAppTypes) // conversion-introduced names (reduced extension calls)
