@@ -189,6 +189,22 @@ public class SemanticsTests
             .Should().Be("Search payments", "the placeholder is only the fallback name");
     }
 
+    /// <summary>A field whose value fails its validation says so as its STATE (#1967), as the web's
+    /// <c>aria-invalid</c> does, and its name stays its label: the state is never worded into it.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ATextEntry_SaysWhetherItsValueFailsItsValidation(bool invalid)
+    {
+        var host = new PhotonHost(new TextEntry("ana@", _ => { }) { Label = "Email", Invalid = invalid },
+            PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        host.RenderFrame(new DisplayListBuilder());
+
+        var field = host.Semantics().Single(s => s.Role == SemanticRole.TextField);
+        field.Invalid.Should().Be(invalid);
+        field.Label.Should().Be("Email");
+    }
+
     [Fact]
     public void Adjust_DrivesTheAdjustable_BothWays()
     {

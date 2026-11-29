@@ -186,8 +186,9 @@ public sealed class ComponentTester : IDisposable
             (stop, _) => stop.Role is SemanticRole.TextField or SemanticRole.CodeField or SemanticRole.EditableComboBox);
         if (announcement.Disabled) throw new InvalidOperationException($"{announcement} takes no text.");
 
-        // The server's lowering carries no input handler (the runtime binds one), so the field is
-        // found where the runtime's handler finds it: the text entry the tree holds under that label.
+        // The server's lowering declares the field's input with nothing to run (the runtime binds the
+        // handler), so the field is found where the runtime's handler finds it: the text entry the tree
+        // holds under that label.
         var entries = new List<TextEntry>();
         Collect(_host.Owner.Root!, entries, name);
         if (entries.Count != 1)

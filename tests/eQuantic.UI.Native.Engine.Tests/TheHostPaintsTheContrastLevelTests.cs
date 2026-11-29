@@ -64,4 +64,34 @@ public class TheHostPaintsTheContrastLevelTests
             .Select(command => command.Paint.Color)
             .Should().Contain(Theme.Colors(Variant.Primary).Base.MoreDark, "the shell sets the level and asks for a frame");
     }
+
+    /// <summary>
+    /// An app's own token with a More pair (#1951), tinting a text and a tile under a theme with no More palette
+    /// of its own: the host resolves it at its level as it resolves a theme's, so the text and the grid's lines
+    /// paint the More leg at More and the Standard one otherwise. The web writes the same token behind the
+    /// contrast toggles (ContrastLevelStylesheetTests).
+    /// </summary>
+    [Theory]
+    [InlineData(ContrastLevel.Standard)]
+    [InlineData(ContrastLevel.More)]
+    public void AnAppsTokenWithAMorePair_PaintsTheLegOfTheLevel(ContrastLevel contrast)
+    {
+        var ink = new ColorToken(Color.FromRgb(0x5F, 0x6B, 0x7A), Color.FromRgb(0xAC, 0xB7, 0xC5))
+            .WithMore(Color.FromRgb(0x2A, 0x30, 0x38), Color.FromRgb(0xE8, 0xEE, 0xF4));
+        var page = new Column
+        {
+            new Text("Muted", TypeRole.BodyM, ink),
+            new Box(new BoxStyle { Width = 64, Height = 64, Patterns = [new GridPattern(16, ink)] }),
+        };
+        var host = new PhotonHost(page, Material.MaterialTheme.FromSeed(Color.FromRgb(0x67, 0x50, 0xA4)), ThemeMode.Light, 300, 200)
+        {
+            Contrast = contrast,
+        };
+        var builder = new DisplayListBuilder();
+        host.RenderFrame(builder);
+        var painted = builder.Build().Commands.ToArray().Select(command => command.Paint.Color).ToHashSet();
+
+        var (wanted, other) = contrast == ContrastLevel.More ? (ink.MoreLight, ink.Light) : (ink.Light, ink.MoreLight);
+        painted.Should().Contain(wanted, "the text and the tile paint the leg of the level").And.NotContain(other);
+    }
 }
