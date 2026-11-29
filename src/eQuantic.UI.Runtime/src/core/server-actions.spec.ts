@@ -162,6 +162,15 @@ describe('a server action refused by its arguments throws the server validation 
     ]);
   });
 
+  it('keeps the body of a problem that is no validation refusal', async () => {
+    await import('../shared/runtime-exports');
+    answer(400, { title: 'Bad Request', status: 400 }, 'application/problem+json');
+
+    await expect(new ServerActionsClient().invoke('Clinic/Save')).rejects.toThrow(
+      'Server action Clinic/Save failed with HTTP 400: {"title":"Bad Request","status":400}',
+    );
+  });
+
   it('throws the plain error for a 400 that is no validation problem', async () => {
     await import('../shared/runtime-exports');
     answer(400, { success: false, error: 'Invalid request format.' }, 'application/json; charset=utf-8');

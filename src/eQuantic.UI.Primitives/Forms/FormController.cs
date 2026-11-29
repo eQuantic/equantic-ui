@@ -202,7 +202,8 @@ public sealed class FormController
     /// to no field. Server-side validation is not a duplicate of the client's — it is the only one
     /// that counts, and this is how its answer gets back onto the form the user is looking at.
     /// <para>
-    /// An error that names no field of this form goes to <see cref="SubmitError"/>, after
+    /// An error that names no field of this form, or a field it is not asking, goes to
+    /// <see cref="SubmitError"/>, after
     /// <paramref name="formError"/>: a verdict about the whole object, or about a path the form
     /// draws no field for, is still the server's answer, and dropped it left a form that refused
     /// to submit without saying why.
@@ -214,7 +215,8 @@ public sealed class FormController
         if (formError is not null) unclaimed.Add(formError);
         foreach (var error in errors)
         {
-            if (Field(error.Field) is { } named) named.Fail(error.Message);
+            // A field the form is not asking is not drawn, and its error would make nothing invalid.
+            if (Field(error.Field) is { Relevant: true } named) named.Fail(error.Message);
             else unclaimed.Add(error.Message);
         }
         SubmitError = unclaimed.Count == 0 ? null : string.Join(" ", unclaimed);

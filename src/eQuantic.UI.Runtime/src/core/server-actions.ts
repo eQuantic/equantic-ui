@@ -108,15 +108,20 @@ export class ServerActionsClient {
 
       // The arguments refused by their DataAnnotations: the server's verdict, thrown as the
       // vocabulary's ServerValidationException, which a C# catch and a form's submit take (#1984).
-      if (response.status === 400 && /^application\/problem\+json\b/i.test(response.headers.get('content-type') ?? '')) {
-        const problem: unknown = await response.json().catch(() => null);
-        if (isValidationProblem(problem)) throw refusalOf(problem);
-      }
-
       // Surface HTTP-level failures with their status/body instead of feeding a
-      // (possibly HTML) error page straight into JSON.parse.
+      // (possibly HTML) error page straight into JSON.parse. The body is read once: a problem
+      // that is no validation refusal still says what it was.
       if (!response.ok) {
         const body = await response.text().catch(() => '');
+        if (response.status === 400 && /^application\/problem\+json\b/i.test(response.headers.get('content-type') ?? '')) {
+          let problem: unknown = null;
+          try {
+            problem = JSON.parse(body);
+          } catch {
+            problem = null;
+          }
+          if (isValidationProblem(problem)) throw refusalOf(problem);
+        }
         throw new Error(
           `Server action ${actionId} failed with HTTP ${response.status}` +
             (body ? `: ${body}` : ''),

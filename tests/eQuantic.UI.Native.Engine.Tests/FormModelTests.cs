@@ -268,6 +268,20 @@ public class FormModelTests
         form.SubmitError.Should().Be("Check the address. Too short.");
     }
 
+    /// <summary>A field the form is not asking is not drawn: the server's error about it is the form's,
+    /// where it can be read.</summary>
+    [Fact]
+    public void AServerVerdictForAFieldNotAsked_ReachesTheFormsError()
+    {
+        var form = Filled();
+        form.Add("phone", relevantWhen: () => false);
+
+        form.ApplyServerErrors([new FieldError("phone", "We cannot call that number.")]);
+
+        form.SubmitError.Should().Be("We cannot call that number.");
+        form.Field("phone")!.Error.Should().BeNull();
+    }
+
     /// <summary>What a successful save does to a form the user stays on: the values become the new
     /// baseline, so nothing is dirty and nothing is shouting.</summary>
     [Fact]
