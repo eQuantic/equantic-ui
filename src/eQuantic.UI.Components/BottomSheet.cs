@@ -14,22 +14,30 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class BottomSheet : StatelessComponent
 {
-    public BottomSheet(VisualNode content, Action? onDismiss = null, bool dismissible = true)
+    public BottomSheet(VisualNode content, Action? onDismiss = null, bool dismissible = true, ModalTheme? style = null)
     {
         Content = content;
         OnDismiss = onDismiss;
         Dismissible = dismissible;
+        Style = style;
     }
 
     public VisualNode Content { get; init; }
     public Action? OnDismiss { get; init; }
     public bool Dismissible { get; init; }
 
+    /// <summary>
+    /// This sheet's own style, member by member ahead of the theme's <see cref="IAppTheme.Modal"/> slot: a
+    /// member left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public ModalTheme? Style { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        // The surfaces' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value the theme names, or today's.
-        var slot = theme.Modal;
+        // This surface's own style over the surfaces' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value either
+        // names, or today's.
+        var slot = ModalTheme.Merge(theme.Modal, Style);
 
         var scrim = new Pressable(new Box(new BoxStyle
         {

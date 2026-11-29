@@ -294,7 +294,7 @@ export class ModalTheme {
   }
 
   /** C# `ModalTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: ModalTheme | null, over: ModalTheme | null): ModalTheme | null {
+  static merge(under: ModalTheme | null | undefined, over: ModalTheme | null | undefined): ModalTheme | null {
     return mergeSlot(under, over);
   }
 }
@@ -319,7 +319,7 @@ export class MenuTheme {
   }
 
   /** C# `MenuTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: MenuTheme | null, over: MenuTheme | null): MenuTheme | null {
+  static merge(under: MenuTheme | null | undefined, over: MenuTheme | null | undefined): MenuTheme | null {
     return mergeSlot(under, over);
   }
 }
@@ -353,7 +353,7 @@ export class NoticeTheme {
   }
 
   /** C# `NoticeTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: NoticeTheme | null, over: NoticeTheme | null): NoticeTheme | null {
+  static merge(under: NoticeTheme | null | undefined, over: NoticeTheme | null | undefined): NoticeTheme | null {
     return mergeSlot(under, over);
   }
 }

@@ -819,6 +819,17 @@ public class WikiClaimsCompile
             Checkbox(on, onChanged, "Remember me", disabled: true),
         ]);
 
+    /// <summary>DesignSystem's "A component's own style" for dialogs, Components' "A menu's items take a builder",
+    /// and Upgrading's call that names what moved (#1612).</summary>
+    private static VisualNode DialogStyleAndItemBuilder(DialogAction[] actions, VisualNode trigger, VisualNode child,
+        IReadOnlyList<MenuItem> items, IReadOnlyList<string> shortcuts, Action<int> onSelect) =>
+        Column(children: [
+            Dialog("Delete the report?", "It goes for good.", actions, style: new ModalTheme { DialogMaxWidth = 480 }),
+            Menu(trigger, items, onSelect,
+                itemBuilder: i => Row(gap: Space.S2, children: [Text(items[i].Label), Text(shortcuts[i], TypeRole.Caption)])),
+            ContextMenu(child, items, onSelect, enabled: false),
+        ]);
+
     /// <summary>Localization's right-to-left section (#1568, #1569): a subtree that reads the other way, a
     /// glyph that turns with the direction, and a glyph of the app's own that says it points somewhere.</summary>
     private sealed class BackLink(string snippet) : Primitives.StatelessComponent

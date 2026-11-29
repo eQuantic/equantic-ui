@@ -537,8 +537,8 @@ public static class UI
 
     /// <summary>The GDPR/LGPD consent card — drawn while the visitor's answer is unknown, gone after
     /// it; <paramref name="policyHref"/> adds the privacy-policy link the card should never lack.</summary>
-    public static CookieConsent CookieConsent(string? policyHref = null) =>
-        new CookieConsent(policyHref);
+    public static CookieConsent CookieConsent(string? policyHref = null, NoticeTheme? style = null) =>
+        new CookieConsent(policyHref, style);
 
     /// <summary>The surface container (spec A13).</summary>
     public static Card Card(VisualNode child, CardKind kind = CardKind.Elevated) =>
@@ -550,8 +550,9 @@ public static class UI
         new Chip(label, kind, selected, onPressed, onRemove, style);
 
     /// <summary>Count badge (spec A11).</summary>
-    public static Badge Badge(int count = 0, int max = 99, Variant variant = Variant.Destructive) =>
-        new Badge(count, max, variant);
+    public static Badge Badge(int count = 0, int max = 99, Variant variant = Variant.Destructive,
+        BadgeTheme? style = null) =>
+        new Badge(count, max, variant, style);
 
     /// <summary>
     /// The COUNTLESS badge (spec A11) — a bare dot that says "something changed here" without
@@ -566,12 +567,12 @@ public static class UI
 
     /// <summary>Initials avatar.</summary>
     public static Avatar Avatar(string initials, SizeVariant size = SizeVariant.Medium,
-        string? name = null) =>
-        new Avatar(initials, size, name);
+        string? name = null, BadgeTheme? style = null) =>
+        new Avatar(initials, size, name, style);
 
     /// <summary>Inline status banner.</summary>
-    public static Banner Banner(Variant status, string title, string? body = null) =>
-        new Banner(status, title, body);
+    public static Banner Banner(Variant status, string title, string? body = null, NoticeTheme? style = null) =>
+        new Banner(status, title, body, style);
 
     /// <summary>Binary check control.</summary>
     /// <summary>A check, with the tail a form row needs: the accessible name it announces, and the
@@ -735,8 +736,8 @@ public static class UI
         new IconButton(glyph, label, kind, size, onPressed, style);
 
     /// <summary>The nothing-here state (spec B12).</summary>
-    public static EmptyState EmptyState(Icon icon, string title, string? body = null) =>
-        new EmptyState(icon, title, body);
+    public static EmptyState EmptyState(Icon icon, string title, string? body = null, BadgeTheme? style = null) =>
+        new EmptyState(icon, title, body, style);
 
     /// <summary>The segmented picker (spec B7) — one row of mutually exclusive choices.
     /// <paramref name="stretch"/> is the tail: true fills the width evenly (the default a settings
@@ -764,8 +765,8 @@ public static class UI
         new NavigationRail(items, selected, onSelect, style, destinationBuilder);
 
     /// <summary>The sliding panel for everything past a rail's worth of destinations.</summary>
-    public static Drawer Drawer(VisualNode content, bool open, Action? onDismiss = null) =>
-        new Drawer(content, open, onDismiss);
+    public static Drawer Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null) =>
+        new Drawer(content, open, onDismiss, style);
 
     /// <summary>The bar across the top of a screen (spec B3) — Leading and Actions are init slots.</summary>
     public static AppBar AppBar(string title, NavigationTheme? style = null) => new AppBar(title, style);
@@ -841,17 +842,17 @@ public static class UI
 
     /// <summary>Modal dialog with its action row.</summary>
     public static Dialog Dialog(string title, string body, DialogAction[] actions,
-        bool dismissible = false, Action? onDismiss = null) =>
-        new Dialog(title, body, actions, dismissible, onDismiss);
+        bool dismissible = false, Action? onDismiss = null, ModalTheme? style = null) =>
+        new Dialog(title, body, actions, dismissible, onDismiss, style);
 
     /// <summary>Transient confirmation (spec B15).</summary>
     public static Toast Toast(string message, Variant status = Variant.Info,
-        string? actionLabel = null, Action? onAction = null) =>
-        new Toast(message, status, actionLabel, onAction);
+        string? actionLabel = null, Action? onAction = null, NoticeTheme? style = null) =>
+        new Toast(message, status, actionLabel, onAction, style);
 
     /// <summary>Hover hint anchored to its child.</summary>
-    public static Tooltip Tooltip(VisualNode child, string text) =>
-        new Tooltip(child, text);
+    public static Tooltip Tooltip(VisualNode child, string text, MenuTheme? style = null) =>
+        new Tooltip(child, text, style);
 
     /// <summary>Loading placeholder (spec B16).</summary>
     public static Skeleton Skeleton(SkeletonShape shape, float width, float height = 0,
@@ -981,8 +982,18 @@ public static class UI
     /// (a secondary click, a long press, the menu key or Shift+F10), its choice handed to <paramref name="onSelect"/>.
     /// </summary>
     public static ContextMenu ContextMenu(VisualNode child, IReadOnlyList<MenuItem> items, Action<int>? onSelect = null,
-        bool enabled = true) =>
-        new ContextMenu(child, items, onSelect) { Enabled = enabled };
+        MenuTheme? style = null, Func<int, VisualNode>? itemBuilder = null, bool enabled = true) =>
+        new ContextMenu(child, items, onSelect, style, itemBuilder) { Enabled = enabled };
+
+    /// <summary>
+    /// A menu of <paramref name="items"/> that <paramref name="trigger"/> opens, its choice handed to
+    /// <paramref name="onSelect"/>; <paramref name="itemBuilder"/> draws what an item shows, by its index, in the
+    /// row the menu keeps.
+    /// </summary>
+    public static Menu Menu(VisualNode trigger, IReadOnlyList<MenuItem> items, Action<int>? onSelect = null,
+        MenuTheme? style = null, Func<int, VisualNode>? itemBuilder = null,
+        AnchorPlacement placement = AnchorPlacement.BottomStart) =>
+        new Menu(trigger, items, onSelect, style, itemBuilder) { Placement = placement };
 
     /// <summary>
     /// A whole file upload: an area files are dropped on, a button that asks for them, and a row for each

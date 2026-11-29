@@ -1,0 +1,154 @@
+using eQuantic.UI.Components;
+using eQuantic.UI.Primitives;
+using eQuantic.UI.Web;
+using FluentAssertions;
+
+namespace eQuantic.UI.Web.Tests;
+
+/// <summary>
+/// The web's half of #1612's style: every dialog, sheet, menu, notice and badge component takes its family's
+/// slot record as <c>style</c>, and resolves it ahead of the theme's slot, member by member
+/// (<c>docs/ELEMENT-TREE-PLAN.md</c> §3.10, the first step of the order). Read from the declarations the
+/// lowering writes, in the atomic stylesheet and inline. Photon's half is
+/// <c>DialogsMenusAndNoticesStyleTests</c>.
+/// </summary>
+public class DialogsMenusAndNoticesStyleRealizerTests
+{
+    private static readonly PhotonTheme Photon = PhotonTheme.Instance;
+
+    /// <summary>A component built with no style and with its own, a theme whose slot names one value, and the
+    /// declaration each value writes.</summary>
+    public sealed record Case(string Component, Func<VisualNode> Plain, Func<VisualNode> Own, IAppTheme Theme,
+        string Slot, string Mine)
+    {
+        public override string ToString() => Component;
+    }
+
+    private static string Padding(float all) => $"padding:{all}px {all}px {all}px {all}px";
+    private static VisualNode Content() => new Box(new BoxStyle { Height = 100 });
+    private static VisualNode Block() => new Box(new BoxStyle { Width = 50, Height = 20 });
+
+    public static TheoryData<Case> Cases => new()
+    {
+        new Case("Avatar", () => new Avatar("EM"),
+            () => new Avatar("EM", style: new BadgeTheme { AvatarSize = new SizeLadder { Medium = 47 } }),
+            Photon.With(badge: new BadgeTheme { AvatarSize = new SizeLadder { Medium = 41 } }), "width:41px", "width:47px"),
+        new Case("Badge", () => new Badge(5), () => new Badge(5, style: new BadgeTheme { CountHeight = 23 }),
+            Photon.With(badge: new BadgeTheme { CountHeight = 19 }), "height:19px", "height:23px"),
+        new Case("EmptyState", () => new EmptyState(new Icon(Icons.Inbox), "Nothing yet"),
+            () => new EmptyState(new Icon(Icons.Inbox), "Nothing yet", style: new BadgeTheme { WellSize = 79 }),
+            Photon.With(badge: new BadgeTheme { WellSize = 71 }), "width:71px", "width:79px"),
+        new Case("Banner", () => new Banner(Variant.Info, "Saved"),
+            () => new Banner(Variant.Info, "Saved", style: new NoticeTheme { BannerLineHeight = 29 }),
+            Photon.With(notice: new NoticeTheme { BannerLineHeight = 23 }), "line-height:23px", "line-height:29px"),
+        new Case("Toast", () => new Toast("Saved"), () => new Toast("Saved", style: new NoticeTheme { ToastDot = 13 }),
+            Photon.With(notice: new NoticeTheme { ToastDot = 11 }), "width:11px", "width:13px"),
+        new Case("CookieConsent", () => new CookieConsent(),
+            () => new CookieConsent(style: new NoticeTheme { ConsentPadding = EdgeInsets.All(23) }),
+            Photon.With(notice: new NoticeTheme { ConsentPadding = EdgeInsets.All(17) }), Padding(17), Padding(23)),
+        new Case("Dialog", () => Dialog(null), () => Dialog(new ModalTheme { DialogMaxWidth = 333 }),
+            Photon.With(modal: new ModalTheme { DialogMaxWidth = 301 }), "max-width:301px", "max-width:333px"),
+        new Case("BottomSheet", () => new BottomSheet(Content()),
+            () => new BottomSheet(Content(), style: new ModalTheme { HandleWidth = 43 }),
+            Photon.With(modal: new ModalTheme { HandleWidth = 37 }), "width:37px", "width:43px"),
+        new Case("Drawer", () => new Drawer(Block(), true),
+            () => new Drawer(Block(), true, style: new ModalTheme { DrawerPadding = EdgeInsets.All(23) }),
+            Photon.With(modal: new ModalTheme { DrawerPadding = EdgeInsets.All(17) }), Padding(17), Padding(23)),
+        new Case("Popover", () => new Popover(Content(), Block(), true),
+            () => new Popover(Content(), Block(), true, style: new MenuTheme { PopoverPadding = EdgeInsets.All(23) }),
+            Photon.With(menu: new MenuTheme { PopoverPadding = EdgeInsets.All(17) }), Padding(17), Padding(23)),
+        // The pill is in the page from the start: the browser shows it under the pointer with no script.
+        new Case("Tooltip", () => new Tooltip(Content(), "Search"),
+            () => new Tooltip(Content(), "Search", new MenuTheme { TooltipPadding = EdgeInsets.All(23) }),
+            Photon.With(menu: new MenuTheme { TooltipPadding = EdgeInsets.All(17) }), Padding(17), Padding(23)),
+        // A menu's panel exists once its trigger is pressed, which Opened does before reading.
+        new Case("Menu", () => Opened(new Menu(Trigger(), Items)),
+            () => Opened(new Menu(Trigger(), Items, style: new MenuTheme { MenuMinWidth = 233 })),
+            Photon.With(menu: new MenuTheme { MenuMinWidth = 211 }), "min-width:211px", "min-width:233px"),
+    };
+
+    private static readonly MenuItem[] Items = [new MenuItem("Rename"), new MenuItem("Delete") { Destructive = true }];
+    private static VisualNode Trigger() => new Text("Actions", TypeRole.Label);
+
+    private static Dialog Dialog(ModalTheme? style) =>
+        new("Delete the report?", "It goes for good.", [new DialogAction("Cancel", () => { }, Variant.Ghost)], style: style);
+
+    /// <summary>The menu after a press of its trigger: the instance keeps its open state, and the next lowering
+    /// draws its panel.</summary>
+    private static Menu Opened(Menu menu)
+    {
+        var button = Walk(WebRealizer.Lower(menu, Photon).Render())
+            .First(node => node.Tag == "button" && node.Events.ContainsKey("click"));
+        ((Action)button.Events["click"])();
+        return menu;
+    }
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void AComponentsOwnStyle_ComesAheadOfTheThemesSlot(Case c)
+    {
+        var plain = Declarations(c.Plain(), Photon);
+        plain.Should().NotContain(c.Slot, $"no {c.Component} writes {c.Slot} under Photon, so it is the style's");
+        plain.Should().NotContain(c.Mine, $"no {c.Component} writes {c.Mine} under Photon, so it is the style's");
+        Declarations(c.Plain(), c.Theme).Should().Contain(c.Slot,
+            $"with no style of its own, the {c.Component} writes the slot's {c.Slot}");
+
+        var own = Declarations(c.Own(), c.Theme);
+        own.Should().Contain(c.Mine, $"the {c.Component}'s own {c.Mine} wins");
+        own.Should().NotContain(c.Slot, $"the slot's {c.Slot} is laid under it");
+    }
+
+    /// <summary>What the instance's style leaves null is the slot's: an empty state that names only its well
+    /// keeps the glyph size the theme's slot names.</summary>
+    [Fact]
+    public void AMemberTheOwnStyleLeavesNull_IsTheSlots()
+    {
+        var theme = Photon.With(badge: new BadgeTheme { WellIconSize = 31 });
+        var empty = new EmptyState(new Icon(Icons.Inbox), "Nothing yet", style: new BadgeTheme { WellSize = 79 });
+
+        var declarations = Declarations(empty, theme);
+        declarations.Should().Contain("width:79px", "the empty state's own well");
+        declarations.Should().Contain("width:31px", "the glyph size the slot names");
+    }
+
+    private sealed class FakeConsent : IConsent
+    {
+        public ConsentState State => ConsentState.Unknown;
+        public void Grant() { }
+        public void Deny() { }
+    }
+
+    /// <summary>The atomic stylesheet and every inline style, with the space after a colon dropped, so one
+    /// spelling reads both. A consent still unanswered is in scope, so the cookie card draws.</summary>
+    private static string Declarations(VisualNode node, IAppTheme theme)
+    {
+        var outer = CapabilityScope.Current;
+        CapabilityScope.Current = type => type == typeof(IConsent) ? new FakeConsent() : null;
+        try
+        {
+            var sink = new StyleSink();
+            var root = WebRealizer.Lower(node, theme, 1f, sink, Density.Comfortable).Render();
+            var inline = new List<string>();
+            Collect(root, inline);
+            return (sink.Css + ";" + string.Join(";", inline)).Replace(": ", ":", StringComparison.Ordinal);
+        }
+        finally
+        {
+            CapabilityScope.Current = outer;
+        }
+    }
+
+    private static IEnumerable<HtmlNode> Walk(HtmlNode node)
+    {
+        yield return node;
+        foreach (var child in node.Children)
+            foreach (var below in Walk(child))
+                yield return below;
+    }
+
+    private static void Collect(HtmlNode node, List<string> styles)
+    {
+        if (node.Attributes.TryGetValue("style", out var style) && style is not null) styles.Add(style);
+        foreach (var child in node.Children) Collect(child, styles);
+    }
+}

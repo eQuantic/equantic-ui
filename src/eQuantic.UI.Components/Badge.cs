@@ -11,11 +11,12 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Badge : StatelessComponent
 {
-    public Badge(int count = 0, int max = 99, Variant variant = Variant.Destructive)
+    public Badge(int count = 0, int max = 99, Variant variant = Variant.Destructive, BadgeTheme? style = null)
     {
         Count = count;
         Max = max;
         Variant = variant;
+        Style = style;
     }
 
     public int Count { get; init; }
@@ -47,12 +48,18 @@ public sealed class Badge : StatelessComponent
         return stack;
     }
 
+    /// <summary>
+    /// This badge's own style, member by member ahead of the theme's <see cref="IAppTheme.Badge"/> slot: a
+    /// member left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public BadgeTheme? Style { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        // The theme's Badge slot, then the component's own (§3.10). A ring grows the badge on every
-        // side, so a ringed size is the plain one plus the ring twice.
-        var slot = theme.Badge;
+        // The badge's own style over the theme's Badge slot, then the component's own (§3.10). A ring grows
+        // the badge on every side, so a ringed size is the plain one plus the ring twice.
+        var slot = BadgeTheme.Merge(theme.Badge, Style);
         var fill = Neutral ? slot?.NeutralFill ?? theme.SurfaceSubtle : theme.Colors(Variant).Base;
         var textColor = Neutral ? slot?.NeutralColor ?? theme.TextSecondary : theme.Colors(Variant).OnBase;
         var ring = Ring ? slot?.RingWidth ?? 2f : 0f;
