@@ -35,8 +35,25 @@ public sealed class ALocalTakenFromThisTests
     // Handed out by reference, which may bring a null back.
     [InlineData("static bool Find(out Node? found) { found = null; return false; } public bool Again() { var n = this; return Find(out n); }",
         "let n: Node | null = this;")]
+    // Handed the next of a walk by a deconstruction.
+    [InlineData("public int Steps() { var n = this; var d = 0; while (n != null) (n, d) = (n.Next, d + 1); return d; }",
+        "let n: Node | null = this;")]
     // Handed a null outright.
     [InlineData("public int Once() { var n = this; n = null; return n == null ? 0 : 1; }", "let n: Node | null = this;")]
     public void ALocalTakenFromThis_IsTheClass(string members, string declaration) =>
         Compile(members).Should().Contain(declaration);
+
+    /// <summary>A struct's <c>this</c> is a value, which no null reaches, whatever it is handed later.</summary>
+    [Fact]
+    public void AStructsThis_TakesNoNull() =>
+        new ComponentCompiler().CompileSource("""
+            #nullable enable
+            public struct Point
+            {
+                public int X;
+                static void Shift(ref Point p) => p.X++;
+                public int Moved() { var copy = this; Shift(ref copy); return copy.X; }
+            }
+            """).Single(result => result.ComponentName == "Point").TypeScript
+            .Should().Contain("let copy: Point = this").And.NotContain("Point | null");
 }

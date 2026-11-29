@@ -14,8 +14,9 @@ Nothing an app writes changes. A local inferred from `this` crosses typed as the
 - It is the class alone where every value assigned to it later is an instance, so a closure that reads it, where
   TypeScript narrows nothing, reads an instance as C# does.
 - It is the class or null where a value assigned to it later may be null, as C#'s flow state gives each value: a
-  nullable member (`n = n.Next`), a null, or a value nullable annotations are off for. So it is where it is handed out
-  by `out` or `ref`, which may bring a null back.
+  nullable member (`n = n.Next`), a null, or a value nullable annotations are off for, its element of a deconstruction
+  included. So it is where it is handed out by `out` or `ref`, which may bring a null back.
+- A struct's `this` is a value, which no null reaches, so it is the struct alone whatever it is handed later.
 
 Parts reached: the transpiler's local declaration. No public surface moves.
 
@@ -31,8 +32,8 @@ Parts reached: the transpiler's local declaration. No public surface moves.
 
 ## Impact
 
-- `ALocalTakenFromThisTests` holds the walk to null, the sibling, the closure, an `out` argument and an assigned null.
-  On main all five fail.
+- `ALocalTakenFromThisTests` holds the walk to null, the sibling, the closure, an `out` argument, a deconstruction, an
+  assigned null and a struct's `this` handed by `ref`. On main all seven fail.
 - The `EmittedSelfWalk` shape holds the walk, the sibling and the closure where the runtime's `tsc` reads it: on main
   `tsc` refuses it with two TS2322, and with this change it reads it clean. No other transpiled module changes.
 - A twin's annotations are erased when it runs, so the twin runs as it did.

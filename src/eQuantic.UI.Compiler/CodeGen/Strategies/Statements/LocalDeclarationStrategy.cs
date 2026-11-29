@@ -162,16 +162,28 @@ public class LocalDeclarationStrategy : IStatementStrategy
         if (context.SemanticHelper.GetDeclaredSymbol(variable) is not ILocalSymbol local
             || TsNamedType.For(local.Type, context) is not { } named || named == "any")
             return null;
+        // A struct's `this` is a value, which no null reaches.
+        if (local.Type.IsValueType) return $": {named}";
         bool IsTheLocal(ExpressionSyntax expression) =>
             expression is IdentifierNameSyntax target
             && target.Identifier.ValueText == variable.Identifier.ValueText
             && SymbolEqualityComparer.Default.Equals(context.SemanticHelper.GetSymbol(target), local);
+        // A value assigned to it that may be null, its element of a deconstruction included (`(n, d) = (n.Next, d + 1)`):
+        // what a tuple on the right gives it, and whatever anything else does.
+        bool AssignsANull(AssignmentExpressionSyntax assignment)
+        {
+            if (!assignment.IsKind(SyntaxKind.SimpleAssignmentExpression)) return false;
+            if (IsTheLocal(assignment.Left)) return MayBeNull(assignment.Right, context);
+            if (assignment.Left is not TupleExpressionSyntax targets) return false;
+            var at = targets.Arguments.IndexOf(argument => IsTheLocal(argument.Expression));
+            if (at < 0) return false;
+            return assignment.Right is not TupleExpressionSyntax values || at >= values.Arguments.Count
+                || MayBeNull(values.Arguments[at].Expression, context);
+        }
         var scope = (SyntaxNode?)variable.FirstAncestorOrSelf<BlockSyntax>() ?? variable.Parent;
         var nodes = scope?.DescendantNodes().ToList() ?? [];
         // A value assigned that may be null, or the local handed out by reference, which may come back holding one.
-        var takesANull = nodes.OfType<AssignmentExpressionSyntax>()
-                .Any(assignment => assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) && IsTheLocal(assignment.Left)
-                    && MayBeNull(assignment.Right, context))
+        var takesANull = nodes.OfType<AssignmentExpressionSyntax>().Any(AssignsANull)
             || nodes.OfType<ArgumentSyntax>()
                 .Any(argument => !argument.RefKindKeyword.IsKind(SyntaxKind.None) && !argument.RefKindKeyword.IsKind(SyntaxKind.InKeyword)
                     && IsTheLocal(argument.Expression));
