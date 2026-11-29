@@ -494,11 +494,16 @@ public sealed class ThemeVarMap
         // toggles (TokenCss.Value), and its legs may be plain hex in the middle of the value.
         if (!value.Contains("light-dark(") && !value.StartsWith('#') && !value.Contains("var(--eq-on-more")) return value;
 
-        // Exact-value declarations (background-color, color, border shorthand tail…) and composite
-        // values (gradients, borders) both resolve by substring replacement of known token strings.
+        // A value that IS a token's is its variable, before any token is looked for inside it: a colour
+        // written with its More pair holds its Standard pair, which can be another role's whole value.
         foreach (var (tokenCss, variable) in _entries)
-        {
             if (value == tokenCss) return variable;
+
+        // Composite values (gradients, borders) resolve by substring replacement of known token strings,
+        // the colours written with a More pair first, for the same reason.
+        foreach (var (tokenCss, variable) in _entries.Where(entry => entry.TokenCss.StartsWith("var(--eq-on-more", StringComparison.Ordinal))
+                     .Concat(_entries.Where(entry => !entry.TokenCss.StartsWith("var(--eq-on-more", StringComparison.Ordinal))))
+        {
             if (value.Contains(tokenCss))
                 value = ReplaceAtTokenBoundary(value, tokenCss, variable);
         }

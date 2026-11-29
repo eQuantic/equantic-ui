@@ -131,8 +131,12 @@ function replaceAtTokenBoundary(value: string, token: string, replacement: strin
 
 function rewrite(value: string, entries: VarEntry[]): string {
   if (!value.includes('light-dark(') && !value.startsWith('#') && !value.includes('var(--eq-on-more')) return value;
-  for (const [token, variable] of entries) {
-    if (value === token) return variable;
+  // A value that IS a token's is its variable, before any token is looked for inside it: a colour written with its
+  // More pair holds its Standard pair, which can be another role's whole value (C# ThemeVarMap.Rewrite).
+  for (const [token, variable] of entries) if (value === token) return variable;
+  // Composite values, the colours written with a More pair first, for the same reason.
+  const stepped = (entry: VarEntry): boolean => entry[0].startsWith('var(--eq-on-more');
+  for (const [token, variable] of [...entries.filter(stepped), ...entries.filter((entry) => !stepped(entry))]) {
     if (value.includes(token)) value = replaceAtTokenBoundary(value, token, variable);
   }
   return value;
