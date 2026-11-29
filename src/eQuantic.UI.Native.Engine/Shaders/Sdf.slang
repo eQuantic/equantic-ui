@@ -428,3 +428,80 @@ float4 tiled_rgba_fragment(float4 position: SV_Position) : SV_Target
     if (result.a <= 0.0) discard;
     return result;  // premultiplied linear; the sRGB target encodes on store
 }
+
+// LayerOpacityMask.ParameterAt, UNCLAMPED: a stop may sit past 1 or before 0, so Paint's clamped parameter
+// cannot serve. flags.y 1 linear (the axis in `gradient`), 2 radial (the centre and the two radii in the same
+// four floats). A radius of nothing on an axis is CSS's degenerate ellipse: the position is "infinitely far"
+// everywhere off that axis's centre line, a large finite number here since fast-math may drop an infinity.
+float maskParameter(float2 local)
+{
+    if (u.flags.y > 1.5)
+    {
+        float2 offset = local - u.gradient.xy;
+        float dx = 0.0;
+        float dy = 0.0;
+        bool beyond = false;
+        if (u.gradient.z > 0.0) dx = offset.x / u.gradient.z; else if (offset.x != 0.0) beyond = true;
+        if (u.gradient.w > 0.0) dy = offset.y / u.gradient.w; else if (offset.y != 0.0) beyond = true;
+        return beyond ? 3.0e38 : sqrt(dx * dx + dy * dy);
+    }
+    float2 axis = u.gradient.zw - u.gradient.xy;
+    float len2 = dot(axis, axis);
+    return len2 <= 0.0 ? 0.0 : dot(local - u.gradient.xy, axis) / len2;
+}
+
+// LayerOpacityMask.OpacityAt over the stop texture, read by Load texel by texel and NEVER filtered: row 0 holds
+// the resolved offsets and row 1 the opacities, flags.w of them. Piecewise linear between the stops, the first
+// stop's opacity before it and the last stop's after it, the later stop of a pair at one offset from the step on:
+// a hard stop is as hard as the browsers draw it, which a filtered ramp would soften.
+float maskOpacity(float t)
+{
+    int count = int(u.flags.w);
+    if (t != t) return coverageTexture.Load(int3(count - 1, 1, 0));
+    int at = -1;
+    for (int i = 0; i < count; i++)
+    {
+        if (coverageTexture.Load(int3(i, 0, 0)) <= t) at = i; else break;
+    }
+    if (at < 0) return coverageTexture.Load(int3(0, 1, 0));
+    if (at == count - 1) return coverageTexture.Load(int3(count - 1, 1, 0));
+    float fromOffset = coverageTexture.Load(int3(at, 0, 0));
+    float toOffset = coverageTexture.Load(int3(at + 1, 0, 0));
+    float opacityFrom = coverageTexture.Load(int3(at, 1, 0));
+    float opacityTo = coverageTexture.Load(int3(at + 1, 1, 0));
+    return opacityFrom + (opacityTo - opacityFrom) * ((t - fromOffset) / (toOffset - fromOffset));
+}
+
+// #1938 — a masked GROUP layer's composite: the layer a subtree drew into (the colour slot, premultiplied
+// linear like layer_composite's) multiplied at every device pixel by the mask's opacity at the pixel's LOCAL
+// point, so the mask follows the node's transform and is exact at any scale. Transliterates LayerOpacityMask
+// (the normative C#). Uniform reuse, no new slot: inv0/inv1 the node's inverse transform (device → local) and
+// inv0.w its scale, rect the node's local rect (the composite is nothing outside it, its edge antialiased),
+// gradient the geometry, flags.y the kind, flags.w the stop count, flags.z and clipRect/clipRadii the clip,
+// colorA.a the layer's alpha. The layer is the surface's size, so it is read by DEVICE pixel.
+[shader("fragment")]
+float4 opacity_mask_composite(float4 position: SV_Position) : SV_Target
+{
+    float2 pixel = position.xy;
+    float2 local = float2(
+        pixel.x * u.inv0.x + pixel.y * u.inv0.y + u.inv0.z,
+        pixel.x * u.inv1.x + pixel.y * u.inv1.y + u.inv1.z);
+
+    // The node's rect cuts what overflows it, its edge antialiased as a fill's is: the local distance scaled to
+    // device pixels by inv0.w, so a rect on whole device pixels leaves every centre wholly in or out.
+    float edge = clamp(0.5 - sdRoundedRect(local - u.rect.xy, u.rect.zw, float4(0.0, 0.0, 0.0, 0.0)) * u.inv0.w, 0.0, 1.0);
+    if (edge <= 0.0) discard;
+
+    float4 texel = colorTexture.Load(int3(int2(pixel), 0));
+    if (texel.a <= 0.0) discard;
+
+    float alpha = u.colorA.a * edge * maskOpacity(maskParameter(local));
+    if (u.flags.z > 0.5)
+    {
+        float cd = sdRoundedRect(pixel - u.clipRect.xy, u.clipRect.zw, u.clipRadii);
+        alpha *= clamp(0.5 - cd, 0.0, 1.0);
+    }
+    if (alpha <= 0.0) discard;
+
+    return texel * alpha;
+}
