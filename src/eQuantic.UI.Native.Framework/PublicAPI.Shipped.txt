@@ -116,6 +116,7 @@
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Element.get -> eQuantic.UI.Primitives.Element?
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.GetEnumerator() -> System.Collections.Generic.List<eQuantic.UI.Native.Framework.LayoutNode!>.Enumerator
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.LayoutNode(eQuantic.UI.Primitives.VisualNode! source) -> void
+[EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Offset(float dx, float dy) -> void
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Parent.get -> eQuantic.UI.Native.Framework.LayoutNode?
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Presence.get -> float
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.ScrollRange.get -> float
