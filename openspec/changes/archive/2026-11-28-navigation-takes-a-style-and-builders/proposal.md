@@ -74,8 +74,8 @@ None.
   developer surface (`developer-surface.baseline.txt`) does not move.
 - **The guard**: the family's seven `style` entries leave `navigation.baseline.txt`; the `kept:` text entries
   stay, and `AppBar.Title` stays for #1611.
-- **Call sites**: the samples and tests that write `new Breadcrumb(…)`, `new Pagination(…)` and
-  `new PageIndicator(…)` move to the factories where they import the declarative surface.
+- **Call sites**: the ones that write `new Breadcrumb(…)`, `new Pagination(…)` and `new PageIndicator(…)` keep
+  `new`: nothing there is shadowed, and the two in the dashboard are README pictures of screens that do not change.
 - **Docs**: the wiki's Components page in every language it is written in; a ledger entry.
 
 A break, in preview: each widened constructor's old shape goes. An app that calls a component positionally past

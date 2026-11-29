@@ -193,7 +193,6 @@ public class NavigationBuildersTests
     [Fact]
     public void ACrumbsContent_IsDrawnByTheBuilder_KeepsItsSeparatorsAndLinks()
     {
-        var (_, plainFrame) = Render(Crumbs(build: false));
         var (host, frame) = Render(Crumbs());
 
         Paints(frame, 0).Should().BeTrue();
