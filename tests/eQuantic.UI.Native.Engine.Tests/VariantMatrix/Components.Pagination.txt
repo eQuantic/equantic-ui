@@ -2,7 +2,7 @@
 ### web
 <div class="eq-19dgm5h eq-1eb13m5 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <button disabled="" aria-label="Previous" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1jywjxp eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-1eb13m5 eq-1o1uad7 eq-1su9m49 eq-1tguy8p eq-1vzw3dm eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-urn7r7 eq-y9mhin">Previous</span>
 </div>
@@ -11,7 +11,7 @@
 <div class="eq-1eb13m5 eq-1gwdd6k eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 </div>
 <button disabled="" aria-label="Next" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1jywjxp eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-1eb13m5 eq-1o1uad7 eq-1su9m49 eq-1tguy8p eq-1vzw3dm eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-urn7r7 eq-y9mhin">Next</span>
 </div>
@@ -30,9 +30,9 @@
 .eq-1gwdd6k{gap:3px}
 .eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
-.eq-1jywjxp{border:1px solid light-dark(#c9ced661, #4c566461)}
 .eq-1o1uad7{border-radius:10px}
 .eq-1su9m49{height:32px}
+.eq-1tguy8p{border:1px solid var(--eq-on-more, light-dark(#c9ced661, #4c566461)) var(--eq-on-std, light-dark(#6d717861, #76819061))}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1uykvw{padding:0}
 .eq-1vzw3dm{min-width:64px}
@@ -75,7 +75,7 @@ Pagination 0 0 480x32
 ### web
 <div class="eq-19dgm5h eq-1eb13m5 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <button disabled="" aria-label="Previous" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-11kg7e8 eq-1eb13m5 eq-1jywjxp eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-g7fowl">
+<div class="eq-11kg7e8 eq-1eb13m5 eq-1o1uad7 eq-1tguy8p eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-eo53tp eq-epaxs4 eq-mbtjfn eq-quo2cj eq-urn7r7 eq-y9mhin">Previous</span>
 </div>
@@ -84,7 +84,7 @@ Pagination 0 0 480x32
 <div class="eq-1eb13m5 eq-1gwdd6k eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 </div>
 <button disabled="" aria-label="Next" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-11kg7e8 eq-1eb13m5 eq-1jywjxp eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-g7fowl">
+<div class="eq-11kg7e8 eq-1eb13m5 eq-1o1uad7 eq-1tguy8p eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-eo53tp eq-epaxs4 eq-mbtjfn eq-quo2cj eq-urn7r7 eq-y9mhin">Next</span>
 </div>
@@ -104,8 +104,8 @@ Pagination 0 0 480x32
 .eq-1gwdd6k{gap:3px}
 .eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
-.eq-1jywjxp{border:1px solid light-dark(#c9ced661, #4c566461)}
 .eq-1o1uad7{border-radius:10px}
+.eq-1tguy8p{border:1px solid var(--eq-on-more, light-dark(#c9ced661, #4c566461)) var(--eq-on-std, light-dark(#6d717861, #76819061))}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1uykvw{padding:0}
 .eq-1vzw3dm{min-width:64px}

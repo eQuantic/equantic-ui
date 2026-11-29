@@ -8,7 +8,9 @@
 import { declarationFor, effectiveStyle, hashDeclaration, stateStyle } from './style-atomizer';
 import { describe, expect, it } from 'vitest';
 import { photonTheme } from './design-system.generated';
-import { lowerVisualNode, tokenValue } from './lowering';
+import { lowerVisualNode } from './lowering';
+// A theme colour is read through its variable, whose fallback is its Standard pair (#1951).
+import { standardTokenValue } from './css-values';
 import { setPhotonTheme } from './photon-context';
 import {
   Box,
@@ -56,8 +58,8 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
     );
 
     expect(effectiveStyle(node)).toContain(
-      `background-color: ${tokenValue(photonTheme.surfaceSubtle)}; ` +
-        `background-image: linear-gradient(to right, #00000000, ${tokenValue(photonTheme.surfaceHighlight)})`,
+      `background-color: ${standardTokenValue(photonTheme.surfaceSubtle)}; ` +
+        `background-image: linear-gradient(to right, #00000000, ${standardTokenValue(photonTheme.surfaceHighlight)})`,
     );
   });
 
@@ -118,8 +120,8 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
     expect(style).toContain('background-clip: text');
     expect(style).toContain('-webkit-text-fill-color: transparent');
     expect(style).toContain(
-      `background-image: linear-gradient(to right, ${tokenValue(photonTheme.textPrimary)}, ` +
-        `${tokenValue(photonTheme.colors('primary').base)})`,
+      `background-image: linear-gradient(to right, ${standardTokenValue(photonTheme.textPrimary)}, ` +
+        `${standardTokenValue(photonTheme.colors('primary').base)})`,
     );
   });
 
@@ -135,7 +137,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
       ),
     );
 
-    const line = tokenValue(photonTheme.border);
+    const line = standardTokenValue(photonTheme.border);
     expect(effectiveStyle(node)).toContain(
       `background-image: linear-gradient(to right, ${line} 1px, transparent 1px), ` +
         `linear-gradient(to bottom, ${line} 1px, transparent 1px)`,
@@ -164,7 +166,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
 
     expect(effectiveStyle(node)).toContain(
       `background-image: radial-gradient(800px 500px at 20% 0%, ` +
-        `${tokenValue(photonTheme.colors('info').base)}, #00000000)`,
+        `${standardTokenValue(photonTheme.colors('info').base)}, #00000000)`,
     );
   });
 
@@ -213,7 +215,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
     const style = effectiveStyle(node);
     expect(style).toContain('background-image: linear-gradient(to right, ');
     expect(style).toContain('background-size: auto, 56px 56px, 56px 56px');
-    expect(style.indexOf(tokenValue(photonTheme.scrim))).toBeLessThan(
+    expect(style.indexOf(standardTokenValue(photonTheme.scrim))).toBeLessThan(
       style.indexOf('transparent 1px'),
     );
   });
@@ -266,7 +268,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
         ),
       ),
     );
-    const line = tokenValue(photonTheme.border);
+    const line = standardTokenValue(photonTheme.border);
     expect(style).toContain(
       `, ${squareUrl}, linear-gradient(to right, ${line} 1px, transparent 1px), linear-gradient(to bottom, ${line} 1px, transparent 1px)`,
     );
@@ -403,7 +405,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
     const track = lower(new Skeleton('line', 160));
 
     expect(effectiveStyle(track)).toContain(
-      `background-color: ${tokenValue(photonTheme.surfaceSubtle)}`,
+      `background-color: ${standardTokenValue(photonTheme.surfaceSubtle)}`,
     );
     expect(effectiveStyle(track)).toContain('border-radius: 999px');
     expect(effectiveStyle(track)).toContain('overflow: hidden');
@@ -414,7 +416,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
     expect(effectiveStyle(layer)).toMatch(/--eq-loop-from: -100%; --eq-loop-to: 100%$/);
 
     const glint = layer.children[0];
-    const highlight = tokenValue(photonTheme.surfaceHighlight);
+    const highlight = standardTokenValue(photonTheme.surfaceHighlight);
     expect(effectiveStyle(glint.children[0].children[0])).toContain(
       `background-image: linear-gradient(to right, #00000000, ${highlight})`,
     );
