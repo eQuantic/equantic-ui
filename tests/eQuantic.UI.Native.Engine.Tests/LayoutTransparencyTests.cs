@@ -69,6 +69,8 @@ public class LayoutTransparencyTests
         new Hoverable(c, _ => { }),
         new InFlow(c),
         new InView(c, _ => { }),
+        new LayoutId("x", c),
+        new CustomSingleChildLayout(new PlacedAtOrigin(), c),
         new Link("#", c),
         new LiveRegion(c),
         new Group(c),
@@ -680,4 +682,6 @@ public class LayoutTransparencyTests
         column.Children[0].Text!.Lines.Count.Should().BeGreaterThan(1,
             "the text is in a Column, not directly under the wrapper the row is cutting");
     }
+
+    private sealed class PlacedAtOrigin : SingleChildLayoutDelegate;
 }

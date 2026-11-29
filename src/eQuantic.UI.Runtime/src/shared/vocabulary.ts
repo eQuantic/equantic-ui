@@ -26,6 +26,7 @@ import type { AppTheme, BoxConstraints, ContextRequest, PointerEvent } from './v
 import type { GestureRecognizerFactory } from './components/GestureRecognizerFactory';
 import { iconPaths, iconsMatchingTextDirection } from './icons.generated';
 import { exception } from '../utils/exceptions';
+import { equals } from '../utils/equals';
 import type {
   BoxStyleValue,
   ColorTokenValue,
@@ -632,16 +633,30 @@ export class LayoutId extends VisualNode {
  */
 export class CustomMultiChildLayout extends VisualNode {
   readonly nodeKind = 'customMultiChildLayout';
-  readonly children: LayoutId[];
+  readonly children: LayoutId[] = [];
 
   constructor(
     readonly delegate: MultiChildLayoutDelegate,
-    children: LayoutId[] | null = null,
     config?: EqConfig,
   ) {
     super();
-    this.children = children ?? [];
     if (config) Object.assign(this, config);
+  }
+
+  /** C# `Add`: a child is a `LayoutId`, and no two children carry one id. */
+  add(child: VisualChild): void {
+    if (!(child instanceof LayoutId))
+      throw exception(
+        'System.ArgumentException',
+        `A child of a CustomMultiChildLayout is a LayoutId, and this one is a ${(child as VisualNode | null)?.nodeKind}: the delegate knows each child by the id it carries. (Parameter 'child')`,
+      );
+    for (const known of this.children)
+      if (equals(known.id, child.id))
+        throw exception(
+          'System.ArgumentException',
+          `Two children of a CustomMultiChildLayout carry the id '${String(child.id)}': a delegate knows each child by one id. (Parameter 'child')`,
+        );
+    this.children.push(child);
   }
 }
 

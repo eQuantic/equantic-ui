@@ -43,8 +43,10 @@ The node takes its room as a `Box` that fills both axes, exactly as `LayoutBuild
 told the size the parent decides on each axis it decides, and an unbounded maximum where the size is left to what
 the box holds. Photon projects it with `FillingRoom`; the browser reads it with `roomOf`, under size containment.
 On an axis the parent decides, the node is that size. On an axis sized by content, the node is the size `Layout`
-answered, which must be finite there: a delegate that answers an infinite size on an unbounded axis is refused
-with a message naming the delegate, where Flutter's render object asserts.
+answered, which must be finite there: a delegate that answers an infinite size on an unbounded axis is refused,
+where Flutter's render object asserts. A refusal names the child's id and the room, never the delegate's type: the
+browser's bundle renames classes and a minified one leaves them a letter, so the name `GetType().Name` gives on
+Photon is one the browser cannot say, and the conformance suite compares the two messages.
 
 ### 4. A child is measured as a box with those bounds measures it
 

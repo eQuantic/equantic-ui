@@ -280,8 +280,13 @@ public class FlutterParityPinTests
         ["LayoutBuilder"] = () => typeof(LayoutBuilder).Assembly == typeof(VisualNode).Assembly
             && typeof(LayoutBuilder).GetProperty("Builder")?.PropertyType == typeof(Func<BoxConstraints, VisualNode>)
             && Has("ConstrainedBox"),
-        ["CustomMultiChildLayout"] = () => Nothing("MultiChildLayoutDelegate", "LayoutDelegate"),
-        ["CustomSingleChildLayout"] = () => Nothing("SingleChildLayoutDelegate"),
+        // The nodes and the delegates an app derives, with Flutter's steps (#1556).
+        ["CustomMultiChildLayout"] = () => Has("CustomMultiChildLayout") && Has("LayoutId")
+            && HasMember("MultiChildLayoutDelegate", "PerformLayout") && HasMember("MultiChildLayoutDelegate", "LayoutChild")
+            && HasMember("MultiChildLayoutDelegate", "PositionChild"),
+        ["CustomSingleChildLayout"] = () => Has("CustomSingleChildLayout")
+            && HasMember("SingleChildLayoutDelegate", "GetConstraintsForChild")
+            && HasMember("SingleChildLayoutDelegate", "GetPositionForChild"),
         ["RenderBox"] = () => Nothing("RenderBox"),
         // The painter's own extent is a `Size` now, not two floats — the shape Flutter hands a
         // CustomPainter. The probe named `Width`, so it had to be revisited when that went.

@@ -89,10 +89,9 @@ class Masonry extends MultiChildLayoutDelegate {
 
 class Page extends StatefulComponent {
   build(): VisualNodeValue {
-    return new CustomMultiChildLayout(
-      new Masonry(4),
-      [0, 1, 2, 3].map((i) => new LayoutId(i, new Text(`item-${i}`, 'label'))),
-    ) as unknown as VisualNodeValue;
+    const layout = new CustomMultiChildLayout(new Masonry(4));
+    for (const i of [0, 1, 2, 3]) layout.add(new LayoutId(i, new Text(`item-${i}`, 'label')));
+    return layout as unknown as VisualNodeValue;
   }
 }
 
@@ -161,6 +160,17 @@ function binding(ids: unknown[]): LayoutChildren {
   };
 }
 
+describe("a custom layout's children", () => {
+  it('are LayoutIds, each with an id of its own', () => {
+    const layout = new CustomMultiChildLayout(new Masonry(1));
+    layout.add(new LayoutId(0, new Text('first', 'label')));
+
+    expect(() => layout.add(new Text('loose', 'label'))).toThrow(/is a LayoutId, and this one is a text/);
+    expect(() => layout.add(new LayoutId(0, new Text('again', 'label')))).toThrow(/carry the id '0'/);
+    expect(layout.children).toHaveLength(1);
+  });
+});
+
 describe("a layout delegate's refusals", () => {
   class Twice extends MultiChildLayoutDelegate {
     override performLayout(size: Size): void {
@@ -177,13 +187,13 @@ describe("a layout delegate's refusals", () => {
 
   const room = new BoxConstraints(0, 100, 0, 100);
 
-  it('refuses a child laid out twice, naming the delegate', () => {
-    expect(() => new Twice().layoutWith(binding([0]), room, [0])).toThrow(/Twice laid out the child with the id '0' twice/);
+  it('refuses a child laid out twice', () => {
+    expect(() => new Twice().layoutWith(binding([0]), room, [0])).toThrow(/A layout delegate laid out the child with the id '0' twice/);
   });
 
   it('refuses a child left out', () => {
     expect(() => new LeftOut().layoutWith(binding([0, 1]), room, [0, 1])).toThrow(
-      /LeftOut did not lay out the child with the id '1'/,
+      /A layout delegate did not lay out the child with the id '1'/,
     );
   });
 

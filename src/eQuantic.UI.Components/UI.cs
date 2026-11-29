@@ -452,8 +452,14 @@ public static class UI
     /// <summary>Children laid out by <paramref name="layoutDelegate"/>, a delegate the app writes in C#: each child is
     /// a <see cref="LayoutId"/>, measured with the constraints the delegate chooses and placed where it says.</summary>
     public static CustomMultiChildLayout CustomMultiChildLayout(MultiChildLayoutDelegate layoutDelegate,
-        IReadOnlyList<LayoutId>? children = null) =>
-        new CustomMultiChildLayout(layoutDelegate, children);
+        VisualNode[]? children = null)
+    {
+        var node = new CustomMultiChildLayout(layoutDelegate);
+        if (children != null)
+            foreach (var child in children)
+                node.Add(child);
+        return node;
+    }
 
     /// <summary>The id <paramref name="id"/> a custom layout's delegate knows <paramref name="child"/> by.</summary>
     public static LayoutId LayoutId(object id, VisualNode child) => new LayoutId(id, child);

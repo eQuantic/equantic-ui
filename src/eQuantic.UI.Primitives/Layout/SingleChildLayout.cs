@@ -11,7 +11,6 @@ internal sealed class SingleChildLayout(SingleChildLayoutDelegate single) : Mult
 
     public SingleChildLayoutDelegate Single { get; } = single;
 
-    private protected override string Name => Single.GetType().Name;
 
     public override Size Layout(BoxConstraints constraints)
     {

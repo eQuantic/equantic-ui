@@ -105,6 +105,9 @@ internal static class FactoryArguments
         if (type == typeof(IAppTheme)) { value = PhotonTheme.Instance.With(); return true; }
         // A policy refuses a largest size of zero, which is what a long defaults to.
         if (type == typeof(UploadPolicy)) { value = new UploadPolicy("x", [], 1); return true; }
+        // A layout's delegate is a class the app derives (#1556): one that keeps the defaults is a delegate.
+        if (type == typeof(MultiChildLayoutDelegate)) { value = new DefaultMultiChildLayout(); return true; }
+        if (type == typeof(SingleChildLayoutDelegate)) { value = new DefaultSingleChildLayout(); return true; }
         if (type.IsAbstract || type.IsInterface) return false;
 
         foreach (var ctor in type.GetConstructors().OrderBy(c => c.GetParameters().Length))
@@ -217,4 +220,8 @@ internal static class FactoryArguments
         }
         return false;
     }
+
+    private sealed class DefaultMultiChildLayout : MultiChildLayoutDelegate;
+
+    private sealed class DefaultSingleChildLayout : SingleChildLayoutDelegate;
 }

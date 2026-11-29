@@ -37,7 +37,8 @@ infinite size on an unbounded axis SHALL be refused with a message naming it.
 
 Each child SHALL be laid out exactly once per layout, as Flutter asks: a second `LayoutChild` for the same id, an id
 no child carries, two children with one id and a child the delegate did not lay out SHALL be refused, each with a
-message naming the delegate. `HasChild(id)` SHALL answer whether a child carries that id, so a delegate lays out a
+message naming the child's id, the same on both targets. The message SHALL NOT name the delegate's type: a bundle
+renames a class, and a minified one leaves it a letter, so the browser cannot say the name .NET says. `HasChild(id)` SHALL answer whether a child carries that id, so a delegate lays out a
 child that is not always there. Ids SHALL be compared by `Equals` on Photon and by value in the browser.
 
 #### Scenario: A missing optional child
@@ -48,7 +49,7 @@ child that is not always there. Ids SHALL be compared by `Equals` on Photon and 
 #### Scenario: A child left out
 
 - **WHEN** a delegate lays out two of a node's three children
-- **THEN** the layout is refused with a message naming the delegate and the third child's id
+- **THEN** the layout is refused with a message naming the third child's id
 
 ### Requirement: A single child is laid out with its own delegate
 

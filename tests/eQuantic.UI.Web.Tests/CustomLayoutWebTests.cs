@@ -14,6 +14,13 @@ public class CustomLayoutWebTests
 {
     private static readonly IAppTheme Theme = PhotonTheme.Instance;
 
+    private static CustomMultiChildLayout Layout(MultiChildLayoutDelegate layoutDelegate, IEnumerable<LayoutId> children)
+    {
+        var layout = new CustomMultiChildLayout(layoutDelegate);
+        foreach (var child in children) layout.Add(child);
+        return layout;
+    }
+
     private static string Html(VisualNode node) => HtmlRenderer.RenderNode(WebRealizer.Lower(node, Theme).Render());
 
     private sealed class Counting(List<string> ran) : MultiChildLayoutDelegate
@@ -29,7 +36,7 @@ public class CustomLayoutWebTests
     public void TheServerWritesEveryChild_AndNeverRunsTheDelegate()
     {
         var ran = new List<string>();
-        var html = Html(new CustomMultiChildLayout(new Counting(ran),
+        var html = Html(Layout(new Counting(ran),
             [new LayoutId("a", new Text("first", TypeRole.BodyM)), new LayoutId("b", new Text("second", TypeRole.BodyM))]));
 
         ran.Should().BeEmpty("the server has no box to measure, and a guess would place children the browser moves");
@@ -41,7 +48,7 @@ public class CustomLayoutWebTests
     [Fact]
     public void TheBoxIsHiddenAndPositioned_AndEachChildStandsAtItsOrigin()
     {
-        var html = Html(new CustomMultiChildLayout(new Counting([]), [new LayoutId(0, new Text("only", TypeRole.BodyM))]));
+        var html = Html(Layout(new Counting([]), [new LayoutId(0, new Text("only", TypeRole.BodyM))]));
 
         html.Should().Contain("visibility: hidden").And.Contain("position: relative");
         html.Should().Contain("position: absolute").And.Contain("top: 0").And.Contain("left: 0");
@@ -53,7 +60,7 @@ public class CustomLayoutWebTests
     public void ASingleChildLayout_IsWrittenAsALayoutOfOne()
     {
         var single = Html(new CustomSingleChildLayout(new Plain(), new Text("only", TypeRole.BodyM)));
-        var multi = Html(new CustomMultiChildLayout(new Counting([]), [new LayoutId(0, new Text("only", TypeRole.BodyM))]));
+        var multi = Html(Layout(new Counting([]), [new LayoutId(0, new Text("only", TypeRole.BodyM))]));
 
         single.Should().Be(multi);
     }

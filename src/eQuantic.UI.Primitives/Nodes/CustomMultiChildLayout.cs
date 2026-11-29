@@ -18,19 +18,13 @@ namespace eQuantic.UI.Primitives;
 /// </summary>
 public sealed class CustomMultiChildLayout : VisualNode
 {
+    private readonly List<LayoutId> _children = [];
+
     /// <param name="layoutDelegate">How the children are sized and placed.</param>
-    /// <param name="children">The children, each known to the delegate by its id.</param>
-    public CustomMultiChildLayout(MultiChildLayoutDelegate layoutDelegate, IReadOnlyList<LayoutId>? children = null)
+    public CustomMultiChildLayout(MultiChildLayoutDelegate layoutDelegate)
     {
         ArgumentNullException.ThrowIfNull(layoutDelegate);
         Delegate = layoutDelegate;
-        Children = children ?? [];
-        var seen = new HashSet<object>();
-        foreach (var child in Children)
-            if (!seen.Add(child.Id))
-                throw new ArgumentException(
-                    $"Two children of a CustomMultiChildLayout carry the id '{child.Id}': a delegate knows each child by one id.",
-                    nameof(children));
     }
 
     public sealed override string NodeKind => "customMultiChildLayout";
@@ -39,7 +33,27 @@ public sealed class CustomMultiChildLayout : VisualNode
     public MultiChildLayoutDelegate Delegate { get; }
 
     /// <summary>The children, in reading order, each known to the delegate by its id.</summary>
-    public IReadOnlyList<LayoutId> Children { get; }
+    public IReadOnlyList<LayoutId> Children => _children;
+
+    /// <summary>
+    /// Adds a child, which is a <see cref="LayoutId"/>: the delegate knows each child by the id it carries, as
+    /// Flutter's knows each by its <c>LayoutId</c>, so a child of another kind, or a second child with an id one
+    /// already carries, is refused.
+    /// </summary>
+    public void Add(VisualNode child)
+    {
+        ArgumentNullException.ThrowIfNull(child);
+        if (child is not LayoutId laidOut)
+            throw new ArgumentException(
+                $"A child of a CustomMultiChildLayout is a LayoutId, and this one is a {child.NodeKind}: the delegate knows each child by the id it carries.",
+                nameof(child));
+        foreach (var known in _children)
+            if (Equals(known.Id, laidOut.Id))
+                throw new ArgumentException(
+                    $"Two children of a CustomMultiChildLayout carry the id '{laidOut.Id}': a delegate knows each child by one id.",
+                    nameof(child));
+        _children.Add(laidOut);
+    }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

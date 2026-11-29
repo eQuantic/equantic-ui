@@ -17,7 +17,6 @@ import { num } from './css-values';
 import type { Element as Position } from './runtime-exports';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
 import { roomOf } from './layout-builders';
-import { exception } from '../utils/exceptions';
 import { equals } from '../utils/equals';
 import type { MultiChildLayoutDelegate, LayoutChildren } from './layout-delegates';
 import { Size } from './value-types';
@@ -68,13 +67,6 @@ export class CustomLayoutState implements NodeState {
     // A child a rebuild added is watched from its first layout: `observe` keeps one entry per box.
     for (const wrapper of wrappers) if (wrapper.firstElementChild) this.observer?.observe(wrapper.firstElementChild);
     const ids = this.ids;
-    for (let i = 0; i < ids.length; i++)
-      for (let j = i + 1; j < ids.length; j++)
-        if (equals(ids[i], ids[j]))
-          throw exception(
-            'System.ArgumentException',
-            `Two children of a CustomMultiChildLayout carry the id '${String(ids[i])}': a delegate knows each child by one id. (Parameter 'children')`,
-          );
 
     // The room is read with nothing of the layout's own size on the box, which is what a builder's box has.
     view.style.removeProperty('width');

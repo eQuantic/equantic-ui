@@ -4721,6 +4721,8 @@ function fills(node: VisualNodeValue): { width: boolean; height: boolean } {
       return fills((node as unknown as LiveRegionNode).child as VisualNodeValue);
     case 'group':
       return fills((node as unknown as GroupNode).child as VisualNodeValue);
+    case 'layoutId':
+      return fills((node as unknown as LayoutIdValue).child as VisualNodeValue);
     case 'mergeSemantics':
       return fills((node as unknown as MergeSemanticsNode).child as VisualNodeValue);
     case 'excludeSemantics':

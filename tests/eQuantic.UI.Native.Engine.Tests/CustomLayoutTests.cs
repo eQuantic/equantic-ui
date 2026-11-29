@@ -34,6 +34,13 @@ public class CustomLayoutTests
 
     private static Box Square(float side) => new(new BoxStyle { Width = side, Height = side });
 
+    private static CustomMultiChildLayout Layout(MultiChildLayoutDelegate layoutDelegate, IEnumerable<LayoutId> children)
+    {
+        var layout = new CustomMultiChildLayout(layoutDelegate);
+        foreach (var child in children) layout.Add(child);
+        return layout;
+    }
+
     /// <summary>Six children on a circle around the centre, the radial menu of the issue.</summary>
     private sealed class Radial(int count, float radius) : MultiChildLayoutDelegate
     {
@@ -81,7 +88,7 @@ public class CustomLayoutTests
     [Fact]
     public void ARadialMenu_PlacesEachChildOnItsCircle()
     {
-        var layout = new CustomMultiChildLayout(new Radial(6, 96),
+        var layout = Layout(new Radial(6, 96),
             [.. Enumerable.Range(0, 6).Select(i => new LayoutId(i, Square(48)))]);
         var laid = LayoutOf(Laid(new Box(new BoxStyle { Width = 240, Height = 240 }, layout)));
 
@@ -101,7 +108,7 @@ public class CustomLayoutTests
     public void AMasonryGrid_IsSizedByItsChildren_EachUnderTheShorterColumn()
     {
         float[] heights = [100, 50, 70, 30];
-        var layout = new CustomMultiChildLayout(new Masonry(heights.Length),
+        var layout = Layout(new Masonry(heights.Length),
             [.. heights.Select((h, i) => new LayoutId(i, new Box(new BoxStyle { Height = h })))]);
         var laid = LayoutOf(Laid(new Box(new BoxStyle { Width = 320 }, layout)));
 
@@ -115,7 +122,7 @@ public class CustomLayoutTests
     public void TheDelegate_IsToldTheRoomAFillingBoxHas()
     {
         var told = new List<BoxConstraints>();
-        Laid(new Box(new BoxStyle { Width = 320 }, new CustomMultiChildLayout(new Telling(told),
+        Laid(new Box(new BoxStyle { Width = 320 }, Layout(new Telling(told),
             [new LayoutId("only", Square(10))])));
 
         told[^1].Should().Be(new BoxConstraints(0, 320, 0, float.PositiveInfinity),
@@ -142,7 +149,7 @@ public class CustomLayoutTests
     [Fact]
     public void TheChildren_AreReadInTheirOrder_WhereverTheyArePlaced()
     {
-        var layout = new CustomMultiChildLayout(new Reversed(3),
+        var layout = Layout(new Reversed(3),
             [.. new[] { "first", "second", "third" }.Select((word, i) => new LayoutId(i, new Text(word, TypeRole.BodyM)))]);
         var host = new PhotonHost(new Box(new BoxStyle { Width = 300, Height = 300 }, layout), Theme, ThemeMode.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder());
@@ -166,7 +173,7 @@ public class CustomLayoutTests
     [Fact]
     public void AnOptionalChild_IsLaidOutOnlyWhenItIsThere()
     {
-        var layout = new CustomMultiChildLayout(new WithBadge(), [new LayoutId("body", Square(40))]);
+        var layout = Layout(new WithBadge(), [new LayoutId("body", Square(40))]);
         var laid = LayoutOf(Laid(new Box(new BoxStyle { Width = 100, Height = 100 }, layout)));
 
         laid.Children.Single().Bounds.Should().Be(new Rect(0, 0, 40, 40));
@@ -193,12 +200,12 @@ public class CustomLayoutTests
 
     [Theory]
     [MemberData(nameof(Refusals))]
-    public void ADelegateThatBreaksTheRule_IsRefused_NamingItself(string _, MultiChildLayoutDelegate layoutDelegate, string says)
+    public void ADelegateThatBreaksTheRule_IsRefused(string _, MultiChildLayoutDelegate layoutDelegate, string says)
     {
-        var layout = new CustomMultiChildLayout(layoutDelegate, [new LayoutId(0, Square(10)), new LayoutId(1, Square(10))]);
+        var layout = Layout(layoutDelegate, [new LayoutId(0, Square(10)), new LayoutId(1, Square(10))]);
         var laying = () => Laid(new Box(new BoxStyle { Width = 100, Height = 100 }, layout));
 
-        laying.Should().Throw<InvalidOperationException>().WithMessage($"*{layoutDelegate.GetType().Name}*{says}*");
+        laying.Should().Throw<InvalidOperationException>().WithMessage($"A layout delegate*{says}*");
     }
 
     private sealed class Twice : MultiChildLayoutDelegate
@@ -224,17 +231,25 @@ public class CustomLayoutTests
     [Fact]
     public void AnInfiniteSizeOnAnUnboundedAxis_IsRefused()
     {
-        var layout = new CustomMultiChildLayout(new LeftOut(), [new LayoutId(0, Square(10))]);
+        var layout = Layout(new LeftOut(), [new LayoutId(0, Square(10))]);
         var laying = () => Laid(new Box(new BoxStyle { Width = 100 }, layout));
 
-        laying.Should().Throw<InvalidOperationException>().WithMessage("*LeftOut*size is finite*");
+        laying.Should().Throw<InvalidOperationException>().WithMessage("*for a room of 100 by Infinity*size is finite*");
     }
 
     [Fact]
     public void TwoChildrenWithOneId_AreRefused()
     {
-        var building = () => new CustomMultiChildLayout(new LeftOut(), [new LayoutId(0, Square(10)), new LayoutId(0, Square(10))]);
+        var building = () => Layout(new LeftOut(), [new LayoutId(0, Square(10)), new LayoutId(0, Square(10))]);
 
         building.Should().Throw<ArgumentException>().WithMessage("*carry the id '0'*");
+    }
+
+    [Fact]
+    public void AChildThatIsNoLayoutId_IsRefused()
+    {
+        var adding = () => new CustomMultiChildLayout(new LeftOut()).Add(Square(10));
+
+        adding.Should().Throw<ArgumentException>().WithMessage("*is a LayoutId, and this one is a box*");
     }
 }
