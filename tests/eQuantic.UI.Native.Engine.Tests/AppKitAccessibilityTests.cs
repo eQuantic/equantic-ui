@@ -521,4 +521,39 @@ public class AppKitAccessibilityTests
         FromNSString(Send(field.Element, Sel("accessibilityValue"))).Should().Be("al", "its text is its value");
         SendBool(field.Element, Sel("isAccessibilityExpanded")).Should().BeTrue("and it says its list shows");
     }
+
+    /// <summary>
+    /// A field whose value fails its validation reaches AppKit as AXInvalid "true" (#1967), the attribute WebKit
+    /// reports for <c>aria-invalid</c>, and a valid one as "false". The attribute is served through the
+    /// attribute API, and listed beside the attributes a stock element lists, while the protocol's own (the
+    /// role, here) are answered as before.
+    /// </summary>
+    [MacFact]
+    public void AFieldThatFailsItsValidation_ReachesAppKitAsAXInvalid()
+    {
+        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        page.Add(new TextEntry("ana@", _ => { }) { Label = "Email", Invalid = true });
+        page.Add(new TextEntry("Ana", _ => { }) { Label = "Name" });
+
+        var said = ReadBack(page);
+        string? Attribute(string label, string attribute) => FromNSString(Send(
+            said.Single(element => element.Label == label).Element, Sel("accessibilityAttributeValue:"), NSString(attribute)));
+
+        Attribute("Email", "AXInvalid").Should().Be("true", "the field's value fails its validation");
+        Attribute("Name", "AXInvalid").Should().Be("false", "a valid field says so, as WebKit's does");
+        said.Single(element => element.Label == "Email").Role.Should().Be("AXTextField",
+            "the protocol's attributes are answered as before");
+        Names(said.Single(element => element.Label == "Email").Element).Should().Equal(
+            [.. Names(Send(Send(AppKit.Class("NSAccessibilityElement"), Sel("alloc")), Sel("init"))), "AXInvalid"],
+            "the attributes the stock element lists, and AXInvalid");
+
+        static List<string?> Names(IntPtr element)
+        {
+            var names = Send(element, Sel("accessibilityAttributeNames"));
+            var listed = new List<string?>();
+            for (nuint index = 0; index < SendULong(names, Sel("count")); index++)
+                listed.Add(FromNSString(Send(names, Sel("objectAtIndex:"), index)));
+            return listed;
+        }
+    }
 }

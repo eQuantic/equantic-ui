@@ -124,6 +124,11 @@ internal sealed class PhotonAccessibility
         // setting walks. UIKit carries no LEVEL, so the depth is the outline's business and this
         // reports only that the element is one.
         if (node.HeadingLevel > 0) traits |= UIAccessibilityTrait.Header;
+        // Fence: a field that fails its validation (node.Invalid, #1967) has no trait or property in
+        // UIKit's public API (read in the iPhoneOS 27.2 SDK's UIAccessibility headers). WebKit answers
+        // VoiceOver's private accessibilityInvalidStatus, which an app's own element does not, and
+        // wording the state into the value would ship a word this framework leaves to the platform. So
+        // VoiceOver hears the message the component announces when the error appears, and not the state.
         return traits;
     }
 
