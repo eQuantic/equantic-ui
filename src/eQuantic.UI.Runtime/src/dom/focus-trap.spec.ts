@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { activeFocusTraps, commitFocusTraps, resetFocusTraps } from './focus-trap';
 import { StatefulComponent } from '../core/component';
-import { Column, Overlay, Pressable, Stack, Text } from '../shared/vocabulary';
+import { Column, Overlay, Presence, Pressable, Stack, Text } from '../shared/vocabulary';
 import { gateCompactUntil, gateExpandedFrom } from '../shared/style-atomizer';
 
 /** A modal layer as the lowerings emit it: the marker plus the dialog semantics. */
@@ -583,6 +583,32 @@ describe('§10 through a page’s own render and write', () => {
     }
   }
 
+  /** The same confirm in a column, its actions rising with an exit motion as a sheet's do: a layer the
+   * reconciler keeps in the document, moved to the body, while its exit plays. */
+  class LeavingPage extends StatefulComponent {
+    asking = false;
+
+    build(): never {
+      const page = new Column(0);
+      page.add(
+        new Pressable(new Text('Delete one', 'bodyM'), () => this.setState(() => (this.asking = true)), {
+          label: 'Delete one',
+        }) as never,
+      );
+      if (this.asking) {
+        const actions = new Column(4);
+        actions.add(
+          new Pressable(new Text('Cancel', 'bodyM'), () => this.setState(() => (this.asking = false)), {
+            label: 'Cancel',
+            initialFocus: true,
+          }) as never,
+        );
+        page.add(new Overlay(new Presence(actions, 'slideUp') as never, { label: 'Delete the row?' }) as never);
+      }
+      return page as never;
+    }
+  }
+
   const nextFrame = () =>
     new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 
@@ -615,5 +641,34 @@ describe('§10 through a page’s own render and write', () => {
 
     expect(activeFocusTraps()).toHaveLength(0);
     expect(document.activeElement).toBe(labelled('Delete one'));
+  });
+
+  it('a layer that leaves with its exit motion gives the focus back as it starts leaving (#2020)', async () => {
+    // A sheet and a dialog play their exit while the reconciler keeps the layer in the document, moved to the
+    // body, and remove it on animationend, outside any pass. Still marked as a trap while it left, it was
+    // never reconciled as closed, and the focus it held fell to the body: a date picker's sheet closed with
+    // Esc on a phone left the keyboard nowhere.
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    new LeavingPage().mount(host);
+    await nextFrame();
+
+    labelled('Delete one').focus();
+    labelled('Delete one').click();
+    await nextFrame();
+    await nextFrame();
+    expect(document.activeElement).toBe(labelled('Cancel'));
+
+    labelled('Cancel').click();
+    await nextFrame();
+    await nextFrame();
+
+    try {
+      expect(document.querySelector('[data-eq-exiting]'), 'the layer is still leaving').not.toBeNull();
+      expect(activeFocusTraps(), 'a leaving layer traps nothing').toHaveLength(0);
+      expect(document.activeElement).toBe(labelled('Delete one'));
+    } finally {
+      document.querySelectorAll('[data-eq-exiting] [data-eq-exit]').forEach((el) => el.dispatchEvent(new Event('animationend')));
+    }
   });
 });
