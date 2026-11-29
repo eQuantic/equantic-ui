@@ -310,7 +310,7 @@ public sealed class Calendar : StatefulComponent
     /// or the culture's when the app names none. Each day by name rather than by a cast, as
     /// <see cref="SundayIndex"/> avoids one: the twin holds a <see cref="DayOfWeek"/> as its member's name and
     /// types it <c>any</c>, and the lookup table a cast writes over a value typed so fails the runtime's
-    /// strict <c>tsc</c> (TS7053).</summary>
+    /// strict <c>tsc</c> (TS7053, eqc's #2025).</summary>
     private int WeekStart => FirstDayOfWeek switch
     {
         DayOfWeek.Sunday => 0,
