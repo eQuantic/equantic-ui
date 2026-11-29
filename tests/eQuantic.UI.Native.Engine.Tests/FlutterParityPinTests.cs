@@ -299,6 +299,8 @@ public class FlutterParityPinTests
         ["DecorationImage"] = () => HasMember("BoxStyle", "Patterns") && Has("DrawingPattern") && Has("ImagePattern")
             && HasMember("ArtworkPattern", "Anchor") && HasMember("ArtworkPattern", "HorizontalRepeat")
             && HasMember("Pattern", "Attachment") && HasMember("DrawingPattern", "Opacity"),
+        ["ShaderMask"] = () => HasMember("OpacityMask", "Gradient") && Has("LinearOpacityGradient")
+            && Has("RadialOpacityGradient") && Has("RadialExtent") && HasMember("OpacityStop", "Opacity"),
         ["WidgetStateProperty"] = () => HasMember("BoxStyle", "Hover") && HasMember("BoxStyle", "Focus")
             && HasMember("BoxStyle", "Pressed")
             && HasMember("StyleDiff", "Shadows") && HasMember("StyleDiff", "Transform"),
