@@ -16,21 +16,45 @@ public sealed class ATargetTypedConstructionImportsItsTypeTests
     private const string Mask =
         "using System.Collections.Generic;\nusing eQuantic.UI.Primitives;\n\nnamespace App.Model;\n\npublic sealed record Mask(Point Center, IReadOnlyList<Stop> Stops);\n";
 
+    /// <summary>What the page hands each value to, in a file of its own, so the page's syntax never names the type.</summary>
+    private const string Take =
+        """
+        using System.Collections.Generic;
+        using eQuantic.UI.Primitives;
+
+        namespace App.Model;
+
+        public static class Take
+        {
+            public static string Point(Point at) => at.X.ToString();
+            public static string Points(IReadOnlyList<Point> at) => at.Count.ToString();
+            public static string Run(TextRun run) => run.Content;
+            public static string Runs(IReadOnlyList<TextRun> runs) => runs.Count.ToString();
+            public static string Stop(Stop stop) => stop.At.ToString();
+            public static string Stops(IReadOnlyList<Stop> stops) => stops.Count.ToString();
+        }
+        """;
+
+    /// <summary>
+    /// Each target-typed <c>new(...)</c> is an argument whose type only the callee's signature names, so the page's
+    /// syntax never spells it: a vocabulary record and the app's own, inside a collection expression and outside one.
+    /// The four of the vocabulary fail on main. The app's own record was imported there already, by the scan of the
+    /// symbols the declaration names, and its two cases hold that import.
+    /// </summary>
     [Theory]
-    [InlineData("a vocabulary record struct", "Point at = new(0.7f, 0.35f);", "at.X.ToString()", "Point", true)]
-    [InlineData("a vocabulary record struct in a collection expression",
-        "System.Collections.Generic.IReadOnlyList<Point> at = [new(0.7f, 0.35f), new(1f, 0f)];", "at.Count.ToString()", "Point", true)]
-    [InlineData("a vocabulary record in a collection expression",
-        "System.Collections.Generic.IReadOnlyList<TextRun> runs = [new(\"a\"), new(\"b\", Mono: true)];", "runs.Count.ToString()", "TextRun", true)]
-    [InlineData("the app's own record", "Stop stop = new(0.35f, 1);", "stop.At.ToString()", "Stop", false)]
-    [InlineData("the app's own record in a collection expression",
-        "System.Collections.Generic.IReadOnlyList<Stop> stops = [new(0.35f, 1), new(0.76f, 0)];", "stops.Count.ToString()", "Stop", false)]
-    public void ATargetTypedNew_ImportsTheTypeItBuilds(string what, string local, string read, string type, bool fromTheRuntime)
+    [InlineData("a vocabulary record struct", "Take.Point(new(0.7f, 0.35f))", "Point", true)]
+    [InlineData("a vocabulary record struct in a collection expression", "Take.Points([new(0.7f, 0.35f), new(1f, 0f)])", "Point", true)]
+    [InlineData("a vocabulary record", "Take.Run(new(\"a\"))", "TextRun", true)]
+    [InlineData("a vocabulary record in a collection expression", "Take.Runs([new(\"a\"), new(\"b\", Mono: true)])", "TextRun", true)]
+    [InlineData("the app's own record", "Take.Stop(new(0.35f, 1))", "Stop", false)]
+    [InlineData("the app's own record in a collection expression", "Take.Stops([new(0.35f, 1), new(0.76f, 0)])", "Stop", false)]
+    public void ATargetTypedNew_ImportsTheTypeItBuilds(string what, string call, string type, bool fromTheRuntime)
     {
         using var solution = new Solution()
             .App("App", globalUsings: SharedLibrary.Factories, files:
             [
                 ("Model/Stop.cs", Stop),
+                ("Model/Take.cs", Take),
                 ("Screens/Home.cs",
                     $$"""
                     using eQuantic.UI.Primitives;
@@ -40,14 +64,8 @@ public sealed class ATargetTypedConstructionImportsItsTypeTests
 
                     public sealed class Home : StatelessComponent
                     {
-                        private static string Probe()
-                        {
-                            {{local}}
-                            return {{read}};
-                        }
-
                         public override VisualNode Build(ComponentContext context) =>
-                            Text(Probe(), TypeRole.BodyM, context.Theme.TextPrimary, maxLines: 1);
+                            Text({{call}}, TypeRole.BodyM, context.Theme.TextPrimary, maxLines: 1);
                     }
                     """),
             ]);
