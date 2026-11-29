@@ -57,6 +57,80 @@ public class NodePoolTests
         _output.WriteLine($"third frame reused {reused} of {retained.Count} first-frame nodes");
     }
 
+    /// <summary>
+    /// A recycling host fills the region lists of the frame before last (#2008), never the live frame's: the frame
+    /// input reads stays whole while the next one is drawn, and a frame allocates no list it already holds.
+    /// </summary>
+    [Fact]
+    public void RecyclingHost_FillsTheFrameBeforeLastsRegionLists_NeverTheLiveOnes()
+    {
+        var host = new PhotonHost(new Page(), PhotonTheme.Instance, ThemeMode.Light, 400, 500) { RecycleFrames = true };
+
+        var first = host.RenderFrame(new DisplayListBuilder());
+        var second = host.RenderFrame(new DisplayListBuilder(), 16);
+        var third = host.RenderFrame(new DisplayListBuilder(), 32);
+        var fourth = host.RenderFrame(new DisplayListBuilder(), 48);
+
+        third.HitRegions.Should().BeSameAs(first.HitRegions, "the third frame fills the first frame's lists");
+        third.FocusStops.Should().BeSameAs(first.FocusStops);
+        fourth.HitRegions.Should().BeSameAs(second.HitRegions);
+        third.HitRegions.Should().NotBeSameAs(second.HitRegions, "the frame before it was still the one input read");
+        fourth.HitRegions.Should().NotBeSameAs(third.HitRegions);
+        fourth.HitRegions.Should().HaveCount(12, "every row's button registers again in the reused list");
+    }
+
+    /// <summary>A host that keeps its frames never hands one frame's lists to another.</summary>
+    [Fact]
+    public void DefaultHost_NeverReusesARetainedFramesRegionLists()
+    {
+        var host = new PhotonHost(new Page(), PhotonTheme.Instance, ThemeMode.Light, 400, 500);
+
+        var first = host.RenderFrame(new DisplayListBuilder());
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        var third = host.RenderFrame(new DisplayListBuilder(), 32);
+
+        third.HitRegions.Should().NotBeSameAs(first.HitRegions);
+        first.HitRegions.Should().HaveCount(12, "a retained frame keeps what it registered");
+    }
+
+    private sealed class Counters : Primitives.StatefulComponent
+    {
+        public readonly int[] Presses = new int[6];
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var column = new Column(gap: Space.S2) { Padding = EdgeInsets.All(Space.S3) };
+            for (var i = 0; i < Presses.Length; i++)
+            {
+                var at = i;
+                column.Add(new Pressable(new Text($"Count {i}: {Presses[i]}", TypeRole.Label, context.Theme.TextPrimary),
+                    () => SetState(() => Presses[at]++)));
+            }
+            return column;
+        }
+    }
+
+    /// <summary>A press on a recycling host, many frames in, runs the control it lands on, and only that one: the
+    /// reused lists hold this frame's regions, in this frame's order (#2008).</summary>
+    [Fact]
+    public void RecyclingHost_APressManyFramesIn_RunsTheControlItLandsOn()
+    {
+        var counters = new Counters();
+        var host = new PhotonHost(counters, PhotonTheme.Instance, ThemeMode.Light, 400, 500) { RecycleFrames = true };
+        host.RenderFrame(new DisplayListBuilder());
+
+        var at = 0f;
+        for (var press = 0; press < 30; press++)
+        {
+            var target = press * 5 % counters.Presses.Length;
+            var centre = host.LastFrame!.HitRegions[target].Bounds.Center;
+            host.Tap(centre.X, centre.Y);
+            host.RenderFrame(new DisplayListBuilder(), at += 16f);
+        }
+
+        counters.Presses.Should().Equal([5, 5, 5, 5, 5, 5], "thirty presses, five on each of the six buttons, each where it was aimed");
+    }
+
     [Fact]
     public void DefaultHost_NeverTouchesARetainedFrame()
     {
