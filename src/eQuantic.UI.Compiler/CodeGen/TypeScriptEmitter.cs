@@ -3205,8 +3205,13 @@ public class TypeScriptEmitter
 
         // Same resolvability contract as property declarations: a signature must never introduce a
         // name the module cannot import (enums degrade to string — their runtime representation).
-        // Params the body never mentions get the TS underscore convention (noUnusedParameters).
-        var bodyText = method.SyntaxNode?.Body?.ToString() ?? method.SyntaxNode?.ExpressionBody?.ToString() ?? "";
+        // Params the body never mentions get the TS underscore convention (noUnusedParameters), by the
+        // rule every function's parameters take (UnreadParameters).
+        var names = method.SyntaxNode is { } declaredMethod
+            ? UnreadParameters.Of(declaredMethod.ParameterList.Parameters.Where(parameter => !OutParameters.IsOut(parameter)),
+                (SyntaxNode?)declaredMethod.Body ?? declaredMethod.ExpressionBody,
+                node => ModelFor(node)?.GetSymbolInfo(node).Symbol, node => ModelFor(node)?.GetDeclaredSymbol(node))
+            : null;
         // OPTIONAL parameters keep their default in the signature — C# lets a caller omit them, and
         // a call site the compiler cannot see (another module, a callback) would otherwise pass
         // `undefined` straight into the body. The syntax carries the default; the converter turns
@@ -3223,7 +3228,9 @@ public class TypeScriptEmitter
             .Select(entry =>
         {
             var (p, index) = entry;
-            var name = bodyText.Contains(p.Name) ? p.Name.ToJsIdentifier() : "_" + p.Name.ToJsIdentifier();
+            var name = names is not null && syntaxParameters is { } declaredList && index < declaredList.Count
+                ? names.NameOf(declaredList[index])
+                : p.Name.ToJsIdentifier();
             var defaultValue = syntaxParameters is { } list && index < list.Count
                 ? list[index].Default?.Value
                 : null;
@@ -3269,7 +3276,7 @@ public class TypeScriptEmitter
             var generics = method.TypeParameters is { } typeParameters && typeParameters.Any()
                 ? $"<{string.Join(", ", typeParameters)}>" : "";
             c.Member(JsClassMember.Method((method.IsStatic ? "static " : "") + asyncPrefix, methodName, generics, parameters,
-                TupleReturn(method.SyntaxNode.ReturnType), body), method.SyntaxNode);
+                Lowering.Returns(method.SyntaxNode, DeclaredType, TupleReturn), body), method.SyntaxNode);
         }
         else
         {
@@ -3338,7 +3345,8 @@ public class TypeScriptEmitter
     /// crosses as an array literal, which TypeScript reads as an array of the union of its elements,
     /// so a pair of lists of different things destructured into two lists of either and the
     /// runtime's own build refused every use of them. Every other return is left to inference,
-    /// which reads the value it returns right. A nullable tuple may be null. Written the way a
+    /// which reads the value it returns right, but for a method that reaches itself
+    /// (<see cref="MethodLowering.Returns"/>). A nullable tuple may be null. Written the way a
     /// declared type is, which asks what each element IS: an enum among them crosses as its member
     /// string, where the name alone wrote its C# spelling, a type TypeScript does not have.
     /// </summary>
