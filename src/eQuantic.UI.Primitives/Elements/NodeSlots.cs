@@ -10,6 +10,7 @@ namespace eQuantic.UI.Primitives;
 /// allocates nothing.
 /// </para>
 /// </summary>
+[TwinIsTranspiled]
 internal readonly struct NodeSlots
 {
     private readonly IReadOnlyList<VisualNode>? _list;

@@ -2802,12 +2802,14 @@ public class TypeScriptEmitter
     }
 
     /// <summary>
-    /// Whether the class's base is a HAND-WRITTEN twin of the visual vocabulary (a table's axis,
-    /// <c>TableSpans</c>) rather than a class this compiler writes: a type of the vocabulary's own
-    /// namespace, whose twin <c>[TwinIsTranspiled]</c> does not say is transpiled. The first such base
-    /// was imported from <c>./TableSpans</c>, a module nobody writes, and the runtime failed to build.
+    /// Whether the class's base comes through the runtime rather than from a sibling module. A HAND-WRITTEN twin of
+    /// the visual vocabulary (a table's axis, <c>TableSpans</c>) always does: the first such base was imported from
+    /// <c>./TableSpans</c>, a module nobody writes, and the runtime failed to build. A twin the runtime transpiles
+    /// (<c>[TwinIsTranspiled]</c>, <c>GestureRecognizer</c>) is a sibling of the runtime's own modules, and comes through
+    /// the runtime to every other one, an app's recognizer among them: the mark says how the twin is written, and
+    /// where the module that extends it lives says where it is imported from (#1993).
     /// </summary>
-    private bool BaseIsHandWritten(ClassDeclarationSyntax cls)
+    private bool BaseComesThroughTheRuntime(ClassDeclarationSyntax cls)
     {
         if (cls.BaseList is null || _semanticModel is null) return false;
         foreach (var entry in cls.BaseList.Types)
@@ -2815,9 +2817,13 @@ public class TypeScriptEmitter
             if (_semanticModel.GetSymbolInfo(entry.Type).Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class } resolved)
                 continue;
             var space = resolved.ContainingNamespace?.ToDisplayString() ?? "";
-            return RuntimeProvidedTypeScanner.IsVocabularyNamespace(space)
-                && !RuntimeProvidedTypeScanner.IsTranspiledNamespace(space)
-                && !resolved.GetAttributes().Any(a => a.AttributeClass?.Name == "TwinIsTranspiledAttribute");
+            if (!RuntimeProvidedTypeScanner.IsVocabularyNamespace(space)) return false;
+            // Hand-written: through the runtime, always. Transpiled, by its namespace (the code editor's engine,
+            // `CurlyBraceLanguage`) or by its mark: a sibling of the runtime's own modules, and the runtime's to any other.
+            if (!RuntimeProvidedTypeScanner.IsTranspiledNamespace(space)
+                && !resolved.GetAttributes().Any(a => a.AttributeClass?.Name == "TwinIsTranspiledAttribute"))
+                return true;
+            return _semanticModel.GetDeclaredSymbol(cls) is not INamedTypeSymbol { } self || !self.IsRuntimeProvided();
         }
         return false;
     }
@@ -3120,12 +3126,12 @@ public class TypeScriptEmitter
         // aggregator's binding is still undefined and the class fails to define at all. A method
         // body is fine through it (it dereferences when called); a base class is not.
         var baseName = BaseClassOf(cls);
-        // …unless it is a HAND-WRITTEN twin of the vocabulary: the runtime's own modules define it
-        // before any transpiled module evaluates, so it comes through the runtime as every other
-        // vocabulary name does, and `./Base` names a module nobody writes.
-        var handWrittenBase = baseName is not null && BaseIsHandWritten(cls);
-        if (baseName is not null && !handWrittenBase) runtimeProvided.Remove(baseName);
-        if (handWrittenBase) runtimeProvided.Add(baseName!);
+        // …unless it comes through the runtime: a HAND-WRITTEN twin of the vocabulary, which the runtime's own modules
+        // define before any transpiled module evaluates, and a twin the runtime transpiles extended by any module but
+        // the runtime's own, an app's recognizer among them. For either, `./Base` names a module nobody writes.
+        var baseThroughTheRuntime = baseName is not null && BaseComesThroughTheRuntime(cls);
+        if (baseName is not null && !baseThroughTheRuntime) runtimeProvided.Remove(baseName);
+        if (baseThroughTheRuntime) runtimeProvided.Add(baseName!);
         // The runtime's exception base is reached through `$eq`, which the module imports, and is no
         // module of its own (#611).
         if (baseName == Eq.ExceptionBase)
@@ -3151,7 +3157,7 @@ public class TypeScriptEmitter
         if (core.Count > 0) imports.Add(new JsImport(core.ToList(), "@equantic/runtime"));
         // The base class is imported whether or not the syntax scanner noticed it: `extends` is the
         // one reference that must resolve before this module's first statement runs.
-        if (baseName is not null && !handWrittenBase) imports.Add(new JsImport([baseName], $"./{baseName}"));
+        if (baseName is not null && !baseThroughTheRuntime) imports.Add(new JsImport([baseName], $"./{baseName}"));
         foreach (var t in CollectComponentTypesFromNode(cls, asComponent: false, new HashSet<string> { name })
                      .Concat(inheritedDefaults.SelectMany(inherited => CollectComponentTypesFromNode(inherited, asComponent: false, new HashSet<string> { name })))
                      .Concat(_converter.UsedAppTypes) // conversion-introduced names (reduced extension calls)
