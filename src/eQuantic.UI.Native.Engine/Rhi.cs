@@ -824,11 +824,10 @@ public sealed class RhiSurface : IRenderSurface
 }
 
 /// <summary>
-/// The shared readback conversion: premultiplied sRGB-encoded RGBA bytes (what a GPU render
-/// target stores after blending) → the straight-alpha golden interchange format. sRGB-decode the
-/// premultiplied channels (alpha stays linear in <c>*_sRGB</c> formats), un-premultiply in linear
-/// space, re-encode — ReferenceSurface's output math after an 8-bit round trip. Both GPU backends
-/// funnel through here so their readbacks can only agree.
+/// The shared readback conversion: premultiplied sRGB-encoded RGBA bytes (what a GPU render target stores after
+/// blending, in the encoded space the engine blends in, #1953) → the straight-alpha golden interchange format, each
+/// channel divided by alpha where it is stored. ReferenceSurface's output math after an 8-bit round trip. Both GPU
+/// backends funnel through here so their readbacks can only agree.
 /// </summary>
 public static class RhiReadback
 {
@@ -843,10 +842,10 @@ public static class RhiReadback
                 continue;
             }
 
-            var invA = 255f / a8;
-            destinationRgba[i + 0] = ColorSpace.LinearToSrgb(ColorSpace.SrgbToLinear(premultipliedRgba[i + 0]) * invA);
-            destinationRgba[i + 1] = ColorSpace.LinearToSrgb(ColorSpace.SrgbToLinear(premultipliedRgba[i + 1]) * invA);
-            destinationRgba[i + 2] = ColorSpace.LinearToSrgb(ColorSpace.SrgbToLinear(premultipliedRgba[i + 2]) * invA);
+            var invA = 1f / a8;
+            destinationRgba[i + 0] = ColorSpace.ToByte(premultipliedRgba[i + 0] * invA);
+            destinationRgba[i + 1] = ColorSpace.ToByte(premultipliedRgba[i + 1] * invA);
+            destinationRgba[i + 2] = ColorSpace.ToByte(premultipliedRgba[i + 2] * invA);
             destinationRgba[i + 3] = a8;
         }
     }

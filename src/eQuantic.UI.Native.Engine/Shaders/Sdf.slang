@@ -25,7 +25,8 @@ struct DrawUniforms
 // by the textured pipeline; the SDF fragment never references it.
 [[vk::binding(1)]] Texture2D<float> coverageTexture;
 
-// W4 images: straight-alpha color texture (sRGB view — samples arrive linear).
+// W4 images: straight-alpha color texture (sRGB view — samples arrive linear). A layer or a blur level bound here
+// is a render target, whose UNORM texels arrive encoded and premultiplied, as stored.
 [[vk::binding(2)]] Texture2D<float4> colorTexture;
 
 // D6b: the engine's FIRST sampler — declared after the textures so its binding lands at 3 on the
@@ -34,10 +35,18 @@ struct DrawUniforms
 // is correct rather than a compromise. The backend binds nearest or linear per draw.
 [[vk::binding(3)]] SamplerState textureSampler;
 
-// ColorSpace.SrgbToLinear — the exact IEC 61966-2-1 piecewise curve.
-float srgbToLinear(float c)
+// ColorSpace.LinearToEncoded — the exact IEC 61966-2-1 piecewise curve. Every target stores ENCODED values and the
+// hardware blends them as the browser does (#1953), so a value the shader holds in linear light (an image's sample,
+// which its sRGB view decodes) is encoded before it is written.
+float linearToSrgb(float c)
 {
-    return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
+    c = clamp(c, 0.0, 1.0);
+    return c <= 0.0031308 ? c * 12.92 : 1.055 * pow(c, 1.0 / 2.4) - 0.055;
+}
+
+float3 linearToSrgb3(float3 c)
+{
+    return float3(linearToSrgb(c.r), linearToSrgb(c.g), linearToSrgb(c.b));
 }
 
 // Paint.ColorAt's mix of two stops, in sRGB space (#1956). Straight mixes each channel on its own,
@@ -183,10 +192,10 @@ float4 sdf_fragment(float4 position: SV_Position) : SV_Target
         srgb = gradientColor(u.colorA, u.colorB, t, u.flags.w);
     }
 
-    // ColorSpace.ToPremultipliedLinear(color, coverage): linearize, premultiply by alpha·coverage.
+    // ColorSpace.ToPremultiplied(color, coverage): the encoded color, premultiplied by alpha·coverage. The UNORM
+    // target stores it as it is, and the hardware blends encoded values, as the browser does (#1953).
     float a = srgb.a * coverage;
-    float3 lin = float3(srgbToLinear(srgb.r), srgbToLinear(srgb.g), srgbToLinear(srgb.b)) * a;
-    return float4(lin, a);  // premultiplied linear; the sRGB target encodes on store
+    return float4(srgb.rgb * a, a);
 }
 
 // W4b — DrawCommandKind.Texture: A8 coverage × tint, NEAREST via texel Load (rasters are
@@ -240,16 +249,15 @@ float4 textured_fragment(float4 position: SV_Position) : SV_Target
     }
 
     float a = srgb.a * coverage;
-    float3 lin = float3(srgbToLinear(srgb.r), srgbToLinear(srgb.g), srgbToLinear(srgb.b)) * a;
-    return float4(lin, a);
+    return float4(srgb.rgb * a, a);  // encoded, premultiplied: ColorSpace.ToPremultiplied
 }
 
 // DUAL-KAWASE BLUR (plan W3/D6b) — the two halves of the pyramid, each one fullscreen draw over
 // the DESTINATION with the source bound at binding 2 and the LINEAR sampler at binding 3. The tap
 // pattern transliterates Blur.cs (the normative math): 5 taps averaged /8 going down, 8 taps /12
 // coming up, offsets of half a destination texel carried in `gradient.xy` so the shader never
-// divides. Samples arrive LINEAR (the _sRGB view decodes before filtering — required by spec) and
-// premultiplied, exactly like the CPU twin.
+// divides. Samples arrive ENCODED and premultiplied, as the UNORM targets store them, and are
+// filtered there, as the browser blurs (#1953), exactly like the CPU twin.
 [shader("fragment")]
 float4 blur_down(float4 position: SV_Position) : SV_Target
 {
@@ -282,8 +290,8 @@ float4 blur_up(float4 position: SV_Position) : SV_Target
 }
 
 // GROUP-OPACITY LAYER COMPOSITE (spec S1): draws an offscreen layer over the surface below at the
-// layer's alpha. The source is a RENDER TARGET, so its texels are already PREMULTIPLIED (and the
-// _sRGB view hands them back linear) — compositing at alpha is therefore a plain scale of the
+// layer's alpha. The source is a RENDER TARGET, so its texels are already PREMULTIPLIED and
+// encoded, as the UNORM target stores them — compositing at alpha is therefore a plain scale of the
 // premultiplied value, NOT the straight-alpha math textured_rgba_fragment does. That difference is
 // exactly why this needs its own entry point instead of reusing the image path.
 // Uniform reuse: colorA.a carries the layer alpha; gradient.xy the texture size.
@@ -316,7 +324,8 @@ float4 layer_composite(float4 position: SV_Position) : SV_Target
 
 // W4 images — DrawCommandKind.Texture with an Rgba8 texture: the texel IS the color (the paint
 // tint is ignored); NEAREST via Load like the coverage path. The _sRGB texture view hands the
-// sample back LINEAR; we premultiply by its alpha (× clip coverage) for the src-over blend.
+// sample back LINEAR; it is encoded, then premultiplied by its alpha (× clip coverage) for the src-over
+// blend, which runs on encoded values (#1953).
 [shader("fragment")]
 float4 textured_rgba_fragment(float4 position: SV_Position) : SV_Target
 {
@@ -342,7 +351,7 @@ float4 textured_rgba_fragment(float4 position: SV_Position) : SV_Target
 
     float a = texel.a * coverage;
     if (a <= 0.0) discard;
-    return float4(texel.rgb * a, a);
+    return float4(linearToSrgb3(texel.rgb) * a, a);
 }
 
 // Tiling.TryTexel, one axis: the cell is floor(offset / period), so it is negative left of and above
@@ -379,7 +388,8 @@ float4 tileTexelPremultiplied(int x, int y)
 // #1937 — DrawCommandKind.TiledTexture: ONE Rgba8 tile repeated over the command's area, transliterating
 // Tiling (the normative C#). The period and the phase are exact, never moved to a pixel; each pixel
 // samples the fraction of the tile it falls in, filtered linearly between four texel Loads in
-// premultiplied light (no sampler, so the Reference backend's weights are the GPU's), wrapping where
+// premultiplied linear light (no sampler, so the Reference backend's weights are the GPU's), then encoded
+// to blend as the web blends (#1953), wrapping where
 // tiles touch. Slots textured_rgba_fragment leaves unused carry the tiling, so the block keeps its
 // layout: radii.xy the origin, radii.zw the period, colorA.xy the extent, colorA.w the opacity,
 // colorB.xy whether each axis repeats, colorB.zw whether it wraps, gradient.xy the texture's size.
@@ -424,7 +434,10 @@ float4 tiled_rgba_fragment(float4 position: SV_Position) : SV_Target
         coverage *= clamp(0.5 - cd, 0.0, 1.0);
     }
 
-    float4 result = filtered * coverage;
+    if (filtered.a <= 0.0) discard;
+    // Tiling.Sample's PremultipliedColor.FromLinear: filtered in linear light, encoded to blend.
+    float4 encoded = float4(linearToSrgb3(filtered.rgb / filtered.a) * filtered.a, filtered.a);
+    float4 result = encoded * coverage;
     if (result.a <= 0.0) discard;
-    return result;  // premultiplied linear; the sRGB target encodes on store
+    return result;  // premultiplied, encoded; the UNORM target stores it as it is
 }

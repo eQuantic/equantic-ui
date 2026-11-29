@@ -54,7 +54,7 @@ public sealed class ReferenceBackend : IRenderBackend
             switch (command.Kind)
             {
                 case DrawCommandKind.Clear:
-                    target.Fill(ColorSpace.ToPremultipliedLinear(command.Paint.Color));
+                    target.Fill(ColorSpace.ToPremultiplied(command.Paint.Color));
                     break;
                 case DrawCommandKind.FillRRect:
                 case DrawCommandKind.StrokeRRect:
@@ -169,11 +169,11 @@ public sealed class ReferenceBackend : IRenderBackend
                 // texel carries its own alpha and is untouched.
                 if (gradientTint && texture.Format != TextureFormat.Rgba8)
                 {
-                    target.BlendOver(px, py, ColorSpace.ToPremultipliedLinear(
+                    target.BlendOver(px, py, ColorSpace.ToPremultiplied(
                         texel with { A = 255 }, coverage * command.Paint.AlphaFactorAt(local)));
                     continue;
                 }
-                target.BlendOver(px, py, ColorSpace.ToPremultipliedLinear(texel, coverage));
+                target.BlendOver(px, py, ColorSpace.ToPremultiplied(texel, coverage));
             }
         });
     }
@@ -232,7 +232,7 @@ public sealed class ReferenceBackend : IRenderBackend
 
                 var sample = tiling.Sample(texture, tx, ty);
                 if (sample.A <= 0) continue;
-                target.BlendOver(px, py, new LinearColor(
+                target.BlendOver(px, py, new PremultipliedColor(
                     sample.R * coverage, sample.G * coverage, sample.B * coverage, sample.A * coverage));
             }
         });
@@ -302,14 +302,14 @@ public sealed class ReferenceBackend : IRenderBackend
                     if (coverage <= 0) continue;
                 }
 
-                // The COLOR comes from the byte ramp (the sRGB→linear LUT is byte-indexed), but the
+                // The COLOR comes from the byte ramp (the paint answers a byte color), but the
                 // ALPHA rides the coverage scale UNQUANTIZED — at a ramp tail the byte rounding is
                 // the entire signal, and dropping it is what made this rasterizer disagree with the
                 // shader (which works in float) by 5/255 over high contrast.
                 var srgb = command.Paint.ColorAt(local);
                 var alpha = command.Paint.AlphaFactorAt(local);
                 target.BlendOver(px, py,
-                    ColorSpace.ToPremultipliedLinear(srgb with { A = 255 }, coverage * alpha));
+                    ColorSpace.ToPremultiplied(srgb with { A = 255 }, coverage * alpha));
             }
         });
     }

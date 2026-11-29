@@ -26,8 +26,9 @@ public sealed class MetalBackend : IRenderBackend
 
     public RenderBackendKind Kind => RenderBackendKind.Metal;
 
-    /// <summary>MTLPixelFormatBGRA8Unorm_sRGB — the CAMetalLayer window format (shell path).</summary>
-    public const ulong PixelFormatBgra8UnormSrgb = MetalDevice.PixelFormatBgra8UnormSrgb;
+    /// <summary>MTLPixelFormatBGRA8Unorm — the CAMetalLayer window format (shell path). It stores the encoded values
+    /// the engine blends, as the offscreen targets do (#1953).</summary>
+    public const ulong PixelFormatBgra8Unorm = MetalDevice.PixelFormatBgra8Unorm;
 
     /// <summary>The MTLDevice handle — the shell hands it to the window's CAMetalLayer.</summary>
     public IntPtr DeviceHandle => _device.Handle;
