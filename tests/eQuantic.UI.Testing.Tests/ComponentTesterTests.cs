@@ -189,6 +189,21 @@ public class ComponentTesterTests
         tap.Should().Throw<InvalidOperationException>().WithMessage("*disabled*cannot be tapped*");
     }
 
+    /// <summary>A field that fails its validation is announced so (#1967), from the <c>aria-invalid</c> the realizer
+    /// writes, and a failure message names the state.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFieldThatFailsItsValidation_IsAnnouncedInvalid(bool invalid)
+    {
+        using var tester = new ComponentTester();
+        tester.Pump(new TextEntry("ana@", _ => { }) { Label = "Email", Invalid = invalid });
+
+        var field = tester.Find(SemanticRole.TextField, "Email");
+        field.Invalid.Should().Be(invalid);
+        field.ToString().Contains("invalid").Should().Be(invalid, "a failure message names the state");
+    }
+
     [Fact]
     public void ALink_IsFollowedByTheBrowser_NotByTheTester()
     {
