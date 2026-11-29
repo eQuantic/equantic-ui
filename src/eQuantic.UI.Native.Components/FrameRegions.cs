@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Native.Components;
 
 /// <summary>
@@ -36,6 +38,7 @@ internal sealed class FrameRegions
         Tables = new List<TableRegion>(sizedLike?.TableRegions.Count ?? 0);
         Cursors = new List<CursorRegion>(sizedLike?.CursorRegions.Count ?? 0);
         Canvases = new List<CanvasRegion>(sizedLike?.CanvasRegions.Count ?? 0);
+        _chainsLike = sizedLike?.FocusChains.Count ?? 0;
     }
 
     public List<HitRegion> Hits { get; }
@@ -129,4 +132,27 @@ internal sealed class FrameRegions
         (IReadOnlyList<CodeNoteLayer>?)_notes ?? Array.Empty<CodeNoteLayer>();
 
     private List<CodeNoteLayer>? _notes;
+
+    /// <summary>
+    /// The chains of focus nodes the frame's stops stand under (#1897), each kept once and shared by every stop
+    /// under the same nodes: the stops and the queued layers name theirs by its place here, from one, and zero is no
+    /// chain. LAZY like the notes, and for the same ceiling: a frame with no <c>Focus</c> allocates nothing for it.
+    /// </summary>
+    public int Keep(IReadOnlyList<FocusAttachment> chain)
+    {
+        (_chains ??= new List<IReadOnlyList<FocusAttachment>>(_chainsLike)).Add(chain);
+        return _chains.Count;
+    }
+
+    /// <summary>The chain at <paramref name="at"/>, or null for zero.</summary>
+    public IReadOnlyList<FocusAttachment>? ChainAt(int at) => at == 0 ? null : _chains![at - 1];
+
+    /// <summary>What the frame reads back, without creating the table to find out it is empty.</summary>
+    public IReadOnlyList<IReadOnlyList<FocusAttachment>> ChainsOrEmpty =>
+        (IReadOnlyList<IReadOnlyList<FocusAttachment>>?)_chains ?? Array.Empty<IReadOnlyList<FocusAttachment>>();
+
+    private List<IReadOnlyList<FocusAttachment>>? _chains;
+
+    /// <summary>How many chains the frame before this one kept, which this frame's table is sized to.</summary>
+    private readonly int _chainsLike;
 }

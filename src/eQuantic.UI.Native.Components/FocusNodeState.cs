@@ -22,4 +22,21 @@ internal sealed class FocusNodeState
     /// <summary>The scope a modal, open layer is at its position: a closed loop, which no app writes and
     /// <see cref="FocusManager"/> keeps Tab inside.</summary>
     public FocusScopeNode Layer => _scope ??= new FocusScopeNode();
+
+    private IReadOnlyList<FocusAttachment>? _alone;
+
+    /// <summary>
+    /// The chain a modal, open layer's stops stand under, where the layer was queued under <paramref name="outer"/>: the
+    /// layer's scope after those. A layer queued under no node, nearly every layer, is the same one-scope list every
+    /// frame, kept here, so it costs the frame nothing; the allocation is pinned byte by byte (<c>PerfHarnessTests</c>).
+    /// </summary>
+    public IReadOnlyList<FocusAttachment> LayerWithin(IReadOnlyList<FocusAttachment>? outer)
+    {
+        var scope = new FocusAttachment(Layer, null, false);
+        if (outer is not { Count: > 0 }) return _alone ??= new[] { scope };
+        var chain = new List<FocusAttachment>(outer.Count + 1);
+        chain.AddRange(outer);
+        chain.Add(scope);
+        return chain;
+    }
 }

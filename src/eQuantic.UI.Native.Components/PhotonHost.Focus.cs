@@ -59,13 +59,13 @@ public sealed partial class PhotonHost
             var stop = stops[i];
             if (!_places.TryGetValue(stop.Id, out var place)) _places.Add(stop.Id, place = new FocusPlace(stop.Id));
             place.Seen = _attachedFrames;
-            _traversal.Add(new TraversalStop(place, stop.Chain ?? NoFocusNodes));
+            _traversal.Add(new TraversalStop(place, frame.ChainOf(stop) ?? NoFocusNodes));
         }
         foreach (var (id, place) in _places)
             if (place.Seen != _attachedFrames) _leftPlaces.Add(id);
         foreach (var id in _leftPlaces) _places.Remove(id);
         _leftPlaces.Clear();
-        _focus.Attach(_traversal, frame.ModalFocusScope);
+        _focus.Attach(_traversal, frame.ModalFocusScope());
     }
 
     /// <summary>Tells the manager where the focus is now, whatever put it there. Nothing changes for a report that

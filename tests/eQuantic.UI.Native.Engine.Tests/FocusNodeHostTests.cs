@@ -1,5 +1,7 @@
+using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 using Xunit;
@@ -519,11 +521,9 @@ public class FocusNodeHostTests
         Frame(host);
         Held(host).Should().Be("First", "the dialog wraps, and the page's button is never reached");
 
-        second.NextFocus();
+        second.PreviousFocus().Should().BeTrue();
         Frame(host);
-        second.PreviousFocus();
-        Frame(host);
-        Held(host).Should().Be("Second");
+        Held(host).Should().Be("Second", "back from the dialog's first control wraps to its last");
     }
 
     [Fact]
