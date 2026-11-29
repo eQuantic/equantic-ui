@@ -3,7 +3,7 @@ import { lowerVisualNode } from './lowering';
 import type { LoweringContext } from './lowering';
 import { photonTheme } from './design-system.generated';
 import type { HtmlNode } from '../core/types';
-import { beginParts, containerLowered, inPartsWalk, partLowered } from './naming-parts';
+import { beginParts, containerLowered, controlLowered, inPartsWalk, otherLowered, partLowered } from './naming-parts';
 import { lowerRecorded, patchableAt, recordOf } from './lowered-records';
 import type { Element as Position } from './runtime-exports';
 import {
@@ -249,6 +249,33 @@ describe('a component a part writes into from above', () => {
     expect(recordOf(title)!.reachedInto).toBe(true);
     expect(recordOf(page)!.reachedInto).toBe(false);
     expect(patchableAt(title)).toBe(recordOf(page));
+  });
+
+  it('is marked reached into when the page part names a field the component lowers', () => {
+    const page = position();
+    const field = position(page);
+    const entry = host();
+    inPartsWalk(() =>
+      lowerRecorded(page, null, () => {
+        const lines = host();
+        const mark = beginParts();
+        const part = host();
+        partLowered(beginParts(), false, part, 'eq-label-r-0');
+        lines.children.push(part);
+        lines.children.push(
+          lowerRecorded(field, null, () => {
+            controlLowered(beginParts(), entry, false);
+            return entry;
+          })!,
+        );
+        otherLowered(mark, 'column');
+        return lines;
+      }),
+    );
+    expect(entry.attributes['aria-labelledby']).toBe('eq-label-r-0');
+    expect(recordOf(field)!.reachedInto).toBe(true);
+    expect(recordOf(page)!.reachedInto).toBe(false);
+    expect(patchableAt(field)).toBe(recordOf(page));
   });
 
   it('stays its own when its part names a nameable inside it', () => {
