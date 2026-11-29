@@ -56,7 +56,7 @@ blocks #1938: task 5.6 waits on it. The measurements behind every number below a
   `opacity-mask.spec.ts` on the twin. `ComponentParityFixtureTests` and `component-parity.spec.ts` gain a masked node of each
   kind.
 - [x] 2.7 The email realizer lowers an `OpacityMask` as its child, and its fence list says why (a mail client has no mask).
-- [ ] 2.8 Check, against the real thing: a page with every mask of 1.9 in Chrome, Firefox and iOS Safari, served and
+- [x] 2.8 Check, against the real thing: a page with every mask of 1.9 in Chrome, Firefox and iOS Safari, served and
   reached by a link, with no hydration warning, and `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime` green.
 
 ## 3. Photon: a masked layer whose stops are read exactly from a data texture
@@ -107,28 +107,33 @@ blocks #1938: task 5.6 waits on it. The measurements behind every number below a
 
 ## 5. The azulejo in C#, held by one golden both targets are compared with
 
-- [ ] 5.1 `samples/DefaultUIDashboard/Screens/Azulejo.cs`: the tile drawings and the four fields of decision 10 as
-  static members, no page attribute. Linked into `samples/PhotonDesktop` and the native test project with
-  `<Compile Include="…" Link="…" />`.
-- [ ] 5.2 `AzulejoScreen` (`/azulejo`) in the dashboard, linked from `/desk` and named in `ConsoleLayout`, and the same
+- [x] 5.1 `samples/DefaultUIDashboard/Screens/Azulejo.cs`: the tile drawings and the four fields of decision 10 as
+  static members, no page attribute. Linked into `samples/PhotonDesktop` with `<Compile Include="…" Link="…" />`; the
+  native test project reaches it through its reference to PhotonDesktop, since a second link there would declare the
+  type twice in one compilation (CS0436).
+- [x] 5.2 `AzulejoScreen` (`/azulejo`) in the dashboard, linked from `/desk` and named in `ConsoleLayout`, and the same
   screen in PhotonDesktop's studio: the hero's field behind a profile card, and the three slabs.
-- [ ] 5.3 `AzulejoGoldenTests` (native): `fade-probe`, `azulejo-hero` and the three slabs through the Reference backend
+- [x] 5.3 `AzulejoGoldenTests` (native): `fade-probe`, `azulejo-hero` and the three slabs through the Reference backend
   into `Goldens/*.png` at a scale of 2, held at ±2/255. The slabs' goldens are Photon's own, and their web half is the
   component pins of their CSS.
-- [ ] 5.4 `scripts/check-cross-target-goldens.cs`, run by CI's `samples` job after the samples build: serves the
+- [x] 5.4 `scripts/check-cross-target-goldens.cs`, run by CI's `samples` job after the samples build: serves the
   dashboard, opens `/azulejo` in headless Chrome over the DevTools protocol at a device scale of 2, and compares
   `fade-probe` (alpha, 2/255) and `azulejo-hero` (4/255 at 99% of pixels, the edge bound measured on this first run
   and written, never above 24/255) with their PNGs; the slabs are listed as fenced, pointing at #1953. It fails naming
   the scene, the worst pixel and the path of an amplified diff. `tests/e2e/tests/azulejo.spec.ts` makes the same
   comparison in Firefox, locally.
-- [ ] 5.5 Prove the instrument both ways: with the web's hero mask written at 60% instead of 70%, and with Photon's
+- [x] 5.5 Prove the instrument both ways: with the web's hero mask written at 60% instead of 70%, and with Photon's
   mask evaluated in device space, the script fails.
-- [ ] 5.6 #1952 has merged (#1965), and a window draws a masked layer masked: `OnMetal_AnOpacityMask_Composites` and
+- [x] 5.6 #1952 has merged (#1965), and a window draws a masked layer masked: `OnMetal_AnOpacityMask_Composites` and
   `OnVulkan_AnOpacityMask_Composites` (`AWindowFrameCompositesItsLayersTests`) draw it through the window's
   `IRhiFrameTarget`, the mask's gone end showing the page and the group composited once, equal to the offscreen frame.
-  Still owed, once 5.1 to 5.4 are in: PhotonDesktop's `/azulejo` screen in a window on Metal at two scales and on the
-  Windows runner on Vulkan draws the hero's fade as the golden does (a screenshot of the window's drawable compared
-  with `azulejo-hero` within 5.4's tolerance).
+  And PhotonDesktop's azulejo screen draws the hero's fade as the golden does through the same window paths:
+  `OnMetal_` and `OnVulkan_TheStudiosScreen_InAWindow_DrawsTheHeroAsItsGoldenDoes` (`AzulejoGoldenTests`) realize the
+  Studio's `AzulejoScreen` with the window's rasterizer (CoreGraphics on a Mac, Direct2D on Windows), draw it through
+  `MetalBackend.RenderToDrawable` and Vulkan's `SwapchainFrame` at scales 2 and 3, cut the scene at its inset and hold
+  it to `azulejo-hero` (2x) or the Reference's scene (3x) within 5.4's tolerance: worst 1/255 at 2x and 2/255 at 3x,
+  on both, Vulkan on MoltenVK here; a host with no Vulkan device skips that case, as it skips `VulkanParityTests`. `--Photon:ScreenshotPath` is NOT a picture of a window: it
+  draws one frame through the Reference backend at a scale of 1, so it proves nothing a golden does not.
 - [ ] 5.7 Check: CI's `samples` job green with the script, the two samples opened side by side with a picture of each in
   the pull request, and Cura's four fields compared with its page by eye.
 

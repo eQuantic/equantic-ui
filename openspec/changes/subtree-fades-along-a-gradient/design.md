@@ -383,8 +383,11 @@ Box(new BoxStyle { Background = Bark, CornerRadius = new(20), Clip = true }, Sta
 padding inside the stack, as above.
 
 **Where it lives:** `Azulejo.cs`, the tile and the four fields as static members with no page attribute, in
-`samples/DefaultUIDashboard/Screens/`, linked into `samples/PhotonDesktop` and into the native test project with
-`<Compile Include="…" Link="…" />`, MSBuild's own way to compile one file twice (principle 9). A new page
+`samples/DefaultUIDashboard/Screens/`, in the namespace `eQuantic.Samples`, linked into `samples/PhotonDesktop` with
+`<Compile Include="…" Link="…" />`, MSBuild's own way to compile one file twice (principle 9). The native test project
+already references PhotonDesktop, so it draws the Studio's own copy; a second link there would declare the type twice in
+one compilation (CS0436). Not `eQuantic.Console`, the dashboard's: inside `eQuantic.Studio` that namespace would hide
+`System.Console`. A new page
 `AzulejoScreen` (`/azulejo`, linked from `/desk` and listed in `ConsoleLayout`) in the dashboard and a screen in
 PhotonDesktop compose them. A new page rather than `/desk`: the desk is slice 1's tiles in light, dark and contrast,
 and the azulejo is a brand's page whose colours are fixed.
