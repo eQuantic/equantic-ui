@@ -226,7 +226,7 @@ export class MarkdownParser {
         return null;
     }
 
-    static inline(text: string) {
+    static inline(text: string): MarkdownRun[] {
         let runs: MarkdownRun[] = [];
         if (!text) return runs;
         let buffer = '';
