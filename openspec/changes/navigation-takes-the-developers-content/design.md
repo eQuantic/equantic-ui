@@ -45,7 +45,7 @@ component's own nodes around it say. No element or render object learns anything
 
 - The app bar's leading, title and actions and a destination's icon and selected icon are nodes, as constructor
   parameters, on the web and on Photon.
-- The title is one heading, whatever it holds.
+- The title is one heading, whatever it holds, and an `h1` on the web wherever its content allows one.
 - The rule, stated so the other families' content halves follow it without a design of their own.
 
 **Non-Goals:**
@@ -53,7 +53,8 @@ component's own nodes around it say. No element or render object learns anything
 - A destination's, a tab's or a crumb's NAME as a node: they stay `NavItem.Label`, `Tabs.Labels` and `Crumb.Label`,
   drawn by #1610's builders (#1580 decision 5).
 - Teaching the guard to measure a glyph (#2001).
-- The title as the focus anchor after navigation (Flutter's `namesRoute`), which the audit's B3 row keeps open.
+- The title as the focus anchor after navigation (Flutter's `namesRoute`): out of scope, #2003 (a navigation lands
+  on the screen's title, which names the route), which the audit's B3 row cites (task 5.2).
 
 ## Decisions
 
@@ -86,7 +87,7 @@ the title.
 
 ### 3. The title is one heading through its box
 
-The bar's padding box holds `new MergeSemantics(title) { HeadingLevel = 1 }` instead of the title itself. The whole
+The bar's padding box holds `MergeSemantics(title, headingLevel: 1)` instead of the title itself. The whole
 title is then ONE level-1 heading named by what it holds, read as every merged stop is read (#1567): a title of
 `"Acme"` and a caption `"beta"` is one heading "Acme beta", and a logo `Image(logo, label: "Acme")` alone is the
 heading "Acme". No `Text` of the title is a heading; `Text.HeadingLevel` and `ContentStyle` do not change.
@@ -96,19 +97,42 @@ heading "Acme". No `Text` of the title is a heading; `Text.HeadingLevel` and `Co
 visitor and the three bridges through `SemanticNode.HeadingLevel`). `Box` and `BoxStyle` carry no semantics, and
 `Group` takes its name as a string it is given, not from its content. `MergeSemantics` already does everything a
 heading needs but the level: one stop, named by its subtree's parts in reading order, an image's label and a text's
-string included, with no geometry of its own. So the smallest addition is one property:
+string included, with no geometry of its own. So the smallest addition is one constructor parameter:
 
-- **`MergeSemantics.HeadingLevel`** (`int`, 0 to 6, refused outside them on the accessor, as `Text.HeadingLevel` is;
-  0 is the merge as it is today), and its twin's `headingLevel` in `vocabulary.ts`.
+- **`MergeSemantics(VisualNode child, int? headingLevel = null)`**, read back as a get-only `HeadingLevel` (`int?`).
+  `null` is the merge as it is today; a level outside 1 to 6 throws `ArgumentOutOfRangeException` naming the six, the
+  guard `Text.HeadingLevel` uses (its accessor refuses a value outside its range with "A heading level is 1 to 6 —
+  HTML has six, and every other target's outline is read from the same number"), here with 0 refused too, since
+  `null` already says "no heading". It is a constructor parameter, not an `init` member, for two reasons: the
+  factory mirrors the widest constructor (`UI.MergeSemantics(child, headingLevel)` in `UI.cs`), which an `init`
+  member is out of reach of; and an object initializer on a transpiled runtime class is the configuration #1993
+  drops. The twin follows: `vocabulary.ts`'s `MergeSemantics(child, headingLevel = null, config?)` with the same
+  guard, and both `PublicAPI` files move (the widened constructor and factory, and the old ones `*REMOVED*`).
 - **Photon** (`SemanticsVisitor.Merging.cs`): with a level, the merged stop is a `StaticText` named by the joined
   parts and carrying `HeadingLevel`, never the first control: a control inside stays a stop of its own after it, and
   is no part of the name (a heading is not pressed). The bridges need nothing: iOS, macOS and Android already report a
   `SemanticNode` with a level as the platform's heading (`PhotonAccessibility.cs` on each shell). A string title reads
   `StaticText "Inbox" (level 1)`, the line the variant pin records today.
 - **The web** (`WebLoweringVisitor.Semantics.cs`, `MergedReading.cs`, and their browser twins `lowerMergeSemantics`
-  and `mergeReading`): with a level, the merge's host is the stop with `role="heading"` and `aria-level`, named by the
-  parts it hides through `aria-labelledby`, as a group host is today; a control inside is left as it is. The host is a
-  `div`, not an `h1`, because the title may hold a `Row`, which an `h1`'s phrasing content cannot.
+  and `mergeReading` in `src/eQuantic.UI.Runtime/src/shared/lowering.ts`): with a level, the merge's host is the stop,
+  named by the parts it hides through `aria-labelledby`, as a group host is today, and a control inside is left as it
+  is. The host's TAG is the realizer's choice between two lowerings of its own output, made after the child is
+  lowered: an `h{level}` when the lowered child is PHRASING CONTENT ONLY, and a `div` with `role="heading"` and
+  `aria-level` otherwise. Every app bar title is an `h1` today, and a title that is text stays one, which is what a
+  crawler reads; a title that holds a `Row` cannot be an `h1`'s content, and becomes the ARIA heading.
+
+  "Phrasing content only" is decided from the elements the realizer itself emitted, never from the vocabulary node:
+  every element of the lowered subtree is a `span` (a text, its runs), an `a` (a run with a destination, inside its
+  text), a `br`, an `img`, or an `svg` with its descendants. Any other element (a `div` from a box, a row, a column or
+  a stack, a `button`, an `input`) makes it a `div` heading. The predicate is one function per producer, on the C#
+  `HtmlElement` tree and on the browser's lowered record, and the two producers agree on the same tree (the parity of
+  task 1.5), so the server's tag and the hydrated one never differ. The merge is relowered whole when anything inside
+  it lowers again (`mergeReading` marks every element it walks as reached into), so the tag follows its content.
+
+  This holds #1580's decision 3: the vocabulary inspects nothing, and no component reads the developer's tree; the web
+  realizer reads only its own markup, as `MergedReading` already does to find the parts. Rejected: re-tagging the one
+  text element of a single-text title as the `h1` and writing no host, which keeps today's markup byte for byte at the
+  cost of a third lowering of one node.
 - **Email** passes a merge through to its child (`EmailWalk`), as it does today, so an app bar in an email has no
   heading. No app bar is drawn in an email in the tree.
 
@@ -119,9 +143,10 @@ already decided: semantics on a layout or paint record is semantics every walk t
 already does but one number. Rejected: handing the level down on `ContentStyle` to every `Text` of the title (this
 change's first draft): it makes each text a heading, so a title with a subtitle has two, and a logo-only title none.
 
-What the pins show for a string title: the semantics line is unchanged; the web's `h1` becomes the heading host
-around a `span` carrying the same type classes, and the host's rules join the CSS; the Photon section may gain the
-merge's line at the title's bounds. Tasks 2.9 reads that diff before it is recorded.
+What the pins show for a string title: the web keeps an `h1`, now the merge's host around the title's `span`, which
+carries the type classes the `h1` carried; the host's own rules join the CSS and the colour class moves to the bar's
+box (decision 4); the semantics line `StaticText "x" (level 1)` is unchanged; the Photon section may gain the merge's
+line at the title's bounds. Task 2.10 reads that diff before it is recorded.
 
 ### 4. `Actions` widen to nodes, with no cap
 
@@ -224,9 +249,9 @@ which the other slices own, so it is #2001; navigation's own members leave the m
   comment says the bar makes the heading.
 - [A title merged into one stop hides a control the developer put in it] → a control inside a heading merge stays a
   stop of its own (decision 3), and the screen-reader-parity scenario holds it on both targets.
-- [The app bar's heading moves from `h1` to `role="heading"`] → `HeadingOutlineTests` asserts the new shape: one
-  element with the heading role and level 1, no `h1`, and no button inside it. A crawler reads ARIA headings less
-  reliably than `h1`; the price of a title that may hold a `Row`.
+- [A title that is not phrasing content is an ARIA heading, not an `h1`] → only a title that holds a box, a row or a
+  control; a text title, with or without an inline glyph or image, stays an `h1`. `HeadingOutlineTests` keeps its
+  `h1` assertion for the string title, and the new tests hold both branches to one heading with one name.
 - [The drawer template reads `item.Icon` as a glyph (`Icon(item.Icon, IconSize.Md, tint)`)] → it puts the node in its
   row's leading inside a box that states the tint and the size, the same handing down; task 2.6.
 
@@ -241,8 +266,9 @@ Portuguese), beside the `*REMOVED*` lines of the two `PublicAPI.Unshipped` files
 3. `AppBar` takes any number of actions: code that relied on the `ArgumentException` for a fourth checks its own count.
 4. `AppBar.Title` is a `VisualNode`: `AppBar("Inbox")` is unchanged; code that read `bar.Title` as a `string` keeps
    the string it passed.
-5. The title's heading is its box: code or a test that looked for the title's `h1` looks for the element with
-   `role="heading"` and `aria-level="1"`.
+5. The title's heading is its box: a text title is still an `h1`, now around the title's `span`; a title that holds
+   a `Row` or another box is a `div` with `role="heading"` and `aria-level="1"`. Code that wrote
+   `new MergeSemantics(child)` is unchanged; a merge that is a heading writes `MergeSemantics(child, headingLevel: n)`.
 6. `NavItem.Icon` and `NavItem.SelectedIcon` are `VisualNode`: `new NavItem(Icons.Mail, "Inbox")` becomes
    `new NavItem(Icon(Icons.Mail), "Inbox")`; code that drew `Icon(item.Icon, …)` draws `item.Icon` inside a box that
    states the tint and the icon size.
@@ -253,8 +279,7 @@ Rollback is the revert of the pull request; nothing persists.
 
 ## Open Questions
 
-1. **The heading host's tag.** Decision 3 writes a `div` with `role="heading"`, which holds any content. An `h1` would
-   read better to a crawler but holds only phrasing content, and the title may hold a `Row`. A realizer that wrote
-   `h1` when the merge's lowered content is phrasing only would be a second shape for one node; this change does not
-   write it.
-2. **The guard's glyph kind** is #2001.
+1. **The guard's glyph kind** is #2001.
+2. **The focus anchor after navigation** (Flutter's `namesRoute`, spec B3's "the focus anchor after navigation") is
+   #2003, a Task under #1549: a navigation lands on the screen's title, which names the route. The heading merge this
+   change puts around the title is the node that issue can anchor on.

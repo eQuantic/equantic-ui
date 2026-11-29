@@ -6,20 +6,20 @@
 (`IReadOnlyList<VisualNode>?`, any number of them) as constructor parameters its factory mirrors, in the order
 `(title, leading, actions, style)`. It SHALL hand the title, on the box it already draws around it, the title's role,
 the record's title type and one line, and hand the bar's contents, on the bar's own box, the title colour as their ink
-and the 24dp icon size. The title SHALL be the screen's ONE level-1 heading through a `MergeSemantics` with
-`HeadingLevel = 1` inside that box, named by whatever the title holds; no `Text` of the title SHALL be a heading of its
-own, and the leading and the actions SHALL stay outside the heading.
+and the 24dp icon size. The title SHALL be the screen's ONE level-1 heading through a `MergeSemantics(title, headingLevel: 1)` inside that box, named by whatever the title holds; no `Text` of the title SHALL be a heading of its
+own, and the leading and the actions SHALL stay outside the heading. On the web a text title SHALL stay an `h1`.
 
 #### Scenario: A string title
 
 - **WHEN** an app writes `AppBar("Inbox")`
 - **THEN** on both targets the title reads `StaticText "Inbox" (level 1)`, drawn in the title type on one line in the
-  title colour, and the web's heading is the element with `role="heading"` and `aria-level="1"`
+  title colour, and the web's heading is one `h1`
 
 #### Scenario: A title of two texts is one heading
 
 - **WHEN** an app writes `AppBar(Row(gap: Space.S1, children: ["Acme", Text("beta", TypeRole.Caption)]))`
-- **THEN** on both targets there is exactly one heading, named "Acme beta", and no `h1` on the web
+- **THEN** on both targets there is exactly one heading, named "Acme beta", which the web writes as
+  `div[role=heading][aria-level=1]` and no `h1`
 
 #### Scenario: A title that is an image
 

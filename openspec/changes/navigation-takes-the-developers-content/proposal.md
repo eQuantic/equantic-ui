@@ -24,9 +24,12 @@ shows only one of the twenty-five curated `Icons`: no icon pack's glyph, no avat
   and the factory mirrors it. The bar hands the title, on the box it already draws around it, the title's role, type,
   one line, and hands the bar's contents its ink and icon size on its own box.
 - **The title is the screen's heading through its box, not its text**, as Flutter's `AppBar` wraps its title in
-  `Semantics(header: true)`: the bar puts the title inside a `MergeSemantics` with `HeadingLevel = 1`, so the whole
-  title is ONE heading named by what it holds, text or an image's label. The vocabulary's one addition for it is
-  `MergeSemantics.HeadingLevel`; `Text.HeadingLevel` and `ContentStyle` do not change.
+  `Semantics(header: true)`: the bar puts the title inside `MergeSemantics(title, headingLevel: 1)`, so the whole
+  title is ONE heading named by what it holds, text or an image's label. The vocabulary's one addition for it is the
+  constructor parameter `MergeSemantics(VisualNode child, int? headingLevel = null)`, which its factory mirrors;
+  `Text.HeadingLevel` and `ContentStyle` do not change. The web lowers the heading to an `h1` when the title lowers to
+  phrasing content only (a text, its runs, an inline glyph or image), so every text title stays an `h1`, and to a
+  `div` with `role="heading"` and `aria-level` when it holds a box.
 - **`NavItem`**: `Icon` and `SelectedIcon` become `VisualNode`, Flutter's `NavigationDestination(icon: Widget,
   selectedIcon: Widget?, label: String)`: `NavItem(VisualNode Icon, string Label, VisualNode? SelectedIcon = null)`.
   `Label` and `BadgeCount` stay. `BottomNavigation` and `NavigationRail` draw the node inside the pill and hand it the
@@ -44,8 +47,8 @@ shows only one of the twenty-five curated `Icons`: no icon pack's glyph, no avat
      count.
   4. `AppBar.Title` is a `VisualNode`: `AppBar("Inbox")` is unchanged; code that read `bar.Title` as a `string` keeps
      the string it passed.
-  5. The title's heading is its box: a test or a style that looked for the title's `h1` looks for the element with
-     `role="heading"` and `aria-level="1"`.
+  5. The title's heading is its box: a text title is still an `h1`, now around the title's `span`; a title that
+     holds a `Row` or another box is a `div` with `role="heading"` and `aria-level="1"`.
   6. `NavItem.Icon` and `NavItem.SelectedIcon` are `VisualNode`: `new NavItem(Icons.Mail, "Inbox")` becomes
      `new NavItem(Icon(Icons.Mail), "Inbox")`; code that drew `Icon(item.Icon, …)` draws `item.Icon` inside a box
      that states the tint and the icon size.
@@ -67,13 +70,14 @@ None.
 
 ## Impact
 
-- **Vocabulary** (`eQuantic.UI.Primitives`): `MergeSemantics.HeadingLevel`, and its hand-written twin in
-  `src/eQuantic.UI.Runtime/src/shared/vocabulary.ts`.
+- **Vocabulary** (`eQuantic.UI.Primitives`): `MergeSemantics`'s widened constructor and its get-only `HeadingLevel`,
+  its factory in `UI.cs`, and its hand-written twin in `src/eQuantic.UI.Runtime/src/shared/vocabulary.ts`.
 - **Components** (`eQuantic.UI.Components`): `AppBar`, `NavItem`, `BottomNavigation`, `NavigationRail`, `UI.cs`,
   `ListDetail` (a call site); their transpiled twins under `src/eQuantic.UI.Runtime/src/shared/components/`.
 - **Realizers**: none learns a component. The two that read a merge read its level: the web's lowering on the
   server (`WebLoweringVisitor.Semantics.cs`, `MergedReading.cs`) and its browser twin (`lowerMergeSemantics`,
-  `mergeReading`) write `role="heading"` and `aria-level` on the merge's host, and Photon's semantics walk
+  `mergeReading` in `lowering.ts`) write the merge's host as an `h{level}` when its lowered content is phrasing only,
+  and as a `div` with `role="heading"` and `aria-level` otherwise, and Photon's semantics walk
   (`SemanticsVisitor.Merging.cs`) gives the merged stop the level, which the three bridges already turn into the
   platform's heading trait. The email walk passes a merge through, as it does today.
 - **eqc**: nothing.
