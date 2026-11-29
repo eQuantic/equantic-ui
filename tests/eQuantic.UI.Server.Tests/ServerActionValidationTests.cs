@@ -167,7 +167,7 @@ public class ServerActionValidationTests
         var order = new Order { Items = [new Item { Name = "pen" }, new Item { Name = "" }] };
 
         Validate(nameof(Actions.Place), order).Keys.Should().Equal("Items[1].Name");
-        Validate(nameof(Actions.Batch), new List<Item> { new() { Name = "" } }).Keys.Should().Equal("items[0].Name",
+        Validate(nameof(Actions.Batch), new List<Item> { new() { Name = "" } }).Keys.Should().Equal(new[] { "items[0].Name" },
             "a collection argument is named by its parameter, as minimal APIs name it");
     }
 
