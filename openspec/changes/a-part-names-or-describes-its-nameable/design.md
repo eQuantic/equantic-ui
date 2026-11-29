@@ -68,6 +68,10 @@ A part that passes a node holding a control, claimed or not, names only a contai
 named themselves, so a control in another branch further up is not the one it stood beside: a section's heading over a
 field with its own label names no "Remember me" check below the section, and still names the dialog around both.
 
+A part inside a part is words of the outer one. The outer part's words are all the text under it, the inner part's
+included, so the inner part waits no more once the outer one is lowered: a title that marks one of its own words as a
+part is read once, `Rename file`, never `Rename Rename file`.
+
 Every `Overlay` and every anchored panel is a scope: a part inside a layer that is no dialog names nothing, and a
 part outside every nameable names nothing. Several parts name or describe one nameable together, in reading order.
 

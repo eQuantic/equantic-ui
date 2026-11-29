@@ -41,6 +41,12 @@ email realizer SHALL draw its child as it stands.
 - **THEN** its dialog is named `Step 2 Payment` on both targets, and the web's dialog lists both parts' ids in
   `aria-labelledby`, in that order
 
+#### Scenario: A part inside a part
+
+- **WHEN** a modal `Overlay` holds `LabelPart(Row(LabelPart(Text("Rename")), Text("file")))`
+- **THEN** its dialog is named `Rename file` on both targets, the inner part read once as words of the outer one, and
+  the web's dialog lists the outer part's id alone in `aria-labelledby`
+
 #### Scenario: A part names only the nearest dialog
 
 - **WHEN** a non-modal `Overlay` holding `LabelPart(Text("Saved"))` stands inside a modal `Overlay` labelled `Editor`

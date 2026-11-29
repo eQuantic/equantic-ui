@@ -7,5 +7,7 @@
   `aria-labelledby` or `aria-describedby`, on the server's lowering and the browser's alike, and Photon names and
   describes the stop by the text under them, in `SemanticNode.Description`, which now carries a text entry's own
   description too. A node holding two fields a part could name is refused on every target in one sentence, and a
-  field that names itself is never the one a title beside it names. `SemanticsParityTests` reads the cases with
+  field that names itself is never the one a title beside it names: such a title waits for the dialog or group around
+  it and names no control further on. A part inside a part is words of the outer one, read once, and a field in a
+  table's cell is named by its part as anywhere else. `SemanticsParityTests` reads the cases with
   their descriptions on both targets, and the component-parity fixture holds the two web producers to one markup.
