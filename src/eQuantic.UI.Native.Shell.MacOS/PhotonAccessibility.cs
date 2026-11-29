@@ -77,8 +77,9 @@ internal static class PhotonAccessibility
     private delegate IntPtr AttributeNames(IntPtr self, IntPtr selector);
     private static AttributeValue? _attributeValue;
     private static AttributeNames? _attributeNames;
-    private static IntPtr _stockAttributeValue;
-    private static IntPtr _stockAttributeNames;
+    private static AttributeValue? _stockValue;
+    private static AttributeNames? _stockNames;
+    private static IntPtr _invalidName;          // "AXInvalid", retained for the process
 
     /// <summary><c>kAXInvalidAttribute</c>, HIServices' <c>AXWebConstants.h</c>: whether a field's value fails
     /// its validation, as a string, which is what WebKit reports for <c>aria-invalid</c>.</summary>
@@ -110,12 +111,16 @@ internal static class PhotonAccessibility
         // so the element serves it through the attribute API every element still answers, as Chromium's
         // elements serve it, and hands every other attribute to the stock implementation.
         var stock = AppKit.Class("NSAccessibilityElement");
-        _stockAttributeValue = method_getImplementation(
+        var stockValue = method_getImplementation(
             class_getInstanceMethod(stock, sel_registerName("accessibilityAttributeValue:")));
-        _stockAttributeNames = method_getImplementation(
+        var stockNames = method_getImplementation(
             class_getInstanceMethod(stock, sel_registerName("accessibilityAttributeNames")));
-        if (_stockAttributeValue != IntPtr.Zero && _stockAttributeNames != IntPtr.Zero)
+        if (stockValue != IntPtr.Zero && stockNames != IntPtr.Zero)
         {
+            // Once, rather than on each of the many queries VoiceOver makes of every element.
+            _stockValue = Marshal.GetDelegateForFunctionPointer<AttributeValue>(stockValue);
+            _stockNames = Marshal.GetDelegateForFunctionPointer<AttributeNames>(stockNames);
+            _invalidName = Send(NSString(InvalidAttribute), Sel("retain"));
             _attributeValue = OnAttributeValue;
             class_addMethod(_elementClass, sel_registerName("accessibilityAttributeValue:"),
                 Marshal.GetFunctionPointerForDelegate(_attributeValue), "@@:@");
@@ -130,14 +135,18 @@ internal static class PhotonAccessibility
     /// <summary>AXInvalid's answer for the element's node, "true" or "false" as WebKit's is, and the stock answer
     /// for every other attribute.</summary>
     private static IntPtr OnAttributeValue(IntPtr self, IntPtr selector, IntPtr attribute) =>
-        FromNSString(attribute) == InvalidAttribute
+        attribute != IntPtr.Zero && SendBool(attribute, Sel("isEqualToString:"), _invalidName)
             ? NSString(InvalidOf(self) ? "true" : "false")
-            : Marshal.GetDelegateForFunctionPointer<AttributeValue>(_stockAttributeValue)(self, selector, attribute);
+            : _stockValue!(self, selector, attribute);
 
-    /// <summary>The stock attributes, and AXInvalid.</summary>
-    private static IntPtr OnAttributeNames(IntPtr self, IntPtr selector) =>
-        Send(Marshal.GetDelegateForFunctionPointer<AttributeNames>(_stockAttributeNames)(self, selector),
-            Sel("arrayByAddingObject:"), NSString(InvalidAttribute));
+    /// <summary>The stock attributes, and AXInvalid unless they already name it.</summary>
+    private static IntPtr OnAttributeNames(IntPtr self, IntPtr selector)
+    {
+        var names = _stockNames!(self, selector);
+        return names == IntPtr.Zero || SendBool(names, Sel("containsObject:"), _invalidName)
+            ? names
+            : Send(names, Sel("arrayByAddingObject:"), _invalidName);
+    }
 
     /// <summary>Whether the node the element stands for fails its validation, from what it said when last told.</summary>
     private static bool InvalidOf(IntPtr element) =>

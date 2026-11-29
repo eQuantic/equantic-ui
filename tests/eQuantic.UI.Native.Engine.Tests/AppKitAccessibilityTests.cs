@@ -543,9 +543,10 @@ public class AppKitAccessibilityTests
         Attribute("Name", "AXInvalid").Should().Be("false", "a valid field says so, as WebKit's does");
         said.Single(element => element.Label == "Email").Role.Should().Be("AXTextField",
             "the protocol's attributes are answered as before");
+        var stock = Send(Send(AppKit.Class("NSAccessibilityElement"), Sel("alloc")), Sel("init"));
         Names(said.Single(element => element.Label == "Email").Element).Should().Equal(
-            [.. Names(Send(Send(AppKit.Class("NSAccessibilityElement"), Sel("alloc")), Sel("init"))), "AXInvalid"],
-            "the attributes the stock element lists, and AXInvalid");
+            [.. Names(stock), "AXInvalid"], "the attributes the stock element lists, and AXInvalid");
+        SendVoid(stock, Sel("release"));
 
         static List<string?> Names(IntPtr element)
         {
