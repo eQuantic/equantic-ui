@@ -87,6 +87,32 @@ public sealed class VectorCatalogSdkTests : IDisposable
             .Should().NotContain(Path.GetFullPath(catalog), "nothing compiles Vectors.BrandMark any more");
     }
 
+    /// <summary>
+    /// A build that changes no SVG skips the catalog's target, whose inputs are all older than the catalog,
+    /// and still compiles the catalog: MSBuild runs a skipped target's item groups (output inference), which
+    /// is why the <c>Compile</c> is added inside the target. A target that ran would have touched the file, so
+    /// a time that did not move is the skip. Both secondary review rounds of #1946 read the item as dropped
+    /// on a skip, which would have been <c>CS0103</c> on every build after the first.
+    /// </summary>
+    [Theory]
+    [InlineData("eQuantic.UI.Sdk")]
+    [InlineData("eQuantic.UI.Sdk.Native")]
+    public void ABuildThatChangesNoSvg_SkipsTheCatalogsTarget_AndStillCompilesIt(string sdk)
+    {
+        Svg("Brand/mark.svg", Mark);
+        var catalog = Path.Combine(_dir, "obj", "Debug", "net10.0", "generated", "eQuantic.UI.Vectors", "Vectors.g.cs");
+        VectorStep(sdk);
+        var written = File.GetLastWriteTimeUtc(catalog);
+
+        var output = VectorStep(sdk);
+
+        File.GetLastWriteTimeUtc(catalog).Should().Be(written, "nothing the catalog is made from changed, so its target is skipped");
+        using var json = JsonDocument.Parse(output[output.IndexOf('{')..]);
+        json.RootElement.GetProperty("Items").GetProperty("Compile").EnumerateArray()
+            .Select(item => item.GetProperty("FullPath").GetString())
+            .Should().Contain(Path.GetFullPath(catalog), "the skipped target's Compile still holds the catalog");
+    }
+
     /// <summary>The SDK's vector target on the consumer in the test's folder, with this build's eqicon and tasks.</summary>
     private string VectorStep(string sdk)
     {
