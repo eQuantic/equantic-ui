@@ -189,6 +189,7 @@ internal sealed class AnnouncedTree
         if (RoleOf(node, out var headingLevel) is { } role)
         {
             Add(node, Announce(node, role, headingLevel));
+            if (IsCell(role)) ReadInsideCell(node);
             if (!IsContainer(role)) return;
         }
         else if (node.Children.Count > 0 && node.Children.All(child => child.Tag == "#text"))
@@ -202,6 +203,26 @@ internal sealed class AnnouncedTree
 
         foreach (var child in ReadingChildren(node)) Walk(child);
     }
+
+    /// <summary>
+    /// What a reader finds inside a cell besides its name: the text it holds names it, and a control or a heading
+    /// inside it is still a stop of its own after it, as a reader walks into a cell to reach a field there (#1916).
+    /// Photon's table cell says the same.
+    /// </summary>
+    private void ReadInsideCell(HtmlNode cell)
+    {
+        var from = _announced.Count;
+        foreach (var child in ReadingChildren(cell)) Walk(child);
+        for (var at = _announced.Count - 1; at >= from; at--)
+        {
+            if (_announced[at].Role != SemanticRole.StaticText || _announced[at].HeadingLevel > 0) continue;
+            _announced.RemoveAt(at);
+            _nodes.RemoveAt(at);
+        }
+    }
+
+    private static bool IsCell(SemanticRole role) => role is SemanticRole.Cell or SemanticRole.GridCell
+        or SemanticRole.ColumnHeader or SemanticRole.RowHeader;
 
     private void Add(HtmlNode node, Announcement announcement)
     {
