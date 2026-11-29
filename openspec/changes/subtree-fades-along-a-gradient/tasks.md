@@ -42,20 +42,20 @@ blocks #1938: task 5.6 waits on it. The measurements behind every number below a
 
 - [x] 2.1 Measure in Chrome and Firefox: a mask cuts what overflows its element, its box is a rectangle whatever the
   radius, an ancestor's rounded `overflow: hidden` clips it, and a point it hides still hit-tests.
-- [ ] 2.2 `OpacityGradientCss : IOpacityGradientVisitor<…, string>` writes decision 5's table from `OpacityGradient.Resolved`, through `TokenCss`'s
+- [x] 2.2 `OpacityGradientCss : IOpacityGradientVisitor<…, string>` writes decision 5's table from `OpacityGradient.Resolved`, through `TokenCss`'s
   formatter, a single stop written at 0% and 100%.
-- [ ] 2.3 `HtmlStyle.MaskImage` and its `mask-image` entry in the CSS writer.
-- [ ] 2.4 `LowerOpacityMask`: one wrapper `div` carrying `mask-image`, the child inside, joining `Fills`, `CapsAt` and every
+- [x] 2.3 `HtmlStyle.MaskImage` and its `mask-image` entry in the CSS writer.
+- [x] 2.4 `LowerOpacityMask`: one wrapper `div` carrying `mask-image`, the child inside, joining `Fills`, `CapsAt` and every
   list the layout spec's "Every layout-transparent wrapper passes its child's fill through" names. `PaintsNothing`
   and the `Stack`'s positioned-child resolution see through it.
-- [ ] 2.5 The twin: `OpacityMask`, `OpacityGradient` (with `resolved`), `LinearOpacityGradient`, `RadialOpacityGradient`, `OpacityStop`, `RadialExtent` and
+- [x] 2.5 The twin: `OpacityMask`, `OpacityGradient` (with `resolved`), `LinearOpacityGradient`, `RadialOpacityGradient`, `OpacityStop`, `RadialExtent` and
   `RadialExtentKind` in `vocabulary.ts`, with `gradientKind` and the exports (`runtime-exports.ts`, `index.ts`);
   `lowerOpacityMask` and `opacityGradientCss` in `lowering.ts`, ending in an exhaustive `never` check; the same wrapper lists.
-- [ ] 2.6 `OpacityMaskRealizerTests` (new): each row of decision 5's table, the resolved and the single-stop rows included; a
+- [x] 2.6 `OpacityMaskRealizerTests` (new): each row of decision 5's table, the resolved and the single-stop rows included; a
   fill child makes the wrapper fill; a `Positioned(OpacityMask(Box))` in a `Stack` still spans. CROSS-PINNED by
   `opacity-mask.spec.ts` on the twin. `ComponentParityFixtureTests` and `component-parity.spec.ts` gain a masked node of each
   kind.
-- [ ] 2.7 The email realizer lowers an `OpacityMask` as its child, and its fence list says why (a mail client has no mask).
+- [x] 2.7 The email realizer lowers an `OpacityMask` as its child, and its fence list says why (a mail client has no mask).
 - [ ] 2.8 Check, against the real thing: a page with every mask of 1.9 in Chrome, Firefox and iOS Safari, served and
   reached by a link, with no hydration warning, and `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime` green.
 
@@ -97,7 +97,7 @@ blocks #1938: task 5.6 waits on it. The measurements behind every number below a
 - [x] 4.1 Measure in Chrome and Firefox: unclipped, a `Positioned` past its stack paints over both of the stack's
   neighbours and takes their pointer, with or without `isolation: isolate`; with the surface clipped, nothing reaches
   them. The neighbours' case is #1954, outside this change.
-- [ ] 4.2 The web: `StackRealizerTests` and `stack.spec.ts` pin that a `Stack`'s first child, a `Positioned` at negative
+- [x] 4.2 The web: `StackRealizerTests` and `stack.spec.ts` pin that a `Stack`'s first child, a `Positioned` at negative
   offsets and with fractions, lowers to an anchor below the later children's `z-index`, inside a surface whose `Clip`
   writes `overflow: hidden` and its radius, and that the hero's anchor of decision 10 writes the edges that give 92%
   and 96%.

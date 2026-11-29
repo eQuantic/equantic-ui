@@ -112,11 +112,13 @@ public class OpacityMaskRealizerTests
         Style(Render(new OpacityMask(new LinearOpacityGradient(90, Ramp), Hugging()))).Should().NotContain("pointer-events");
 
     [Fact]
-    public void AChildThatHugs_LeavesTheWrapperWithoutASize()
+    public void AChildThatHugs_LetsTheWrapperShrinkAroundIt()
     {
         var style = Style(Render(new OpacityMask(new LinearOpacityGradient(90, Ramp), Hugging())));
 
-        style.Should().NotContain("width").And.NotContain("height");
+        // A block in a column would stretch to the column and draw the gradient across that width, where the
+        // node's bounds are the child's: found in Chrome and Firefox, a wrapper 604 dp wide around a 400 dp box.
+        style.Should().Contain("width: fit-content").And.NotContain("width: 100%").And.NotContain("height");
     }
 
     [Fact]

@@ -92,10 +92,11 @@ describe('the wrapper', () => {
     expect(effectiveStyle(node)).not.toContain('pointer-events');
   });
 
-  it('leaves a hugging child without a size', () => {
+  it('lets the wrapper shrink around a hugging child (the gradient covers the child, not the column)', () => {
     const style = effectiveStyle(new OpacityMask(new LinearOpacityGradient(90, ramp), hugging()).render());
 
-    expect(style).not.toContain('width');
+    expect(style).toContain('width: fit-content');
+    expect(style).not.toContain('width: 100%');
     expect(style).not.toContain('height');
   });
 

@@ -2177,7 +2177,8 @@ function towardEnd(length: string): string {
 function lowerOpacityMask(node: OpacityMaskNode, context: LoweringContext, path: string): HtmlNode {
   const fill = fills(node.child);
   const host = element('div', {
-    width: fill.width ? '100%' : undefined,
+    // A child that hugs leaves the wrapper to shrink around it (the C# twin): the gradient covers the child's bounds.
+    width: fill.width ? '100%' : 'fit-content',
     'max-width': sizeValue(capsAt(node.child)),
     height: fill.height ? '100%' : undefined,
     'mask-image': opacityGradientCss(node.gradient as LinearOpacityGradient | RadialOpacityGradient),

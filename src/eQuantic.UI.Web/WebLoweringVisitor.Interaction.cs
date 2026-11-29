@@ -428,7 +428,10 @@ internal sealed partial class WebLoweringVisitor
         {
             Style = new HtmlStyle
             {
-                Width = fills.Width ? "100%" : null,
+                // A child that hugs leaves the wrapper to shrink around it: a block in a column would stretch to the
+                // column and draw the gradient across that width, where the node's bounds are the child's (found in
+                // Chrome and Firefox, 604 dp wide around a 400 dp box).
+                Width = fills.Width ? "100%" : "fit-content",
                 MaxWidth = Size(CapsAt(opacityMask.Child)),
                 Height = fills.Height ? "100%" : null,
                 MaskImage = opacityMask.Gradient.Accept(OpacityGradientCss.Instance, Nothing.Value),
