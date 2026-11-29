@@ -164,7 +164,8 @@ jobs:
       - name: The session hook still tells a branch's creation apart
         run: python3 .claude/hooks/a-branch-is-named-for-its-change.py --self-test
       # Parallel pipeline deliveries queue their builds on this host lock (#1526): the self-test runs
-      # three holders and fails when they overlap.
+      # three holders and fails when they overlap, serves five waiters in the order they arrived, and
+      # fails when a killed waiter keeps the next one waiting (#1990).
       - name: The host's build lock still holds one build at a time
         run: python3 scripts/one-build-at-a-time.py --self-test
 
