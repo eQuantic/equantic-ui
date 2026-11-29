@@ -20,7 +20,7 @@ namespace eQuantic.UI.Web.Tests;
 public class CalendarNamesFixtureTests
 {
     private static readonly string[] Cultures =
-        ["en-US", "pt-BR", "es-ES", "fr-FR", "de-DE", "ja-JP", "ar-EG", "en-GB", "ru-RU", "zh-CN"];
+        ["en-US", "pt-BR", "pt-PT", "es-ES", "fr-FR", "de-DE", "ja-JP", "ar-EG", "en-GB", "ru-RU", "zh-CN"];
 
     /// <summary>Derived from THIS file's location, not from the build output — the repository's
     /// own convention (StyleAtomizerTests, FormatSubsetTests), and deterministic where a walk up
@@ -79,9 +79,11 @@ public class CalendarNamesFixtureTests
     /// does — and a pin that fails on two of three hosts is measuring the host.
     /// </para>
     /// <para>
-    /// What IS ours is the mapping, and it has already been wrong once: <c>DayNamesShort</c> must
-    /// read <c>AbbreviatedDayNames</c> and never <c>ShortestDayNames</c>, which is the finding
-    /// that shaped <see cref="CalendarNames"/>. That swap is what this catches, on any ICU.
+    /// What IS ours is the mapping: <c>DayNamesShort</c> heads a day's column, and it reads
+    /// <c>ShortestDayNames</c>, CLDR's short width. It read <c>AbbreviatedDayNames</c> until pt-PT's
+    /// whole words were cut to "domi…" in a 44 dp column (#2019). Which table it reads is what this
+    /// catches, on any ICU, and <see cref="TheHeaderReadsTheShortForm_InFiveCultures"/> says what
+    /// that table holds.
     /// </para>
     /// </summary>
     [Fact]
@@ -96,9 +98,9 @@ public class CalendarNamesFixtureTests
             {
                 CultureInfo.CurrentCulture = culture;
 
-                CalendarNames.DayNamesShort.Should().Equal(format.AbbreviatedDayNames,
-                    "{0}'s abbreviations are AbbreviatedDayNames — ShortestDayNames is different "
-                    + "data the twin's Intl has no equivalent for", name);
+                CalendarNames.DayNamesShort.Should().Equal(format.ShortestDayNames,
+                    "{0}'s header reads ShortestDayNames, the short width that fits a day's column, "
+                    + "and never the abbreviated names a date writes with ddd", name);
                 CalendarNames.DayNamesLong.Should().Equal(format.DayNames, "{0}", name);
                 CalendarNames.FirstDayOfWeek.Should().Be((int)format.FirstDayOfWeek, "{0}", name);
                 CalendarNames.ShortDatePattern.Should().Be(format.ShortDatePattern, "{0}", name);
@@ -113,6 +115,37 @@ public class CalendarNamesFixtureTests
             {
                 CultureInfo.CurrentCulture = previous;
             }
+        }
+    }
+
+    /// <summary>
+    /// What a calendar's header SAYS, in the five cultures the decision of #2019 was made on: the
+    /// culture whose abbreviations are whole words (pt-PT), the one that abbreviated already
+    /// (pt-BR), and the three whose header changed with it (en-US's "Su", de-DE's "So.") or did not
+    /// (zh-CN's 周日).
+    /// <para>
+    /// A pin on the host's data, unlike <see cref="TheCalendarReadsTheCulturesOwnTables"/>, and
+    /// kept to five cultures for that reason: these are CLDR's short width, which macOS, the Linux
+    /// runners and the Windows one agree on, where ar-EG's abbreviations did not.
+    /// </para>
+    /// </summary>
+    [Theory]
+    [InlineData("pt-PT", new[] { "dom.", "seg.", "ter.", "qua.", "qui.", "sex.", "sáb." })]
+    [InlineData("pt-BR", new[] { "dom.", "seg.", "ter.", "qua.", "qui.", "sex.", "sáb." })]
+    [InlineData("en-US", new[] { "Su", "Mo", "Tu", "We", "Th", "Fr", "Sa" })]
+    [InlineData("de-DE", new[] { "So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa." })]
+    [InlineData("zh-CN", new[] { "周日", "周一", "周二", "周三", "周四", "周五", "周六" })]
+    public void TheHeaderReadsTheShortForm_InFiveCultures(string name, string[] expected)
+    {
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo(name);
+            CalendarNames.DayNamesShort.Should().Equal(expected, "{0}'s calendar header", name);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
         }
     }
 

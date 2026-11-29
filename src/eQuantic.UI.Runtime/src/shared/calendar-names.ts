@@ -13,14 +13,20 @@ import { activeFormatData, formatLocale, type DateTimeFormatData } from '../util
  * independently would put one label in the SSR HTML and a different one in the hydrated tree, and
  * the only symptom would be a flicker on a page nobody debugs in Arabic.
  *
- * `Intl` is the FALLBACK, for a culture whose data did not travel: a switch in the browser with no
- * server to ask. There, nothing exists to disagree with. A page with no culture installed is in the
+ * `Intl` is the FALLBACK, for a culture whose data did not travel: a switch in the browser while
+ * `/_equantic/culture/{name}.json` could not be reached (no network, a server down). A page the
+ * server rendered always carries its culture's data, and a page with no culture installed is in the
  * invariant culture, whose data the runtime carries, and never in the host's locale (#471).
  *
- * NARROW day names are absent from both sides. .NET's `ShortestDayNames` and CLDR's
- * `weekday: "narrow"` are different data — they differ for seven of the ten cultures probed — and
- * no shared derivation rescues them: taking the first character of the short name gives Chinese
- * seven identical headers, because 周日/周一/周二 all begin with the same glyph.
+ * The fallback answers ONE thing differently, and `calendar-names.spec.ts` pins it: the header's
+ * names. The server heads a day's column with .NET's `ShortestDayNames`, CLDR's short width ("Su",
+ * "dom."), which `Intl` does not offer: its `weekday` option has the abbreviated width and the narrow
+ * one, and no other. With no data the twin reads the abbreviated width, whole words in pt-PT (#2019).
+ *
+ * NARROW day names are absent from both sides. CLDR's narrow width is not a name a reader can tell
+ * days apart by ("S" is Sunday and Saturday in English), and no shared derivation rescues it: taking
+ * the first character of a longer name gives Chinese seven identical headers, because 周日/周一/周二
+ * all begin with the same glyph.
  */
 
 /** Where the host cannot say: ISO-8601's answer, and what most locales say. */
@@ -82,9 +88,13 @@ export class CalendarNames {
     }
   }
 
-  /** The seven day names abbreviated, ALWAYS Sunday-first — the calendar rotates them itself. */
+  /**
+   * The seven day names in their short form, what heads a day's column, ALWAYS Sunday-first: the
+   * calendar rotates them itself. The server's `ShortestDayNames`, verbatim; with no data, `Intl`'s
+   * abbreviated width, the nearest it has (see the module's note).
+   */
   static get dayNamesShort(): string[] {
-    return shipped()?.abbreviatedDayNames ?? weekdays('short');
+    return shipped()?.shortestDayNames ?? weekdays('short');
   }
 
   /** The seven day names in full, Sunday-first — what a cell announces to a screen reader. */
