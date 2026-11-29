@@ -5,6 +5,7 @@ namespace eQuantic.UI.Primitives;
 /// the realizer's clock after it was asked for, since a realizer's clock and a pointer's time need not share an
 /// origin.
 /// </summary>
+[TwinIsTranspiled]
 internal sealed class GestureDeadline
 {
     public GestureDeadline(GestureRecognizer recognizer, int pointer, double milliseconds)

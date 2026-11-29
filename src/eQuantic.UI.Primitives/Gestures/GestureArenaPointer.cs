@@ -4,6 +4,7 @@ namespace eQuantic.UI.Primitives;
 /// One pointer's arena (#1563): its members in the order they joined, the first being the innermost under the
 /// down, where it is in its life, and the member that accepted while it was still open.
 /// </summary>
+[TwinIsTranspiled]
 internal sealed class GestureArenaPointer
 {
     public GestureArenaPointer(int pointer)

@@ -7,6 +7,7 @@ namespace eQuantic.UI.Primitives;
 /// for every realizer. The browser's controller runs its transpiled twin and the Photon host runs this, so the two
 /// say an app's words alike, whatever they hold.
 /// </summary>
+[TwinIsTranspiled]
 public static class SortWords
 {
     /// <summary>

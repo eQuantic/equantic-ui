@@ -13,6 +13,8 @@ eQuantic.UI.Testing.Announcement.Expanded.get -> bool?
 eQuantic.UI.Testing.Announcement.Expanded.init -> void
 eQuantic.UI.Testing.Announcement.HeadingLevel.get -> int
 eQuantic.UI.Testing.Announcement.HeadingLevel.init -> void
+eQuantic.UI.Testing.Announcement.Invalid.get -> bool
+eQuantic.UI.Testing.Announcement.Invalid.init -> void
 eQuantic.UI.Testing.Announcement.Name.get -> string!
 eQuantic.UI.Testing.Announcement.Name.init -> void
 eQuantic.UI.Testing.Announcement.Role.get -> eQuantic.UI.Primitives.SemanticRole
