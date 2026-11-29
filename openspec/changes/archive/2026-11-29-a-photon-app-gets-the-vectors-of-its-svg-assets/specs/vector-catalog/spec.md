@@ -14,6 +14,11 @@ The build of an app SHALL write every `.svg` under its assets folder (`EQuanticA
 - **WHEN** an app built with `eQuantic.UI.Sdk.Native` has the same `Assets/Brand/mark.svg`
 - **THEN** its build writes the same `Vectors.g.cs`, with the same `BrandMark`, and compiles it
 
+#### Scenario: The last SVG gone takes the catalog with it
+
+- **WHEN** an app's build wrote `Vectors.g.cs` from `Assets/Brand/mark.svg`, and the file is then deleted while the `Assets` folder stays
+- **THEN** the next build removes `Vectors.g.cs` and compiles no catalog, on either SDK, so a screen that still names `Vectors.BrandMark` fails to compile
+
 #### Scenario: The two SDKs cannot drift
 
 - **WHEN** the web SDK's `_EQuanticVectorInputs` or `EQuanticVectors` target, or the definitions of `EQuanticVectorsFile` and `EQuanticVectorsNamespace`, differ from the native SDK's in anything but a comment or the moment the catalog is written

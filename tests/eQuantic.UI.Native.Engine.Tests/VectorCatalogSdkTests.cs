@@ -62,6 +62,46 @@ public sealed class VectorCatalogSdkTests : IDisposable
     }
 
     /// <summary>
+    /// The app's last SVG deleted between two builds: the catalog goes with it, and is compiled no more, so
+    /// a screen that still names <c>Vectors.BrandMark</c> fails to compile, on Photon too, where no prune of
+    /// stale generated files would have taken it out.
+    /// </summary>
+    [Theory]
+    [InlineData("eQuantic.UI.Sdk")]
+    [InlineData("eQuantic.UI.Sdk.Native")]
+    public void TheLastSvgDeleted_TakesTheCatalogOutOfTheCompile(string sdk)
+    {
+        Svg("Brand/mark.svg", Mark);
+        File.WriteAllText(Path.Combine(_dir, "Assets", "Brand", "notes.txt"), "the folder stays");
+        var catalog = Path.Combine(_dir, "obj", "Debug", "net10.0", "generated", "eQuantic.UI.Vectors", "Vectors.g.cs");
+        VectorStep(sdk);
+        File.Exists(catalog).Should().BeTrue("the first build writes the catalog");
+
+        File.Delete(Path.Combine(_dir, "Assets", "Brand", "mark.svg"));
+        var output = VectorStep(sdk);
+
+        File.Exists(catalog).Should().BeFalse("the catalog of an artwork the app no longer has is gone");
+        using var json = JsonDocument.Parse(output[output.IndexOf('{')..]);
+        json.RootElement.GetProperty("Items").TryGetProperty("Compile", out var compile).Should().BeTrue();
+        compile.EnumerateArray().Select(item => item.GetProperty("FullPath").GetString())
+            .Should().NotContain(Path.GetFullPath(catalog), "nothing compiles Vectors.BrandMark any more");
+    }
+
+    /// <summary>The SDK's vector target on the consumer in the test's folder, with this build's eqicon and tasks.</summary>
+    private string VectorStep(string sdk)
+    {
+        var project = Consumer(sdk, "net10.0");
+        var tools = AppContext.BaseDirectory;
+        var (exit, output, error) = ChildProcess.Dotnet(
+        [
+            "msbuild", project, "-nologo", "-t:EQuanticVectors", "-getItem:Compile",
+            $"-p:_EqIconToolDir={tools}", $"-p:_EqTasksAssembly={Path.Combine(tools, "eQuantic.UI.Sdk.Tasks.dll")}",
+        ], Deadline, RepoRoot());
+        exit.Should().Be(0, output + error);
+        return output;
+    }
+
+    /// <summary>
     /// Android packs every file under <c>Assets/</c> into the package's assets by default, and the SVGs
     /// leave that set, since the catalog carries the drawing and nothing at runtime reads the file. A text
     /// file beside them stays, which is what shows the defaults ran at all.
