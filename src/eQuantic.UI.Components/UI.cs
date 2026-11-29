@@ -388,7 +388,7 @@ public static class UI
     /// a switch beside its label is heard as the switch. With none, it is a group named by what it says.
     /// It draws nothing and adds no geometry.
     /// </summary>
-    public static MergeSemantics MergeSemantics(VisualNode child) => new MergeSemantics(child);
+    public static MergeSemantics MergeSemantics(VisualNode child, int? headingLevel = null) => new MergeSemantics(child, headingLevel);
 
     /// <summary>
     /// A subtree a reader passes over, on every target: drawn for the eye and heard by no one, for what
@@ -752,15 +752,19 @@ public static class UI
     /// <summary>The same destinations stood on their side for a wide window (spec B4). Hand both
     /// this and the bar the SAME item list inside an AdaptiveNode and the shell follows the window.</summary>
     public static NavigationRail NavigationRail(IReadOnlyList<NavItem> items, int selected,
-        Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null) =>
-        new NavigationRail(items, selected, onSelect, style, destinationBuilder);
+        Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null,
+        VisualNode? leading = null) =>
+        new NavigationRail(items, selected, onSelect, style, destinationBuilder, leading);
 
     /// <summary>The sliding panel for everything past a rail's worth of destinations.</summary>
     public static Drawer Drawer(VisualNode content, bool open, Action? onDismiss = null) =>
         new Drawer(content, open, onDismiss);
 
-    /// <summary>The bar across the top of a screen (spec B3) — Leading and Actions are init slots.</summary>
-    public static AppBar AppBar(string title, NavigationTheme? style = null) => new AppBar(title, style);
+    /// <summary>The bar across the top of a screen (spec B3): its title, leading slot and actions are nodes, and the
+    /// title is the screen's one level-1 heading.</summary>
+    public static AppBar AppBar(VisualNode title, VisualNode? leading = null, IReadOnlyList<VisualNode>? actions = null,
+        NavigationTheme? style = null) =>
+        new AppBar(title, leading, actions, style);
 
     /// <summary>WHERE you are in a hierarchy (spec B20), and the way back up: a link for each ancestor, the
     /// current page last.</summary>

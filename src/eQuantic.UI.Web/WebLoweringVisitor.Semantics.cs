@@ -10,15 +10,36 @@ internal sealed partial class WebLoweringVisitor
     /// it, then read by <see cref="MergedReading"/>, which names the one stop by the parts it hides. Photon's
     /// semantics walk says the same stop. The host takes the child's fill and cap, as the
     /// <see cref="LowerGroup"/> host does: it is the group a reader outlines when nothing in it is a control.
+    /// <para>
+    /// With a <see cref="MergeSemantics.HeadingLevel"/> the host IS the heading, and what it is written as
+    /// is decided AFTER the child is lowered, from the markup the realizer wrote and never from the node
+    /// the developer handed over (<see cref="PhrasingContent"/>): an <c>h{level}</c> when everything inside
+    /// is phrasing content, so a text title stays the heading a crawler reads, and a <c>div</c> with
+    /// <c>role="heading"</c> and <c>aria-level</c> when it is not, since a row cannot sit inside a heading
+    /// element. The two are one heading with one name.
+    /// </para>
     /// </summary>
     private HtmlElement LowerMergeSemantics(MergeSemantics merge)
     {
-        var host = SemanticsHost(merge.Child, new Dictionary<string, string>(), null, takesPointer: false);
         var scope = LoweringPath.Scope(_path);
-        if (Lower(merge.Child, null, LoweringPath.Child) is { } child)
+        var child = Lower(merge.Child, null, LoweringPath.Child);
+        var attributes = new Dictionary<string, string>();
+        var tag = "div";
+        var heading = merge.HeadingLevel is not null && child is not null;
+        if (heading)
+        {
+            if (PhrasingContent.Holds(child!)) tag = $"h{merge.HeadingLevel}";
+            else
+            {
+                attributes["role"] = "heading";
+                attributes["aria-level"] = merge.HeadingLevel!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
+        var host = SemanticsHost(merge.Child, attributes, null, takesPointer: false, tag);
+        if (child is not null)
         {
             host.Children.Add(child);
-            MergedReading.Merge(host, child, $"eq-merge-{scope}");
+            MergedReading.Merge(host, child, $"eq-merge-{scope}", heading);
         }
         return host;
     }
@@ -51,18 +72,19 @@ internal sealed partial class WebLoweringVisitor
     /// What differs is the role's <paramref name="attributes"/> (none for the two that bear no role),
     /// the accessible <paramref name="label"/>, written right after them when it is not empty, and
     /// whether the host <paramref name="takesPointer"/> (<c>pointer-events: auto</c>), which the one wrapper
-    /// that is a tab stop and operated says. The helper takes the caller's map OVER: it stores it as the
+    /// that is a tab stop and operated says, and the <paramref name="tag"/>, a <c>div</c> unless the merge that
+    /// is a heading writes an <c>h1</c>–<c>h6</c>. The helper takes the caller's map OVER: it stores it as the
     /// host's attributes and writes the accessible name into it, and <c>Progress</c> and
     /// <c>Adjustable</c> go on writing their value attributes into the same map. The child is not lowered
     /// here, and what a wrapper adds after the host stays with it.
     /// </para>
     /// </summary>
     private RealizedElement SemanticsHost(
-        VisualNode child, Dictionary<string, string> attributes, string? label, bool takesPointer)
+        VisualNode child, Dictionary<string, string> attributes, string? label, bool takesPointer, string tag = "div")
     {
         var fills = Fills(child);
         var cap = CapsAt(child);
-        var host = new RealizedElement("div")
+        var host = new RealizedElement(tag)
         {
             Style = new HtmlStyle
             {

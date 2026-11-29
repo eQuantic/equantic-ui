@@ -36,9 +36,9 @@ public class DestinationSemanticsTests
 
     private static readonly NavItem[] Items =
     [
-        new(Icons.Notifications, "Activity"),
-        new(Icons.Search, "Search"),
-        new(Icons.Person, "Profile"),
+        new(new Icon(Icons.Notifications), "Activity"),
+        new(new Icon(Icons.Search), "Search"),
+        new(new Icon(Icons.Person), "Profile"),
     ];
 
     /// <summary>What a screen reader announces for the three destinations, in reading order, read

@@ -29,13 +29,14 @@ namespace eQuantic.UI.Components;
 public sealed class NavigationRail : StatelessComponent
 {
     public NavigationRail(IReadOnlyList<NavItem> items, int selected, Action<int>? onSelect = null,
-        NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null)
+        NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null, VisualNode? leading = null)
     {
         Items = items;
         Selected = selected;
         OnSelect = onSelect;
         Style = style;
         DestinationBuilder = destinationBuilder;
+        Leading = leading;
     }
 
     /// <summary>
@@ -70,7 +71,7 @@ public sealed class NavigationRail : StatelessComponent
 
     /// <summary>The rail's header — a FAB or a menu IconButton by convention. It sits ABOVE the
     /// destinations rather than among them, whatever <see cref="Alignment"/> says.</summary>
-    public VisualNode? Leading { get; init; }
+    public VisualNode? Leading { get; }
 
     /// <summary>
     /// Where the destinations sit along the rail. <see cref="MainAlign.Start"/> (the top) is
@@ -100,18 +101,21 @@ public sealed class NavigationRail : StatelessComponent
             var isActive = i == Selected;
             var index = i;
 
-            var glyph = isActive && item.SelectedIcon is { } filled ? filled : item.Icon;
+            var icon = isActive ? item.SelectedIcon ?? item.Icon : item.Icon;
             var tint = isActive ? primary.OnSubtle : slot?.InactiveColor ?? theme.TextMuted;
 
             // C16's figures, which are NOT the bar's: a rail's glyph is Dense 20 in a 52×30 pill
             // under a Caption 12 label, where the bar draws Md 24 in 56×26 under an 11/700 one.
             // Built from the bar, the rail was the bar stood on its side — the same class of
             // mistake as reading a sibling's spec for a component that has its own.
-            var icon = new Icon(glyph, slot?.RailIconSize ?? IconSize.Dense, tint);
-            var iconNode = item.BadgeCount > 0 ? Badge.Over(icon, item.BadgeCount) : (VisualNode)icon;
+            var iconNode = item.BadgeCount > 0 ? Badge.Over(icon, item.BadgeCount) : icon;
 
             var pill = new Box(new BoxStyle
             {
+                // The selection's tint and the rail's own icon size, handed down to the developer's node
+                // (see BottomNavigation): the destination's icon is drawn where the glyph was.
+                Foreground = tint,
+                Content = new ContentStyle { IconSize = slot?.RailIconSize ?? IconSize.Dense },
                 Width = slot?.RailPillWidth ?? 52,
                 Height = slot?.RailPillHeight ?? 30,
                 Background = isActive ? primary.Subtle : null,

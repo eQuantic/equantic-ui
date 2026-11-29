@@ -19,10 +19,10 @@ public class NavigationShellTests
 {
     private static readonly NavItem[] Destinations =
     [
-        new(Icons.Person, "Home"),
-        new(Icons.Mail, "Cards") { BadgeCount = 2 },
-        new(Icons.Search, "Transfer"),
-        new(Icons.Menu, "Profile"),
+        new(new Icon(Icons.Person), "Home"),
+        new(new Icon(Icons.Mail), "Cards") { BadgeCount = 2 },
+        new(new Icon(Icons.Search), "Transfer"),
+        new(new Icon(Icons.Menu), "Profile"),
     ];
 
     /// <summary>The shell, built fresh each time: a node belongs to ONE tree, and both variants of
@@ -109,7 +109,7 @@ public class NavigationShellTests
     public void TheRailCarriesMoreDestinationsThanTheBar_ButNotEveryNumber()
     {
         NavItem[] Many(int count) => Enumerable.Range(0, count)
-            .Select(i => new NavItem(Icons.Person, $"D{i}")).ToArray();
+            .Select(i => new NavItem(new Icon(Icons.Person), $"D{i}")).ToArray();
 
         var barOverflow = () => new BottomNavigation(Many(6), 0);
         barOverflow.Should().Throw<ArgumentException>("6 destinations do not fit a bar (spec B4)");

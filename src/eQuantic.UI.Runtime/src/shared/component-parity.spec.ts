@@ -87,6 +87,10 @@ import { Pagination } from './components/Pagination';
 import { PageIndicator } from './components/PageIndicator';
 import { Tooltip } from './components/Tooltip';
 import { Tabs } from './components/Tabs';
+import { AppBar } from './components/AppBar';
+import { BottomNavigation } from './components/BottomNavigation';
+import { IconButton } from './components/IconButton';
+import { NavItem } from './components/NavItem';
 import { SearchField } from './components/SearchField';
 import { TextInput } from './components/TextInput';
 import { Currency } from './components/Currency';
@@ -702,6 +706,44 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'merge-a-checkbox-and-its-description': still(
       new MergeSemantics(
         line(false, new Checkbox(true, null, 'Agree'), new Text('to the terms', 'bodyM', photonTheme.textPrimary)),
+      ),
+    ),
+    // A merge that is a HEADING (#1611), and the navigation's content half: the C# fixture's cases, written alike.
+    'merge-a-heading-over-a-text': still(new MergeSemantics(new Text('Inbox', 'title', photonTheme.textPrimary), 1)),
+    'merge-a-heading-over-a-row': still(
+      new MergeSemantics(
+        line(false, new Text('Acme', 'title', photonTheme.textPrimary), new Text('beta', 'caption', photonTheme.textPrimary)),
+        1,
+      ),
+    ),
+    'merge-a-heading-over-an-image': still(new MergeSemantics(new Image('/logo.png', 96, 24, 'cover', 'Acme'), 1)),
+    'merge-a-heading-keeps-a-control': still(
+      new MergeSemantics(
+        line(
+          false,
+          new Text('Inbox', 'title', photonTheme.textPrimary),
+          new Pressable(new Text('Close', 'bodyM', photonTheme.textPrimary), () => {}),
+        ),
+        2,
+      ),
+    ),
+    'app-bar-row-title': still(
+      new AppBar(line(false, new Text('Acme'), new Text('beta', 'caption')), null, [
+        new IconButton(new Icon(IconGlyph.fromIcons('search')), 'Search'),
+        new Text('Help'),
+      ]),
+    ),
+    'bottom-navigation-node-icons': still(
+      new BottomNavigation(
+        [
+          Object.assign(
+            new NavItem(new Icon(IconGlyph.fromIcons('person')), 'Home', new Icon(IconGlyph.fromIcons('heart'))),
+            { badgeCount: 2 },
+          ),
+          new NavItem(new Icon(new IconGlyph('pack', 'M1 1h3v3H1z')), 'Pack'),
+          new NavItem(new Icon(IconGlyph.fromIcons('mail'), null, photonTheme.textPrimary), 'Mail'),
+        ],
+        0,
       ),
     ),
     'merge-read-content': still(

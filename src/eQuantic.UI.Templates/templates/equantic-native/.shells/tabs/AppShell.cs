@@ -17,13 +17,14 @@ namespace EQuanticNativeApp;
 /// </summary>
 public sealed class AppShell : StatefulComponent
 {
-    // The curated Icons enum is small on purpose — add an icon package (Lucide, Heroicons, Tabler)
-    // and reach the rest with Icon(...) too — a pack glyph converts like a curated one.
+    // A destination's icon is a node, written as Flutter writes it: Icon(Icons.Search). The curated Icons
+    // enum is small on purpose — add an icon package (Lucide, Heroicons, Tabler) and reach the rest
+    // the same way, Icon(Lucide.House): a pack glyph is a destination's icon like a curated one.
     private static readonly NavItem[] Destinations =
     [
-        new(Icons.Notifications, "Activity"),
-        new(Icons.Search, "Search"),
-        new(Icons.Person, "Profile"),
+        new(Icon(Icons.Notifications), "Activity"),
+        new(Icon(Icons.Search), "Search"),
+        new(Icon(Icons.Person), "Profile"),
     ];
 
     private int _destination;

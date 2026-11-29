@@ -22,7 +22,7 @@ public class NavigationBuildersTests
     private static readonly string[] Labels = ["All", "Income", "Refunds"];
 
     private static readonly NavItem[] Destinations =
-        [new(Icons.Search, "Search") { BadgeCount = 3 }, new(Icons.Mail, "Inbox"), new(Icons.Person, "Profile")];
+        [new(new Icon(Icons.Search), "Search") { BadgeCount = 3 }, new(new Icon(Icons.Mail), "Inbox"), new(new Icon(Icons.Person), "Profile")];
 
     private static readonly Crumb[] Path = [new("Home", "/"), new("Payments", "/payments"), new("Refund 42")];
 

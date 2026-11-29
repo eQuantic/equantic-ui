@@ -33,7 +33,7 @@ public class PressedFillPlacementRealizerTests
     }
 
     private static readonly NavItem[] Items =
-        [new NavItem(Icons.CheckCircle, "Home"), new NavItem(Icons.Mail, "Cards"), new NavItem(Icons.Person, "Profile")];
+        [new NavItem(new Icon(Icons.CheckCircle), "Home"), new NavItem(new Icon(Icons.Mail), "Cards"), new NavItem(new Icon(Icons.Person), "Profile")];
 
     public static TheoryData<Case> Cases => new()
     {

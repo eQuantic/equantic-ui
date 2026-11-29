@@ -163,8 +163,8 @@ export class UI {
         return new Group(child, { label: label });
     }
 
-    static mergeSemantics(child: VisualNode) {
-        return new MergeSemantics(child);
+    static mergeSemantics(child: VisualNode, headingLevel: number | null = null) {
+        return new MergeSemantics(child, headingLevel);
     }
 
     static excludeSemantics(child: VisualNode, excluding: boolean = true) {
@@ -335,16 +335,16 @@ export class UI {
         return new BottomNavigation(items, selected, onSelect, style, destinationBuilder);
     }
 
-    static navigationRail(items: NavItem[], selected: number, onSelect: ((int: number) => void) | null = null, style: NavigationTheme | null = null, destinationBuilder: ((value: number) => VisualNode) | null = null) {
-        return new NavigationRail(items, selected, onSelect, style, destinationBuilder);
+    static navigationRail(items: NavItem[], selected: number, onSelect: ((int: number) => void) | null = null, style: NavigationTheme | null = null, destinationBuilder: ((value: number) => VisualNode) | null = null, leading: VisualNode | null = null) {
+        return new NavigationRail(items, selected, onSelect, style, destinationBuilder, leading);
     }
 
     static drawer(content: VisualNode, open: boolean, onDismiss: (() => void) | null = null) {
         return new Drawer(content, open, onDismiss);
     }
 
-    static appBar(title: string, style: NavigationTheme | null = null) {
-        return new AppBar(title, style);
+    static appBar(title: VisualNode, leading: VisualNode | null = null, actions: VisualNode[] | null = null, style: NavigationTheme | null = null) {
+        return new AppBar(title, leading, actions, style);
     }
 
     static breadcrumb(crumbs: Crumb[], style: NavigationTheme | null = null, crumbBuilder: ((value: number) => VisualNode) | null = null) {

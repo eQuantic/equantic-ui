@@ -17,7 +17,7 @@ internal static class ComponentCatalog
     public static IReadOnlyList<Type> Components { get; } = Derive();
 
     private static readonly NavItem[] Destinations =
-        [new(Icons.Person, "Profile"), new(Icons.Search, "Search"), new(Icons.Heart, "Saved")];
+        [new(new Icon(Icons.Person), "Profile"), new(new Icon(Icons.Search), "Search"), new(new Icon(Icons.Heart), "Saved")];
 
     /// <summary>
     /// The components plausible arguments cannot read, and how each is built instead: a navigation refuses

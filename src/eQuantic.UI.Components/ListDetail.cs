@@ -103,7 +103,7 @@ public sealed class ListDetail : StatelessComponent
         static VisualNode Pane(string? title, VisualNode body, IconButton? leading = null)
         {
             var column = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
-            if (title is not null) column.Add(new AppBar(title) { Leading = leading });
+            if (title is not null) column.Add(new AppBar(title, leading));
             column.Add(new Flexible(body));
             return column;
         }

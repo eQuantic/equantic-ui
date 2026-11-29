@@ -35,9 +35,9 @@ public class NavigationHandoffFidelityTests
 
     private static readonly NavItem[] Items =
     [
-        new(Icons.Notifications, "Activity"),
-        new(Icons.Search, "Search"),
-        new(Icons.Person, "Profile"),
+        new(new Icon(Icons.Notifications), "Activity"),
+        new(new Icon(Icons.Search), "Search"),
+        new(new Icon(Icons.Person), "Profile"),
     ];
 
     /// <summary>C16: the pill is 52×30, and the cell it sits in is 80×56 with the whole cell as the
