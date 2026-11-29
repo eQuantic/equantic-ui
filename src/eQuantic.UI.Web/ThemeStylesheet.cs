@@ -145,19 +145,17 @@ public static class ThemeStylesheet
         // answers from the system's own setting. Every atomic class reads a theme colour through its
         // variable, so the whole page steps up without a class of its own, and the theme stays free
         // of the level the way it is free of the mode. Only the tokens whose More pair differs.
-        if (colors.Where(color => color.Token.DiffersAtMore).ToList() is { Count: > 0 } stepped)
-        {
-            css.AppendLine("@media (prefers-contrast: more) {");
-            css.AppendLine("  :root {");
-            foreach (var (name, token) in stepped)
-                css.AppendLine($"    --eq-color-{name}: {TokenCss.ValueAt(token, ContrastLevel.More)};");
-            // The contrast toggles a tile's variants read (#1937), switched by the query the palette
-            // switches by: a theme that never states a More pair paints its Standard one, and so does a tile.
-            css.AppendLine("    --eq-on-std: initial;");
-            css.AppendLine("    --eq-on-more: ;");
-            css.AppendLine("  }");
-            css.AppendLine("}");
-        }
+        css.AppendLine("@media (prefers-contrast: more) {");
+        css.AppendLine("  :root {");
+        foreach (var (name, token) in colors.Where(color => color.Token.DiffersAtMore))
+            css.AppendLine($"    --eq-color-{name}: {TokenCss.ValueAt(token, ContrastLevel.More)};");
+        // The contrast toggles an app's own token (TokenCss.Value, #1951) and a tile's variants (#1937) read,
+        // switched by the query the palette switches by, whether or not the theme states a More pair of its
+        // own: an app's token can state one where its theme states none.
+        css.AppendLine("    --eq-on-std: initial;");
+        css.AppendLine("    --eq-on-more: ;");
+        css.AppendLine("  }");
+        css.AppendLine("}");
 
         // The DOCUMENT (#1038): the page around the components, from the theme rather than from a
         // block each app wrote. Ordinary selectors on purpose: this sheet comes before the app's own
@@ -502,7 +500,7 @@ public static class ThemeStylesheet
     private static void AppendColor(StringBuilder css, List<(string Name, ColorToken Token)> colors, string name, ColorToken token)
     {
         colors.Add((name, token));
-        css.AppendLine($"  --eq-color-{name}: {TokenCss.Value(token)};");
+        css.AppendLine($"  --eq-color-{name}: {TokenCss.ValueAt(token, ContrastLevel.Standard)};");
     }
 
     /// <summary>

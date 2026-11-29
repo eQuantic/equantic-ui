@@ -532,8 +532,8 @@ public static class UI
 
     /// <summary>The design-system Button (spec A12) without <c>new</c>.</summary>
     public static Button Button(string label, Variant variant = Variant.Primary,
-        SizeVariant size = SizeVariant.Medium, Action? onPressed = null) =>
-        new Button(label, variant, size, onPressed);
+        SizeVariant size = SizeVariant.Medium, Action? onPressed = null, ButtonTheme? style = null) =>
+        new Button(label, variant, size, onPressed, style);
 
     /// <summary>The GDPR/LGPD consent card — drawn while the visitor's answer is unknown, gone after
     /// it; <paramref name="policyHref"/> adds the privacy-policy link the card should never lack.</summary>
@@ -546,8 +546,8 @@ public static class UI
 
     /// <summary>Compact tag/filter control.</summary>
     public static Chip Chip(string label, ChipKind kind = ChipKind.Filter, bool selected = false,
-        Action? onPressed = null, Action? onRemove = null) =>
-        new Chip(label, kind, selected, onPressed, onRemove);
+        Action? onPressed = null, Action? onRemove = null, ChipTheme? style = null) =>
+        new Chip(label, kind, selected, onPressed, onRemove, style);
 
     /// <summary>Count badge (spec A11).</summary>
     public static Badge Badge(int count = 0, int max = 99, Variant variant = Variant.Destructive) =>
@@ -577,21 +577,29 @@ public static class UI
     /// <summary>A check, with the tail a form row needs: the accessible name it announces, and the
     /// disabled bit a batch operation turns on across a whole list.</summary>
     public static Checkbox Checkbox(bool @checked, Action? onChanged = null, string? label = null,
+        SelectionControlsTheme? style = null, bool disabled = false) =>
+        new Checkbox(@checked, onChanged, label, style) { Disabled = disabled };
+
+    /// <summary>One choice of several, every option a radio named by its entry in
+    /// <paramref name="options"/>; <paramref name="optionBuilder"/> draws what an option shows, by its
+    /// index, beside the ring the group keeps.</summary>
+    public static RadioGroup RadioGroup(IReadOnlyList<string> options, int selected, Action<int>? onChanged = null,
+        string? label = null, Func<int, VisualNode>? optionBuilder = null, SelectionControlsTheme? style = null,
         bool disabled = false) =>
-        new Checkbox(@checked, onChanged, label) { Disabled = disabled };
+        new RadioGroup(options, selected, onChanged, label, optionBuilder, style) { Disabled = disabled };
 
     /// <summary>Binary toggle. <paramref name="label"/> is what assistive tech announces — a list of
     /// switches with no names is a list of identical controls — and <paramref name="disabled"/> is
     /// what makes them inert while a batch applies.</summary>
-    public static Switch Switch(bool on, Action? onChanged = null, string? label = null,
-        bool disabled = false) =>
-        new Switch(on, onChanged) { Label = label, Disabled = disabled };
+    public static Switch Switch(bool on, Action? onChanged = null, SelectionControlsTheme? style = null,
+        string? label = null, bool disabled = false) =>
+        new Switch(on, onChanged, style) { Label = label, Disabled = disabled };
 
     /// <summary>Continuous value control.</summary>
     public static Slider Slider(float value, Action<float>? onChanged = null,
-        float min = 0, float max = 1, float step = 0, string label = "", string? valueText = null,
-        bool disabled = false, Variant variant = Variant.Primary) =>
-        new Slider(value, onChanged)
+        SelectionControlsTheme? style = null, float min = 0, float max = 1, float step = 0, string label = "",
+        string? valueText = null, bool disabled = false, Variant variant = Variant.Primary) =>
+        new Slider(value, onChanged, style)
         {
             Min = min,
             Max = max,
@@ -652,11 +660,17 @@ public static class UI
         new Calendar(selected, onChanged, min, max, style);
 
     /// <summary>One choice out of a dropdown list: the ungrouped <paramref name="options"/> first, then
-    /// each of <paramref name="groups"/> under its heading, one index across them all.</summary>
+    /// each of <paramref name="groups"/> under its heading, one index across them all. <paramref name="label"/>
+    /// names it; <paramref name="labelHidden"/> draws no label, for a form that lays its own, and the label still
+    /// names the field (#1838, #1988).</summary>
     public static Select Select(IReadOnlyList<string>? options = null, int selectedIndex = -1,
         Action<int>? onChanged = null, string? placeholder = null, IReadOnlyList<OptionGroup>? groups = null,
-        InputTheme? style = null, Func<int, VisualNode>? optionBuilder = null, string label = "") =>
-        new Select(options, selectedIndex, onChanged, placeholder, groups, style, optionBuilder, label);
+        InputTheme? style = null, Func<int, VisualNode>? optionBuilder = null, string label = "",
+        bool labelHidden = false) =>
+        new Select(options, selectedIndex, onChanged, placeholder, groups, style, optionBuilder, label)
+        {
+            LabelHidden = labelHidden,
+        };
 
     /// <summary>The full text field: label, helper, error, leading icon, and a trailing SLOT
     /// for whatever belongs at the end of the row — a picker's opener, a clear affordance.
@@ -683,8 +697,8 @@ public static class UI
     /// value that went missing.
     /// </summary>
     public static ProgressBar ProgressBar(float? value = null, Variant variant = Variant.Primary,
-        string label = "", string? valueText = null, bool prominent = false) =>
-        new ProgressBar(value, variant) { Label = label, ValueText = valueText, Prominent = prominent };
+        ProgressTheme? style = null, string label = "", string? valueText = null, bool prominent = false) =>
+        new ProgressBar(value, variant, style) { Label = label, ValueText = valueText, Prominent = prominent };
 
     /// <summary>Hairline separator.</summary>
     public static Divider Divider(DividerInset inset = DividerInset.None,
@@ -717,8 +731,8 @@ public static class UI
     /// </summary>
     public static IconButton IconButton(Icon glyph, string label,
         IconButtonKind kind = IconButtonKind.Standard, SizeVariant size = SizeVariant.Medium,
-        Action? onPressed = null) =>
-        new IconButton(glyph, label, kind, size, onPressed);
+        Action? onPressed = null, IconButtonTheme? style = null) =>
+        new IconButton(glyph, label, kind, size, onPressed, style);
 
     /// <summary>The nothing-here state (spec B12).</summary>
     public static EmptyState EmptyState(Icon icon, string title, string? body = null) =>
@@ -734,26 +748,45 @@ public static class UI
         new SegmentedControl(segments, selectedIndex, onChanged, style, segmentBuilder) { Stretch = stretch };
 
     /// <summary>Horizontal tab strip.</summary>
-    public static Tabs Tabs(IReadOnlyList<string> labels, int selected, Action<int>? onSelect = null) =>
-        new Tabs(labels, selected, onSelect);
+    public static Tabs Tabs(IReadOnlyList<string> labels, int selected, Action<int>? onSelect = null,
+        NavigationTheme? style = null, Func<int, VisualNode>? tabBuilder = null) =>
+        new Tabs(labels, selected, onSelect, style, tabBuilder);
 
     /// <summary>The phone's destination bar (spec B4) — 3-5 destinations across the bottom.</summary>
     public static BottomNavigation BottomNavigation(IReadOnlyList<NavItem> items, int selected,
-        Action<int>? onSelect = null) =>
-        new BottomNavigation(items, selected, onSelect);
+        Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null) =>
+        new BottomNavigation(items, selected, onSelect, style, destinationBuilder);
 
     /// <summary>The same destinations stood on their side for a wide window (spec B4). Hand both
     /// this and the bar the SAME item list inside an AdaptiveNode and the shell follows the window.</summary>
     public static NavigationRail NavigationRail(IReadOnlyList<NavItem> items, int selected,
-        Action<int>? onSelect = null) =>
-        new NavigationRail(items, selected, onSelect);
+        Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null) =>
+        new NavigationRail(items, selected, onSelect, style, destinationBuilder);
 
     /// <summary>The sliding panel for everything past a rail's worth of destinations.</summary>
     public static Drawer Drawer(VisualNode content, bool open, Action? onDismiss = null) =>
         new Drawer(content, open, onDismiss);
 
     /// <summary>The bar across the top of a screen (spec B3) — Leading and Actions are init slots.</summary>
-    public static AppBar AppBar(string title) => new AppBar(title);
+    public static AppBar AppBar(string title, NavigationTheme? style = null) => new AppBar(title, style);
+
+    /// <summary>WHERE you are in a hierarchy (spec B20), and the way back up: a link for each ancestor, the
+    /// current page last.</summary>
+    public static Breadcrumb Breadcrumb(IReadOnlyList<Crumb> crumbs, NavigationTheme? style = null,
+        Func<int, VisualNode>? crumbBuilder = null) =>
+        new Breadcrumb(crumbs, style, crumbBuilder);
+
+    /// <summary>Page navigation for a set too large to scroll (spec B19): Previous, the windowed page numbers and
+    /// Next. A static of <see cref="Components.Pagination"/> is reached by its namespace where the surface is
+    /// imported.</summary>
+    public static Pagination Pagination(int pageCount, int currentPage, Action<int>? onChanged = null,
+        NavigationTheme? style = null) =>
+        new Pagination(pageCount, currentPage, onChanged, style);
+
+    /// <summary>The dot row under a pager (spec B16): WHERE you are in a short, ordered set.</summary>
+    public static PageIndicator PageIndicator(int count, int currentIndex, Action<int>? onSelected = null,
+        NavigationTheme? style = null) =>
+        new PageIndicator(count, currentIndex, onSelected, style);
 
     /// <summary>One row of a list (spec B7) — the slots (Leading, Trailing) are init properties.</summary>
     public static ListItem ListItem(string title, string? subtitle = null, Action? onPressed = null) =>
@@ -821,8 +854,9 @@ public static class UI
         new Tooltip(child, text);
 
     /// <summary>Loading placeholder (spec B16).</summary>
-    public static Skeleton Skeleton(SkeletonShape shape, float width, float height = 0) =>
-        new Skeleton(shape, width, height);
+    public static Skeleton Skeleton(SkeletonShape shape, float width, float height = 0,
+        ProgressTheme? style = null) =>
+        new Skeleton(shape, width, height, style);
 
     /// <summary>
     /// A table that builds only the cells in view: the extents of its <paramref name="rows"/> and

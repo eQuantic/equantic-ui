@@ -178,21 +178,21 @@ public class ThemeStylesheetTests
         var name = variant.ToString().ToLowerInvariant();
         var colors = PhotonTheme.Instance.Colors(variant);
 
-        Css.Should().Contain($"--eq-color-{name}-base: {TokenCss.Value(colors.Base)};");
-        Css.Should().Contain($"--eq-color-{name}-on: {TokenCss.Value(colors.OnBase)};");
-        Css.Should().Contain($"--eq-color-{name}-pressed: {TokenCss.Value(colors.Pressed)};");
-        Css.Should().Contain($"--eq-color-{name}-subtle: {TokenCss.Value(colors.Subtle)};");
-        Css.Should().Contain($"--eq-color-{name}-on-subtle: {TokenCss.Value(colors.OnSubtle)};");
+        Css.Should().Contain($"--eq-color-{name}-base: {TokenCss.ValueAt(colors.Base, ContrastLevel.Standard)};");
+        Css.Should().Contain($"--eq-color-{name}-on: {TokenCss.ValueAt(colors.OnBase, ContrastLevel.Standard)};");
+        Css.Should().Contain($"--eq-color-{name}-pressed: {TokenCss.ValueAt(colors.Pressed, ContrastLevel.Standard)};");
+        Css.Should().Contain($"--eq-color-{name}-subtle: {TokenCss.ValueAt(colors.Subtle, ContrastLevel.Standard)};");
+        Css.Should().Contain($"--eq-color-{name}-on-subtle: {TokenCss.ValueAt(colors.OnSubtle, ContrastLevel.Standard)};");
     }
 
     [Fact]
     public void TextTiers_And_Chrome_AreEmitted()
     {
         var theme = PhotonTheme.Instance;
-        Css.Should().Contain($"--eq-color-text-primary: {TokenCss.Value(theme.TextPrimary)};");
-        Css.Should().Contain($"--eq-color-text-muted: {TokenCss.Value(theme.TextMuted)};");
-        Css.Should().Contain($"--eq-color-focus: {TokenCss.Value(theme.FocusRing)};");
-        Css.Should().Contain($"--eq-color-scrim: {TokenCss.Value(theme.Scrim)};");
+        Css.Should().Contain($"--eq-color-text-primary: {TokenCss.ValueAt(theme.TextPrimary, ContrastLevel.Standard)};");
+        Css.Should().Contain($"--eq-color-text-muted: {TokenCss.ValueAt(theme.TextMuted, ContrastLevel.Standard)};");
+        Css.Should().Contain($"--eq-color-focus: {TokenCss.ValueAt(theme.FocusRing, ContrastLevel.Standard)};");
+        Css.Should().Contain($"--eq-color-scrim: {TokenCss.ValueAt(theme.Scrim, ContrastLevel.Standard)};");
         // Scrim is translucent — the hex must carry alpha.
         TokenCss.Value(theme.Scrim).Should().Contain("#0b0e1266");
     }

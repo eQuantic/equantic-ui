@@ -11,6 +11,7 @@ namespace eQuantic.UI.Primitives;
 /// when they have one, wherever it moved, and by index when they do not.
 /// </para>
 /// </summary>
+[TwinIsTranspiled]
 public sealed class NodeElement : Element
 {
     private List<Element?> _children = new();

@@ -24,6 +24,7 @@ namespace eQuantic.UI.Primitives;
 /// which ones (<see cref="DrewOnly"/>), so the frame judges the layers it drew and no other.
 /// </para>
 /// </summary>
+[TwinIsTranspiled]
 public sealed class BuildOwner
 {
     private readonly List<ComponentElement> _dirty = new();
