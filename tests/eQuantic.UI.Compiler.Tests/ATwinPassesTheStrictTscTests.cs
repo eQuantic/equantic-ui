@@ -92,16 +92,22 @@ public sealed class ATwinPassesTheStrictTscTests
     [InlineData("public bool TryDepth(int n, out int depth) { if (n <= 0) { depth = 0; return true; } var ok = TryDepth(n - 1, out var d); depth = d + 1; return ok; }",
         "tryDepth(n: number): any {")]
     [InlineData("public Task Walk(Node? n) => n is null ? Task.CompletedTask : Walk(null);", "): Promise<void> {")]
+    // The task itself may be the null, which the promise of its argument does not say.
+    [InlineData("public Task<int>? TryFetch(bool ok) => ok ? TryFetch(false) : null;", "tryFetch(ok: boolean): Promise<number> | null {")]
+    [InlineData("public Task Run(int n) { Task Step(int k) => k <= 0 ? Task.CompletedTask : Step(k - 1); return Step(n); }",
+        "const step = (k: number): Promise<void> =>")]
     public void AReturnTheTwinShapesItself_IsSaidAsTheTwinReturnsIt(string members, string head) =>
         Compile(members).Should().Contain(head);
 
-    /// <summary>A null C# lets through only where it is returned: one handed to a call is not, and a value type's
+    /// <summary>A null C# lets through only where it is returned, a cast of one included: one handed to a call is not, and a value type's
     /// default is never one.</summary>
     [Theory]
     [InlineData("static string Format(string? s) => s ?? \"\"; public string Name(int n) => n <= 0 ? Format(null!) : Name(n - 1);",
         "name(n: number): string {")]
     [InlineData("public int Zero(int n) => n <= 0 ? default! : Zero(n - 1);", "zero(n: number): number {")]
-    public void ANullThatIsNotReturned_DoesNotWidenTheReturn(string members, string head) =>
+    // A cast of a forgiven null is one, as a condition often needs it for its type.
+    [InlineData("public Node Pick(int n) => n <= 0 ? (Node)null! : Pick(n - 1);", "pick(n: number): Node | null {")]
+    public void ANullIsWhatTheFunctionReturns(string members, string head) =>
         Compile(members).Should().Contain(head);
 
     [Fact]
@@ -134,6 +140,8 @@ public sealed class ATwinPassesTheStrictTscTests
     [InlineData("static void Rewind(int count) { } public Action<int> Reset() => count => Rewind(count: 0);", "(_count: number) =>")]
     [InlineData("public Func<int, Node> Make() => Depth => new Node { Depth = 1 };", "(_Depth: number) =>")]
     [InlineData("public int Peek(ref int state) => 1;", "peek(state: number)")]
+    // A named argument's label is no read, even in a call the method makes to itself.
+    [InlineData("public void Reset(int count, bool again) { if (again) Reset(count: 0, again: false); }", "reset(_count: number, again: boolean)")]
     public void AReadIsWhatBindsToTheParameter(string members, string head) =>
         Compile(members).Should().Contain(head);
 

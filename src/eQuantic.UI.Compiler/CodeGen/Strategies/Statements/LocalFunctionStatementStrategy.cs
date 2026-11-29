@@ -127,14 +127,18 @@ public class LocalFunctionStatementStrategy : IStatementStrategy
             return MethodLowering.SaysItReturnsNothing(localFn.ExpressionBody, context.SemanticHelper.GetType) ? "Promise<void>" : null;
         }
         if (function.ReturnsVoid) return MethodLowering.SaysItReturnsNothing(localFn.ExpressionBody, context.SemanticHelper.GetType) ? "void" : null;
-        // A function that returns its task, unmarked, answers the promise its body hands back.
+        // A function that returns its task, unmarked, answers the promise its body hands back: the task itself, which
+        // may be a null C# lets through, and no value of its own to read a null from.
         if (function.ReturnType is INamedTypeSymbol { Name: "Task" or "ValueTask" } task
             && task.ContainingNamespace?.ToDisplayString() == "System.Threading.Tasks")
-            return task.TypeArguments is [var awaited]
+        {
+            var promise = task.TypeArguments is [_]
                 ? MethodLowering.TaskArgument(localFn.ReturnType) is { } argument
-                    ? $"Promise<{NullableReturn.MayBeNull(ParameterType(argument, context), argument, awaited, localFn.Body, localFn.ExpressionBody)}>"
+                    ? $"Promise<{ParameterType(argument, context)}>"
                     : "Promise<any>"
                 : "Promise<void>";
+            return NullableReturn.TaskMayBeNull(promise, function.ReturnType, localFn.Body, localFn.ExpressionBody);
+        }
         return NullableReturn.MayBeNull(ParameterType(localFn.ReturnType, context), localFn.ReturnType, function.ReturnType,
             localFn.Body, localFn.ExpressionBody);
     }

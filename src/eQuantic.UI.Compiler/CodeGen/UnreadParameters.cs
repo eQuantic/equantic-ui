@@ -46,7 +46,10 @@ internal sealed class UnreadParameters
     public static UnreadParameters Of(IEnumerable<ParameterSyntax> parameters, SyntaxNode? body,
         Func<SyntaxNode, ISymbol?> symbolOf, Func<SyntaxNode, ISymbol?> declaredOf)
     {
-        var names = body?.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().ToList() ?? [];
+        // A named argument's label is no read, even of the parameter whose name it is, in a call the function makes to
+        // itself (`Reset(count: 0)` inside `Reset`).
+        var names = body?.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
+            .Where(name => name.Parent is not NameColonSyntax).ToList() ?? [];
         var read = new HashSet<ParameterSyntax>();
         foreach (var parameter in parameters)
         {

@@ -142,14 +142,22 @@ internal sealed class MethodLowering
         ITypeSymbol? TypeOf(ExpressionSyntax expression) => model.GetTypeInfo(expression).Type;
         if (IsAsync(method))
         {
+            // An async method's body returns the task's value. One that returns its task, unmarked, returns the task
+            // itself, from a block too: a null C# lets the task be, and no value of its own to read a null from.
+            var marked = method.Modifiers.Any(SyntaxKind.AsyncKeyword);
+            string promise;
             if (symbol.ReturnType is INamedTypeSymbol { TypeArguments: [var inner] })
-                return TaskArgument(method.ReturnType) is { } argument
-                    ? $"Promise<{NullableReturn.MayBeNull(declaredType(argument), argument, inner, method.Body, method.ExpressionBody)}>"
+                promise = TaskArgument(method.ReturnType) is not { } argument
                     // A task named through an alias has no argument to spell.
-                    : "Promise<any>";
-            // A method that returns its task, unmarked, returns a value from its block too.
-            if (!method.Modifiers.Any(SyntaxKind.AsyncKeyword)) return "Promise<void>";
-            return SaysItReturnsNothing(method.ExpressionBody, TypeOf) ? "Promise<void>" : null;
+                    ? "Promise<any>"
+                    : marked
+                        ? $"Promise<{NullableReturn.MayBeNull(declaredType(argument), argument, inner, method.Body, method.ExpressionBody)}>"
+                        : $"Promise<{declaredType(argument)}>";
+            else if (marked)
+                return SaysItReturnsNothing(method.ExpressionBody, TypeOf) ? "Promise<void>" : null;
+            else
+                promise = "Promise<void>";
+            return marked ? promise : NullableReturn.TaskMayBeNull(promise, symbol.ReturnType, method.Body, method.ExpressionBody);
         }
         if (symbol.ReturnsVoid) return SaysItReturnsNothing(method.ExpressionBody, TypeOf) ? "void" : null;
         return NullableReturn.MayBeNull(declaredType(method.ReturnType), method.ReturnType, symbol.ReturnType, method.Body,
