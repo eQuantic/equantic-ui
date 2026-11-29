@@ -1,3 +1,0 @@
-#nullable enable
-eQuantic.UI.Testing.Announcement.Invalid.get -> bool
-eQuantic.UI.Testing.Announcement.Invalid.init -> void
