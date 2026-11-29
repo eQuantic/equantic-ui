@@ -152,7 +152,8 @@ public class LocalDeclarationStrategy : IStatementStrategy
 
     /// <summary>
     /// The type of a local inferred from <c>this</c>: the class, by the name its twin has, and the null C# lets it hold
-    /// where a value assigned to it later may be one (<c>n = n.Next</c>), read from the flow state C# gives each value.
+    /// where a value assigned to it later may be one (<c>n = n.Next</c>), read from the flow state C# gives each value, or
+    /// where it is handed out by <c>out</c> or <c>ref</c>, which may bring one back.
     /// A local that only ever holds instances is the class alone, so a closure that reads it, where TypeScript narrows
     /// nothing, reads an instance as C# does. Null where the class has no name to say.
     /// </summary>
@@ -161,13 +162,19 @@ public class LocalDeclarationStrategy : IStatementStrategy
         if (context.SemanticHelper.GetDeclaredSymbol(variable) is not ILocalSymbol local
             || TsNamedType.For(local.Type, context) is not { } named || named == "any")
             return null;
+        bool IsTheLocal(ExpressionSyntax expression) =>
+            expression is IdentifierNameSyntax target
+            && target.Identifier.ValueText == variable.Identifier.ValueText
+            && SymbolEqualityComparer.Default.Equals(context.SemanticHelper.GetSymbol(target), local);
         var scope = (SyntaxNode?)variable.FirstAncestorOrSelf<BlockSyntax>() ?? variable.Parent;
-        var takesANull = scope?.DescendantNodes().OfType<AssignmentExpressionSyntax>()
-            .Any(assignment => assignment.IsKind(SyntaxKind.SimpleAssignmentExpression)
-                && assignment.Left is IdentifierNameSyntax target
-                && target.Identifier.ValueText == variable.Identifier.ValueText
-                && SymbolEqualityComparer.Default.Equals(context.SemanticHelper.GetSymbol(target), local)
-                && MayBeNull(assignment.Right, context)) == true;
+        var nodes = scope?.DescendantNodes().ToList() ?? [];
+        // A value assigned that may be null, or the local handed out by reference, which may come back holding one.
+        var takesANull = nodes.OfType<AssignmentExpressionSyntax>()
+                .Any(assignment => assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) && IsTheLocal(assignment.Left)
+                    && MayBeNull(assignment.Right, context))
+            || nodes.OfType<ArgumentSyntax>()
+                .Any(argument => !argument.RefKindKeyword.IsKind(SyntaxKind.None) && !argument.RefKindKeyword.IsKind(SyntaxKind.InKeyword)
+                    && IsTheLocal(argument.Expression));
         return takesANull ? $": {CodeGen.TypeScriptEmitter.OrNull(named)}" : $": {named}";
     }
 

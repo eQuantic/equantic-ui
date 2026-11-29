@@ -32,6 +32,9 @@ public sealed class ALocalTakenFromThisTests
         "let best: Node = this;")]
     // Read from a closure, never reassigned.
     [InlineData("public Func<int> Weigh() { var self = this; return () => self.Weight; }", "let self: Node = this;")]
+    // Handed out by reference, which may bring a null back.
+    [InlineData("static bool Find(out Node? found) { found = null; return false; } public bool Again() { var n = this; return Find(out n); }",
+        "let n: Node | null = this;")]
     // Handed a null outright.
     [InlineData("public int Once() { var n = this; n = null; return n == null ? 0 : 1; }", "let n: Node | null = this;")]
     public void ALocalTakenFromThis_IsTheClass(string members, string declaration) =>
