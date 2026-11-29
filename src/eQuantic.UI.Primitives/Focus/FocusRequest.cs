@@ -2,6 +2,7 @@ namespace eQuantic.UI.Primitives;
 
 /// <summary>A node's ask of the <see cref="FocusManager"/> (#1897), kept until the write that follows it, with the
 /// order it was made in so that of two asks the later wins, even when one was made before its node was shown.</summary>
+[TwinIsTranspiled]
 internal sealed class FocusRequest
 {
     public FocusRequest(FocusRequestKind kind, FocusNode node, int ticket)

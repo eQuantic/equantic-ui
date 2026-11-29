@@ -5,6 +5,7 @@ namespace eQuantic.UI.Primitives;
 /// first (it stops hearing a pointer it lost, its deadline drops), whatever the app's override of
 /// <see cref="GestureRecognizer.AcceptGesture"/> or <see cref="GestureRecognizer.RejectGesture"/> does.
 /// </summary>
+[TwinIsTranspiled]
 internal sealed class GestureRecognizerMember : IGestureArenaMember
 {
     private readonly GestureRecognizer _recognizer;

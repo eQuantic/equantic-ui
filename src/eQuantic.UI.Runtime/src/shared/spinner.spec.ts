@@ -8,7 +8,9 @@
 import { effectiveStyle } from './style-atomizer';
 import { describe, expect, it } from 'vitest';
 import { photonTheme } from './design-system.generated';
-import { lowerVisualNode, tokenValue } from './lowering';
+import { lowerVisualNode } from './lowering';
+// A theme colour is read through its variable, whose fallback is its Standard pair (#1951).
+import { standardTokenValue } from './css-values';
 import { setPhotonTheme } from './photon-context';
 import { Box, BoxStyle, Flexible, Row, Spacer, Spinner } from '../index';
 import { ProgressBar } from './components/ProgressBar';
@@ -56,7 +58,7 @@ describe('spinner lowering (C# cross-pin)', () => {
     expect(node.attributes['fill']).toBe('currentColor');
     expect(node.attributes['aria-hidden']).toBe('true');
     expect(effectiveStyle(node)).toBe(
-      `color: ${tokenValue(photonTheme.colors('primary').base)}; height: 24px; width: 24px`,
+      `color: ${standardTokenValue(photonTheme.colors('primary').base)}; height: 24px; width: 24px`,
     );
 
     expect(node.children).toHaveLength(8);

@@ -2,7 +2,8 @@ import { CONTROL_PRESSED, effectiveStyle, stateStyle } from './style-atomizer';
 import { describe, expect, it } from 'vitest';
 import { Button } from './components/Button';
 import { photonTheme } from './design-system.generated';
-import { tokenValue } from './lowering';
+// A theme colour is read through its variable, whose fallback is its Standard pair (#1951).
+import { standardTokenValue } from './css-values';
 import type { HtmlNode } from '../core/types';
 
 const classes = (node: HtmlNode): string[] => (node.attributes['class'] ?? '').split(' ');
@@ -22,7 +23,7 @@ describe('a pressed fill is its surface\'s Pressed diff (#616)', () => {
 
     const surface = node.children[0] as HtmlNode;
     expect(stateStyle(surface, CONTROL_PRESSED)).toBe(
-      `background-color: ${tokenValue(photonTheme.colors('primary').pressed)}`,
+      `background-color: ${standardTokenValue(photonTheme.colors('primary').pressed)}`,
     );
   });
 
@@ -34,7 +35,7 @@ describe('a pressed fill is its surface\'s Pressed diff (#616)', () => {
   });
 
   it('a disabled button takes no pressed state at all', () => {
-    const node = new Button('Save', 'primary', 'medium', () => {}, { disabled: true }).render();
+    const node = new Button('Save', 'primary', 'medium', () => {}, null, { disabled: true }).render();
     expect(node.attributes.class ?? '').not.toContain('eq-pressable');
     expect(stateStyle(node.children[0] as HtmlNode, CONTROL_PRESSED)).toBe('');
   });

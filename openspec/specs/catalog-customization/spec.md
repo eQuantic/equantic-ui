@@ -91,6 +91,58 @@ vocabulary and ships a public, non-abstract `UiComponent`. The test SHALL fail w
 - **WHEN** the test runs on main
 - **THEN** the scan reaches the three libraries and more than 55 components
 
+### Requirement: Buttons, selection controls and progress take their family's style
+
+`Button`, `FormSubmit`, `IconButton`, `Chip`, `Checkbox`, `RadioGroup`, `Switch`, `Slider`, `ProgressBar`,
+`PullToRefresh` and `Skeleton` SHALL each take a constructor parameter `style` and a property `Style` of their
+family's slot record (`ButtonTheme` for the first two, `IconButtonTheme`, `ChipTheme`, `SelectionControlsTheme`
+for the four selection controls, `ProgressTheme` for the last three), and their factories SHALL mirror it. Each
+SHALL resolve its slot as the record's `Merge` of the theme's slot under its own `Style`, on the web, in the
+browser's twin and on Photon alike: a member the instance names wins, and a member it leaves null is the
+slot's. A `ProgressBar` retained across its parent's builds SHALL adopt the style its parent hands it.
+
+#### Scenario: The instance's member wins over the slot's
+
+- **WHEN** a theme's `SelectionControls` slot names a checkbox box of 29 and a `Checkbox` is built with
+  `style: new SelectionControlsTheme { Box = new DensityPair { Comfortable = 33 } }`
+- **THEN** the checkbox's box is 33 wide on the web and on Photon, and no box of it is 29 wide
+
+#### Scenario: A member the instance leaves null is the slot's
+
+- **WHEN** a theme's slot names a radio ring of 29 and a `RadioGroup` is built with a style that names only its
+  dot, 13
+- **THEN** the group draws a ring of 29 and a dot of 13
+
+#### Scenario: The submit button hands its style on
+
+- **WHEN** a `FormSubmit` is built with `style: new ButtonTheme { MinWidth = 191 }` under a theme whose `Button`
+  slot names 173
+- **THEN** the button it builds is at least 191 wide, and nothing is 173
+
+#### Scenario: A retained bar adopts a new style
+
+- **WHEN** a `ProgressBar` built with a bar height of 7 adopts a configuration whose style names 11
+- **THEN** its next build draws a bar 11 tall
+
+### Requirement: A radio group's options take a builder
+
+`RadioGroup` SHALL take `optionBuilder`, a `Func<int, VisualNode>` over an option's index, which draws what the
+option shows in place of its name. The group SHALL keep its chrome: the ring, the row a press lands on, the one
+Tab stop, and each option's name in `options` as that option's accessible name. A content that names no colour
+SHALL take the option's colour, the primary text, or the muted text while the group is disabled. With no
+builder, the group SHALL draw each option's name, as before.
+
+#### Scenario: The builder draws, the name stays the radio's name
+
+- **WHEN** a `RadioGroup(["Standard", "Express"], …, optionBuilder: i => new Text(shown[i]))` is drawn
+- **THEN** the drawn texts are the builder's and not the names, and the radios a reader meets are named
+  "Standard" and "Express", on the web and on Photon
+
+#### Scenario: The content takes the option's colour
+
+- **WHEN** the same group is disabled
+- **THEN** the builder's text, which names no colour, is drawn in the theme's muted text
+
 ### Requirement: An input or a picker takes its family's record as its style
 
 Each of `TextInput`, `SearchField`, `Select`, `FormInput`, `FileUpload`, `DatePicker`, `TimePicker` and
@@ -138,3 +190,69 @@ be the one `selectedIndex` and `onChanged` count, the ungrouped options first an
 
 - **WHEN** a `Select` has one ungrouped option and a group of two, and an `optionBuilder`
 - **THEN** the builder is asked for indexes 0, 1 and 2, the group's options being 1 and 2
+
+### Requirement: A navigation component takes its family's record as its style
+
+Each of `Tabs`, `AppBar`, `BottomNavigation`, `NavigationRail`, `Breadcrumb`, `Pagination` and `PageIndicator`
+SHALL take `style`, a `NavigationTheme`, as a constructor parameter its factory mirrors. The component SHALL lay
+the record over its theme's navigation slot with the record's `Merge`, so a member the instance sets wins and a
+member it leaves null is the theme's, and every part it draws SHALL read the merged record. With no style, the
+output SHALL be what it was.
+
+#### Scenario: A taller tab strip
+
+- **WHEN** a theme's navigation slot sets `TabHeight = 48` and a `Tabs` is given
+  `style: new NavigationTheme { TabHeight = 56 }`
+- **THEN** that strip is 56 high, on the web and on Photon, and every other strip stays 48
+
+#### Scenario: A rail without its trailing edge keeps the theme's other members
+
+- **WHEN** a theme's navigation slot sets `RailBorderWidth = 1` and `RailWidth = 88`, and a `NavigationRail` is
+  given `style: new NavigationTheme { RailBorderWidth = 0 }`
+- **THEN** that rail draws no trailing edge and is still 88 wide
+
+#### Scenario: A pagination's style reaches its page cells
+
+- **WHEN** a `Pagination` of five pages is given `style: new NavigationTheme { PageCellSize = 40 }`
+- **THEN** every page number's cell and the ellipsis' are 40 by 40, not only the gaps between them
+
+#### Scenario: Breadcrumb, Pagination and PageIndicator are reached by their factories
+
+- **WHEN** a page that imports the declarative surface writes `Breadcrumb(crumbs, style: s)`,
+  `Pagination(70, 3, onChanged, style: s)` and `PageIndicator(5, 1, style: s)`
+- **THEN** each builds the node `new` builds with the same arguments
+
+### Requirement: A tab strip, a destination bar, a rail and a breadcrumb draw their parts with a builder
+
+`Tabs` SHALL take `tabBuilder`, `BottomNavigation` and `NavigationRail` SHALL take `destinationBuilder`, and
+`Breadcrumb` SHALL take `crumbBuilder`, each a `Func<int, VisualNode>` over the part's index in the list the
+component was given. The component SHALL draw the builder's node as the part's content inside the part's own
+chrome (a tab's indicator and pressed fill, a destination's pill with its glyph, badge and selection, a
+breadcrumb's separators and its ancestors' links), and SHALL hand that content the colour and the type the
+part's own text was drawn with. The part's text SHALL stay its accessible name. With no builder, the part SHALL
+draw its text as before.
+
+#### Scenario: Tabs drawn by a builder
+
+- **WHEN** a `Tabs` of three labels is given a `tabBuilder` that answers a row with an icon and the label's text
+- **THEN** each tab shows that row above the indicator, the selected tab keeps its indicator, each tab's
+  accessible name is its label, and pressing the second calls `onSelect(1)`
+
+#### Scenario: A builder's text takes the part's look
+
+- **WHEN** a `Tabs` is given `tabBuilder: i => Text(labels[i])`, a text that names no colour and no type
+- **THEN** the selected tab's text is drawn in the selected tab's colour and weight, and the others in the
+  inactive colour and weight, as the strip with no builder draws them
+
+#### Scenario: A destination keeps its pill
+
+- **WHEN** a `BottomNavigation` or a `NavigationRail` of three `NavItem`s is given a `destinationBuilder`
+- **THEN** each destination shows its glyph in the pill and the builder's node under it, the selected one keeps
+  its pill's fill, and each destination's accessible name is its item's `Label`
+
+#### Scenario: Crumbs drawn by a builder keep their links
+
+- **WHEN** a `Breadcrumb` of `Crumb("Home", "/")`, `Crumb("Payments", "/payments")` and `Crumb("Refund 42")` is
+  given a `crumbBuilder` that answers an icon for the first crumb and a text for the others
+- **THEN** the separators still stand between the crumbs, the first two are links to `/` and `/payments` named
+  `Home` and `Payments`, and the last is not a link

@@ -8,4 +8,5 @@ namespace eQuantic.UI.Primitives;
 /// when something is, and for a modal scope with no stop the keyboard held where nothing behind it can take it.</param>
 /// <param name="LeavesView">The walk went past the outermost scope of a manager made with
 /// <c>leavesViewAtRoot</c>: the focus leaves the page, which only the browser's own Tab can do.</param>
+[TwinIsTranspiled]
 public readonly record struct FocusMove(object? To, bool LeavesView);

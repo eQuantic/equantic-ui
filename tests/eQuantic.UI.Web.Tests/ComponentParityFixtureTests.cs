@@ -233,6 +233,8 @@ public class ComponentParityFixtureTests
         // helper, so the line under it is not the empty one `text-input` is a known divergence for.
         ("text-input-kind", new TextInput("a@b", null, "E-mail", helper: "Where the receipt goes",
             kind: TextEntryKind.Email, prefix: "to", suffix: "@work"), NoPresses),
+        // A field that takes text: its input is declared on the server, so the twin must wire it (#1985).
+        ("text-input-typed", new TextInput("value", _ => { }, "Label", helper: "Typed into"), NoPresses),
         ("money-input", new MoneyInput(123450, null, "Price", Currency.Euro, helper: "VAT included"), NoPresses),
         ("number-input", new NumberInput(3, null, "Lead time", "days", 1, 30, helper: "Working days"), NoPresses),
         ("radio-group", new RadioGroup(["a", "b"], 0), NoPresses),

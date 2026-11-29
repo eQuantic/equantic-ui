@@ -87,12 +87,13 @@ public class AFocusNodeOfTheAppsOwnTests
         """;
 
     /// <summary>
-    /// An app that sets a scope's edge with an object initializer, as C# writes it. eqc hands the twin a config object,
-    /// `new FocusScopeNode({ traversalEdgeBehavior: 'parentScope' })`, and the twin of a TRANSPILED vocabulary class
-    /// has a constructor with no parameter for one: the edge is dropped in the browser, and the runtime's tsc refuses
-    /// the call (TS2554). A hand-written twin takes the config (#1823); a transpiled one does not.
+    /// An app that sets a scope's edge with an object initializer, as C# writes it. The twin of a TRANSPILED vocabulary
+    /// class takes no config object, so the initializer sets the member on the constructed scope, as it does for a
+    /// class the app declares; `FocusScopeNode` carries <c>[TwinIsTranspiled]</c>, which is how an app's build, reading
+    /// the framework as metadata, tells it from a hand-written twin (#1993). Before that, eqc handed it
+    /// `new FocusScopeNode({ traversalEdgeBehavior: 'parentScope' })`, and the edge was dropped in the browser.
     /// </summary>
-    [Fact(Skip = "#1993: an object initializer on a transpiled vocabulary class is emitted as a config argument its twin has no parameter for.")]
+    [Fact]
     public void AnObjectInitializerOnAFocusScopeNode_ReachesTheNodeInTheBrowser()
     {
         using var solution = new Solution()

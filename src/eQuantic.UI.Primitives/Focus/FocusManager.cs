@@ -27,6 +27,7 @@ namespace eQuantic.UI.Primitives;
 /// closed loop whatever it says, and with no traversable stop it holds the keyboard.
 /// </para>
 /// </summary>
+[TwinIsTranspiled]
 public sealed class FocusManager
 {
     private readonly bool _leavesViewAtRoot;

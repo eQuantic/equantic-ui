@@ -13,4 +13,5 @@ namespace eQuantic.UI.Primitives;
 /// when it changes; null for none.</param>
 /// <param name="Autofocus">Whether the latest build asked for the focus as the position first appeared
 /// (Flutter's <c>autofocus</c>), asked once per position.</param>
+[TwinIsTranspiled]
 public readonly record struct FocusAttachment(FocusNode Node, Action<bool>? OnFocusChange, bool Autofocus);

@@ -6,6 +6,7 @@ namespace eQuantic.UI.Primitives;
 /// says what happens past its last one. <see cref="FocusNode.RequestFocus"/> on a scope gives the keyboard to
 /// <see cref="FocusedChild"/>, or to the scope's first traversable stop.
 /// </summary>
+[TwinIsTranspiled]
 public sealed class FocusScopeNode : FocusNode
 {
     /// <summary>The node directly under the scope that last had the keyboard, kept after it leaves: Flutter's

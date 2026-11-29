@@ -10,4 +10,5 @@ namespace eQuantic.UI.Primitives;
 /// <param name="Chain">The nodes it stands under, outermost first, each as the latest build wrote it. The
 /// innermost <c>Focus</c> is the stop's owner; a <see cref="FocusScopeNode"/> in it is a scope the stop is in.
 /// Empty for a stop under no <c>Focus</c>.</param>
+[TwinIsTranspiled]
 public readonly record struct TraversalStop(object Position, IReadOnlyList<FocusAttachment> Chain);

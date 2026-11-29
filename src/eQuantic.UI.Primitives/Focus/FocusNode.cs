@@ -17,6 +17,7 @@ namespace eQuantic.UI.Primitives;
 /// <c>Focus</c> around several stops is a group: Flutter would focus the node itself, which no target can show.
 /// </para>
 /// </summary>
+[TwinIsTranspiled]
 public class FocusNode
 {
     /// <summary>The order of every ask of every node, so that of two the later wins.</summary>

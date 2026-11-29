@@ -474,7 +474,7 @@ export class TreeView extends StatefulComponent {
         return this.findIn(this.roots, key, true);
     }
 
-    findIn(nodes: TreeNode[], key: string, deep: boolean) {
+    findIn(nodes: TreeNode[], key: string, deep: boolean): TreeNode | null {
         for (const node of $eq.collections.sequenceWalk(nodes)) {
             if (node.key === key) return node;
             if (!deep || node.isLeaf) continue;

@@ -11,7 +11,9 @@ import { effectiveStyle, hashDeclaration } from './style-atomizer';
 import { describe, expect, it } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { photonTheme } from './design-system.generated';
-import { lowerVisualNode, tokenValue } from './lowering';
+import { lowerVisualNode } from './lowering';
+// A theme colour is read through its variable, whose fallback is its Standard pair (#1951).
+import { standardTokenValue } from './css-values';
 import { setPhotonTheme } from './photon-context';
 import { Column, Text, TextEntry } from './vocabulary';
 import { TextInput } from './components/TextInput';
@@ -65,7 +67,7 @@ describe('text entry primitive (C# cross-pin)', () => {
       // No `font-family` here on purpose: the UA's own font for a form control is overridden by
       // `.eq-entry.eq-type-*` in the sheet, so it never competes with the face a theme cut the
       // ROLE in. It used to be inline, and inline won.
-      `background: none; border: none; color: ${tokenValue(photonTheme.textPrimary)}; ` +
+      `background: none; border: none; color: ${standardTokenValue(photonTheme.textPrimary)}; ` +
         `padding: 0; pointer-events: auto; width: 100%`,
     );
 
@@ -321,8 +323,8 @@ describe('TextInput end to end (transpiled component, controlled loop)', () => {
       });
     const containerDiv = () =>
       [...container.querySelectorAll('div')].find((d) => liveStyle(d).includes('border:'))!;
-    const primary = tokenValue(photonTheme.colors('primary').base);
-    const strong = tokenValue(photonTheme.borderStrong);
+    const primary = standardTokenValue(photonTheme.colors('primary').base);
+    const strong = standardTokenValue(photonTheme.borderStrong);
 
     expect(liveStyle(containerDiv())).toContain(`border: 1px solid ${strong}`);
     expect(liveStyle(containerDiv())).toContain('padding: 0 14px 0 14px');

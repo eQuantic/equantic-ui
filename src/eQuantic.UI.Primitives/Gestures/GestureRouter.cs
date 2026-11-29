@@ -14,6 +14,7 @@ namespace eQuantic.UI.Primitives;
 /// on the realizer's clock.</item>
 /// </list>
 /// </summary>
+[TwinIsTranspiled]
 public sealed class GestureRouter
 {
     /// <summary>The recognizers that joined each pointer's arena, in the order they joined.</summary>

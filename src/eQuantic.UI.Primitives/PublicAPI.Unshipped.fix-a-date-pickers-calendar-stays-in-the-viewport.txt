@@ -1,2 +1,0 @@
-#nullable enable
-const eQuantic.UI.Primitives.Anchored.ViewportInset = 8 -> float

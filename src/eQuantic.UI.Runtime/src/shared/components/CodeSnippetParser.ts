@@ -21,7 +21,7 @@ export class CodeSnippetParser {
         return this.parts(false);
     }
 
-    parts(inPlaceholder: boolean) {
+    parts(inPlaceholder: boolean): CodeSnippetPart[] {
         let parts: CodeSnippetPart[] = [];
         let text = $eq.text.stringBuilder();
         while (this._at < this._source.length) {
@@ -55,7 +55,7 @@ export class CodeSnippetParser {
         text.clear();
     }
 
-    construct() {
+    construct(): CodeSnippetPart | null {
         let start = this._at;
         let known!: CodeSnippetPart; 
         if ((($0) => ($0.has(start) ? ((known = $0.get(start)), true) : ((known = null!), false)))(this._read)) {
@@ -71,7 +71,7 @@ export class CodeSnippetParser {
         return part;
     }
 
-    read() {
+    read(): CodeSnippetPart | null {
         let start = this._at;
         this._at = this._at + 1 | 0;
         if (this._at < this._source.length && CodeSnippetParser.isDigit(this._source[this._at])) return CodeSnippetParser.stop(this.number(), null, null);

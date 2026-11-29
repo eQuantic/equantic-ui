@@ -193,7 +193,7 @@ export class FocusManager {
         if (changed) $eq.collections.listAdd(events, new FocusEvent(node, hasFocus, focusChanged));
     }
 
-    landing(node: FocusNode) {
+    landing(node: FocusNode): number {
         if (!(node.manager === this) || !node.canRequestFocus) return -1;
         let scope: any; 
         if ((node instanceof FocusScopeNode && (scope = node, true))) {
@@ -210,7 +210,7 @@ export class FocusManager {
         return -1;
     }
 
-    pastEdge(scope: FocusScopeNode | null, edge: number, forward: boolean) {
+    pastEdge(scope: FocusScopeNode | null, edge: number, forward: boolean): FocusMove {
         if (scope == null) {
             if (this._leavesViewAtRoot) return new FocusMove(null, true);
             return this.wrapped(null, forward);

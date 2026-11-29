@@ -200,6 +200,11 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         // screen-reader user walks blind.
         info.Selected = node.Current || node.Selected == true;
 
+        // A field whose value fails its validation (#1967), the platform's content-invalid flag, as the web's
+        // aria-invalid. The error's words are the component's own, announced by its live region; the node
+        // carries no description yet, so setError has nothing to say.
+        info.ContentInvalid = node.Invalid;
+
         // What TalkBack's heading swipe walks. Like UIKit, the platform records THAT an element is
         // a heading and not how deep — the level is the document's shape, and the gesture only
         // needs the stops.
