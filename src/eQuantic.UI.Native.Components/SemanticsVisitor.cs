@@ -52,9 +52,11 @@ internal sealed partial class SemanticsVisitor(List<SemanticNode> nodes,
     private string? NameOf(LayoutNode nameable, string? own) => _named?.LabelOf(nameable) ?? own;
 
     /// <summary>What the description parts that reach <paramref name="nameable"/> say, after <paramref name="own"/>,
-    /// the nameable's own description, as the web lists the parts after the ids the element already lists.</summary>
+    /// the nameable's own description, as the web lists the parts after the ids the element already lists. Null when
+    /// neither says anything, as <see cref="SemanticNode.Description"/> promises.</summary>
     private string? DescriptionOf(LayoutNode nameable, string? own = null) =>
-        _named?.DescriptionOf(nameable) is { } parts ? own is { Length: > 0 } ? $"{own} {parts}" : parts : own;
+        _named?.DescriptionOf(nameable) is { } parts ? own is { Length: > 0 } ? $"{own} {parts}" : parts
+        : own is { Length: > 0 } ? own : null;
     /// <summary>The frame's semantic nodes, in reading order — fixed for the pass, so it lives here
     /// rather than travelling down with each visit.</summary>
     private readonly List<SemanticNode> _nodes = nodes;

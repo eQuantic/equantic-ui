@@ -335,6 +335,10 @@ public class ComponentParityFixtureTests
             new LabelPart(new Text("Rename file", TypeRole.Title, Theme.TextPrimary)),
             new Text("The name is shared.", TypeRole.BodyM, Theme.TextPrimary))) { Label = "Settings" }, NoPresses),
         ("part-outside-every-layer", new LabelPart(new Text("Orders", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
+        // A part inside a part is words of the outer one, so the layer lists the outer part alone.
+        ("layer-titled-by-a-part-inside-a-part", new Overlay(new LabelPart(Line(false,
+            new LabelPart(new Text("Rename", TypeRole.Title, Theme.TextPrimary)),
+            new Text("file", TypeRole.Title, Theme.TextPrimary)))), NoPresses),
         // The other nameables (#1916): a field named by the label beside it and described after its own description, a
         // group named by its part, and a checkbox named by the part beside it.
         ("field-named-and-described-by-its-parts", Stack(8,

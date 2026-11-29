@@ -5367,7 +5367,7 @@ function lowerPart(node: LabelPartNode | DescriptionPartNode, context: LoweringC
 }
 
 /**
- * THE ONE HOST of the seven wrappers that put an element between a parent and its child to carry semantics
+ * THE ONE HOST of the eight wrappers that put an element between a parent and its child to carry semantics
  * (C# twin: SemanticsHost): progress, adjustable, liveRegion, group, mergeSemantics, excludeSemantics,
  * labelPart and descriptionPart. It is the web's stand-in for Flutter's `Semantics` proxy box, which takes exactly its child's size, and it
  * writes the rule once: the box a reader outlines is the box it names, so the host takes the child's width

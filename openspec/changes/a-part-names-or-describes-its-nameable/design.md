@@ -72,8 +72,8 @@ Every `Overlay` and every anchored panel is a scope: a part inside a layer that 
 part outside every nameable names nothing. Several parts name or describe one nameable together, in reading order.
 
 An ancestor that holds TWO unclaimed candidate controls refuses rather than guessing, with one sentence on every target,
-telling the developer to give each field its own `Column` or `Group`. A form composed by hand is then a build-time
-answer, not a field named by the wrong label.
+telling the developer to give each field its own `Column` or `Group`. A form composed by hand is then refused by the
+realizer, not a field named by the wrong label.
 
 ### 3. The part wins over the nameable's string
 

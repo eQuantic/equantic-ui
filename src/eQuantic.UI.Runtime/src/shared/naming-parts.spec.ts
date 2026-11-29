@@ -144,6 +144,13 @@ describe('the part that names a dialog, on the web', () => {
     expect(withRole(menuTree, 'menu').attributes['aria-labelledby']).toBeUndefined();
   });
 
+  it('reads a part inside a part once, as words of the outer one', () => {
+    const tree = lower(new Overlay(column(new LabelPart(line(new LabelPart(text('Rename')), text('file'))))));
+    const dialog = withRole(tree, 'dialog');
+    expect(dialog.attributes['aria-labelledby']!.split(' ')).toHaveLength(1);
+    expect(titleOf(dialog, tree)).toBe('Rename file');
+  });
+
   it('gives a part outside every layer no id', () => {
     const tree = lower(new LabelPart(text('Orders')));
     expect([...walk(tree)].some((node) => node.attributes['id'] !== undefined)).toBe(false);

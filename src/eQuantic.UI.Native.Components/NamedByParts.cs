@@ -121,8 +121,11 @@ internal sealed class NamedByParts
 
     private Mark Begin() => new(_pending.Count, _controls.Count);
 
+    /// <summary>A part read as <paramref name="words"/>: a part inside it is already among them, so it waits no more
+    /// (web twin: <c>NamingParts.Part</c>).</summary>
     private void Part(Mark at, bool describes, string words)
     {
+        _pending.RemoveRange(at.Parts, _pending.Count - at.Parts);
         _controls.RemoveRange(at.Controls, _controls.Count - at.Controls);
         _pending.Add(new Pending(describes, words));
     }

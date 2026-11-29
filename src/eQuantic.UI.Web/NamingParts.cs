@@ -39,10 +39,11 @@ internal sealed class NamingParts
     /// <summary>The lists' ends, before a node's subtree is lowered.</summary>
     internal Mark Begin() => new(_pending.Count, _controls.Count);
 
-    /// <summary>A part lowered to <paramref name="host"/>: it waits for the nameable it reaches, and a control inside it is
-    /// no candidate for anything.</summary>
+    /// <summary>A part lowered to <paramref name="host"/>: it waits for the nameable it reaches. A part inside it is
+    /// already among its words, so it waits no more, and a control inside it is no candidate for anything.</summary>
     internal void Part(Mark at, bool describes, HtmlElement host, string id)
     {
+        _pending.RemoveRange(at.Parts, _pending.Count - at.Parts);
         _controls.RemoveRange(at.Controls, _controls.Count - at.Controls);
         _pending.Add(new Pending(describes, host, id));
     }

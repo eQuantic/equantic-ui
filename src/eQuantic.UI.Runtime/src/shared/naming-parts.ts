@@ -67,8 +67,12 @@ export function beginParts(): PartsMark {
   return { parts: pending.length, controls: controls.length };
 }
 
-/** A part lowered to `host`: it waits for the nameable it reaches, and a control inside it is no candidate. */
+/**
+ * A part lowered to `host`: it waits for the nameable it reaches. A part inside it is already among its words, so it
+ * waits no more, and a control inside it is no candidate.
+ */
 export function partLowered(at: PartsMark, describes: boolean, host: HtmlNode, id: string): void {
+  pending.length = at.parts;
   controls.length = at.controls;
   pending.push({ describes, host, id, within: openRecord(), containerOnly: false });
 }
