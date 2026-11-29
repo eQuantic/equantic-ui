@@ -13,6 +13,7 @@ namespace eQuantic.UI.Primitives;
 /// process, whichever tree the node is in.
 /// </para>
 /// </summary>
+[TwinIsTranspiled]
 public sealed class ElementIds
 {
     private int _last;

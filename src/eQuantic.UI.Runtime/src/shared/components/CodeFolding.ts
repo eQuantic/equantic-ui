@@ -275,7 +275,7 @@ export class CodeFolding {
         }
     }
 
-    selected(__: CodeRange) {
+    selected(_: CodeRange) {
         let changed = false;
         for (const selection of $eq.collections.sequenceWalk(this._editor.selections)) {
             if (this.reveal(selection.anchor.line)) changed = true;

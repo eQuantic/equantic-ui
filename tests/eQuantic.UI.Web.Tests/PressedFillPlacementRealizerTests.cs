@@ -77,7 +77,7 @@ public class PressedFillPlacementRealizerTests
 
     /// <summary>A colour declaration, through the theme's custom property when the token is named.</summary>
     private static string Colour(string property, ColorToken token) =>
-        $@"{property}:[^{{}};]*{Regex.Escape(TokenCss.Value(token))}[^{{}};]*";
+        $@"{property}:[^{{}};]*{Regex.Escape(TokenCss.ValueAt(token, ContrastLevel.Standard))}[^{{}};]*";
 
     /// <summary>A selected row's fill IS its state, and a press does not wash it away.</summary>
     [Fact]

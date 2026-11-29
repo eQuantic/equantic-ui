@@ -85,6 +85,8 @@ Every colour token SHALL resolve with a `ContrastLevel` beside the `ThemeMode`, 
 read from the system on every target where the system offers one: Increase Contrast on iOS and
 macOS, the contrast level on Android 14 and later, and `prefers-contrast: more` in the browser. A
 token without a More pair SHALL resolve to its Standard pair. An app SHALL state nothing to get it.
+A token of the app's own SHALL step up as a theme's does, on every target, whether or not the theme
+states a More pair of its own.
 
 #### Scenario: A fill the theme steps up
 
@@ -99,7 +101,12 @@ token without a More pair SHALL resolve to its Standard pair. An app SHALL state
 #### Scenario: A theme without a More palette
 
 - **WHEN** an app's theme states no More pair for any token
-- **THEN** it paints the same at both levels, and its stylesheet writes no contrast block
+- **THEN** its own colours paint the same at both levels, and its stylesheet flips only the contrast toggles under the query
+
+#### Scenario: An app's own token
+
+- **WHEN** a text and a tile are tinted by an app's token with a More pair, under a theme with no More palette
+- **THEN** Photon paints them in the More leg at `ContrastLevel.More`, and the browser paints them in the More pair under `prefers-contrast: more`, in both modes
 
 ### Requirement: The palette clears its floors at each contrast level
 
