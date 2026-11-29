@@ -10,6 +10,7 @@ namespace eQuantic.UI.Primitives;
 /// simply holds the latest.
 /// </para>
 /// </summary>
+[TwinIsTranspiled]
 public sealed class ComponentElement : Element
 {
     private Element? _child;
