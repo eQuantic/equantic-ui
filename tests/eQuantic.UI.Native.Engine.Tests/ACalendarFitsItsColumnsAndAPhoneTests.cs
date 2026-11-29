@@ -27,6 +27,10 @@ public class ACalendarFitsItsColumnsAndAPhoneTests
     private static readonly DateOnly December1 = new(2026, 12, 1);
     private static readonly ColorToken Ink = new(Color.FromRgb(0x12, 0x34, 0x56));
 
+    /// <summary>pt-PT's shortest day names as this host's .NET answers them: "dom." on macOS and Linux, "D" on Windows
+    /// (<c>CalendarNamesFixtureTests</c> pins both).</summary>
+    private static readonly string[] PtPt = new CultureInfo("pt-PT").DateTimeFormat.ShortestDayNames;
+
     /// <summary>Runs under both halves of .NET's culture pair, for the host's whole life: a frame builds the
     /// calendar, and the calendar reads its names when it builds.</summary>
     private static T Under<T>(string culture, Func<T> body)
@@ -71,8 +75,8 @@ public class ACalendarFitsItsColumnsAndAPhoneTests
     {
         var header = Under("pt-PT", () => Header(DrawCalendar(new Calendar(December1), 390)));
 
-        header.Select(Content).Should().Equal(["dom.", "seg.", "ter.", "qua.", "qui.", "sex.", "sáb."],
-            "the header reads the culture's short names, and pt-PT's week starts on Sunday");
+        header.Select(Content).Should().Equal(PtPt,
+            "the header reads the host .NET's shortest names, and pt-PT's week starts on Sunday");
     }
 
     /// <summary>Measured in the system's font, CoreText's, as the macOS shell sets the header: the
@@ -106,7 +110,7 @@ public class ACalendarFitsItsColumnsAndAPhoneTests
         var frame = Under("pt-PT", () => DrawCalendar(new Calendar(December1, firstDayOfWeek: DayOfWeek.Monday), 390));
         var header = Header(frame);
 
-        header.Select(Content).Should().Equal(["seg.", "ter.", "qua.", "qui.", "sex.", "sáb.", "dom."]);
+        header.Select(Content).Should().Equal(PtPt.Skip(1).Append(PtPt[0]));
         // The 1st of December 2026 is a Tuesday: under "ter.", the second column of a week that starts on Monday.
         var first = Walk(frame.Root).Single(node => node.Source is Text { Content: "1" });
         Centre(first).Should().BeApproximately(Centre(header[1]), 0.5f);

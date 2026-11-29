@@ -83,7 +83,8 @@ public class CalendarTests
 
         var grid = Walk(tree).Single(n => n.Attributes.GetValueOrDefault("role") == "grid");
         grid.Attributes["aria-label"].Should().Be("July 2026");
-        Headers(tree).Should().Equal("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa");
+        // The host .NET's shortest names: CLDR's short width on macOS and Linux, its narrow one on Windows.
+        Headers(tree).Should().Equal(Culture.DateTimeFormat.ShortestDayNames);
         // Six weeks always: a five-week month must not change the grid's height as the user pages.
         Walk(tree).Count(n => n.Attributes.GetValueOrDefault("role") == "row").Should().Be(7);
     }
@@ -113,8 +114,9 @@ public class CalendarTests
     public void TheWeekStartsWhereTheCultureSaysItDoes()
     {
         // en-US starts on Sunday, fr-FR on Monday — the same array, rotated exactly once.
-        Headers(Render(new Calendar(July17))).First().Should().Be("Su");
-        Headers(Render(new Calendar(July17), "fr-FR")).First().Should().Be("lu");
+        Headers(Render(new Calendar(July17))).First().Should().Be(Culture.DateTimeFormat.ShortestDayNames[0]);
+        Headers(Render(new Calendar(July17), "fr-FR")).First()
+            .Should().Be(new CultureInfo("fr-FR").DateTimeFormat.ShortestDayNames[1]);
         Headers(Render(new Calendar(July17), "fr-FR")).Should().HaveCount(7);
     }
 
@@ -126,12 +128,14 @@ public class CalendarTests
     [Fact]
     public void APtPtCalendar_HeadsItsColumnsWithTheShortNames_AndStartsWhereTheAppSays()
     {
+        // The host .NET's shortest names, which `CalendarNamesFixtureTests` pins: "dom." on macOS and Linux, "D"
+        // on Windows.
+        var names = new CultureInfo("pt-PT").DateTimeFormat.ShortestDayNames;
         var december = new DateOnly(2026, 12, 1);
-        Headers(Render(new Calendar(december), "pt-PT")).Should()
-            .Equal("dom.", "seg.", "ter.", "qua.", "qui.", "sex.", "sáb.");
+        Headers(Render(new Calendar(december), "pt-PT")).Should().Equal(names);
 
         var monday = Render(new Calendar(december, firstDayOfWeek: DayOfWeek.Monday), "pt-PT");
-        Headers(monday).Should().Equal("seg.", "ter.", "qua.", "qui.", "sex.", "sáb.", "dom.");
+        Headers(monday).Should().Equal(names.Skip(1).Append(names[0]));
         // The 1st of December 2026 is a Tuesday: the second column of the first week, under "ter.".
         var firstWeek = Walk(monday).Where(n => n.Attributes.GetValueOrDefault("role") == "row").ElementAt(1);
         // The row's seven columns are the first node in it that holds seven children.

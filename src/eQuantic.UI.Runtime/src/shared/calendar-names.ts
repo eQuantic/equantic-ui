@@ -19,9 +19,10 @@ import { activeFormatData, formatLocale, type DateTimeFormatData } from '../util
  * invariant culture, whose data the runtime carries, and never in the host's locale (#471).
  *
  * The fallback answers ONE thing differently, and `calendar-names.spec.ts` pins it: the header's
- * names. The server heads a day's column with .NET's `ShortestDayNames`, CLDR's short width ("Su",
- * "dom."), which `Intl` does not offer: its `weekday` option has the abbreviated width and the narrow
- * one, and no other. With no data the twin reads the abbreviated width, whole words in pt-PT (#2019).
+ * names. The server heads a day's column with its host .NET's `ShortestDayNames` (CLDR's short width,
+ * "Su" and "dom.", on macOS and Linux, its narrow width on Windows), which `Intl` cannot answer: its
+ * `weekday` option has the abbreviated width and the narrow one, and no other. With no data the twin
+ * reads the abbreviated width, whole words in pt-PT (#2019).
  *
  * NARROW day names are absent from both sides. CLDR's narrow width is not a name a reader can tell
  * days apart by ("S" is Sunday and Saturday in English), and no shared derivation rescues it: taking

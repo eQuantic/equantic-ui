@@ -26,10 +26,9 @@ namespace eQuantic.UI.Primitives;
 /// </para>
 /// <para>
 /// The fallback cannot say <see cref="DayNamesShort"/>, and that is the one place it answers
-/// differently. A day's column reads .NET's <c>ShortestDayNames</c>, CLDR's SHORT width ("Su",
-/// "dom.", "So."), which <c>Intl</c> does not offer: its <c>weekday</c> option has the abbreviated
-/// width and the narrow one, and no other. With no catalog the twin reads the abbreviated width,
-/// whole words in pt-PT, where a page the server sent reads the short one (#2019).
+/// differently. A day's column reads the server .NET's <c>ShortestDayNames</c> (CLDR's short width
+/// on macOS and Linux, "Su", "dom.", its narrow width on Windows, "S", "D"), and with no catalog the
+/// twin reads <c>Intl</c>'s abbreviated width, whole words in pt-PT (#2019).
 /// </para>
 /// <para>
 /// The committed fixture is a SAMPLE for the TypeScript specs, not a promise that three ICUs
@@ -57,8 +56,9 @@ public static class CalendarNames
     /// array's order never depends on the culture and an index is always
     /// <see cref="System.DayOfWeek"/>'s.
     /// <para>
-    /// .NET's <c>ShortestDayNames</c>, which is CLDR's short width: the shortest names that still
-    /// tell every day apart ("Su", "dom.", "So.", 周日). The abbreviated ones are what a date writes
+    /// .NET's <c>ShortestDayNames</c>, as the HOST's .NET answers it, which is no choice of the SDK: on
+    /// macOS and Linux CLDR's short width ("Su", "dom.", "So.", 周日), and on Windows its narrow width
+    /// ("S", "D", 日), the letters Flutter heads its calendar with. The abbreviated ones are what a date writes
     /// with <c>ddd</c>, and in some cultures they are whole words: pt-PT abbreviates Sunday as
     /// "domingo", which a 44 dp column cut to "domi…" (#2019). Flutter heads its calendar with a
     /// width shorter than the abbreviated one too.
