@@ -21,7 +21,8 @@ public class AnonymousMethodExpressionStrategy : IExpressionIrStrategy
         var parameters = "";
         if (anon.ParameterList is { } list)
         {
-            var names = UnreadParameters.Of(list.Parameters, anon.Block);
+            var names = UnreadParameters.Of(list.Parameters, anon.Block, context.SemanticHelper.GetSymbol,
+                context.SemanticHelper.GetDeclaredSymbol);
             parameters = string.Join(", ", list.Parameters.Select(p => LambdaExpressionStrategy.Typed(names.NameOf(p), p, context)));
         }
         // `async delegate { … }` keeps its async, for the same reason the local function does:

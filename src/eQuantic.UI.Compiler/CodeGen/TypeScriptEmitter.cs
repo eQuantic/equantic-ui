@@ -3203,7 +3203,8 @@ public class TypeScriptEmitter
         // rule every function's parameters take (UnreadParameters).
         var names = method.SyntaxNode is { } declaredMethod
             ? UnreadParameters.Of(declaredMethod.ParameterList.Parameters.Where(parameter => !OutParameters.IsOut(parameter)),
-                (SyntaxNode?)declaredMethod.Body ?? declaredMethod.ExpressionBody)
+                (SyntaxNode?)declaredMethod.Body ?? declaredMethod.ExpressionBody,
+                node => ModelFor(node)?.GetSymbolInfo(node).Symbol, node => ModelFor(node)?.GetDeclaredSymbol(node))
             : null;
         // OPTIONAL parameters keep their default in the signature — C# lets a caller omit them, and
         // a call site the compiler cannot see (another module, a callback) would otherwise pass

@@ -38,7 +38,8 @@ public class LocalFunctionStatementStrategy : IStatementStrategy
         // A parameter the body never reads takes an underscore and keeps its place (UnreadParameters,
         // #1992), as a method's always did: the runtime's build refuses an unused name.
         var signature = localFn.ParameterList.Parameters.Where(p => !OutParameters.IsOut(p)).ToList();
-        var names = UnreadParameters.Of(signature, (SyntaxNode?)localFn.Body ?? localFn.ExpressionBody);
+        var names = UnreadParameters.Of(signature, (SyntaxNode?)localFn.Body ?? localFn.ExpressionBody,
+            context.SemanticHelper.GetSymbol, context.SemanticHelper.GetDeclaredSymbol);
         if (byReference.Count > 0)
         {
             var kept = string.Join(", ", signature.Select(p => Parameter(p, names.NameOf(p), context)));
@@ -126,6 +127,14 @@ public class LocalFunctionStatementStrategy : IStatementStrategy
             return MethodLowering.SaysItReturnsNothing(localFn.ExpressionBody, context.SemanticHelper.GetType) ? "Promise<void>" : null;
         }
         if (function.ReturnsVoid) return MethodLowering.SaysItReturnsNothing(localFn.ExpressionBody, context.SemanticHelper.GetType) ? "void" : null;
+        // A function that returns its task, unmarked, answers the promise its body hands back.
+        if (function.ReturnType is INamedTypeSymbol { Name: "Task" or "ValueTask" } task
+            && task.ContainingNamespace?.ToDisplayString() == "System.Threading.Tasks")
+            return task.TypeArguments is [var awaited]
+                ? MethodLowering.TaskArgument(localFn.ReturnType) is { } argument
+                    ? $"Promise<{NullableReturn.MayBeNull(ParameterType(argument, context), argument, awaited, localFn.Body, localFn.ExpressionBody)}>"
+                    : "Promise<any>"
+                : "Promise<void>";
         return NullableReturn.MayBeNull(ParameterType(localFn.ReturnType, context), localFn.ReturnType, function.ReturnType,
             localFn.Body, localFn.ExpressionBody);
     }

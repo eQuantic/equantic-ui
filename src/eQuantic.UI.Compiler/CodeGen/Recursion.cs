@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -52,9 +53,9 @@ internal static class Recursion
     /// definition, so a call with type arguments reaches the method that declares them.</summary>
     private static IMethodSymbol Normalized(IMethodSymbol method)
     {
-        var declared = method.ReducedFrom ?? method;
-        declared = declared.PartialImplementationPart ?? declared;
-        return declared.OriginalDefinition;
+        // The definition first: a constructed method knows no implementation part of its own.
+        var declared = (method.ReducedFrom ?? method).OriginalDefinition;
+        return declared.PartialImplementationPart ?? declared;
     }
 
     /// <summary>The functions one function calls, and the files reading them read.</summary>
@@ -91,12 +92,14 @@ internal static class Recursion
                              .OfType<SimpleNameSyntax>())
                 {
                     if (!_names.Value.Contains(name.Identifier.ValueText)) continue;
+                    // Every candidate where the call binds to none: an overload left open is still one it may make.
                     var info = model.GetSymbolInfo(name);
-                    if ((info.Symbol ?? info.CandidateSymbols.FirstOrDefault()) is IMethodSymbol
-                        {
-                            MethodKind: MethodKind.Ordinary or MethodKind.LocalFunction or MethodKind.ReducedExtension,
-                        } called)
-                        callees.Add(Normalized(called));
+                    foreach (var candidate in info.Symbol is { } bound ? ImmutableArray.Create(bound) : info.CandidateSymbols)
+                        if (candidate is IMethodSymbol
+                            {
+                                MethodKind: MethodKind.Ordinary or MethodKind.LocalFunction or MethodKind.ReducedExtension,
+                            } called)
+                            callees.Add(Normalized(called));
                 }
             }
             return new Calls([.. callees], [.. reads.Files]);

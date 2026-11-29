@@ -32,7 +32,8 @@ public class LambdaExpressionStrategy : IExpressionIrStrategy
             // #1992): the runtime's build refuses an unused name, and an app hands a callback that passes
             // an argument a lambda that does not need it.
             var signature = parenthesized.ParameterList.Parameters.Where(p => !OutParameters.IsOut(p)).ToList();
-            var names = UnreadParameters.Of(signature, parenthesized.Body);
+            var names = UnreadParameters.Of(signature, parenthesized.Body, context.SemanticHelper.GetSymbol,
+                context.SemanticHelper.GetDeclaredSymbol);
             if (byReference.Count > 0)
             {
                 var kept = string.Join(", ", signature.Select(p => Typed(names.NameOf(p), p, context)));
@@ -54,7 +55,9 @@ public class LambdaExpressionStrategy : IExpressionIrStrategy
         
         if (node is SimpleLambdaExpressionSyntax simple)
         {
-            var param = Typed(UnreadParameters.Of([simple.Parameter], simple.Body).NameOf(simple.Parameter), simple.Parameter, context);
+            var names = UnreadParameters.Of([simple.Parameter], simple.Body, context.SemanticHelper.GetSymbol,
+                context.SemanticHelper.GetDeclaredSymbol);
+            var param = Typed(names.NameOf(simple.Parameter), simple.Parameter, context);
             var isAsyncLambda = simple.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.AsyncKeyword);
             return simple.Block != null
                 ? Block(param, simple.Block, isAsyncLambda, context)

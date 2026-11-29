@@ -20,6 +20,8 @@ public class AFunctionTheStrictTscReadsConformanceTests
     [InlineData("int Step(int total, int value) => total + 1; var t = 0; foreach (var v in new[] { 4, 5, 6 }) t = Step(t, v); return t;")] // 3
     // The underscore meets no name the lambda holds: its own `_y` stays its own.
     [InlineData("Func<int, int> pick = y => { var _y = 5; return _y; }; return pick(1);")] // 5
+    // A ref parameter the body never reads still carries its value back.
+    [InlineData("int Peek(ref int state) => 1; int s = 3; var r = Peek(ref s); return r + s;")] // 4
     // A function that reaches itself answers as it did.
     [InlineData("int Add(int k) => k <= 0 ? 0 : k + Add(k - 1); return Add(4);")] // 10
     [InlineData("bool Even(int n) => n == 0 || Odd(n - 1); bool Odd(int n) => n != 0 && Even(n - 1); return (Even(4) ? \"e\" : \"o\") + (Even(3) ? \"e\" : \"o\");")] // "eo"

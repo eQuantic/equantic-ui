@@ -11,9 +11,11 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// </summary>
 internal static class NullableReturn
 {
-    /// <summary>Whether a value the function returns holds a null or a default forgiven with <c>!</c>
+    /// <summary>Whether a value the function returns is a null or a default forgiven with <c>!</c>
     /// (<c>=&gt; null!</c>, <c>return default!;</c>), read in the function itself and not in a lambda or a
-    /// local function nested in it, which return to someone else.</summary>
+    /// local function nested in it, which return to someone else. Only where the value is what the function returns:
+    /// the expression itself, either branch of a condition, an arm of a switch, the right of a <c>??</c>. A null
+    /// handed to a call there (<c>=&gt; Format(null!)</c>) is not returned.</summary>
     public static bool ForgivesANull(BlockSyntax? body, ArrowExpressionClauseSyntax? arrow)
     {
         IEnumerable<ExpressionSyntax> returned = arrow is not null
@@ -21,19 +23,27 @@ internal static class NullableReturn
             : body?.DescendantNodes(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
                   .OfType<ReturnStatementSyntax>().Select(statement => statement.Expression).OfType<ExpressionSyntax>()
               ?? [];
-        return returned.SelectMany(expression => expression.DescendantNodesAndSelf(
-                node => node is not AnonymousFunctionExpressionSyntax))
-            .OfType<PostfixUnaryExpressionSyntax>()
-            .Any(forgiven => forgiven.IsKind(SyntaxKind.SuppressNullableWarningExpression)
-                && forgiven.Operand is LiteralExpressionSyntax { RawKind: (int)SyntaxKind.NullLiteralExpression or (int)SyntaxKind.DefaultLiteralExpression }
-                    or DefaultExpressionSyntax);
+        return returned.Any(IsAForgivenNull);
     }
 
+    private static bool IsAForgivenNull(ExpressionSyntax expression) => expression switch
+    {
+        ParenthesizedExpressionSyntax parenthesized => IsAForgivenNull(parenthesized.Expression),
+        ConditionalExpressionSyntax conditional => IsAForgivenNull(conditional.WhenTrue) || IsAForgivenNull(conditional.WhenFalse),
+        SwitchExpressionSyntax switched => switched.Arms.Any(arm => IsAForgivenNull(arm.Expression)),
+        BinaryExpressionSyntax coalesce when coalesce.IsKind(SyntaxKind.CoalesceExpression) => IsAForgivenNull(coalesce.Right),
+        PostfixUnaryExpressionSyntax forgiven when forgiven.IsKind(SyntaxKind.SuppressNullableWarningExpression) =>
+            forgiven.Operand is LiteralExpressionSyntax { RawKind: (int)SyntaxKind.NullLiteralExpression or (int)SyntaxKind.DefaultLiteralExpression }
+                or DefaultExpressionSyntax,
+        _ => false,
+    };
+
     /// <summary>Whether C# lets the function return null: a reference it declares without <c>?</c> where nullable
-    /// annotations are off, or a null its body forgives. One written with <c>?</c> says so in its type already.</summary>
+    /// annotations are off, or a null its body forgives, which a value type's default never is (<c>int Zero() =&gt;
+    /// default!</c> is a zero). One written with <c>?</c> says so in its type already.</summary>
     public static bool LetsANullThrough(ITypeSymbol returned, BlockSyntax? body, ArrowExpressionClauseSyntax? arrow) =>
         returned is { IsReferenceType: true, NullableAnnotation: not NullableAnnotation.NotAnnotated }
-        || ForgivesANull(body, arrow);
+        || !returned.IsValueType && ForgivesANull(body, arrow);
 
     /// <summary><paramref name="annotation"/>, the TypeScript of a declared return, as one that may be null where C#
     /// lets the function return null and the annotation does not say it already.</summary>

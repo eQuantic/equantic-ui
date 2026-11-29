@@ -75,7 +75,8 @@ internal sealed class MethodLowering
         // A parameter the body never mentions takes the underscore convention (UnreadParameters): the
         // interface a tokenizer implements hands over state that a simple language never reads, and the
         // runtime's own build rejects an unused name.
-        var names = UnreadParameters.Of(signature, (SyntaxNode?)method.Body ?? method.ExpressionBody);
+        var names = UnreadParameters.Of(signature, (SyntaxNode?)method.Body ?? method.ExpressionBody,
+            node => _modelFor(node)?.GetSymbolInfo(node).Symbol, node => _modelFor(node)?.GetDeclaredSymbol(node));
         var parameters = string.Join(", ", signature
             .Select(parameter =>
             {
@@ -126,18 +127,28 @@ internal sealed class MethodLowering
         return DeclaredReturn(method, symbol, model, declaredType) is { } declared ? ": " + declared : "";
     }
 
-    /// <summary>The return C# declares, as the twin returns it: an async method's, or one returning a task, as the
-    /// promise of the task's argument (<see cref="IsAsync"/>), and a reference C# lets be null as one that may be
+    /// <summary>
+    /// The return C# declares, as the twin returns it: an async method's, or one returning a task, as the promise of
+    /// the task's argument (<see cref="IsAsync"/>), and a reference C# lets be null as one that may be
     /// (<see cref="NullableReturn"/>). Null where nothing is returned and nothing needs saying
-    /// (<see cref="SaysItReturnsNothing"/>).</summary>
+    /// (<see cref="SaysItReturnsNothing"/>). A method with an <c>out</c> or a <c>ref</c> parameter answers the object
+    /// that carries them back (<see cref="OutParameters"/>), a shape no annotation here names, so it is <c>any</c>, as
+    /// an abstract one's is.
+    /// </summary>
     private string? DeclaredReturn(MethodDeclarationSyntax method, IMethodSymbol symbol, SemanticModel model,
         Func<TypeSyntax?, string> declaredType)
     {
+        if (OutParameters.Of(method.ParameterList).Count > 0) return "any";
         ITypeSymbol? TypeOf(ExpressionSyntax expression) => model.GetTypeInfo(expression).Type;
         if (IsAsync(method))
         {
-            if (TaskArgument(method.ReturnType) is { } argument && symbol.ReturnType is INamedTypeSymbol { TypeArguments: [var inner] })
-                return $"Promise<{NullableReturn.MayBeNull(declaredType(argument), argument, inner, method.Body, method.ExpressionBody)}>";
+            if (symbol.ReturnType is INamedTypeSymbol { TypeArguments: [var inner] })
+                return TaskArgument(method.ReturnType) is { } argument
+                    ? $"Promise<{NullableReturn.MayBeNull(declaredType(argument), argument, inner, method.Body, method.ExpressionBody)}>"
+                    // A task named through an alias has no argument to spell.
+                    : "Promise<any>";
+            // A method that returns its task, unmarked, returns a value from its block too.
+            if (!method.Modifiers.Any(SyntaxKind.AsyncKeyword)) return "Promise<void>";
             return SaysItReturnsNothing(method.ExpressionBody, TypeOf) ? "Promise<void>" : null;
         }
         if (symbol.ReturnsVoid) return SaysItReturnsNothing(method.ExpressionBody, TypeOf) ? "void" : null;
@@ -155,10 +166,11 @@ internal sealed class MethodLowering
     internal static bool SaysItReturnsNothing(ArrowExpressionClauseSyntax? arrow, Func<ExpressionSyntax, ITypeSymbol?> typeOf) =>
         arrow is not null && typeOf(arrow.Expression) is { SpecialType: SpecialType.System_Void };
 
-    /// <summary>The type argument of a declared <c>Task&lt;T&gt;</c>, written bare or qualified, or null for any other
-    /// return.</summary>
+    /// <summary>The type argument of a declared <c>Task&lt;T&gt;</c>, written bare, qualified or nullable, or null for any
+    /// other return.</summary>
     internal static TypeSyntax? TaskArgument(TypeSyntax returnType) => returnType switch
     {
+        NullableTypeSyntax { ElementType: var element } => TaskArgument(element),
         GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } => argument,
         QualifiedNameSyntax { Right: GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } } => argument,
         AliasQualifiedNameSyntax { Name: GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } } => argument,

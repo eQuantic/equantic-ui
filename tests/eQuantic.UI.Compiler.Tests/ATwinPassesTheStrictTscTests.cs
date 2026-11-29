@@ -86,6 +86,24 @@ public sealed class ATwinPassesTheStrictTscTests
         twin.Should().Contain("mark(depth: number) {").And.Contain("visit(node: Node): void {");
     }
 
+    /// <summary>What the twin returns, said where it is not the C# return: a method with an <c>out</c> answers the object
+    /// that carries it back, which no annotation here names, and one that returns its task, unmarked, a promise.</summary>
+    [Theory]
+    [InlineData("public bool TryDepth(int n, out int depth) { if (n <= 0) { depth = 0; return true; } var ok = TryDepth(n - 1, out var d); depth = d + 1; return ok; }",
+        "tryDepth(n: number): any {")]
+    [InlineData("public Task Walk(Node? n) => n is null ? Task.CompletedTask : Walk(null);", "): Promise<void> {")]
+    public void AReturnTheTwinShapesItself_IsSaidAsTheTwinReturnsIt(string members, string head) =>
+        Compile(members).Should().Contain(head);
+
+    /// <summary>A null C# lets through only where it is returned: one handed to a call is not, and a value type's
+    /// default is never one.</summary>
+    [Theory]
+    [InlineData("static string Format(string? s) => s ?? \"\"; public string Name(int n) => n <= 0 ? Format(null!) : Name(n - 1);",
+        "name(n: number): string {")]
+    [InlineData("public int Zero(int n) => n <= 0 ? default! : Zero(n - 1);", "zero(n: number): number {")]
+    public void ANullThatIsNotReturned_DoesNotWidenTheReturn(string members, string head) =>
+        Compile(members).Should().Contain(head);
+
     [Fact]
     public void AMethodThatDoesNotReachItself_LeavesItsReturnToInference() =>
         Compile("public int Twice(int n) => n * 2;").Should().Contain("twice(n: number) {");
@@ -107,6 +125,16 @@ public sealed class ATwinPassesTheStrictTscTests
     [InlineData("public int Count(int[] values) { int Step(int total, int value) => total + 1; var t = 0; foreach (var v in values) t = Step(t, v); return t; }",
         "const step = (total: number, _value: number) =>")]
     public void AParameterTheBodyNeverReads_TakesAnUnderscore(string members, string head) =>
+        Compile(members).Should().Contain(head);
+
+    /// <summary>A read is a name that binds to the parameter: a named argument and an initialized member of the same
+    /// name are not one, and a <c>ref</c> parameter is always read, since the object its function answers carries it
+    /// back.</summary>
+    [Theory]
+    [InlineData("static void Rewind(int count) { } public Action<int> Reset() => count => Rewind(count: 0);", "(_count: number) =>")]
+    [InlineData("public Func<int, Node> Make() => Depth => new Node { Depth = 1 };", "(_Depth: number) =>")]
+    [InlineData("public int Peek(ref int state) => 1;", "peek(state: number)")]
+    public void AReadIsWhatBindsToTheParameter(string members, string head) =>
         Compile(members).Should().Contain(head);
 
     [Fact]
