@@ -49,6 +49,8 @@ internal sealed partial class SemanticsVisitor
     /// a plain text field here. The option the keyboard is on is announced from the field as it changes
     /// (<see cref="ComboAnnouncement"/>).
     /// </para>
+    /// <para>A field whose value fails its validation says so as its state (#1967), as the web's
+    /// <c>aria-invalid</c> does.</para>
     /// </summary>
     public bool Visit(TextEntry node, LayoutNode laidOut)
     {
@@ -57,7 +59,7 @@ internal sealed partial class SemanticsVisitor
         // own description (#1916).
         return Announce(new(listbox is null ? SemanticRole.TextField : SemanticRole.EditableComboBox,
             IdOf(laidOut), laidOut.Bounds, NameOf(laidOut, node.Label) ?? node.Placeholder ?? "",
-            FieldText.Of(laidOut.Element, node), node.Disabled, Expanded: listbox?.Open,
+            FieldText.Of(laidOut.Element, node), node.Disabled, Expanded: listbox?.Open, Invalid: node.Invalid,
             Description: DescriptionOf(laidOut, node.Description)));
     }
 

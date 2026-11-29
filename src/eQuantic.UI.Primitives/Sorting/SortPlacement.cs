@@ -7,6 +7,7 @@ namespace eQuantic.UI.Primitives;
 /// targets cannot place an item differently. What a realizer does on its own is only what it alone can: read
 /// the items' boxes and the pointer.
 /// </summary>
+[TwinIsTranspiled]
 public static class SortPlacement
 {
     /// <summary>Degrees the copy leans per pixel a millisecond across, eQuantic Space's board's figure.</summary>

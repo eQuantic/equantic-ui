@@ -580,6 +580,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'text-input-kind': still(
       new TextInput('a@b', null, 'E-mail', null, 'Where the receipt goes', null, null, 'large', null, 'email', 'to', '@work'),
     ),
+    'text-input-typed': still(new TextInput('value', () => {}, 'Label', null, 'Typed into')),
     'money-input': still(new MoneyInput(123450n, null, 'Price', Currency.euro, null, null, null, 'VAT included')),
     'number-input': still(new NumberInput(3, null, 'Lead time', 'days', 1, 30, null, 'Working days')),
     'radio-group': still(new RadioGroup(['a', 'b'], 0)),
@@ -1111,7 +1112,8 @@ function frames(node: unknown, presses: number[]): unknown[] {
  * Handlers `lowerTextEntry` attaches to the entry ELEMENT itself, which SSR never emits: it says
  * it produces "identical DOM to the C# SSR realizer, plus the client-only handlers", because the
  * server sends markup and the client attaches behaviour. C# attaches none of these, so there is no
- * matching filter on that side — the asymmetry is the point.
+ * matching filter on that side — the asymmetry is the point. Typing (`input`) is not among them: the
+ * server declares it with nothing to run, so an entry the twin stops wiring fails here (#1985).
  *
  * Scoped to the entry's own tag on purpose. Other components attach the same NAMES for their own
  * reasons — a table viewport listens for keydown — and filtering globally would hide a real
@@ -1119,7 +1121,7 @@ function frames(node: unknown, presses: number[]): unknown[] {
  * of this kind: its keydown, clipboard trio and focus are the client's alone too, and so is its answer to
  * the question the client's shortcut controller asks before a binding fires (TAKES_KEY_FIRST, #1181).
  */
-const CLIENT_ONLY_EVENTS = new Set(['focus', 'blur', 'input', 'keydown', 'paste', 'cut', 'copy', TAKES_KEY_FIRST]);
+const CLIENT_ONLY_EVENTS = new Set(['focus', 'blur', 'keydown', 'paste', 'cut', 'copy', TAKES_KEY_FIRST]);
 const ENTRY_TAGS = new Set(['input', 'textarea']);
 
 function canonical(node: HtmlNode): unknown {

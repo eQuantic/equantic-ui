@@ -6,6 +6,7 @@ namespace eQuantic.UI.Primitives;
 /// generic is invariant, so a <see cref="GestureRecognizerFactoryWithHandlers{T}"/> of the app's recognizer is not
 /// one of <see cref="GestureRecognizer"/>; every factory is a <see cref="GestureRecognizerFactoryWithHandlers{T}"/>.
 /// </summary>
+[TwinIsTranspiled]
 public abstract class GestureRecognizerFactory
 {
     private protected GestureRecognizerFactory()

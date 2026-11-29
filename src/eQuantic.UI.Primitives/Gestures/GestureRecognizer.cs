@@ -20,6 +20,7 @@ namespace eQuantic.UI.Primitives;
 /// place in its list across rebuilds, so state kept in its fields lives as long as the detector's position.
 /// </para>
 /// </summary>
+[TwinIsTranspiled]
 public abstract class GestureRecognizer : IGestureArenaMember
 {
     /// <summary>The entry through which it resolves each pointer it joined the arena of and has not heard the

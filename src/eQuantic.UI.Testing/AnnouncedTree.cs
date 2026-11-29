@@ -240,6 +240,8 @@ internal sealed class AnnouncedTree
         Selected = Flag(Attribute(node, "aria-selected")),
         Expanded = Flag(Attribute(node, "aria-expanded")),
         Current = Attribute(node, "aria-current") is { } current && current != "false",
+        // ARIA's grammar and spelling are invalid too: only an absent or empty value, or "false", is not.
+        Invalid = Attribute(node, "aria-invalid") is { Length: > 0 } invalid && invalid != "false",
         HeadingLevel = headingLevel,
         TreePlace = role == SemanticRole.TreeItem ? TreePlaceOf(node) : null,
         Description = DescriptionOf(node),

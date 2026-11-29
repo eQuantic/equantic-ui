@@ -45,7 +45,8 @@ public class SemanticsParityTests(ITestOutputHelper output)
 
     /// <summary>What one stop says, in the vocabulary's words, on either target.</summary>
     private readonly record struct Said(SemanticRole Role, string Name, string? Value, bool Disabled,
-        SemanticCheck? Checked, bool? Selected, bool? Expanded, bool Current, int HeadingLevel, string? Description)
+        SemanticCheck? Checked, bool? Selected, bool? Expanded, bool Current, int HeadingLevel, bool Invalid,
+        string? Description)
     {
         public override string ToString() => $"{Role} \"{Name}\"";
     }
@@ -145,6 +146,9 @@ public class SemanticsParityTests(ITestOutputHelper output)
         yield return new("case progress", () => new ProgressBar(0.42f));
         yield return new("case slider", () => new Slider(0.5f, _ => { }));
         yield return new("case text-input", () => new TextInput("ana@example.com", _ => { }, label: "Email"));
+        // A field whose value fails its validation says so as its state on both targets (#1967).
+        yield return new("case text-input invalid",
+            () => new TextInput("ana@", _ => { }, label: "Email", error: "Enter a whole address"));
         yield return new("case editable combobox", () => EditableComboBox(open: true));
         yield return new("case editable combobox closed", () => EditableComboBox(open: false));
         yield return new("case editable combobox beside a word", () =>
@@ -363,6 +367,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
             Field("expanded", w.Value.Expanded, p.Value.Expanded);
             Field("current", w.Value.Current, p.Value.Current);
             Field("heading level", w.Value.HeadingLevel, p.Value.HeadingLevel);
+            Field("invalid", w.Value.Invalid, p.Value.Invalid);
             Field("description", w.Value.Description, p.Value.Description);
 
             void Field<T>(string field, T onTheWeb, T onPhoton)
@@ -450,7 +455,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
 
         return tester.Semantics
             .Select(stop => new Said(stop.Role, stop.Name, NullIfEmpty(stop.Value), stop.Disabled, stop.Checked, stop.Selected,
-                stop.Expanded, stop.Current, stop.HeadingLevel, stop.Description))
+                stop.Expanded, stop.Current, stop.HeadingLevel, stop.Invalid, stop.Description))
             .ToList();
     }
 
@@ -472,7 +477,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
 
             return host.Semantics()
                 .Select(stop => new Said(WebSpelling.GetValueOrDefault(stop.Role, stop.Role), stop.Label, NullIfEmpty(stop.Value), stop.Disabled, stop.Checked, stop.Selected,
-                    stop.Expanded, stop.Current, stop.HeadingLevel, NullIfEmpty(stop.Description)))
+                    stop.Expanded, stop.Current, stop.HeadingLevel, stop.Invalid, NullIfEmpty(stop.Description)))
                 .ToList();
         }
         finally

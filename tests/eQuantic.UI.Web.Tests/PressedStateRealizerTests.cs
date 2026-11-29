@@ -49,7 +49,8 @@ public class PressedStateRealizerTests
             "no custom property carries a fill to a rule of the control's");
 
         var surface = (HtmlElement)button.Children[0];
-        var pressed = TokenCss.Value(Theme.Colors(Variant.Primary).Pressed);
+        // A theme colour is read through its variable, whose fallback is its Standard pair.
+        var pressed = TokenCss.ValueAt(Theme.Colors(Variant.Primary).Pressed, ContrastLevel.Standard);
         RuleWriting(css, surface, $@"background-color:[^{{}}]*{Regex.Escape(pressed)}[^{{}}]*")
             .Selector.Should().StartWith(".eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .",
                 "the surface's own Pressed diff, in the pressed family");

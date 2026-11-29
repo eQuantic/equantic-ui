@@ -24,6 +24,7 @@ namespace eQuantic.UI.Primitives;
 /// as the web's does, gives each arm a slot of its own instead.
 /// </para>
 /// </summary>
+[TwinIsTranspiled]
 internal static class ChildSlots
 {
     internal static NodeSlots Of(VisualNode node, float windowWidth, bool everyArm) => node.NodeKind switch
