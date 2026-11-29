@@ -56,7 +56,7 @@ export class CodeSnippetExpansion {
         return expansion;
     }
 
-    static maxStop(parts: CodeSnippetPart[]) {
+    static maxStop(parts: CodeSnippetPart[]): number {
         let max = 0;
         for (const part of $eq.collections.sequenceWalk(parts)) {
             if (part.isStop && part.index > max) max = part.index;
@@ -69,7 +69,7 @@ export class CodeSnippetExpansion {
         return max;
     }
 
-    number(parts: CodeSnippetPart[], next: number) {
+    number(parts: CodeSnippetPart[], next: number): number {
         for (const part of $eq.collections.sequenceWalk(parts)) {
             if (part.variable && this._variable(part.text) == null && !this._unknown.has(part.text)) $eq.mapSet(this._unknown, part.text, (($old) => (next = $old + 1 | 0, $old))(next));
             let children: any; 
@@ -92,7 +92,7 @@ export class CodeSnippetExpansion {
         return part.isStop ? part.index : part.variable && (($0, $1) => ($0.has($1) ? ((index = $0.get($1)), true) : ((index = 0), false)))(this._unknown, part.text) ? index : -1;
     }
 
-    defaultOf(index: number) {
+    defaultOf(index: number): string {
         let known: any; 
         if ((($0) => ($0.has(index) ? ((known = $0.get(index)), true) : ((known = null!), false)))(this._defaults)) return known;
         let defining!: CodeSnippetPart; 
@@ -105,7 +105,7 @@ export class CodeSnippetExpansion {
         return text;
     }
 
-    plain(parts: CodeSnippetPart[]) {
+    plain(parts: CodeSnippetPart[]): string {
         let text = $eq.text.stringBuilder();
         for (const part of $eq.collections.sequenceWalk(parts)) {
             if (!part.isStop && !part.variable) {

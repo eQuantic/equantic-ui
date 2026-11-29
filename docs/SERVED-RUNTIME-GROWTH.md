@@ -255,3 +255,17 @@ The base went from 385,917 to 399,799 bytes gzipped, every delta recorded since 
 | `feat-text-runs-right-to-left-and-the-web-mirrors` | #1852 | +4,530 | Text direction on the web (#1568): TextDirection and Directionality in the vocabulary, the direction a component reads from its context, start and end written as logical CSS by the browser's lowering, and a culture switch that sets the document's dir. |
 | `fix-a-generic-classs-statics-are-kept-per-closure` | #1913 | +106 | A static generic class's statics per closed type (#1855): the runtime's statics, one object per closed type made from the class on first use, with its own type initializer state, measured over main at f79bec9da. |
 | `main-growth-to-f79bec9da` | #1923 | +3,907 | The growth main made past the base and its deltas without recording it, by first-parent merge from #1852's record (187ac4540) to f79bec9da, each measured as docs/SERVED-RUNTIME-GROWTH.md builds its tables: #1871 508, #1879 64, #1891 592, #1888 62, #1895 1,687, #1884 70 (of its 5,409, past the 5,339 it recorded), #1896 67, #1902 347, #1908 19, #1917 491. |
+
+## The deltas 0.2.0-preview.74 folded
+
+The base went from 399,799 to 404,333 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-texture-tiles-behind-a-surface` | #1950 | +3,203 | A box paints a list of patterns (#1937): the pattern classes and their refusals, the tile's SVG writer and data URL table, the seven background lists and the mode and contrast variants, and the More legs the twin's colour tokens now carry. |
+| `feat-icons-gestures-and-keys-follow-the-direction` | #1921 | +390 | The browser reads the direction where an element sits (readsRightToLeft): a horizontal drag, a sortable list, the arrow keys of an adjustable and a grid, and a horizontal scroll offset follow it, and a glyph that matches the direction turns (#1569) |
+| `feat-navigation-takes-a-style-and-builders` | #2000 | +449 | a navigation component takes a style of its own and builders for its parts |
+| `fix-a-date-pickers-calendar-stays-in-the-viewport` | #1944 | +355 | An anchored panel stays inside the viewport on the web (#1933): the runtime measures the panel CSS placed after each pass, on reach and on resize, and moves it by its translate, 8dp from the edge. |
+| `fix-a-select-is-named-by-its-label` | #1936 | +119 | a Select's label: drawn above the field and the combobox's name on every target (#1838) |
+| `fix-a-select-label-of-spaces-names-nothing` | #1994 | +20 | a Select's blank label names nothing, and UI.select hands labelHidden on (#1988) |
+| `fix-a-twin-passes-the-runtimes-strict-tsc` | #2007 | -2 | a twin passes the runtime's strict tsc, and an unread parameter already led by an underscore keeps its one (#1991, #1992) |

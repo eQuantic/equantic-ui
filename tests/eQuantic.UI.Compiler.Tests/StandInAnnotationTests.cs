@@ -250,6 +250,7 @@ public class StandInAnnotationTests
         probe.Should().Contain("let none: any = null");
         probe.Should().Contain("let last: Error | null = null");
         probe.Should().Contain("let measure: ((text: string) => number) | null = null");
-        probe.Should().Contain("(failure: Error, owner: any, shade: string) =>");
+        probe.Should().Contain("(failure: Error, owner: any, _shade: string) =>",
+            "each parameter says the type its value crosses as, and the one the body never reads takes its underscore (#1992)");
     }
 }
