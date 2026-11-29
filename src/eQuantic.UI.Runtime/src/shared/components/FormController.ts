@@ -83,9 +83,16 @@ export class FormController {
         try {
             await submit();
             return true;
-        } catch (error: any) {
-            this.submitError = error.message;
-            return false;
+        } catch ($e: any) {
+            let refusal = $e;
+            let error = $e;
+            if ($eq.exceptions.is($e, 'eQuantic.UI.Primitives.ServerValidationException')) {
+                this.applyServerErrors(refusal.errors);
+                return false;
+            } else {
+                this.submitError = error.message;
+                return false;
+            }
         } finally {
             this.submitting = false;
             this.changed?.();
@@ -93,8 +100,13 @@ export class FormController {
     }
 
     applyServerErrors(errors: FieldError[], formError: string | null = null) {
-        for (const error of $eq.collections.sequenceWalk(errors)) this.field(error.field)?.fail(error.message);
-        this.submitError = formError;
+        let unclaimed: string[] = [];
+        if (!(formError == null)) $eq.collections.listAdd(unclaimed, formError);
+        for (const error of $eq.collections.sequenceWalk(errors)) {
+            let named: any; 
+            if ((named = this.field(error.field)) != null) named.fail(error.message); else $eq.collections.listAdd(unclaimed, error.message);
+        }
+        this.submitError = unclaimed.length === 0 ? null : $eq.text.join(' ', unclaimed);
         this.changed?.();
     }
 

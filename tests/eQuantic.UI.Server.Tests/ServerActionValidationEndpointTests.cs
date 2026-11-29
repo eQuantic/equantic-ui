@@ -164,7 +164,7 @@ public class ServerActionValidationEndpointTests
     public async Task AValidCall_Runs_AndTheAnswerCarriesNothingOfTheValidation()
     {
         var name = Guid.NewGuid().ToString("N");
-        var response = await Call("Save", $$"""[{"name":"{{name}}","age":30,"address":{"postalCode":"01310100"}}]""");
+        var response = await Call("Save", $$$"""[{"name":"{{{name}}}","age":30,"address":{"postalCode":"01310100"}}]""");
         var text = await response.Content.ReadAsStringAsync();
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, text);
