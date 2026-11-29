@@ -591,12 +591,14 @@ public class ComponentCompiler
         // would answer for a use this one's writers left unrecorded (#830).
         _tsEmitter.WrittenTwins.Clear();
         var result = CompileModule(component, referenced);
-        result.Written ??= _tsEmitter.WrittenTwins;
+        // Read here and nowhere else: the emitter's records are cleared by the next module's compile.
+        var written = result.Written ?? _tsEmitter.WrittenTwins;
+        result.Written = null;
         if (result.Success)
         {
-            result.ReferencedTypes = referenced.ImportedBy(result.TypeScript, result.Written);
-            result.ImportsOnTheWalk = ReferencedNames.OnTheWalk(result.TypeScript, result.Written);
-            result.WrittenUnimported = result.Written.Unimported(ReferencedNames.CodeOf(result.TypeScript), result.TypeScript);
+            result.ReferencedTypes = referenced.ImportedBy(result.TypeScript, written);
+            result.ImportsOnTheWalk = ReferencedNames.OnTheWalk(result.TypeScript, written);
+            result.WrittenUnimported = written.Unimported(ReferencedNames.CodeOf(result.TypeScript), result.TypeScript);
         }
         return result;
     }
@@ -1017,8 +1019,8 @@ public class CompilationResult
     /// </summary>
     public IReadOnlyList<string> WrittenUnimported { get; set; } = [];
 
-    /// <summary>Each twin the module's writers wrote, by its symbol (#830), from the converter that wrote it: a
-    /// record's own, or the emitter's for every other module.</summary>
+    /// <summary>Each twin a record's writers wrote, by its symbol (#830), handed from the record's own converter to the
+    /// compile that reads it, which clears it: a module read after it holds none.</summary>
     internal CodeGen.WrittenTwins? Written { get; set; }
 
     /// <summary>An interface's twin (#1878), whose only use is a constraint's type: a barrel re-exports it with

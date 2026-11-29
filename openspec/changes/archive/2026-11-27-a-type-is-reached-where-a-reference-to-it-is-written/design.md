@@ -32,6 +32,11 @@ name. It needs a writer this change does not record, and the baseline below make
 over the shared library, the emission shapes and the fixtures, and compares it with
 `imports-on-the-walk.baseline.txt`, which may only shrink: a new writer records its writes, or the test names it.
 
+The records hold the runtime's twins by name too, and `CompilationResult.WrittenUnimported` lists every twin a writer
+wrote that the module neither imports nor declares. `ImportsOnTheWalkTests` fails on any, with no baseline: a write
+with no import is a name the browser meets undefined. A target-typed `new(...)` of a vocabulary record was such a write
+(#1989), and with the construction's registration taken back out, the test names `EmittedTargetTyped: TextRun`.
+
 ## Flutter
 
 Dart has no flat module namespace: an import names its library by path, so a name never maps back to a
