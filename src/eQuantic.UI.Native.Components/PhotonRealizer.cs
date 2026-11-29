@@ -331,6 +331,8 @@ public static class PhotonRealizer
         Dictionary<string, TextureData?>? imageCache = null,
         // The host's cache of the tiles its boxes' patterns composite (#1937); null = the shared one.
         PatternTileCache? patternCache = null,
+        // The host's cache of the stop textures its opacity masks draw with (#1938); null = the shared one.
+        OpacityStopCache? opacityStopCache = null,
         EdgeInsets safeAreaInsets = default,
         // A press lasts a moment and focus lasts until the user says otherwise — both outlive the
         // frame that started them, and `Build` hands back NEW nodes every time. The node is the
@@ -421,6 +423,7 @@ public static class PhotonRealizer
             IconRasterizer = iconRasterizer,
             IconCache = iconCache,
             PatternCache = patternCache,
+            StopCache = opacityStopCache,
             // Whatever the host drew the frame under (its render scale), before anything of the tree.
             Root = builder.CurrentTransform,
         };

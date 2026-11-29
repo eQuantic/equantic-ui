@@ -263,8 +263,11 @@ builder's balance check, the Reference backend's stack) then works unchanged, ne
 - **The Reference backend (normative):** `BeginLayer` pushes a fresh surface as today; `EndLayer` of a masked scope
   composites each pixel as `layer × OpacityAt(t(local)) × alpha × clip`, with local = the inverse transform of the
   pixel centre, t from `LayerOpacityMask.ParameterAt` (unclamped), the opacity from the stop texture's floats with the rules of
-  decision 4, and 0 outside `Shape.Rect`. `Paint`'s own parameter cannot serve: it is private and clamped to 0..1
-  (`GradientPositionAt`, Paint.cs:98), and a stop may sit past 1. A degenerate radius gives t = +∞.
+  decision 4, and `Shape.Rect`'s coverage of the pixel, antialiased as a fill's edge is (its local distance times
+  the transform's average scale): on a rect the builder put on whole device pixels that is exactly 1 inside and 0
+  outside, and under a turn the cut is smooth where a test of the pixel centre alone drew a staircase. `Paint`'s own
+  parameter cannot serve: it is private and clamped to 0..1 (`GradientPositionAt`, Paint.cs:98), and a stop may sit
+  past 1. A degenerate radius gives t = +∞.
 - **The shader:** a new entry `opacity_mask_composite` in `Sdf.slang`, transliterating the Reference. Uniform reuse,
   no new slot: `inv0`/`inv1` the node's inverse transform (device → local; `layer_composite` uses identity there),
   `rect` the local rect, `gradient` the paint's four floats, `flags.y` 1 linear or 2 radial, `flags.w` the stop count,

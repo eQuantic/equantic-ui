@@ -16,6 +16,7 @@ public sealed class MetalDevice : IRhiDevice
     internal const ulong PixelFormatRgba8UnormSrgb = 71; // MTLPixelFormatRGBA8Unorm_sRGB
     internal const ulong PixelFormatBgra8UnormSrgb = 81; // MTLPixelFormatBGRA8Unorm_sRGB (CAMetalLayer)
     private const ulong PixelFormatR8Unorm = 10;
+    private const ulong PixelFormatR32Float = 55;     // MTLPixelFormatR32Float (a mask's stops, #1938)
     private const ulong LoadActionClear = 2;
     private const ulong StoreActionStore = 1;
     // A layer target is WRITTEN as an attachment and then READ as a texture when it composites,
@@ -26,7 +27,7 @@ public sealed class MetalDevice : IRhiDevice
     private static readonly RhiPipelineKind[] RegistryKinds =
         [RhiPipelineKind.Sdf, RhiPipelineKind.TexturedA8, RhiPipelineKind.TexturedRgba,
          RhiPipelineKind.LayerComposite, RhiPipelineKind.BlurDown, RhiPipelineKind.BlurUp,
-         RhiPipelineKind.TiledRgba];
+         RhiPipelineKind.TiledRgba, RhiPipelineKind.OpacityMaskComposite];
 
     /// <summary>The FIXED registry's target formats (D5): offscreen RGBA8 + the CAMetalLayer's BGRA8.</summary>
     private static readonly ulong[] RegistryFormats = [PixelFormatRgba8UnormSrgb, PixelFormatBgra8UnormSrgb];
@@ -41,6 +42,7 @@ public sealed class MetalDevice : IRhiDevice
     private readonly IntPtr _blurDownFn;
     private readonly IntPtr _blurUpFn;
     private readonly IntPtr _tiledRgbaFn;
+    private readonly IntPtr _opacityMaskCompositeFn;
     private readonly IntPtr _nearestSampler;
     private readonly IntPtr _linearSampler;
     private readonly IntPtr _binaryArchive;
@@ -103,6 +105,7 @@ public sealed class MetalDevice : IRhiDevice
         _blurDownFn = ObjC.Send(library, Sel("newFunctionWithName:"), ObjC.NSString("blur_down"));
         _blurUpFn = ObjC.Send(library, Sel("newFunctionWithName:"), ObjC.NSString("blur_up"));
         _tiledRgbaFn = ObjC.Send(library, Sel("newFunctionWithName:"), ObjC.NSString("tiled_rgba_fragment"));
+        _opacityMaskCompositeFn = ObjC.Send(library, Sel("newFunctionWithName:"), ObjC.NSString("opacity_mask_composite"));
 
         // D6b: the two fixed sampler states. Clamp-to-edge matches the CPU twin's uv clamp.
         _nearestSampler = CreateSampler(linear: false);
@@ -136,14 +139,14 @@ public sealed class MetalDevice : IRhiDevice
 
     public IRhiTexture CreateTexture(TextureData data)
     {
-        var rgba = data.Format == TextureFormat.Rgba8;
+        var (pixelFormat, bytesPerTexel) = FormatOf(data.Format);
         var descriptor = ObjC.Send(ObjC.objc_getClass("MTLTextureDescriptor"),
             Sel("texture2DDescriptorWithPixelFormat:width:height:mipmapped:"),
-            rgba ? PixelFormatRgba8UnormSrgb : PixelFormatR8Unorm, (ulong)data.Width, (ulong)data.Height, false);
+            pixelFormat, (ulong)data.Width, (ulong)data.Height, false);
         ObjC.SendVoid(descriptor, Sel("setStorageMode:"), StorageModeShared);
         var texture = ObjC.Send(_device, Sel("newTextureWithDescriptor:"), descriptor);
         if (texture == IntPtr.Zero) throw new InvalidOperationException("Metal texture creation failed.");
-        var bytesPerRow = (ulong)data.Width * (rgba ? 4ul : 1ul);
+        var bytesPerRow = (ulong)data.Width * bytesPerTexel;
         unsafe
         {
             fixed (byte* bytes = data.Alpha)
@@ -155,6 +158,16 @@ public sealed class MetalDevice : IRhiDevice
         }
         return new MetalTexture(texture, data.Width, data.Height);
     }
+
+    /// <summary>The Metal pixel format a texture of <paramref name="format"/> is created in, and the bytes a texel
+    /// takes: the one table every upload reads, keyed by what the bytes MEAN.</summary>
+    private static (ulong PixelFormat, ulong BytesPerTexel) FormatOf(TextureFormat format) => format switch
+    {
+        TextureFormat.A8 => (PixelFormatR8Unorm, 1),
+        TextureFormat.Rgba8 => (PixelFormatRgba8UnormSrgb, 4),
+        TextureFormat.R32Float => (PixelFormatR32Float, 4),
+        _ => throw new NotSupportedException($"No Metal pixel format for a {format} texture."),
+    };
 
     public IRhiCommandList Begin(IRhiRenderTarget target, Color clearColor) =>
         BeginPass(((MetalRenderTarget)target).Texture, PixelFormatRgba8UnormSrgb, IntPtr.Zero, clearColor);
@@ -193,7 +206,7 @@ public sealed class MetalDevice : IRhiDevice
     }
 
     // Kind mapping: Sdf → sdf_fragment, TexturedA8 → textured_fragment, TexturedRgba → textured_rgba_fragment,
-    // TiledRgba → tiled_rgba_fragment.
+    // TiledRgba → tiled_rgba_fragment, OpacityMaskComposite → opacity_mask_composite.
     private void CreatePipelineState(ulong pixelFormat, RhiPipelineKind kind)
     {
         var descriptor = ObjC.Send(ObjC.Send(ObjC.objc_getClass("MTLRenderPipelineDescriptor"), Sel("alloc")), Sel("init"));
@@ -206,6 +219,7 @@ public sealed class MetalDevice : IRhiDevice
             RhiPipelineKind.BlurDown => _blurDownFn,
             RhiPipelineKind.BlurUp => _blurUpFn,
             RhiPipelineKind.TiledRgba => _tiledRgbaFn,
+            RhiPipelineKind.OpacityMaskComposite => _opacityMaskCompositeFn,
             _ => _fragmentFn,
         });
 

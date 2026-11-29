@@ -61,35 +61,35 @@ blocks #1938: task 5.6 waits on it. The measurements behind every number below a
 
 ## 3. Photon: a masked layer whose stops are read exactly from a data texture
 
-- [ ] 3.1 `TextureFormat.R32Float = 2`, appended, and `TextureData.Floats(int width, int height, ReadOnlySpan<float>
+- [x] 3.1 `TextureFormat.R32Float = 2`, appended, and `TextureData.Floats(int width, int height, ReadOnlySpan<float>
   values)`. Metal's and Vulkan's `CreateTexture` choose the format and the bytes per row from a table keyed by
   `TextureFormat` (`MTLPixelFormatR32Float`, `VK_FORMAT_R32_SFLOAT`), replacing their `rgba` boolean.
-- [ ] 3.2 `LayerOpacityMask` (Engine): the geometry, `ParameterAt(Point local)` (unclamped) and `OpacityAt` over a stop
+- [x] 3.2 `LayerOpacityMask` (Engine): the geometry, `ParameterAt(Point local)` (unclamped) and `OpacityAt` over a stop
   texture's floats, the normative math. `DisplayListBuilder.PushOpacityMaskLayer(Rect local, Paint geometry, TextureData
   stops)`: a `BeginLayer` carrying the mask in the slots of decision 6 and the stop texture in the frame's table, closed
   by `PopLayer`. A plain `PushLayer` is unchanged.
-- [ ] 3.3 `OpacityStopCache` (Components), per host beside `PatternTileCache`, through `MotionScope`: the stop texture of
+- [x] 3.3 `OpacityStopCache` (Components), per host beside `PatternTileCache`, through `MotionScope`: the stop texture of
   a mask's `Resolved`, keyed by `StopsKey` (every float's bits, the hash computed once), behind a
   `ConditionalWeakTable<OpacityGradient, TextureData>`, least recently used out past 256 entries.
-- [ ] 3.4 The Reference backend: the `EndLayer` of a masked scope composites through `LayerOpacityMask.OpacityAt`, 0 outside
-  the local rect, times the alpha and the clip.
-- [ ] 3.5 `opacity_mask_composite` in `Sdf.slang`, transliterating 3.4 with the uniform reuse of decision 6 and the
+- [x] 3.4 The Reference backend: the `EndLayer` of a masked scope composites through `LayerOpacityMask.OpacityAt`, times the
+  local rect's coverage of the pixel (antialiased as a fill's edge, so 0 outside it), the alpha and the clip.
+- [x] 3.5 `opacity_mask_composite` in `Sdf.slang`, transliterating 3.4 with the uniform reuse of decision 6 and the
   stops read by `Load` from the coverage slot. `RhiPipelineKind.OpacityMaskComposite` appended; the Metal and Vulkan
   devices register it; `./scripts/generate-shaders.sh` regenerates `.metal`, `.spv` and `.metallib`, never edited by
   hand.
-- [ ] 3.6 `RhiRenderer.EncodeRange` composites a masked layer, rendered by phase one, through the new pipeline.
-- [ ] 3.7 `EmitVisitor.Visit(OpacityMask, …)`: `PushOpacityMaskLayer` with the node's bounds, the geometry of 1.4 at its laid-out
+- [x] 3.6 `RhiRenderer.EncodeRange` composites a masked layer, rendered by phase one, through the new pipeline.
+- [x] 3.7 `EmitVisitor.Visit(OpacityMask, …)`: `PushOpacityMaskLayer` with the node's bounds, the geometry of 1.4 at its laid-out
   size and the cache's stop texture, then the child, then `PopLayer`, settling the input targets past the layer as the
   opacity path does (EmitVisitor.cs:110-121). `SemanticsVisitor` and `MeasureVisitor` pass through.
-- [ ] 3.8 `OpacityStopCache` tests: one texture for two masks with equal resolved stops, two for stops that differ in one
+- [x] 3.8 `OpacityStopCache` tests: one texture for two masks with equal resolved stops, two for stops that differ in one
   float's last bit, none uploaded again across a hundred unchanged frames.
-- [ ] 3.9 `OpacityMaskLayerTests` (Reference): a white box under each mask of 1.9, every stop case included, on a
+- [x] 3.9 `OpacityMaskLayerTests` (Reference): a white box under each mask of 1.9, every stop case included, on a
   transparent ground, its alpha within 1/255 of `OpacityGradient.OpacityAt` at every pixel centre, and a hard stop exact; the
   same under a 30° rotation and at 2.625 device pixels a dp; inside a rounded clip; nested in a group opacity of 0.5
   and around one; a child that overflows the node cut at its bounds. Each fails with the mask removed, and with the
   mask evaluated in device space instead of local (the plausible wrong one). `OpacityMaskHitTestTests`: a `Pressable` under
   the mask's zero, driven through `PhotonHost` across a frame, takes the press.
-- [ ] 3.10 Check: a golden `opacity-mask-layer` in `GoldenScenes`, every stop case on one surface, held on Metal by
+- [x] 3.10 Check: a golden `opacity-mask-layer` in `GoldenScenes`, every stop case on one surface, held on Metal by
   `MetalParityTests` and on Vulkan by `VulkanParityTests` (on the Windows runner) within `GpuParity`'s tolerance.
 
 ## 4. The overhang: a decoration past its surface, pinned on both targets
@@ -101,7 +101,7 @@ blocks #1938: task 5.6 waits on it. The measurements behind every number below a
   offsets and with fractions, lowers to an anchor below the later children's `z-index`, inside a surface whose `Clip`
   writes `overflow: hidden` and its radius, and that the hero's anchor of decision 10 writes the edges that give 92%
   and 96%.
-- [ ] 4.3 Photon: `OverhangTests` through the Reference backend: the same tree paints the field behind the stack's later
+- [x] 4.3 Photon: `OverhangTests` through the Reference backend: the same tree paints the field behind the stack's later
   children and above the surface's background, reaches 64 dp above and 80 dp past the end, and is clipped to a `Clip`
   surface's rounded rectangle. Each fails with the field placed last, and with the surface's clip removed.
 
@@ -123,9 +123,12 @@ blocks #1938: task 5.6 waits on it. The measurements behind every number below a
   comparison in Firefox, locally.
 - [ ] 5.5 Prove the instrument both ways: with the web's hero mask written at 60% instead of 70%, and with Photon's
   mask evaluated in device space, the script fails.
-- [ ] 5.6 **Waiting on #1952.** Once #1952 has merged: PhotonDesktop's `/azulejo` screen in a window on Metal at two
-  scales and on the Windows runner on Vulkan draws the hero's fade as the golden does (a screenshot of the window's
-  drawable compared with `azulejo-hero` within 5.4's tolerance), and the masked layer is no longer drawn unmasked.
+- [ ] 5.6 #1952 has merged (#1965), and a window draws a masked layer masked: `OnMetal_AnOpacityMask_Composites` and
+  `OnVulkan_AnOpacityMask_Composites` (`AWindowFrameCompositesItsLayersTests`) draw it through the window's
+  `IRhiFrameTarget`, the mask's gone end showing the page and the group composited once, equal to the offscreen frame.
+  Still owed, once 5.1 to 5.4 are in: PhotonDesktop's `/azulejo` screen in a window on Metal at two scales and on the
+  Windows runner on Vulkan draws the hero's fade as the golden does (a screenshot of the window's drawable compared
+  with `azulejo-hero` within 5.4's tolerance).
 - [ ] 5.7 Check: CI's `samples` job green with the script, the two samples opened side by side with a picture of each in
   the pull request, and Cura's four fields compared with its page by eye.
 
