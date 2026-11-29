@@ -9,43 +9,47 @@ component hands down, and a `string` is a node. No family has shipped its conten
 precedent the other four follow.
 
 The capability it reveals is general: a ready-made component that draws the developer's content in its own chrome
-must take that content as a node, not as a string or an enum value, and must hand it the look and the semantics it
-used to stamp on its own text and glyph. Today an app bar can show only a string as its title and only
-`IconButton`s as its actions, and a destination can show only one of the twenty-five curated `Icons`: no icon pack's
-glyph, no avatar, no logo.
+must take that content as a node, not as a string, an enum value or one catalog component, and must hand it the look
+it used to stamp on its own text and glyph, and the semantics it used to give it, from the nodes it already draws.
+Today an app bar shows only a string as its title and at most three `IconButton`s as its actions, and a destination
+shows only one of the twenty-five curated `Icons`: no icon pack's glyph, no avatar, no logo.
 
 ## What Changes
 
 - **`AppBar`**: `title` becomes a `VisualNode`; `leading` and `actions` move into the constructor (#1580 decision 7)
-  and `actions` widens from `IReadOnlyList<IconButton>?` to `IReadOnlyList<VisualNode>?`, still at most three. The
-  bar hands the title the look it drew its own text in (the title role, the record's title type, one line, the
-  title colour) and the screen's level-1 heading. The new shape is
+  and `actions` widens from `IReadOnlyList<IconButton>?` to `IReadOnlyList<VisualNode>?`, with no cap: the
+  constructor no longer throws on a fourth action, and the doc comment keeps spec B3's guidance (three, then an
+  overflow menu). The new shape is
   `AppBar(VisualNode title, VisualNode? leading = null, IReadOnlyList<VisualNode>? actions = null, NavigationTheme? style = null)`,
-  and the factory mirrors it.
-- **`NavItem`**: `Icon` and `SelectedIcon` become `VisualNode` (`NavItem(VisualNode Icon, string Label, VisualNode?
-  SelectedIcon = null)`); `Label` and `BadgeCount` stay. `BottomNavigation` and `NavigationRail` draw the node inside
-  the pill and hand it the tint and the icon size they drew the glyph with, so a bare glyph is tinted by the
-  selection as before.
+  and the factory mirrors it. The bar hands the title, on the box it already draws around it, the title's role, type,
+  one line, and hands the bar's contents its ink and icon size on its own box.
+- **The title is the screen's heading through its box, not its text**, as Flutter's `AppBar` wraps its title in
+  `Semantics(header: true)`: the bar puts the title inside a `MergeSemantics` with `HeadingLevel = 1`, so the whole
+  title is ONE heading named by what it holds, text or an image's label. The vocabulary's one addition for it is
+  `MergeSemantics.HeadingLevel`; `Text.HeadingLevel` and `ContentStyle` do not change.
+- **`NavItem`**: `Icon` and `SelectedIcon` become `VisualNode`, Flutter's `NavigationDestination(icon: Widget,
+  selectedIcon: Widget?, label: String)`: `NavItem(VisualNode Icon, string Label, VisualNode? SelectedIcon = null)`.
+  `Label` and `BadgeCount` stay. `BottomNavigation` and `NavigationRail` draw the node inside the pill and hand it the
+  tint and the icon size they drew the glyph with, on the pill's own box, so `Icon(Icons.Mail)` is tinted by the
+  selection as the glyph was.
 - **`NavigationRail`**: `leading` moves into the constructor, after `destinationBuilder`, so the factory reaches it.
-- **The vocabulary**: `VisualNode` gains two conversions beside the one from `string`, from `Icons` and from
-  `IconGlyph`, each to the `Icon` of it that names nothing; their twins are `VisualNode.fromIcons` and
-  `VisualNode.fromIconGlyph`. So `new NavItem(Icons.Mail, "Inbox")` reads as it does today, and a pack's glyph
-  (`Lucide.House`) is a destination's icon for the first time.
-- **The vocabulary**: `ContentStyle` gains `HeadingLevel`, the level a `Text` that names none takes when it took the
-  box's role, and `Text.HeadingLevel` becomes `int?` (null takes the box's). This is how a title that arrives as a
-  `string` stays the screen's `h1` without the bar reading the developer's tree.
-- **BREAKING** (preview): every signature above changes shape; nothing is kept beside it. The `*REMOVED*` lines
-  of `PublicAPI.Unshipped.txt` and one migration line per retyped or moved parameter go into the release notes and
-  the wiki's Upgrading page:
-  - `new AppBar("T") { Leading = l, Actions = [a] }` becomes `AppBar("T", leading: l, actions: [a])` (or
-    `new AppBar("T", leading: l, actions: [a])`): the two init members are constructor parameters now.
-  - `AppBar.Actions` is `IReadOnlyList<VisualNode>?`: code that read an action as an `IconButton` casts it.
-  - `AppBar.Title` is a `VisualNode`: code that read it as a `string` reads the text it was built from, or keeps
-    the string it passed.
-  - `NavItem.Icon` and `NavItem.SelectedIcon` are `VisualNode`: a curated or a pack glyph still converts; code that
-    compared `item.Icon == Icons.Mail` keeps the glyph it built the item from.
-  - `new NavigationRail(items, s) { Leading = l }` becomes `NavigationRail(items, s, leading: l)`.
-  - `Text.HeadingLevel` is `int?`: a reader reads `text.Under(look).HeadingLevel`.
+- **No conversion to a node is added.** A glyph is written as Flutter writes it, `Icon(Icons.Mail)` (or
+  `new Icon(Icons.Mail)` where the file writes `new`), at every call site.
+- **BREAKING** (preview): every signature above changes shape and nothing is kept beside it. The `*REMOVED*` lines of
+  the `PublicAPI.Unshipped` files and one migration line per retyped, moved or relaxed member go into the release
+  notes and the wiki's Upgrading page:
+  1. `new AppBar("T") { Leading = l, Actions = [a] }` becomes `AppBar("T", leading: l, actions: [a])`.
+  2. `AppBar.Actions` is `IReadOnlyList<VisualNode>?`: code that read an action as an `IconButton` casts it.
+  3. `AppBar` takes any number of actions: code that relied on the `ArgumentException` for a fourth checks its own
+     count.
+  4. `AppBar.Title` is a `VisualNode`: `AppBar("Inbox")` is unchanged; code that read `bar.Title` as a `string` keeps
+     the string it passed.
+  5. The title's heading is its box: a test or a style that looked for the title's `h1` looks for the element with
+     `role="heading"` and `aria-level="1"`.
+  6. `NavItem.Icon` and `NavItem.SelectedIcon` are `VisualNode`: `new NavItem(Icons.Mail, "Inbox")` becomes
+     `new NavItem(Icon(Icons.Mail), "Inbox")`; code that drew `Icon(item.Icon, …)` draws `item.Icon` inside a box
+     that states the tint and the icon size.
+  7. `new NavigationRail(items, s) { Leading = l }` becomes `NavigationRail(items, s, leading: l)`.
 - The family's baseline loses `AppBar.Title  text  #1549`; the four `kept:` entries stay with their reasons.
 
 ## Capabilities
@@ -57,29 +61,31 @@ None.
 ### Modified Capabilities
 
 - `catalog-customization`: a navigation component takes its content as nodes (the title, the leading, the actions,
-  a destination's icon and its selected icon), and its baseline keeps only the entries kept with a reason.
-- `content-defaults`: a glyph converts to a node, and a text that names no heading level takes its box's.
+  a destination's icon and its selected icon), the title is one heading through its box, and the family's baseline
+  keeps only the entries kept with a reason.
+- `screen-reader-parity`: a merged subtree can be one heading, named by what it holds, on both targets.
 
 ## Impact
 
-- **Vocabulary** (`eQuantic.UI.Primitives`): `VisualNode` (two conversions), `ContentStyle.HeadingLevel`,
-  `Text.HeadingLevel` widened, `TextLook.HeadingLevel`; the runtime's hand-written twin in
+- **Vocabulary** (`eQuantic.UI.Primitives`): `MergeSemantics.HeadingLevel`, and its hand-written twin in
   `src/eQuantic.UI.Runtime/src/shared/vocabulary.ts`.
 - **Components** (`eQuantic.UI.Components`): `AppBar`, `NavItem`, `BottomNavigation`, `NavigationRail`, `UI.cs`,
   `ListDetail` (a call site); their transpiled twins under `src/eQuantic.UI.Runtime/src/shared/components/`.
-- **Realizers**: no component knowledge moves into one. The producers that read a text's heading level read it
-  through `Text.Under` (the web's lowering on the server and in the browser, Photon's semantics walk, the email
-  realizer, `eQuantic.UI.Testing`'s announced tree); nothing else in a realizer changes.
-- **eqc**: nothing; the two conversions cross by the rule `IconGlyph.fromIcons` and `VisualNode.fromString` already
-  follow.
-- **Templates and samples**: `WalletMobile`, the two native shells of `equantic-native` (`AppBar(label)` keeps
-  compiling), `DefaultUIDashboard` (its `NavItem` is a local method, untouched).
-- **Public surface moves**: `src/eQuantic.UI.Primitives` and `src/eQuantic.UI.Components` `PublicAPI.Unshipped`
-  files. The developer surface (`developer-surface.baseline.txt`) does not move: no MSBuild property, setting or
-  template parameter changes.
+- **Realizers**: none learns a component. The two that read a merge read its level: the web's lowering on the
+  server (`WebLoweringVisitor.Semantics.cs`, `MergedReading.cs`) and its browser twin (`lowerMergeSemantics`,
+  `mergeReading`) write `role="heading"` and `aria-level` on the merge's host, and Photon's semantics walk
+  (`SemanticsVisitor.Merging.cs`) gives the merged stop the level, which the three bridges already turn into the
+  platform's heading trait. The email walk passes a merge through, as it does today.
+- **eqc**: nothing.
+- **Templates and samples**: `WalletMobile`, the `equantic-native` template's two shells; `DefaultUIDashboard`'s
+  `NavItem` is a local method, untouched.
+- **Docs in the repository**: the handoff's B3 block (`docs/design/Photon DS - Phase B.dc.html`) and Phase A's
+  rule list state "max 3" actions and the old signature, and `docs/HANDOFF-FIDELITY-AUDIT.md` quotes `AppBar.cs` lines
+  this change removes (the throw, the title's `Text`), which `DocsIndexTests` reads; all of them follow here.
+- **Public surface moves**: the `PublicAPI.Unshipped` files of `src/eQuantic.UI.Primitives` and
+  `src/eQuantic.UI.Components`. The developer surface (`developer-surface.baseline.txt`) does not move.
 
 Principles followed: 2 (a gap of the SDK, not one app's), 4 (written once; no realizer learns a component), 5 (no
-target word: `leading`, `title`, `actions`, `icon` are Flutter's), 6 (Flutter's `AppBar`, `NavigationDestination`,
-`IconTheme` and `Semantics(header:)` answered first), 9 (the guard that fails), 13 (the old shapes go), 15. Bent:
-none; the one compromise, a heading handed down by role rather than a semantics node over the subtree, is design.md's
-decision 3, and its better form waits on #1935.
+target word: `leading`, `title`, `actions`, `icon` and `heading` would exist without the web), 6 (Flutter's `AppBar`,
+`NavigationDestination`, `IconTheme` and `Semantics(header:)` answered first), 7 (the handoff is corrected here), 9
+(the guard that fails), 13 (the old shapes go, with no conversion kept to spare the call sites), 15. Bent: none.
