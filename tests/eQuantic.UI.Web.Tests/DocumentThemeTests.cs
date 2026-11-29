@@ -101,10 +101,10 @@ public class DocumentThemeTests
             .And.Contain("::placeholder { color: var(--eq-color-placeholder); opacity: 1; }");
         css.Should().NotContain("scrollbar-color",
             "with the default slots the page keeps the platform's scrollbars, so an app's own scrollbar CSS still applies");
-        css.Should().Contain($"--eq-color-selection: {TokenCss.Value(Photon.Selection)};")
-            .And.Contain($"--eq-color-placeholder: {TokenCss.Value(Photon.Placeholder)};")
-            .And.Contain($"--eq-color-scrollbar-thumb: {TokenCss.Value(Photon.ScrollbarThumb)};")
-            .And.Contain($"--eq-color-scrollbar-track: {TokenCss.Value(Photon.ScrollbarTrack)};");
+        css.Should().Contain($"--eq-color-selection: {TokenCss.ValueAt(Photon.Selection, ContrastLevel.Standard)};")
+            .And.Contain($"--eq-color-placeholder: {TokenCss.ValueAt(Photon.Placeholder, ContrastLevel.Standard)};")
+            .And.Contain($"--eq-color-scrollbar-thumb: {TokenCss.ValueAt(Photon.ScrollbarThumb, ContrastLevel.Standard)};")
+            .And.Contain($"--eq-color-scrollbar-track: {TokenCss.ValueAt(Photon.ScrollbarTrack, ContrastLevel.Standard)};");
         css.Should().NotContain("--eq-font-family:", "Photon names no text face, so the platform's own is the document's")
             .And.NotContain("--eq-color-on-selection", "and its selected text keeps its own colour");
     }

@@ -24,7 +24,9 @@ public static class TokenCss
     /// var(--eq-on-std, more)</c>. The theme's stylesheet sets <c>--eq-on-more</c> empty and
     /// <c>--eq-on-std</c> to <c>initial</c> under <c>prefers-contrast: more</c>, the query a theme colour
     /// steps up under, so an app's own token reaches More as Photon resolves it (#1951). A theme colour
-    /// is written through its variable instead (<see cref="ThemeVarMap"/>), as before.
+    /// is written through its variable instead (<see cref="ThemeVarMap"/>), as before. The toggles are
+    /// declared on <c>:root</c> by that stylesheet, which every page carries, as a tile's variants
+    /// already need them (#1937).
     /// </para>
     /// </summary>
     public static string Value(ColorToken token) => token.DiffersAtMore
