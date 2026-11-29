@@ -46,14 +46,20 @@ public class SharedComponentTranspilationTests
     /// </summary>
     private static string[] SharedModelSources() =>
         EngineSources(RepoRoot())
-            .Concat(Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Primitives", "Forms"), "*.cs"))
-            .Concat(Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Primitives", "Elements"), "*.cs"))
-            // The arithmetic of a sort (#1537): the browser's controller and the Photon host place an item by it.
-            .Concat(Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Primitives", "Sorting"), "*.cs"))
-            // The gesture arena and the recognizer an app subclasses (#1563): the browser runs the arena Photon runs.
-            .Concat(Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Primitives", "Gestures"), "*.cs"))
+            .Concat(TranspiledPrimitivesFolders.SelectMany(folder =>
+                Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Primitives", folder), "*.cs")))
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToArray();
+
+    /// <summary>
+    /// The folders of Primitives the runtime transpiles, read here and by <see cref="TwinIsTranspiledTests"/>, which
+    /// holds every type of them to its <c>[TwinIsTranspiled]</c> mark: an app reaches them as metadata, and the mark is
+    /// how its build tells a transpiled twin from a hand-written one. A second copy of this list stopped at Forms, so
+    /// Elements, Sorting and Gestures transpiled unmarked, and an object initializer on one of their classes crossed as a
+    /// configuration their constructors drop (#1993). The forms' model, the element tree (docs/ELEMENT-TREE-PLAN.md 3.9),
+    /// the arithmetic of a sort (#1537) and the gesture arena an app's recognizer joins (#1563).
+    /// </summary>
+    internal static readonly string[] TranspiledPrimitivesFolders = ["Forms", "Elements", "Sorting", "Gestures"];
 
 
     /// <summary>
