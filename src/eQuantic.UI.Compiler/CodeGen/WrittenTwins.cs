@@ -52,16 +52,22 @@ internal sealed class WrittenTwins
     /// <summary>
     /// Records what <paramref name="written"/>, a name or an annotation a writer built as text, writes of
     /// <paramref name="type"/>: each type of the source or of the runtime within it (its elements, its type
-    /// arguments, what it is nested in) once for each use of its twin's name the text holds.
+    /// arguments, what it is nested in) once for each use of its twin's name the text holds. A name two types of it
+    /// share (<c>Pair&lt;App.Order, Domain.Order&gt;</c>) says nothing of which use is whose, so it is recorded for
+    /// neither: its uses are left off the record, and the module's import of it is decided as before. Recorded for
+    /// both, each use counted twice could match the uses of a writer that recorded nothing.
     /// </summary>
     public void Wrote(ITypeSymbol? type, string? written)
     {
         if (type is null || string.IsNullOrEmpty(written)) return;
         var named = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
         Collect(type, named);
-        foreach (var each in named)
-            for (var use = Uses(written, each.TwinReference()); use > 0; use--)
-                Wrote(each);
+        foreach (var twin in named.GroupBy(each => each.TwinReference(), StringComparer.Ordinal))
+        {
+            if (twin.Skip(1).Any()) continue;
+            for (var use = Uses(written, twin.Key); use > 0; use--)
+                Wrote(twin.First());
+        }
     }
 
     public void Clear()
