@@ -9,7 +9,7 @@ import type { HtmlNode } from '../core/types';
 import type { ColorTokenValue, ICanvasPainter } from './nodes';
 import { Point, Size } from './value-types';
 import type { Rect } from './value-types';
-import { num, tokenValue } from './css-values';
+import { num, standardTokenValue } from './css-values';
 
 /**
  * The DOM half of the canvas painter: every call becomes one SVG child, in call order, which is
@@ -50,7 +50,7 @@ export class DomCanvasPainter implements ICanvasPainter {
   fillRect(box: Rect, color: ColorTokenValue, cornerRadius = 0): void {
     this.shape('rect', {
       x: num(box.x), y: num(box.y), width: num(box.width), height: num(box.height),
-      fill: tokenValue(color),
+      fill: standardTokenValue(color),
       rx: cornerRadius > 0 ? num(cornerRadius) : undefined,
     });
   }
@@ -63,14 +63,14 @@ export class DomCanvasPainter implements ICanvasPainter {
       x: num(box.x + inset), y: num(box.y + inset),
       width: num(Math.max(0, box.width - strokeWidth)),
       height: num(Math.max(0, box.height - strokeWidth)),
-      fill: 'none', stroke: tokenValue(color), 'stroke-width': num(strokeWidth),
+      fill: 'none', stroke: standardTokenValue(color), 'stroke-width': num(strokeWidth),
       rx: cornerRadius > 0 ? num(Math.max(0, cornerRadius - inset)) : undefined,
     });
   }
 
   fillCircle(center: Point, radius: number, color: ColorTokenValue): void {
     this.shape('circle', {
-      cx: num(center.x), cy: num(center.y), r: num(radius), fill: tokenValue(color),
+      cx: num(center.x), cy: num(center.y), r: num(radius), fill: standardTokenValue(color),
     });
   }
 
@@ -117,8 +117,8 @@ export class DomCanvasPainter implements ICanvasPainter {
 
     this.shape('path', {
       d,
-      fill: tokenValue(color),
-      stroke: cornerSmoothing > 0 ? tokenValue(color) : undefined,
+      fill: standardTokenValue(color),
+      stroke: cornerSmoothing > 0 ? standardTokenValue(color) : undefined,
       'stroke-width': cornerSmoothing > 0 ? num(cornerSmoothing) : undefined,
       'stroke-linejoin': cornerSmoothing > 0 ? 'round' : undefined,
     });
@@ -127,7 +127,7 @@ export class DomCanvasPainter implements ICanvasPainter {
   line(from: Point, to: Point, color: ColorTokenValue, strokeWidth: number): void {
     this.shape('line', {
       x1: num(from.x), y1: num(from.y), x2: num(to.x), y2: num(to.y),
-      stroke: tokenValue(color), 'stroke-width': num(strokeWidth),
+      stroke: standardTokenValue(color), 'stroke-width': num(strokeWidth),
     });
   }
 }

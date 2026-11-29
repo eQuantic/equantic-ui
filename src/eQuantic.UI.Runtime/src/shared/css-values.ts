@@ -51,10 +51,26 @@ export function hex(color: ColorValue): string {
  * A token as CSS: one hex when both modes agree, else `light-dark(…)` so the BROWSER answers.
  * Nothing here resolves a mode — that is the cascade's job on this target, and the reason a colour
  * authored once follows the theme without the realizer being told which one is on.
+ *
+ * A token with a More pair is written with both pairs, each behind the contrast toggle that selects
+ * it, as the C# `TokenCss.Value` writes it (#1951): the theme's stylesheet flips the toggles under
+ * `prefers-contrast: more`.
  */
 export function tokenValue(token: ColorTokenValue): string {
-  const light = hex(token.light);
-  const dark = hex(token.dark);
+  const standard = pairValue(token.light, token.dark);
+  return token.moreLight || token.moreDark
+    ? `var(--eq-on-more, ${standard}) var(--eq-on-std, ${pairValue(token.moreLight ?? token.light, token.moreDark ?? token.dark)})`
+    : standard;
+}
+
+/** A token's Standard pair alone — the C# `TokenCss.ValueAt(token, Standard)`: where no `var()` is read. */
+export function standardTokenValue(token: ColorTokenValue): string {
+  return pairValue(token.light, token.dark);
+}
+
+function pairValue(lightLeg: ColorValue, darkLeg: ColorValue): string {
+  const light = hex(lightLeg);
+  const dark = hex(darkLeg);
   return light === dark ? light : `light-dark(${light}, ${dark})`;
 }
 

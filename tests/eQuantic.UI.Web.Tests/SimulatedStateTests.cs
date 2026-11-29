@@ -187,7 +187,7 @@ public class SimulatedStateTests
         var (html, css) = Render(new Simulated(SimulatedState.Pressed, pressable));
 
         css.Should().MatchRegex(
-            $@"\{{background-color:[^{{}}]*{Regex.Escape(TokenCss.Value(Theme.Colors(Variant.Primary).Base))}[^{{}}]*\}}",
+            $@"\{{background-color:[^{{}}]*{Regex.Escape(TokenCss.ValueAt(Theme.Colors(Variant.Primary).Base, ContrastLevel.Standard))}[^{{}}]*\}}",
             "the pressed fill is drawn");
         css.Should().NotContain(":active", "drawn, not deferred to the pseudo-class");
         html.Should().Contain("eq-pressable", "it is still the control it is picturing");
@@ -213,7 +213,7 @@ public class SimulatedStateTests
         var (_, css) = Render(new Simulated(SimulatedState.Hovered, card));
 
         css.Should().MatchRegex(
-            $@"\{{background-color:[^{{}}]*{Regex.Escape(TokenCss.Value(Theme.Colors(Variant.Primary).Base))}[^{{}}]*\}}",
+            $@"\{{background-color:[^{{}}]*{Regex.Escape(TokenCss.ValueAt(Theme.Colors(Variant.Primary).Base, ContrastLevel.Standard))}[^{{}}]*\}}",
             "the inner press survives the outer hover");
         css.Should().NotContain(":hover", "and the outer hover is drawn, not deferred to a pseudo");
     }
