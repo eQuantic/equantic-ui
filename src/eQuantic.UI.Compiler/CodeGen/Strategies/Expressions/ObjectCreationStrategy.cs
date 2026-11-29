@@ -806,6 +806,8 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         if (!TwinIsWritten(type)
             && Services.RuntimeProvidedTypeScanner.IsVocabularyNamespace(type.ContainingNamespace?.ToDisplayString() ?? string.Empty))
         {
+            // Each way out of this branch writes the twin's name, so it is registered for the module's import (#1989).
+            if (type is INamedTypeSymbol vocabulary) vocabulary.RegisterIntroduced(context);
             var parts = new List<JsExpr>();
             if (creation.ArgumentList != null)
                 parts.AddRange(OrderedArguments(creation, context));
@@ -899,7 +901,13 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     private static string TwinOf(ITypeSymbol type, ConversionContext context)
     {
         if (type is not INamedTypeSymbol named) return type.Name;
-        if (named.RenamedTwin() is not null) named.RegisterIntroduced(context);
+        // The construction writes the twin's name, so it registers it, and the module imports what it builds, from the
+        // runtime or from a sibling (#1989). A target-typed `new(0.7f, 0.35f)` has no type in its syntax for the import
+        // scan to read, and a `Point` built so, as an argument in a page's tree, was written with nothing importing it.
+        // Only a twin a module imports: one of the source, or one the runtime provides. A .NET class is neither, and
+        // registered it would be taken for the app's own class of its name.
+        if (named.RenamedTwin() is not null || named.Locations.Any(location => location.IsInSource) || named.IsRuntimeProvided())
+            named.RegisterIntroduced(context);
         return named.TwinReference();
     }
 
