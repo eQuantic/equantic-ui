@@ -168,18 +168,22 @@ public class LocalDeclarationStrategy : IStatementStrategy
             expression is IdentifierNameSyntax target
             && target.Identifier.ValueText == variable.Identifier.ValueText
             && SymbolEqualityComparer.Default.Equals(context.SemanticHelper.GetSymbol(target), local);
-        // A value assigned to it that may be null, its element of a deconstruction included (`(n, d) = (n.Next, d + 1)`):
-        // what a tuple on the right gives it, and whatever anything else does.
-        bool AssignsANull(AssignmentExpressionSyntax assignment)
+        // A value assigned to it that may be null, its element of a deconstruction included, nested or named twice
+        // (`(n, d) = (n.Next, d + 1)`, `(n, n) = (this, n.Next)`): what a tuple on the right gives each place the local
+        // takes, and whatever anything else does.
+        bool GivesANull(ExpressionSyntax target, ExpressionSyntax? value)
         {
-            if (!assignment.IsKind(SyntaxKind.SimpleAssignmentExpression)) return false;
-            if (IsTheLocal(assignment.Left)) return MayBeNull(assignment.Right, context);
-            if (assignment.Left is not TupleExpressionSyntax targets) return false;
-            var at = targets.Arguments.IndexOf(argument => IsTheLocal(argument.Expression));
-            if (at < 0) return false;
-            return assignment.Right is not TupleExpressionSyntax values || at >= values.Arguments.Count
-                || MayBeNull(values.Arguments[at].Expression, context);
+            if (IsTheLocal(target)) return value is null || MayBeNull(value, context);
+            if (target is not TupleExpressionSyntax targets) return false;
+            var values = value as TupleExpressionSyntax;
+            for (var i = 0; i < targets.Arguments.Count; i++)
+                if (GivesANull(targets.Arguments[i].Expression,
+                        values is not null && i < values.Arguments.Count ? values.Arguments[i].Expression : null))
+                    return true;
+            return false;
         }
+        bool AssignsANull(AssignmentExpressionSyntax assignment) =>
+            assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) && GivesANull(assignment.Left, assignment.Right);
         var scope = (SyntaxNode?)variable.FirstAncestorOrSelf<BlockSyntax>() ?? variable.Parent;
         var nodes = scope?.DescendantNodes().ToList() ?? [];
         // A value assigned that may be null, or the local handed out by reference, which may come back holding one.

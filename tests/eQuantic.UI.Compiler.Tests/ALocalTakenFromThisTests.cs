@@ -38,6 +38,11 @@ public sealed class ALocalTakenFromThisTests
     // Handed the next of a walk by a deconstruction.
     [InlineData("public int Steps() { var n = this; var d = 0; while (n != null) (n, d) = (n.Next, d + 1); return d; }",
         "let n: Node | null = this;")]
+    // Nested, or named twice, where the second place takes the null.
+    [InlineData("public int Nested() { var n = this; var d = 0; ((n, d), var e) = ((n.Next, d + 1), 0); return d + e; }",
+        "let n: Node | null = this;")]
+    [InlineData("public int Twice() { var n = this; (n, n) = (this, n.Next); return n == null ? 0 : 1; }",
+        "let n: Node | null = this;")]
     // Handed a null outright.
     [InlineData("public int Once() { var n = this; n = null; return n == null ? 0 : 1; }", "let n: Node | null = this;")]
     public void ALocalTakenFromThis_IsTheClass(string members, string declaration) =>
