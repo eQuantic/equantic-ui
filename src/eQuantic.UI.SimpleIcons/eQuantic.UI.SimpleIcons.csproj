@@ -4,7 +4,6 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <LangVersion>latest</LangVersion>
     <PackageId>eQuantic.UI.SimpleIcons</PackageId>
     <Description>Simple Icons icon catalog for eQuantic.UI — write-once IconGlyph data (web + native) generated from the Iconify 'simple-icons' set.</Description>
     <IsAotCompatible>true</IsAotCompatible>

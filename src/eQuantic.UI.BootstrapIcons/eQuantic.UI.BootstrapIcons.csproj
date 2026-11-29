@@ -4,7 +4,6 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <LangVersion>latest</LangVersion>
     <PackageId>eQuantic.UI.BootstrapIcons</PackageId>
     <Description>Bootstrap Icons icon catalog for eQuantic.UI — write-once IconGlyph data (web + native) generated from the Iconify 'bi' set.</Description>
     <IsAotCompatible>true</IsAotCompatible>

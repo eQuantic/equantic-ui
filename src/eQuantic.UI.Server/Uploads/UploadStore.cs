@@ -104,22 +104,22 @@ internal sealed class UploadStore
             }
 
             if (mine.Unfinished >= _options.MaxUnfinished)
-                return UploadPlace.Refused(HttpStatusCode.TooManyRequests,
-                    $"At most {_options.MaxUnfinished} uploads may be unfinished at a time.", freesItself: true);
+                return new UploadPlace.Refused(HttpStatusCode.TooManyRequests,
+                    $"At most {_options.MaxUnfinished} uploads may be unfinished at a time.", FreesItself: true);
             if (mine.Uploads >= _options.MaxUploadsPerOwner)
-                return UploadPlace.Refused(HttpStatusCode.TooManyRequests, $"At most {_options.MaxUploadsPerOwner} uploads may be kept at a time.");
+                return new UploadPlace.Refused(HttpStatusCode.TooManyRequests, $"At most {_options.MaxUploadsPerOwner} uploads may be kept at a time.");
             if (mine.Bytes + size > _options.MaxBytesPerOwner)
-                return UploadPlace.Refused(HttpStatusCode.RequestEntityTooLarge, $"Your uploads may take at most {_options.MaxBytesPerOwner} bytes.");
+                return new UploadPlace.Refused(HttpStatusCode.RequestEntityTooLarge, $"Your uploads may take at most {_options.MaxBytesPerOwner} bytes.");
             if (all.Uploads >= _options.MaxTotalUploads)
-                return UploadPlace.Refused(HttpStatusCode.TooManyRequests,
+                return new UploadPlace.Refused(HttpStatusCode.TooManyRequests,
                     $"The server keeps at most {_options.MaxTotalUploads} uploads at a time: try again later.");
             if (all.Bytes + size > _options.MaxTotalBytes)
-                return UploadPlace.Refused(HttpStatusCode.RequestEntityTooLarge,
+                return new UploadPlace.Refused(HttpStatusCode.RequestEntityTooLarge,
                     $"The server's uploads may take at most {_options.MaxTotalBytes} bytes: try again later.");
 
             var reservation = new UploadReservation(this, owner, size);
             lock (_gate) _held.Add(reservation);
-            return new UploadPlace(reservation, HttpStatusCode.Created, null, false);
+            return new UploadPlace.Held(reservation);
         }
         finally
         {
