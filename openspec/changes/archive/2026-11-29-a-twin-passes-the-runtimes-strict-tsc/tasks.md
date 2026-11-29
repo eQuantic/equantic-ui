@@ -13,4 +13,4 @@
 - [x] 3.1 `ATwinPassesTheStrictTscTests` and `AFunctionTheStrictTscReadsConformanceTests`, failing on main
 - [x] 3.2 The `EmittedWalk` shape, read clean by the runtime's `tsc`, and the transpiled components regenerated and read
 - [x] 3.3 A ledger entry under `docs/ledger/`
-- [ ] 3.4 Every test project of the solution with the Conformance suite in full, each read by its exit code
+- [x] 3.4 Every test project of the solution with the Conformance suite in full, each read by its exit code
