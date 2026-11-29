@@ -298,10 +298,6 @@ public class RecordTypeEmitter
             : $": {TypeScriptEmitter.OrNull(ts)}";
     }
 
-    /// <summary>The TS annotation for a declared type, by the rule a member's type takes
-    /// (<see cref="TypeDeclarationExtensions.TsTypeFor"/>): a parameter's and a member's were two
-    /// rules, and the parameter's called every enum a string, a [Flags] one included, and named an
-    /// exception by its C# name.</summary>
     /// <summary>The type a member's declaration declares: a positional parameter's, a property's or a field's.</summary>
     private ITypeSymbol? DeclaredTypeOf(SyntaxNode declaration) => ModelFor(declaration)?.GetDeclaredSymbol(declaration) switch
     {
@@ -311,6 +307,10 @@ public class RecordTypeEmitter
         _ => null,
     };
 
+    /// <summary>The TS annotation for a declared type, by the rule a member's type takes
+    /// (<see cref="TypeDeclarationExtensions.TsTypeFor"/>): a parameter's and a member's were two
+    /// rules, and the parameter's called every enum a string, a [Flags] one included, and named an
+    /// exception by its C# name.</summary>
     private string TsTypeOf(TypeSyntax? type)
     {
         if (type is null) return "any";

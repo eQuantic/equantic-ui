@@ -25,11 +25,14 @@ as its value). What was left is syntax that names a type and writes nothing of i
   some use is not on record, and the import means every type of the name the module's symbols name, as before.
 - **The rest is held.** `CompilationResult.ImportsOnTheWalk` names the imports still decided the old way, and
   `ImportsOnTheWalkTests` holds them over the shared library, the emission shapes and the fixtures, in a baseline
-  that may only shrink.
+  that may only shrink. `CompilationResult.WrittenUnimported` names every twin a module writes and neither imports nor
+  declares, which the same tests hold to none: a target-typed `new(...)` of the vocabulary was such a write until
+  #1998 (#1989).
 
 Nothing an app writes moves, and no module's text moves: the change reads what the writers write, and writes
-nothing new. The compiler gains `CompilationResult.ImportsOnTheWalk`, declared in the branch's own
-`PublicAPI.Unshipped` file. No developer surface moves.
+nothing new (#1998, on main before it, gave a construction's write its import). The compiler gains
+`CompilationResult.ImportsOnTheWalk` and `CompilationResult.WrittenUnimported`, and `HydrationSpec.Of` and `Members`
+an optional `wrote` callback, declared in the branch's own `PublicAPI.Unshipped` file. No developer surface moves.
 
 ## Impact
 

@@ -902,31 +902,35 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                     : JsExpr.Call(JsExpr.Identifier(Eq.ExceptionConstruct),
                         [JsExpr.Identifier(TwinOf(type, context)), types, .. ConstructorArguments(creation, ctor, context)]);
 
-    /// <summary>The name a construction calls, its type's twin's: named by its owner where it is nested
-    /// (#584), and imported from there, and the type's own name otherwise.</summary>
-    /// <summary>The name <c>new</c> writes, registered as the type it builds where it is that type's twin, which
-    /// imports it and records the write (#830, #1989), and recorded as text otherwise, unless the twin that named it
-    /// registered it already.</summary>
+    /// <summary>The name <c>new</c> writes, registered as the type it builds where it is a twin a module imports,
+    /// which imports it and records the write (#830, #1989), and recorded as text otherwise, unless the twin that named
+    /// it registered it already.</summary>
     private static JsExpr Constructed(ITypeSymbol? created, string name, bool introduced, ConversionContext context)
     {
         if (!introduced)
         {
-            if (created is INamedTypeSymbol named && named.TwinReference() == name) named.RegisterIntroduced(context);
+            if (created is INamedTypeSymbol named && named.TwinReference() == name && Imported(named)) named.RegisterIntroduced(context);
             else context.WrittenTwins.Wrote(created, name);
         }
         return JsExpr.Identifier(name);
     }
 
+    /// <summary>Whether a module imports <paramref name="named"/>'s twin: one of the source, a renamed twin, or one the
+    /// runtime provides. A .NET class is none of them, and registered it would be taken for the app's own class of its
+    /// name.</summary>
+    private static bool Imported(INamedTypeSymbol named) =>
+        named.RenamedTwin() is not null || named.Locations.Any(location => location.IsInSource) || named.IsRuntimeProvided();
+
+    /// <summary>The name a construction calls, its type's twin's: named by its owner where it is nested
+    /// (#584), and imported from there, and the type's own name otherwise.</summary>
     private static string TwinOf(ITypeSymbol type, ConversionContext context)
     {
         if (type is not INamedTypeSymbol named) return type.Name;
         // The construction writes the twin's name, so it registers it: the module imports what it builds, from the
         // runtime or from a sibling, and the write is on record (#830, #1989). A target-typed `new(0.7f, 0.35f)` has
         // no type in its syntax, and a `Point` built so was written with nothing importing it. Only a twin a module
-        // imports: one of the source, or one the runtime provides. A .NET class is neither, and registered it would be
-        // taken for the app's own class of its name.
-        if (named.RenamedTwin() is not null || named.Locations.Any(location => location.IsInSource) || named.IsRuntimeProvided())
-            named.RegisterIntroduced(context);
+        // imports is registered (Imported).
+        if (Imported(named)) named.RegisterIntroduced(context);
         return named.TwinReference();
     }
 

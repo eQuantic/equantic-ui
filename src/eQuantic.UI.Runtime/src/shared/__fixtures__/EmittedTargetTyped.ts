@@ -1,12 +1,8 @@
-import { Point, Text, TextRun } from "@equantic/runtime";
+import { Point, Rect, Text, TextRun } from "@equantic/runtime";
 
 export class EmittedTargetTyped {
-    static across(from: Point) {
-        return from.x;
-    }
-
     static probe() {
-        return EmittedTargetTyped.across(new Point(Math.fround(0.7), Math.fround(0.35)));
+        return new Rect(0, 0, 1, 1).contains(new Point(Math.fround(0.7), Math.fround(0.35)));
     }
 
     static spans() {

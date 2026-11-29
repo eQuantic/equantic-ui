@@ -40,9 +40,11 @@ internal sealed class ReferencedNames
     public bool IsKeptOut(string name) =>
         _modules is not null && _named is not null && _modules.IsKeptOut(name, _named.DeclaredIn(name));
 
-    /// <summary>A module's import or re-export statement, which names a sibling and uses none.</summary>
+    /// <summary>A module's import or re-export statement, which names a sibling and uses none. A re-export is only its
+    /// own forms, <c>export * from</c> and <c>export { … } from</c>: an <c>export class</c> or <c>export const</c> is a
+    /// declaration, and taken for an import as far as a <c>from "…"</c> in a comment it would hide the uses it holds.</summary>
     private static readonly Regex ImportStatement = new(
-        """^\s*(?:import|export)\b[^;'"]*?\bfrom\s*["'][^"']*["'];?""",
+        """^\s*(?:import\b[^;'"]*?|export\s+(?:type\s+)?(?:\*(?:\s+as\s+[\w$]+)?|\{[^}]*\}))\s*\bfrom\s*["'][^"']*["'];?""",
         RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
     /// <summary>
