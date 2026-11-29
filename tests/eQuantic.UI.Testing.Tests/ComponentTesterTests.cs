@@ -204,6 +204,27 @@ public class ComponentTesterTests
         field.ToString().Contains("invalid").Should().Be(invalid, "a failure message names the state");
     }
 
+    /// <summary>The tester reads <c>aria-invalid</c> as ARIA does (#1967), whatever markup wrote it: "true", "grammar"
+    /// and "spelling" are invalid, and an absent, empty or "false" value is not. The realizer writes only "true",
+    /// and an app's <c>HtmlElement</c> can write any, so the markup is handed to the reading directly.</summary>
+    [Theory]
+    [InlineData("true", true)]
+    [InlineData("grammar", true)]
+    [InlineData("spelling", true)]
+    [InlineData("false", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void TheMarkupsAriaInvalid_IsReadAsAriaReadsIt(string? value, bool invalid)
+    {
+        var field = new Web.HtmlNode { Tag = "input", Attributes = { ["aria-label"] = "Email" } };
+        if (value is not null) field.Attributes["aria-invalid"] = value;
+
+        var stop = AnnouncedTree.Read(new Web.HtmlNode { Tag = "div", Children = { field } }, new Web.StyleSink(), 1280f)
+            .Announcements.Should().ContainSingle().Subject;
+        stop.Role.Should().Be(SemanticRole.TextField);
+        stop.Invalid.Should().Be(invalid);
+    }
+
     [Fact]
     public void ALink_IsFollowedByTheBrowser_NotByTheTester()
     {
