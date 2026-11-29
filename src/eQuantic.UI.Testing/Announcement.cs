@@ -37,6 +37,10 @@ public sealed record Announcement
     /// <summary>Whether this is the destination the user is on.</summary>
     public bool Current { get; init; }
 
+    /// <summary>Whether this field's value fails its validation: a state, as the web's <c>aria-invalid</c>
+    /// says it, never words in the name.</summary>
+    public bool Invalid { get; init; }
+
     /// <summary>The level in the outline, 1 to 6, for a heading; 0 for anything else.</summary>
     public int HeadingLevel { get; init; }
 
@@ -58,6 +62,7 @@ public sealed record Announcement
         if (Selected is { } selected) states.Add(selected ? "selected" : "not selected");
         if (Expanded is { } expanded) states.Add(expanded ? "expanded" : "collapsed");
         if (Current) states.Add("current");
+        if (Invalid) states.Add("invalid");
         if (states.Count > 0) text.Append(" (").Append(string.Join(", ", states)).Append(')');
         return text.ToString();
     }
