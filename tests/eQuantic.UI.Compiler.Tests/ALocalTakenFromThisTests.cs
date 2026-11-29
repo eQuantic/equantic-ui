@@ -1,0 +1,39 @@
+using FluentAssertions;
+
+namespace eQuantic.UI.Compiler.Tests;
+
+/// <summary>
+/// A local C# infers from <c>this</c> is the class. Its twin said no type, so TypeScript typed it as the polymorphic
+/// <c>this</c> and the runtime's <c>tsc</c> refused another instance assigned to it, a sibling or the next of a walk
+/// (TS2322, #1995), as it had refused a declared one (#1483). It is said as the class, and as one that may be null
+/// only where a value assigned to it later may be: a closure reading a local that only ever holds instances, where
+/// TypeScript narrows nothing, reads an instance. The shape the runtime's <c>tsc</c> reads is <c>EmittedSelfWalk</c>.
+/// </summary>
+public sealed class ALocalTakenFromThisTests
+{
+    private static string Compile(string members) =>
+        new ComponentCompiler().CompileSource($$"""
+            #nullable enable
+            using System;
+            public sealed class Node
+            {
+                public Node? Next { get; set; }
+                public int Weight { get; set; }
+                {{members}}
+            }
+            """).Single(result => result.ComponentName == "Node").TypeScript;
+
+    [Theory]
+    // Walked to null: the next may be one.
+    [InlineData("public int Count() { var n = this; var c = 0; while (n != null) { c++; n = n.Next; } return c; }",
+        "let n: Node | null = this;")]
+    // Handed a sibling, which is an instance.
+    [InlineData("public Node Heaviest(Node other) { var best = this; if (other.Weight > best.Weight) best = other; return best; }",
+        "let best: Node = this;")]
+    // Read from a closure, never reassigned.
+    [InlineData("public Func<int> Weigh() { var self = this; return () => self.Weight; }", "let self: Node = this;")]
+    // Handed a null outright.
+    [InlineData("public int Once() { var n = this; n = null; return n == null ? 0 : 1; }", "let n: Node | null = this;")]
+    public void ALocalTakenFromThis_IsTheClass(string members, string declaration) =>
+        Compile(members).Should().Contain(declaration);
+}

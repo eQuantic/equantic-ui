@@ -139,10 +139,43 @@ public class LocalDeclarationStrategy : IStatementStrategy
             && StartingNullAnnotation(declaration, context) is { } startsNull)
             return startsNull;
 
+        // A local inferred from `this` is the class, where TypeScript types it as the polymorphic `this` and refuses
+        // another instance assigned to it, a sibling or a parent (#1995), as it did a declared one (#1483).
+        if (declaration.Type.IsVar && variable.Initializer?.Value is ThisExpressionSyntax
+            && ThisLocalAnnotation(variable, context) is { } self)
+            return self;
+
         if (declaration.Type.IsVar || variable.Initializer is null) return "";
 
         return DeclaredTypeAnnotation(declaration, variable.Initializer.Value, context);
     }
+
+    /// <summary>
+    /// The type of a local inferred from <c>this</c>: the class, by the name its twin has, and the null C# lets it hold
+    /// where a value assigned to it later may be one (<c>n = n.Next</c>), read from the flow state C# gives each value.
+    /// A local that only ever holds instances is the class alone, so a closure that reads it, where TypeScript narrows
+    /// nothing, reads an instance as C# does. Null where the class has no name to say.
+    /// </summary>
+    private static string? ThisLocalAnnotation(VariableDeclaratorSyntax variable, ConversionContext context)
+    {
+        if (context.SemanticHelper.GetDeclaredSymbol(variable) is not ILocalSymbol local
+            || TsNamedType.For(local.Type, context) is not { } named || named == "any")
+            return null;
+        var scope = (SyntaxNode?)variable.FirstAncestorOrSelf<BlockSyntax>() ?? variable.Parent;
+        var takesANull = scope?.DescendantNodes().OfType<AssignmentExpressionSyntax>()
+            .Any(assignment => assignment.IsKind(SyntaxKind.SimpleAssignmentExpression)
+                && assignment.Left is IdentifierNameSyntax target
+                && target.Identifier.ValueText == variable.Identifier.ValueText
+                && SymbolEqualityComparer.Default.Equals(context.SemanticHelper.GetSymbol(target), local)
+                && MayBeNull(assignment.Right, context)) == true;
+        return takesANull ? $": {CodeGen.TypeScriptEmitter.OrNull(named)}" : $": {named}";
+    }
+
+    /// <summary>Whether C# gives <paramref name="value"/> a state that may be null: a null, a nullable member, or one
+    /// nullable annotations are off for. A value the model cannot be asked of may be one.</summary>
+    private static bool MayBeNull(ExpressionSyntax value, ConversionContext context) =>
+        !context.SemanticHelper.Knows(value) || context.SemanticModel is not { } model
+        || model.GetTypeInfo(value).Nullability.FlowState != NullableFlowState.NotNull;
 
     /// <summary>The item of a collection an empty <c>[]</c> writes as an array: an array's, or a list's
     /// (<c>List</c>, <c>IList</c>, <c>IReadOnlyList</c>). Null for any other target.</summary>
