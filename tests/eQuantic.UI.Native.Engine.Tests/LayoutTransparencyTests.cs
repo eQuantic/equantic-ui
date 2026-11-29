@@ -110,17 +110,18 @@ public class LayoutTransparencyTests
     }
 
     /// <summary>
-    /// The statement itself. Three wrappers are not transparent, and each is named with what it
+    /// The statement itself. Five wrappers are not transparent, and each is named with what it
     /// establishes that its child cannot speak for. Pinned as a SET so neither side can grow
-    /// quietly: a fourth exception has to be argued for here.
+    /// quietly: a sixth exception has to be argued for here.
     /// </summary>
     [Fact]
-    public void ExactlyFourWrappers_CarryGeometryOfTheirOwn()
+    public void ExactlyFiveWrappers_CarryGeometryOfTheirOwn()
     {
         Wrappers(new Text("x")).Where(w => !w.IsLayoutTransparent()).Select(w => w.GetType().Name)
-            .Should().BeEquivalentTo(["ScrollView", "Overlay", "Positioned", "TableViewCell"],
+            .Should().BeEquivalentTo(["ScrollView", "Overlay", "Positioned", "TableViewCell", "CustomSingleChildLayout"],
                 "a scroller has its own viewport, an Overlay takes no space in the flow, a "
-                + "Positioned is a contract with a Stack, and a table cell one with its viewport");
+                + "Positioned is a contract with a Stack, a table cell one with its viewport, and a "
+                + "custom layout of one takes its room as a builder does and places its child where its delegate says");
     }
 
     /// <summary>

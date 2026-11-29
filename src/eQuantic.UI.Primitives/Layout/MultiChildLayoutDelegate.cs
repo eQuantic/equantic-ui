@@ -59,9 +59,9 @@ public abstract class MultiChildLayoutDelegate
         ArgumentNullException.ThrowIfNull(constraints);
         var children = Bound();
         if (!children.Has(id))
-            throw new InvalidOperationException($"A layout delegate laid out a child with the id '{id}', which no child carries.");
+            throw new InvalidOperationException(Invariant($"A layout delegate laid out a child with the id '{id}', which no child carries."));
         if (!_laidOut.Add(id))
-            throw new InvalidOperationException($"A layout delegate laid out the child with the id '{id}' twice: each child is laid out once.");
+            throw new InvalidOperationException(Invariant($"A layout delegate laid out the child with the id '{id}' twice: each child is laid out once."));
         return children.Layout(id, constraints);
     }
 
@@ -71,7 +71,7 @@ public abstract class MultiChildLayoutDelegate
     {
         var children = Bound();
         if (!children.Has(id))
-            throw new InvalidOperationException($"A layout delegate placed a child with the id '{id}', which no child carries.");
+            throw new InvalidOperationException(Invariant($"A layout delegate placed a child with the id '{id}', which no child carries."));
         children.Position(id, offset);
     }
 
@@ -90,20 +90,19 @@ public abstract class MultiChildLayoutDelegate
         ArgumentNullException.ThrowIfNull(children);
         ArgumentNullException.ThrowIfNull(room);
         if (_children is not null)
-            throw new InvalidOperationException($"A layout delegate is laying out already: a delegate lays out one node at a time.");
+            throw new InvalidOperationException(Invariant($"A layout delegate is laying out already: a delegate lays out one node at a time."));
         _children = children;
         _laidOut.Clear();
         try
         {
             var size = Layout(room);
             if (!float.IsFinite(size.Width) || !float.IsFinite(size.Height))
-                throw new InvalidOperationException(
-                    $"A layout delegate answered a size of {size.Width} by {size.Height} for a room of {room.MaxWidth} by {room.MaxHeight}: a custom "
-                    + "layout's size is finite, so an axis the room leaves unbounded needs a size of the delegate's own.");
+                throw new InvalidOperationException(Invariant(
+                    $"A layout delegate answered a size of {size.Width} by {size.Height} for a room of {room.MaxWidth} by {room.MaxHeight}: a custom layout's size is finite, so an axis the room leaves unbounded needs a size of the delegate's own."));
             foreach (var id in ids)
                 if (!_laidOut.Contains(id))
-                    throw new InvalidOperationException(
-                        $"A layout delegate did not lay out the child with the id '{id}': each child is laid out exactly once.");
+                    throw new InvalidOperationException(Invariant(
+                        $"A layout delegate did not lay out the child with the id '{id}': each child is laid out exactly once."));
             return size;
         }
         finally
@@ -113,6 +112,10 @@ public abstract class MultiChildLayoutDelegate
         }
     }
 
+
+    /// <summary>A refusal's text with its numbers written as the browser writes them, whatever the culture:
+    /// <c>Infinity</c>, never the <c>∞</c> a culture's symbol would be, so the message is the same on both targets.</summary>
+    private static string Invariant(FormattableString text) => FormattableString.Invariant(text);
 
     private ILayoutChildren Bound() => _children ?? throw new InvalidOperationException(
         $"A layout delegate reached its children outside a layout: they are reached only from GetSize, PerformLayout and Layout.");

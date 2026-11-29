@@ -191,8 +191,10 @@ export class UI {
         return new LayoutBuilder(builder);
     }
 
-    static customMultiChildLayout(layoutDelegate: MultiChildLayoutDelegate, children: LayoutId[] | null = null) {
-        return new CustomMultiChildLayout(layoutDelegate, children);
+    static customMultiChildLayout(layoutDelegate: MultiChildLayoutDelegate, children: VisualNode[] | null = null) {
+        let node = new CustomMultiChildLayout(layoutDelegate);
+        if (children != null) for (const child of children) $eq.collections.listAdd(node, child);
+        return node;
     }
 
     static layoutId(id: any, child: VisualNode) {

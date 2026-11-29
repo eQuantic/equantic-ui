@@ -20,7 +20,6 @@ virtual eQuantic.UI.Primitives.SingleChildLayoutDelegate.ShouldRelayout(eQuantic
 eQuantic.UI.Primitives.SingleChildLayoutDelegate
 eQuantic.UI.Primitives.SingleChildLayoutDelegate.SingleChildLayoutDelegate() -> void
 eQuantic.UI.Primitives.CustomMultiChildLayout
-eQuantic.UI.Primitives.CustomMultiChildLayout.CustomMultiChildLayout(eQuantic.UI.Primitives.MultiChildLayoutDelegate! layoutDelegate, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.LayoutId!>? children = null) -> void
 override sealed eQuantic.UI.Primitives.CustomMultiChildLayout.NodeKind.get -> string!
 eQuantic.UI.Primitives.CustomMultiChildLayout.Delegate.get -> eQuantic.UI.Primitives.MultiChildLayoutDelegate!
 eQuantic.UI.Primitives.CustomMultiChildLayout.Children.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.LayoutId!>!
@@ -28,7 +27,6 @@ override sealed eQuantic.UI.Primitives.CustomMultiChildLayout.Accept<TState, TRe
 eQuantic.UI.Primitives.CustomSingleChildLayout.CustomSingleChildLayout(eQuantic.UI.Primitives.SingleChildLayoutDelegate! layoutDelegate, eQuantic.UI.Primitives.VisualNode! child) -> void
 override sealed eQuantic.UI.Primitives.CustomSingleChildLayout.NodeKind.get -> string!
 eQuantic.UI.Primitives.CustomSingleChildLayout.Delegate.get -> eQuantic.UI.Primitives.SingleChildLayoutDelegate!
-eQuantic.UI.Primitives.CustomSingleChildLayout.Child.get -> eQuantic.UI.Primitives.VisualNode!
 eQuantic.UI.Primitives.CustomSingleChildLayout.MultiChildDelegate.get -> eQuantic.UI.Primitives.MultiChildLayoutDelegate!
 eQuantic.UI.Primitives.CustomSingleChildLayout.LaidOutChild.get -> eQuantic.UI.Primitives.LayoutId!
 override sealed eQuantic.UI.Primitives.CustomSingleChildLayout.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
@@ -41,3 +39,5 @@ eQuantic.UI.Primitives.LayoutId.LayoutId(object! id, eQuantic.UI.Primitives.Visu
 eQuantic.UI.Primitives.LayoutId.Id.get -> object!
 override sealed eQuantic.UI.Primitives.LayoutId.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
 eQuantic.UI.Primitives.LayoutId
+eQuantic.UI.Primitives.CustomMultiChildLayout.CustomMultiChildLayout(eQuantic.UI.Primitives.MultiChildLayoutDelegate! layoutDelegate) -> void
+eQuantic.UI.Primitives.CustomMultiChildLayout.Add(eQuantic.UI.Primitives.VisualNode! child) -> void
