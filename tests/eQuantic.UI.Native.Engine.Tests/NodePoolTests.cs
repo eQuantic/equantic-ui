@@ -131,6 +131,44 @@ public class NodePoolTests
         counters.Presses.Should().Equal([5, 5, 5, 5, 5, 5], "thirty presses, five on each of the six buttons, each where it was aimed");
     }
 
+    private sealed class SometimesListening : Primitives.StatefulComponent
+    {
+        public bool Listening = true;
+
+        public void Stop() => SetState(() => Listening = false);
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var column = new Column(gap: Space.S2) { Padding = EdgeInsets.All(Space.S3) };
+            column.Add(new Box(new BoxStyle { Width = 40, Height = 40, Background = context.Theme.SurfaceSubtle }));
+            if (Listening)
+                column.Add(new Listener(new Box(new BoxStyle { Width = 40, Height = 40, Background = context.Theme.Border }))
+                {
+                    OnPointerDown = _ => { },
+                });
+            return column;
+        }
+    }
+
+    /// <summary>A frame that fills the lists of a frame that had a listener records no pointer target before its own
+    /// first listener, and none at all without one (#2008): the walk records from a frame's first listener, and a
+    /// collector kept for reuse is not one it started.</summary>
+    [Fact]
+    public void RecyclingHost_AFrameWithNoListener_RecordsNoPointerTarget_AfterOneThatHadOne()
+    {
+        var page = new SometimesListening();
+        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 500) { RecycleFrames = true };
+
+        var first = host.RenderFrame(new DisplayListBuilder());
+        first.PointerTargets.Should().NotBeEmpty("the first frame has a listener");
+        page.Stop();
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        var third = host.RenderFrame(new DisplayListBuilder(), 32);
+
+        third.HitRegions.Should().BeSameAs(first.HitRegions, "the third frame fills the first frame's lists");
+        third.PointerTargets.Should().BeEmpty("a frame with no listener records no target");
+    }
+
     [Fact]
     public void DefaultHost_NeverTouchesARetainedFrame()
     {
