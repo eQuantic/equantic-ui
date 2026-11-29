@@ -19,12 +19,17 @@ public static class TokenCss
     /// CSS color function that theme-switches with <c>color-scheme</c>, keeping lowered HTML mode-free
     /// exactly like the abstract tree. Collapses to a plain hex when both modes match.
     /// <para>
-    /// At <see cref="ContrastLevel.Standard"/>, the value every inline style and atomic class is
-    /// written with. A theme colour's More pair reaches the page through its variable, which the
-    /// theme's stylesheet declares again under <c>prefers-contrast: more</c> (<see cref="ValueAt"/>).
+    /// A token with a More pair (<see cref="ColorToken.DiffersAtMore"/>) is written with both pairs,
+    /// each behind the contrast toggle that selects it: <c>var(--eq-on-more, standard)
+    /// var(--eq-on-std, more)</c>. The theme's stylesheet sets <c>--eq-on-more</c> empty and
+    /// <c>--eq-on-std</c> to <c>initial</c> under <c>prefers-contrast: more</c>, the query a theme colour
+    /// steps up under, so an app's own token reaches More as Photon resolves it (#1951). A theme colour
+    /// is written through its variable instead (<see cref="ThemeVarMap"/>), as before.
     /// </para>
     /// </summary>
-    public static string Value(ColorToken token) => ValueAt(token, ContrastLevel.Standard);
+    public static string Value(ColorToken token) => token.DiffersAtMore
+        ? $"var(--eq-on-more, {ValueAt(token, ContrastLevel.Standard)}) var(--eq-on-std, {ValueAt(token, ContrastLevel.More)})"
+        : ValueAt(token, ContrastLevel.Standard);
 
     /// <summary>The token's pair at <paramref name="contrast"/>, written as <see cref="Value"/> writes
     /// the Standard one.</summary>

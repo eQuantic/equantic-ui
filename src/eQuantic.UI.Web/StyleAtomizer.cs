@@ -483,23 +483,24 @@ public sealed class ThemeVarMap
 
     // Ordered list, not a dictionary: rewrite order IS the contract (first registration wins when
     // two roles share a color), and the TS twin replays the identical order.
-    private readonly List<(string TokenCss, string VarName)> _entries = new();
+    private readonly List<(string TokenCss, string Variable)> _entries = new();
     private readonly HashSet<string> _seen = new();
 
     public static ThemeVarMap For(IAppTheme theme) => Cache.GetValue(theme, Build);
 
     public string Rewrite(string value)
     {
-        // Fast path: no token color in the value.
-        if (!value.Contains("light-dark(") && !value.StartsWith('#')) return value;
+        // Fast path: no token color in the value. A token with a More pair is written behind the contrast
+        // toggles (TokenCss.Value), and its legs may be plain hex in the middle of the value.
+        if (!value.Contains("light-dark(") && !value.StartsWith('#') && !value.Contains("var(--eq-on-more")) return value;
 
         // Exact-value declarations (background-color, color, border shorthand tail…) and composite
         // values (gradients, borders) both resolve by substring replacement of known token strings.
-        foreach (var (tokenCss, varName) in _entries)
+        foreach (var (tokenCss, variable) in _entries)
         {
-            if (value == tokenCss) return $"var({varName}, {tokenCss})";
+            if (value == tokenCss) return variable;
             if (value.Contains(tokenCss))
-                value = ReplaceAtTokenBoundary(value, tokenCss, $"var({varName}, {tokenCss})");
+                value = ReplaceAtTokenBoundary(value, tokenCss, variable);
         }
         return value;
     }
@@ -570,10 +571,13 @@ public sealed class ThemeVarMap
         return map;
     }
 
+    /// <summary>The token as the realizer writes it, read as its variable with its Standard pair as the
+    /// fallback: a theme colour steps up through its variable, which the stylesheet declares again under
+    /// the contrast query, so the class a theme colour writes does not depend on its More pair.</summary>
     private void Register(ColorToken token, string name)
     {
         var value = TokenCss.Value(token);
         if (_seen.Add(value))
-            _entries.Add((value, $"--eq-color-{name}"));
+            _entries.Add((value, $"var(--eq-color-{name}, {TokenCss.ValueAt(token, ContrastLevel.Standard)})"));
     }
 }

@@ -59,13 +59,22 @@ function hex(color: { r: number; g: number; b: number; a: number }): string {
   return color.a === 255 ? base : base + channel(color.a);
 }
 
-function tokenCss(token: ColorToken): string {
-  const light = hex(token.light);
-  const dark = hex(token.dark);
+/** A pair of legs as CSS: one hex when both modes agree, else `light-dark(…)`. */
+function pairCss(lightLeg: ColorToken['light'], darkLeg: ColorToken['dark']): string {
+  const light = hex(lightLeg);
+  const dark = hex(darkLeg);
   return light === dark ? light : `light-dark(${light}, ${dark})`;
 }
 
-type VarEntry = readonly [tokenValue: string, varName: string];
+/** The token as the realizer writes it, the C# `TokenCss.Value`: a More pair behind the contrast toggles (#1951). */
+function tokenCss(token: ColorToken): string {
+  const standard = pairCss(token.light, token.dark);
+  if (!token.moreLight && !token.moreDark) return standard;
+  return `var(--eq-on-more, ${standard}) var(--eq-on-std, ${pairCss(token.moreLight ?? token.light, token.moreDark ?? token.dark)})`;
+}
+
+/** The value the realizer writes, and the theme variable it is read through with its Standard pair as the fallback. */
+type VarEntry = readonly [tokenValue: string, variable: string];
 
 const varMaps = new WeakMap<AppTheme, VarEntry[]>();
 
@@ -79,7 +88,7 @@ function varMapFor(theme: AppTheme): VarEntry[] {
     const value = tokenCss(token);
     if (!seen.has(value)) {
       seen.add(value);
-      entries!.push([value, `--eq-color-${name}`]);
+      entries!.push([value, `var(--eq-color-${name}, ${pairCss(token.light, token.dark)})`]);
     }
   };
 
@@ -121,11 +130,10 @@ function replaceAtTokenBoundary(value: string, token: string, replacement: strin
 }
 
 function rewrite(value: string, entries: VarEntry[]): string {
-  if (!value.includes('light-dark(') && !value.startsWith('#')) return value;
-  for (const [token, varName] of entries) {
-    if (value === token) return `var(${varName}, ${token})`;
-    if (value.includes(token))
-      value = replaceAtTokenBoundary(value, token, `var(${varName}, ${token})`);
+  if (!value.includes('light-dark(') && !value.startsWith('#') && !value.includes('var(--eq-on-more')) return value;
+  for (const [token, variable] of entries) {
+    if (value === token) return variable;
+    if (value.includes(token)) value = replaceAtTokenBoundary(value, token, variable);
   }
   return value;
 }
