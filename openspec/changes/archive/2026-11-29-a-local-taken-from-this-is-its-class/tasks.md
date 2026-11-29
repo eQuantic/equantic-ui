@@ -7,4 +7,4 @@
 
 - [x] 2.1 `ALocalTakenFromThisTests`, failing on main, and the shape read clean by the runtime's `tsc`
 - [x] 2.2 A ledger entry under `docs/ledger/`
-- [ ] 2.3 Every test project of the solution with the Conformance suite in full, each read by its exit code
+- [x] 2.3 Every test project of the solution with the Conformance suite in full, each read by its exit code
