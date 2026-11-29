@@ -31,14 +31,18 @@ beforeEach(() => {
   document.body.innerHTML = '';
   roomWidth = 320;
   observers.length = 0;
+  // One callback per observer, as the browser keeps it: observing a box twice watches it once.
   vi.stubGlobal(
     'ResizeObserver',
     class {
-      constructor(private readonly callback: () => void) {}
-      observe(): void {
-        observers.push(this.callback);
+      constructor(private readonly callback: () => void) {
+        observers.push(callback);
       }
-      disconnect(): void {}
+      observe(): void {}
+      disconnect(): void {
+        const at = observers.indexOf(this.callback);
+        if (at >= 0) observers.splice(at, 1);
+      }
     },
   );
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
@@ -142,7 +146,7 @@ describe('a CustomMultiChildLayout in the browser', () => {
     await settle();
 
     roomWidth = 200;
-    for (const observe of observers) observe();
+    for (const observe of [...observers]) observe();
 
     expect(places(layoutBox(container))[1]).toEqual(['100px', '0px']);
   });
