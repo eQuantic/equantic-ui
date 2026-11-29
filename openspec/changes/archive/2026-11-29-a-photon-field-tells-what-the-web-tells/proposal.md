@@ -25,3 +25,4 @@ The surface changes in two places: `SemanticNode`'s constructor and `Deconstruct
 - The macOS, Android and iOS shells' accessibility bridges.
 - `eQuantic.UI.Testing`: `Announcement` and the web's reading.
 - `openspec/specs/screen-reader-parity`.
+- The wiki's Components page, in five languages, says what each platform hears.

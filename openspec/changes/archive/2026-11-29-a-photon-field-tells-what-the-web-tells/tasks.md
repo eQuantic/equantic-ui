@@ -17,3 +17,4 @@
 ## 3. Documentation
 
 - [x] 3.1 One entry under `docs/ledger/`
+- [x] 3.2 The wiki's Components page says what each platform hears, in five languages
