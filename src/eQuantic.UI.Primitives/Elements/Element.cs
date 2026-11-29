@@ -21,6 +21,7 @@ namespace eQuantic.UI.Primitives;
 /// so the browser can drive the very engine Photon drives, and a twin case holds the two to one answer.
 /// </para>
 /// </summary>
+[TwinIsTranspiled]
 public abstract class Element
 {
     private protected Element(VisualNode configuration)

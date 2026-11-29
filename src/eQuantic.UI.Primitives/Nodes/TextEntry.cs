@@ -37,8 +37,8 @@ public sealed class TextEntry : VisualNode
     public string? Description { get; init; }
 
     /// <summary>The value currently FAILS validation — surfaced as a STATE (web
-    /// <c>aria-invalid</c>), never worded into the name or description. Native fence: the
-    /// semantics tree has no invalid bit yet.</summary>
+    /// <c>aria-invalid</c>, the semantics tree's <see cref="SemanticNode.Invalid"/> on Photon), never
+    /// worded into the name or description.</summary>
     public bool Invalid { get; init; }
 
     /// <summary>Keyboard submit (Enter / the keyboard's return action).</summary>
