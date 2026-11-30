@@ -34,11 +34,11 @@
 
 ## 5. Documentation and the ledger
 
-- [ ] 5.1 The handoff, corrected here (principle 7): `docs/design/Photon DS - Phase B.dc.html` B3, its signature line to the new constructor and its "max 3" to the three as guidance with no cap in the SDK; Phase A's rule "Max 3 trailing icon actions in an AppBar" likewise
-- [ ] 5.2 `docs/HANDOFF-FIDELITY-AUDIT.md`: the C3 ActionSheet row's quote of the throw and the B3 heading row's quote of `new Text(Title, …)` rewritten against the new `AppBar.cs`, and the B3 heading row saying the title is one heading through its box (an `h1` when it is text) and that the focus anchor after navigation is #2003; check with `DocsIndexTests`
-- [ ] 5.3 The wiki's `Components` page in all five languages (English, `locale/pt-BR`, `locale/es`, `locale/fr`, `locale/de`): the app bar's `leading`, `title` and `actions` as nodes and the title as one heading, a destination's `icon` and `selectedIcon` as nodes written `Icon(...)` with a pack glyph shown, one commit on a wiki branch named like the pull request's
-- [ ] 5.4 The wiki's `Upgrading` page in English and Portuguese: the `*REMOVED*` lines and the seven migration lines of design.md
-- [ ] 5.5 `docs/ledger/navigation-takes-the-developers-content.md`, one dated entry citing #1611 and #1549
+- [x] 5.1 The handoff, corrected here (principle 7): `docs/design/Photon DS - Phase B.dc.html` B3, its signature line to the new constructor and its "max 3" to the three as guidance with no cap in the SDK; Phase A's rule "Max 3 trailing icon actions in an AppBar" likewise
+- [x] 5.2 `docs/HANDOFF-FIDELITY-AUDIT.md`: the C3 ActionSheet row's quote of the throw and the B3 heading row's quote of `new Text(Title, …)` rewritten against the new `AppBar.cs`, and the B3 heading row saying the title is one heading through its box (an `h1` when it is text) and that the focus anchor after navigation is #2003; check with `DocsIndexTests`
+- [x] 5.3 The wiki's `Components` page in all five languages (English, `locale/pt-BR`, `locale/es`, `locale/fr`, `locale/de`): the app bar's `leading`, `title` and `actions` as nodes and the title as one heading, a destination's `icon` and `selectedIcon` as nodes written `Icon(...)` with a pack glyph shown, one commit on a wiki branch named like the pull request's
+- [x] 5.4 The wiki's `Upgrading` page in English and Portuguese: the `*REMOVED*` lines and the seven migration lines of design.md
+- [x] 5.5 `docs/ledger/navigation-takes-the-developers-content.md`, one dated entry citing #1611 and #1549
 - [ ] 5.6 Check: the wiki guards against the wiki branch (`EQ_WIKI_DIR` at a worktree of it), `LedgerTests`, `DocsIndexTests`, `./scripts/check-openspec.sh`
 
 ## 6. Archive
