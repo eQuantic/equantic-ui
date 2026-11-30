@@ -32,11 +32,15 @@ public class NavigationContentTests
         return (host, builder.Build());
     }
 
-    /// <summary>How many commands are drawn in exactly this colour: a glyph in its tint, or a fill.</summary>
-    private static int Count(DisplayList list, ColorToken token)
+    /// <summary>How many glyphs are drawn in this tint. With no platform icon service a glyph draws as a disc in its
+    /// tint at 30% (the placeholder <c>EmitIcon</c> documents): a square filled with a corner radius of half its side,
+    /// which a text's bars, drawn in the same 30% of their ink, never are.</summary>
+    private static int Glyphs(DisplayList list, ColorToken token)
     {
-        var color = token.Resolve(ThemeMode.Light, ContrastLevel.Standard);
-        return list.Commands.ToArray().Count(c => c.Paint.Color == color);
+        var color = token.Resolve(ThemeMode.Light, ContrastLevel.Standard).WithOpacity(0.30f);
+        return list.Commands.ToArray().Count(c => c.Kind == DrawCommandKind.FillRRect && c.Paint.Color == color
+            && c.Shape.Rect.Width > 0 && MathF.Abs(c.Shape.Rect.Width - c.Shape.Rect.Height) < 0.5f
+            && MathF.Abs(c.Shape.Radii.TopLeft - c.Shape.Rect.Width / 2) < 0.5f);
     }
 
     /// <summary>With no platform text service a text draws as bars in its ink at 30%.</summary>
@@ -108,7 +112,7 @@ public class NavigationContentTests
         var (_, frame) = Render(bar, width: 240);
 
         Inks(frame, Brand).Should().BeTrue("the title's text is drawn in the bar's title colour");
-        Count(frame, Brand).Should().BeGreaterThan(0, "and so is the glyph beside it, which named no colour");
+        Glyphs(frame, Brand).Should().Be(1, "and so is the glyph beside it, which named no colour");
         Layouts(bar, 240).Where(layout => layout.Source is Icon).Should().ContainSingle()
             .Which.Bounds.Width.Should().Be(24, "the bar's icon size");
         var lines = Layouts(bar, 240).Where(layout => layout.Source is Text).Select(layout => layout.Bounds.Height).ToList();
@@ -148,14 +152,14 @@ public class NavigationContentTests
         var onSubtle = Theme.Colors(Variant.Primary).OnSubtle;
 
         var (_, first) = Render(Bar(0));
-        Count(first, onSubtle).Should().BeGreaterThan(0, "the selected destination's glyph takes the selection's tint");
-        Count(first, Theme.TextMuted).Should().BeGreaterThan(0, "and the others' the quiet one");
-        Count(first, Brand).Should().BeGreaterThan(0);
+        Glyphs(first, onSubtle).Should().Be(1, "the selected destination's glyph takes the selection's tint");
+        Glyphs(first, Theme.TextMuted).Should().Be(1, "and the other one that names no colour the quiet one");
+        Glyphs(first, Brand).Should().Be(1, "a node that names its own colour keeps it");
 
         var (_, second) = Render(Bar(1));
-        Count(second, onSubtle).Should().Be(0, "a node that names its own colour keeps it when it is the selected one");
-        Count(second, Brand).Should().Be(Count(first, Brand));
-        Count(second, Theme.TextMuted).Should().BeGreaterThan(Count(first, Theme.TextMuted), "and two glyphs are quiet now");
+        Glyphs(second, onSubtle).Should().Be(0, "a node that names its own colour keeps it when it is the selected one");
+        Glyphs(second, Brand).Should().Be(1);
+        Glyphs(second, Theme.TextMuted).Should().Be(2, "and the two others are quiet now");
 
         Layouts(Bar(0)).Where(layout => layout.Source is Icon).Select(layout => layout.Bounds.Width)
             .Should().OnlyContain(side => side == size, "the slot's icon size");
@@ -199,8 +203,11 @@ public class NavigationContentTests
 
         var (phone, phoneFrame) = Render(Shell(bar: 0, rail: 2), width: 400);
         var (wide, wideFrame) = Render(Shell(bar: 0, rail: 2), width: 900);
-        Count(phoneFrame, onSubtle).Should().BeGreaterThan(0);
-        Count(wideFrame, onSubtle).Should().BeGreaterThan(0);
+        foreach (var frame in new[] { phoneFrame, wideFrame })
+        {
+            Glyphs(frame, onSubtle).Should().Be(1, "the arm the window draws tints its own selection's glyph");
+            Glyphs(frame, Theme.TextMuted).Should().Be(2, "and the two others quiet");
+        }
 
         foreach (var host in new[] { phone, wide })
         {

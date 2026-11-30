@@ -15,7 +15,8 @@ namespace eQuantic.UI.Testing;
 /// <c>href</c>, an <c>input</c> by its type, a <c>textarea</c>, an <c>img</c> with a non-empty
 /// <c>alt</c>, <c>h1</c> to <c>h6</c>). The NAME is <c>aria-labelledby</c>'s, then
 /// <c>aria-label</c>'s, then <c>alt</c>'s, then, for a role named from its content, the text it
-/// holds. A LEAF's subtree is its name, and a container is read and then walked into. What is
+/// holds. A LEAF's subtree is its name, and a container is read and then walked into; a heading's
+/// text and pictures are its name, and a control inside it is a stop of its own after it. What is
 /// HIDDEN is passed over: an <c>aria-hidden="true"</c> or <c>hidden</c> subtree, and an element
 /// whose class the style sink says hides it at the tester's width (an adaptive arm that does not
 /// show there, <c>display:none</c>, <c>visibility:hidden</c>).
@@ -189,6 +190,7 @@ internal sealed class AnnouncedTree
         if (RoleOf(node, out var headingLevel) is { } role)
         {
             Add(node, Announce(node, role, headingLevel));
+            if (headingLevel > 0) WalkOperableIn(node);
             if (!IsContainer(role)) return;
         }
         else if (node.Children.Count > 0 && node.Children.All(child => child.Tag == "#text"))
@@ -201,6 +203,19 @@ internal sealed class AnnouncedTree
         }
 
         foreach (var child in ReadingChildren(node)) Walk(child);
+    }
+
+    /// <summary>The stops a heading holds besides its own: ARIA gives a heading no presentational children, so
+    /// its text and pictures are its name while a control inside it (a button, a link, a field) is still in the
+    /// tree and a stop of its own after it, as a browser exposes it and Photon reads a heading merge (#1611).</summary>
+    private void WalkOperableIn(HtmlNode heading)
+    {
+        foreach (var child in ReadingChildren(heading))
+        {
+            if (child.Tag == "#text" || Hidden(child)) continue;
+            if (RoleOf(child, out _) is { } role and not (SemanticRole.StaticText or SemanticRole.Image)) Walk(child);
+            else WalkOperableIn(child);
+        }
     }
 
     private void Add(HtmlNode node, Announcement announcement)

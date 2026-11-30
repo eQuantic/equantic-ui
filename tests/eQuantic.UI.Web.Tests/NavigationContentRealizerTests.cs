@@ -61,7 +61,9 @@ public class NavigationContentRealizerTests
     private static (HtmlNode Node, List<HtmlNode> Above) Writing(ComponentTester tester, string text) =>
         Walk(tester.Root).First(found => found.Node.Children.Any(child => child.Tag == "#text" && child.TextContent == text));
 
-    private static string TokenValue(ColorToken token) => TokenCss.Value(token);
+    /// <summary>A colour as the atomizer writes it: a theme's colour through the theme's variable, whose declaration
+    /// at More is its More pair (#2013, #2021), and any other colour as the token writes it.</summary>
+    private static string TokenValue(ColorToken token) => ThemeVarMap.For(Theme).Rewrite(TokenCss.Value(token));
 
     private static IEnumerable<(HtmlNode Node, List<HtmlNode> Above)> Glyphs(ComponentTester tester) =>
         Walk(tester.Root).Where(found => found.Node.Tag == "svg");
