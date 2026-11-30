@@ -1,0 +1,2 @@
+#nullable enable
+[EQX0001]static eQuantic.UI.Native.Framework.RgbaImage.ByteCount(ulong width, ulong height) -> int

@@ -1,7 +1,31 @@
 namespace eQuantic.UI.Native.Framework;
 
 /// <summary>A decoded image: straight sRGB RGBA bytes (4 per pixel).</summary>
-public sealed record RgbaImage(int Width, int Height, byte[] Rgba);
+public sealed record RgbaImage(int Width, int Height, byte[] Rgba)
+{
+    /// <summary>
+    /// The bytes an image of <paramref name="width"/> by <paramref name="height"/> pixels holds as RGBA, counted
+    /// in a type no product of two pixel counts overflows, which a loader asks before it allocates (#1949).
+    /// <para>
+    /// Counted in <c>int</c>, the product wrapped: a header claiming 65,536 by 65,537 pixels came to 262,144
+    /// bytes, a buffer far shorter than the pixels it describes, which a raster tile then read past in the
+    /// middle of a frame. An image whose bytes an array cannot hold is refused here, naming its size, as .NET
+    /// refuses an array longer than <see cref="Array.MaxLength"/>, and never cut short.
+    /// </para>
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A side of no pixels, or fewer.</exception>
+    /// <exception cref="NotSupportedException">Pixels more than an array of bytes holds.</exception>
+    public static int ByteCount(ulong width, ulong height)
+    {
+        ArgumentOutOfRangeException.ThrowIfZero(width);
+        ArgumentOutOfRangeException.ThrowIfZero(height);
+        var bytes = (UInt128)width * height * 4;
+        if (bytes > (UInt128)Array.MaxLength)
+            throw new NotSupportedException(
+                $"An image of {width} × {height} pixels needs {bytes} bytes of RGBA, more than an array holds ({Array.MaxLength}).");
+        return (int)bytes;
+    }
+}
 
 /// <summary>
 /// The platform image service (W4, the last Texture consumer): resolves an <c>Image.Source</c> to
