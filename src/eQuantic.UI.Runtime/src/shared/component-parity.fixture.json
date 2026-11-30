@@ -48494,7 +48494,7 @@
       "tag": "h1",
       "attrs": {
         "aria-labelledby": "eq-merge-ztntfp-0",
-        "class": "eq-1jixn86"
+        "class": "eq-18plna0 eq-1jixn86"
       },
       "events": [],
       "children": [
@@ -48525,7 +48525,7 @@
       "attrs": {
         "aria-labelledby": "eq-merge-ztntfp-0 eq-merge-ztntfp-1",
         "aria-level": "1",
-        "class": "eq-1jixn86",
+        "class": "eq-18plna0 eq-1jixn86",
         "role": "heading"
       },
       "events": [],
@@ -48583,7 +48583,7 @@
       "tag": "h1",
       "attrs": {
         "aria-labelledby": "eq-merge-ztntfp-0",
-        "class": "eq-1jixn86"
+        "class": "eq-18plna0 eq-1jixn86"
       },
       "events": [],
       "children": [
@@ -48608,7 +48608,7 @@
       "attrs": {
         "aria-labelledby": "eq-merge-ztntfp-0",
         "aria-level": "2",
-        "class": "eq-1jixn86",
+        "class": "eq-18plna0 eq-1jixn86",
         "role": "heading"
       },
       "events": [],
@@ -48704,7 +48704,7 @@
                       "attrs": {
                         "aria-labelledby": "eq-merge-pg72tx-0 eq-merge-pg72tx-1",
                         "aria-level": "1",
-                        "class": "eq-1jixn86",
+                        "class": "eq-18plna0 eq-1jixn86",
                         "role": "heading"
                       },
                       "events": [],
