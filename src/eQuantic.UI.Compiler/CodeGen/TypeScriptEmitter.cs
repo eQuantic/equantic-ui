@@ -2113,19 +2113,21 @@ public class TypeScriptEmitter
     private bool EmitGetter(PropertyDeclarationSyntax p, TypeScriptCodeBuilder.ClassBuilder c, string qualifier)
     {
         var pn = p.Identifier.ValueText.ToCamelCase();
-        var annotation = Annotation(DeclaredType(p.Type));
+        // Recorded where a getter is written, and only there (#2040): an auto-property has none, and its type
+        // recorded here as well was a write the module never made.
+        var annotation = Annotation(DeclaredTypeOf(p.Type));
         if (p.ExpressionBody != null)
         {
-            c.Member(JsClassMember.Getter(qualifier, pn, annotation,
+            c.Member(JsClassMember.Getter(qualifier, pn, Recorded(annotation, p.Type),
                 Lowering.ExpressionBody(p.ExpressionBody.Expression, returns: true)), p);
             return true;
         }
         var g = p.AccessorList?.Accessors.FirstOrDefault(a => a.Keyword.Text == "get");
         if (g?.ExpressionBody != null)
-            c.Member(JsClassMember.Getter(qualifier, pn, annotation,
+            c.Member(JsClassMember.Getter(qualifier, pn, Recorded(annotation, p.Type),
                 Lowering.ExpressionBody(g.ExpressionBody.Expression, returns: true)), g);
         else if (g?.Body != null)
-            c.Member(JsClassMember.Getter(qualifier, pn, annotation, Lowering.AccessorBody(g.Body)), g);
+            c.Member(JsClassMember.Getter(qualifier, pn, Recorded(annotation, p.Type), Lowering.AccessorBody(g.Body)), g);
         else
             return false;
         return true;
@@ -2160,9 +2162,14 @@ public class TypeScriptEmitter
     /// </summary>
     private void EmitCompilerAccessors(PropertyDeclarationSyntax p, TypeScriptCodeBuilder.ClassBuilder c)
     {
-        var annotation = Annotation(DeclaredType(p.Type));
+        // Each accessor carries the annotation once, the getter's return or the setter's value, so each one written
+        // is a write of the type, and none is where none is written (#2040).
+        var annotation = Annotation(DeclaredTypeOf(p.Type));
         foreach (var accessor in PropertyStore.CompilerAccessors(p, ModelFor(p), annotation, $"value{annotation}"))
+        {
+            Recorded(annotation, p.Type);
             c.Member(accessor, p);
+        }
     }
 
     /// <summary>A method of a class module, or of a component's twin when an interface's default
