@@ -1,0 +1,162 @@
+/**
+ * Which nameable each label part and description part reaches, settled as the browser's lowering unwinds (#1916; C#
+ * twin: `NamingParts`, whose summary says why the rule is what it is; Photon's twin: `NamedByParts`).
+ *
+ * A part reaches the first ancestor that IS a nameable, or that HOLDS a nameable control no nearer part already
+ * reached. The walk keeps two lists in reading order, the parts that reached nothing yet and the nameable controls it
+ * met, and each node takes a mark of both before its subtree is lowered: what lies past the mark when it returns is its
+ * subtree's. Two candidate controls are refused rather than guessed.
+ *
+ * A part takes its id only when it reaches a nameable, and the nameable lists the ids in `aria-labelledby` or
+ * `aria-describedby`, after any it already lists, so the browser computes the name from what the parts say.
+ */
+import type { HtmlNode } from '../core/types';
+import { openRecord, reachedFrom, type LoweredRecord } from './lowered-records';
+
+/**
+ * A part that reached nothing yet, and the component whose lowering it was lowered in (`within`). A part that has
+ * passed a node holding a control names only a container from then on (`containerOnly`): the controls nearest to it
+ * named themselves, and a control further away is not the one it stood beside.
+ */
+interface Pending {
+  readonly describes: boolean;
+  readonly host: HtmlNode;
+  readonly id: string;
+  readonly within: LoweredRecord | null;
+  containerOnly: boolean;
+}
+
+/** A nameable control the walk met, whether a nearer part already reached it, and the component it was lowered in. */
+interface Candidate {
+  readonly target: HtmlNode;
+  readonly within: LoweredRecord | null;
+  claimed: boolean;
+}
+
+/** Where a node's subtree starts in the two lists. */
+export interface PartsMark {
+  readonly parts: number;
+  readonly controls: number;
+}
+
+let pending: Pending[] = [];
+let controls: Candidate[] = [];
+
+/**
+ * Runs one lowering walk with lists of its own, and puts back the lists of any walk it was started inside, so a walk
+ * that fails leaves nothing behind for the next one.
+ *
+ * A walk that lowers components again alone (`relowerBuilt`) needs nothing more: a part that reached a nameable
+ * outside the component it was lowered in, or a control a part outside reached, wrote into that component's lowering
+ * from above, which marks it reached into (`reach`), so it is never lowered alone and draws again with its ancestor.
+ */
+export function inPartsWalk<T>(walk: () => T): T {
+  const outer = { pending, controls };
+  pending = [];
+  controls = [];
+  try {
+    return walk();
+  } finally {
+    pending = outer.pending;
+    controls = outer.controls;
+  }
+}
+
+/** The lists' ends, before a node's subtree is lowered. */
+export function beginParts(): PartsMark {
+  return { parts: pending.length, controls: controls.length };
+}
+
+/**
+ * A part lowered to `host`: it waits for the nameable it reaches. A part inside it is already among its words, so it
+ * waits no more, and a control inside it is no candidate.
+ */
+export function partLowered(at: PartsMark, describes: boolean, host: HtmlNode, id: string): void {
+  pending.length = at.parts;
+  controls.length = at.controls;
+  pending.push({ describes, host, id, within: openRecord(), containerOnly: false });
+}
+
+/** A container that names itself: every part past the mark reaches `target`, and what it holds is no candidate outside. */
+export function containerLowered(at: PartsMark, target: HtmlNode): void {
+  reach(at, target, null);
+  controls.length = at.controls;
+}
+
+/**
+ * A nameable control: a part inside it reaches it, and it is then a candidate, claimed when one inside reached it or
+ * when it carries a label of its own (`named`): a field that names itself is no field a dialog's title could be meant
+ * for.
+ */
+export function controlLowered(at: PartsMark, target: HtmlNode, named: boolean): void {
+  const claimed = named || pending.length > at.parts;
+  reach(at, target, null);
+  controls.length = at.controls;
+  controls.push({ target, within: openRecord(), claimed });
+}
+
+/** A layer that is no dialog: a part inside it names nothing, and what it holds is no candidate outside it. */
+export function boundaryLowered(at: PartsMark): void {
+  pending.length = at.parts;
+  controls.length = at.controls;
+}
+
+/**
+ * Any other node: the parts past the mark that may still name a control reach the one candidate past it, which is then
+ * claimed; two are refused. A node holding a control, claimed or not, leaves the parts still waiting to a container
+ * alone: the controls beside them named themselves, and a control in another branch further up is not theirs.
+ */
+export function otherLowered(at: PartsMark, kind: string): void {
+  if (pending.length === at.parts) return;
+  let only: Candidate | null = null;
+  let count = 0;
+  for (let i = at.controls; i < controls.length; i++) {
+    if (controls[i].claimed) continue;
+    only ??= controls[i];
+    count++;
+  }
+  const seeking = pending.slice(at.parts).find((part) => !part.containerOnly);
+  if (count > 1 && seeking) throw new Error(refusal(seeking.describes, kind, count));
+  if (count === 1 && seeking) {
+    reach(at, only!.target, only);
+    only!.claimed = true;
+  }
+  if (controls.length > at.controls) for (let i = at.parts; i < pending.length; i++) pending[i].containerOnly = true;
+}
+
+/** The words every producer refuses two candidates with (C# twin: `NamingParts.Refusal`). */
+export function refusal(describes: boolean, kind: string, count: number): string {
+  return (
+    `A ${describes ? 'DescriptionPart' : 'LabelPart'} reaches a ${kind} holding ${count} controls it could ` +
+    `${describes ? 'describe' : 'name'}, and it ${describes ? 'describes' : 'names'} none of them: give each ` +
+    'field its own Column or Group, with its label and its control inside (#1916).'
+  );
+}
+
+/**
+ * The parts past the mark reach `target`, in reading order, and leave the list: every one of them for a container or a
+ * control they stand inside (`only` null), and, for the one candidate a node holds (`only`), those that may still name
+ * a control. A part, or a candidate, lowered inside a component that is not the one settling this node is written into
+ * from above, so that component's lowering is no longer its own (`reachedFrom`): it draws again with its ancestor.
+ */
+function reach(at: PartsMark, target: HtmlNode, only: Candidate | null): void {
+  const reacher = openRecord();
+  const kept: Pending[] = [];
+  let reached = false;
+  for (let i = at.parts; i < pending.length; i++) {
+    const part = pending[i];
+    if (only && part.containerOnly) {
+      kept.push(part);
+      continue;
+    }
+    part.host.attributes['id'] = part.id;
+    reachedFrom(part.within, reacher);
+    const attribute = part.describes ? 'aria-describedby' : 'aria-labelledby';
+    const listed = target.attributes[attribute];
+    target.attributes[attribute] = listed ? `${listed} ${part.id}` : part.id;
+    reached = true;
+  }
+  if (only && reached) reachedFrom(only.within, reacher);
+  pending.length = at.parts;
+  pending.push(...kept);
+}

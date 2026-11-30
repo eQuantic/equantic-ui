@@ -11,6 +11,9 @@
          Collected by a target, after BundleRuntime has written it: a static item with an Exists
          condition is answered at evaluation, before the bundle exists on a clean build. -->
     <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);CollectServedRuntime</TargetsForTfmSpecificContentInPackage>
+    <!-- A subscription's answer is a union and an upload's place a closed hierarchy, both internal:
+         the types C# 15 asks of the runtime are compiled in (Directory.Build.targets, #2018). -->
+    <EqCSharp15Types>true</EqCSharp15Types>
   </PropertyGroup>
 
   <ItemGroup>
