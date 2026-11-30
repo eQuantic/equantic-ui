@@ -1,26 +1,29 @@
-import { Box, BoxStyle, BuildContext, Column, CornerRadii, DragDismiss, EdgeInsets, KeyChord, Overlay, Presence, Pressable, Row, SdkStrings, Shortcut, SizeValue, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, Column, CornerRadii, DragDismiss, EdgeInsets, KeyChord, ModalTheme, Overlay, Presence, Pressable, Row, SdkStrings, Shortcut, SizeValue, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
 
 export class BottomSheet extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.BottomSheet';
     declare content: VisualNode;
     declare onDismiss: (() => void) | null;
     declare dismissible: boolean;
+    declare style: any;
 
-    constructor(content?: any, onDismiss: any = null, dismissible: any = true, props?: any) {
+    constructor(content?: any, onDismiss: any = null, dismissible: any = true, style: any = null, props?: any) {
         super();
         if (content !== undefined) this.content = content;
         if (onDismiss !== undefined) this.onDismiss = onDismiss;
         if (dismissible !== undefined) this.dismissible = dismissible;
+        if (style !== undefined) this.style = style;
         if (this.dismissible === undefined) this.dismissible = false;
         this.content = content;
         this.onDismiss = onDismiss;
         this.dismissible = dismissible;
+        this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let slot = theme.modal;
+        let slot = ModalTheme.merge(theme.modal, this.style);
         let scrim = new Pressable(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: theme.scrim })), this.dismissible ? this.onDismiss : null, { disabled: !this.dismissible, label: SdkStrings.dismiss });
         let body = new Column(slot?.bottomSheetGap ?? 12, 'start', 'stretch', false, null, null, { width: SizeValue.fill, cross: 'stretch' });
         let handleRow = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, main: 'center' });

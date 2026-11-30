@@ -56,7 +56,7 @@ export class ListItem extends StatelessComponent {
     }
 
     static slotWidth(leading: VisualNode, declared: number, theme: any) {
-        return (() => { const $s = leading; if ($s instanceof Icon) { const icon = $s; return icon.size ?? 24; } if ($s instanceof Avatar) { const avatar = $s; return Avatar.sideOf(theme, avatar.size); } return declared; })();
+        return (() => { const $s = leading; if ($s instanceof Icon) { const icon = $s; return icon.size ?? 24; } if ($s instanceof Avatar) { const avatar = $s; return avatar.sideIn(theme); } return declared; })();
     }
 }
 

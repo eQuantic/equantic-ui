@@ -1,4 +1,4 @@
-import { $eq, $VariantValue, Box, BoxStyle, BuildContext, CornerRadii, EdgeInsets, Positioned, Stack, StatelessComponent, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $VariantValue, BadgeTheme, Box, BoxStyle, BuildContext, CornerRadii, EdgeInsets, Positioned, Stack, StatelessComponent, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 
 export class Badge extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Badge';
@@ -8,12 +8,14 @@ export class Badge extends StatelessComponent {
     declare neutral: boolean;
     declare dot: boolean;
     declare ring: boolean;
+    declare style: any;
 
-    constructor(count: any = 0, max: any = 99, variant: any = 'destructive', props?: any) {
+    constructor(count: any = 0, max: any = 99, variant: any = 'destructive', style: any = null, props?: any) {
         super();
         if (count !== undefined) this.count = count;
         if (max !== undefined) this.max = max;
         if (variant !== undefined) this.variant = variant;
+        if (style !== undefined) this.style = style;
         if (this.count === undefined) this.count = 0;
         if (this.max === undefined) this.max = 0;
         if (this.variant === undefined) this.variant = 'primary';
@@ -23,12 +25,13 @@ export class Badge extends StatelessComponent {
         this.count = count;
         this.max = max;
         this.variant = variant;
+        this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let slot = theme.badge;
+        let slot = BadgeTheme.merge(theme.badge, this.style);
         let fill = this.neutral ? slot?.neutralFill ?? theme.surfaceSubtle : theme.colors(this.variant).base;
         let textColor = this.neutral ? slot?.neutralColor ?? theme.textSecondary : theme.colors(this.variant).onBase;
         let ring = this.ring ? slot?.ringWidth ?? 2 : 0;
@@ -45,13 +48,13 @@ export class Badge extends StatelessComponent {
     }
 
     static asDot(variant: $VariantValue = 'destructive') {
-        return new Badge(0, 99, variant, { dot: true });
+        return new Badge(0, 99, variant, null, { dot: true });
     }
 
     static over(content: VisualNode, count: number) {
         let stack = new Stack();
         stack.add(content);
-        stack.add(new Positioned(new Badge(count, 99, 'destructive', { ring: true }), -4, -8));
+        stack.add(new Positioned(new Badge(count, 99, 'destructive', null, { ring: true }), -4, -8));
         return stack;
     }
 }
