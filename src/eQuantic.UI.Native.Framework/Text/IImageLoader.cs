@@ -34,6 +34,11 @@ public sealed record RgbaImage(int Width, int Height, byte[] Rgba)
 /// decoded RGBA. Platform-owned, zero third-party — macOS decodes through ImageIO/CoreGraphics;
 /// tests hand fakes in. Null (headless) keeps the SurfaceSubtle placeholder box. v1 sources are
 /// local paths/bundled assets; URLs and async loading states are the fence.
+/// <para>
+/// A source the loader cannot read answers null. An image whose pixels an array cannot hold is no such
+/// source: the loader asks <see cref="RgbaImage.ByteCount"/> before it allocates, and its
+/// <see cref="NotSupportedException"/>, which names the image's size, reaches the caller (#1949).
+/// </para>
 /// </summary>
 public interface IImageLoader
 {
