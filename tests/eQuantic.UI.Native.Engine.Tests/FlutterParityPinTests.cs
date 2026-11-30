@@ -336,7 +336,8 @@ public class FlutterParityPinTests
         ["MenuAnchor"] = () => HasMember("ContextTarget", "OnRequested") && HasMember("ContextRequest", "At")
             && HasMember("Anchored", "At") && Has("ContextMenu"),
         ["FocusNode"] = () => HasMember("Pressable", "InitialFocus") && Has("FocusNode") && Has("FocusScopeNode")
-            && Has("FocusManager") && Has("Focus") && Has("FocusScope") && HasMember("FocusNode", "RequestFocus"),
+            && Has("FocusManager") && Has("Focus") && Has("FocusScope") && HasMember("FocusNode", "RequestFocus")
+            && HasMember("FocusNode", "NextFocus") && HasMember("FocusScopeNode", "TraversalEdgeBehavior"),
         // The vocabulary's own word, and a realizer that honours it.
         ["InkWell.canRequestFocus"] = () => HasMember("Pressable", "CanRequestFocus")
             && WebRealizerCode().Contains("CanRequestFocus"),
