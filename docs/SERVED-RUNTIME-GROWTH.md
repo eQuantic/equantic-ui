@@ -269,3 +269,20 @@ The base went from 399,799 to 404,333 bytes gzipped, every delta recorded since 
 | `fix-a-select-is-named-by-its-label` | #1936 | +119 | a Select's label: drawn above the field and the combobox's name on every target (#1838) |
 | `fix-a-select-label-of-spaces-names-nothing` | #1994 | +20 | a Select's blank label names nothing, and UI.select hands labelHidden on (#1988) |
 | `fix-a-twin-passes-the-runtimes-strict-tsc` | #2007 | -2 | a twin passes the runtime's strict tsc, and an unread parameter already led by an underscore keeps its one (#1991, #1992) |
+
+## The deltas 0.2.0-preview.75 folded
+
+The base went from 404,333 to 410,272 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `build-the-sdk-writes-csharp-15-on-dotnet-10` | #2028 | -1 | the code keymap leaves a default out with a labeled continue instead of a flag (#2018) |
+| `feat-a-component-lays-out-its-children-in-csharp` | #2046 | +2,148 | A component lays out its children with a delegate written in C#, which the browser runs after its layout (#1556) |
+| `feat-a-part-names-or-describes-its-nameable` | #2041 | +1,153 | the parts that name and describe a dialog, a group or a field, on every target (#1916) |
+| `feat-a-server-action-validates-its-arguments` | #2036 | +578 | A Server Action refused by its arguments throws ServerValidationException, and a form puts its messages on its fields (#1984) |
+| `feat-a-subtree-fades-along-a-gradient` | #2042 | +1,153 | the twin of the opacity mask: OpacityMask with OpacityGradient, LinearOpacityGradient, RadialOpacityGradient, OpacityStop and RadialExtent, which an app names to fade a subtree along a gradient (#1938), and the lowering that writes its mask-image |
+| `feat-buttons-selection-and-progress-take-a-style-of-their-own` | #1999 | +207 | eleven components of the buttons, selection controls and progress family take a style of their own, and a radio group takes an option builder |
+| `fix-a-calendar-header-fits-its-column-and-starts-where-the-app-says` | #2029 | +386 | A calendar's short day names in the culture data (shortestDayNames), a leaving modal layer dropping its trap markers so the focus goes back to its opener, and the date picker's sheet arm (#2019, #2020) |
+| `fix-a-cast-of-an-enum-typed-any-passes-strict-tsc` | #2039 | +22 | A calendar reads its week start as (int)day again, a number no day has falling back to the culture's week, where it was a switch over the seven days (#2025) |
+| `fix-a-theme-colour-is-rewritten-once-in-a-composite-value` | #2049 | +65 | The atomizer's map reads a composite value once, start to end, so a theme colour's fallback is never rewritten again into another role's variable (#2009) |
+| `fix-an-app-tokens-higher-contrast-colours-reach-the-web` | #2013 | +228 | An app token's More pair behind the contrast toggles: tokenValue, the atomizer's map (whole values first, colours with a More pair first) and the canvas painter's Standard pair (#1951) |

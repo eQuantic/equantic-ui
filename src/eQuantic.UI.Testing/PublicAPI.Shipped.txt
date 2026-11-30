@@ -6,6 +6,8 @@ eQuantic.UI.Testing.Announcement.Checked.get -> eQuantic.UI.Primitives.SemanticC
 eQuantic.UI.Testing.Announcement.Checked.init -> void
 eQuantic.UI.Testing.Announcement.Current.get -> bool
 eQuantic.UI.Testing.Announcement.Current.init -> void
+eQuantic.UI.Testing.Announcement.Description.get -> string?
+eQuantic.UI.Testing.Announcement.Description.init -> void
 eQuantic.UI.Testing.Announcement.Disabled.get -> bool
 eQuantic.UI.Testing.Announcement.Disabled.init -> void
 eQuantic.UI.Testing.Announcement.Equals(eQuantic.UI.Testing.Announcement? other) -> bool

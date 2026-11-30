@@ -1,9 +1,0 @@
-#nullable enable
-[EQX0001]eQuantic.UI.Native.Engine.MaskStops
-[EQX0001]eQuantic.UI.Native.Engine.MaskStops.MaskStops(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.OpacityStop>! resolved) -> void
-[EQX0001]eQuantic.UI.Native.Engine.MaskStops.Count.get -> int
-[EQX0001]eQuantic.UI.Native.Engine.MaskStops.this[int index].get -> eQuantic.UI.Primitives.OpacityStop
-[EQX0001]eQuantic.UI.Native.Engine.MaskStops.Texture() -> eQuantic.UI.Native.Engine.TextureData!
-[EQX0001]const eQuantic.UI.Native.Engine.MaskStops.MaxCount = 8388608 -> int
-[EQX0001]const eQuantic.UI.Native.Engine.MaskStops.TextureWidth = 4096 -> int
-[EQX0001]eQuantic.UI.Native.Engine.LayerOpacityMask.Draws(in eQuantic.UI.Primitives.Matrix2D transform) -> bool

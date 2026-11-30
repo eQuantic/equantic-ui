@@ -273,6 +273,7 @@
 [EQX0001]static eQuantic.UI.Native.Framework.NodeStates.For<T>(eQuantic.UI.Primitives.Element? at) -> T?
 [EQX0001]static eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.operator !=(eQuantic.UI.Native.Framework.PresenceClock.ExitFrame left, eQuantic.UI.Native.Framework.PresenceClock.ExitFrame right) -> bool
 [EQX0001]static eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.operator ==(eQuantic.UI.Native.Framework.PresenceClock.ExitFrame left, eQuantic.UI.Native.Framework.PresenceClock.ExitFrame right) -> bool
+[EQX0001]static eQuantic.UI.Native.Framework.RgbaImage.ByteCount(ulong width, ulong height) -> int
 [EQX0001]static eQuantic.UI.Native.Framework.RgbaImage.operator !=(eQuantic.UI.Native.Framework.RgbaImage? left, eQuantic.UI.Native.Framework.RgbaImage? right) -> bool
 [EQX0001]static eQuantic.UI.Native.Framework.RgbaImage.operator ==(eQuantic.UI.Native.Framework.RgbaImage? left, eQuantic.UI.Native.Framework.RgbaImage? right) -> bool
 [EQX0001]static eQuantic.UI.Native.Framework.ScrollClock.OffsetOf(eQuantic.UI.Primitives.Element? at) -> float?
