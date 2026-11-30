@@ -30,8 +30,8 @@ public class Wave2GoldenTests
         column.Add(iconRow);
 
         var forms = new Row(gap: Space.S5) { Cross = CrossAlign.Center };
-        forms.Add(new Checkbox(true, label: "Agree"));
-        forms.Add(new Checkbox(false, label: "News"));
+        forms.Add(new Checkbox(true, title: "Agree"));
+        forms.Add(new Checkbox(false, title: "News"));
         forms.Add(new Switch(true));
         forms.Add(new Switch(false));
         column.Add(forms);

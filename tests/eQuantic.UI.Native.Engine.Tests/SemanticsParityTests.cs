@@ -140,7 +140,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
             () => new DatePicker(new DateOnly(2026, 7, 17), _ => { }, label: "Departure"), Open: true);
         yield return new("case alert-dialog", () => ComponentCatalog.Page(new Dialog("Delete card?", "It cannot be undone.",
             [new DialogAction("Keep", null, Variant.Ghost), new DialogAction("Delete", null, Variant.Destructive)])));
-        yield return new("case checkbox", () => new Checkbox(true, label: "Agree"));
+        yield return new("case checkbox", () => new Checkbox(true, title: "Agree"));
         yield return new("case switch", () => new Switch(false));
         yield return new("case progress", () => new ProgressBar(0.42f));
         yield return new("case slider", () => new Slider(0.5f, _ => { }));
@@ -179,7 +179,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
         yield return new("case merge a switch and its label",
             () => new MergeSemantics(Line(new Text("Wi-Fi", TypeRole.BodyM), new Switch(true))));
         yield return new("case merge a checkbox and its description", () => new MergeSemantics(Line(
-            new Checkbox(true, label: "Agree"), new Text("to the terms", TypeRole.BodyM))));
+            new Checkbox(true, title: "Agree"), new Text("to the terms", TypeRole.BodyM))));
         yield return new("case merge read content", () => new MergeSemantics(Line(
             new Icon(Icons.Check, IconSize.Sm, label: "Paid"), new Text("Total", TypeRole.BodyM),
             new Text("42 EUR", TypeRole.BodyM))));

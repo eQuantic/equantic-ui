@@ -86,7 +86,7 @@ public class WikiClaimsCompile
     {
         public override VisualNode Build(ComponentContext context) =>
             photos.IsAvailable
-                ? Button(label: "Choose a picture", onPressed: () => { })
+                ? Button(child: "Choose a picture", onPressed: () => { })
                 : Text("No library here", TypeRole.BodyM);
     }
 

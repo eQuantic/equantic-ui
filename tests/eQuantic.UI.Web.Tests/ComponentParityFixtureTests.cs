@@ -320,7 +320,7 @@ public class ComponentParityFixtureTests
         // A subtree heard as one stop, or passed over (#1567): the parts a merge hides and the ids its stop is
         // named by, and the host an exclusion marks, written alike by both producers.
         ("merge-a-checkbox-and-its-description", new MergeSemantics(Line(false,
-            new Checkbox(true, label: "Agree"), new Text("to the terms", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+            new Checkbox(true, title: "Agree"), new Text("to the terms", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         ("merge-read-content", new MergeSemantics(Line(false,
             new Text("Total", TypeRole.BodyM, Theme.TextPrimary),
             new ExcludeSemantics(new Text("JD", TypeRole.BodyM, Theme.TextPrimary)),
