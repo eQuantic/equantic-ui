@@ -3767,6 +3767,8 @@ function layerCore(node: VisualNodeValue): VisualNodeValue {
     case 'group':
     case 'mergeSemantics':
     case 'excludeSemantics':
+    case 'labelPart':
+    case 'descriptionPart':
     case 'hoverable':
     case 'dropTarget':
     case 'contextTarget':
@@ -3776,6 +3778,7 @@ function layerCore(node: VisualNodeValue): VisualNodeValue {
     case 'sortableItem':
     case 'simulated':
     case 'opacityMask':
+    case 'layoutId':
     case 'inFlow':
     case 'inView':
     case 'flexible':
