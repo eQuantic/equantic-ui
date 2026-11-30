@@ -1,9 +1,9 @@
 /**
- * A menu's own style and its item builder in the browser's twins (#1612): the menu a trigger opens lays its
- * style over the theme's Menu slot and adopts the one a rebuild hands it, and a context menu's builder draws
- * what each item shows while the item's label stays its accessible name. The C# Merge and the builder the twins
- * were transpiled from are read on the server in MenuItemBuilderRealizerTests and on Photon in
- * MenuItemBuilderTests.
+ * A menu's own style and its item builder in the browser's twins (#1612): the menu a trigger opens and the one a
+ * request opens lay their style over the theme's Menu slot, a retained menu adopts the one a rebuild hands it, and
+ * a builder draws what each item shows, in the item's colour, while the item's label stays its accessible name.
+ * The C# Merge and the builder the twins were transpiled from are read on the server in
+ * MenuItemBuilderRealizerTests and on Photon in MenuItemBuilderTests.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { HtmlNode } from '../core/types';
@@ -15,6 +15,7 @@ import { setPhotonTheme } from './photon-context';
 import { effectiveStyle } from './style-atomizer';
 import { AppThemeExtensions, MenuTheme } from './theme-slots';
 import { Box, BoxStyle, Pressable, Text } from './vocabulary';
+import { ContextRequest, Point } from './value-types';
 import { ContextMenu } from './components/ContextMenu';
 import { Menu } from './components/Menu';
 import { MenuItem } from './components/MenuItem';
@@ -82,6 +83,21 @@ describe("a menu's own style (real eqc output)", () => {
       colours(opened(new Menu(new Text('Actions'), one(isDestructive), null, null, () => new Text(shown[1]))));
     expect(built(true)).toContain(destructive[0]);
     expect(built(false)).not.toContain(destructive[0]);
+  });
+
+  // A context menu opens where a person asks for it, which its request answers, and the next render draws its panel.
+  it("a context menu lays its own style over the theme's Menu slot", () => {
+    const asked = (style: MenuTheme | null) => {
+      const menu = new ContextMenu(new Text('file'), items(), null, style);
+      menu.render();
+      menu.request(new ContextRequest(new Point(10, 10)));
+      return minWidths(collect(menu.render()));
+    };
+    expect(asked(null)).toContain('min-width: 211px');
+
+    const own = asked(new MenuTheme({ menuMinWidth: 233 }));
+    expect(own).toContain('min-width: 233px');
+    expect(own).not.toContain('min-width: 211px');
   });
 });
 
