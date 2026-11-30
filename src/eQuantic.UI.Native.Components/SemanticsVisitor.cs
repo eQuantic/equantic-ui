@@ -38,9 +38,25 @@ namespace eQuantic.UI.Native.Components;
 /// </para>
 /// </summary>
 internal sealed partial class SemanticsVisitor(List<SemanticNode> nodes,
-    IReadOnlyDictionary<Element, LayoutNode>? panels = null)
+    IReadOnlyDictionary<Element, LayoutNode>? panels = null, NamedByParts? named = null)
     : IVisualNodeVisitor<LayoutNode, bool>
 {
+    /// <summary>The words the frame's <see cref="LabelPart"/>s and <see cref="DescriptionPart"/>s name and describe each
+    /// nameable by (#1916). Null for the walk over a live region's content alone (<see cref="SemanticsTree.CollectChildren"/>),
+    /// which compares what the region says from one frame to the next and has no frame to settle.</summary>
+    private readonly NamedByParts? _named = named;
+
+    /// <summary>The name of <paramref name="nameable"/>: what its label parts say, over <paramref name="own"/>, and
+    /// <paramref name="own"/> when they say nothing, the browser's order for <c>aria-labelledby</c> and
+    /// <c>aria-label</c>.</summary>
+    private string? NameOf(LayoutNode nameable, string? own) => _named?.LabelOf(nameable) ?? own;
+
+    /// <summary>What the description parts that reach <paramref name="nameable"/> say, after <paramref name="own"/>,
+    /// the nameable's own description, as the web lists the parts after the ids the element already lists. Null when
+    /// neither says anything, as <see cref="SemanticNode.Description"/> promises.</summary>
+    private string? DescriptionOf(LayoutNode nameable, string? own = null) =>
+        _named?.DescriptionOf(nameable) is { } parts ? own is { Length: > 0 } ? $"{own} {parts}" : parts
+        : own is { Length: > 0 } ? own : null;
     /// <summary>The frame's semantic nodes, in reading order — fixed for the pass, so it lives here
     /// rather than travelling down with each visit.</summary>
     private readonly List<SemanticNode> _nodes = nodes;
@@ -173,11 +189,18 @@ internal sealed partial class SemanticsVisitor(List<SemanticNode> nodes,
     /// its PANEL is one (<c>EmitAnchored</c> says which): the web has no layer there at all, and a
     /// menu's, a listbox's and a tooltip's are no dialog to anyone.
     /// </para>
+    /// <para>
+    /// Its NAME is what the <see cref="LabelPart"/>s that reach the layer say, joined in reading order, over its
+    /// <see cref="Overlay.Label"/>, and the label when the parts say nothing: the web names the same layer by the parts'
+    /// ids in <c>aria-labelledby</c>, which the browser takes over <c>aria-label</c> only when it gathers some text. Its
+    /// <see cref="DescriptionPart"/>s describe it, as <c>aria-describedby</c> does (#1916).
+    /// </para>
     /// </summary>
     internal void AnnounceOverlay(Overlay overlay, LayoutNode root)
     {
         if (overlay is not { Modal: true, Open: true }) return;
         AnnounceGroup(new(overlay.Alert ? SemanticRole.AlertDialog : SemanticRole.Dialog,
-            IdOf(root), root.Bounds, overlay.Label ?? "", null, false));
+            IdOf(root), root.Bounds, NameOf(root, overlay.Label) ?? "", null, false,
+            Description: DescriptionOf(root)));
     }
 }

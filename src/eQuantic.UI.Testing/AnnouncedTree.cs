@@ -189,6 +189,7 @@ internal sealed class AnnouncedTree
         if (RoleOf(node, out var headingLevel) is { } role)
         {
             Add(node, Announce(node, role, headingLevel));
+            if (IsCell(role)) ReadInsideCell(node);
             if (!IsContainer(role)) return;
         }
         else if (node.Children.Count > 0 && node.Children.All(child => child.Tag == "#text"))
@@ -202,6 +203,26 @@ internal sealed class AnnouncedTree
 
         foreach (var child in ReadingChildren(node)) Walk(child);
     }
+
+    /// <summary>
+    /// What a reader finds inside a cell besides its name: the text it holds names it, and a control or a heading
+    /// inside it is still a stop of its own after it, as a reader walks into a cell to reach a field there (#1916).
+    /// Photon's table cell says the same.
+    /// </summary>
+    private void ReadInsideCell(HtmlNode cell)
+    {
+        var from = _announced.Count;
+        foreach (var child in ReadingChildren(cell)) Walk(child);
+        for (var at = _announced.Count - 1; at >= from; at--)
+        {
+            if (_announced[at].Role != SemanticRole.StaticText || _announced[at].HeadingLevel > 0) continue;
+            _announced.RemoveAt(at);
+            _nodes.RemoveAt(at);
+        }
+    }
+
+    private static bool IsCell(SemanticRole role) => role is SemanticRole.Cell or SemanticRole.GridCell
+        or SemanticRole.ColumnHeader or SemanticRole.RowHeader;
 
     private void Add(HtmlNode node, Announcement announcement)
     {
@@ -223,7 +244,20 @@ internal sealed class AnnouncedTree
         Invalid = Attribute(node, "aria-invalid") is { Length: > 0 } invalid && invalid != "false",
         HeadingLevel = headingLevel,
         TreePlace = role == SemanticRole.TreeItem ? TreePlaceOf(node) : null,
+        Description = DescriptionOf(node),
     };
+
+    /// <summary>
+    /// What the elements <paramref name="node"/>'s <c>aria-describedby</c> lists say, in its order, whitespace
+    /// collapsed, or null when it lists none or they say nothing: the accessible-description rule reads a reference
+    /// even when it is hidden, as a field's description twin is (#1916).
+    /// </summary>
+    private string? DescriptionOf(HtmlNode node) =>
+        Attribute(node, "aria-describedby") is { } ids
+        && Collapse(string.Join(" ", ids.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(id => _byId.TryGetValue(id, out var described) ? AlternativeOf(described) : ""))) is { Length: > 0 } said
+            ? said
+            : null;
 
     /// <summary>Where a tree item stands, from the three attributes the realizer writes together, or
     /// null when it writes none of them.</summary>
@@ -296,12 +330,15 @@ internal sealed class AnnouncedTree
         // A label an element names by id is read even when it is hidden: the accessible-name rule
         // reads what a reference points at, which is how a page names a dialog by a title it does not
         // show, and a merged row names its control by the parts it hides. An element naming ITSELF
-        // among them is named as it would be with no reference at all (accname's step 2B, once).
-        if (!byReference && Attribute(node, "aria-labelledby") is { } ids)
-            return Collapse(string.Join(" ", ids.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        // among them is named as it would be with no reference at all (accname's step 2B, once). The text the
+        // references gather is the name only when it is not empty; otherwise the rule goes on to aria-label, which is
+        // how a dialog whose title part says nothing keeps its label (#1916).
+        if (!byReference && Attribute(node, "aria-labelledby") is { } ids
+            && Collapse(string.Join(" ", ids.Split(' ', StringSplitOptions.RemoveEmptyEntries)
                 .Select(id => !_byId.TryGetValue(id, out var label) ? ""
                     : ReferenceEquals(label, node) ? NameOf(node, role, byReference: true)
-                    : AlternativeOf(label))));
+                    : AlternativeOf(label)))) is { Length: > 0 } referenced)
+            return referenced;
         if (Attribute(node, "aria-label") is { } label && Collapse(label) is { Length: > 0 } named) return named;
         if (node.Tag == "img" && Attribute(node, "alt") is { } alt) return Collapse(alt);
         if (NamedFromContent(role) && Collapse(TextOf(node)) is { Length: > 0 } content) return content;
@@ -338,17 +375,22 @@ internal sealed class AnnouncedTree
     }
 
     /// <summary>
-    /// What a node an <c>aria-labelledby</c> points at contributes to a name: its own label or
-    /// <c>alt</c> when it has one, and otherwise what its children contribute, hidden ones included,
-    /// as the accessible-name rule reads a node that is referenced directly.
+    /// What a node an <c>aria-labelledby</c> or <c>aria-describedby</c> points at contributes: its own label or
+    /// <c>alt</c> when it has one, and otherwise what its children contribute. A node referenced while it is hidden is
+    /// read whole, hidden descendants included, as the accessible-name rule reads one (step 2A), which is how a merged
+    /// row names its control by the parts it hides; a node referenced while it shows leaves out what is hidden inside
+    /// it, which is how a dialog whose title part hides its text falls through to its <c>aria-label</c> (#1916).
     /// </summary>
-    private string AlternativeOf(HtmlNode node)
+    private string AlternativeOf(HtmlNode node) => AlternativeOf(node, readsHidden: Hidden(node));
+
+    private string AlternativeOf(HtmlNode node, bool readsHidden)
     {
         if (node.Tag == "#text") return node.TextContent ?? "";
+        if (!readsHidden && Hidden(node)) return "";
         if (Attribute(node, "aria-label") is { } label && Collapse(label) is { Length: > 0 } named) return $" {named} ";
         if (node.Tag == "img" && Attribute(node, "alt") is { } alt && Collapse(alt) is { Length: > 0 } described)
             return $" {described} ";
-        var text = string.Concat(ReadingChildren(node).Select(AlternativeOf));
+        var text = string.Concat(ReadingChildren(node).Select(child => AlternativeOf(child, readsHidden)));
         return node.Tag is "div" or "p" or "li" or "section" or "article" ? $" {text} " : text;
     }
 

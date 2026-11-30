@@ -149,6 +149,15 @@ export function reachedInto(node: HtmlNode | null | undefined): void {
 }
 
 /**
+ * An ancestor wrote into what `record` lowered to, below its root, where `reachedInto` cannot see it: a part's id, or
+ * the ids a control is named by (naming-parts.ts, #1916). `record` and every record between it and `reacher`, the
+ * component whose lowering did the writing, are marked, so none of them is lowered alone and loses what was written.
+ */
+export function reachedFrom(record: LoweredRecord | null, reacher: LoweredRecord | null): void {
+  for (let at = record; at && at !== reacher; at = at.parent) at.reachedInto = true;
+}
+
+/**
  * The record to lower again for a component that built: its own, unless an ancestor reached into it,
  * or it has none (a component a container placed itself, read through for what it builds); then the
  * nearest one above that nothing reached into. Null when there is none: the page lowers whole.
