@@ -35,7 +35,7 @@ internal sealed partial class WebLoweringVisitor
                 attributes["aria-level"] = merge.HeadingLevel!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
         }
-        var host = SemanticsHost(merge.Child, attributes, null, takesPointer: false, tag);
+        var host = SemanticsHost(merge.Child, attributes, null, takesPointer: false, tag, heading);
         if (child is not null)
         {
             host.Children.Add(child);
@@ -73,14 +73,18 @@ internal sealed partial class WebLoweringVisitor
     /// the accessible <paramref name="label"/>, written right after them when it is not empty, and
     /// whether the host <paramref name="takesPointer"/> (<c>pointer-events: auto</c>), which the one wrapper
     /// that is a tab stop and operated says, and the <paramref name="tag"/>, a <c>div</c> unless the merge that
-    /// is a heading writes an <c>h1</c>–<c>h6</c>. The helper takes the caller's map OVER: it stores it as the
+    /// is a heading writes an <c>h1</c>–<c>h6</c>. A <paramref name="heading"/> host with no cap of its child's is
+    /// capped at the line it sits on (<c>max-width: 100%</c>), as Flutter's proxy box takes its parent's maximum:
+    /// a one-line title's text cannot wrap, so <c>fit-content</c> alone grows to the whole text, past the bar and
+    /// under its actions, where the ellipsis never shows (#1611). The helper takes the caller's map OVER: it stores it as the
     /// host's attributes and writes the accessible name into it, and <c>Progress</c> and
     /// <c>Adjustable</c> go on writing their value attributes into the same map. The child is not lowered
     /// here, and what a wrapper adds after the host stays with it.
     /// </para>
     /// </summary>
     private RealizedElement SemanticsHost(
-        VisualNode child, Dictionary<string, string> attributes, string? label, bool takesPointer, string tag = "div")
+        VisualNode child, Dictionary<string, string> attributes, string? label, bool takesPointer, string tag = "div",
+        bool heading = false)
     {
         var fills = Fills(child);
         var cap = CapsAt(child);
@@ -89,7 +93,7 @@ internal sealed partial class WebLoweringVisitor
             Style = new HtmlStyle
             {
                 Width = fills.Width ? "100%" : "fit-content",
-                MaxWidth = Size(cap),
+                MaxWidth = Size(cap) ?? (heading ? "100%" : null),
                 PointerEvents = takesPointer ? "auto" : null,
                 Height = fills.Height ? "100%" : null,
             },

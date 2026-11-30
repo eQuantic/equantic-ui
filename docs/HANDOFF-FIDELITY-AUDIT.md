@@ -1550,7 +1550,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomNavigation.cs  var pill = new Box(new BoxStyle { Width = 56, Height = 26, Background = isActive ? primary.Subtle : null, CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)), }, pillContent);
+  BottomNavigation.cs  var pill = new Box(new BoxStyle
+  BottomNavigation.cs  Background = isActive ? primary.Subtle : null,
   ```
 
 ### B4 BottomNavigation · semantics · **unverified**
@@ -2826,8 +2827,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  AppBar.cs  /// title gets 12dp when there is no leading slot. v1 fences: the scrolled Surface+E2 elevation
-  /// swap joins the scroll-linking system; safe-area top painting joins the host insets; titleAlign
+  AppBar.cs  /// 12dp when there is no leading slot. v1 fences: the scrolled Surface+E2 elevation swap joins the
+  /// scroll-linking system; safe-area top painting joins the host insets; titleAlign Platform (iOS
   BottomNavigation.cs  /// outline glyph. Badges anchor to the icon's top-end. v1 fences: the E2 top shadow joins the
   /// engine shadow primitive; the bottom safe-area inset joins the host insets.
   ```

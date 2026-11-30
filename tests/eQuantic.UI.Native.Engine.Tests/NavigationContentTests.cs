@@ -119,6 +119,22 @@ public class NavigationContentTests
         lines.Should().ContainSingle().Which.Should().Be(26, "one line of the title's 26dp line height, cut rather than wrapped");
     }
 
+    /// <summary>The heading merge sizes to its title (the variant matrix's <c>MergeSemantics</c> line), and a title
+    /// longer than the bar is still cut at the bar's edge: the merge takes the bar's maximum, as Flutter's proxy box
+    /// takes its parent's, so the text ends before the action, on one line.</summary>
+    [Fact]
+    public void ALongTitle_IsCutBeforeTheActions_OnOneLine()
+    {
+        var bar = new AppBar("A very long screen title that cannot fit in the bar",
+            actions: [new IconButton(new Icon(Icons.Search), "Search")]);
+        var layouts = Layouts(bar, 240);
+
+        var text = layouts.Where(layout => layout.Source is Text).Should().ContainSingle().Subject.Bounds;
+        var action = layouts.First(layout => layout.Source is IconButton).Bounds;
+        (text.Left + text.Width).Should().BeLessThanOrEqualTo(action.Left, "the title is cut before the action, never under it");
+        text.Height.Should().Be(26, "one line, cut rather than wrapped");
+    }
+
     [Fact]
     public void FourActions_DrawInOrder_OutsideTheHeading_AndATextTakesTheBarsInk()
     {
@@ -189,16 +205,17 @@ public class NavigationContentTests
         destinations.Where(node => node.Current).Should().ContainSingle().Which.Label.Should().Be("Starred");
     }
 
-    /// <summary>The destinations' icon nodes are values: one static list is handed to a bar and a rail, as the tabs template does
-    /// inside an adaptive node. Photon lays out the arm the window selects, and each window draws it in its own selection's tint,
-    /// every destination pressable and named by its label.</summary>
+    /// <summary>One list of destinations, written once and built for each arm, is handed to a bar and a rail inside an adaptive
+    /// node, as the tabs template does: a node belongs to ONE tree, so each arm gets icon nodes of its own. Photon lays out the
+    /// arm the window selects, and each window draws it in its own selection's tint, every destination pressable and named by
+    /// its label.</summary>
     [Fact]
-    public void OneListInBothArms_EachWindowDrawsItsArmInItsOwnSelectionsTint_AndEveryDestinationIsPressable()
+    public void OneListForBothArms_EachWindowDrawsItsArmInItsOwnSelectionsTint_AndEveryDestinationIsPressable()
     {
-        NavItem[] items = [new(new Icon(Outline), "Starred"), new(new Icon(Icons.Heart), "Heart"), new(new Icon(Icons.Mail), "Mail")];
+        NavItem[] Items() => [new(new Icon(Outline), "Starred"), new(new Icon(Icons.Heart), "Heart"), new(new Icon(Icons.Mail), "Mail")];
         var chosen = new List<int>();
         VisualNode Shell(int bar, int rail) => new AdaptiveNode(
-            new BottomNavigation(items, bar, chosen.Add), medium: null, expanded: new NavigationRail(items, rail, chosen.Add));
+            new BottomNavigation(Items(), bar, chosen.Add), medium: null, expanded: new NavigationRail(Items(), rail, chosen.Add));
         var onSubtle = Theme.Colors(Variant.Primary).OnSubtle;
 
         var (phone, phoneFrame) = Render(Shell(bar: 0, rail: 2), width: 400);

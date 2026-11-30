@@ -5286,7 +5286,7 @@ function lowerMergeSemantics(node: MergeSemanticsNode, context: LoweringContext,
       attributes['aria-level'] = String(level);
     }
   }
-  const host = semanticsHost(node.child, attributes, undefined, false, tag);
+  const host = semanticsHost(node.child, attributes, undefined, false, tag, heading);
   if (child) {
     host.children.push(child);
     mergeReading(host, child, `eq-merge-${pathScope(path)}`, heading);
@@ -5339,7 +5339,10 @@ function lowerExcludeSemantics(node: ExcludeSemanticsNode, context: LoweringCont
  *
  * What differs is the role's `attributes` (none for the two that bear no role), the accessible `label`,
  * written right after them when it is not empty, whether the host `takesPointer` (`pointer-events:
- * auto`, the adjustable's), and its `tag`, a `div` unless a merge that is a heading writes an `h1`-`h6`. The child is not lowered here. The style's keys are written in the
+ * auto`, the adjustable's), and its `tag`, a `div` unless a merge that is a heading writes an `h1`-`h6`. A
+ * `heading` host with no cap of its child's is capped at the line it sits on (`max-width: 100%`), as Flutter's
+ * proxy box takes its parent's maximum: a one-line title cannot wrap, so `fit-content` alone grows to the whole
+ * text, past the bar, and its ellipsis never shows (#1611). The child is not lowered here. The style's keys are written in the
  * order the adjustable's host always had (width, max-width, pointer-events, height), so the order
  * the atomic rules are first registered in does not move.
  */
@@ -5349,12 +5352,13 @@ function semanticsHost(
   label: string | undefined,
   takesPointer: boolean,
   tag = 'div',
+  heading = false,
 ): HtmlNode {
   const fill = fills(child);
   const cap = capsAt(child);
   const host = element(tag, {
     width: fill.width ? '100%' : 'fit-content',
-    'max-width': sizeValue(cap),
+    'max-width': sizeValue(cap) ?? (heading ? '100%' : undefined),
     'pointer-events': takesPointer ? 'auto' : undefined,
     height: fill.height ? '100%' : undefined,
   });

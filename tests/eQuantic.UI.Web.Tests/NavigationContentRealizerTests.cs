@@ -127,6 +127,26 @@ public class NavigationContentRealizerTests
         ColorOf(Declarations(branded), tinted, tintedAbove).Should().Be(TokenValue(Brand), "the bar's own title colour");
     }
 
+    /// <summary>The heading host hugs its title and never grows past the line it sits on. A one-line title's text
+    /// cannot wrap (<c>white-space: pre</c>), so a host that is only <c>fit-content</c> grows to the whole text: in
+    /// Chrome, a long title in a 320px bar measured 409px wide, past the bar and under its action, with no ellipsis,
+    /// where main's <c>h1</c> cut it at 252px. Capped at <c>100%</c>, it cuts at 252px again.</summary>
+    [Theory]
+    [InlineData("text")]
+    [InlineData("row")]
+    public void ALongTitle_IsCutAtTheBarsEdge_ItsHeadingHostCappedAtTheLine(string kind)
+    {
+        const string Long = "A very long screen title that cannot fit in the bar";
+        VisualNode title = kind == "text" ? new Text(Long) : new Row(gap: Space.S1).With(new Text(Long)).With(new Text("beta", TypeRole.Caption));
+        using var tester = Pumped(new AppBar(title, actions: [new IconButton(new Icon(Icons.Search), "Search")]), width: 320);
+        var rules = Declarations(tester);
+
+        var host = Walk(tester.Root).Single(found => found.Node.Tag == "h1" || found.Node.Attributes.GetValueOrDefault("role") == "heading").Node;
+        var own = Classes(host).Where(rules.ContainsKey).Select(name => rules[name]).ToList();
+        own.Should().Contain("width:fit-content", "the host hugs a short title");
+        own.Should().Contain("max-width:100%", "and stops at the line, so the title's own ellipsis cuts it");
+    }
+
     // -- the app bar's actions -------------------------------------------------------------------------------
 
     [Fact]
@@ -209,24 +229,25 @@ public class NavigationContentRealizerTests
         }
     }
 
-    /// <summary>The destinations' icon nodes are values: one static list is handed to a bar and a rail in the two
-    /// arms of an adaptive node, as the tabs template does, and each arm draws its own selection's tint.</summary>
-    private sealed class TwoArms(NavItem[] items) : StatefulComponent
+    /// <summary>One list of destinations, written once and built for each arm, is handed to a bar and a rail in the two
+    /// arms of an adaptive node, as the tabs template does: the web mounts both arms and a node belongs to ONE tree, so
+    /// each arm gets icon nodes of its own, and each arm draws its own selection's tint.</summary>
+    private sealed class TwoArms(Func<NavItem[]> items) : StatefulComponent
     {
         public int Bar;
         public int Rail = 2;
 
         public override VisualNode Build(ComponentContext context) => new AdaptiveNode(
-            new BottomNavigation(items, Bar, index => SetState(() => Bar = index)),
+            new BottomNavigation(items(), Bar, index => SetState(() => Bar = index)),
             medium: null,
-            expanded: new NavigationRail(items, Rail, index => SetState(() => Rail = index)));
+            expanded: new NavigationRail(items(), Rail, index => SetState(() => Rail = index)));
     }
 
     [Fact]
-    public void OneListInBothArmsOfAnAdaptiveNode_EachArmKeepsItsOwnTint_AfterTheSelectionChangesInOne()
+    public void OneListForBothArmsOfAnAdaptiveNode_EachArmKeepsItsOwnTint_AfterTheSelectionChangesInOne()
     {
-        NavItem[] items = [new(new Icon(Outline), "Starred"), new(new Icon(Icons.Heart), "Heart"), new(new Icon(Icons.Mail), "Mail")];
-        var shell = new TwoArms(items);
+        NavItem[] Items() => [new(new Icon(Outline), "Starred"), new(new Icon(Icons.Heart), "Heart"), new(new Icon(Icons.Mail), "Mail")];
+        var shell = new TwoArms(Items);
         using var tester = Pumped(shell);
 
         var onSubtle = TokenValue(Theme.Colors(Variant.Primary).OnSubtle);

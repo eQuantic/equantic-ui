@@ -148,6 +148,15 @@ carries the type classes the `h1` carried; the host's own rules join the CSS and
 box (decision 4); the semantics line `StaticText "x" (level 1)` is unchanged; the Photon section may gain the merge's
 line at the title's bounds. Task 2.10 reads that diff before it is recorded.
 
+The merge is a proxy box: it takes its child's size within its parent's maximum, as Flutter's `Semantics` does. So the
+title is laid out at its own width rather than the bar's, and the Photon section's title `Text` moves from the bar's
+width to the text's (`452x26` to `10.4x26` for `"x"`), drawn at the same place. On the web the host is `fit-content`,
+and a one-line title cannot wrap (`white-space: pre`), so `fit-content` alone grew a long title's host to the whole text,
+past the bar and under its actions, where its ellipsis never showed: measured in Chrome, a long title in a 320px bar was
+409px wide where main cut it at 252px. A heading host with no cap of its child's is therefore capped at its line
+(`max-width: 100%`, both producers), which cuts it at 252px again, and a short title still hugs its text. Photon's merge
+takes the bar's maximum already, and a test holds the cut on each target.
+
 ### 4. `Actions` widen to nodes, with no cap
 
 `actions: IReadOnlyList<VisualNode>?`, Flutter's `List<Widget>`. An `IconButton` is still the usual action; a
@@ -212,12 +221,16 @@ the chrome the component's: a count is data the app holds, and moving it into th
 The selection is unchanged: the pill's fill, the pressed preview, `PressableRole.Destination`, `Selected`, and the
 destination's accessible name `Label` on the `Pressable` (#1580 decision 4).
 
-**One list in both arms.** The tabs template hands ONE static `NavItem` list to a `BottomNavigation` and a
-`NavigationRail` inside an `AdaptiveNode`, and the web mounts both arms, so each icon node now sits at two positions,
-where the component used to build a fresh `Icon` per build. That is sound because a node is a value with no
-per-position state: what a position holds lives in the element tree (Flutter's second tree), and the tint is handed
-down per pill, never written on the node. The test mounts both arms and changes the selection in one, and the other
-keeps its own tint (tasks 4.3).
+**One list for both arms.** The tabs template hands its destinations to a `BottomNavigation` and a `NavigationRail`
+inside an `AdaptiveNode`, and the web mounts both arms. A `NavItem` now carries a node, and a node belongs to ONE tree
+(`NodePlacements`, held by `NativeTemplateShellTests.EveryShellPlacesEachNodeOnce`): an instance reachable from two
+arms is one component mounted twice, one state driving two copies. A stateless `Icon` would survive it, but an app's
+own icon component would not, and the template is what an app copies. So the list is written once and BUILT per arm:
+the tabs shell's `Destinations()` is a method, and the drawer shell, whose panel is built once for the phone and once
+docked, keeps its destinations as plain data (a glyph and a label) and draws a fresh `Icon` in each build. The tint is
+still handed down per pill, never written on the node. The test builds the list for each arm, changes the selection
+in one, and the other keeps its own tint (tasks 4.3). The guard does not yet walk a node carried inside a record in a
+list (`NavItem.Icon`), which is why the tabs shell passed it with one static list; that instrument is #2043.
 
 ### 8. Twins and realizers
 
@@ -252,8 +265,9 @@ which the other slices own, so it is #2001; navigation's own members leave the m
 - [A title that is not phrasing content is an ARIA heading, not an `h1`] → only a title that holds a box, a row or a
   control; a text title, with or without an inline glyph or image, stays an `h1`. `HeadingOutlineTests` keeps its
   `h1` assertion for the string title, and the new tests hold both branches to one heading with one name.
-- [The drawer template reads `item.Icon` as a glyph (`Icon(item.Icon, IconSize.Md, tint)`)] → it puts the node in its
-  row's leading inside a box that states the tint and the size, the same handing down; task 2.6.
+- [The drawer template reads `item.Icon` as a glyph (`Icon(item.Icon, IconSize.Md, tint)`)] → its panel is built twice
+  (phone and docked), and a node belongs to one tree, so its destinations stay plain data, a glyph and a label, and each
+  build draws its own `Icon` (decision 7); task 2.6.
 
 ## Migration Plan
 
@@ -283,3 +297,5 @@ Rollback is the revert of the pull request; nothing persists.
 2. **The focus anchor after navigation** (Flutter's `namesRoute`, spec B3's "the focus anchor after navigation") is
    #2003, a Task under #1549: a navigation lands on the screen's title, which names the route. The heading merge this
    change puts around the title is the node that issue can anchor on.
+3. **A heading merge inside another merge** keeps its `h{n}` on the web while the outer merge reads it as a part; what
+   it should be, on both targets, is #2044.
