@@ -5,16 +5,20 @@ export class BottomSheet extends StatelessComponent {
     declare content: VisualNode;
     declare onDismiss: (() => void) | null;
     declare dismissible: boolean;
+    declare label: any;
+    declare fill: any;
 
-    constructor(content?: any, onDismiss: any = null, dismissible: any = true, props?: any) {
+    constructor(content?: any, onDismiss: any = null, dismissible: any = true, label: any = null, props?: any) {
         super();
         if (content !== undefined) this.content = content;
         if (onDismiss !== undefined) this.onDismiss = onDismiss;
         if (dismissible !== undefined) this.dismissible = dismissible;
+        if (label !== undefined) this.label = label;
         if (this.dismissible === undefined) this.dismissible = false;
         this.content = content;
         this.onDismiss = onDismiss;
         this.dismissible = dismissible;
+        this.label = label;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -28,7 +32,7 @@ export class BottomSheet extends StatelessComponent {
         body.add(handleRow);
         body.add(this.content);
         let radius = theme.shape(slot?.bottomSheetShape ?? 'extraLarge');
-        let sheet = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.surface, cornerRadius: new CornerRadii(radius, radius, 0, 0), elevation: slot?.bottomSheetElevation ?? 4, padding: slot?.bottomSheetPadding ?? new EdgeInsets(20, 12, 20, 24) }), body);
+        let sheet = new Box(new BoxStyle({ width: SizeValue.fill, background: this.fill ?? theme.surface, cornerRadius: new CornerRadii(radius, radius, 0, 0), elevation: slot?.bottomSheetElevation ?? 4, padding: slot?.bottomSheetPadding ?? new EdgeInsets(20, 12, 20, 24) }), body);
         if (context.inFlow) return sheet;
         let anchor = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'end' });
         let sheetNode = this.dismissible ? new DragDismiss(sheet, this.onDismiss) : sheet;
@@ -36,7 +40,7 @@ export class BottomSheet extends StatelessComponent {
         let layers = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fill });
         layers.add(new Presence(scrim));
         layers.add(anchor);
-        let layer = new Overlay(layers);
+        let layer = new Overlay(layers, { label: this.label });
         let escape: any; 
         return this.dismissible && (escape = this.onDismiss) != null ? new Shortcut(layer, KeyChord.escape, escape) : layer;
     }

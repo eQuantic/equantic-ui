@@ -420,10 +420,10 @@
         unhealthy one, once, before any of them would have skipped.
     -->
     <Target Name="EQuanticRequireIconTool"
-            BeforeTargets="EQuanticResolveMacPackaging;EQuanticMacAppBundle;EQuanticMacAppPackage;EQuanticCapabilityManifest;EQuanticAndroidQueries;EQuanticAppIcon;EQuanticFonts"
-            Condition="('$(_EqMacHead)' == 'true' OR '$(_EqPlatform)' == 'ios' OR '$(_EqPlatform)' == 'android' OR '$(EQuanticAppIconSource)' != '' OR '@(EmbeddedResource->WithMetadataValue('EQuanticFont', 'true'))' != '') AND !Exists('$(_EqIconToolDir)eqicon.dll')">
+            BeforeTargets="EQuanticResolveMacPackaging;EQuanticMacAppBundle;EQuanticMacAppPackage;EQuanticCapabilityManifest;EQuanticAndroidQueries;EQuanticAppIcon;EQuanticVectors;EQuanticFonts"
+            Condition="('$(_EqMacHead)' == 'true' OR '$(_EqPlatform)' == 'ios' OR '$(_EqPlatform)' == 'android' OR '$(EQuanticAppIconSource)' != '' OR Exists('$(EQuanticAssetsDir)') OR '@(EmbeddedResource->WithMetadataValue('EQuanticFont', 'true'))' != '') AND !Exists('$(_EqIconToolDir)eqicon.dll')">
         <Error Code="EQ4001"
-               Text="This app needs the eQuantic icon tool (app icon, bundle, capability manifest, Android queries, font catalog) and it is missing at '$(_EqIconToolDir)eqicon.dll'. In a source-tree build this is a broken build graph (eQuantic.UI.Native.Build did not build); from a package the SDK package is broken. Neither is fixed by building twice." />
+               Text="This app needs the eQuantic icon tool (app icon, bundle, capability manifest, Android queries, vector and font catalogs) and it is missing at '$(_EqIconToolDir)eqicon.dll'. In a source-tree build this is a broken build graph (eQuantic.UI.Native.Build did not build); from a package the SDK package is broken. Neither is fixed by building twice." />
     </Target>
 
     <!--
@@ -839,6 +839,61 @@
             Lines="@(ReferencePathWithRefAssemblies)"
             Overwrite="true" WriteOnlyWhenDifferent="true"
             Condition="'@(ReferencePathWithRefAssemblies)' != ''" />
+    </Target>
+
+    <!--
+        The app's VECTOR ARTWORK, as the web SDK writes it: every `Assets/**/*.svg`, read by eqicon and
+        written as one C# class of drawing data, so a screen written once against `Vectors.DeskTile`
+        compiles on both targets (#1946). Without it a Photon app carried the SVG's text in its C# and
+        parsed it itself, which is the platform artefact the SDK exists to keep out of an app.
+
+        The two targets are the web SDK's, element for element, and a test compares them
+        (`TheVectorCatalog_IsWrittenByTheSameTargetsOnBothSdks`), so a change to one is a change to
+        both: the reasons for each choice (the inputs as items, the record of the set, the touch, the
+        Compile added inside the target) are written there. Only the moment differs: this SDK runs no
+        transpiler, so the catalog is written before the compile alone.
+
+        Android packs every file under `Assets/` into the package's assets by default, and nothing at
+        runtime reads an SVG, so the files leave that set, as the fonts do.
+    -->
+    <PropertyGroup>
+        <EQuanticVectorsFile Condition="'$(EQuanticVectorsFile)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Vectors/Vectors.g.cs</EQuanticVectorsFile>
+        <EQuanticVectorsNamespace Condition="'$(EQuanticVectorsNamespace)' == ''">$(RootNamespace)</EQuanticVectorsNamespace>
+        <EQuanticVectorsNamespace Condition="'$(EQuanticVectorsNamespace)' == ''">$(AssemblyName)</EQuanticVectorsNamespace>
+    </PropertyGroup>
+    <ItemGroup Condition="Exists('$(EQuanticAssetsDir)')">
+        <AndroidAsset Remove="$(EQuanticAssetsDir)/**/*.svg" />
+    </ItemGroup>
+
+    <Target Name="_EQuanticVectorInputs" Condition="Exists('$(EQuanticAssetsDir)')">
+        <ItemGroup>
+            <_EqVectorSource Include="$(EQuanticAssetsDir)/**/*.svg" />
+        </ItemGroup>
+        <PropertyGroup>
+            <_EqVectorInputsFile>$(IntermediateOutputPath)equantic.vectors.inputs</_EqVectorInputsFile>
+        </PropertyGroup>
+        <WriteLinesToFile File="$(_EqVectorInputsFile)"
+            Lines="@(_EqVectorSource->'%(FullPath)');namespace=$(EQuanticVectorsNamespace)"
+            Overwrite="true" WriteOnlyWhenDifferent="true" />
+    </Target>
+
+    <Target Name="EQuanticVectors" BeforeTargets="BeforeCompile"
+        DependsOnTargets="_EQuanticVectorInputs"
+        Condition="Exists('$(EQuanticAssetsDir)')"
+        Inputs="@(_EqVectorSource);$(_EqVectorInputsFile);$(_EqIconToolDir)eqicon.dll"
+        Outputs="$(EQuanticVectorsFile)">
+        <ItemGroup>
+            <_EqVectorsArgument Include="tool" Value="$(_EqIconToolDir)eqicon.dll" />
+            <_EqVectorsArgument Include="command" Value="vectors" />
+            <_EqVectorsArgument Include="assets" Option="--assets" Value="$(EQuanticAssetsDir)" />
+            <_EqVectorsArgument Include="catalog" Option="--out" Value="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(EQuanticVectorsFile)'))" />
+            <_EqVectorsArgument Include="namespace" Option="--namespace" Value="$(EQuanticVectorsNamespace)" />
+        </ItemGroup>
+        <RunProgram Program="dotnet" Arguments="@(_EqVectorsArgument)" StandardOutputImportance="normal" />
+        <Touch Files="$(EQuanticVectorsFile)" Condition="Exists('$(EQuanticVectorsFile)')" />
+        <ItemGroup>
+            <Compile Include="$(EQuanticVectorsFile)" Condition="Exists('$(EQuanticVectorsFile)')" />
+        </ItemGroup>
     </Target>
 
     <!--
