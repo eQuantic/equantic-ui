@@ -73,6 +73,18 @@ run it again when the room or a child's size changes, with nothing built.
 - **WHEN** a page with a custom layout is served and the browser hydrates it
 - **THEN** the children the server wrote are the ones the browser places, and the box is shown once they are placed
 
+#### Scenario: A delegate that throws
+
+- **WHEN** a page holds two custom layouts and the first one's delegate throws in the browser
+- **THEN** the second is laid out and shown as if the first were not there, the first stays hidden, and what its
+  delegate threw is reported as an uncaught error
+
+#### Scenario: A child placed toward an edge
+
+- **WHEN** a delegate places a child near the edge of the box, measured in a room larger than the child
+- **THEN** nothing of that room reaches past the box: a scrolling ancestor scrolls over the box and the children
+  as they are drawn, as on Photon
+
 ### Requirement: The children are read in their order
 
 The reading order of a custom layout's children SHALL be the order of its children list, on every target, wherever
