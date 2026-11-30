@@ -1,0 +1,4 @@
+#nullable enable
+static eQuantic.UI.Components.UI.LayoutId(object! id, eQuantic.UI.Primitives.VisualNode! child) -> eQuantic.UI.Primitives.LayoutId!
+static eQuantic.UI.Components.UI.CustomSingleChildLayout(eQuantic.UI.Primitives.SingleChildLayoutDelegate! layoutDelegate, eQuantic.UI.Primitives.VisualNode! child) -> eQuantic.UI.Primitives.CustomSingleChildLayout!
+static eQuantic.UI.Components.UI.CustomMultiChildLayout(eQuantic.UI.Primitives.MultiChildLayoutDelegate! layoutDelegate, eQuantic.UI.Primitives.VisualNode![]? children = null) -> eQuantic.UI.Primitives.CustomMultiChildLayout!

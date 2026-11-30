@@ -39,6 +39,9 @@ internal sealed class MotionScope
     /// <summary>The host's cache of the tiles a box's patterns composite (#1937); null = the shared one.</summary>
     public PatternTileCache? PatternCache { get; init; }
 
+    /// <summary>The host's cache of the stop textures its opacity masks draw with (#1938); null = the shared one.</summary>
+    public OpacityStopCache? StopCache { get; init; }
+
     /// <summary>
     /// The transform the frame's root is drawn under, the render scale and what the host lays over it:
     /// what maps the window, the root's own box, into the device. A window-attached pattern is placed in the
@@ -90,6 +93,7 @@ internal sealed class MotionScope
         IconRasterizer = IconRasterizer,
         IconCache = IconCache,
         PatternCache = PatternCache,
+        StopCache = StopCache,
         Root = Root,
         RenderScale = RenderScale,
         TypeScale = TypeScale,

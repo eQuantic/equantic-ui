@@ -62,6 +62,12 @@ public static class UI
     public static Simulated Simulated(SimulatedState state, VisualNode child) =>
         new Simulated(state, child);
 
+    /// <summary>Fades its subtree along a gradient of opacities (#1938): the child is composited as one group and
+    /// multiplied, at every point, by what the mask keeps there. <c>OpacityMask(new LinearOpacityGradient(180, [new(0.6f, 1),
+    /// new(1, 0)]), Text(…))</c> fades a text out toward its bottom. It changes neither layout nor where the
+    /// subtree takes the pointer.</summary>
+    public static OpacityMask OpacityMask(OpacityGradient gradient, VisualNode child) => new OpacityMask(gradient, child);
+
     /// <summary>Horizontal flex without <c>new</c> — <c>Row(gap: Space.S2, children: [ … ])</c>.</summary>
     public static Row Row(float gap = 0, MainAlign main = MainAlign.Start,
         CrossAlign cross = CrossAlign.Center, bool wrap = false, float? runGap = null,
@@ -462,6 +468,25 @@ public static class UI
     /// <see cref="BoxConstraints"/>, and what it answers is the child.</summary>
     public static LayoutBuilder LayoutBuilder(Func<BoxConstraints, VisualNode> builder) =>
         new LayoutBuilder(builder);
+
+    /// <summary>Children laid out by <paramref name="layoutDelegate"/>, a delegate the app writes in C#: each child is
+    /// a <see cref="LayoutId"/>, measured with the constraints the delegate chooses and placed where it says.</summary>
+    public static CustomMultiChildLayout CustomMultiChildLayout(MultiChildLayoutDelegate layoutDelegate,
+        VisualNode[]? children = null)
+    {
+        var node = new CustomMultiChildLayout(layoutDelegate);
+        if (children != null)
+            foreach (var child in children)
+                node.Add(child);
+        return node;
+    }
+
+    /// <summary>The id <paramref name="id"/> a custom layout's delegate knows <paramref name="child"/> by.</summary>
+    public static LayoutId LayoutId(object id, VisualNode child) => new LayoutId(id, child);
+
+    /// <summary>One child sized and placed by <paramref name="layoutDelegate"/>, a delegate the app writes in C#.</summary>
+    public static CustomSingleChildLayout CustomSingleChildLayout(SingleChildLayoutDelegate layoutDelegate, VisualNode child) =>
+        new CustomSingleChildLayout(layoutDelegate, child);
 
     /// <summary>A LIVE camera surface. Explicitly sized like <see cref="Image"/>, and for the same
     /// reason: layout cannot infer an extent from a source that has not answered yet. A null

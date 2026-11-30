@@ -13,8 +13,8 @@ export type NodeKind =
   | 'column' | 'contextTarget' | 'descriptionPart' | 'dragDismiss' | 'draggable' | 'drawing'
   | 'dropTarget' | 'excludeSemantics' | 'flexible' | 'grid' | 'group' | 'hoverable' | 'icon'
   | 'image' | 'inFlow' | 'inView' | 'labelPart' | 'layoutBuilder' | 'link' | 'listener'
-  | 'liveRegion' | 'loopMotion' | 'mergeSemantics' | 'navigable' | 'overlay' | 'pinned'
-  | 'positioned' | 'presence' | 'pressable' | 'progress' | 'rawGestureDetector' | 'row' | 'safeArea'
-  | 'scrollView' | 'sheetSurface' | 'shortcut' | 'simulated' | 'sortable' | 'sortableItem'
-  | 'spacer' | 'spinner' | 'stack' | 'tableViewCell' | 'tableViewport' | 'text' | 'textEntry'
-  | 'vector' | 'webFrame' | 'component' | 'inherited';
+  | 'liveRegion' | 'loopMotion' | 'mergeSemantics' | 'navigable' | 'opacityMask' | 'overlay'
+  | 'pinned' | 'positioned' | 'presence' | 'pressable' | 'progress' | 'rawGestureDetector' | 'row'
+  | 'safeArea' | 'scrollView' | 'sheetSurface' | 'shortcut' | 'simulated' | 'sortable'
+  | 'sortableItem' | 'spacer' | 'spinner' | 'stack' | 'tableViewCell' | 'tableViewport' | 'text'
+  | 'textEntry' | 'vector' | 'webFrame' | 'component' | 'inherited';

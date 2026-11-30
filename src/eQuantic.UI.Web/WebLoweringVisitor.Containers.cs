@@ -210,13 +210,25 @@ internal sealed partial class WebLoweringVisitor
                 // to the whole stack and carries the layer's z-index, so a closed Drawer (a bare
                 // Box, see PaintsNothing) covered the viewport with an invisible interactive
                 // rectangle: on a phone the shell's own menu button could not be tapped. Marking
-                // only the inner box left the cell in the way.
-                PointerEvents = child is Box bare && PaintsNothing(bare) ? "none" : null,
+                // only the inner box left the cell in the way. The layer is read through every wrapper
+                // the vocabulary calls layout-transparent (LayerCore): an OpacityMask around that box
+                // left the cell spanning the stack at the top and taking the presses meant for what lies
+                // under it, where Photon gives the box no target (#1938). A wrapper that takes the
+                // pointer itself (a Pressable) writes `pointer-events: auto` on its own element, so it
+                // still takes the press inside it.
+                PointerEvents = LayerCore(child) is Box bare && PaintsNothing(bare) ? "none" : null,
             },
         };
         cell.Children.Add(content);
         return cell;
     }
+
+    /// <summary>
+    /// What a stack's layer draws, seen through every wrapper the vocabulary calls layout-transparent: the node
+    /// those wrappers stand in for, whose box spans the cell (TS twin: <c>layerCore</c>).
+    /// </summary>
+    private static VisualNode LayerCore(VisualNode layer) =>
+        layer is SingleChildNode wrapper && wrapper.IsLayoutTransparent() ? LayerCore(wrapper.Child) : layer;
 
     /// <summary>
     /// The axes a Stack caps a layer on, where Photon measures the layer against the stack's own
@@ -842,6 +854,51 @@ internal sealed partial class WebLoweringVisitor
         && box.Style.Patterns is null or []
         && box.Style.BorderWidth == 0
         && box.Style.Elevation == 0;
+
+    /// <summary>
+    /// A custom layout (#1556): the room is a box that fills, as a builder's is, positioned so its children's
+    /// wrappers are placed against it, and hidden until they are. Each child stands in a wrapper at the origin that
+    /// passes the pointer through, and inside it the box its bounds are set on. The browser sets each wrapper to the
+    /// room the delegate gives the child, reads the box, and moves the wrapper to the child's offset.
+    /// </summary>
+    private HtmlElement LowerCustomLayout(IReadOnlyList<LayoutId> children)
+    {
+        var element = LowerBox(UnbuiltBuilder);
+        var style = element.Style ??= new HtmlStyle();
+        style.Position = Position.Relative;
+        style.Visibility = "hidden";
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            if (At(LoweringPath.Item(i), () => LowerLaidOutChild(child)) is { } wrapper) element.Children.Add(wrapper);
+        }
+        return element;
+    }
+
+    /// <summary>
+    /// One child of a custom layout: a wrapper at the origin, a flex column that starts its child at its corner, as
+    /// the room Photon measures a child's box in, and the child's box inside it, which takes the pointer.
+    /// </summary>
+    private HtmlElement? LowerLaidOutChild(LayoutId child)
+    {
+        var box = LowerBox(new Box(default, child.Child));
+        (box.Style ??= new HtmlStyle()).PointerEvents = "auto";
+        var wrapper = new RealizedElement("div")
+        {
+            Style = new HtmlStyle
+            {
+                Position = Position.Absolute,
+                Top = "0",
+                Left = "0",
+                Display = Display.Flex,
+                FlexDirection = FlexDirection.Column,
+                AlignItems = AlignItem.FlexStart,
+                PointerEvents = "none",
+            },
+        };
+        wrapper.Children.Add(box);
+        return wrapper;
+    }
 
     private HtmlElement LowerBox(Box box)
     {
