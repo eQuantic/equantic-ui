@@ -145,6 +145,20 @@ public class CalendarTests
         TextOf(columns[0]).Should().BeEmpty("the Monday before it is November's, a hole");
     }
 
+    /// <summary>
+    /// A number no day has, cast to a <see cref="DayOfWeek"/>, starts the week where the culture does, as
+    /// an app that names no day: read as its number, it put each day in a column the grid does not have.
+    /// </summary>
+    [Fact]
+    public void ADayOfWeekNoDayHas_StartsTheWeekWhereTheCultureDoes()
+    {
+        var december = new DateOnly(2026, 12, 1);
+        var culture = Headers(Render(new Calendar(december), "pt-PT"));
+        foreach (var number in new[] { 7, 9, -1 })
+            Headers(Render(new Calendar(december, firstDayOfWeek: (DayOfWeek)number), "pt-PT"))
+                .Should().Equal(culture, $"{number} is no day, so the culture's week stands");
+    }
+
     [Fact]
     public void OutOfRangeDaysAreNotTargets()
     {
