@@ -3,7 +3,6 @@
 IconButton.Label  text  kept: the accessible name of a control whose content is an icon
 ProgressBar.Label  text  kept: what the progress is for, its accessible name
 ProgressBar.ValueText  text  kept: the progress in words, what a reader announces instead of the ratio
-RadioGroup.Label  text  #1607: the group's heading, a node
 RadioGroup.Options  text  kept: an option's name, its accessible name; optionBuilder draws what it shows
 Slider.Label  text  kept: what the slider sets, its accessible name
 Slider.ValueText  text  kept: the value in words, what a reader announces instead of the number

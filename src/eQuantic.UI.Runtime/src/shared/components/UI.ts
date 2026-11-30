@@ -219,8 +219,8 @@ export class UI {
         return new WebFrame(content, title, { sandbox: sandbox, cornerRadius: cornerRadius });
     }
 
-    static button(label: string, variant: $VariantValue = 'primary', size: $SizeVariantValue = 'medium', onPressed: (() => void) | null = null, style: ButtonTheme | null = null) {
-        return new Button(label, variant, size, onPressed, style);
+    static button(child: VisualNode, variant: $VariantValue = 'primary', size: $SizeVariantValue = 'medium', onPressed: (() => void) | null = null, style: ButtonTheme | null = null) {
+        return new Button(child, variant, size, onPressed, style);
     }
 
     static cookieConsent(policyHref: string | null = null) {
@@ -231,8 +231,8 @@ export class UI {
         return new Card(child, kind);
     }
 
-    static chip(label: string, kind: string = 'filter', selected: boolean = false, onPressed: (() => void) | null = null, onRemove: (() => void) | null = null, style: ChipTheme | null = null) {
-        return new Chip(label, kind, selected, onPressed, onRemove, style);
+    static chip(child: VisualNode, kind: string = 'filter', selected: boolean = false, onPressed: (() => void) | null = null, onRemove: (() => void) | null = null, avatar: VisualNode | null = null, style: ChipTheme | null = null) {
+        return new Chip(child, kind, selected, onPressed, onRemove, avatar, style);
     }
 
     static badge(count: number = 0, max: number = 99, variant: $VariantValue = 'destructive') {
@@ -251,12 +251,12 @@ export class UI {
         return new Banner(status, title, body);
     }
 
-    static checkbox(checked: boolean, onChanged: (() => void) | null = null, label: string | null = null, style: SelectionControlsTheme | null = null, disabled: boolean = false) {
-        return new Checkbox(checked, onChanged, label, style, { disabled: disabled });
+    static checkbox(checked: boolean, onChanged: (() => void) | null = null, title: VisualNode | null = null, style: SelectionControlsTheme | null = null, disabled: boolean = false) {
+        return new Checkbox(checked, onChanged, title, style, { disabled: disabled });
     }
 
-    static radioGroup(options: string[], selected: number, onChanged: ((int: number) => void) | null = null, label: string | null = null, optionBuilder: ((value: number) => VisualNode) | null = null, style: SelectionControlsTheme | null = null, disabled: boolean = false) {
-        return new RadioGroup(options, selected, onChanged, label, optionBuilder, style, { disabled: disabled });
+    static radioGroup(options: string[], selected: number, onChanged: ((int: number) => void) | null = null, title: VisualNode | null = null, optionBuilder: ((value: number) => VisualNode) | null = null, style: SelectionControlsTheme | null = null, disabled: boolean = false) {
+        return new RadioGroup(options, selected, onChanged, title, optionBuilder, style, { disabled: disabled });
     }
 
     static switch(on: boolean, onChanged: (() => void) | null = null, style: SelectionControlsTheme | null = null, label: string | null = null, disabled: boolean = false) {

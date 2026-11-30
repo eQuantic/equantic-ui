@@ -21,7 +21,6 @@
     {
       "tag": "button",
       "attrs": {
-        "aria-label": "Save",
         "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable"
       },
       "events": [],
@@ -29,7 +28,7 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-1eb13m5 eq-1k117pa eq-1mlc16r eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-g7fowl eq-r1g8kw eq-xhcqoy"
+            "class": "eq-1dakdsg eq-1eb13m5 eq-1k117pa eq-1mlc16r eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-g7fowl eq-r1g8kw eq-xhcqoy"
           },
           "events": [],
           "children": [
@@ -43,7 +42,7 @@
                 {
                   "tag": "span",
                   "attrs": {
-                    "class": "eq-1566de eq-16x7aca eq-1cb9own eq-1dakdsg eq-1hwu9wq eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-type-label eq-y9mhin"
+                    "class": "eq-1566de eq-16x7aca eq-1cb9own eq-1hwu9wq eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-type-label eq-y9mhin"
                   },
                   "events": [],
                   "children": [
@@ -67,7 +66,6 @@
     {
       "tag": "button",
       "attrs": {
-        "aria-label": "Cancel",
         "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable"
       },
       "events": [],
@@ -75,7 +73,7 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-1eb13m5 eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-a51p1u eq-bo3n4y eq-g7fowl eq-hw1jqi eq-teoc5m"
+            "class": "eq-1eb13m5 eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-7gvrt4 eq-a51p1u eq-bo3n4y eq-g7fowl eq-hw1jqi eq-teoc5m"
           },
           "events": [],
           "children": [
@@ -89,7 +87,7 @@
                 {
                   "tag": "span",
                   "attrs": {
-                    "class": "eq-1566de eq-16x7aca eq-1hwu9wq eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-type-label eq-y9mhin"
+                    "class": "eq-1566de eq-16x7aca eq-1hwu9wq eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-type-label eq-y9mhin"
                   },
                   "events": [],
                   "children": [
@@ -439,7 +437,6 @@
         {
           "tag": "button",
           "attrs": {
-            "aria-label": "A",
             "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable"
           },
           "events": [],
@@ -447,7 +444,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-1eb13m5 eq-1k117pa eq-1mlc16r eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-g7fowl eq-r1g8kw eq-xhcqoy"
+                "class": "eq-1dakdsg eq-1eb13m5 eq-1k117pa eq-1mlc16r eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-g7fowl eq-r1g8kw eq-xhcqoy"
               },
               "events": [],
               "children": [
@@ -461,7 +458,7 @@
                     {
                       "tag": "span",
                       "attrs": {
-                        "class": "eq-1566de eq-16x7aca eq-1cb9own eq-1dakdsg eq-1hwu9wq eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-type-label eq-y9mhin"
+                        "class": "eq-1566de eq-16x7aca eq-1cb9own eq-1hwu9wq eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-type-label eq-y9mhin"
                       },
                       "events": [],
                       "children": [
@@ -483,7 +480,6 @@
         {
           "tag": "button",
           "attrs": {
-            "aria-label": "B",
             "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable"
           },
           "events": [],
@@ -491,7 +487,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-12kbhu0 eq-1eb13m5 eq-1o1uad7 eq-1vzw3dm eq-a51p1u eq-bo3n4y eq-cl6mtg eq-g7fowl eq-teoc5m eq-xhcqoy"
+                "class": "eq-12kbhu0 eq-1eb13m5 eq-1o1uad7 eq-1vzw3dm eq-7gvrt4 eq-a51p1u eq-bo3n4y eq-cl6mtg eq-g7fowl eq-teoc5m eq-xhcqoy"
               },
               "events": [],
               "children": [
@@ -505,7 +501,7 @@
                     {
                       "tag": "span",
                       "attrs": {
-                        "class": "eq-1566de eq-16x7aca eq-1cb9own eq-1hwu9wq eq-7gvrt4 eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-type-label eq-y9mhin"
+                        "class": "eq-1566de eq-16x7aca eq-1cb9own eq-1hwu9wq eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-type-label eq-y9mhin"
                       },
                       "events": [],
                       "children": [
@@ -1594,7 +1590,6 @@
       "tag": "button",
       "attrs": {
         "aria-checked": "true",
-        "aria-label": "Accept",
         "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable",
         "role": "checkbox"
       },
@@ -1603,61 +1598,70 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-1eb13m5 eq-1iu691c eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+            "class": "eq-1eb13m5 eq-7gvrt4 eq-g7fowl"
           },
           "events": [],
           "children": [
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-1eb13m5 eq-1k117pa eq-bo3n4y eq-g7fowl eq-iuiqgs eq-s01o67 eq-z2pkxm"
+                "class": "eq-1eb13m5 eq-1iu691c eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
               },
               "events": [],
               "children": [
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu"
+                    "class": "eq-1eb13m5 eq-1k117pa eq-bo3n4y eq-g7fowl eq-iuiqgs eq-s01o67 eq-z2pkxm"
                   },
                   "events": [],
                   "children": [
                     {
-                      "tag": "svg",
+                      "tag": "div",
                       "attrs": {
-                        "aria-hidden": "true",
-                        "class": "eq-16x7aca eq-19vml7g eq-1dakdsg eq-1or4gpz",
-                        "fill": "currentColor",
-                        "viewBox": "0 0 24 24"
+                        "class": "eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu"
                       },
                       "events": [],
                       "children": [
                         {
-                          "tag": "path",
+                          "tag": "svg",
                           "attrs": {
-                            "d": "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"
+                            "aria-hidden": "true",
+                            "class": "eq-16x7aca eq-19vml7g eq-1dakdsg eq-1or4gpz",
+                            "fill": "currentColor",
+                            "viewBox": "0 0 24 24"
                           },
                           "events": [],
-                          "children": []
+                          "children": [
+                            {
+                              "tag": "path",
+                              "attrs": {
+                                "d": "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"
+                              },
+                              "events": [],
+                              "children": []
+                            }
+                          ]
                         }
                       ]
                     }
                   ]
-                }
-              ]
-            },
-            {
-              "tag": "span",
-              "attrs": {
-                "class": "eq-12qw9lh eq-7gvrt4 eq-h7owsy eq-mbtjfn eq-type-bodym eq-xkrzsg"
-              },
-              "events": [],
-              "children": [
+                },
                 {
-                  "tag": "#text",
-                  "text": "Accept",
-                  "attrs": {},
+                  "tag": "span",
+                  "attrs": {
+                    "class": "eq-12qw9lh eq-h7owsy eq-mbtjfn eq-type-bodym eq-xkrzsg"
+                  },
                   "events": [],
-                  "children": []
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "Accept",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
                 }
               ]
             }
@@ -1700,7 +1704,7 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-bo3n4y eq-g7fowl eq-hw1jqi"
+        "class": "eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi"
       },
       "events": [],
       "children": [
@@ -1714,7 +1718,7 @@
             {
               "tag": "span",
               "attrs": {
-                "class": "eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-type-caption eq-y9mhin"
+                "class": "eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-type-caption eq-y9mhin"
               },
               "events": [],
               "children": [
@@ -1736,7 +1740,7 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-bo3n4y eq-g7fowl eq-hw1jqi eq-ng1oru eq-p7ntc"
+        "class": "eq-17a2pwz eq-1eb13m5 eq-1h2zrd3 eq-1su9m49 eq-bo3n4y eq-g7fowl eq-hw1jqi eq-ng1oru eq-p7ntc"
       },
       "events": [],
       "children": [
@@ -1770,7 +1774,7 @@
             {
               "tag": "span",
               "attrs": {
-                "class": "eq-1566de eq-16x7aca eq-1h2zrd3 eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-type-caption eq-y9mhin"
+                "class": "eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-type-caption eq-y9mhin"
               },
               "events": [],
               "children": [
@@ -2341,7 +2345,6 @@
         {
           "tag": "button",
           "attrs": {
-            "aria-label": "Previous",
             "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable"
           },
           "events": [
@@ -2351,7 +2354,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-12kbhu0 eq-1eb13m5 eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-a51p1u eq-bo3n4y eq-g7fowl eq-hw1jqi eq-teoc5m"
+                "class": "eq-12kbhu0 eq-1eb13m5 eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-7gvrt4 eq-a51p1u eq-bo3n4y eq-g7fowl eq-hw1jqi eq-teoc5m"
               },
               "events": [],
               "children": [
@@ -2365,7 +2368,7 @@
                     {
                       "tag": "span",
                       "attrs": {
-                        "class": "eq-1566de eq-16x7aca eq-1hwu9wq eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-type-label eq-y9mhin"
+                        "class": "eq-1566de eq-16x7aca eq-1hwu9wq eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-type-label eq-y9mhin"
                       },
                       "events": [],
                       "children": [
@@ -2629,7 +2632,6 @@
         {
           "tag": "button",
           "attrs": {
-            "aria-label": "Next",
             "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable"
           },
           "events": [
@@ -2639,7 +2641,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-12kbhu0 eq-1eb13m5 eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-a51p1u eq-bo3n4y eq-g7fowl eq-hw1jqi eq-teoc5m"
+                "class": "eq-12kbhu0 eq-1eb13m5 eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-7gvrt4 eq-a51p1u eq-bo3n4y eq-g7fowl eq-hw1jqi eq-teoc5m"
               },
               "events": [],
               "children": [
@@ -2653,7 +2655,7 @@
                     {
                       "tag": "span",
                       "attrs": {
-                        "class": "eq-1566de eq-16x7aca eq-1hwu9wq eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-type-label eq-y9mhin"
+                        "class": "eq-1566de eq-16x7aca eq-1hwu9wq eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-type-label eq-y9mhin"
                       },
                       "events": [],
                       "children": [
@@ -4015,6 +4017,187 @@
       ]
     }
   ],
+  "radio-group-named-by-its-title": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m7pi4h eq-m92pvu eq-mc2xdp"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1jixn86",
+            "id": "eq-label-18ceyi2"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1eb13m5 eq-g7fowl eq-lgp7n6"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "span",
+                  "attrs": {
+                    "class": "eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-type-caption"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "Plan",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "aria-labelledby": "eq-label-18ceyi2",
+            "class": "eq-akjizx eq-g7fowl",
+            "role": "radiogroup",
+            "tabindex": "0"
+          },
+          "events": [
+            "keydown"
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m7pi4h eq-m92pvu eq-mc2xdp"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "button",
+                  "attrs": {
+                    "aria-checked": "true",
+                    "aria-label": "a",
+                    "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable",
+                    "role": "radio",
+                    "tabindex": "-1"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "div",
+                      "attrs": {
+                        "class": "eq-1eb13m5 eq-1iu691c eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-vwp2xk"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "div",
+                          "attrs": {
+                            "class": "eq-17a2pwz eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-iuiqgs eq-lhf5w1 eq-s01o67"
+                          },
+                          "events": [],
+                          "children": [
+                            {
+                              "tag": "div",
+                              "attrs": {
+                                "class": "eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu"
+                              },
+                              "events": [],
+                              "children": [
+                                {
+                                  "tag": "div",
+                                  "attrs": {
+                                    "class": "eq-17a2pwz eq-1eb13m5 eq-1jmiv2e eq-1k117pa eq-1yewskx eq-bo3n4y eq-g7fowl"
+                                  },
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-type-bodym"
+                          },
+                          "events": [],
+                          "children": [
+                            {
+                              "tag": "#text",
+                              "text": "a",
+                              "attrs": {},
+                              "events": [],
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "button",
+                  "attrs": {
+                    "aria-checked": "false",
+                    "aria-label": "b",
+                    "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable",
+                    "role": "radio",
+                    "tabindex": "-1"
+                  },
+                  "events": [
+                    "click"
+                  ],
+                  "children": [
+                    {
+                      "tag": "div",
+                      "attrs": {
+                        "class": "eq-1eb13m5 eq-1iu691c eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-vwp2xk"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "div",
+                          "attrs": {
+                            "class": "eq-17a2pwz eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-iuiqgs eq-kqfmnh eq-s01o67"
+                          },
+                          "events": [],
+                          "children": []
+                        },
+                        {
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-type-bodym"
+                          },
+                          "events": [],
+                          "children": [
+                            {
+                              "tag": "#text",
+                              "text": "b",
+                              "attrs": {},
+                              "events": [],
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "empty-state": [
     {
       "tag": "div",
@@ -4161,7 +4344,6 @@
             {
               "tag": "button",
               "attrs": {
-                "aria-label": "Open",
                 "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable"
               },
               "events": [],
@@ -4169,7 +4351,7 @@
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-1eb13m5 eq-1k117pa eq-1mlc16r eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-g7fowl eq-r1g8kw eq-xhcqoy"
+                    "class": "eq-1dakdsg eq-1eb13m5 eq-1k117pa eq-1mlc16r eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-g7fowl eq-r1g8kw eq-xhcqoy"
                   },
                   "events": [],
                   "children": [
@@ -4183,7 +4365,7 @@
                         {
                           "tag": "span",
                           "attrs": {
-                            "class": "eq-1566de eq-16x7aca eq-1cb9own eq-1dakdsg eq-1hwu9wq eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-type-label eq-y9mhin"
+                            "class": "eq-1566de eq-16x7aca eq-1cb9own eq-1hwu9wq eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-type-label eq-y9mhin"
                           },
                           "events": [],
                           "children": [
@@ -4375,7 +4557,6 @@
                                 {
                                   "tag": "button",
                                   "attrs": {
-                                    "aria-label": "Cancel",
                                     "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable",
                                     "data-eq-initial-focus": ""
                                   },
@@ -4384,7 +4565,7 @@
                                     {
                                       "tag": "div",
                                       "attrs": {
-                                        "class": "eq-1eb13m5 eq-1o1uad7 eq-1vzw3dm eq-a51p1u eq-bo3n4y eq-cl6mtg eq-g7fowl eq-teoc5m eq-xhcqoy"
+                                        "class": "eq-1eb13m5 eq-1o1uad7 eq-1vzw3dm eq-7gvrt4 eq-a51p1u eq-bo3n4y eq-cl6mtg eq-g7fowl eq-teoc5m eq-xhcqoy"
                                       },
                                       "events": [],
                                       "children": [
@@ -4398,7 +4579,7 @@
                                             {
                                               "tag": "span",
                                               "attrs": {
-                                                "class": "eq-1566de eq-16x7aca eq-1cb9own eq-1hwu9wq eq-7gvrt4 eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-type-label eq-y9mhin"
+                                                "class": "eq-1566de eq-16x7aca eq-1cb9own eq-1hwu9wq eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-type-label eq-y9mhin"
                                               },
                                               "events": [],
                                               "children": [
@@ -4420,7 +4601,6 @@
                                 {
                                   "tag": "button",
                                   "attrs": {
-                                    "aria-label": "Delete",
                                     "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable"
                                   },
                                   "events": [],
@@ -4428,7 +4608,7 @@
                                     {
                                       "tag": "div",
                                       "attrs": {
-                                        "class": "eq-1eb13m5 eq-1k117pa eq-1mlc16r eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-g7fowl eq-r1g8kw eq-xhcqoy"
+                                        "class": "eq-1dakdsg eq-1eb13m5 eq-1k117pa eq-1mlc16r eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-g7fowl eq-r1g8kw eq-xhcqoy"
                                       },
                                       "events": [],
                                       "children": [
@@ -4442,7 +4622,7 @@
                                             {
                                               "tag": "span",
                                               "attrs": {
-                                                "class": "eq-1566de eq-16x7aca eq-1cb9own eq-1dakdsg eq-1hwu9wq eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-type-label eq-y9mhin"
+                                                "class": "eq-1566de eq-16x7aca eq-1cb9own eq-1hwu9wq eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-type-label eq-y9mhin"
                                               },
                                               "events": [],
                                               "children": [
@@ -47069,7 +47249,6 @@
         {
           "tag": "button",
           "attrs": {
-            "aria-label": "Info",
             "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable"
           },
           "events": [],
@@ -47077,7 +47256,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-1eb13m5 eq-1k117pa eq-1mlc16r eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-g7fowl eq-r1g8kw eq-xhcqoy"
+                "class": "eq-1dakdsg eq-1eb13m5 eq-1k117pa eq-1mlc16r eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-g7fowl eq-r1g8kw eq-xhcqoy"
               },
               "events": [],
               "children": [
@@ -47091,7 +47270,7 @@
                     {
                       "tag": "span",
                       "attrs": {
-                        "class": "eq-1566de eq-16x7aca eq-1cb9own eq-1dakdsg eq-1hwu9wq eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-type-label eq-y9mhin"
+                        "class": "eq-1566de eq-16x7aca eq-1cb9own eq-1hwu9wq eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-type-label eq-y9mhin"
                       },
                       "events": [],
                       "children": [
@@ -48309,7 +48488,6 @@
               "tag": "button",
               "attrs": {
                 "aria-checked": "true",
-                "aria-label": "Agree",
                 "aria-labelledby": "eq-merge-ztntfp-c eq-merge-ztntfp-0",
                 "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable",
                 "id": "eq-merge-ztntfp-c",
@@ -48320,61 +48498,70 @@
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-1eb13m5 eq-1iu691c eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+                    "class": "eq-1eb13m5 eq-7gvrt4 eq-g7fowl"
                   },
                   "events": [],
                   "children": [
                     {
                       "tag": "div",
                       "attrs": {
-                        "class": "eq-1eb13m5 eq-1k117pa eq-bo3n4y eq-g7fowl eq-iuiqgs eq-s01o67 eq-z2pkxm"
+                        "class": "eq-1eb13m5 eq-1iu691c eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
                       },
                       "events": [],
                       "children": [
                         {
                           "tag": "div",
                           "attrs": {
-                            "class": "eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu"
+                            "class": "eq-1eb13m5 eq-1k117pa eq-bo3n4y eq-g7fowl eq-iuiqgs eq-s01o67 eq-z2pkxm"
                           },
                           "events": [],
                           "children": [
                             {
-                              "tag": "svg",
+                              "tag": "div",
                               "attrs": {
-                                "aria-hidden": "true",
-                                "class": "eq-16x7aca eq-19vml7g eq-1dakdsg eq-1or4gpz",
-                                "fill": "currentColor",
-                                "viewBox": "0 0 24 24"
+                                "class": "eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu"
                               },
                               "events": [],
                               "children": [
                                 {
-                                  "tag": "path",
+                                  "tag": "svg",
                                   "attrs": {
-                                    "d": "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"
+                                    "aria-hidden": "true",
+                                    "class": "eq-16x7aca eq-19vml7g eq-1dakdsg eq-1or4gpz",
+                                    "fill": "currentColor",
+                                    "viewBox": "0 0 24 24"
                                   },
                                   "events": [],
-                                  "children": []
+                                  "children": [
+                                    {
+                                      "tag": "path",
+                                      "attrs": {
+                                        "d": "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"
+                                      },
+                                      "events": [],
+                                      "children": []
+                                    }
+                                  ]
                                 }
                               ]
                             }
                           ]
-                        }
-                      ]
-                    },
-                    {
-                      "tag": "span",
-                      "attrs": {
-                        "class": "eq-12qw9lh eq-7gvrt4 eq-h7owsy eq-mbtjfn eq-type-bodym eq-xkrzsg"
-                      },
-                      "events": [],
-                      "children": [
+                        },
                         {
-                          "tag": "#text",
-                          "text": "Agree",
-                          "attrs": {},
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-12qw9lh eq-h7owsy eq-mbtjfn eq-type-bodym eq-xkrzsg"
+                          },
                           "events": [],
-                          "children": []
+                          "children": [
+                            {
+                              "tag": "#text",
+                              "text": "Agree",
+                              "attrs": {},
+                              "events": [],
+                              "children": []
+                            }
+                          ]
                         }
                       ]
                     }

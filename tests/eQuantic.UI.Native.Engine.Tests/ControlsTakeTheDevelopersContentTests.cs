@@ -1,5 +1,6 @@
 using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
+using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Testing;
 using FluentAssertions;
@@ -52,6 +53,30 @@ public class ControlsTakeTheDevelopersContentTests
             .Should().Equal("Pay now");
     }
 
+    /// <summary>The width Photon lays out for the one <see cref="Icon"/> in a tree.</summary>
+    private static float IconWidthIn(VisualNode root)
+    {
+        static IEnumerable<LayoutNode> Walk(LayoutNode node) => node.Children.SelectMany(Walk).Prepend(node);
+        var laid = LayoutEngine.Layout(root, 800, 600, new LayoutContext(PhotonTheme.Instance, ApproximateTextMeasurer.Instance));
+        return Walk(laid).Single(node => node.Source is Icon).Bounds.Width;
+    }
+
+    [Fact]
+    public void AnIconInAButtonsChild_IsDrawnAtTheSizeItsLeadingIconTakes()
+    {
+        // The button's look states its icon size for whatever the child holds, so an icon in a row of the
+        // developer's own is drawn as the leading icon is, and not at an icon's own default.
+        var row = new Row(gap: Space.S2);
+        row.Add(new Icon(Icons.Plus));
+        row.Add(new Text("New"));
+        var inChild = IconWidthIn(new Button(row, size: SizeVariant.Small));
+        var leading = IconWidthIn(new Button("New", size: SizeVariant.Small) { Leading = Icons.Plus });
+        var alone = IconWidthIn(new Icon(Icons.Plus));
+
+        inChild.Should().Be(leading);
+        inChild.Should().NotBe(alone, "an icon outside the button keeps its own default, or the case proves nothing");
+    }
+
     [Fact]
     public void ACheckboxWhoseTitleIsAComponent_IsNamedByItsWords_OnBothTargets()
     {
@@ -79,6 +104,23 @@ public class ControlsTakeTheDevelopersContentTests
     }
 
     [Fact]
+    public void ADisabledRadioGroup_HasNoGroupToName_AndEachRadioKeepsItsOwnName()
+    {
+        // A disabled group is no Adjustable, so its title's part stands beside radios that are named already:
+        // it reaches nothing, as the text the title was, and refuses nothing.
+        var group = () => new RadioGroup(["Standard", "Express"], 0, onChanged: _ => { }, title: "Shipping")
+        {
+            Disabled = true,
+        };
+        var web = OnTheWeb(group());
+        web.Should().NotContain(stop => stop.Role == SemanticRole.RadioGroup);
+        web.Where(stop => stop.Role == SemanticRole.Radio).Select(stop => stop.Name).Should().Equal("Standard", "Express");
+        var photon = OnPhoton(group());
+        photon.Should().NotContain(stop => stop.Role == SemanticRole.RadioGroup);
+        photon.Where(stop => stop.Role == SemanticRole.Radio).Select(stop => stop.Label).Should().Equal("Standard", "Express");
+    }
+
+    [Fact]
     public void AFilterChipWithAnAvatar_KeepsItsWidth_WhenItToggles()
     {
         // The check takes the avatar's place, as Flutter's FilterChip draws it, so the chip does not grow when it is
@@ -88,5 +130,21 @@ public class ControlsTakeTheDevelopersContentTests
             .Single(stop => stop.Label == "Income").Bounds.Width;
 
         WidthOf(selected: true).Should().Be(WidthOf(selected: false));
+    }
+
+    [Fact]
+    public void AFilterChipWithAnAvatar_HoldsOneGlyph_WhenItToggles_OnTheWeb()
+    {
+        // The browser lays the chip out, so what keeps its width there is the markup a browser receives: the
+        // check replaces the avatar rather than joining it.
+        int GlyphsOf(bool selected)
+        {
+            using var tester = new ComponentTester(PhotonTheme.Instance);
+            tester.Pump(new Chip("Income", ChipKind.Filter, selected, onPressed: () => { }, avatar: new Icon(Icons.Person)));
+            return tester.Html.Split("<svg").Length - 1;
+        }
+
+        GlyphsOf(selected: false).Should().Be(1, "the avatar alone");
+        GlyphsOf(selected: true).Should().Be(1, "the check, in the avatar's place");
     }
 }

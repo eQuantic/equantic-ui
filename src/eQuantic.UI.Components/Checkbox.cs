@@ -77,21 +77,24 @@ public sealed class Checkbox : StatelessComponent
 
         var row = new Row(gap: slot?.LabelGap ?? Space.S3) { Cross = CrossAlign.Center };
         row.Add(box);
-        if (Title is { } title) row.Add(title);
-
-        // The title's look, stated around the row for whatever the title is (#1607): a string or a bare Text
-        // is drawn as the label always was. The row stays the title's parent, so a long title still shrinks
-        // and wraps inside it.
-        var look = new Box(new BoxStyle
+        VisualNode content = row;
+        if (Title is { } title)
         {
-            Foreground = Disabled ? theme.TextMuted : theme.TextPrimary,
-            Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 2 },
-        }, row);
+            row.Add(title);
+            // The title's look, stated around the row for whatever the title is (#1607): a string or a bare Text
+            // is drawn as the label always was. The row stays the title's parent, so a long title still shrinks
+            // and wraps inside it. A checkbox with no title states no look, having no words to draw.
+            content = new Box(new BoxStyle
+            {
+                Foreground = Disabled ? theme.TextMuted : theme.TextPrimary,
+                Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 2 },
+            }, row);
+        }
 
         // The STATE goes in aria-checked, never in the name. A label-less checkbox announcing
         // "Checked" twice over was noise, and a name that CHANGED with the state read as a
         // different control to assistive tech every time it toggled.
-        return new Pressable(look, Disabled ? null : OnChanged)
+        return new Pressable(content, Disabled ? null : OnChanged)
         {
             Disabled = Disabled,
             Role = PressableRole.Checkbox,

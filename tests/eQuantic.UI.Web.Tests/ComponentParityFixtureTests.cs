@@ -235,6 +235,9 @@ public class ComponentParityFixtureTests
         ("money-input", new MoneyInput(123450, null, "Price", Currency.Euro, helper: "VAT included"), NoPresses),
         ("number-input", new NumberInput(3, null, "Lead time", "days", 1, 30, helper: "Working days"), NoPresses),
         ("radio-group", new RadioGroup(["a", "b"], 0), NoPresses),
+        // A group named by its title (#1607): the title is a part beside the group, which both producers take as a
+        // nameable control, so the group's aria-labelledby names the part's id.
+        ("radio-group-named-by-its-title", new RadioGroup(["a", "b"], 0, _ => { }, "Plan"), NoPresses),
         ("empty-state", new EmptyState(new Icon(Icons.Search), "Nothing here", "Try another term"), NoPresses),
         // A glyph that fills by the even-odd rule says so on its path, on both sides (#1210).
         ("icon-even-odd", new Icon(new IconGlyph("ring", "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10z", EvenOdd: true)), NoPresses),

@@ -10,7 +10,7 @@
 
 - [x] 2.1 `avatar:` on `Chip`, a nullable node, drawn before the child at the chip's icon size and in its text colour
 - [x] 2.2 A selected filter chip draws its check in the avatar's place
-- [ ] 2.3 Prove the chip's width does not move when it toggles with an avatar, on Photon and on the web
+- [ ] 2.3 Prove the chip's width does not move when it toggles with an avatar, on Photon (its laid width) and on the web (the markup holds one glyph either way, the browser laying it out)
 
 ## 3. A group's heading (on #1916's part)
 
@@ -22,7 +22,7 @@
 
 - [ ] 4.1 Every call site in the components, the samples, the templates, the tests and the wiki's snippets that named a renamed parameter or read a renamed member
 - [x] 4.2 The family's five content entries leave `buttons-selection-and-progress.baseline.txt`; the kept ones stay
-- [ ] 4.3 The public API declared in this change's file; the transpiled pins and the parity fixture regenerated, and the variant matrix unchanged
+- [ ] 4.3 The public API declared in this change's file; the transpiled pins and the parity fixture regenerated, and the variant matrix's Photon boxes and semantics unchanged, its markup moving the label's colour onto the control's box and dropping the `aria-label`
 
 ## 5. Documentation
 

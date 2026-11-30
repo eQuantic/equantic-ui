@@ -60,7 +60,9 @@ public class LinkTests
         string? navigated = null;
         host.NavigationRequested = href => navigated = href;
 
-        var button = frame.HitRegions.Single(r => r.Node.Label == "Act");
+        // The page's one pressable: the button states no label (#1607), and the link it sits in is one stop
+        // that consumes its subtree, so the semantics hold the link and not the button.
+        var button = frame.HitRegions.Single();
         host.PressDown(button.Bounds.Center.X, button.Bounds.Center.Y);
         host.PressUp(button.Bounds.Center.X, button.Bounds.Center.Y);
 

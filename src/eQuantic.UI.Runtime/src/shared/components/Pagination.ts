@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, BuildContext, Button, CornerRadii, Motion, NavigationTheme, Pressable, Row, SdkStrings, SizeValue, StatelessComponent, StyleDiff, Text, TransitionSpec } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Button, CornerRadii, Motion, NavigationTheme, Pressable, Row, SdkStrings, SizeValue, StatelessComponent, StyleDiff, Text, TransitionSpec, VisualNode } from "../runtime-exports";
 
 export class Pagination extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Pagination';
@@ -74,7 +74,7 @@ export class Pagination extends StatelessComponent {
     }
 
     static step(label: string, enabled: boolean, onPressed: () => void) {
-        return new Button(label, 'outline', 'small', null, null, { disabled: !enabled, onPressed: onPressed });
+        return new Button(VisualNode.fromString(label), 'outline', 'small', null, null, { disabled: !enabled, onPressed: onPressed });
     }
 }
 
