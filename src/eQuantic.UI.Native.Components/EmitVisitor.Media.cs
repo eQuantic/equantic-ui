@@ -210,7 +210,12 @@ internal sealed partial class EmitVisitor
     /// </summary>
     private static void EmitImage(LayoutNode node, Image image, IAppTheme theme, ThemeMode mode, ContrastLevel contrast, DisplayListBuilder builder, MotionScope motion)
     {
-        var data = motion.Decoded(image.Source);
+        // The artwork of the window's mode, as a token's colour resolves (#1945): DarkSource in dark mode, where
+        // one image cannot serve both, and Source otherwise, as the web shows one of the pair by the palette's
+        // mode and PatternPainter picks an ImagePattern's. Read every frame, so a mode switched with the window
+        // open draws the other; the decode cache keys each artwork by its own source.
+        var source = mode == ThemeMode.Dark && image.DarkSource is { Length: > 0 } dark ? dark : image.Source;
+        var data = motion.Decoded(source);
         if (data is null)
         {
             builder.FillRRect(new RRect(node.Bounds, image.CornerRadius),
