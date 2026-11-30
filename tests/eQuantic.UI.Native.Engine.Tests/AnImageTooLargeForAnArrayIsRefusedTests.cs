@@ -34,6 +34,8 @@ public class AnImageTooLargeForAnArrayIsRefusedTests
     [InlineData(4_294_967_296UL, 2UL)]
     // Sides whose bytes, (2^63)² × 4 = 2^128, wrapped even a UInt128 back to 0 (round 1 of the review).
     [InlineData(9_223_372_036_854_775_808UL, 9_223_372_036_854_775_808UL)]
+    // The largest sides a ulong holds: their product, (2^64 − 1)², still fits a UInt128, under 2^128.
+    [InlineData(ulong.MaxValue, ulong.MaxValue)]
     public void AnImageAnArrayCannotHold_IsRefusedWithItsSize(ulong width, ulong height)
     {
         var refuse = () => RgbaImage.ByteCount(width, height);
