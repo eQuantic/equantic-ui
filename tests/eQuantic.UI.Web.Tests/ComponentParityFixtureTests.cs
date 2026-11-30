@@ -740,6 +740,19 @@ public class ComponentParityFixtureTests
         return row;
     }
 
+    /// <summary>
+    /// en-US with its shortest day names fixed to CLDR's short width, the table macOS and Linux answer: a calendar's
+    /// header reads <c>ShortestDayNames</c>, which the Windows runner answers with the narrow width, and a fixture
+    /// that held the host's table would differ between the hosts that run it (#2019). The twin installs the same
+    /// names, from the calendar sample.
+    /// </summary>
+    private static CultureInfo FixedEnUs()
+    {
+        var culture = (CultureInfo)new CultureInfo("en-US").Clone();
+        culture.DateTimeFormat.ShortestDayNames = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+        return culture;
+    }
+
     [Fact]
     public void TheLoweredTrees_MatchTheSharedFixture()
     {
@@ -751,7 +764,7 @@ public class ComponentParityFixtureTests
         // pair before replaying.
         var previousCulture = CultureInfo.CurrentCulture;
         var previousUiCulture = CultureInfo.CurrentUICulture;
-        CultureInfo.CurrentCulture = new CultureInfo("en-US");
+        CultureInfo.CurrentCulture = FixedEnUs();
         CultureInfo.CurrentUICulture = new CultureInfo("en-US");
         try
         {
@@ -801,7 +814,7 @@ public class ComponentParityFixtureTests
     {
         var previousCulture = CultureInfo.CurrentCulture;
         var previousUiCulture = CultureInfo.CurrentUICulture;
-        CultureInfo.CurrentCulture = new CultureInfo("en-US");
+        CultureInfo.CurrentCulture = FixedEnUs();
         CultureInfo.CurrentUICulture = new CultureInfo("en-US");
         try
         {
