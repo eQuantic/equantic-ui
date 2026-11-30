@@ -307,8 +307,9 @@ public sealed class Calendar : StatefulComponent
     private int DayInWeek(DateOnly day) => (SundayIndex(day) - WeekStart + 7) % 7;
 
     /// <summary>The day the weeks start on, Sunday-first as <see cref="SundayIndex"/> counts and as
-    /// <see cref="DayOfWeek"/> numbers its days: the app's, or the culture's when the app names none.</summary>
-    private int WeekStart => FirstDayOfWeek is { } day ? (int)day : CalendarNames.FirstDayOfWeek;
+    /// <see cref="DayOfWeek"/> numbers its days: the app's, or the culture's when the app names none or a
+    /// number no day has, which would put a day in a column the grid does not have.</summary>
+    private int WeekStart => FirstDayOfWeek is { } day && (int)day is var number and >= 0 and <= 6 ? number : CalendarNames.FirstDayOfWeek;
 
     /// <summary>The first cell of the grid, by its number: the start of the week containing the 1st, which
     /// before January 1st of the year 1 no date names.</summary>

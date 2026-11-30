@@ -23,8 +23,8 @@ export class Calendar extends StatefulComponent {
     }
 
     get weekStart() {
-        let day: any; 
-        return (day = this.firstDayOfWeek) != null ? (({ 'sunday': 0, 'monday': 1, 'tuesday': 2, 'wednesday': 3, 'thursday': 4, 'friday': 5, 'saturday': 6 } as Record<string, number>)[day] ?? day) : CalendarNames.firstDayOfWeek;
+        let day: any; let number: any; 
+        return (day = this.firstDayOfWeek) != null && (($0) => (($0 >= 0 && $0 <= 6) && (number = $0, true)))((({ 'sunday': 0, 'monday': 1, 'tuesday': 2, 'wednesday': 3, 'thursday': 4, 'friday': 5, 'saturday': 6 } as Record<string, number>)[day] ?? day)) ? number : CalendarNames.firstDayOfWeek;
     }
 
     constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, style: any = null, firstDayOfWeek: any = null, props?: any) {
