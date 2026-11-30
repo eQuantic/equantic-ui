@@ -1030,9 +1030,9 @@ A class's or a struct's primary-constructor parameter that a method, an accessor
 - **WHEN** `class Columns(int count) { public int Width(int total) { var each = total / count; return each; } }` is built with 4 and asked for `Width(100)`
 - **THEN** the twin answers 25, as .NET does, where it read `this.count` as undefined
 
-#### Scenario: A parameter read in a local's initializer and in a lambda
+#### Scenario: A parameter read only by a lambda a local holds
 
-- **WHEN** `class Tiles(int gap)` reads `gap` in a loop over a local array and in a lambda a local holds, and `new Tiles(5).Span(3)` is asked
+- **WHEN** `class Tiles(int gap)` reads `gap` only in a lambda a local holds, `Func<int, int> step = k => k * gap`, and `new Tiles(5).Span(3)` is asked
 - **THEN** the twin answers 15, as .NET does
 
 #### Scenario: A parameter read by a property's initializer and a local's

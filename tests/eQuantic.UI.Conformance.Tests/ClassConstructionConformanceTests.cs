@@ -34,7 +34,7 @@ public class ClassConstructionConformanceTests
         public class Shape0 { public string Kind; public int Sides; public Shape0(string kind, int sides = 0, string color = "black") { Kind = kind + ":" + color; Sides = sides; } }
         public class Square0 : Shape0 { public Square0() : base("square", color: "red") { } }
         public class Columns(int count) { public int Width(int total) { var each = total / count; return each; } }
-        public class Tiles(int gap) { public int Span(int n) { var spans = new int[n]; for (var i = 0; i < n; i++) spans[i] = i * gap; System.Func<int, int> last = k => k * gap; return spans[n - 1] + last(1); } }
+        public class Tiles(int gap) { public int Span(int n) { System.Func<int, int> step = k => k * gap; var spans = new int[n]; for (var i = 0; i < n; i++) spans[i] = step(i); return spans[n - 1] + step(1); } }
         public class Sized2(int side) { public int Size { get; } = side; public int Twice() { var t = side * 2; return t; } }
         """;
 
@@ -54,7 +54,7 @@ public class ClassConstructionConformanceTests
         // A primary constructor's parameter read only in a local's initializer is held (#2033): it was taken
         // for the constructor's alone, and every width the method computed read NaN in the browser.
         ("a parameter read only in a local's initializer", "return new Columns(4).Width(100);"),
-        ("a parameter read in a local's initializer and a lambda's", "return new Tiles(5).Span(3);"),
+        ("a parameter read only by a lambda a local holds", "return new Tiles(5).Span(3);"),
         ("a parameter read by a property's initializer and a local's", "var s = new Sized2(7); return s.Size + \"|\" + s.Twice();"),
     ];
 
