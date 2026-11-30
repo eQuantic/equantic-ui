@@ -35,19 +35,21 @@ public class LocalFunctionStatementStrategy : IStatementStrategy
         // method's and a lambda's do. The local function kept its outs as plain parameters and
         // returned the bare value, so the call read each out as undefined (#541).
         var byReference = OutParameters.Of(localFn.ParameterList);
+        // A parameter the body never reads takes an underscore and keeps its place (UnreadParameters,
+        // #1992), as a method's always did: the runtime's build refuses an unused name.
+        var signature = localFn.ParameterList.Parameters.Where(p => !OutParameters.IsOut(p)).ToList();
+        var names = UnreadParameters.Of(signature, (SyntaxNode?)localFn.Body ?? localFn.ExpressionBody,
+            context.SemanticHelper.GetSymbol, context.SemanticHelper.GetDeclaredSymbol);
         if (byReference.Count > 0)
         {
-            var kept = string.Join(", ", localFn.ParameterList.Parameters
-                .Where(p => !OutParameters.IsOut(p))
-                .Select(p => Parameter(p, context)));
+            var kept = string.Join(", ", signature.Select(p => Parameter(p, names.NameOf(p), context)));
             // Never async: C# refuses an `out` or a `ref` parameter on an async local function (CS1988).
             return JsStatement.Const(name, JsExpr.ArrowBlock(kept,
                 OutParameters.Body(localFn.Body, localFn.ExpressionBody?.Expression, byReference, context.Converter),
                 context.Layout, context.Depth));
         }
 
-        var parameters = string.Join(", ", localFn.ParameterList.Parameters
-            .Select(p => Parameter(p, context)));
+        var parameters = string.Join(", ", signature.Select(p => Parameter(p, names.NameOf(p), context)));
 
         // An expression body becomes a block with one return, carrying the expression, so both
         // forms read and map the same — and what the expression declares is declared in front of
@@ -78,47 +80,75 @@ public class LocalFunctionStatementStrategy : IStatementStrategy
     /// </summary>
     private static string Returns(LocalFunctionStatementSyntax localFn, bool isAsync, ConversionContext context)
     {
-        if (!context.TypeAnnotations || localFn.ReturnType is NullableTypeSyntax) return "";
+        if (!context.TypeAnnotations) return "";
         // The symbol's return, which carries the nullable annotation the type's syntax alone does not.
-        if (context.SemanticHelper.GetDeclaredSymbol(localFn) is not IMethodSymbol { ReturnType: var returned }) return "";
+        if (context.SemanticHelper.GetDeclaredSymbol(localFn) is not IMethodSymbol function) return "";
+        if (Named(localFn, function, isAsync, context) is { } named) return named;
+        return context.Converter.Compilation is { } compilation && Recursion.ReachesItself(function, compilation)
+               && Declared(localFn, function, isAsync, context) is { } declared
+            ? ": " + declared
+            : "";
+    }
+
+    /// <summary>The named return a function says whether or not it reaches itself, or null where inference is left
+    /// to read it.</summary>
+    private static string? Named(LocalFunctionStatementSyntax localFn, IMethodSymbol function, bool isAsync,
+        ConversionContext context)
+    {
+        if (localFn.ReturnType is NullableTypeSyntax) return null;
+        var returned = function.ReturnType;
         if (isAsync)
         {
             // What the body returns is the task's argument; a Task with none returns nothing to name.
             if (returned is not INamedTypeSymbol { Name: "Task", Arity: 1 } task
-                || task.ContainingNamespace?.ToDisplayString() != "System.Threading.Tasks") return "";
+                || task.ContainingNamespace?.ToDisplayString() != "System.Threading.Tasks") return null;
             returned = task.TypeArguments[0];
         }
-        if (returned is { IsReferenceType: true, NullableAnnotation: not NullableAnnotation.NotAnnotated }) return "";
-        if (ForgivesANull(localFn)) return "";
-        if (TsNamedType.For(returned, context) is not { } name || name == "any") return "";
+        if (NullableReturn.LetsANullThrough(returned, localFn.Body, localFn.ExpressionBody)) return null;
+        if (TsNamedType.For(returned, context) is not { } name || name == "any") return null;
         return isAsync ? $": Promise<{name}>" : $": {name}";
     }
 
-    /// <summary>Whether a value the function returns holds a null or a default forgiven with <c>!</c>
-    /// (<c>=&gt; null!</c>, <c>return default!;</c>), read in the function itself and not in a lambda or a
-    /// local function nested in it, which return to someone else.</summary>
-    private static bool ForgivesANull(LocalFunctionStatementSyntax localFn)
+    /// <summary>
+    /// The return C# declares, whatever it is, for a function that reaches itself (<see cref="Recursion"/>, #1991):
+    /// TypeScript cannot infer it, and a return the named rule leaves to inference is refused there. Spelled as a
+    /// parameter of the type is (<see cref="ParameterType"/>): an async function's as the promise of its task's
+    /// argument, and a reference C# lets be null as one that may be. Null where nothing is returned and nothing needs
+    /// saying (<see cref="MethodLowering.SaysItReturnsNothing"/>).
+    /// </summary>
+    private static string? Declared(LocalFunctionStatementSyntax localFn, IMethodSymbol function, bool isAsync,
+        ConversionContext context)
     {
-        IEnumerable<ExpressionSyntax> returned = localFn.ExpressionBody is { } arrow
-            ? [arrow.Expression]
-            : localFn.Body?.DescendantNodes(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
-                  .OfType<ReturnStatementSyntax>().Select(statement => statement.Expression).OfType<ExpressionSyntax>()
-              ?? [];
-        return returned.SelectMany(expression => expression.DescendantNodesAndSelf(
-                node => node is not AnonymousFunctionExpressionSyntax))
-            .OfType<PostfixUnaryExpressionSyntax>()
-            .Any(forgiven => forgiven.IsKind(SyntaxKind.SuppressNullableWarningExpression)
-                && forgiven.Operand is LiteralExpressionSyntax { RawKind: (int)SyntaxKind.NullLiteralExpression or (int)SyntaxKind.DefaultLiteralExpression }
-                    or DefaultExpressionSyntax);
+        if (isAsync)
+        {
+            if (MethodLowering.TaskArgument(localFn.ReturnType) is { } argument
+                && function.ReturnType is INamedTypeSymbol { TypeArguments: [var inner] })
+                return $"Promise<{NullableReturn.MayBeNull(ParameterType(argument, context), argument, inner, localFn.Body, localFn.ExpressionBody)}>";
+            return MethodLowering.SaysItReturnsNothing(localFn.ExpressionBody, context.SemanticHelper.GetType) ? "Promise<void>" : null;
+        }
+        if (function.ReturnsVoid) return MethodLowering.SaysItReturnsNothing(localFn.ExpressionBody, context.SemanticHelper.GetType) ? "void" : null;
+        // A function that returns its task, unmarked, answers the promise its body hands back: the task itself, which
+        // may be a null C# lets through, and no value of its own to read a null from.
+        if (function.ReturnType is INamedTypeSymbol { Name: "Task" or "ValueTask" } task
+            && task.ContainingNamespace?.ToDisplayString() == "System.Threading.Tasks")
+        {
+            var promise = task.TypeArguments is [_]
+                ? MethodLowering.TaskArgument(localFn.ReturnType) is { } argument
+                    ? $"Promise<{ParameterType(argument, context)}>"
+                    : "Promise<any>"
+                : "Promise<void>";
+            return NullableReturn.TaskMayBeNull(promise, function.ReturnType, localFn.Body, localFn.ExpressionBody);
+        }
+        return NullableReturn.MayBeNull(ParameterType(localFn.ReturnType, context), localFn.ReturnType, function.ReturnType,
+            localFn.Body, localFn.ExpressionBody);
     }
 
     /// <summary>
     /// A parameter as TypeScript: typed when annotations are on, a <c>params</c> one as a rest
     /// parameter, a defaulted one as optional (or with its default, where the value is a real one).
     /// </summary>
-    private static string Parameter(ParameterSyntax parameter, ConversionContext context)
+    private static string Parameter(ParameterSyntax parameter, string name, ConversionContext context)
     {
-        var name = parameter.Identifier.ValueText.ToJsIdentifier();
         var type = ParameterType(parameter.Type, context);
         var rest = BoundArguments.IsRest(parameter, context.SemanticModel?.Compilation ?? context.ProjectCompilation);
         var name_ = context.TypeAnnotations ? $"{name}: {type}" : name;

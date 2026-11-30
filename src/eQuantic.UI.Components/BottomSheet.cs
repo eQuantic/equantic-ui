@@ -14,16 +14,27 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class BottomSheet : StatelessComponent
 {
-    public BottomSheet(VisualNode content, Action? onDismiss = null, bool dismissible = true)
+    public BottomSheet(VisualNode content, Action? onDismiss = null, bool dismissible = true, string? label = null)
     {
         Content = content;
         OnDismiss = onDismiss;
         Dismissible = dismissible;
+        Label = label;
     }
 
     public VisualNode Content { get; init; }
     public Action? OnDismiss { get; init; }
     public bool Dismissible { get; init; }
+
+    /// <summary>The sheet's accessible NAME, what a screen reader says on entry before reading the
+    /// content: a sheet with none is announced as just "dialog" (<see cref="Overlay.Label"/>). A date
+    /// picker's sheet says "Choose date" (#2019).</summary>
+    public string? Label { get; init; }
+
+    /// <summary>The sheet's fill, where a component that opens one carries a fill of its own: a date picker's
+    /// <see cref="CalendarTheme.PanelFill"/> fills the sheet its calendar rises in on a phone, as it fills the
+    /// panel on a desk (#2020). Null is the theme's surface.</summary>
+    internal ColorToken? Fill { get; init; }
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -58,7 +69,7 @@ public sealed class BottomSheet : StatelessComponent
         var sheet = new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
-            Background = theme.Surface,
+            Background = Fill ?? theme.Surface,
             CornerRadius = new CornerRadii(radius, radius, 0, 0),
             Elevation = slot?.BottomSheetElevation ?? 4,
             Padding = slot?.BottomSheetPadding ?? new EdgeInsets(Space.S5, Space.S3, Space.S5, Space.S6),
@@ -89,7 +100,7 @@ public sealed class BottomSheet : StatelessComponent
         // Shortcut rather than taught to each realizer: the node already exists on web and native,
         // and its "last registered wins" dispatch IS the stacking rule — a sheet opened over a
         // dialog takes the key, and closes first.
-        var layer = new Overlay(layers);
+        var layer = new Overlay(layers) { Label = Label };
         return Dismissible && OnDismiss is { } escape ? new Shortcut(layer, KeyChord.Escape, escape) : layer;
     }
 }

@@ -395,7 +395,8 @@ public sealed partial class PhotonHost
             markedText: _marked, composing: _composing,
             hoveredAt: _hoverAt, hoveredPart: _hoveredPart,
             nodePool: RecycleFrames ? _nodePool : null,
-            windowControlsInsets: WindowControlsInsets, sizedLike: previousFrame, rebuildAll: rebuildAll, log: Log);
+            windowControlsInsets: WindowControlsInsets, sizedLike: previousFrame, discarded: TakeDiscarded(),
+            rebuildAll: rebuildAll, log: Log);
         // Every detector this build drew keeps its recognizers, handed what the build wrote (#1563).
         KeepDetectors();
         // The carried item's copy goes over everything the frame drew, as the web's lies over the page.
@@ -412,6 +413,9 @@ public sealed partial class PhotonHost
         {
             _nodePool.RecycleTree(previousFrame.Root);
             foreach (var overlay in previousFrame.OverlayRoots) _nodePool.RecycleTree(overlay);
+            // Its region lists too, for the frame after the next one: the frame just drawn is the one input reads
+            // until then (#2008).
+            _discarded = previousFrame;
         }
         // A control whose position left the tree took the focus with it, as an element removed from a
         // page does in a browser: the button that stands at its place next is not the one that was
@@ -1227,6 +1231,17 @@ public sealed partial class PhotonHost
     /// across frames leave it off and every tree stays immutable.
     /// </summary>
     public bool RecycleFrames { get; init; }
+
+    /// <summary>The frame before last, discarded: the next frame fills its region lists (#2008).</summary>
+    private RealizeResult? _discarded;
+
+    /// <summary>The discarded frame, once: the frame that takes its lists owns them until it is discarded in turn.</summary>
+    private RealizeResult? TakeDiscarded()
+    {
+        var discarded = _discarded;
+        _discarded = null;
+        return discarded;
+    }
 
     private readonly LayoutNodePool _nodePool = new();
 

@@ -389,6 +389,49 @@ public class EveryProgramTheSdksStartTests
         }
     }
 
+    /// <summary>
+    /// A Photon app's vector catalog (#1946): the native SDK starts eqicon over the app's SVGs as the web
+    /// SDK does, with the same arguments, so a screen that names <c>Vectors.Mark</c> compiles on both
+    /// targets. The native SDK started no such program before, and its Photon screens parsed SVG text by hand.
+    /// </summary>
+    [UnixFact]
+    public void TheNativeSdk_HandsTheIconToolTheVectorCatalogsArguments()
+    {
+        var shipped = Shipped("eQuantic.UI.Sdk.Native");
+        var (directory, environment, record) = Prepare("Phone", "dotnet");
+        Directory.CreateDirectory(Path.Combine(directory, "tools $x"));
+        File.WriteAllText(Path.Combine(directory, "tools $x", "eqicon.dll"), "");
+        Directory.CreateDirectory(Path.Combine(directory, "Assets $a"));
+        File.WriteAllText(Path.Combine(directory, "Assets $a", "mark.svg"), "<svg/>");
+        try
+        {
+            var probe = Path.Combine(directory, "probe.proj");
+            new XDocument(new XElement("Project",
+                Properties(
+                    ("_EqSourceTree", "false"),
+                    ("_EqTasksAssembly", typeof(RunProgram).Assembly.Location),
+                    ("IntermediateOutputPath", "obj/"),
+                    ("_EqIconToolDir", "$(MSBuildProjectDirectory)/tools $x/"),
+                    ("EQuanticAssetsDir", "$(MSBuildProjectDirectory)/Assets $a"),
+                    ("EQuanticVectorsFile", "Vectors.g.cs"),
+                    ("EQuanticVectorsNamespace", "App.Vectors")),
+                UsingTasks(shipped),
+                Target(shipped, "_EQuanticVectorInputs"),
+                Target(shipped, "EQuanticVectors"))).Save(probe);
+
+            Dotnet(directory, environment, "msbuild", "probe.proj", "-nologo", "-v:m", "-t:EQuanticVectors");
+
+            Calls(record).Should().Equal([
+                Call("dotnet", directory + "/tools $x/eqicon.dll", "vectors", "--assets", directory + "/Assets $a",
+                    "--out", directory + "/Vectors.g.cs", "--namespace", "App.Vectors"),
+            ], "the catalog is written from the app's assets folder, as the web SDK writes it");
+        }
+        finally
+        {
+            Clean(directory);
+        }
+    }
+
     [UnixFact]
     public void TheNativeSdk_HandsTheIconToolItsArguments_OnEveryPlatform()
     {

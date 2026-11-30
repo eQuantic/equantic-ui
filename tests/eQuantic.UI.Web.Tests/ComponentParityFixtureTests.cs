@@ -253,6 +253,8 @@ public class ComponentParityFixtureTests
         // helper, so the line under it is not the empty one `text-input` is a known divergence for.
         ("text-input-kind", new TextInput("a@b", null, "E-mail", helper: "Where the receipt goes",
             kind: TextEntryKind.Email, prefix: "to", suffix: "@work"), NoPresses),
+        // A field that takes text: its input is declared on the server, so the twin must wire it (#1985).
+        ("text-input-typed", new TextInput("value", _ => { }, "Label", helper: "Typed into"), NoPresses),
         ("money-input", new MoneyInput(123450, null, "Price", Currency.Euro, helper: "VAT included"), NoPresses),
         ("number-input", new NumberInput(3, null, "Lead time", "days", 1, 30, helper: "Working days"), NoPresses),
         ("radio-group", new RadioGroup(["a", "b"], 0), NoPresses),
@@ -758,6 +760,19 @@ public class ComponentParityFixtureTests
         return row;
     }
 
+    /// <summary>
+    /// en-US with its shortest day names fixed to CLDR's short width, the table macOS and Linux answer: a calendar's
+    /// header reads <c>ShortestDayNames</c>, which the Windows runner answers with the narrow width, and a fixture
+    /// that held the host's table would differ between the hosts that run it (#2019). The twin installs the same
+    /// names, from the calendar sample.
+    /// </summary>
+    private static CultureInfo FixedEnUs()
+    {
+        var culture = (CultureInfo)new CultureInfo("en-US").Clone();
+        culture.DateTimeFormat.ShortestDayNames = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+        return culture;
+    }
+
     [Fact]
     public void TheLoweredTrees_MatchTheSharedFixture()
     {
@@ -769,7 +784,7 @@ public class ComponentParityFixtureTests
         // pair before replaying.
         var previousCulture = CultureInfo.CurrentCulture;
         var previousUiCulture = CultureInfo.CurrentUICulture;
-        CultureInfo.CurrentCulture = new CultureInfo("en-US");
+        CultureInfo.CurrentCulture = FixedEnUs();
         CultureInfo.CurrentUICulture = new CultureInfo("en-US");
         try
         {
@@ -819,7 +834,7 @@ public class ComponentParityFixtureTests
     {
         var previousCulture = CultureInfo.CurrentCulture;
         var previousUiCulture = CultureInfo.CurrentUICulture;
-        CultureInfo.CurrentCulture = new CultureInfo("en-US");
+        CultureInfo.CurrentCulture = FixedEnUs();
         CultureInfo.CurrentUICulture = new CultureInfo("en-US");
         try
         {

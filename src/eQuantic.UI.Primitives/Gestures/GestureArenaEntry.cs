@@ -5,6 +5,7 @@ namespace eQuantic.UI.Primitives;
 /// <see cref="GestureArena.Add"/> hands the member it adds, through which the member asks for the pointer or lets
 /// it go. Resolving an arena that is already decided is not heard.
 /// </summary>
+[TwinIsTranspiled]
 public sealed class GestureArenaEntry
 {
     private readonly GestureArena _arena;

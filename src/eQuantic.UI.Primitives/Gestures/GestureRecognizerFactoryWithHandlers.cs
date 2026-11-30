@@ -10,6 +10,7 @@ namespace eQuantic.UI.Primitives;
 /// </code>
 /// </summary>
 /// <typeparam name="T">The recognizer it makes. A place handed a factory of another type makes a new one.</typeparam>
+[TwinIsTranspiled]
 public sealed class GestureRecognizerFactoryWithHandlers<T> : GestureRecognizerFactory
     where T : GestureRecognizer
 {

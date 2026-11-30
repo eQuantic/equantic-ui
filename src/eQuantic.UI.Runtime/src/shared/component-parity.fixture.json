@@ -3306,7 +3306,7 @@
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-17a2pwz eq-1eb13m5 eq-1glut8d eq-1tjg7qo eq-bo3n4y eq-cl6mtg eq-g7fowl eq-ra6ajf"
+                    "class": "eq-17a2pwz eq-1eb13m5 eq-1tjg7qo eq-bo3n4y eq-cl6mtg eq-g7fowl eq-ra6ajf eq-wcj4t1"
                   },
                   "events": [],
                   "children": [
@@ -3615,6 +3615,138 @@
                 {
                   "tag": "#text",
                   "text": "Where the receipt goes",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "text-input-typed": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-11yg588 eq-1eb13m5 eq-1pyii92 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp eq-v9un6z"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-115fhry eq-16x7aca eq-type-label"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "Label",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-12kbhu0 eq-15qobfw eq-1eb13m5 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-g7fowl eq-hebsiu"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": {
+                    "class": "eq-196dx6e eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "div",
+                      "attrs": {
+                        "class": "eq-168ghzj eq-5ew4ww"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "div",
+                          "attrs": {
+                            "class": "eq-field"
+                          },
+                          "events": [],
+                          "children": [
+                            {
+                              "tag": "input",
+                              "attrs": {
+                                "aria-describedby": "eq-desc-dd7crr",
+                                "aria-label": "Label",
+                                "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
+                                "type": "text",
+                                "value": "value"
+                              },
+                              "events": [
+                                "input"
+                              ],
+                              "children": []
+                            },
+                            {
+                              "tag": "span",
+                              "attrs": {
+                                "class": "eq-desc",
+                                "hidden": "",
+                                "id": "eq-desc-dd7crr"
+                              },
+                              "events": [],
+                              "children": [
+                                {
+                                  "tag": "#text",
+                                  "text": "Typed into",
+                                  "attrs": {},
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "aria-atomic": "true",
+            "aria-live": "polite",
+            "class": "eq-1jixn86",
+            "role": "status"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-type-caption"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "Typed into",
                   "attrs": {},
                   "events": [],
                   "children": []
@@ -42421,7 +42553,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Sun",
+                                      "text": "Su",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -42456,7 +42588,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Mon",
+                                      "text": "Mo",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -42491,7 +42623,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Tue",
+                                      "text": "Tu",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -42526,7 +42658,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Wed",
+                                      "text": "We",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -42561,7 +42693,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Thu",
+                                      "text": "Th",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -42596,7 +42728,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Fri",
+                                      "text": "Fr",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -42631,7 +42763,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Sat",
+                                      "text": "Sa",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -44602,7 +44734,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Sun",
+                                      "text": "Su",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -44637,7 +44769,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Mon",
+                                      "text": "Mo",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -44672,7 +44804,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Tue",
+                                      "text": "Tu",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -44707,7 +44839,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Wed",
+                                      "text": "We",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -44742,7 +44874,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Thu",
+                                      "text": "Th",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -44777,7 +44909,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Fri",
+                                      "text": "Fr",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -44812,7 +44944,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Sat",
+                                      "text": "Sa",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -50470,7 +50602,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Sun",
+                                  "text": "Su",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -50505,7 +50637,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Mon",
+                                  "text": "Mo",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -50540,7 +50672,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Tue",
+                                  "text": "Tu",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -50575,7 +50707,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Wed",
+                                  "text": "We",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -50610,7 +50742,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Thu",
+                                  "text": "Th",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -50645,7 +50777,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Fri",
+                                  "text": "Fr",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -50680,7 +50812,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Sat",
+                                  "text": "Sa",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -52653,7 +52785,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Sun",
+                                  "text": "Su",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -52688,7 +52820,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Mon",
+                                  "text": "Mo",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -52723,7 +52855,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Tue",
+                                  "text": "Tu",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -52758,7 +52890,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Wed",
+                                  "text": "We",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -52793,7 +52925,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Thu",
+                                  "text": "Th",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -52828,7 +52960,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Fri",
+                                  "text": "Fr",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -52863,7 +52995,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Sat",
+                                  "text": "Sa",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -54516,7 +54648,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Sun",
+                                  "text": "Su",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -54551,7 +54683,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Mon",
+                                  "text": "Mo",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -54586,7 +54718,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Tue",
+                                  "text": "Tu",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -54621,7 +54753,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Wed",
+                                  "text": "We",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -54656,7 +54788,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Thu",
+                                  "text": "Th",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -54691,7 +54823,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Fri",
+                                  "text": "Fr",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -54726,7 +54858,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Sat",
+                                  "text": "Sa",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -56698,7 +56830,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Sun",
+                                  "text": "Su",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -56733,7 +56865,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Mon",
+                                  "text": "Mo",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -56768,7 +56900,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Tue",
+                                  "text": "Tu",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -56803,7 +56935,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Wed",
+                                  "text": "We",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -56838,7 +56970,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Thu",
+                                  "text": "Th",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -56873,7 +57005,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Fri",
+                                  "text": "Fr",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -56908,7 +57040,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Sat",
+                                  "text": "Sa",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
