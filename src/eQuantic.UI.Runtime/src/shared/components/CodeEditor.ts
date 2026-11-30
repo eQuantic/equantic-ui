@@ -446,7 +446,7 @@ export class CodeEditor extends StatefulComponent {
         if ($eq.collections.count(problems) === 0) return this.gutterMarkers;
         let worst: any = $eq.collections.dictionary<number, number>();
         for (const problem of $eq.collections.sequenceWalk(problems)) {
-            let severity = (($0) => (({ 'hint': 0, 'information': 1, 'warning': 2, 'error': 3 })[$0] ?? $0))(problem.severity);
+            let severity = (($0) => (({ 'hint': 0, 'information': 1, 'warning': 2, 'error': 3 } as Record<string, number>)[$0] ?? $0))(problem.severity);
             if (severity < 2) continue;
             let line = problem.range.start.line;
             if (line < first || line > last) continue;
