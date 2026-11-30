@@ -44,6 +44,15 @@ public class DatePickerTests
         }
     }
 
+    /// <summary>Rendered through the atomizer, which writes each adaptive arm's gate as its class: what a
+    /// served page carries, both arms behind their media gates.</summary>
+    private static HtmlNode RenderGated(VisualNode node, string culture = "en-US")
+    {
+        HtmlNode? html = null;
+        Under(culture, () => html = WebRealizer.Lower(node, Theme, 1f, new StyleSink()).Render());
+        return html!;
+    }
+
     private static void Press(HtmlNode node)
     {
         var handler = node.Events.Values.OfType<Action>().FirstOrDefault();
@@ -53,6 +62,16 @@ public class DatePickerTests
 
     private static HtmlNode Trigger(HtmlNode tree) =>
         Walk(tree).First(n => n.Attributes.ContainsKey("aria-expanded"));
+
+    /// <summary>The arm of the picker's opener a compact window shows, below the medium size class:
+    /// the calendar rises there in a sheet (#2020).</summary>
+    private static HtmlNode PhoneArm(HtmlNode tree) => Gate(tree, AdaptiveGates.CompactUntil(WindowSizeClasses.MediumMinDp));
+
+    /// <summary>The arm a medium window and every wider one shows: the calendar in its anchored panel.</summary>
+    private static HtmlNode DeskArm(HtmlNode tree) => Gate(tree, AdaptiveGates.MediumFrom(WindowSizeClasses.MediumMinDp, 0));
+
+    private static HtmlNode Gate(HtmlNode tree, string gate) =>
+        Walk(tree).Single(n => (n.Attributes.GetValueOrDefault("class") ?? "").Split(' ').Contains(gate));
 
     /// <summary>Types into the picker's field. The handler lives on the TextEntry NODE rather
     /// than on the lowered input: the SSR realizer declares a Pressable's click but not an
@@ -73,6 +92,7 @@ public class DatePickerTests
                 Pressable pressable => new[] { pressable.Child },
                 Flexible flexible => new[] { flexible.Child },
                 Anchored anchored => new[] { anchored.Anchor, anchored.Panel },
+                AdaptiveNode adaptive => new[] { adaptive.Compact, adaptive.Medium, adaptive.Expanded }.OfType<VisualNode>().ToArray(),
                 Shortcut shortcut => new[] { shortcut.Child },
                 UiComponent component => new[] { component.BuildContainedAlone(new ComponentContext(Theme)) },
                 _ => Array.Empty<VisualNode>(),
@@ -185,10 +205,17 @@ public class DatePickerTests
     [Fact]
     public void TheTriggerSaysWhatItOpens()
     {
-        var trigger = Trigger(Render(new DatePicker()));
-        trigger.Attributes["aria-expanded"].Should().Be("false");
-        trigger.Attributes["aria-haspopup"].Should().Be("dialog");
-        trigger.Attributes["aria-label"].Should().Be(SdkStrings.ChooseDate);
+        var tree = RenderGated(new DatePicker());
+        var desk = Trigger(DeskArm(tree));
+        desk.Attributes["aria-expanded"].Should().Be("false");
+        desk.Attributes["aria-haspopup"].Should().Be("dialog");
+        desk.Attributes["aria-label"].Should().Be(SdkStrings.ChooseDate);
+
+        // The phone's trigger opens a MODAL sheet, which takes the focus and names itself on entry, so the
+        // trigger says what it is and whether it is open, as a modal dialog's trigger does.
+        var phone = Trigger(PhoneArm(tree));
+        phone.Attributes["aria-expanded"].Should().Be("false");
+        phone.Attributes["aria-label"].Should().Be(SdkStrings.ChooseDate);
     }
 
     [Fact]
@@ -196,12 +223,37 @@ public class DatePickerTests
     {
         var picker = new DatePicker(new DateOnly(2026, 7, 17));
         Press(Trigger(Render(picker)));
-        var open = Render(picker);
+        var open = RenderGated(picker);
 
-        Walk(open).Should().Contain(n => n.Attributes.GetValueOrDefault("role") == "dialog");
-        Walk(open).Single(n => n.Attributes.GetValueOrDefault("role") == "grid")
-            .Attributes["aria-label"].Should().Be("July 2026");
-        Trigger(open).Attributes["aria-expanded"].Should().Be("true");
+        // The server writes both arms behind their gates; the browser holds one once it has hydrated (#1783).
+        foreach (var arm in new[] { DeskArm(open), PhoneArm(open) })
+        {
+            Walk(arm).Should().Contain(n => n.Attributes.GetValueOrDefault("role") == "dialog");
+            Walk(arm).Single(n => n.Attributes.GetValueOrDefault("role") == "grid")
+                .Attributes["aria-label"].Should().Be("July 2026");
+            Trigger(arm).Attributes["aria-expanded"].Should().Be("true");
+        }
+    }
+
+    /// <summary>
+    /// A phone's calendar rises in a SHEET, a modal dialog named "Choose date" at the bottom edge, and a
+    /// desk's opens in the panel anchored under the field, the same calendar in each (#2020).
+    /// </summary>
+    [Fact]
+    public void APhoneOpensTheCalendarInASheet_ADeskInThePanel()
+    {
+        var picker = new DatePicker(new DateOnly(2026, 7, 17));
+        Press(Trigger(Render(picker)));
+        var open = RenderGated(picker);
+
+        var sheet = Walk(PhoneArm(open)).Single(n => n.Attributes.GetValueOrDefault("aria-modal") == "true");
+        sheet.Attributes["role"].Should().Be("dialog");
+        sheet.Attributes["aria-label"].Should().Be(SdkStrings.ChooseDate, "a sheet with no name is announced as just \"dialog\"");
+        Walk(sheet).Should().Contain(n => n.Attributes.GetValueOrDefault("role") == "grid", "the calendar is in the sheet");
+
+        Walk(DeskArm(open)).Should().NotContain(n => n.Attributes.GetValueOrDefault("aria-modal") == "true",
+            "a desk's calendar is the anchored panel, not a modal layer");
+        Walk(DeskArm(open)).Should().Contain(n => n.Attributes.GetValueOrDefault("role") == "dialog");
     }
 
     [Fact]
@@ -454,6 +506,7 @@ public class DatePickerTests
                 Pressable pressable => new[] { pressable.Child },
                 Flexible flexible => new[] { flexible.Child },
                 Anchored anchored => new[] { anchored.Anchor, anchored.Panel },
+                AdaptiveNode adaptive => new[] { adaptive.Compact, adaptive.Medium, adaptive.Expanded }.OfType<VisualNode>().ToArray(),
                 Shortcut shortcut => new[] { shortcut.Child },
                 ScrollView scroll => new[] { scroll.Child },
                 _ => Array.Empty<VisualNode>(),
