@@ -4,7 +4,9 @@ import {
   Box,
   BoxStyle,
   Column,
+  DescriptionPart,
   Hoverable,
+  LabelPart,
   LinearOpacityGradient,
   Drawing,
   OpacityMask,
@@ -69,6 +71,21 @@ describe('Stack (spec A3) client lowering', () => {
     expect(effectiveStyle(cells[3])).toContain('pointer-events: none');
     expect(effectiveStyle(cells[3].children[0])).toContain('pointer-events: auto');
     expect(effectiveStyle(cells[4])).not.toContain('pointer-events');
+  });
+
+  // The parts that name or describe their nameable are layout-transparent in C#, so they stand in for their child
+  // here too (#2056): a cell around one kept taking the presses meant for what lies under it, in the browser only.
+  it("sees through a label's and a description's part to a layer that paints nothing", () => {
+    const empty = () => new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }));
+    const stack = new Stack();
+    stack.add(new Box(new BoxStyle({ width: 40, height: 40, borderWidth: 1 })));
+    stack.add(new LabelPart(empty()));
+    stack.add(new DescriptionPart(empty()));
+
+    const cells = stack.render().children;
+
+    expect(effectiveStyle(cells[1])).toContain('pointer-events: none');
+    expect(effectiveStyle(cells[2])).toContain('pointer-events: none');
   });
 
   it('places by fractions of the stack and shifts by fractions of the child', () => {
