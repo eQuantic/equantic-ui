@@ -23,7 +23,8 @@ public sealed class DateTimePicker : StatefulComponent
 
     public DateTimePicker(DateTime? selected = null, Action<DateTime>? onChanged = null,
         DateTime? min = null, DateTime? max = null, int stepMinutes = 30,
-        string dateLabel = "", string timeLabel = "", InputTheme? style = null, CalendarTheme? calendarStyle = null)
+        string dateLabel = "", string timeLabel = "", InputTheme? style = null, CalendarTheme? calendarStyle = null,
+        DayOfWeek? firstDayOfWeek = null)
     {
         Selected = selected;
         OnChanged = onChanged;
@@ -34,6 +35,7 @@ public sealed class DateTimePicker : StatefulComponent
         TimeLabel = timeLabel;
         Style = style;
         CalendarStyle = calendarStyle;
+        FirstDayOfWeek = firstDayOfWeek;
         _date = selected is { } value ? DateOnly.FromDateTime(value) : null;
         _time = selected is { } moment ? TimeOnly.FromDateTime(moment) : null;
     }
@@ -51,6 +53,10 @@ public sealed class DateTimePicker : StatefulComponent
 
     /// <summary>The look of the calendar's panel, handed to the <see cref="DatePicker"/>.</summary>
     public CalendarTheme? CalendarStyle { get; private set; }
+
+    /// <summary>The day the calendar's weeks start on, or null for the culture's, handed to the
+    /// <see cref="DatePicker"/>.</summary>
+    public DayOfWeek? FirstDayOfWeek { get; private set; }
 
     /// <summary>Backed by a field, so <see cref="AdoptConfig"/> can carry it: this instance is kept
     /// across the parent's rebuilds, and an <c>init</c> accessor cannot be written from there.</summary>
@@ -87,6 +93,7 @@ public sealed class DateTimePicker : StatefulComponent
         TimeLabel = fresh.TimeLabel;
         Style = fresh.Style;
         CalendarStyle = fresh.CalendarStyle;
+        FirstDayOfWeek = fresh.FirstDayOfWeek;
         _disabled = fresh.Disabled;
         _labelHidden = fresh.LabelHidden;
         // The app moved the moment, so both halves follow it — the same rule the Calendar keeps
@@ -105,7 +112,7 @@ public sealed class DateTimePicker : StatefulComponent
         row.Add(new Flexible(new DatePicker(_date, PickDate,
             Min is { } lower ? DateOnly.FromDateTime(lower) : null,
             Max is { } upper ? DateOnly.FromDateTime(upper) : null,
-            DateLabel, Style, CalendarStyle)
+            DateLabel, Style, CalendarStyle, FirstDayOfWeek)
         { Disabled = Disabled, LabelHidden = LabelHidden, Composed = true }));
         row.Add(new Flexible(new TimePicker(_time, PickTime, StepMinutes, label: TimeLabel, style: Style)
         { Disabled = Disabled, Composed = true }));

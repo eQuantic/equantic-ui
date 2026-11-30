@@ -80,6 +80,9 @@ public static class CultureFormatBridge
                 // is `Sept.` here and `Sep` in a JS runtime.
                 dayNames = date.DayNames,
                 abbreviatedDayNames = date.AbbreviatedDayNames,
+                // What heads a day's column in a calendar (CalendarNames.DayNamesShort): CLDR's short
+                // width, which Intl does not offer, so it travels like the rest (#2019).
+                shortestDayNames = date.ShortestDayNames,
                 monthNames = Months(date.MonthNames),
                 abbreviatedMonthNames = Months(date.AbbreviatedMonthNames),
                 monthGenitiveNames = Months(date.MonthGenitiveNames),
