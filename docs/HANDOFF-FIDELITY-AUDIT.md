@@ -372,7 +372,7 @@ the pill's 40 down.
   Avatar.cs  public sealed class Avatar : StatelessComponent
   Avatar.cs  public Avatar(string initials, SizeVariant size = SizeVariant.Medium, string? name = null, BadgeTheme? style = null)
   UI.cs  public static Avatar Avatar(string initials, SizeVariant size = SizeVariant.Medium,
-  UI.cs      new Avatar(initials, size, name);
+  UI.cs      new Avatar(initials, size, name, style);
   ```
 
 ### B8 Chip · semantics · **CONFIRMED**
