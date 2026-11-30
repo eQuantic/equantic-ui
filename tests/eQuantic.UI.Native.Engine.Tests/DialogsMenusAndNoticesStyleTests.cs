@@ -48,12 +48,13 @@ public class DialogsMenusAndNoticesStyleTests
             Photon.With(notice: new NoticeTheme { BannerLineHeight = 23 }), Tall, 23, 29),
         new Case("Toast", () => new Toast("Saved"), () => new Toast("Saved", style: new NoticeTheme { ToastDot = 13 }),
             Photon.With(notice: new NoticeTheme { ToastDot = 11 }), Width, 11, 13),
-        // The card spans the width, so it is read where its content starts: the card's border is the slot's 0 in
-        // both, so that is the padding alone (Photon's own 16 and 1dp border start it at 17).
+        // The card spans the 400 it is given, so it is read by the width its padding leaves its content: the
+        // card's border is the slot's 0 in both, so 400 - 2 x 23 and 400 - 2 x 37 (Photon's own 16 and 1dp border
+        // leave 366).
         new Case("CookieConsent", () => new CookieConsent(),
-            () => new CookieConsent(style: new NoticeTheme { ConsentPadding = EdgeInsets.All(29) }),
+            () => new CookieConsent(style: new NoticeTheme { ConsentPadding = EdgeInsets.All(37) }),
             Photon.With(notice: new NoticeTheme { ConsentPadding = EdgeInsets.All(23), ConsentBorderWidth = 0 }),
-            Left, 23, 29),
+            Width, 354, 326),
         new Case("Dialog", () => Dialog(null), () => Dialog(new ModalTheme { DialogMaxWidth = 333 }),
             Photon.With(modal: new ModalTheme { DialogMaxWidth = 301 }), Width, 301, 333),
         new Case("BottomSheet", () => new BottomSheet(Content()),

@@ -64,6 +64,25 @@ describe("a menu's own style (real eqc output)", () => {
     const texts = nodes.map((node) => node.textContent).filter((text): text is string => typeof text === 'string');
     expect(texts).toEqual(expect.arrayContaining(shown));
   });
+
+  // The colour is read as the declaration the menu's own label writes for a destructive item, so the test follows
+  // however a token is spelled in CSS (MenuItemBuilderRealizerTests reads it the same way on the server).
+  it("a builder's content takes the item's colour where it names none", () => {
+    const colours = (nodes: HtmlNode[]) =>
+      nodes.map((node) => effectiveStyle(node)).flatMap((style) => style.match(/(?<![-\w])color: ?[^;]+/g) ?? []);
+    const one = (destructive: boolean) => [Object.assign(new MenuItem(labels[1]), { destructive })];
+
+    // The label's colour is on the element whose text node it is.
+    const holdsLabel = (node: HtmlNode) =>
+      (node.children ?? []).some((child) => typeof child === 'object' && child !== null && child.textContent === labels[1]);
+    const destructive = colours(opened(new Menu(new Text('Actions'), one(true))).filter(holdsLabel));
+    expect(destructive).toHaveLength(1);
+
+    const built = (isDestructive: boolean) =>
+      colours(opened(new Menu(new Text('Actions'), one(isDestructive), null, null, () => new Text(shown[1]))));
+    expect(built(true)).toContain(destructive[0]);
+    expect(built(false)).not.toContain(destructive[0]);
+  });
 });
 
 class Page extends StatefulComponent {
