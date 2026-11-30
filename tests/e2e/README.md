@@ -84,6 +84,10 @@ here with `page.emulateMedia`, and the app states nothing:
 2. **A screen the runtime builds after a navigation reads the same level**: no muted text on it paints
    its Standard leg.
 
+Each case reads the page once it has hydrated (`window.__EQ_HYDRATION__`) and the renders the boot schedules then
+have landed. Hydration writes each served element's attributes as the client's tree says them, so a mark the test
+wrote on the server's markup before it went with them, and on a loaded machine the cases read back no element (#2037).
+
 ### `content-security.spec.ts`
 
 The sample turns on the strict Content-Security-Policy with `UseContentSecurityPolicy()` and names no
