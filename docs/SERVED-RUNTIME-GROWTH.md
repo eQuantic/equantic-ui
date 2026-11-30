@@ -286,3 +286,11 @@ The base went from 404,333 to 410,272 bytes gzipped, every delta recorded since 
 | `fix-a-cast-of-an-enum-typed-any-passes-strict-tsc` | #2039 | +22 | A calendar reads its week start as (int)day again, a number no day has falling back to the culture's week, where it was a switch over the seven days (#2025) |
 | `fix-a-theme-colour-is-rewritten-once-in-a-composite-value` | #2049 | +65 | The atomizer's map reads a composite value once, start to end, so a theme colour's fallback is never rewritten again into another role's variable (#2009) |
 | `fix-an-app-tokens-higher-contrast-colours-reach-the-web` | #2013 | +228 | An app token's More pair behind the contrast toggles: tokenValue, the atomizer's map (whole values first, colours with a More pair first) and the canvas painter's Standard pair (#1951) |
+
+## The deltas 0.2.0-preview.75 folded
+
+The base went from 410,272 to 410,386 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `fix-the-browser-vocabulary-carries-the-custom-layouts` | #2059 | +114 | the custom layouts' factories and node kinds, which #1556 recorded but whose generated twins reached main from main's side of a merge, and the three wrappers the browser's layerCore did not see through (#2056) |
