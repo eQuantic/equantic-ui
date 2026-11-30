@@ -6,6 +6,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
+using System.Text.Json.Serialization;
 
 namespace eQuantic.UI.Server;
 
@@ -76,7 +77,9 @@ internal sealed class ServerActionArgumentValidator
         typeof(IValidatableObject).IsAssignableFrom(type)
         || type.IsDefined(typeof(ValidationAttribute), inherit: true)
         || type.IsDefined(typeof(MetadataTypeAttribute), inherit: true)
-        || Readable(type).Any(property => property.IsDefined(typeof(ValidationAttribute), inherit: true)));
+        // Attribute.IsDefined, not PropertyInfo.IsDefined: a property's own IsDefined ignores `inherit`, so an override
+        // that carried its base's [Required] read as ruleless, where the Validator's TypeDescriptor enforces it.
+        || Readable(type).Any(property => Attribute.IsDefined(property, typeof(ValidationAttribute), inherit: true)));
 
     /// <summary>Whether a value of <paramref name="type"/> can lead to a rule: a model with rules of its own, or one
     /// a property of it leads from, at any depth, a type the walk cannot see past (an interface, an abstract
@@ -132,10 +135,13 @@ internal sealed class ServerActionArgumentValidator
     private static bool IsCollection(Type type) => type != typeof(string) && typeof(IEnumerable).IsAssignableFrom(type);
 
     /// <summary>A type the walk cannot see past by its declaration, what it holds being decided by the value:
-    /// <see cref="object"/>, an interface that is no collection, an abstract model.</summary>
+    /// <see cref="object"/>, an interface that is no collection, an abstract model, and a model that declares the
+    /// types the deserializer may hand in its place (<see cref="JsonDerivedTypeAttribute"/>), whose rules are the
+    /// derived type's.</summary>
     private bool Opaque(Type type) =>
         type == typeof(object)
-        || !IsCollection(type) && (type.IsInterface || type.IsAbstract && _isModel(type));
+        || !IsCollection(type) && (type.IsInterface
+            || _isModel(type) && (type.IsAbstract || type.IsDefined(typeof(JsonDerivedTypeAttribute), inherit: false)));
 
     [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "The walk declares RequiresUnreferencedCode.")]
     private static IEnumerable<PropertyInfo> Readable(Type type) =>
@@ -194,12 +200,22 @@ internal sealed class ServerActionArgumentValidator
             if (shapes._isModel(type)) Model(value, path, depth);
             else if (value is IEnumerable elements and not string)
             {
+                // A collection of collections is entered too, each level one deeper, and a collection is entered
+                // once, so one that holds itself ends the walk.
+                if (depth >= MaxDepth)
+                    throw new InvalidOperationException(
+                        $"A Server Action's argument nests collections deeper than {MaxDepth} levels at '{collectionPath}', which its validation does not walk.");
+                if (!_entered.Add(value)) return;
                 var index = 0;
                 foreach (var element in elements)
                 {
                     if (Full) return;
-                    if (element is not null && shapes._isModel(element.GetType()) && shapes.Reaches(element.GetType()))
-                        Model(element, $"{collectionPath}[{index}]", depth);
+                    if (element is not null)
+                    {
+                        var at = $"{collectionPath}[{index}]";
+                        if (shapes._isModel(element.GetType())) Enter(element, at, at, depth);
+                        else Enter(element, at, at, depth + 1);
+                    }
                     index++;
                 }
             }

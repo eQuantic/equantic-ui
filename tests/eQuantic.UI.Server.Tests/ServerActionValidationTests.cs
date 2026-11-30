@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -105,8 +106,43 @@ public class ServerActionValidationTests
         public Corner? Origin { get; set; }
     }
 
+    public sealed class Grid
+    {
+        public List<Item[]> Rows { get; set; } = [];
+    }
+
+    public class Entity
+    {
+        [Required] public virtual string Name { get; set; } = "";
+    }
+
+    /// <summary>An override that carries no attribute of its own: the base's [Required] is still its rule.</summary>
+    public sealed class Renamed : Entity
+    {
+        public override string Name { get; set; } = "";
+    }
+
+    [JsonDerivedType(typeof(Circle), "circle")]
+    public class Shape;
+
+    public sealed class Circle : Shape
+    {
+        [Range(0, 10)] public int Radius { get; set; }
+    }
+
+    /// <summary>A property declared as a base with no rules, which the deserializer fills with a derived type.</summary>
+    public sealed class Sketch
+    {
+        public Shape Shape { get; set; } = new();
+    }
+
     private sealed class Actions
     {
+        public void Group(List<List<Item>> groups) { }
+        public void Lay(Grid grid) { }
+        public void Loop(object[] items) { }
+        public void Rename(Renamed entity) { }
+        public void Paint(Sketch sketch) { }
         public void Count(List<Counted> counted) { }
         public void Draw(Frame frame) { }
         public void Note(Plain plain, List<Untouchable> many, Untouchable one) { }
@@ -230,6 +266,38 @@ public class ServerActionValidationTests
         errors.Values.Sum(messages => messages.Length).Should().Be(ServerActionArgumentValidator.MaxErrors);
         Counted.Asked.Should().Be(ServerActionArgumentValidator.MaxErrors, "a model past the cap is never asked");
         errors.Keys.Should().StartWith(["counted[0].Value", "counted[1].Value"]);
+    }
+
+    [Fact]
+    public void ACollectionOfCollections_IsWalkedToItsModels()
+    {
+        Validate(nameof(Actions.Group), new List<List<Item>> { new() { new() { Name = "pen" } }, new() { new() { Name = "" } } })
+            .Keys.Should().Equal("groups[1][0].Name");
+        Validate(nameof(Actions.Lay), new Grid { Rows = [[new Item { Name = "pen" }, new Item { Name = "" }]] })
+            .Keys.Should().Equal("Rows[0][1].Name");
+    }
+
+    [Fact]
+    public void ACollectionThatHoldsItself_EndsTheWalk()
+    {
+        var loop = new object[2];
+        loop[0] = loop;
+        loop[1] = new Item { Name = "" };
+
+        Validate(nameof(Actions.Loop), new object?[] { loop }).Keys.Should().Equal("items[1].Name");
+    }
+
+    [Fact]
+    public void AnOverride_KeepsItsBasesRule()
+    {
+        Validate(nameof(Actions.Rename), new Renamed { Name = "" }).Keys.Should().Equal("Name");
+    }
+
+    [Fact]
+    public void ADerivedTypeTheDeserializerMayHand_IsWalked_ByItsOwnRules()
+    {
+        Validate(nameof(Actions.Paint), new Sketch { Shape = new Circle { Radius = 20 } }).Keys.Should().Equal("Shape.Radius");
+        Validate(nameof(Actions.Paint), new Sketch()).Should().BeEmpty();
     }
 
     [Fact]
