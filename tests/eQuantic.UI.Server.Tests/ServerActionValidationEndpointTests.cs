@@ -98,7 +98,8 @@ public class ServerActionValidationEndpointTests
         builder.Services.AddUI(options => options.ScanAssembly(typeof(ServerActionValidationEndpointTests).Assembly));
         builder.Services.AddSingleton<IServerActionAuthorizationService, AlwaysAllowed>();
 
-        var app = builder.Build();
+        // Disposed however the call ends, so a failing test leaves no host running behind it.
+        await using var app = builder.Build();
         app.UseRequestLocalization(options =>
         {
             options.AddSupportedUICultures("en", "pt-BR");
@@ -112,9 +113,9 @@ public class ServerActionValidationEndpointTests
             Content = new StringContent($$"""{"actionId":"{{Id}}/{{action}}","arguments":{{arguments}}}""", Encoding.UTF8,
                 "application/json"),
         };
-        var response = await app.GetTestClient().SendAsync(request);
+        using var client = app.GetTestClient();
+        var response = await client.SendAsync(request);
         await response.Content.LoadIntoBufferAsync();
-        await app.DisposeAsync();
         return response;
     }
 
