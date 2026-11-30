@@ -86,7 +86,8 @@ here with `page.emulateMedia`, and the app states nothing:
 
 Each case reads the page once it has hydrated (`window.__EQ_HYDRATION__`) and the renders the boot schedules then
 have landed. Hydration writes each served element's attributes as the client's tree says them, so a mark the test
-wrote on the server's markup before it went with them, and on a loaded machine the cases read back no element (#2037).
+wrote on the server's markup before the page hydrated went with them, and on a loaded machine the cases read back no
+element (#2037).
 
 ### `content-security.spec.ts`
 
