@@ -33,37 +33,37 @@
 <div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div role="columnheader" class="eq-1eb13m5 eq-1efxekf eq-1fo26cq eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Sun</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Su</span>
 </div>
 </div>
 <div role="columnheader" class="eq-1eb13m5 eq-1efxekf eq-1fo26cq eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Mon</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Mo</span>
 </div>
 </div>
 <div role="columnheader" class="eq-1eb13m5 eq-1efxekf eq-1fo26cq eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Tue</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Tu</span>
 </div>
 </div>
 <div role="columnheader" class="eq-1eb13m5 eq-1efxekf eq-1fo26cq eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Wed</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">We</span>
 </div>
 </div>
 <div role="columnheader" class="eq-1eb13m5 eq-1efxekf eq-1fo26cq eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Thu</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Th</span>
 </div>
 </div>
 <div role="columnheader" class="eq-1eb13m5 eq-1efxekf eq-1fo26cq eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Fri</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Fr</span>
 </div>
 </div>
 <div role="columnheader" class="eq-1eb13m5 eq-1efxekf eq-1fo26cq eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Sat</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Sa</span>
 </div>
 </div>
 </div>
@@ -387,13 +387,13 @@ StaticText "July 2026"
 Button "Previous month"
 Button "Next month"
 Grid "July 2026"
-ColumnHeader "Sun"
-ColumnHeader "Mon"
-ColumnHeader "Tue"
-ColumnHeader "Wed"
-ColumnHeader "Thu"
-ColumnHeader "Fri"
-ColumnHeader "Sat"
+ColumnHeader "Su"
+ColumnHeader "Mo"
+ColumnHeader "Tu"
+ColumnHeader "We"
+ColumnHeader "Th"
+ColumnHeader "Fr"
+ColumnHeader "Sa"
 GridCell "Wednesday, 1 July 2026" (not selected)
 GridCell "Thursday, 2 July 2026" (not selected)
 GridCell "Friday, 3 July 2026" (not selected)
@@ -446,25 +446,25 @@ Calendar 0 0 480x332
       Row 0 40 480x28
         Box 0 40 44x28
           Row 0 40 44x28
-            Text 12.34 46 19.32x16 1 line(s)
+            Text 15.56 46 12.88x16 1 line(s)
         Box 44 40 44x28
           Row 44 40 44x28
-            Text 54.54 46 22.92x16 1 line(s)
+            Text 57.76 46 16.48x16 1 line(s)
         Box 88 40 44x28
           Row 88 40 44x28
-            Text 100.34 46 19.32x16 1 line(s)
+            Text 103.56 46 12.88x16 1 line(s)
         Box 132 40 44x28
           Row 132 40 44x28
-            Text 142.54 46 22.92x16 1 line(s)
+            Text 145.76 46 16.48x16 1 line(s)
         Box 176 40 44x28
           Row 176 40 44x28
-            Text 188.34 46 19.32x16 1 line(s)
+            Text 191.56 46 12.88x16 1 line(s)
         Box 220 40 44x28
           Row 220 40 44x28
-            Text 233.78 46 16.44x16 1 line(s)
+            Text 235.56 46 12.88x16 1 line(s)
         Box 264 40 44x28
           Row 264 40 44x28
-            Text 276.34 46 19.32x16 1 line(s)
+            Text 279.56 46 12.88x16 1 line(s)
       Row 0 68 480x44
         Box 0 68 44x44
         Box 44 68 44x44
@@ -642,37 +642,37 @@ Calendar 0 0 480x332
 <div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div role="columnheader" class="eq-1eb13m5 eq-1efxekf eq-1fo26cq eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Sun</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Su</span>
 </div>
 </div>
 <div role="columnheader" class="eq-1eb13m5 eq-1efxekf eq-1fo26cq eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Mon</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Mo</span>
 </div>
 </div>
 <div role="columnheader" class="eq-1eb13m5 eq-1efxekf eq-1fo26cq eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Tue</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Tu</span>
 </div>
 </div>
 <div role="columnheader" class="eq-1eb13m5 eq-1efxekf eq-1fo26cq eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Wed</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">We</span>
 </div>
 </div>
 <div role="columnheader" class="eq-1eb13m5 eq-1efxekf eq-1fo26cq eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Thu</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Th</span>
 </div>
 </div>
 <div role="columnheader" class="eq-1eb13m5 eq-1efxekf eq-1fo26cq eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Fri</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Fr</span>
 </div>
 </div>
 <div role="columnheader" class="eq-1eb13m5 eq-1efxekf eq-1fo26cq eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Sat</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Sa</span>
 </div>
 </div>
 </div>
@@ -996,13 +996,13 @@ StaticText "July 2026"
 Button "Previous month"
 Button "Next month"
 Grid "July 2026"
-ColumnHeader "Sun"
-ColumnHeader "Mon"
-ColumnHeader "Tue"
-ColumnHeader "Wed"
-ColumnHeader "Thu"
-ColumnHeader "Fri"
-ColumnHeader "Sat"
+ColumnHeader "Su"
+ColumnHeader "Mo"
+ColumnHeader "Tu"
+ColumnHeader "We"
+ColumnHeader "Th"
+ColumnHeader "Fr"
+ColumnHeader "Sa"
 GridCell "Wednesday, 1 July 2026" (not selected)
 GridCell "Thursday, 2 July 2026" (not selected)
 GridCell "Friday, 3 July 2026" (not selected)
@@ -1055,25 +1055,25 @@ Calendar 0 0 480x326
       Row 0 34 480x28
         Box 0 34 44x28
           Row 0 34 44x28
-            Text 12.34 40 19.32x16 1 line(s)
+            Text 15.56 40 12.88x16 1 line(s)
         Box 44 34 44x28
           Row 44 34 44x28
-            Text 54.54 40 22.92x16 1 line(s)
+            Text 57.76 40 16.48x16 1 line(s)
         Box 88 34 44x28
           Row 88 34 44x28
-            Text 100.34 40 19.32x16 1 line(s)
+            Text 103.56 40 12.88x16 1 line(s)
         Box 132 34 44x28
           Row 132 34 44x28
-            Text 142.54 40 22.92x16 1 line(s)
+            Text 145.76 40 16.48x16 1 line(s)
         Box 176 34 44x28
           Row 176 34 44x28
-            Text 188.34 40 19.32x16 1 line(s)
+            Text 191.56 40 12.88x16 1 line(s)
         Box 220 34 44x28
           Row 220 34 44x28
-            Text 233.78 40 16.44x16 1 line(s)
+            Text 235.56 40 12.88x16 1 line(s)
         Box 264 34 44x28
           Row 264 34 44x28
-            Text 276.34 40 19.32x16 1 line(s)
+            Text 279.56 40 12.88x16 1 line(s)
       Row 0 62 480x44
         Box 0 62 44x44
         Box 44 62 44x44

@@ -12,6 +12,7 @@ export class Calendar extends StatefulComponent {
     declare min: any;
     declare max: any;
     declare style: any;
+    declare firstDayOfWeek: any;
 
     get label() {
         return this._label;
@@ -21,25 +22,31 @@ export class Calendar extends StatefulComponent {
         this._label = value;
     }
 
-    constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, style: any = null, props?: any) {
+    get weekStart() {
+        return (() => { const $s = this.firstDayOfWeek; if ($s === 'sunday') return 0; if ($s === 'monday') return 1; if ($s === 'tuesday') return 2; if ($s === 'wednesday') return 3; if ($s === 'thursday') return 4; if ($s === 'friday') return 5; if ($s === 'saturday') return 6; return CalendarNames.firstDayOfWeek; })();
+    }
+
+    constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, style: any = null, firstDayOfWeek: any = null, props?: any) {
         super();
         if (selected !== undefined) this.selected = selected;
         if (onChanged !== undefined) this.onChanged = onChanged;
         if (min !== undefined) this.min = min;
         if (max !== undefined) this.max = max;
         if (style !== undefined) this.style = style;
+        if (firstDayOfWeek !== undefined) this.firstDayOfWeek = firstDayOfWeek;
         this.selected = selected;
         this.onChanged = onChanged;
         this.min = min;
         this.max = max;
         this.style = style;
+        this.firstDayOfWeek = firstDayOfWeek;
         this._month = Calendar.firstOfMonth(selected ?? Calendar.today());
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let first = CalendarNames.firstDayOfWeek;
+        let first = this.weekStart;
         let monthTitle = `${$eq.collections.item(CalendarNames.monthNames, CultureCalendar.monthOf(this._month) - 1 | 0)} ${$eq.text.format(CultureCalendar.yearOf(this._month), null, undefined, undefined, 'int32')}`;
         let slot = CalendarTheme.merge(theme.calendar, this.style);
         let cellSize = slot?.cellSize ?? Calendar.cellSize;
@@ -76,6 +83,7 @@ export class Calendar extends StatefulComponent {
         this.min = fresh.min;
         this.max = fresh.max;
         this.style = fresh.style;
+        this.firstDayOfWeek = fresh.firstDayOfWeek;
         this._label = fresh.label;
         let chosen: any; 
         if (moved && (chosen = this.selected) != null) {
@@ -137,15 +145,15 @@ export class Calendar extends StatefulComponent {
 
     move(move: $NavigableMoveValue) {
         let from = this._cursor ?? (this.selected ?? this.clampToRange(Calendar.today()));
-        let to = (() => { const $s = move; if ($s === 'previousItem') return Calendar.daysAway(from, -1); if ($s === 'nextItem') return Calendar.daysAway(from, 1); if ($s === 'previousRow') return Calendar.daysAway(from, -7); if ($s === 'nextRow') return Calendar.daysAway(from, 7); if ($s === 'previousPage') return Calendar.monthsAway(from, -1); if ($s === 'nextPage') return Calendar.monthsAway(from, 1); if ($s === 'previousSection') return Calendar.monthsAway(from, -12); if ($s === 'nextSection') return Calendar.monthsAway(from, 12); if ($s === 'rowStart') return Calendar.daysAway(from, -Calendar.dayInWeek(from) | 0); if ($s === 'rowEnd') return Calendar.daysAway(from, 6 - Calendar.dayInWeek(from) | 0); return from; })();
+        let to = (() => { const $s = move; if ($s === 'previousItem') return Calendar.daysAway(from, -1); if ($s === 'nextItem') return Calendar.daysAway(from, 1); if ($s === 'previousRow') return Calendar.daysAway(from, -7); if ($s === 'nextRow') return Calendar.daysAway(from, 7); if ($s === 'previousPage') return Calendar.monthsAway(from, -1); if ($s === 'nextPage') return Calendar.monthsAway(from, 1); if ($s === 'previousSection') return Calendar.monthsAway(from, -12); if ($s === 'nextSection') return Calendar.monthsAway(from, 12); if ($s === 'rowStart') return Calendar.daysAway(from, -this.dayInWeek(from) | 0); if ($s === 'rowEnd') return Calendar.daysAway(from, 6 - this.dayInWeek(from) | 0); return from; })();
         this.setState(() => {
             this._cursor = this.clampToRange(to);
             this._month = Calendar.firstOfMonth($eq.nullable.value(this._cursor));
         });
     }
 
-    static dayInWeek(day: DateOnly) {
-        return ((Calendar.sundayIndex(day) - CalendarNames.firstDayOfWeek | 0) + 7 | 0) % 7;
+    dayInWeek(day: DateOnly) {
+        return ((Calendar.sundayIndex(day) - this.weekStart | 0) + 7 | 0) % 7;
     }
 
     static gridStart(month: DateOnly, firstDayOfWeek: number) {

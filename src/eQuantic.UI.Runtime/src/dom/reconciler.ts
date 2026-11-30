@@ -920,6 +920,11 @@ export class Reconciler {
         parentElement.removeChild(node);
         node.setAttribute('data-eq-exiting', '');
         node.style.pointerEvents = 'none';
+        // A layer leaving is a layer CLOSED: its trap markers go with its listeners, so the pass that
+        // closed it gives the focus back to its invoker. It is removed on animationend, outside any pass,
+        // and kept marked it was never reconciled as closed: the focus it held fell to the body (#2020).
+        node.removeAttribute('data-eq-trap');
+        node.querySelectorAll('[data-eq-trap]').forEach((trap) => trap.removeAttribute('data-eq-trap'));
         document.body.appendChild(node);
 
         let pending = exits.length;

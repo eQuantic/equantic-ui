@@ -12,9 +12,10 @@ namespace eQuantic.Studio;
 /// two layers (one spaced, one fitted) and a grid, each in a bordered, rounded box (#1939).
 /// </para>
 /// <para>
-/// The web dashboard draws the same desk at <c>/desk</c>. Here the image tiles are inline PNGs
-/// (<see cref="DeskTiles"/>), the source Photon's image loader decodes, and the window-attached tile
-/// lives in a scroller of its own.
+/// The web dashboard draws the same desk at <c>/desk</c>, from the same two SVGs under <c>Assets</c>,
+/// which the SDK writes into the app's <c>Vectors</c> catalog on both targets (#1946). Here the image
+/// tiles are inline PNGs (<see cref="DeskTiles"/>), the source Photon's image loader decodes, and the
+/// window-attached tile lives in a scroller of its own.
 /// </para>
 /// </summary>
 public sealed class DeskScreen : StatelessComponent
@@ -54,7 +55,7 @@ public sealed class DeskScreen : StatelessComponent
 
     /// <summary>(a) The desk: a vector tile repeated at a width, quiet behind two sheets.</summary>
     private static VisualNode VectorDesk(IAppTheme theme) => Section(theme, "Vector tile, repeated at a width",
-        "DrawingPattern(DeskTiles.Tile, 330): 330 dp wide, as tall as the drawing's shape makes it.",
+        "DrawingPattern(Vectors.DeskTile, 330): 330 dp wide, as tall as the drawing's shape makes it.",
         Box(new BoxStyle
         {
             Width = SizeValue.Fill,
@@ -62,7 +63,7 @@ public sealed class DeskScreen : StatelessComponent
             Padding = EdgeInsets.All(Space.S5),
             Background = Desk,
             CornerRadius = new CornerRadii(Radius.Md),
-            Patterns = [new DrawingPattern(DeskTiles.Tile, 330) { Opacity = 0.35f }],
+            Patterns = [new DrawingPattern(Vectors.DeskTile, 330) { Opacity = 0.35f }],
         }, Row(gap: Space.S4, children: [Sheet(theme, "Invoice 0412"), Sheet(theme, "Receipt 0089")])));
 
     /// <summary>(b) An image tile whose dark source is another file.</summary>
@@ -80,7 +81,7 @@ public sealed class DeskScreen : StatelessComponent
 
     /// <summary>(c) A tile whose currentColor shapes take a token that differs between light and dark.</summary>
     private static VisualNode TintedTile(IAppTheme theme) => Section(theme, "Tinted vector tile",
-        "DrawingPattern(DeskTiles.Ink, 96, tint: Ink): the currentColor shapes are teal in light and amber in dark.",
+        "DrawingPattern(Vectors.DeskInk, 96, tint: Ink): the currentColor shapes are teal in light and amber in dark.",
         Box(new BoxStyle
         {
             Width = SizeValue.Fill,
@@ -88,7 +89,7 @@ public sealed class DeskScreen : StatelessComponent
             Padding = EdgeInsets.All(Space.S5),
             Background = Desk,
             CornerRadius = new CornerRadii(Radius.Md),
-            Patterns = [new DrawingPattern(DeskTiles.Ink, 96, tint: Ink) { Opacity = 0.7f }],
+            Patterns = [new DrawingPattern(Vectors.DeskInk, 96, tint: Ink) { Opacity = 0.7f }],
         }, Sheet(theme, "Ink")));
 
     /// <summary>(d) A tile attached to the window, on a box taller than the scroller that holds it.</summary>
@@ -111,7 +112,7 @@ public sealed class DeskScreen : StatelessComponent
                 Width = SizeValue.Fill,
                 Padding = EdgeInsets.All(Space.S4),
                 Background = Desk,
-                Patterns = [new DrawingPattern(DeskTiles.Tile, 200) { Attachment = TileAttachment.Window, Opacity = 0.5f }],
+                Patterns = [new DrawingPattern(Vectors.DeskTile, 200) { Attachment = TileAttachment.Window, Opacity = 0.5f }],
             }, Column(gap: Space.S3, children: [.. rows])), height: 300)));
     }
 
@@ -130,13 +131,13 @@ public sealed class DeskScreen : StatelessComponent
             CornerRadius = new CornerRadii(28),
             Patterns =
             [
-                new DrawingPattern(DeskTiles.Tile, 120)
+                new DrawingPattern(Vectors.DeskTile, 120)
                 {
                     HorizontalRepeat = TileRepeat.Fitted,
                     VerticalRepeat = TileRepeat.Fitted,
                     Opacity = 0.3f,
                 },
-                new DrawingPattern(DeskTiles.Ink, 40, tint: Ink)
+                new DrawingPattern(Vectors.DeskInk, 40, tint: Ink)
                 {
                     HorizontalRepeat = TileRepeat.Spaced,
                     VerticalRepeat = TileRepeat.Spaced,
