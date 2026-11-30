@@ -17,6 +17,7 @@ import { num } from './css-values';
 import type { Element as Position } from './runtime-exports';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
 import { roomOf } from './layout-builders';
+import { reportUncaught } from './after-write';
 import { equals } from '../utils/equals';
 import type { MultiChildLayoutDelegate, LayoutChildren } from './layout-delegates';
 import { Size } from './value-types';
@@ -182,7 +183,13 @@ export function commitCustomLayouts(): void {
   for (const element of document.querySelectorAll<HTMLElement>('[data-eq-custom-layout]')) {
     const state = pending.get(element.getAttribute('data-eq-custom-layout') ?? '');
     if (!state) continue;
-    if (state.view !== element) state.measure(element as LaidOutBox);
-    state.layout();
+    // Each box runs the app's delegate, and a delegate that throws costs its own box alone: thrown out of this loop,
+    // it left every custom layout after it on the page hidden, laid out by nothing.
+    try {
+      if (state.view !== element) state.measure(element as LaidOutBox);
+      state.layout();
+    } catch (error) {
+      reportUncaught(error);
+    }
   }
 }

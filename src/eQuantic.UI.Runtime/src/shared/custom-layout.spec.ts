@@ -8,7 +8,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
-import { CustomMultiChildLayout, LayoutId, Text } from './vocabulary';
+import { Column, CustomMultiChildLayout, LayoutId, Text } from './vocabulary';
 import { BoxConstraints, Point, Size } from './value-types';
 import { MultiChildLayoutDelegate, SingleChildLayout, SingleChildLayoutDelegate, type LayoutChildren } from './layout-delegates';
 import type { VisualNodeValue } from './nodes';
@@ -148,6 +148,46 @@ describe('a CustomMultiChildLayout in the browser', () => {
     for (const observe of [...observers]) observe();
 
     expect(places(layoutBox(container))[1]).toEqual(['100px', '0px']);
+  });
+
+  it('lets a delegate that throws cost its own box alone, and reports what it threw', async () => {
+    class Throws extends MultiChildLayoutDelegate {
+      override performLayout(): void {
+        throw new Error("the app's delegate failed");
+      }
+    }
+    class TwoLayouts extends StatefulComponent {
+      build(): VisualNodeValue {
+        const broken = new CustomMultiChildLayout(new Throws());
+        broken.add(new LayoutId(0, new Text('broken', 'label')));
+        const fine = new CustomMultiChildLayout(new Masonry(4));
+        for (const i of [0, 1, 2, 3]) fine.add(new LayoutId(i, new Text(`item-${i}`, 'label')));
+        const column = new Column(0);
+        column.add(broken);
+        column.add(fine);
+        return column as unknown as VisualNodeValue;
+      }
+    }
+    const reported: unknown[] = [];
+    vi.stubGlobal('reportError', (error: unknown) => reported.push(error));
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    new TwoLayouts().mount(container);
+
+    await settle();
+
+    const [broken, fine] = Array.from(container.querySelectorAll<HTMLElement>('[data-eq-custom-layout]'));
+    // The box after the one that threw is laid out and shown, as if the other were not on the page.
+    expect(fine.style.visibility).toBe('visible');
+    expect(places(fine)).toEqual([
+      ['0px', '0px'],
+      ['160px', '0px'],
+      ['160px', '50px'],
+      ['0px', '100px'],
+    ]);
+    // The one that threw stays hidden, and what it threw reaches the page as an uncaught error does.
+    expect(broken.style.visibility).not.toBe('visible');
+    expect(reported).toEqual([expect.objectContaining({ message: "the app's delegate failed" })]);
   });
 });
 
