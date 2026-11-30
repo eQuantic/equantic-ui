@@ -41,13 +41,16 @@ function flush(): void {
     try {
       task();
     } catch (error) {
-      report(error);
+      reportUncaught(error);
     }
   }
 }
 
-/** What a task threw, where an uncaught error goes: the window's own report, or the console without one. */
-function report(error: unknown): void {
+/**
+ * What a task threw, where an uncaught error goes: the window's own report, or the console without one. A commit that
+ * runs one piece of the app's code per box reports through it too, so the box that threw is the only one it costs.
+ */
+export function reportUncaught(error: unknown): void {
   const reporter = (globalThis as { reportError?: (error: unknown) => void }).reportError;
   if (typeof reporter === 'function') reporter(error);
   else console.error(error);

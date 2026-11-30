@@ -105,6 +105,9 @@ internal static class FactoryArguments
         if (type == typeof(IAppTheme)) { value = PhotonTheme.Instance.With(); return true; }
         // A policy refuses a largest size of zero, which is what a long defaults to.
         if (type == typeof(UploadPolicy)) { value = new UploadPolicy("x", [], 1); return true; }
+        // A layout's delegate is a class the app derives (#1556): one that keeps the defaults is a delegate.
+        if (type == typeof(MultiChildLayoutDelegate)) { value = new DefaultMultiChildLayout(); return true; }
+        if (type == typeof(SingleChildLayoutDelegate)) { value = new DefaultSingleChildLayout(); return true; }
         // A mask is a closed set whose kinds hold what a gradient needs: one stop, fully opaque, is the plainest
         // one every kind accepts (#1938).
         if (type == typeof(OpacityGradient)) { value = new LinearOpacityGradient(90, [new OpacityStop(0, 1)]); return true; }
@@ -229,4 +232,8 @@ internal static class FactoryArguments
         }
         return false;
     }
+
+    private sealed class DefaultMultiChildLayout : MultiChildLayoutDelegate;
+
+    private sealed class DefaultSingleChildLayout : SingleChildLayoutDelegate;
 }
