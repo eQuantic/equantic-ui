@@ -38,6 +38,23 @@ public readonly record struct LayerOpacityMask(Rect Local, PaintKind Kind, Point
     internal const float Beyond = 1e18f;
 
     /// <summary>
+    /// Whether the targets draw this mask at all under <paramref name="transform"/>: the node's rect has a positive,
+    /// finite size, the geometry, the alpha and the transform are finite numbers, and the transform can be inverted.
+    /// Anything else composites nothing, on the Reference backend and on the GPU alike
+    /// (<see cref="DrawUniforms.TryBuildOpacityMask"/>), so no number that is not one ever reaches the shader, whose
+    /// guards against one a GPU's fast math is free to fold away. With every input finite, <see cref="ParameterAt"/>
+    /// and the shader's transliteration produce no NaN of their own.
+    /// </summary>
+    public bool Draws(in Matrix2D transform) =>
+        Local.Width > 0 && Local.Height > 0
+        && float.IsFinite(Local.X) && float.IsFinite(Local.Y) && float.IsFinite(Local.Width) && float.IsFinite(Local.Height)
+        && float.IsFinite(Start.X) && float.IsFinite(Start.Y) && float.IsFinite(End.X) && float.IsFinite(End.Y)
+        && float.IsFinite(Alpha)
+        && float.IsFinite(transform.M11) && float.IsFinite(transform.M12) && float.IsFinite(transform.M21)
+        && float.IsFinite(transform.M22) && float.IsFinite(transform.M31) && float.IsFinite(transform.M32)
+        && transform.Invert() is not null;
+
+    /// <summary>
     /// The position along the gradient's ray at a LOCAL point, not clamped to 0..1: a stop may sit past 1 or before
     /// 0, so <see cref="Paint"/>'s own parameter, which clamps to 0..1, cannot serve. A linear mask projects the point
     /// on its axis; a radial takes the normalized elliptical distance from its centre. A radius of nothing on an axis

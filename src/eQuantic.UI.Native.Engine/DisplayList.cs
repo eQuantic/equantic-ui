@@ -108,11 +108,17 @@ public sealed class TextureData
     }
 
     /// <summary>The float at column <paramref name="x"/> of row <paramref name="y"/> of a
-    /// <see cref="TextureFormat.R32Float"/> texture, exactly as <see cref="Floats"/> stored it.</summary>
-    public float FloatAt(int x, int y)
+    /// <see cref="TextureFormat.R32Float"/> texture, exactly as <see cref="Floats"/> stored it. The engine's own read
+    /// (the Reference backend's mask), so internal: a column past the row would read the next row's first value, and
+    /// is refused.</summary>
+    internal float FloatAt(int x, int y)
     {
         if (Format != TextureFormat.R32Float)
             throw new InvalidOperationException($"A {Format} texture holds no floats.");
+        if ((uint)x >= (uint)Width)
+            throw new ArgumentOutOfRangeException(nameof(x), x, $"A column of a texture {Width} wide.");
+        if ((uint)y >= (uint)Height)
+            throw new ArgumentOutOfRangeException(nameof(y), y, $"A row of a texture {Height} high.");
         return System.Buffers.Binary.BinaryPrimitives.ReadSingleLittleEndian(Alpha.AsSpan((y * Width + x) * sizeof(float)));
     }
 

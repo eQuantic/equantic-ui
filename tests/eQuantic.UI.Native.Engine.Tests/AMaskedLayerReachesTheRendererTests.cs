@@ -145,5 +145,72 @@ public class AMaskedLayerReachesTheRendererTests
         var act = () => renderer.Render(builder.Build(), new Window(new Pass(device)));
 
         act.Should().NotThrow();
+        device.Draws.Should().BeEmpty("a singular transform cannot invert the mask's local space, so nothing composites");
+    }
+
+    /// <summary>A masked layer whose begin carries what <paramref name="spoil"/> makes of it, over a black square.</summary>
+    private static DisplayList Spoiled(Func<DrawCommand, DrawCommand> spoil)
+    {
+        var frame = Frame(masked: true);
+        var commands = frame.Commands.ToArray();
+        var begin = Array.FindIndex(commands, command => command.OpacityMask is not null);
+        commands[begin] = spoil(commands[begin]);
+        return new DisplayList(commands, frame.Textures.ToArray());
+    }
+
+    public static TheoryData<string> Undrawable => new()
+    {
+        "a rect of no width", "a rect of negative height", "a centre that is not a number", "an end that is infinite",
+        "an alpha that is not a number", "a rect that is not a number", "a transform that is not a number",
+    };
+
+    private static DrawCommand Spoil(DrawCommand begin, string how) => how switch
+    {
+        "a rect of no width" => begin with { Shape = new RRect(new Rect(8, 8, 0, 40)) },
+        "a rect of negative height" => begin with { Shape = new RRect(new Rect(8, 8, 40, -4)) },
+        "a centre that is not a number" => begin with { Paint = begin.Paint with { GradientStart = new Point(float.NaN, 0) } },
+        "an end that is infinite" => begin with { Paint = begin.Paint with { GradientEnd = new Point(float.PositiveInfinity, 0) } },
+        "an alpha that is not a number" => begin with { StrokeWidth = float.NaN },
+        "a rect that is not a number" => begin with { Shape = new RRect(new Rect(float.NaN, 8, 40, 40)) },
+        "a transform that is not a number" => begin with { Transform = Matrix2D.Translation(float.NaN, 0) },
+        _ => throw new ArgumentOutOfRangeException(nameof(how)),
+    };
+
+    /// <summary>
+    /// A mask with no area, or a number in it that is not one, composites NOTHING, on the GPU and on the Reference
+    /// backend alike: the renderer asks no shader for it, so the shader's NaN guards, which Metal's fast math may fold
+    /// away, are never what decides, and the Reference, which read a geometry that is not a number as "past the last
+    /// stop" and a rect of no area as nothing, agrees with it. A rect of no width once reached the shader, which drew
+    /// a fringe of one pixel along the line where the Reference drew nothing.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Undrawable))]
+    public void AMaskTheTargetsCannotDraw_ReachesNoShader_AndTheReferenceDrawsNothingOfIt(string how)
+    {
+        var frame = Spoiled(begin => Spoil(begin, how));
+        var device = new RecordingDevice();
+        using var renderer = new RhiRenderer(device);
+
+        renderer.Render(frame, new Window(new Pass(device)));
+
+        device.Draws.Should().NotContain(d => d.Pipeline == RhiPipelineKind.OpacityMaskComposite, $"{how} draws nothing on the GPU");
+        DrawUniforms.TryBuildOpacityMask(frame.Commands[Array.FindIndex(frame.Commands.ToArray(), c => c.OpacityMask is not null)],
+            Stops, out _).Should().BeFalse();
+
+        using var reference = new Reference.ReferenceBackend();
+        using var surface = reference.CreateSurface(64, 64);
+        reference.Render(frame, surface);
+        var pixels = new byte[64 * 64 * 4];
+        surface.ReadPixelsSrgb(pixels);
+        pixels.Chunk(4).Should().OnlyContain(pixel => pixel[0] == 255 && pixel[1] == 255 && pixel[2] == 255,
+            $"{how} composites nothing over the white ground on the Reference either");
+    }
+
+    [Fact]
+    public void TheShaderBlock_IsRefused_ForACommandThatIsNoMaskedLayer()
+    {
+        var plain = Frame(masked: false).Commands[1];
+
+        DrawUniforms.TryBuildOpacityMask(plain, Stops, out _).Should().BeFalse("a plain layer carries no mask to pack");
     }
 }

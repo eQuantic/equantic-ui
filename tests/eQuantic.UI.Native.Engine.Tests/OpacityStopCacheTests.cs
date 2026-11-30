@@ -116,4 +116,58 @@ public class OpacityStopCacheTests
         cache.For(recent).Should().BeSameAs(recentTexture, "the one used last survives");
         cache.For(first).Should().NotBeSameAs(kept, "the one not used since the first is made again");
     }
+
+    /// <summary>
+    /// <see cref="OpacityStopCache.Shared"/> is process-wide and every hit moves its entry, so renders on several threads
+    /// share one recency list: unguarded, they corrupted it, a hit touching a node an eviction had just removed. Eight
+    /// threads hitting and evicting at once leave the cache whole: every answer is a texture of the stops asked for, and
+    /// what is kept is within the budget and found again.
+    /// </summary>
+    [Fact]
+    public void ManyThreads_HittingAndEvicting_LeaveTheCacheWhole()
+    {
+        var cache = new OpacityStopCache();
+        var masks = Enumerable.Range(0, OpacityStopCache.MaxEntries * 2)
+            .Select(i => (OpacityGradient)new LinearOpacityGradient(90, [new(0, i / 1000f)]))
+            .ToArray();
+
+        var act = () => Parallel.For(0, 8, new ParallelOptions { MaxDegreeOfParallelism = 8 }, thread =>
+        {
+            for (var round = 0; round < 4000; round++)
+            {
+                var mask = masks[(round * 7 + thread * 131) % masks.Length];
+                var texture = cache.For(mask);
+                if (texture.FloatAt(0, 1) != mask.Resolved[0].Opacity)
+                    throw new InvalidOperationException($"A mask of opacity {mask.Resolved[0].Opacity} was handed {texture.FloatAt(0, 1)}.");
+            }
+        });
+
+        act.Should().NotThrow("one lock guards the entries, the recency list and the instances");
+        cache.Count.Should().BeLessThanOrEqualTo(OpacityStopCache.MaxEntries);
+        var last = masks[^1];
+        cache.For(last).Should().BeSameAs(cache.For(last), "and what it keeps is found again");
+    }
+
+    /// <summary>The same for slice 1's <see cref="PatternTileCache.Shared"/>, which had the same hole (#1950).</summary>
+    [Fact]
+    public void ManyThreads_KeepingAndFindingTiles_LeaveThePatternCacheWhole()
+    {
+        var cache = new PatternTileCache();
+        // A tile of a quarter of the budget, so every fifth one evicts.
+        const int side = 2048;
+        var tile = TextureData.Rgba(side, side, new byte[side * side * 4]);
+
+        var act = () => Parallel.For(0, 8, new ParallelOptions { MaxDegreeOfParallelism = 8 }, thread =>
+        {
+            for (var round = 0; round < 4000; round++)
+            {
+                var key = new PatternTileKey((UInt128)((round + thread) % 12), null, side, side, default);
+                if (!cache.TryGet(key, out _)) cache.Add(key, tile);
+            }
+        });
+
+        act.Should().NotThrow("one lock guards the tiles, the recency list and the bytes");
+        cache.Bytes.Should().BeLessThanOrEqualTo(PatternTileCache.BudgetBytes);
+        cache.Bytes.Should().Be(cache.Bytes / ((long)side * side * 4) * side * side * 4, "the bytes count whole tiles");
+    }
 }

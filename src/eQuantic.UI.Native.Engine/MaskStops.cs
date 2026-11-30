@@ -25,8 +25,12 @@ namespace eQuantic.UI.Native.Engine;
 /// ones at its own offset and opacity, and the mask is exact at each of them and linear between them. Nothing is
 /// allocated for a list before its count is set against the bound, and nothing throws during a frame.
 /// </para>
+/// <para>
+/// A class, as <see cref="TextureData"/> and <see cref="Picture"/> are: it holds a list it has checked, and a struct's
+/// <c>default</c> held none, with a count of nothing that <see cref="Texture"/> divided by.
+/// </para>
 /// </summary>
-public readonly struct MaskStops
+public sealed class MaskStops
 {
     /// <summary>The widest row of a stop texture, and the most rows it has: 4096, a dimension every device
     /// holds.</summary>

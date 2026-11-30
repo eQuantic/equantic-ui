@@ -210,4 +210,17 @@ public class AMaskOfAnyNumberOfStopsTests
         pixels.Where((_, i) => i % 4 == 3).Should().OnlyContain(alpha => alpha == 0,
             "a masked layer is never composited unmasked: the GPU draws nothing of it, and so does the Reference");
     }
+
+    /// <summary>
+    /// There is no stop list that holds no stops: <see cref="MaskStops"/> is a class, built only by its constructor,
+    /// which refuses an empty list. As a struct, its <c>default</c> held a count of nothing and no list, and its
+    /// <see cref="MaskStops.Texture"/> divided by zero.
+    /// </summary>
+    [Fact]
+    public void AStopListWithNoStops_CannotExist_SoNoTextureDividesByItsCount()
+    {
+        typeof(MaskStops).IsValueType.Should().BeFalse("a value type has a default nobody built, with no stops in it");
+        var empty = () => new MaskStops([]);
+        empty.Should().Throw<ArgumentOutOfRangeException>("and the one way to build it refuses an empty list");
+    }
 }

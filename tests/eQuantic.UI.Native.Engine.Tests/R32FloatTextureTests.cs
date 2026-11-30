@@ -44,4 +44,20 @@ public class R32FloatTextureTests
         var act = () => TextureData.Rgba(1, 1, new byte[4]).FloatAt(0, 0);
         act.Should().Throw<InvalidOperationException>();
     }
+
+    /// <summary>A column past the row read the next row's first value, and one before it the previous row's last: a
+    /// texel outside the texture is refused.</summary>
+    [Theory]
+    [InlineData(3, 0)]
+    [InlineData(-1, 1)]
+    [InlineData(0, 2)]
+    [InlineData(0, -1)]
+    public void FloatAt_OutsideTheTexture_IsRefused(int x, int y)
+    {
+        var texture = TextureData.Floats(3, 2, [0f, 1f, 2f, 3f, 4f, 5f]);
+
+        var act = () => texture.FloatAt(x, y);
+
+        act.Should().Throw<ArgumentOutOfRangeException>();
+    }
 }

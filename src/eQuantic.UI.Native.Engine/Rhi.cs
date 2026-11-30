@@ -174,12 +174,15 @@ public struct DrawUniforms
     /// <c>Flags.Y</c> the kind (1 linear, 2 radial), <c>Flags.W</c> the stop count, <c>ColorB.X</c> and
     /// <c>ColorB.Y</c> the stop texture's width and its rows of offsets (<see cref="MaskStops"/>), <c>Flags.Z</c>
     /// and the clip rect and radii the baked clip, <c>ColorA.W</c> the layer's alpha. Every count is exact in a
-    /// float: at most <see cref="MaskStops.MaxCount"/>, below 2^24. False when the command's transform cannot be
-    /// inverted, or when <paramref name="stops"/> is not a stop texture.
+    /// float: at most <see cref="MaskStops.MaxCount"/>, below 2^24. False when the command is not a masked layer, when
+    /// its mask draws nothing (<see cref="LayerOpacityMask.Draws"/>: a rect of no area, a number that is not finite, a
+    /// transform that cannot be inverted), which the Reference backend composites as nothing too, or when
+    /// <paramref name="stops"/> is not a stop texture.
     /// </summary>
     public static bool TryBuildOpacityMask(in DrawCommand command, TextureData stops, out DrawUniforms uniforms)
     {
-        if (stops.Format != TextureFormat.R32Float || stops.Height < 2 || !TryBuild(in command, out uniforms))
+        if (command.OpacityMask is not { } mask || !mask.Draws(command.Transform)
+            || stops.Format != TextureFormat.R32Float || stops.Height < 2 || !TryBuild(in command, out uniforms))
         {
             uniforms = default;
             return false;

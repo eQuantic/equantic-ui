@@ -121,8 +121,8 @@ public sealed class ReferenceBackend : IRenderBackend
         LayerOpacityMask mask, TextureData stops)
     {
         var transform = begin.Transform;
-        var inverse = transform.Invert();
-        if (inverse is null || mask.Local.Width <= 0 || mask.Local.Height <= 0) return;
+        // What the GPU's TryBuildOpacityMask refuses composites nothing here either: no area, or a number that is not one.
+        if (!mask.Draws(transform) || transform.Invert() is not { } inverse) return;
 
         var bounds = transform.TransformBounds(mask.Local);
         var clipShape = begin.Clip;
@@ -134,7 +134,7 @@ public sealed class ReferenceBackend : IRenderBackend
         var y1 = Math.Min(below.Height, (int)MathF.Ceiling(bounds.Bottom));
         if (x1 <= x0 || y1 <= y0) return;
 
-        var inv = inverse.Value;
+        var inv = inverse;
         var scale = transform.AverageScale();
         Rows(y0, y1, py =>
         {

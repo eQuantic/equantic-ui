@@ -1,5 +1,4 @@
 #nullable enable
-[EQX0001]eQuantic.UI.Native.Engine.TextureData.FloatAt(int x, int y) -> float
 [EQX0001]eQuantic.UI.Native.Engine.TextureFormat.R32Float = 2 -> eQuantic.UI.Native.Engine.TextureFormat
 [EQX0001]eQuantic.UI.Native.Engine.DrawCommand.OpacityMask.get -> eQuantic.UI.Native.Engine.LayerOpacityMask?
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.PushOpacityMaskLayer(eQuantic.UI.Primitives.Rect local, in eQuantic.UI.Native.Engine.Paint geometry, eQuantic.UI.Native.Engine.TextureData! stops) -> void
