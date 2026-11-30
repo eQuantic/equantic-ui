@@ -5,9 +5,9 @@
 // every golden. This holds the BROWSER to the same PNGs: it serves the dashboard, opens /azulejo in a headless Chrome
 // over the DevTools protocol at a device scale of 2, photographs each scene by its id, and compares.
 //
-//   fade-probe    a white box under every kind of mask. The page draws it over black, so the browser's red channel
-//                 is the mask (the browsers blend sRGB-encoded values, so white at a over black is a), and the PNG,
-//                 drawn on nothing, holds it as alpha. Compared at every pixel within 2/255: the browsers draw the
+//   fade-probe    a white box under every kind of mask, radial masks centred outside their box included. The page
+//                 draws it over black, so the browser's red channel is the mask (the browsers blend sRGB-encoded
+//                 values, so white at a over black is a), and the PNG, drawn on nothing, holds it as alpha. Compared at every pixel within 2/255: the browsers draw the
 //                 geometry within 0.5 and the stop rules within 0.95 (measured), the Reference within 1.
 //   azulejo-hero  the hero's field over Cura's cream, every channel. Within 4/255 at 99% of pixels: Photon blends in
 //                 linear light and the browsers in sRGB-encoded values, which over these pale colours differs by 3 at
@@ -248,19 +248,30 @@ async Task<(Process, Cdp)> OpenBrowser()
         "--window-size=1600,2400", "about:blank" })
         start.ArgumentList.Add(argument);
     var process = Process.Start(start) ?? throw new InvalidOperationException($"{executable} did not start");
-    process.ErrorDataReceived += (_, _) => { };
-    process.OutputDataReceived += (_, _) => { };
-    process.BeginErrorReadLine();
-    process.BeginOutputReadLine();
-    // Chrome writes the port it took to its profile once DevTools listens.
-    var portFile = Path.Combine(profile, "DevToolsActivePort");
-    await Until(() => Task.FromResult(File.Exists(portFile) && File.ReadAllLines(portFile).Length > 0),
-        TimeSpan.FromSeconds(30), "Chrome did not open DevTools");
-    var devtools = int.Parse(File.ReadAllLines(portFile)[0], CultureInfo.InvariantCulture);
-    using var http = new HttpClient();
-    var targets = JsonNode.Parse(await http.GetStringAsync($"http://127.0.0.1:{devtools}/json/list"))!.AsArray();
-    var socket = targets.First(t => t!["type"]!.GetValue<string>() == "page")!["webSocketDebuggerUrl"]!.GetValue<string>();
-    return (process, await Cdp.Connect(new Uri(socket)));
+    // Until it is handed back, the browser is this method's to stop: a failure on the way (DevTools never listening,
+    // no page target yet, a refused socket) left it running, holding the scratch folder, since the caller's finally
+    // only stops what it was handed.
+    try
+    {
+        process.ErrorDataReceived += (_, _) => { };
+        process.OutputDataReceived += (_, _) => { };
+        process.BeginErrorReadLine();
+        process.BeginOutputReadLine();
+        // Chrome writes the port it took to its profile once DevTools listens.
+        var portFile = Path.Combine(profile, "DevToolsActivePort");
+        await Until(() => Task.FromResult(File.Exists(portFile) && File.ReadAllLines(portFile).Length > 0),
+            TimeSpan.FromSeconds(30), "Chrome did not open DevTools");
+        var devtools = int.Parse(File.ReadAllLines(portFile)[0], CultureInfo.InvariantCulture);
+        using var http = new HttpClient();
+        var targets = JsonNode.Parse(await http.GetStringAsync($"http://127.0.0.1:{devtools}/json/list"))!.AsArray();
+        var socket = targets.First(t => t!["type"]!.GetValue<string>() == "page")!["webSocketDebuggerUrl"]!.GetValue<string>();
+        return (process, await Cdp.Connect(new Uri(socket)));
+    }
+    catch
+    {
+        Stop(process);
+        throw;
+    }
 }
 
 static async Task Until(Func<Task<bool>> condition, TimeSpan limit, string failure)

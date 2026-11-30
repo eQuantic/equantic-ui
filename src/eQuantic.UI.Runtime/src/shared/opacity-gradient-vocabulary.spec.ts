@@ -46,7 +46,8 @@ describe('a gradient refuses what the C# one refuses, naming the parameter', () 
     expect(refusal(() => new LinearOpacityGradient(Number.NaN, ramp))).toContain("(Parameter 'angle')");
   });
 
-  it.each([0, -0.5, Number.NaN, Number.POSITIVE_INFINITY])('a radius of %s', (radius) => {
+  // 1e-46 is a positive double and the single 0: C#'s float parameter is 0 before `Positive` sees it, and refuses it.
+  it.each([0, -0.5, Number.NaN, Number.POSITIVE_INFINITY, 1e-46])('a radius of %s', (radius) => {
     expect(refusal(() => RadialExtent.fraction(radius, 0.5))).toContain("(Parameter 'x')");
     expect(refusal(() => RadialExtent.fraction(0.5, radius))).toContain("(Parameter 'y')");
     expect(refusal(() => RadialExtent.dp(radius, 20))).toContain("(Parameter 'x')");

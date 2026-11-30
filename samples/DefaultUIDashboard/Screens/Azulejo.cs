@@ -109,8 +109,9 @@ public static class Azulejo
         }, Hero(Box(new BoxStyle { Width = 500, Height = 400 })));
 
     /// <summary>
-    /// The masks of the scene <c>fade-probe</c>, one a cell: every extent of a radial mask, two linear angles, and
-    /// each of CSS's stop rules (out of order, repeated, outside 0..1, one stop, eight). Every step falls between two
+    /// The masks of the scene <c>fade-probe</c>, one a cell: every extent of a radial mask, two linear angles,
+    /// each of CSS's stop rules (out of order, repeated, outside 0..1, one stop, eight), and radial masks centred outside
+    /// the box. Every step falls between two
     /// device pixels at a scale of 2, never on a pixel's centre, so both targets draw it exactly.
     /// </summary>
     public static readonly IReadOnlyList<OpacityGradient> ProbeMasks =
@@ -137,17 +138,25 @@ public static class Azulejo
         ]),
         new LinearOpacityGradient(90, [new(1.2f, 1), new(1.5f, 0)]),
         new LinearOpacityGradient(90, [new(-0.5f, 1), new(-0.2f, 0.3f)]),
+        // A centre outside the box: each size reaches the box's sides as far away as they are, as Chrome draws it. The
+        // closest sizes only touch the box, so their ramps run three radii long to reach into it.
+        new RadialOpacityGradient(new(-0.2f, 0.5f), RadialExtent.ClosestSide, [new(0, 1), new(3, 0)]),
+        new RadialOpacityGradient(new(1.25f, -0.1f), RadialExtent.ClosestCorner, [new(0, 1), new(3, 0)]),
+        new RadialOpacityGradient(new(1.3f, 1.2f), RadialExtent.ClosestSide, [new(0, 1), new(3, 0)]),
+        new RadialOpacityGradient(new(-0.3f, -0.4f), RadialExtent.ClosestCorner, [new(0, 1), new(2, 0)]),
+        new RadialOpacityGradient(new(-0.2f, 0.5f), RadialExtent.FarthestCorner, [new(0, 1), new(1, 0)]),
+        new RadialOpacityGradient(new(0.5f, 1.4f), RadialExtent.FarthestSide, [new(0, 1), new(1, 0)]),
     ];
 
     /// <summary>
     /// The scene <c>fade-probe</c>: a white 120 × 80 dp box under each of <see cref="ProbeMasks"/>, six to a row, on
-    /// nothing at all. 776 × 272 dp. What is compared is the mask itself, the alpha, so how each target blends a
+    /// nothing at all. 776 × 360 dp. What is compared is the mask itself, the alpha, so how each target blends a
     /// translucent colour (#1953) never enters it.
     /// </summary>
     public static VisualNode FadeProbe()
     {
         var rows = new List<VisualNode>();
-        for (var row = 0; row < 3; row++)
+        for (var row = 0; row < ProbeMasks.Count / 6; row++)
         {
             var cells = new List<VisualNode>();
             for (var column = 0; column < 6; column++)
@@ -160,7 +169,7 @@ public static class Azulejo
             rows.Add(Row(gap: 8, children: [.. cells]));
         }
 
-        return Box(new BoxStyle { Width = 776, Height = 272, Padding = EdgeInsets.All(8) },
+        return Box(new BoxStyle { Width = 776, Height = 360, Padding = EdgeInsets.All(8) },
             Column(gap: 8, children: [.. rows]));
     }
 

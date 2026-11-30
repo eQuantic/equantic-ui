@@ -1696,7 +1696,13 @@ export class GridPattern extends Pattern {
 export class TileLength {
   readonly value: number = 0;
   readonly isFraction: boolean = false;
-  private readonly given: boolean = false;
+  /**
+   * Whether the side is left to the other one and the artwork's aspect. Held, not derived: the C# derives it from a
+   * private field the wire never carries, and EqJson writes `IsAuto` itself, so a length rebuilt from a payload (a
+   * pattern in a page's state) keeps what it was. Derived here from a private field, every rebuilt length read as
+   * auto, and a tile 30% wide was written `auto` (round 1 of #1938's review).
+   */
+  readonly isAuto: boolean = true;
 
   /** C# `default(TileLength)`: auto. A record struct with nothing to initialize, the config included. */
   constructor(config?: EqConfig) {
@@ -1704,12 +1710,7 @@ export class TileLength {
   }
 
   private static of(value: number, isFraction: boolean): TileLength {
-    return Object.assign(new TileLength(), { value: Math.fround(value), isFraction, given: true });
-  }
-
-  /** Whether the side is left to the other one and the artwork's aspect. */
-  get isAuto(): boolean {
-    return !this.given;
+    return Object.assign(new TileLength(), { value: Math.fround(value), isFraction, isAuto: false });
   }
 
   /** C# twin: a fraction of the placing area on the side's axis, refused outside (0, 1]. */
@@ -1863,12 +1864,14 @@ export class RadialExtent {
     return new RadialExtent({ kind, x, y });
   }
 
+  /** The C# `Positive`, whose parameter is a float: narrowed first, so a number below the least single is the 0 it is in C#. */
   private static positive(radius: number, parameter: string): number {
-    if (!(radius > 0 && OpacityGradient.holds(radius))) {
+    const single = Math.fround(radius);
+    if (!(single > 0 && OpacityGradient.holds(single))) {
       throw exception('System.ArgumentOutOfRangeException',
         `An ellipse's radius is a finite number above 0 and at most a million: a radius of nothing has no ellipse to fade along. (Parameter '${parameter}')`);
     }
-    return Math.fround(radius);
+    return single;
   }
 
   /** The ellipse that reaches the side closest to the centre on each axis. */
@@ -1937,8 +1940,19 @@ export abstract class OpacityGradient {
   abstract readonly gradientKind: 'linear' | 'radial';
   /** The stops as they were written. */
   readonly stops: OpacityStop[];
-  /** The stops after the fix-up: the one list the web writes and Photon composites with. */
-  readonly resolved: OpacityStop[];
+
+  /**
+   * The stops after the fix-up: the one list the web writes and Photon composites with. Derived from `stops`, as the
+   * C# `Resolved` is: a getter, so a mask rebuilt from the wire answers it from the stops it was given, never from the
+   * copy the server wrote beside them (`adoptMember` skips a member the twin derives).
+   */
+  get resolved(): OpacityStop[] {
+    let floor = Number.NEGATIVE_INFINITY;
+    return this.stops.map((stop) => {
+      floor = Math.max(floor, stop.offset);
+      return new OpacityStop(floor, stop.opacity);
+    });
+  }
 
   protected constructor(stops: OpacityStop[]) {
     if (stops == null) {
@@ -1959,11 +1973,6 @@ export abstract class OpacityGradient {
       }
     }
     this.stops = [...stops];
-    let floor = Number.NEGATIVE_INFINITY;
-    this.resolved = this.stops.map((stop) => {
-      floor = Math.max(floor, stop.offset);
-      return new OpacityStop(floor, stop.opacity);
-    });
   }
 }
 

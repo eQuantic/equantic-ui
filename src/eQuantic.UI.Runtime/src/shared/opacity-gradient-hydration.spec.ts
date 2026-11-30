@@ -15,21 +15,36 @@ import {
   LinearOpacityGradient,
   OpacityGradient,
   OpacityMask,
+  OpacityStop,
+  RadialExtent,
   Pattern,
   RadialOpacityGradient,
+  TileLength,
   Box,
   BoxStyle,
 } from './vocabulary';
 import { effectiveStyle } from './style-atomizer';
+import { Point } from './value-types';
 
-/** What eqc writes for `OpacityGradient? _mask`. */
+/** What eqc writes for a stop list, a centre and an extent: each on its twin, its floats rounded to singles. */
+const stopsSpec = [{ of: OpacityStop, members: { offset: 'single', opacity: 'single' } }];
+const pointSpec = { of: Point, members: { x: 'single', y: 'single' } };
+const extentSpec = { of: RadialExtent, members: { kind: 'enum', x: 'single', y: 'single' } };
+
+/** What eqc writes for `OpacityGradient? _mask` (`HydrationSpecEmissionTests`). */
 const maskSpec = {
   of: OpacityGradient,
-  members: {},
+  members: { stops: stopsSpec },
   kinds: [
-    { of: LinearOpacityGradient, members: {} },
-    { of: RadialOpacityGradient, members: {} },
+    { of: LinearOpacityGradient, members: { angle: 'single', stops: stopsSpec } },
+    { of: RadialOpacityGradient, members: { center: pointSpec, extent: extentSpec, stops: stopsSpec } },
   ],
+} as unknown as HydrationSpec;
+
+/** What eqc writes for `RadialOpacityGradient? _radial`: the kind itself, on its twin. */
+const radialSpec = {
+  of: RadialOpacityGradient,
+  members: { center: pointSpec, extent: extentSpec, stops: stopsSpec },
 } as unknown as HydrationSpec;
 
 /** What eqc writes for `Pattern? _pattern`, its kinds' members left out: the kind is what is read here. */
@@ -75,6 +90,52 @@ describe('a closed kind crosses as the kind it is', () => {
 
     expect(pattern).toBeInstanceOf(GridPattern);
     expect(pattern.cell).toBe(Math.fround(12.1));
+  });
+
+  it('a mask comes back with what it was built with: its stops, centre and extent on their twins, as singles', () => {
+    // EqJson writes the shortest text of each single, which JavaScript reads as the nearest double, and the stops
+    // the server resolved, which the twin derives again rather than adopting.
+    const wire = JSON.parse(
+      '{"gradientKind":"radial","center":{"x":0.7,"y":0.35},"extent":{"kind":"fraction","x":0.7,"y":0.7},' +
+        '"stops":[{"offset":0.35,"opacity":1},{"offset":0.76,"opacity":0}],' +
+        '"resolved":[{"offset":0.35,"opacity":1},{"offset":0.76,"opacity":0}]}',
+    );
+
+    for (const mask of [hydrate(wire, maskSpec), hydrate(wire, radialSpec)] as RadialOpacityGradient[]) {
+      expect(mask).toBeInstanceOf(RadialOpacityGradient);
+      expect(mask.stops[0]).toBeInstanceOf(OpacityStop);
+      expect(mask.stops[0].offset).toBe(Math.fround(0.35));
+      expect(mask.center).toBeInstanceOf(Point);
+      expect(mask.center.y).toBe(Math.fround(0.35));
+      expect(mask.extent).toBeInstanceOf(RadialExtent);
+      expect(mask.extent.x).toBe(Math.fround(0.7));
+      expect(mask.resolved[1]).toBeInstanceOf(OpacityStop);
+      expect(mask.resolved[1].offset).toBe(Math.fround(0.76));
+    }
+  });
+
+  it('a drawing held by its base comes back with the tile size it was built with', () => {
+    // The sides are get-only members its constructor was handed, so they are data: each on the TileLength twin, which
+    // holds whether it is auto as the wire writes it.
+    const tileSpec = { of: TileLength, members: { value: 'single' } };
+    const spec = {
+      of: Pattern,
+      members: { area: 'enum', clipTo: 'enum', attachment: 'enum' },
+      kinds: [{ of: DrawingPattern, members: { width: tileSpec, height: tileSpec } }],
+    } as unknown as HydrationSpec;
+    const wire = JSON.parse(
+      '{"patternKind":"drawing","artwork":{"minX":0,"minY":0,"width":58,"height":58,"shapes":[]},"tint":null,' +
+        '"width":{"value":0.3,"isFraction":true,"isAuto":false},"height":{"value":0,"isFraction":false,"isAuto":true},' +
+        '"opacity":1,"area":"padding","clipTo":"border","attachment":"box"}',
+    );
+
+    const pattern = hydrate(wire, spec) as DrawingPattern;
+
+    expect(pattern).toBeInstanceOf(DrawingPattern);
+    expect(pattern.width).toBeInstanceOf(TileLength);
+    expect(pattern.width.isAuto).toBe(false);
+    expect(pattern.width.value).toBe(Math.fround(0.3));
+    expect(pattern.height.isAuto).toBe(true);
   });
 
   it('a payload with no kind stays on the base, as before', () => {

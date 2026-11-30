@@ -95,7 +95,7 @@ public class AzulejoGoldenTests(ITestOutputHelper output)
     [Fact]
     public void FadeProbe_EveryCellIsItsMask_AndTheGoldenHoldsIt()
     {
-        var (pixels, width, height) = Draw(Azulejo.FadeProbe(), 776, 272, backdrop: Color.Transparent);
+        var (pixels, width, height) = Draw(Azulejo.FadeProbe(), 776, 360, backdrop: Color.Transparent);
 
         var worst = 0;
         var where = "";

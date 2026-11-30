@@ -282,6 +282,25 @@ public class OpacityGradientVocabularyTests
         Radial(0, 0.5f, RadialExtent.FarthestSide).Radii(Wide).Should().Be(new Size(400, 120));
     }
 
+    /// <summary>
+    /// A centre outside the box reaches each side as far away as it is: Chrome 157 draws <c>closest-side at -20% 50%</c>,
+    /// <c>closest-corner at 125% -10%</c> and <c>closest-side at 130% 120%</c> on a 400 × 240 box within 0.5/255 of an
+    /// ellipse of these radii, and up to 169/255 away from the signed differences the vocabulary took, which Photon read
+    /// as a radius of nothing (<c>.tools/drafts/fade-1938/measure/analyze-outside.py</c>). The farthest sizes were right
+    /// either way, the far side being past the centre.
+    /// </summary>
+    [Fact]
+    public void ACentreOutsideTheBox_ReachesEachSideAsFarAwayAsItIs()
+    {
+        Radial(-0.2f, 0.5f, RadialExtent.ClosestSide).Radii(Wide).Should().Be(new Size(80, 120));
+        Radial(1.3f, 1.2f, RadialExtent.ClosestSide).Radii(Wide).Should().Be(new Size(120, 48));
+        var corner = Radial(1.25f, -0.1f, RadialExtent.ClosestCorner).Radii(Wide);
+        corner.Width.Should().BeApproximately(100 * Root2, Tolerance);
+        corner.Height.Should().BeApproximately(24 * Root2, Tolerance);
+        Radial(-0.2f, 0.5f, RadialExtent.FarthestSide).Radii(Wide).Should().Be(new Size(480, 120));
+        Radial(0.5f, 1.4f, RadialExtent.FarthestSide).Radii(Wide).Should().Be(new Size(200, 336));
+    }
+
     [Fact]
     public void ARadialExtent_DefaultsToTheFarthestCorner_AsCssDoes()
     {

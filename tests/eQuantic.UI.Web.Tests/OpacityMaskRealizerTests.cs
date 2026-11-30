@@ -99,6 +99,14 @@ public class OpacityMaskRealizerTests
         MaskImage(new LinearOpacityGradient(200.5f, [new(0.055f, 1), new(0.325f, 0.2f)])).Should().Be(
             "linear-gradient(200.5deg, rgb(0 0 0 / 1) 5.5%, rgb(0 0 0 / 0.2) 32.5%)");
 
+    /// <summary>A float product the double it widens to would write otherwise: 1000.0001f * 100 is 100000.015625 (the
+    /// double says 100000.0122…) and 123456.78f * 100 is 12345678 (the double says 12345678.125), each written to a
+    /// float's seven significant digits. The twin, whose numbers are doubles, writes the float's (opacity-mask.spec.ts).</summary>
+    [Fact]
+    public void AProductOfAFloat_IsTheFloats() =>
+        MaskImage(new LinearOpacityGradient(90, [new(1000.0001f, 1), new(123456.78f, 0)])).Should().Be(
+            "linear-gradient(90deg, rgb(0 0 0 / 1) 100000%, rgb(0 0 0 / 0) 12345680%)");
+
     [Fact]
     public void AnOffsetOutsideZeroToOne_IsKept() =>
         MaskImage(new LinearOpacityGradient(90, [new(-0.5f, 1), new(1.5f, 0)])).Should().Be(

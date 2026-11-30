@@ -15,9 +15,9 @@ import { inflateSync } from 'node:zlib';
  * - the three slabs are fenced: a translucent white over a dark ground is up to 56/255 apart between the two blending
  *   spaces, Bug #1953.
  *
- * And, in Chrome and in Firefox, the page's `KeptMask`: two masks and a pattern a component holds in its state, which
- * the browser rebuilds as the kinds they are on a reload and on a navigation inside the app, and a press where a mask
- * hides everything, which still reaches the pressable under it.
+ * And, in Chrome and in Firefox, the page's `KeptMask`: masks and patterns a component holds in its state, which the
+ * browser rebuilds as the kinds they are, with the numbers they were built with, on a reload and on a navigation inside
+ * the app, and a press where a mask hides everything, which still reaches the pressable under it.
  */
 
 const goldens = join(__dirname, '..', '..', 'eQuantic.UI.Native.Engine.Tests', 'Goldens');
@@ -147,6 +147,11 @@ async function keptMaskHoldsAndTakesThePress(page: Page, presses: number): Promi
   const masked = page.locator('#kept-mask > div').first();
   await expect(masked, 'the linear mask arrived as its kind').toHaveCSS('mask-image', /linear-gradient/);
   await expect(page.locator('#kept-field > div').first(), 'and the radial one as its own').toHaveCSS('mask-image', /radial-gradient/);
+  await expect(page.locator('#kept-hero > div').first(), 'a mask held as its own kind').toHaveCSS('mask-image', /radial-gradient/);
+  await expect(page.locator('#kept-hero > div > div').first(), 'a drawing held by its base keeps its tile size').toHaveCSS(
+    'background-size',
+    /30%/,
+  );
   const pressable = page.getByRole('button', { name: 'Press the hidden half' });
   await expect(pressable.locator('xpath=./*').first(), 'the grid pattern arrived as its kind').toHaveCSS(
     'background-image',
@@ -166,6 +171,9 @@ async function keptMaskHoldsAndTakesThePress(page: Page, presses: number): Promi
   expect(hit, 'the point the mask hides is the pressable').toBe(true);
   await page.mouse.click(point.x, point.y);
   await expect(pressable, 'a press where the mask hides everything reaches the pressable').toContainText(`Pressed ${presses}`);
+  // The press rebuilt the component in the browser, from the state it hydrated: the floats each constructor was handed
+  // compare as the server's singles, a mask held as its own kind and a drawing held by its base alike.
+  await expect(page.locator('#kept-numbers'), 'what each value was built with came back as it was built').toHaveText('Kept as built');
 }
 
 test.describe("A mask held in a page's state, in Chrome and in Firefox", () => {

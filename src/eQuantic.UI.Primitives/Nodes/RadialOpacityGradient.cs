@@ -30,15 +30,19 @@ public sealed record RadialOpacityGradient : OpacityGradient
     /// <summary>
     /// The ellipse's two radii in dp on a box of <paramref name="box"/>, as CSS Images 3 sizes it. A radius is
     /// zero where the centre sits on a side that <see cref="RadialExtentKind.ClosestSide"/> reaches: CSS's
-    /// degenerate ellipse, where the opacity is the last stop's everywhere off the centre line.
+    /// degenerate ellipse, where the opacity is the last stop's everywhere off the centre line. The distances to the
+    /// sides are distances, so a centre outside the box reaches the side nearest it as far away as it is, as Chrome
+    /// draws it (measured): a negative radius was a radius of nothing to Photon, which drew the last stop everywhere.
     /// </summary>
     [ServerOnly]
     public Size Radii(Size box)
     {
         var x = Center.X * box.Width;
         var y = Center.Y * box.Height;
-        var closest = new Size(MathF.Min(x, box.Width - x), MathF.Min(y, box.Height - y));
-        var farthest = new Size(MathF.Max(x, box.Width - x), MathF.Max(y, box.Height - y));
+        var (left, right) = (MathF.Abs(x), MathF.Abs(box.Width - x));
+        var (top, bottom) = (MathF.Abs(y), MathF.Abs(box.Height - y));
+        var closest = new Size(MathF.Min(left, right), MathF.Min(top, bottom));
+        var farthest = new Size(MathF.Max(left, right), MathF.Max(top, bottom));
         return Extent.Kind switch
         {
             RadialExtentKind.Fraction => new Size(Extent.X * box.Width, Extent.Y * box.Height),

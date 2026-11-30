@@ -2211,7 +2211,10 @@ function opacityGradientCss(gradient: LinearOpacityGradient | RadialOpacityGradi
   }
 }
 
-/** A fraction as a CSS percentage to four decimals, the float product the C# writes (`OpacityGradientCss.Percent`). */
+/**
+ * A fraction as a CSS percentage to four decimals, the float product the C# writes (`OpacityGradientCss.Percent`): the
+ * double product of two floats is exact, and `num` narrows it to the float, one rounding, as C#'s `fraction * 100` is.
+ */
 function gradientPercent(fraction: number): string {
   return `${num(Math.fround(fraction) * 100)}%`;
 }

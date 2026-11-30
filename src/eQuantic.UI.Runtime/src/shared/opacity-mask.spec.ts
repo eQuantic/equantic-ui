@@ -74,6 +74,14 @@ describe('opacityGradientCss writes each row of the C# OpacityMaskRealizerTests'
     );
   });
 
+  it('a product a double would write with more digits than the float C# multiplies (C# twin: AProductOfAFloat_IsTheFloats)', () => {
+    // 1000.0001f * 100 is 100000.015625 in a float, 100000.0122… in a double; 123456.78f * 100 is 12345678 in a float,
+    // 12345678.125 in a double. `num` narrows the product to the float C# writes, to its seven significant digits.
+    expect(maskImage(new LinearOpacityGradient(90, [new OpacityStop(1000.0001, 1), new OpacityStop(123456.78, 0)]))).toBe(
+      'linear-gradient(90deg, rgb(0 0 0 / 1) 100000%, rgb(0 0 0 / 0) 12345680%)',
+    );
+  });
+
   it('an offset outside 0..1', () => {
     expect(maskImage(new LinearOpacityGradient(90, [new OpacityStop(-0.5, 1), new OpacityStop(1.5, 0)]))).toBe(
       'linear-gradient(90deg, rgb(0 0 0 / 1) -50%, rgb(0 0 0 / 0) 150%)',
