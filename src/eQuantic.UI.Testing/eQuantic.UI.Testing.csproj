@@ -4,7 +4,6 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <LangVersion>latest</LangVersion>
     <PackageId>eQuantic.UI.Testing</PackageId>
     <Description>Component and page tests for eQuantic.UI apps, in any .NET test framework: draw a component with a theme and a culture, tap and type by the name a screen reader announces, and read the markup the web gets and what a screen reader hears, with no browser; and hydrate a served page against the server's markup, failing where the browser would draw it differently.</Description>
   </PropertyGroup>

@@ -51,6 +51,10 @@ import {
   Link,
   MergeSemantics,
   ExcludeSemantics,
+  Overlay,
+  LabelPart,
+  DescriptionPart,
+  Group,
   Pinned,
   Positioned,
   Pressable,
@@ -63,6 +67,7 @@ import {
   StyleDiff,
   TableViewCell,
   Text,
+  TextEntry,
   TextRun,
   TransitionSpec,
   VectorDrawing,
@@ -766,6 +771,52 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     ),
     'exclude-not-excluding': still(
       new ExcludeSemantics(new Text('Read', 'bodyM', photonTheme.textPrimary), { excluding: false }),
+    ),
+    'layer-titled-by-its-part': still(
+      new Overlay(
+        column(
+          8,
+          new LabelPart(new Text('Rename file', 'title', photonTheme.textPrimary)),
+          new Text('The name is shared.', 'bodyM', photonTheme.textPrimary),
+        ),
+        { label: 'Settings' },
+      ),
+    ),
+    'part-outside-every-layer': still(new LabelPart(new Text('Orders', 'bodyM', photonTheme.textPrimary))),
+    'layer-titled-by-a-part-inside-a-part': still(
+      new Overlay(
+        new LabelPart(
+          line(
+            false,
+            new LabelPart(new Text('Rename', 'title', photonTheme.textPrimary)),
+            new Text('file', 'title', photonTheme.textPrimary),
+          ),
+        ),
+      ),
+    ),
+    'field-named-and-described-by-its-parts': still(
+      column(
+        8,
+        new LabelPart(new Text('Email', 'label', photonTheme.textPrimary)),
+        new TextEntry('', () => {}, { description: 'Required' }),
+        new DescriptionPart(new Text('We never share it.', 'caption', photonTheme.textPrimary)),
+      ),
+    ),
+    'group-named-by-its-part': still(
+      new Group(
+        column(
+          8,
+          new LabelPart(new Text('Shipping', 'title', photonTheme.textPrimary)),
+          new Text('Two days', 'bodyM', photonTheme.textPrimary),
+        ),
+      ),
+    ),
+    'checkbox-named-by-the-part-beside-it': still(
+      line(
+        false,
+        new Pressable(new Box(new BoxStyle({ width: 22, height: 22 })), () => {}, { role: 'checkbox', selected: true }),
+        new LabelPart(new Text('I accept', 'bodyM', photonTheme.textPrimary)),
+      ),
     ),
     'sortable-column': still(
       new Sortable(

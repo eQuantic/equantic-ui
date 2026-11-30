@@ -18,6 +18,26 @@ public sealed class SignUp
 }
 
 /// <summary>
+/// What the server is asked to register. Its annotations are checked by the server before
+/// <see cref="FormScreen.Register"/> runs, and a refusal comes back onto the form's field of the same
+/// name with no line of the page's: <see cref="NotRegisteredAttribute"/> is the rule only the server
+/// can answer.
+/// </summary>
+public sealed class Registration
+{
+    [Required, EmailAddress, NotRegistered] public string Email { get; set; } = "";
+}
+
+/// <summary>Whether an address has no account yet: a question for the server's data, which no rule in
+/// the browser could answer. The demo's one registered address stands in for a database.</summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Parameter)]
+public sealed class NotRegisteredAttribute() : ValidationAttribute("That address is already registered.")
+{
+    public override bool IsValid(object? value) =>
+        value is not string address || address.Trim().ToLowerInvariant() != "ana@equantic.tech";
+}
+
+/// <summary>
 /// A form, end to end: the model from <c>Primitives</c>, the fields bound to it, and a submit that
 /// goes to the server and comes back with a verdict this page could not have known.
 ///
@@ -56,16 +76,14 @@ public sealed class FormScreen : StatefulComponent
     }
 
     /// <summary>
-    /// The only validation that counts. The client's rules are a courtesy — this one runs where
-    /// the data lives, and its verdict comes back onto the field it belongs to.
+    /// The only validation that counts. The client's rules are a courtesy: the server checks the
+    /// registration's annotations before this runs, where the data lives, and its verdict comes back
+    /// onto the field it belongs to. Nothing here validates anything.
     /// </summary>
     [ServerAction]
-    public async Task<List<FieldError>> Register(string email)
+    public async Task Register(Registration registration)
     {
         await Task.Delay(400);   // the round trip a real registration would take
-        return email.Trim().ToLowerInvariant() == "ana@equantic.tech"
-            ? [new FieldError("Email", "That address is already registered.")]
-            : [];
     }
 
     public override VisualNode Build(ComponentContext context)
@@ -146,19 +164,14 @@ public sealed class FormScreen : StatefulComponent
     }
 
     /// <summary>
-    /// The submit itself, which is ordinary C#: await the server action, and put whatever it says
-    /// back onto the form. The controller has already refused an invalid form and is already
-    /// holding the fields, so neither concern appears here.
+    /// The submit itself, which is ordinary C#: await the server action. The controller has already
+    /// refused an invalid form, and a refusal of the server's lands on the field it names, so neither
+    /// concern appears here.
     /// </summary>
     private async Task Submit()
     {
         var email = _form.Field("Email")!.Value;
-        var verdict = await Register(email);
-        if (verdict.Count > 0)
-        {
-            _form.ApplyServerErrors(verdict);
-            return;
-        }
+        await Register(new Registration { Email = email });
 
         _created = email;
         _form.Accept();

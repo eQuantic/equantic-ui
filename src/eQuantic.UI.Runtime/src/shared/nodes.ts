@@ -1057,6 +1057,18 @@ export interface ExcludeSemanticsNode extends VisualNodeValue {
   excluding?: boolean;
 }
 
+/** The part that names its nearest nameable (C# twin: LabelPart, #1916). */
+export interface LabelPartNode extends VisualNodeValue {
+  nodeKind: 'labelPart';
+  child: VisualNodeValue;
+}
+
+/** The part that describes its nearest nameable (C# twin: DescriptionPart, #1916). */
+export interface DescriptionPartNode extends VisualNodeValue {
+  nodeKind: 'descriptionPart';
+  child: VisualNodeValue;
+}
+
 /**
  * Wire shape of the C# `RangeValue`: the trio ARIA calls now/min/max. One object rather than three
  * fields because `role="slider"` REQUIRES a now, and a now without its bounds is read against ARIA's

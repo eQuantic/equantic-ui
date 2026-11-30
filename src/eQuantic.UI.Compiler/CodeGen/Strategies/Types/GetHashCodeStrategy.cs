@@ -83,7 +83,7 @@ public class GetHashCodeStrategy : IExpressionIrStrategy
         var helper = group ? Eq.HashGroup : Eq.Hash;
         // What the browser holds, as the hash reads it: a flags enum's value, a member's value by its
         // key, and a value no member names as it is held.
-        var number = enumType.IsFlagsEnum() ? "{0}" : $"(({EnumShape.KeyToValue(enumType)})[{{0}}] ?? {{0}})";
+        var number = enumType.IsFlagsEnum() ? "{0}" : EnumShape.NumberOf(enumType, "{0}", context);
         if (!type.IsNullableValue())
         {
             var value = context.SemanticHelper.TryGetConstantValue(expression, out var constant) && constant is not null

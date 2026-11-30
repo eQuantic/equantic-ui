@@ -152,6 +152,8 @@ export {
   Group,
   MergeSemantics,
   ExcludeSemantics,
+  LabelPart,
+  DescriptionPart,
   RangeValue,
   Navigable,
   CameraPreview,

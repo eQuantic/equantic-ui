@@ -48,6 +48,22 @@
     <ProjectReference Include="..\..\src\eQuantic.UI.Server\eQuantic.UI.Server.csproj" />
   </ItemGroup>
 
+  <!--
+    EVERY project of src/ that declares a public API is built before this suite, and none of the ones above is
+    referenced a second time: ContractSurfaceLanguageTests reads each one's own assembly from its bin/, and fails
+    naming one that is not there (#2018). Built, never referenced: the suite compiles against none of them. The
+    native track is left out, whose shells need workloads this host may not have; it is experimental, never the
+    contract. Derived from the tree, so a project added to src/ is built here the day it declares its API.
+  -->
+  <ItemGroup>
+    <_EqApiProject Include="..\..\src\*\*.csproj" Exclude="@(ProjectReference);..\..\src\eQuantic.UI.Native.*\*.csproj">
+      <DeclaresApi>$([System.IO.File]::Exists('%(RootDir)%(Directory)PublicAPI.Shipped.txt'))</DeclaresApi>
+    </_EqApiProject>
+    <_EqDeclaresNoApi Include="no API" DeclaresApi="false" />
+    <_EqApiProject Remove="@(_EqDeclaresNoApi)" MatchOnMetadata="DeclaresApi" MatchOnMetadataOptions="CaseInsensitive" />
+    <ProjectReference Include="@(_EqApiProject)" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- The v3 mappings decoder the compiler's own map tests read with, for the shared components'
          maps (LambdaStatementMapTests): one decoder, not a second copy of it. -->

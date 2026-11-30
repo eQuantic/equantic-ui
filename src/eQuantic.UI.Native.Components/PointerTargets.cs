@@ -25,6 +25,13 @@ internal sealed class PointerTargets
 
     public IReadOnlyList<PointerTarget> Entries => _entries;
 
+    /// <summary>Empties the collector for a frame that reuses it (<see cref="FrameRegions.Reuse"/>).</summary>
+    public void Clear()
+    {
+        _entries.Clear();
+        _open.Clear();
+    }
+
     /// <summary>A node's visit begins, at <paramref name="commands"/> written. What the node around it wrote since
     /// its own mark was its own paint.</summary>
     public void Enter(Rect bounds, Rect visible, VisualNode source, Element? element, int commands)

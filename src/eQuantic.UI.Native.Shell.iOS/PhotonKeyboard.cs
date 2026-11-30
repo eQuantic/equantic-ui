@@ -3,6 +3,7 @@ using eQuantic.UI.Native.Components;
 using eQuantic.UI.Primitives;
 using Foundation;
 using UIKit;
+using ObjC = eQuantic.UI.Native.Shell.Apple.ObjC;
 
 namespace eQuantic.UI.Native.Shell.iOS;
 
@@ -96,9 +97,7 @@ internal sealed class PhotonKeyboard : IDisposable
             Resign();
         _proxy.SecureTextEntry = _session.Obscure;
         _proxy.KeyboardType = keyboard;
-        // UIKit's property is nullable and nil is its default, the system's own guess; the binding declares
-        // it non-null, so the forgiveness is the binding's gap, not a value.
-        _proxy.TextContentType = (_session.Obscure ? null : ContentType(kind))!;
+        Autofill(_session.Autofill);
         _proxy.AutocorrectionType = prose ? UITextAutocorrectionType.Default : UITextAutocorrectionType.No;
         _proxy.SpellCheckingType = prose ? UITextSpellCheckingType.Default : UITextSpellCheckingType.No;
         _proxy.SmartQuotesType = prose ? UITextSmartQuotesType.Default : UITextSmartQuotesType.No;
@@ -122,14 +121,25 @@ internal sealed class PhotonKeyboard : IDisposable
         _ => UIKeyboardType.Default,
     };
 
-    /// <summary>The autofill each kind asks for, or none.</summary>
-    private static NSString? ContentType(TextEntryKind kind) => kind switch
+    /// <summary>
+    /// Tells UIKit the autofill the field asks for. None is UIKit's own default, a nil
+    /// <c>textContentType</c>, which the proxy must go back to when the field before it asked for one
+    /// (an e-mail field, then a plain one, must not offer the e-mail again). The property is nullable in
+    /// UIKit, but the .NET binding declares it non-null and its setter refuses a null handle, so the
+    /// binding's setter cannot say "none" (#2047): the Objective-C setter is sent nil itself.
+    /// </summary>
+    private void Autofill(TextAutofill autofill)
     {
-        TextEntryKind.Email => UITextContentType.EmailAddress,
-        TextEntryKind.Phone => UITextContentType.TelephoneNumber,
-        TextEntryKind.Url => UITextContentType.Url,
-        _ => null,
-    };
+        var type = autofill switch
+        {
+            TextAutofill.Email => UITextContentType.EmailAddress,
+            TextAutofill.Phone => UITextContentType.TelephoneNumber,
+            TextAutofill.Url => UITextContentType.Url,
+            _ => null,
+        };
+        if (type is not null) _proxy.TextContentType = type;
+        else ObjC.SendVoid(_proxy.Handle, ObjC.Sel("setTextContentType:"), IntPtr.Zero);
+    }
 
     /// <summary>Puts a state into the proxy. Its notifications are then the shell's, not the
     /// keyboard's, and go nowhere.</summary>
