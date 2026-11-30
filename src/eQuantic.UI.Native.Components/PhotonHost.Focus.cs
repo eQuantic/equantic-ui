@@ -40,7 +40,8 @@ public sealed partial class PhotonHost
     private static readonly IReadOnlyList<FocusAttachment> NoFocusNodes = Array.Empty<FocusAttachment>();
 
     /// <summary>A node asked for the focus, or for it to move, between two frames: a request waits for the frame that
-    /// follows the write it was made in, and Photon builds a frame only when asked.</summary>
+    /// follows the write it was made in, and Photon builds a frame only when asked. One asked while a frame adopts the
+    /// focus, from a handler its report called, is taken by the same adoption.</summary>
     private void AskedForFocus() => NeedsRender = true;
 
     /// <summary>
@@ -74,17 +75,18 @@ public sealed partial class PhotonHost
         _focus.Focused(FocusedId is { } id && _places.TryGetValue(id, out var place) ? place : null);
 
     /// <summary>
-    /// The end of a frame's adoption: the position that holds the focus is reported, and what a node asked for since the
-    /// write the frame shows is applied, where a composite's version used to be (<see cref="AdoptCompositeFocus"/>). The
-    /// report comes first because the manager answers a request by where the focus is: a request for the stop that
-    /// already has it moves nothing.
+    /// The end of a frame's adoption: the position that holds the focus, wherever the frame's writes and adopters left
+    /// it, is reported, and what a node asked for since the write the frame shows is applied, where a composite's version
+    /// used to be (<see cref="AdoptCompositeFocus"/>). The report comes first because the manager answers a request by
+    /// where the focus is: a request for the stop that already has it moves nothing. Answers whether the focus moved,
+    /// which the frame that draws its ring is owed for: this frame was drawn before it.
     /// </summary>
-    private void AdoptFocusNodes()
+    private bool AdoptFocusNodes()
     {
         ReportFocus();
-        if (_focus.TakeRequest() is not { } move) return;
-        LandOn(move);
+        if (_focus.TakeRequest() is not { } move || !LandOn(move)) return false;
         ReportFocus();
+        return true;
     }
 
     /// <summary>Puts the focus where the manager's answer says: on its stop, whatever kind it is, or nowhere, which is

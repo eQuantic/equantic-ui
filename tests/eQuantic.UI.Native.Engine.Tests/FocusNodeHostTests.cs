@@ -105,6 +105,27 @@ public class FocusNodeHostTests
         Held(host).Should().Be("B");
         node.HasFocus.Should().BeTrue();
         node.HasPrimaryFocus.Should().BeTrue();
+        host.NeedsRender.Should().BeTrue("the frame the request landed in was drawn before it, so the one that draws its ring is owed");
+        Frame(host);
+        host.NeedsRender.Should().BeFalse("and nothing more once it is drawn");
+    }
+
+    [Fact]
+    public void ARequestAHandlerMakesWhenItHearsAPress_LandsInTheSameAdoption_AndItsRingIsOwedAFrame()
+    {
+        var b = new FocusNode();
+        var host = Settle(Host(Controls(
+            new Focus(Button("A"), onFocusChange: has => { if (has) b.RequestFocus(); }),
+            new Focus(Button("B"), b))));
+        var at = CenterOf(host, "A");
+
+        host.PressDown(at.X, at.Y);
+        host.PressUp(at.X, at.Y);
+        Frame(host);
+
+        Held(host).Should().Be("B", "A's handler heard the press when the frame reported it, and the same adoption took the ask");
+        b.HasPrimaryFocus.Should().BeTrue();
+        host.NeedsRender.Should().BeTrue("the frame was drawn before the request landed, so the one that draws B's ring is owed");
     }
 
     [Fact]
