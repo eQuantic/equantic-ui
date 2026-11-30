@@ -42,6 +42,19 @@ public sealed class TextInputSession
     public TextEntryKind Kind { get; private set; }
 
     /// <summary>
+    /// The autofill the field asks the system for, as of the last <see cref="Poll"/>: the one its
+    /// <see cref="Kind"/> names, and <see cref="TextAutofill.None"/> for a field that hides what is typed
+    /// (a saved address has no place in a password), for a kind with none, and for a surface that takes keys.
+    /// </summary>
+    public TextAutofill Autofill => Obscure ? TextAutofill.None : Kind switch
+    {
+        TextEntryKind.Email => TextAutofill.Email,
+        TextEntryKind.Phone => TextAutofill.Phone,
+        TextEntryKind.Url => TextAutofill.Url,
+        _ => TextAutofill.None,
+    };
+
+    /// <summary>
     /// What the keyboard has to do now. Reads the host after a frame: whether anything holds the
     /// caret, which field or surface, and whether the field's state is still the one the keyboard
     /// has. Each answer is given once; the keyboard is assumed to have done it.
