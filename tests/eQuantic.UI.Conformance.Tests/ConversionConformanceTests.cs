@@ -115,6 +115,10 @@ public class ConversionConformanceTests
         "var v = DayOfWeek.Wednesday; return (int)v;",                             // 3
         "var v = DayOfWeek.Wednesday; return v + 1 == DayOfWeek.Thursday;",         // true
         "int n = 3; return ((DayOfWeek)n).ToString();",                            // "Wednesday"
+        // a BCL enum the twin types any, read from a nullable by a pattern, and its hash (#2025)
+        "DayOfWeek? f = DayOfWeek.Monday; return f is { } day ? (int)day : -1;",   // 1
+        "DayOfWeek? f = null; return f is { } day ? (int)day : -1;",               // -1
+        "var v = DayOfWeek.Saturday; return v.GetHashCode();",                      // 6
         "var v = DayOfWeek.Monday; return v.CompareTo(DayOfWeek.Friday) < 0;",     // true
         // nullable lifting
         "int? a = null; int? b = 3; return a + b;",                                // null

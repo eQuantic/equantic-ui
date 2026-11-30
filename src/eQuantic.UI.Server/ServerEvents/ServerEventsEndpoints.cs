@@ -172,22 +172,27 @@ internal static class ServerEventsEndpoints
         }
 
         var authorizer = http.RequestServices.GetRequiredService<ServerTopicAuthorizer>();
-        var answer = await authorizer.AuthorizeAsync(http, connection.Id, topic);
-        if (answer.Context is null)
+        // Authorized or refused, and nothing else: the union says which, and the switch reads both.
+        await (await authorizer.AuthorizeAsync(http, connection.Id, topic) switch
         {
-            await RefuseAsync(http, answer.Refusal ?? ServerTopicRefusalReason.Forbidden);
-            return;
-        }
+            ServerTopicRefusalReason refusal => RefuseAsync(http, refusal),
+            ServerTopicContext context => BindAsync(http, connections, connection, context, limit),
+        });
+    }
 
+    /// <summary>Binds an authorized topic to its connection, the handlers told, and answers the page.</summary>
+    private static async Task BindAsync(HttpContext http, ServerEventConnections connections, ServerEventConnection connection,
+        ServerTopicContext context, int limit)
+    {
         // The bind and its subscribed are one transition: a close that comes while the handlers hear it
         // waits for them, and they hear the leave after the join.
         ServerTopicBinding binding;
         await connection.Transitions.WaitAsync(http.RequestAborted);
         try
         {
-            binding = connections.Bind(connection, answer.Context, limit);
+            binding = connections.Bind(connection, context, limit);
             if (binding == ServerTopicBinding.Bound)
-                await Notify(http, handler => handler.OnSubscribedAsync(answer.Context));
+                await Notify(http, handler => handler.OnSubscribedAsync(context));
         }
         finally
         {

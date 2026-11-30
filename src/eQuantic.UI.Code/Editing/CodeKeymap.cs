@@ -151,18 +151,17 @@ public static class CodeKeymap
         var own = editor.KeyBindings;
         if (own.Count == 0) return defaults;
         var bindings = new List<CodeKeyBinding>(own);
+        eachDefault:
         foreach (var binding in defaults)
         {
-            var named = false;
             foreach (var mine in own)
             {
                 var sameChord = Matches(mine.Chord, binding.Chord) && SameFirst(mine.First, binding.First);
                 var startsOnMine = mine.First is null && binding.First is { } starts && Matches(mine.Chord, starts);
-                if (!sameChord && !startsOnMine) continue;
-                named = true;
-                break;
+                // The app names this chord: the default is left out.
+                if (sameChord || startsOnMine) continue eachDefault;
             }
-            if (!named) bindings.Add(binding);
+            bindings.Add(binding);
         }
         return bindings;
     }

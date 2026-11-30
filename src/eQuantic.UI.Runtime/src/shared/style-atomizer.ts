@@ -110,36 +110,61 @@ function varMapFor(theme: AppTheme): VarEntry[] {
 }
 
 /**
- * Substring replacement is WRONG for hex colors: they are variable-length, so an opaque token
- * (`#ffffff`) is a PREFIX of its own translucent form (`#ffffff0a`). Replacing the prefix strands
- * the alpha OUTSIDE the var — `var(--x, #ffffff)0a` — which is invalid CSS, so the browser drops
- * the declaration and the style silently vanishes. A match only counts when the next character
- * cannot extend the color literal. Mirrors C# ThemeVarMap.ReplaceAtTokenBoundary.
+ * Whether the character at `after` extends a colour literal that ended just before it. Substring replacement is
+ * WRONG for hex colors: they are variable-length, so an opaque token (`#ffffff`) is a PREFIX of its own translucent
+ * form (`#ffffff0a`). Replacing the prefix strands the alpha OUTSIDE the var — `var(--x, #ffffff)0a` — which is
+ * invalid CSS, so the browser drops the declaration and the style silently vanishes. A match only counts when the
+ * next character cannot extend the color literal. Mirrors C# ThemeVarMap.ExtendsLiteral.
  */
-function replaceAtTokenBoundary(value: string, token: string, replacement: string): string {
-  let out = '';
-  let index = 0;
-  for (;;) {
-    const found = value.indexOf(token, index);
-    if (found < 0) return out + value.slice(index);
-    const after = found + token.length;
-    const extendsLiteral = after < value.length && /[0-9a-fA-F]/.test(value[after]);
-    out += value.slice(index, found) + (extendsLiteral ? token : replacement);
-    index = after;
+function extendsLiteral(value: string, after: number): boolean {
+  return after < value.length && /[0-9a-fA-F]/.test(value[after]);
+}
+
+/** The entries in the order a composite value tries them at each position: the colours written with a More pair
+ * before the plain ones, each group in the order the theme's roles registered (C# ThemeVarMap's `_steppedFirst`). */
+const steppedFirst = new WeakMap<VarEntry[], VarEntry[]>();
+
+function inSteppedOrder(entries: VarEntry[]): VarEntry[] {
+  let ordered = steppedFirst.get(entries);
+  if (!ordered) {
+    const stepped = (entry: VarEntry): boolean => entry[0].startsWith('var(--eq-on-more');
+    ordered = [...entries.filter(stepped), ...entries.filter((entry) => !stepped(entry))];
+    steppedFirst.set(entries, ordered);
   }
+  return ordered;
 }
 
 function rewrite(value: string, entries: VarEntry[]): string {
   if (!value.includes('light-dark(') && !value.startsWith('#') && !value.includes('var(--eq-on-more')) return value;
   // A value that IS a token's is its variable, before any token is looked for inside it: a colour written with its
-  // More pair holds its Standard pair, which can be another role's whole value (C# ThemeVarMap.Rewrite).
-  for (const [token, variable] of entries) if (value === token) return variable;
-  // Composite values, the colours written with a More pair first, for the same reason.
-  const stepped = (entry: VarEntry): boolean => entry[0].startsWith('var(--eq-on-more');
-  for (const [token, variable] of [...entries.filter(stepped), ...entries.filter((entry) => !stepped(entry))]) {
-    if (value.includes(token)) value = replaceAtTokenBoundary(value, token, variable);
+  // More pair holds its Standard pair, which can be another role's whole value (C# ThemeVarMap.Rewrite). A value that
+  // holds no token passes through as it is, before it is read position by position.
+  let holdsOne = false;
+  for (const [token, variable] of entries) {
+    if (value === token) return variable;
+    holdsOne ||= value.includes(token);
   }
-  return value;
+  if (!holdsOne) return value;
+  // A composite value is read ONCE, start to end (#2009): at each position the colours written with a More pair are
+  // tried before the plain ones, and a replacement is passed over whole, so no later entry matches inside the
+  // fallback an earlier one just wrote (C# ThemeVarMap.Rewrite).
+  const ordered = inSteppedOrder(entries);
+  let out = '';
+  let index = 0;
+  while (index < value.length) {
+    let matched = false;
+    for (const [token, variable] of ordered) {
+      if (!value.startsWith(token, index)) continue;
+      const after = index + token.length;
+      if (extendsLiteral(value, after)) continue;
+      out += variable;
+      index = after;
+      matched = true;
+      break;
+    }
+    if (!matched) out += value[index++];
+  }
+  return out;
 }
 
 // ---- the rule registry (insert-once CSSOM) --------------------------------------------------------

@@ -217,6 +217,7 @@ export { SdkStrings } from './SdkStrings';
 export { SearchField } from './SearchField';
 export { SegmentedControl } from './SegmentedControl';
 export { Select } from './Select';
+export { ServerValidationException } from './ServerValidationException';
 export { SheetCellSnapshot } from './SheetCellSnapshot';
 export { SheetController } from './SheetController';
 export { SheetDocument } from './SheetDocument';
