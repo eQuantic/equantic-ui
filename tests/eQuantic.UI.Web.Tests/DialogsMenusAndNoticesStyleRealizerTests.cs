@@ -35,8 +35,8 @@ public class DialogsMenusAndNoticesStyleRealizerTests
             Photon.With(badge: new BadgeTheme { AvatarSize = new SizeLadder { Medium = 41 } }), "width:41px", "width:47px"),
         new Case("Badge", () => new Badge(5), () => new Badge(5, style: new BadgeTheme { CountHeight = 23 }),
             Photon.With(badge: new BadgeTheme { CountHeight = 19 }), "height:19px", "height:23px"),
-        new Case("EmptyState", () => new EmptyState(new Icon(Icons.Inbox), "Nothing yet"),
-            () => new EmptyState(new Icon(Icons.Inbox), "Nothing yet", style: new BadgeTheme { WellSize = 79 }),
+        new Case("EmptyState", () => new EmptyState(new Icon(Icons.Search), "Nothing yet"),
+            () => new EmptyState(new Icon(Icons.Search), "Nothing yet", style: new BadgeTheme { WellSize = 79 }),
             Photon.With(badge: new BadgeTheme { WellSize = 71 }), "width:71px", "width:79px"),
         new Case("Banner", () => new Banner(Variant.Info, "Saved"),
             () => new Banner(Variant.Info, "Saved", style: new NoticeTheme { BannerLineHeight = 29 }),
@@ -99,16 +99,18 @@ public class DialogsMenusAndNoticesStyleRealizerTests
     }
 
     /// <summary>What the instance's style leaves null is the slot's: an empty state that names only its well
-    /// keeps the glyph size the theme's slot names.</summary>
+    /// keeps the glyph size the theme's slot names (a step of the icon scale, the only sizes an icon takes), where
+    /// the default is the large one.</summary>
     [Fact]
     public void AMemberTheOwnStyleLeavesNull_IsTheSlots()
     {
-        var theme = Photon.With(badge: new BadgeTheme { WellIconSize = 31 });
-        var empty = new EmptyState(new Icon(Icons.Inbox), "Nothing yet", style: new BadgeTheme { WellSize = 79 });
+        var theme = Photon.With(badge: new BadgeTheme { WellIconSize = IconSize.Sm });
+        VisualNode Empty() => new EmptyState(new Icon(Icons.Search), "Nothing yet", style: new BadgeTheme { WellSize = 79 });
 
-        var declarations = Declarations(empty, theme);
+        Declarations(Empty(), Photon).Should().NotContain("width:16px", "with no slot, the glyph is the default large one");
+        var declarations = Declarations(Empty(), theme);
         declarations.Should().Contain("width:79px", "the empty state's own well");
-        declarations.Should().Contain("width:31px", "the glyph size the slot names");
+        declarations.Should().Contain("width:16px", "the glyph size the slot names");
     }
 
     private sealed class FakeConsent : IConsent

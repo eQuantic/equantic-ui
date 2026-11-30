@@ -40,18 +40,20 @@ public class DialogsMenusAndNoticesStyleTests
             Photon.With(badge: new BadgeTheme { AvatarSize = new SizeLadder { Medium = 41 } }), Width, 41, 47),
         new Case("Badge", () => new Badge(5), () => new Badge(5, style: new BadgeTheme { CountHeight = 23 }),
             Photon.With(badge: new BadgeTheme { CountHeight = 19 }), Tall, 19, 23),
-        new Case("EmptyState", () => new EmptyState(new Icon(Icons.Inbox), "Nothing yet"),
-            () => new EmptyState(new Icon(Icons.Inbox), "Nothing yet", style: new BadgeTheme { WellSize = 79 }),
+        new Case("EmptyState", () => new EmptyState(new Icon(Icons.Search), "Nothing yet"),
+            () => new EmptyState(new Icon(Icons.Search), "Nothing yet", style: new BadgeTheme { WellSize = 79 }),
             Photon.With(badge: new BadgeTheme { WellSize = 71 }), Width, 71, 79),
         new Case("Banner", () => new Banner(Variant.Info, "Saved"),
             () => new Banner(Variant.Info, "Saved", style: new NoticeTheme { BannerLineHeight = 29 }),
             Photon.With(notice: new NoticeTheme { BannerLineHeight = 23 }), Tall, 23, 29),
         new Case("Toast", () => new Toast("Saved"), () => new Toast("Saved", style: new NoticeTheme { ToastDot = 13 }),
             Photon.With(notice: new NoticeTheme { ToastDot = 11 }), Width, 11, 13),
-        // The card hugs its own padding, so the panel is read where its content starts.
+        // The card spans the width, so it is read where its content starts: the card's border is the slot's 0 in
+        // both, so that is the padding alone (Photon's own 16 and 1dp border start it at 17).
         new Case("CookieConsent", () => new CookieConsent(),
-            () => new CookieConsent(style: new NoticeTheme { ConsentPadding = EdgeInsets.All(23) }),
-            Photon.With(notice: new NoticeTheme { ConsentPadding = EdgeInsets.All(17) }), Left, 17, 23),
+            () => new CookieConsent(style: new NoticeTheme { ConsentPadding = EdgeInsets.All(29) }),
+            Photon.With(notice: new NoticeTheme { ConsentPadding = EdgeInsets.All(23), ConsentBorderWidth = 0 }),
+            Left, 23, 29),
         new Case("Dialog", () => Dialog(null), () => Dialog(new ModalTheme { DialogMaxWidth = 333 }),
             Photon.With(modal: new ModalTheme { DialogMaxWidth = 301 }), Width, 301, 333),
         new Case("BottomSheet", () => new BottomSheet(Content()),
@@ -60,10 +62,11 @@ public class DialogsMenusAndNoticesStyleTests
         new Case("Drawer", () => new Drawer(Block(), true),
             () => new Drawer(Block(), true, style: new ModalTheme { DrawerPadding = EdgeInsets.All(23) }),
             Photon.With(modal: new ModalTheme { DrawerPadding = EdgeInsets.All(17) }), Left, 17, 23),
-        // The panel's border is the slot's 0 in both, so the content starts at the padding alone.
+        // The panel hugs its 50-wide content, and wherever it is placed it measures that and its padding on each
+        // side: the panel's border is the slot's 0 in both, so 50 + 2 x 17 and 50 + 2 x 23 (Photon's own is 76).
         new Case("Popover", () => new Popover(Content(), Block(), true),
             () => new Popover(Content(), Block(), true, style: new MenuTheme { PopoverPadding = EdgeInsets.All(23) }),
-            Photon.With(menu: new MenuTheme { PopoverPadding = EdgeInsets.All(17), PanelBorderWidth = 0 }), Left, 17, 23),
+            Photon.With(menu: new MenuTheme { PopoverPadding = EdgeInsets.All(17), PanelBorderWidth = 0 }), Width, 84, 96),
     };
 
     private static Dialog Dialog(ModalTheme? style) =>
@@ -84,16 +87,20 @@ public class DialogsMenusAndNoticesStyleTests
     }
 
     /// <summary>What the instance's style leaves null is the slot's: an empty state that names only its well
-    /// keeps the glyph size the theme's slot names.</summary>
+    /// keeps the glyph size the theme's slot names (a step of the icon scale, the only sizes an icon takes), where
+    /// the default is the large one.</summary>
     [Fact]
     public void AMemberTheOwnStyleLeavesNull_IsTheSlots()
     {
-        var theme = Photon.With(badge: new BadgeTheme { WellIconSize = 31 });
-        var empty = new EmptyState(new Icon(Icons.Inbox), "Nothing yet", style: new BadgeTheme { WellSize = 79 });
+        var theme = Photon.With(badge: new BadgeTheme { WellIconSize = IconSize.Sm });
+        VisualNode Empty() => new EmptyState(new Icon(Icons.Search), "Nothing yet", style: new BadgeTheme { WellSize = 79 });
 
-        var boxes = Boxes(empty, theme);
+        Boxes(Empty(), Photon).Should().NotContain(r => Near(r.Width, IconSize.Sm) && Near(r.Height, IconSize.Sm),
+            "with no slot, the glyph is the default large one");
+        var boxes = Boxes(Empty(), theme);
         boxes.Should().Contain(r => Near(r.Width, 79) && Near(r.Height, 79), "the empty state's own well");
-        boxes.Should().Contain(r => Near(r.Width, 31) && Near(r.Height, 31), "the glyph size the slot names");
+        boxes.Should().Contain(r => Near(r.Width, IconSize.Sm) && Near(r.Height, IconSize.Sm),
+            "the glyph size the slot names");
     }
 
     /// <summary>A menu and a context menu are opened before they are read: their panel exists only then. Each
