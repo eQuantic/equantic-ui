@@ -48790,7 +48790,9 @@
                 "type": "text",
                 "value": ""
               },
-              "events": [],
+              "events": [
+                "input"
+              ],
               "children": []
             },
             {
