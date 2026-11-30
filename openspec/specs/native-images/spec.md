@@ -1,7 +1,9 @@
 # native-images Specification
 
 ## Purpose
-TBD - created by archiving change an-image-on-photon-follows-its-dark-artwork-and-its-size. Update Purpose after archive.
+How Photon draws an `Image`: which of its artworks it draws for the window's mode, as the web shows one of the pair,
+and how a platform image loader counts a decoded image's bytes before it allocates them, so an image too large for an
+array is refused with its size rather than decoded short.
 
 ## Requirements
 
