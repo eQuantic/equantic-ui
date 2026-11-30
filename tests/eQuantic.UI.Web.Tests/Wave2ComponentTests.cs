@@ -156,7 +156,7 @@ public class Wave2ComponentTests
         node.Attributes["style"].Should().Contain("padding: 0 4px 0 4px");
 
         // Spec B3 says three, then an overflow menu, as Material's guidance does: it is guidance, and a
-        // fourth action draws, in the order given, as Flutter's AppBar takes a list of widgets.
+        // fourth action draws, in the order given, as Flutter's AppBar takes a List<Widget> of any length.
         var four = Render(new AppBar("X",
             actions:
             [

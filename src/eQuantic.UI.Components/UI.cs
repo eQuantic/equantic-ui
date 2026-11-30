@@ -776,8 +776,8 @@ public static class UI
         Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null) =>
         new BottomNavigation(items, selected, onSelect, style, destinationBuilder);
 
-    /// <summary>The same destinations stood on their side for a wide window (spec B4). Hand both
-    /// this and the bar the SAME item list inside an AdaptiveNode and the shell follows the window.</summary>
+    /// <summary>The same destinations stood on their side for a wide window (spec B4). Inside an AdaptiveNode, hand
+    /// this and the bar items built for each arm: an item carries nodes, and a node belongs to one tree.</summary>
     public static NavigationRail NavigationRail(IReadOnlyList<NavItem> items, int selected,
         Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null,
         VisualNode? leading = null) =>

@@ -5,9 +5,9 @@ namespace eQuantic.UI.Components;
 /// <summary>
 /// The design system's NavigationRail (spec B4, the wide half): the SAME destinations a
 /// <see cref="BottomNavigation"/> shows on a phone, stood on their side for a tablet or a desktop
-/// window. It takes the very same <see cref="NavItem"/> list, so a shell hands one collection to an
-/// <c>AdaptiveNode</c> and the bar becomes a rail when the window gets wide — which is the whole
-/// point of having both.
+/// window. It takes the same <see cref="NavItem"/> shape, built ONCE PER ARM of an <c>AdaptiveNode</c>
+/// (a method the shell calls for each, never one list): an item carries nodes and a node belongs to
+/// one tree (#2043). The bar becomes a rail when the window gets wide, the point of having both.
 /// <para>
 /// 80dp wide, destinations from the top, each one a 56×26 pill + label exactly as the bar draws it:
 /// a destination that changed shape between the two would read as a different app after a rotation.

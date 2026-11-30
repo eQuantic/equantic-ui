@@ -11,7 +11,7 @@ namespace eQuantic.UI.Components;
 /// center) joins the platform services — v1 renders leading-aligned.
 /// <para>
 /// The title, the leading slot and the actions are NODES, as Flutter's <c>AppBar(leading:, title:,
-/// actions:)</c> takes widgets: a string is one, and so are a logo, a row of a glyph and a word, an
+/// actions:)</c> takes its <c>Widget</c>s: a string is one, and so are a logo, a row of a glyph and a word, an
 /// avatar or a button. The bar draws them in its own chrome and hands them the look it used to stamp
 /// on its own text: the title the title's role, type and one line, and the bar's contents their ink
 /// and the 24dp icon size (Flutter's <c>DefaultTextStyle</c> and <c>IconTheme</c>). It never inspects
