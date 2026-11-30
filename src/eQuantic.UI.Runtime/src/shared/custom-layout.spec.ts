@@ -117,7 +117,8 @@ describe('a CustomMultiChildLayout in the browser', () => {
     const box = layoutBox(container);
     expect(box.children).toHaveLength(4);
     expect(box.textContent).toBe('item-0item-1item-2item-3');
-    expect(box.style.visibility).not.toBe('visible');
+    // Hidden by the lowering's class, which the page's stylesheet holds, until the commit shows it inline.
+    expect(getComputedStyle(box).visibility).toBe('hidden');
 
     await settle();
 
@@ -203,7 +204,7 @@ describe('a CustomMultiChildLayout in the browser', () => {
       ['0px', '100px'],
     ]);
     // The one that threw stays hidden, and what it threw reaches the page as an uncaught error does.
-    expect(broken.style.visibility).not.toBe('visible');
+    expect(getComputedStyle(broken).visibility).toBe('hidden');
     expect(reported).toEqual([expect.objectContaining({ message: "the app's delegate failed" })]);
   });
 });
@@ -256,6 +257,23 @@ describe("a layout delegate's refusals", () => {
 
   it('refuses an infinite size on an axis the room leaves unbounded', () => {
     expect(() => new LeftOut().layoutWith(binding([0]), new BoxConstraints(0, 100), [0])).toThrow(/size is finite/);
+  });
+
+  it("asks the single-child delegate whether it lays out again, as a realizer reads it through the adapter", () => {
+    class Inset extends SingleChildLayoutDelegate {
+      constructor(readonly by: number) {
+        super();
+      }
+      override shouldRelayout(oldDelegate: SingleChildLayoutDelegate): boolean {
+        return (oldDelegate as Inset).by !== this.by;
+      }
+    }
+    class Other extends SingleChildLayoutDelegate {}
+    const adapter = (single: SingleChildLayoutDelegate) => new SingleChildLayout(single);
+
+    expect(adapter(new Inset(4)).shouldRelayout(adapter(new Inset(4)))).toBe(false);
+    expect(adapter(new Inset(4)).shouldRelayout(adapter(new Inset(8)))).toBe(true);
+    expect(adapter(new Inset(4)).shouldRelayout(adapter(new Other()))).toBe(true);
   });
 
   it('lays a single child out with its three steps', () => {

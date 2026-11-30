@@ -323,7 +323,7 @@ the room; a delegate that overrides `Layout` SHALL answer the node's size after 
 The delegate SHALL be told the room as a `LayoutBuilder` is: on an axis the parent decides, that size as the
 maximum; on an axis sized by content, an unbounded maximum; and zero minimums. The node SHALL be the room's size on
 an axis the parent decides and the delegate's size on an axis sized by content, and a delegate that answers an
-infinite size on an unbounded axis SHALL be refused with a message naming it.
+infinite size on an unbounded axis SHALL be refused with a message naming the size it answered and the room.
 
 #### Scenario: Inside a column
 
