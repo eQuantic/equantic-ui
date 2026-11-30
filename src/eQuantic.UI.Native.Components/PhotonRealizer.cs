@@ -203,6 +203,10 @@ public sealed class RealizeResult
     /// <summary>The nodes the listeners' hit test reads, in paint order from the frame's first listener (#1562).
     /// Empty in a frame with no listener.</summary>
     internal IReadOnlyList<PointerTarget> PointerTargets { get; init; } = Array.Empty<PointerTarget>();
+
+    /// <summary>The lists this frame's regions live in, which a host that recycles its frames hands to the frame
+    /// two after this one (<see cref="FrameRegions.Reuse"/>, #2008).</summary>
+    internal FrameRegions? Regions { get; init; }
     /// <summary>The sortable lists and their items, in tree order, a list before what it holds (#1537). Empty
     /// in a frame with nothing to sort.</summary>
     internal IReadOnlyList<SortRegion> SortRegions { get; init; } = Array.Empty<SortRegion>();
@@ -368,6 +372,9 @@ public static class PhotonRealizer
         EdgeInsets windowControlsInsets = default,
         // The frame before this one, whose region counts size this frame's lists (FrameRegions).
         RealizeResult? sizedLike = null,
+        // A frame its caller has DISCARDED, whose region lists this frame empties and fills instead of allocating
+        // its own (FrameRegions.Reuse, #2008). Never a frame anything still reads: its lists change under it.
+        RealizeResult? discarded = null,
         // Whether every component builds in this frame, or only the ones a SetState marked: the
         // HOST decides, because only it knows whether something it did since the last frame (input,
         // an invalidation) changed what a build would read.
@@ -405,7 +412,7 @@ public static class PhotonRealizer
         var layout = LayoutEngine.Layout(root, viewportWidth, viewportHeight, context,
             rootStretch: StretchKind.Block, rootElement: rootElement);
 
-        var regions = new FrameRegions(sizedLike);
+        var regions = discarded?.Regions?.Reuse() ?? new FrameRegions(sizedLike);
         var motion = new MotionScope(timeMs, reducedMotion)
         {
             Presences = presences,
@@ -521,6 +528,7 @@ public static class PhotonRealizer
             PointerTargets = regions.PointerOrEmpty,
             SortRegions = regions.SortsOrEmpty,
             OverlayLooks = layerLooks,
+            Regions = regions,
         };
     }
 

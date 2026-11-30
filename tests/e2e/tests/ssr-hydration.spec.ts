@@ -10,17 +10,44 @@ import { test, expect, type Page } from '@playwright/test';
  *   3. The SPA router owns internal navigation: Link anchors navigate without a full reload.
  */
 
-/** Per-element class lists (each sorted), in document order — the hydration identity fingerprint. */
-function classFingerprint(html: string): string[] {
-  const matches = html.match(/class="([^"]*)"/g) ?? [];
-  return matches.map((m) =>
-    m
-      .replace(/^class="|"$/g, '')
-      .split(/\s+/)
-      .filter(Boolean)
-      .sort()
-      .join(' '),
-  );
+/**
+ * The classes the page holds once it has hydrated, read from the server's markup. A served page carries every arm
+ * of an adaptive node, each behind its media gate, and hydrates so; the browser then holds the arm the window's width
+ * resolves (#1794, `openspec/specs/adaptive-layout`). A gate the window closes leaves with its arm, and the one it
+ * opens stays as the arm's box, keyed by the arm's index, with its node's `display: contents` class in place of the
+ * gate's (`one-arm.spec.ts` pins both halves). Every other element is the server's, class for class.
+ */
+async function heldFingerprint(page: Page, html: string): Promise<string[]> {
+  return page.evaluate((markup) => {
+    const app = new DOMParser().parseFromString(markup, 'text/html').querySelector('#app');
+    if (!app) return [];
+    const width = window.innerWidth;
+    const at = (spelled: string) => Number(spelled.replace('_', '.'));
+    // A gate's name spells its range (C# AdaptiveGates): compact until, medium from and until, expanded from.
+    const open = (name: string): boolean | null => {
+      let range = /^eq-vc(\d+(?:_\d+)?)$/.exec(name);
+      if (range) return width < at(range[1]);
+      range = /^eq-vm(\d+(?:_\d+)?)(?:-(\d+(?:_\d+)?))?$/.exec(name);
+      if (range) return width >= at(range[1]) && (range[2] === undefined || width < at(range[2]));
+      range = /^eq-vx(\d+(?:_\d+)?)$/.exec(name);
+      if (range) return width >= at(range[1]);
+      return null;
+    };
+    for (const element of Array.from(app.querySelectorAll('[class]'))) {
+      // An arm already removed with its gate takes its elements with it.
+      if (!element.isConnected) continue;
+      const gate = Array.from(element.classList).find((name) => open(name) !== null);
+      if (gate === undefined) continue;
+      if (open(gate)) element.setAttribute('class', element.parentElement?.getAttribute('class') ?? '');
+      else element.remove();
+    }
+    const out: string[] = [];
+    for (const element of [app, ...Array.from(app.querySelectorAll('*'))]) {
+      const classes = element.getAttribute('class');
+      if (classes) out.push(classes.split(/\s+/).filter(Boolean).sort().join(' '));
+    }
+    return out;
+  }, html);
 }
 
 /**
@@ -56,7 +83,6 @@ test.describe('Write-once SSR + hydration', () => {
     const appStart = ssrHtml.indexOf('<div id="app"');
     expect(appStart).toBeGreaterThan(-1);
     expect(ssrHtml).toContain('data-ssr="true"');
-    const ssrClasses = classFingerprint(ssrHtml.slice(appStart));
 
     await page.goto('/');
     await page.waitForSelector('#app[data-ssr="true"]');
@@ -77,7 +103,8 @@ test.describe('Write-once SSR + hydration', () => {
       return out;
     });
 
-    expect(csrClasses).toEqual(ssrClasses);
+    // The server's markup, with the arm the window resolves held as the browser holds it after hydrating.
+    expect(csrClasses).toEqual(await heldFingerprint(page, ssrHtml));
   });
 
   test('adopted DOM is interactive: the showroom segmented control switches', async ({ page }) => {
@@ -121,7 +148,6 @@ test.describe('Write-once SSR + hydration', () => {
     expect(appStart).toBeGreaterThan(-1);
     // The children the collection reached SSR at all — an empty container is the old silent bug.
     expect(ssrHtml).toContain('Count: 0');
-    const ssrClasses = classFingerprint(ssrHtml.slice(appStart));
 
     await page.goto('/declarative');
     await page.waitForLoadState('networkidle');
@@ -140,7 +166,8 @@ test.describe('Write-once SSR + hydration', () => {
       }
       return out;
     });
-    expect(csrClasses).toEqual(ssrClasses);
+    // The server's markup, with the arm the window resolves held as the browser holds it after hydrating.
+    expect(csrClasses).toEqual(await heldFingerprint(page, ssrHtml));
 
     const count = page.getByText(/Count: -?\d+/).first();
     await page.getByRole('button', { name: 'Up' }).first().click();

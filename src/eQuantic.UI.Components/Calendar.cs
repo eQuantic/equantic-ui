@@ -306,22 +306,10 @@ public sealed class Calendar : StatefulComponent
     /// <summary>Which column a day sits in, counting from where this calendar's week starts.</summary>
     private int DayInWeek(DateOnly day) => (SundayIndex(day) - WeekStart + 7) % 7;
 
-    /// <summary>The day the weeks start on, Sunday-first as <see cref="SundayIndex"/> counts: the app's,
-    /// or the culture's when the app names none. Each day by name rather than by a cast, as
-    /// <see cref="SundayIndex"/> avoids one: the twin holds a <see cref="DayOfWeek"/> as its member's name and
-    /// types it <c>any</c>, and the lookup table a cast writes over a value typed so fails the runtime's
-    /// strict <c>tsc</c> (TS7053, eqc's #2025).</summary>
-    private int WeekStart => FirstDayOfWeek switch
-    {
-        DayOfWeek.Sunday => 0,
-        DayOfWeek.Monday => 1,
-        DayOfWeek.Tuesday => 2,
-        DayOfWeek.Wednesday => 3,
-        DayOfWeek.Thursday => 4,
-        DayOfWeek.Friday => 5,
-        DayOfWeek.Saturday => 6,
-        _ => CalendarNames.FirstDayOfWeek,
-    };
+    /// <summary>The day the weeks start on, Sunday-first as <see cref="SundayIndex"/> counts and as
+    /// <see cref="DayOfWeek"/> numbers its days: the app's, or the culture's when the app names none or a
+    /// number no day has, which would put a day in a column the grid does not have.</summary>
+    private int WeekStart => FirstDayOfWeek is { } day && (int)day is var number and >= 0 and <= 6 ? number : CalendarNames.FirstDayOfWeek;
 
     /// <summary>The first cell of the grid, by its number: the start of the week containing the 1st, which
     /// before January 1st of the year 1 no date names.</summary>

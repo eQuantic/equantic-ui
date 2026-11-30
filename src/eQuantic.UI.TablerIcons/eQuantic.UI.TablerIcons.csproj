@@ -4,7 +4,6 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <LangVersion>latest</LangVersion>
     <PackageId>eQuantic.UI.TablerIcons</PackageId>
     <Description>Tabler Icons icon catalog for eQuantic.UI — write-once IconGlyph data (web + native) generated from the Iconify 'tabler' set.</Description>
     <IsAotCompatible>true</IsAotCompatible>
