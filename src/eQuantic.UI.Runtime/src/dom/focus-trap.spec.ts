@@ -7,6 +7,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { activeFocusTraps, commitFocusTraps, resetFocusTraps } from './focus-trap';
+import { installFocusManager, resetFocusManager } from './focus-manager';
 import { StatefulComponent } from '../core/component';
 import { Column, Overlay, Presence, Pressable, Stack, Text } from '../shared/vocabulary';
 import { gateCompactUntil, gateExpandedFrom } from '../shared/style-atomizer';
@@ -42,10 +43,15 @@ const tab = (shift = false) => {
 };
 
 describe('modal focus trap (§10)', () => {
+  // The layer's Tab walk is the focus manager's closed-loop scope (#1897): its driver takes the Tab the trap took.
   beforeEach(() => {
     document.body.innerHTML = '';
     resetFocusTraps();
+    resetFocusManager();
+    installFocusManager();
   });
+
+  afterEach(() => resetFocusManager());
 
   it('takes focus on open and gives it back to the invoker on close', () => {
     const invoker = button('Delete account');
@@ -400,6 +406,8 @@ describe('§10 a layer in a hidden adaptive arm', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
     resetFocusTraps();
+    resetFocusManager();
+    installFocusManager();
     width = 700;
     vi.stubGlobal('matchMedia', (media: string) => ({
       matches: matches(media),
@@ -412,6 +420,7 @@ describe('§10 a layer in a hidden adaptive arm', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     resetFocusTraps();
+    resetFocusManager();
   });
 
   /** An arm behind `gate`, holding `children`, as the lowerings wrap one. */
@@ -439,7 +448,8 @@ describe('§10 a layer in a hidden adaptive arm', () => {
     expect(document.activeElement).toBe(home);
 
     width = 1024;
-    expect(tab().defaultPrevented, 'at 1024 the drawer is hidden, and Tab walks the page').toBe(false);
+    tab();
+    expect(document.activeElement, 'at 1024 the drawer is hidden, and Tab walks the page').toBe(sidebar);
     sidebar.focus();
     expect(document.activeElement, 'a focus outside the hidden drawer stays where it went').toBe(sidebar);
 

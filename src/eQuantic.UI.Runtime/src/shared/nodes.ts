@@ -65,9 +65,12 @@ import type {
   TextEntryKindValue,
   TileAttachmentValue,
   TileRepeatValue,
+  TraversalEdgeBehaviorValue,
   VectorPaintKindValue,
 } from './enums.generated';
 import type { NodeKind } from './node-kinds.generated';
+import type { FocusNode } from './components/FocusNode';
+import type { FocusScopeNode } from './components/FocusScopeNode';
 import type { SortableTheme } from './theme-slots';
 
 export type { NodeKind } from './node-kinds.generated';
@@ -580,12 +583,29 @@ export interface RawGestureDetectorNode extends VisualNodeValue {
 }
 
 /**
- * Wire shape of the C# `Focus` and `FocusScope` (#1897), which only wrap a child as far as lowering is concerned: the
- * focus object the app holds, and what the node asks of it, are read by the focus manager's driver.
+ * Wire shape of the C# `Focus` and `FocusScope` (#1897) as far as layout is concerned: a child the host stands in for.
+ * What each asks of the focus manager's driver is in `FocusValueNode` and `FocusScopeValueNode`.
  */
 export interface FocusWrapperNode extends VisualNodeValue {
   nodeKind: 'focus' | 'focusScope';
   child: VisualNodeValue;
+  autofocus?: boolean;
+  onFocusChange?: ((hasFocus: boolean) => void) | null;
+}
+
+/** Wire shape of the C# `Focus` (#1897): the node the app holds, or none for one kept at its position, and its knobs. */
+export interface FocusValueNode extends FocusWrapperNode {
+  nodeKind: 'focus';
+  focusNode?: FocusNode | null;
+  canRequestFocus?: boolean | null;
+  skipTraversal?: boolean | null;
+}
+
+/** Wire shape of the C# `FocusScope` (#1897): the scope the app holds, or none for one kept at its position. */
+export interface FocusScopeValueNode extends FocusWrapperNode {
+  nodeKind: 'focusScope';
+  node?: FocusScopeNode | null;
+  traversalEdgeBehavior?: TraversalEdgeBehaviorValue | null;
 }
 
 /** The value a C# `SortDrop` crosses as (value-types.ts `SortDrop`). */

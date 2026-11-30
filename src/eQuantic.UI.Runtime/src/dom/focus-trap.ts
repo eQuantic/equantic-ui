@@ -13,22 +13,15 @@
  * is the ELEMENT — a layer that survives a pass keeps its trap and its recorded invoker; a layer
  * that stops being marked (closed, unmounted, or reparented for its exit animation) is a close.
  *
- * One keydown serves the page, heard on its way back UP, plus a capture-phase `focusin` guard that
- * pulls focus back when it escapes by any route a Tab cycle cannot see — a click on the page behind,
- * a return from browser chrome, a programmatic focus. The keydown bubbles because the focused control
- * hears Tab first: a Tab it consumed (a code editor indenting) is not the trap's to cycle, which is the
- * question Photon's host asks its code target before it moves the focus. Heard in the capture phase,
- * before the editor, the trap took the Tab of a code editor at either end of a dialog, and the line
- * was never indented (#598).
+ * The layer's Tab walk is not this module's (#1897): a modal, open layer is a closed-loop scope of the one focus
+ * walk, which the focus manager's driver runs (`dom/focus-manager.ts`), and the controls it counts are read the one
+ * way the driver reads them (`dom/focusables.ts`). What stays here until slice 3 folds it into the scope (#1899) is
+ * the focus into a layer, the return, and a capture-phase `focusin` guard that pulls focus back when it escapes by
+ * any route Tab does not take — a click on the page behind, a return from browser chrome, a programmatic focus.
  */
 
 import { cancelAfterWrite } from '../shared/after-write';
-import { adaptiveGateOpen, isAdaptiveGate } from '../shared/style-atomizer';
-
-/** What CAN take focus inside a trap. `[data-eq-trap]` itself is excluded: it is the fallback. */
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
-  'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+import { focusablesUnder, onScreen } from './focusables';
 
 /** The layers trapped as of the last committed pass, in DOM order (topmost last). */
 let active: Element[] = [];
@@ -43,23 +36,6 @@ const invokers = new WeakMap<Element, { invoker: Element; place: number }>();
 let returned: { invoker: Element; place: number } | null = null;
 let installed = false;
 
-/**
- * Whether every adaptive arm around `layer` is on screen NOW. The web mounts every arm of an adaptive
- * node and its CSS shows one, so a dialog or a drawer open in an arm the window has just hidden keeps its
- * marker, and as a trap it held the keyboard in a layer nobody could see: Tab was prevented, and a click on
- * the page was pulled back (#1185). Asked when the Tab or the focus arrives, never when the pass ran, as
- * the shortcut dispatcher asks the gates around a binding when its key comes (#363), and from the gates'
- * own media conditions, never the layout.
- */
-function onScreen(layer: Element): boolean {
-  for (let at = layer.parentElement; at; at = at.parentElement) {
-    for (const name of Array.from(at.classList)) {
-      if (isAdaptiveGate(name) && !adaptiveGateOpen(name)) return false;
-    }
-  }
-  return true;
-}
-
 /** The layer that owns the keyboard right now: the last marked layer in the document that is on screen. */
 function topmost(): Element | null {
   for (let i = active.length - 1; i >= 0; i--) {
@@ -68,16 +44,10 @@ function topmost(): Element | null {
   return null;
 }
 
-/**
- * Deliberately NOT a geometry test: `offsetParent`/`getClientRects` would force a layout flush on
- * every Tab, and they answer "no" for everything outside a real browser, which would quietly turn
- * every trap into the empty-layer case in tests. Explicitly hidden subtrees are excluded by
- * attribute instead; a CLOSED layer never reaches here at all, because closing removes the marker.
- */
+/** The controls of a layer Tab reaches, read as the focus walk reads them; a CLOSED layer never reaches here at all,
+ * because closing removes the marker. */
 function focusablesIn(layer: Element): HTMLElement[] {
-  return Array.from(layer.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-    (el) => el.closest('[hidden], [aria-hidden="true"], [data-eq-exiting]') === null,
-  );
+  return focusablesUnder(layer);
 }
 
 /** Initial focus (§10): the marked PREFERRED target first — a confirm dialog marks its SAFE
@@ -100,12 +70,7 @@ function focusInto(layer: Element): void {
 function focusablesBeneath(marked: Element[], above: readonly Element[]): HTMLElement[] {
   const holder = [...marked].reverse().find((layer) => !above.includes(layer) && onScreen(layer)) ?? null;
   const scope: ParentNode = holder ?? document;
-  return Array.from(scope.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-    (el) =>
-      el.closest('[data-eq-trap]') === holder &&
-      onScreen(el) &&
-      el.closest('[hidden], [aria-hidden="true"], [data-eq-exiting]') === null,
-  );
+  return focusablesUnder(scope).filter((el) => el.closest('[data-eq-trap]') === holder);
 }
 
 function restore(layer: Element, closing: readonly Element[]): void {
@@ -152,39 +117,6 @@ function followReturned(): void {
   if (!watched.invoker.isConnected && (focused === null || focused === document.body)) focusPlace(watched.place);
 }
 
-function onKeyDown(event: KeyboardEvent): void {
-  if (event.key !== 'Tab' || event.defaultPrevented) return;
-  const layer = topmost();
-  if (!layer) return;
-
-  const focusables = focusablesIn(layer);
-  if (focusables.length === 0) {
-    // Nothing to cycle: the layer holds the focus rather than letting Tab walk the page behind.
-    event.preventDefault();
-    (layer as HTMLElement).focus();
-    return;
-  }
-
-  const first = focusables[0];
-  const last = focusables[focusables.length - 1];
-  const current = document.activeElement;
-
-  if (!layer.contains(current)) {
-    event.preventDefault();
-    (event.shiftKey ? last : first).focus();
-    return;
-  }
-  if (!event.shiftKey && current === last) {
-    event.preventDefault();
-    first.focus();
-    return;
-  }
-  if (event.shiftKey && current === first) {
-    event.preventDefault();
-    last.focus();
-  }
-}
-
 function onFocusIn(event: FocusEvent): void {
   const layer = topmost();
   if (!layer) return;
@@ -195,7 +127,6 @@ function onFocusIn(event: FocusEvent): void {
 function install(): void {
   if (installed || typeof window === 'undefined') return;
   installed = true;
-  window.addEventListener('keydown', onKeyDown);
   window.addEventListener('focusin', onFocusIn, true);
 }
 

@@ -222,11 +222,43 @@ every dashboard screen in Chromium, compared with the manager's order, the test 
 
 Content the manager does not own SHALL stay reachable, in the browser's order, once the driver takes Tab
 everywhere: an `HtmlElement` escape hatch's native focusables (an `input` or a link in raw markup), an
-`iframe`, and a native form control. Either the snapshot reads them as stops (they are focusable elements in
-document order, so the selector names them), or the driver hands Tab to the browser inside them and takes it
-back past them (an `iframe` holds a document of its own, whose Tab the outer page cannot walk). The
-measurement of task 4.5 runs over a page that holds all three and writes the answer here; the release
-coordinator added this guard on 2026-11-26.
+`iframe`, and a native form control. The release coordinator added this guard on 2026-11-26.
+
+**Decided (task 4.2): the snapshot reads them as stops, and the browser's own Tab enters a frame.** Raw markup's
+`input` and link, a `select`, a media element's controls are focusable elements in document order, so they are
+stops like any other: the selector (`dom/focusables.ts`) names the HTML standard's focusable areas the SDK or an
+escape hatch can write (`a[href]`, `area[href]`, enabled form controls but `input[type=hidden]`, `iframe`,
+`summary`, `audio[controls]`, `video[controls]`, an editable region, any `tabindex`), and a negative `tabindex`
+takes an element out of the walk as it does the browser's. An `iframe` is a stop too, so it has its place in
+the order and in a scope, but the outer page cannot walk the document inside it (a cross-origin one cannot even
+be read): when `Traverse` answers the frame and the frame is the next stop from the focus in the key's
+direction, the driver lets the browser's own Tab run, which enters the frame's document at its first control
+(its last, going back); past the frame's last control the browser gives the focus back to the outer document,
+whose `focusin` the driver reports. A frame reached any other way (a closed loop wrapping onto it, a request)
+is focused as an element. Proved in happy-dom by `focus-manager.spec.ts` ("content the manager does not own":
+the walk A, the raw input, the raw link, the frame, the select, B, with the frame's step the browser's); the
+Chromium measurement of 4.5 still runs over the same page.
+
+What the implementation adds to the rule above, each held by `focus-manager.spec.ts` or `focus-trap.spec.ts`:
+
+- The host of a `Focus` or `FocusScope` is marked `data-eq-focus="node"` or `"scope"`, not `data-eq-focus-scope`:
+  that attribute is already the subtree stamp of a focus-scoped `Shortcut` (`lowerShortcut`, #1530), and
+  `focusWithin` would read a scope's host as a shortcut's scope.
+- The driver is installed by the first `Focus`, `FocusScope` or modal, open layer a page lowers, as the gesture
+  arena is by the first detector: a page with neither keeps the browser's own Tab, which the manager's equals
+  there (no scope, the root leaving at both edges).
+- The element that holds the focus is a stop of the snapshot wherever it stands (a roving composite's cell with
+  `tabindex="-1"`), so a Tab from it goes on from its place, as the browser's would.
+- At the root's edge, whatever the browser's Tab could still land on in that direction (a control that skips
+  traversal, one under `aria-hidden`) is held out of its walk with `tabindex="-1"` for that one key, and given
+  back in the next task.
+- The browser decides what it can focus: a stop that refuses `focus()` (hidden by a stylesheet, a closed layer
+  fading out under `visibility: hidden`) is left out of the walk for that key, and the walk asks again. The
+  snapshot still reads no geometry.
+- A modal layer in an arm the window hides is no scope at all (#1185): a control the focus was left on in it
+  walks on in the page.
+- The commit after a write reaches the driver through a registry (`dom/focus-commit.ts`): the pass's end is
+  imported by the component base, and the driver runs the transpiled manager, which reaches the export barrel.
 
 ### 7. Measured: what C# events do when a handler changes them mid-dispatch
 

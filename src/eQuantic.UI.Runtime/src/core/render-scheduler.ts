@@ -68,3 +68,11 @@ export function scheduleRenderFlush(flush: () => void): void {
   }
   setTimeout(entry.run, hidden ? HIDDEN_FLUSH_MS : VISIBLE_BACKSTOP_MS);
 }
+
+/**
+ * Whether a render is scheduled and has not flushed yet: a write is coming. What waits for the next write (a focus
+ * request, #1897) asks this before it runs on its own.
+ */
+export function renderPending(): boolean {
+  return pending.size > 0;
+}

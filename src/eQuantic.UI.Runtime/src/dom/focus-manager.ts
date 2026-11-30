@@ -1,0 +1,370 @@
+/**
+ * The web half of the one focus walk (#1897): one `FocusManager` for the document, the transpiled twin of the C# one
+ * Photon drives, so Tab, Shift+Tab, a node's `NextFocus` and `RequestFocus` land where the same code says on both
+ * targets. The precedent is the gesture arena (`dom/gesture-arena.ts`): a mechanism of the vocabulary that a document
+ * driver feeds and obeys.
+ *
+ * - THE SNAPSHOT. When a Tab, a request or a focus change arrives, the stops are read from the document: the one
+ *   selector and its filters (`dom/focusables.ts`: hidden, `aria-hidden`, inert, exiting, the adaptive gates asked
+ *   then, #1833), in document order, plus the element that holds the focus wherever it stands, so a walk from a
+ *   control Tab does not reach (a cell of a roving composite) goes on from its place as the browser's would. Each stop
+ *   carries the chain of focus nodes it stands under, outermost first, read from its `data-eq-focus` hosts (each asked
+ *   for its node through `eq-focus`, as a detector is asked for its recognizers through `eq-gestures`) and its
+ *   `data-eq-trap` layers (a modal, open layer is a closed-loop scope the driver keeps at the layer's element). The
+ *   topmost layer on screen is the modal scope.
+ * - TAB. A window `keydown` in the bubble phase, for a Tab nothing prevented (a focused control that consumed it, a
+ *   code editor indenting, keeps it, #598), asks `Traverse` and focuses the answer. At the root's edge the answer
+ *   leaves the page: the browser's own Tab runs, with whatever it could land on past the edge held out of its walk for
+ *   that one key, as Flutter's web root lets the browser take the focus out of its view.
+ * - CONTENT THE MANAGER DOES NOT OWN stays reachable in the browser's order: an escape hatch's raw `input` or link, a
+ *   `select`, a media element's controls are stops of the snapshot like any other, since they are focusable elements
+ *   in document order. An `iframe` is a stop too, but the outer page cannot walk the document inside it: when Tab goes
+ *   on to the frame from the stop beside it, the browser's own Tab is let run, which enters the frame's document at its
+ *   first control (its last, going back), and past the frame's last control the browser gives the focus back to the
+ *   outer document, where the focus listener reports it. A frame reached any other way (a closed loop wrapping onto
+ *   it, a request) is focused as an element.
+ * - WRITES ARE ADOPTED. A `focusin`/`focusout` listener reports the stop that holds the focus, whatever moved it (a
+ *   press, a field the browser focused, the trap's return, the sortable's refocus), and the manager notifies every node
+ *   whose focus changed. A stop that left with the focus in it is found at the next write.
+ * - REQUESTS wait for the write that follows them (#1829): `TakeRequest` is applied in the `afterWrite` pass the modal
+ *   traps reconcile in, and a request made when no write is coming schedules that pass itself.
+ *
+ * The browser decides what it can focus: a stop that refuses `focus()` (a control a stylesheet hides, a closed layer
+ * fading out) is left out of the walk for that key, and the walk asks again.
+ */
+import { FocusManager } from '../shared/components/FocusManager';
+import { FocusAttachment } from '../shared/components/FocusAttachment';
+import { FocusNode } from '../shared/components/FocusNode';
+import { FocusScopeNode } from '../shared/components/FocusScopeNode';
+import { TraversalStop } from '../shared/components/TraversalStop';
+import type { FocusMove } from '../shared/components/FocusMove';
+import { DISPOSABLE, type NodeState } from '../shared/node-states';
+import { afterWrite, cancelAfterWrite } from '../shared/after-write';
+import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
+import { browserFocusablesUnder, focusablesUnder, onScreen } from './focusables';
+import { commitFocus, setFocusCommit } from './focus-commit';
+
+/** What marks a stop's chain: a `Focus` or `FocusScope` host, or a modal, open layer. */
+const MARKS = '[data-eq-focus], [data-eq-trap]';
+/** A modal, open layer. */
+const LAYER = '[data-eq-trap]';
+
+/** How the driver asks a `Focus` or `FocusScope` host for its node: the lowering's handler fills it. */
+export interface FocusHostAnswer {
+  attachment: FocusAttachment | null;
+}
+
+/**
+ * The node a `Focus` or a `FocusScope` given none keeps at its position, as Flutter's `Focus` makes one in its `State`
+ * (C# twin: Photon's `FocusNodeState`): it outlives every build of the node standing there and leaves with it.
+ */
+export class FocusNodeState implements NodeState {
+  /** Disposed when its position leaves the tree (`node-states.ts`). */
+  static readonly $interfaces = DISPOSABLE;
+
+  private node: FocusNode | null = null;
+  private scope: FocusScopeNode | null = null;
+
+  /** The app's node, or the one kept here. */
+  nodeFor(given: FocusNode | null | undefined): FocusNode {
+    return given ?? (this.node ??= new FocusNode());
+  }
+
+  /** The app's scope, or the one kept here. */
+  scopeFor(given: FocusScopeNode | null | undefined): FocusScopeNode {
+    return given ?? (this.scope ??= new FocusScopeNode());
+  }
+
+  dispose(): void {
+    this.node = null;
+    this.scope = null;
+  }
+}
+
+/** The stops as one key or one report reads them. */
+interface Snapshot {
+  /** The stops' elements, in document order. */
+  readonly elements: readonly Element[];
+  /** The topmost modal layer on screen, or null. */
+  readonly layer: Element | null;
+}
+
+/** The chain of a stop under no focus node or layer, shared by all of them. */
+const NONE: FocusAttachment[] = [];
+
+let installed = false;
+let manager: FocusManager | null = null;
+/** The closed-loop scope of each modal layer, kept at the layer's element. */
+let layers = new WeakMap<Element, FocusScopeNode>();
+/** Whether a node asked for the focus since the last commit. */
+let asked = false;
+/** Whether a request waits for a write that is coming. */
+let waiting = false;
+/** Whether the last snapshot held a focus node: the next write must look, since one may have left with the focus. */
+let holdsNodes = false;
+/** Whether the driver is moving the focus itself: it reports once it is done, not from inside the move. */
+let moving = false;
+
+function theManager(): FocusManager {
+  if (manager === null) {
+    manager = new FocusManager(true);
+    manager.requestAsked = askedForFocus;
+  }
+  return manager;
+}
+
+/** Installs the driver: the first `Focus`, `FocusScope` or modal layer the document shows does it. */
+export function installFocusManager(): void {
+  if (installed || typeof window === 'undefined' || typeof document === 'undefined') return;
+  installed = true;
+  window.addEventListener('keydown', onKeyDown);
+  document.addEventListener('focusin', onFocusIn);
+  document.addEventListener('focusout', onFocusOut);
+  setFocusCommit(commitFocusNodes);
+  theManager();
+}
+
+/** Test seam: removes the driver's listeners and forgets its manager. */
+export function resetFocusManager(): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  installed = false;
+  window.removeEventListener('keydown', onKeyDown);
+  document.removeEventListener('focusin', onFocusIn);
+  document.removeEventListener('focusout', onFocusOut);
+  setFocusCommit(null);
+  cancelAfterWrite(commitFocus);
+  manager = null;
+  layers = new WeakMap();
+  asked = false;
+  waiting = false;
+  holdsNodes = false;
+  moving = false;
+}
+
+/**
+ * After a pass is written (and after a request made between passes): the manager is handed the stops as the write
+ * left them, told where the focus is, and what a node asked for is applied, so a control the same state change removed
+ * is gone before the focus moves (#1829).
+ */
+export function commitFocusNodes(): void {
+  if (!installed || typeof document === 'undefined') return;
+  if (!asked && !holdsNodes && document.querySelector('[data-eq-focus]') === null) return;
+  asked = false;
+  const snapshot = attach();
+  report(snapshot);
+  apply(theManager().takeRequest());
+}
+
+/** A node asked for the focus between writes: the pass after the next write applies it, or one of its own. */
+function askedForFocus(): void {
+  asked = true;
+  if (waiting) return;
+  if (renderPending()) {
+    // A render is coming: the request waits for its write, and asks again once that render has flushed.
+    waiting = true;
+    scheduleRenderFlush(() => {
+      waiting = false;
+      askedForFocus();
+    });
+    return;
+  }
+  afterWrite(commitFocus);
+}
+
+/** Reads the stops and hands them to the manager, leaving out the ones the browser refused this key. */
+function attach(refused?: ReadonlySet<Element>): Snapshot {
+  const seen = new Map<Element, boolean>();
+  const elements: Element[] = focusablesUnder(document, seen).filter((element) => !refused?.has(element));
+  const active = focusedElement();
+  if (active !== null && !active.matches(LAYER) && !elements.includes(active)) insertInOrder(elements, active);
+
+  const marked = document.querySelectorAll(LAYER);
+  let layer: Element | null = null;
+  for (let i = marked.length - 1; i >= 0 && layer === null; i--) if (onScreen(marked[i], seen)) layer = marked[i];
+
+  const chains = new Map<Element, FocusAttachment[]>();
+  const stops = elements.map((element) => new TraversalStop(element, chainOf(element, chains, seen)));
+  holdsNodes = stops.some((stop) => stop.chain.length > 0);
+  theManager().attach(stops, layer === null ? null : scopeOfLayer(layer), layer);
+  return { elements, layer };
+}
+
+/** Tells the manager which stop holds the focus now (the modal layer itself when it does), or none. */
+function report(snapshot: Snapshot): void {
+  const active = focusedElement();
+  const at = active !== null && (active === snapshot.layer || snapshot.elements.includes(active)) ? active : null;
+  theManager().focused(at);
+}
+
+/** The element that holds the focus, or null when it is on nothing (the body). */
+function focusedElement(): Element | null {
+  const active = document.activeElement;
+  if (active === null || active === document.body || active === document.documentElement) return null;
+  return active.isConnected ? active : null;
+}
+
+/** Puts `element` into `elements` at its place in document order. */
+function insertInOrder(elements: Element[], element: Element): void {
+  let low = 0;
+  let high = elements.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (elements[middle].compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) low = middle + 1;
+    else high = middle;
+  }
+  elements.splice(low, 0, element);
+}
+
+/** The focus nodes `element` stands under, outermost first; one list for every stop under the same marks. */
+function chainOf(element: Element, chains: Map<Element, FocusAttachment[]>, seen: Map<Element, boolean>): FocusAttachment[] {
+  const mark = element.closest(MARKS);
+  return mark === null ? NONE : chainAt(mark, chains, seen);
+}
+
+function chainAt(mark: Element, chains: Map<Element, FocusAttachment[]>, seen: Map<Element, boolean>): FocusAttachment[] {
+  const known = chains.get(mark);
+  if (known !== undefined) return known;
+  const outer = mark.parentElement?.closest(MARKS) ?? null;
+  const within = outer === null ? NONE : chainAt(outer, chains, seen);
+  const attachment = attachmentOf(mark, seen);
+  const chain = attachment === null ? within : [...within, attachment];
+  chains.set(mark, chain);
+  return chain;
+}
+
+/**
+ * What a mark stands for: a layer's closed loop, or the node a host's latest build answers (none before hydration). A
+ * layer in an arm the window hides holds nothing: a control the focus was left on in it walks on in the page (#1185).
+ */
+function attachmentOf(mark: Element, seen: Map<Element, boolean>): FocusAttachment | null {
+  if (mark.matches(LAYER)) return onScreen(mark, seen) ? new FocusAttachment(scopeOfLayer(mark), null, false) : null;
+  const answer: FocusHostAnswer = { attachment: null };
+  mark.dispatchEvent(new CustomEvent<FocusHostAnswer>('eq-focus', { detail: answer }));
+  return answer.attachment;
+}
+
+/** The closed-loop scope a modal layer is, kept at its element while it stays. */
+function scopeOfLayer(layer: Element): FocusScopeNode {
+  let scope = layers.get(layer);
+  if (scope === undefined) {
+    scope = new FocusScopeNode();
+    layers.set(layer, scope);
+  }
+  return scope;
+}
+
+function onKeyDown(event: KeyboardEvent): void {
+  if (event.key !== 'Tab' || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
+  const forward = !event.shiftKey;
+  const refused = new Set<Element>();
+  for (;;) {
+    const snapshot = attach(refused);
+    report(snapshot);
+    const move = theManager().traverse(forward);
+    if (move.leavesView) {
+      holdOutOfTheWalk(forward);
+      return;
+    }
+    const to = move.to as HTMLElement | null;
+    // No stop at all, and no layer to hold the keyboard: the page is the browser's.
+    if (to === null) return;
+    // A Stop edge: the focus stays where it is.
+    if (to === focusedElement()) {
+      event.preventDefault();
+      return;
+    }
+    // The browser's own Tab enters the frame's document, which the outer page cannot walk.
+    if (to instanceof HTMLIFrameElement && besideTheFocus(snapshot, to, forward)) return;
+    if (focusOn(to)) {
+      event.preventDefault();
+      return;
+    }
+    // The browser would not focus it (hidden by a stylesheet, a layer fading out): it is no stop for this key.
+    refused.add(to);
+  }
+}
+
+/** Whether `frame` is the next stop in document order from the focus, in the direction of the key, as the browser's
+ * own Tab would reach it. */
+function besideTheFocus(snapshot: Snapshot, frame: Element, forward: boolean): boolean {
+  const elements = snapshot.elements;
+  const at = elements.indexOf(frame);
+  const active = focusedElement();
+  const from = active === null ? -1 : elements.indexOf(active);
+  if (from < 0) return forward ? at === 0 : at === elements.length - 1;
+  return at === (forward ? from + 1 : from - 1);
+}
+
+/** Focuses `element` as the driver's own move, reported once it is made; false when the browser refused it. */
+function focusOn(element: HTMLElement): boolean {
+  moving = true;
+  try {
+    element.focus();
+  } finally {
+    moving = false;
+  }
+  if (document.activeElement !== element) return false;
+  refresh();
+  return true;
+}
+
+/**
+ * The walk leaves the page at the root's edge: the browser's own Tab takes the focus out, from the focused element.
+ * Whatever it could still land on in that direction (a control that skips traversal, one under an `aria-hidden`) is
+ * no stop of the walk, so it is held out of the browser's walk for this key, and given back once the key is done.
+ */
+function holdOutOfTheWalk(forward: boolean): void {
+  const from = focusedElement();
+  if (from === null) return;
+  const rest = browserFocusablesUnder(document).filter((element) => {
+    if (element === from || element.contains(from)) return false;
+    const position = from.compareDocumentPosition(element);
+    return forward ? (position & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 : (position & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
+  });
+  if (rest.length === 0) return;
+  const held = rest.map((element) => ({ element, tabIndex: element.getAttribute('tabindex') }));
+  for (const { element } of held) element.setAttribute('tabindex', '-1');
+  setTimeout(() => {
+    for (const { element, tabIndex } of held) {
+      if (tabIndex === null) element.removeAttribute('tabindex');
+      else element.setAttribute('tabindex', tabIndex);
+    }
+  }, 0);
+}
+
+/** Applies what a node asked for: its stop focused, or the focus taken away. */
+function apply(move: FocusMove | null): void {
+  if (move === null) return;
+  const to = move.to as HTMLElement | null;
+  if (to !== null) {
+    focusOn(to);
+    return;
+  }
+  const active = focusedElement() as HTMLElement | null;
+  moving = true;
+  try {
+    active?.blur?.();
+  } finally {
+    moving = false;
+  }
+  refresh();
+}
+
+/** Reads the stops again and reports where the focus is. */
+function refresh(): void {
+  report(attach());
+}
+
+function onFocusIn(): void {
+  if (moving) return;
+  refresh();
+}
+
+function onFocusOut(event: FocusEvent): void {
+  // Moving to another element: its focusin reports it.
+  if (moving || event.relatedTarget !== null) return;
+  // Going nowhere (a blur) or out of the window, which keeps its focused element: read once the move is made.
+  queueMicrotask(() => {
+    if (installed && focusedElement() === null) refresh();
+  });
+}

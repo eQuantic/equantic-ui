@@ -236,8 +236,9 @@ describe('a component written as an app writes one around the focus (FocusSearch
   });
 
   it('hears its node through the lambda added to Changed, and asks the scope for the keyboard from a handler', async () => {
+    // Kept out of the document: the nodes are handed to the manager below, and the document's own driver
+    // (dom/focus-manager.ts), which reads the stops of the page, would attach them to its manager instead.
     const container = document.createElement('div');
-    document.body.appendChild(container);
     const search = new FocusSearch();
     search.mount(container);
     expect(container.textContent).toContain('idle');

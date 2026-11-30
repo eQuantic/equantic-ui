@@ -1067,20 +1067,77 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-kngwsg"
+        "class": "eq-akjizx",
+        "data-eq-focus": "node",
+        "tabindex": "0"
       },
-      "events": [],
-      "children": []
+      "events": [
+        "eq-focus"
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-kngwsg"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "focus-around-a-control": [
+    {
+      "tag": "div",
+      "attrs": {
+        "data-eq-focus": "node"
+      },
+      "events": [
+        "eq-focus"
+      ],
+      "children": [
+        {
+          "tag": "button",
+          "attrs": {
+            "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable"
+          },
+          "events": [
+            "click"
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1eb13m5 eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg"
+              },
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
     }
   ],
   "focus-scope": [
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-kngwsg"
+        "class": "eq-akjizx",
+        "data-eq-focus": "scope"
       },
-      "events": [],
-      "children": []
+      "events": [
+        "eq-focus"
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-kngwsg"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
     }
   ],
   "anchored-at": [

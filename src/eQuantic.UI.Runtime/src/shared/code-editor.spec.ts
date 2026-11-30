@@ -28,6 +28,7 @@ import type { HtmlNode } from '../core/types';
 import { Reconciler } from '../dom/reconciler';
 import { activeShortcuts, resetShortcuts } from '../dom/shortcuts';
 import { commitFocusTraps, resetFocusTraps } from '../dom/focus-trap';
+import { installFocusManager, resetFocusManager } from '../dom/focus-manager';
 import { rendersOfOnePage } from './test-positions';
 
 setPhotonTheme(photonTheme);
@@ -1554,6 +1555,7 @@ describe('a code editor at either end of a dialog', () => {
   afterEach(() => {
     document.body.innerHTML = '';
     resetFocusTraps();
+    resetFocusManager();
   });
 
   /** A modal layer as the lowerings mark one, the editor at one end and a button at the other, with
@@ -1561,6 +1563,9 @@ describe('a code editor at either end of a dialog', () => {
   function inDialog(code: string, editorFirst: boolean) {
     document.body.innerHTML = '';
     resetFocusTraps();
+    // The layer's Tab walk is the focus manager's closed-loop scope (#1897): its driver takes the Tab the trap took.
+    resetFocusManager();
+    installFocusManager();
     const editor = new CodeEditorController(code, CodeLanguages.for('csharp'));
     const layer = document.createElement('div');
     layer.setAttribute('role', 'dialog');

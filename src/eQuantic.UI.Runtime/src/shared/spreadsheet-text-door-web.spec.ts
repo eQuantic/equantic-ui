@@ -18,6 +18,7 @@ import { NameBox } from './components/NameBox';
 import { SizeValue } from './value-types';
 import { Reconciler } from '../dom/reconciler';
 import { commitFocusTraps, resetFocusTraps } from '../dom/focus-trap';
+import { installFocusManager, resetFocusManager } from '../dom/focus-manager';
 import { commitShortcuts, resetShortcuts } from '../dom/shortcuts';
 import type { HtmlNode } from '../core/types';
 
@@ -156,11 +157,15 @@ describe('a sheet at either end of a dialog', () => {
   afterEach(() => {
     document.body.innerHTML = '';
     resetFocusTraps();
+    resetFocusManager();
   });
 
   function inDialog(sheetFirst: boolean) {
     document.body.innerHTML = '';
     resetFocusTraps();
+    // The layer's Tab walk is the focus manager's closed-loop scope (#1897): its driver takes the Tab the trap took.
+    resetFocusManager();
+    installFocusManager();
     const sheet = new SheetController(50, 8);
     sheet.selection = new SheetRange(B2);
     const layer = document.createElement('div');
