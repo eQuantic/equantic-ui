@@ -209,6 +209,25 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         press.ControlHovered = outerHovered;
     }
 
+    /// <summary>
+    /// The child drawn into ONE masked layer (#1938): the vocabulary's own geometry on the node's laid-out bounds,
+    /// the stop texture from the host's cache, then the child, then the end of the layer. The layer is no paint of
+    /// the nodes around it, so the pointer targets settle past both ends of it, as they do past a box's opacity
+    /// layer. The mask changes no hit test: the child's input is registered by the descent as it always was, and
+    /// nothing here reads the mask.
+    /// </summary>
+    private void EmitOpacityMask(OpacityMask node, in EmitState s)
+    {
+        var bounds = s.Node.Bounds;
+        var targets = s.Input.Targets;
+        s.Builder.PushOpacityMaskLayer(bounds, node.Gradient.Accept(OpacityMaskGeometry.Shared, bounds),
+            (s.Motion.StopCache ?? OpacityStopCache.Shared).For(node.Gradient));
+        targets?.Settle(s.Builder.CommandCount);
+        Descend(s);
+        s.Builder.PopLayer();
+        targets?.Settle(s.Builder.CommandCount);
+    }
+
     /// <summary>Paint the children where they were laid out. The default arm of the old dispatch,
     /// and still what most nodes want after their own chrome.</summary>
     private void Descend(EmitState s)
@@ -322,6 +341,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     // ---- nodes that descend themselves, because HOW they descend is the point -----------------
 
     public Nothing Visit(Simulated node, EmitState s) { EmitSimulated(node, s); return Nothing.Value; }
+    public Nothing Visit(OpacityMask node, EmitState s) { EmitOpacityMask(node, s); return Nothing.Value; }
     public Nothing Visit(Primitives.InView node, EmitState s) { EmitInView(node, s); return Nothing.Value; }
     public Nothing Visit(Adjustable node, EmitState s) { EmitAdjustable(node, s); return Nothing.Value; }
     // A Progress paints nothing of its own and takes no focus — it is a name and a number over

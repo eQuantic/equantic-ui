@@ -108,6 +108,9 @@ internal static class FactoryArguments
         // A layout's delegate is a class the app derives (#1556): one that keeps the defaults is a delegate.
         if (type == typeof(MultiChildLayoutDelegate)) { value = new DefaultMultiChildLayout(); return true; }
         if (type == typeof(SingleChildLayoutDelegate)) { value = new DefaultSingleChildLayout(); return true; }
+        // A mask is a closed set whose kinds hold what a gradient needs: one stop, fully opaque, is the plainest
+        // one every kind accepts (#1938).
+        if (type == typeof(OpacityGradient)) { value = new LinearOpacityGradient(90, [new OpacityStop(0, 1)]); return true; }
         if (type.IsAbstract || type.IsInterface) return false;
 
         foreach (var ctor in type.GetConstructors().OrderBy(c => c.GetParameters().Length))
@@ -188,6 +191,15 @@ internal static class FactoryArguments
                 from is System.Collections.IEnumerable sequence && sequence.Cast<object?>().Any() ? 0 : 1);
             if (items.Length == 1 && TryMake(element, depth + 1, out var item)) items.SetValue(item, 0);
             value = items;
+            return true;
+        }
+
+        // A mask is told apart by being another kind: a linear one becomes a radial one, and the reverse.
+        if (type == typeof(OpacityGradient))
+        {
+            value = from is LinearOpacityGradient
+                ? new RadialOpacityGradient(new Point(0.5f, 0.5f), default, [new OpacityStop(0, 1)])
+                : new LinearOpacityGradient(90, [new OpacityStop(0, 1)]);
             return true;
         }
 

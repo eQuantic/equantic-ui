@@ -10,8 +10,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { FieldError } from './components/FieldError';
 import { FormController } from './components/FormController';
 import { Rules } from './components/Rules';
+import { ServerValidationException } from './components/ServerValidationException';
 
 const signUp = () => {
   const form = new FormController();
@@ -174,6 +176,49 @@ describe('the form model in the browser (C# cross-pin)', () => {
     expect(ok).toBe(false);
     expect(form.submitError).toBe('Service unavailable');
     expect(form.submitting).toBe(false);
+  });
+
+  it("puts a server's refusal on the fields it names, and what names no field on the form", async () => {
+    const form = signUp();
+    form.set('email', 'ana@equantic.tech');
+    form.set('password', 'correcthorse');
+    form.set('confirm', 'correcthorse');
+
+    const ok = await form.submitAsync(async () => {
+      throw new ServerValidationException('One or more validation errors occurred.', [
+        new FieldError('email', 'That address is already registered.'),
+        new FieldError('', 'The plan is full.'),
+      ]);
+    });
+
+    expect(ok).toBe(false);
+    expect(form.field('email')?.visibleError).toBe('That address is already registered.');
+    expect(form.submitError).toBe('The plan is full.');
+    expect(form.submitting).toBe(false);
+  });
+
+  it('puts the message of a refusal that carries no error on the form', async () => {
+    const form = signUp();
+    form.set('email', 'ana@equantic.tech');
+    form.set('password', 'correcthorse');
+    form.set('confirm', 'correcthorse');
+
+    const ok = await form.submitAsync(async () => {
+      throw new ServerValidationException('The registrations are closed.', []);
+    });
+
+    expect(ok).toBe(false);
+    expect(form.submitError).toBe('The registrations are closed.');
+  });
+
+  it('puts a server error naming no field on the form when the page applies the verdict itself', () => {
+    const form = signUp();
+
+    form.applyServerErrors([new FieldError('Address.PostalCode', 'Too short.')]);
+    expect(form.submitError).toBe('Too short.');
+
+    form.applyServerErrors([new FieldError('Address.PostalCode', 'Too short.')], 'Check the address.');
+    expect(form.submitError).toBe('Check the address. Too short.');
   });
 
   /**

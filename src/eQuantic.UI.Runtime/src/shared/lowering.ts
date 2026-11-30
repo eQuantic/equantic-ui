@@ -50,7 +50,7 @@ import { ElementFrame, type ComponentPosition } from './element-frame';
 import type { BuildOwner, Element as Position } from './runtime-exports';
 import { liveOwner as makeLiveOwner, structuralOwner as makeStructuralOwner } from './element-engine';
 import { adaptiveWindowWidth, documentHoldsEveryArm, noteThreshold } from './adaptive-window';
-import type { VisualNode } from './vocabulary';
+import type { LinearOpacityGradient, RadialExtent, RadialOpacityGradient, VisualNode } from './vocabulary';
 import {
   ambientLoweringContext,
   directionSetBy,
@@ -152,6 +152,7 @@ import type {
   InheritedNode,
   InViewNode,
   SimulatedNode,
+  OpacityMaskNode,
   ScrollViewNode,
   SizeValueValue,
   StackNode,
@@ -975,6 +976,8 @@ function lowerNodeKind(
       return lowerSortableItem(node as unknown as SortableItemNode, context, horizontalAxis, path);
     case 'simulated':
       return lowerSimulated(node as unknown as SimulatedNode, context, horizontalAxis, path);
+    case 'opacityMask':
+      return lowerOpacityMask(node as unknown as OpacityMaskNode, context, path);
     case 'inFlow':
       return lowerInFlow(node as unknown as InFlowNode, context, horizontalAxis, path);
     // An inherited component holds a value for its subtree and draws nothing of its own: every pass
@@ -2240,6 +2243,76 @@ function shift(x: number, y: number): string | undefined {
  * `--eq-inline` is 1 under `ltr` and -1 under `rtl`, so the same string follows a direction that changes. */
 function towardEnd(length: string): string {
   return `calc(var(--eq-inline, 1) * ${length})`;
+}
+
+/**
+ * A subtree faded along a gradient (#1938, the C# `LowerOpacityMask` twin): ONE wrapper `div` carrying `mask-image`, the
+ * child inside it, standing in for the child's layout with its 100% and its cap as a hoverable's host does. It
+ * writes the mask's RESOLVED stops (`opacityGradientCss`).
+ */
+function lowerOpacityMask(node: OpacityMaskNode, context: LoweringContext, path: string): HtmlNode {
+  const fill = fills(node.child);
+  const host = element('div', {
+    // A child that hugs leaves the wrapper to shrink around it (the C# twin): the gradient covers the child's bounds.
+    width: fill.width ? '100%' : 'fit-content',
+    'max-width': sizeValue(capsAt(node.child)),
+    height: fill.height ? '100%' : undefined,
+    'mask-image': opacityGradientCss(node.gradient as LinearOpacityGradient | RadialOpacityGradient),
+  });
+  const child = lowerNode(node.child, context, null, path + '/0');
+  if (child) host.children.push(child);
+  return host;
+}
+
+/**
+ * What a mask writes as the gradient `mask-image` takes (the C# `OpacityGradientCss` twin): its resolved stops as opacities of
+ * black, a single stop written twice at 0% and 100%, every number through `num`, which writes what the server's
+ * `TokenCss.Number` writes. The switch ends in an exhaustive check, so a kind added to the set stops compiling here
+ * until it is written, as the C# visitor stops building.
+ */
+function opacityGradientCss(gradient: LinearOpacityGradient | RadialOpacityGradient): string {
+  const resolved = gradient.resolved;
+  const stop = (opacity: number, position: string): string => `rgb(0 0 0 / ${num(opacity)}) ${position}`;
+  const stops =
+    resolved.length === 1
+      ? `${stop(resolved[0].opacity, '0%')}, ${stop(resolved[0].opacity, '100%')}`
+      : resolved.map((s) => stop(s.opacity, gradientPercent(s.offset))).join(', ');
+  switch (gradient.gradientKind) {
+    case 'linear':
+      return `linear-gradient(${num(gradient.angle)}deg, ${stops})`;
+    case 'radial':
+      return `radial-gradient(${gradientExtent(gradient.extent)} at ${gradientPercent(gradient.center.x)} ${gradientPercent(gradient.center.y)}, ${stops})`;
+    default:
+      return assertNever(gradient, 'gradient kind');
+  }
+}
+
+/**
+ * A fraction as a CSS percentage to four decimals, the float product the C# writes (`OpacityGradientCss.Percent`): the
+ * double product of two floats is exact, and `num` narrows it to the float, one rounding, as C#'s `fraction * 100` is.
+ */
+function gradientPercent(fraction: number): string {
+  return `${num(Math.fround(fraction) * 100)}%`;
+}
+
+/** The ellipse's size, as CSS names it (the C# `OpacityGradientCss.Extent`). */
+function gradientExtent(extent: RadialExtent): string {
+  switch (extent.kind) {
+    case 'fraction':
+      return `${gradientPercent(extent.x)} ${gradientPercent(extent.y)}`;
+    case 'dp':
+      return `${px(extent.x)} ${px(extent.y)}`;
+    case 'closestSide':
+      return 'closest-side';
+    case 'farthestSide':
+      return 'farthest-side';
+    case 'closestCorner':
+      return 'closest-corner';
+    case 'farthestCorner':
+      return 'farthest-corner';
+    default:
+      return assertNever(extent.kind, 'radial extent kind');
+  }
 }
 
 /** Spec §06 mirror: the generated eq-slide-x keyframes animate the wrapper; endpoints ride custom
@@ -3668,14 +3741,60 @@ function lowerResolvedLayer(
       'z-index': `${depth}`,
       // A cell whose LAYER is intangible is intangible too (C# twin). The cell stretches to the
       // whole stack and carries the layer's z-index, so a closed Drawer — a bare Box, see
-      // paintsNothing — covered the viewport with an invisible interactive rectangle.
-      'pointer-events':
-        (child as BoxNode).nodeKind === 'box' && paintsNothing(child as BoxNode)
-          ? 'none'
-          : undefined,
+      // paintsNothing — covered the viewport with an invisible interactive rectangle. The layer is
+      // read through every layout-transparent wrapper (layerCore): an OpacityMask around that box
+      // left the cell taking the presses meant for what lies under it (#1938).
+      'pointer-events': (() => {
+        const core = layerCore(child);
+        return core.nodeKind === 'box' && paintsNothing(core as BoxNode) ? 'none' : undefined;
+      })(),
     },
     [lowered],
   );
+}
+
+/**
+ * What a stack's layer draws, seen through every wrapper the vocabulary calls layout-transparent (C# `LayerCore`,
+ * which reads `IsLayoutTransparent`): the node those wrappers stand in for. Its cases are the C# set, compared with
+ * it by `TheBrowsersLayerCore_SeesThroughEveryTransparentWrapper`.
+ */
+function layerCore(node: VisualNodeValue): VisualNodeValue {
+  switch (node.nodeKind) {
+    case 'pressable':
+    case 'adjustable':
+    case 'progress':
+    case 'liveRegion':
+    case 'group':
+    case 'mergeSemantics':
+    case 'excludeSemantics':
+    case 'hoverable':
+    case 'dropTarget':
+    case 'contextTarget':
+    case 'listener':
+    case 'rawGestureDetector':
+    case 'sortable':
+    case 'sortableItem':
+    case 'simulated':
+    case 'opacityMask':
+    case 'inFlow':
+    case 'inView':
+    case 'flexible':
+    case 'loopMotion':
+    case 'safeArea':
+    case 'draggable':
+    case 'dragDismiss':
+    case 'link':
+    case 'pinned':
+    case 'presence':
+    case 'shortcut':
+    case 'codeSurface':
+    case 'sheetSurface': {
+      const child = (node as unknown as { child?: VisualNodeValue | null }).child;
+      return child ? layerCore(child) : node;
+    }
+    default:
+      return node;
+  }
 }
 
 /**
@@ -4726,6 +4845,7 @@ function capsAt(node: unknown): SizeValueValue | undefined {
     // The three `fills` walks and this did not. Walking one and not the other is the half-contract
     // recorded above: the host takes the child's 100% and drops its maximum.
     case 'simulated':
+    case 'opacityMask':
     case 'inFlow':
     case 'inherited':
     case 'inView':
@@ -4810,6 +4930,8 @@ function fills(node: VisualNodeValue): { width: boolean; height: boolean } {
       return fills((node as unknown as SortableItemNode).child);
     case 'simulated':
       return fills((node as SimulatedNode).child);
+    case 'opacityMask':
+      return fills((node as unknown as OpacityMaskNode).child);
     case 'inFlow':
       return fills((node as InFlowNode).child);
     case 'inherited':

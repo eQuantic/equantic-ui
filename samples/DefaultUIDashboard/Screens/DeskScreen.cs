@@ -12,7 +12,8 @@ namespace eQuantic.Console;
 /// two layers (one spaced, one fitted) and a grid, each in a bordered, rounded box (#1939).
 /// </para>
 /// <para>
-/// A link on the colours page leads here, and the browser checks of the texture change read it.
+/// A link on the colours page leads here, and the browser checks of the texture change read it. A link at its end
+/// leads on to the azulejo (#1938).
 /// </para>
 /// </summary>
 [Page("/desk", Title = "Desk — eQuantic Console")]
@@ -45,6 +46,10 @@ public sealed class DeskScreen : StatelessComponent
             WindowAttached(theme),
             TwoLayers(theme),
             GridInABorder(theme),
+            // The azulejo (#1938): a tile behind a surface, faded along a gradient and reaching past the surface.
+            // No destination of the sidebar leads there, so this is the way in, by navigation.
+            Link("/azulejo", Text("Open the azulejo: a tiled field that fades", TypeRole.Label, theme.TextPrimary),
+                label: "Open the azulejo"),
         ]);
     }
 

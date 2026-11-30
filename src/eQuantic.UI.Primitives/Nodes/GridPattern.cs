@@ -33,6 +33,9 @@ public sealed record GridPattern(float Cell, ColorToken Color, float LineWidth =
             ? "A grid's cell is the distance between its rules in dp, a finite number above 0."
             : "A grid's rule is a line in dp, a finite number above 0.");
 
+    /// <inheritdoc/>
+    public override PatternKind PatternKind => PatternKind.Grid;
+
     private protected override TResult Dispatch<TState, TResult>(IPatternVisitor<TState, TResult> visitor, TState state) =>
         visitor.Visit(this, state);
 }

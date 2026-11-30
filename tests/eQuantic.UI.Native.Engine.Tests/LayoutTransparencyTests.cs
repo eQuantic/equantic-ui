@@ -79,6 +79,7 @@ public class LayoutTransparencyTests
         new LabelPart(c),
         new DescriptionPart(c),
         new LoopMotion(c, LoopEffect.SlideX, 0, 1, 100),
+        new OpacityMask(new LinearOpacityGradient(90, [new(0, 1), new(1, 0)]), c),
         new Overlay(c),
         new Pinned(c),
         new Positioned(c, top: 0),

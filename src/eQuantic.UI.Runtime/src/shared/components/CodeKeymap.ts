@@ -98,17 +98,14 @@ export class CodeKeymap {
         let own = editor.keyBindings;
         if ($eq.collections.count(own) === 0) return defaults;
         let bindings: CodeKeyBinding[] = $eq.collections.listCopy(own);
-        for (const binding of $eq.collections.listWalk(defaults)) {
-            let named = false;
+        eachDefault: for (const binding of $eq.collections.listWalk(defaults)) {
             for (const mine of $eq.collections.sequenceWalk(own)) {
                 let sameChord = CodeKeymap.matches(mine.chord, binding.chord) && CodeKeymap.sameFirst(mine.first, binding.first);
                 let starts: any; 
                 let startsOnMine = mine.first == null && (starts = binding.first) != null && CodeKeymap.matches(mine.chord, starts);
-                if (!sameChord && !startsOnMine) continue;
-                named = true;
-                break;
+                if (sameChord || startsOnMine) continue eachDefault;
             }
-            if (!named) $eq.collections.listAdd(bindings, binding);
+            $eq.collections.listAdd(bindings, binding);
         }
         return bindings;
     }

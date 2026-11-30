@@ -17,6 +17,22 @@
     </PropertyGroup>
 
     <!--
+      THE TYPES C# 15 ASKS OF THE RUNTIME (#2018). A union lowers to a type that implements IUnion and
+      carries UnionAttribute, a closed class carries IsClosedTypeAttribute, and .NET 10 declares none of
+      the three. A project of the SDK that declares a union or a closed type says so with
+      EqCSharp15Types, and compiles them from src/Shared/CSharp15/, internal, as the shared rules
+      there are linked.
+
+      Asked for rather than given to every project: two assemblies that each hold an internal copy,
+      one of them visible to the other through InternalsVisibleTo, would meet the type twice (CS0436),
+      and the build fails on a warning. Read here, in the .targets, because the project sets it in its
+      body, after Directory.Build.props.
+    -->
+    <ItemGroup Condition="'$(EqCSharp15Types)' == 'true'">
+        <Compile Include="$(MSBuildThisFileDirectory)src/Shared/CSharp15/*.cs" Link="Shared/CSharp15/%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <!--
       THE PUBLIC API IS DECLARED, so a break fails the pull request that makes it (#242).
 
       Every public symbol of a shipping assembly is written down in PublicAPI.Shipped.txt, and a

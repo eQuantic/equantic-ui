@@ -410,6 +410,8 @@ internal sealed partial class WebLoweringVisitor(
     public HtmlElement? Visit(Simulated simulated, bool? horizontalAxis) =>
         LowerSimulated(simulated, horizontalAxis);
 
+    public HtmlElement? Visit(OpacityMask opacityMask, bool? horizontalAxis) => LowerOpacityMask(opacityMask);
+
     // ---- the seam ----------------------------------------------------------------------------------
 
     /// <summary>
