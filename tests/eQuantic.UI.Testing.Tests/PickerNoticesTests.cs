@@ -269,9 +269,12 @@ public class PickerNoticesTests
     public void APickerWhoseTitleIsHidden_WithNoSemanticLabel_IsRefused()
     {
         using var tester = new ComponentTester();
+        var reported = new List<Exception>();
+        tester.Boundary.Report = (_, error) => reported.Add(error);
 
-        var pump = () => tester.Pump(new Components.DatePicker(null, _ => { }, title: "Delivery day") { TitleHidden = true });
+        tester.Pump(new Components.DatePicker(null, _ => { }, title: "Delivery day") { TitleHidden = true });
 
-        pump.Should().Throw<InvalidOperationException>().WithMessage("*title is hidden is named by its semanticLabel*");
+        tester.Boundary.Contained.Should().Equal(["TextInput"]);
+        reported.Should().ContainSingle().Which.Message.Should().Contain("title is hidden is named by its semanticLabel");
     }
 }

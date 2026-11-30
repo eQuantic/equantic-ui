@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, BuildContext, SdkStrings, StatefulComponent, TextInput, UiComponent } from "../runtime-exports";
+import { $eq, $SizeVariantValue, BuildContext, SdkStrings, StatefulComponent, TextInput, UiComponent, VisualNode } from "../runtime-exports";
 
 export class NumberInput extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.NumberInput';
@@ -6,7 +6,8 @@ export class NumberInput extends StatefulComponent {
     _disabled: boolean = false;
     declare value: any;
     declare onChanged: ((int: number | null) => void) | null;
-    declare label: string;
+    declare title: any;
+    declare semanticLabel: any;
     declare unit: string;
     declare min: any;
     declare max: any;
@@ -24,11 +25,11 @@ export class NumberInput extends StatefulComponent {
         this._disabled = value;
     }
 
-    constructor(value?: any, onChanged?: any, label?: any, unit: any = '', min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = 'large', style: any = null, props?: any) {
+    constructor(value?: any, onChanged?: any, title?: any, unit: any = '', min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = 'large', style: any = null, semanticLabel: any = null, props?: any) {
         super();
         if (value !== undefined) this.value = value;
         if (onChanged !== undefined) this.onChanged = onChanged;
-        if (label !== undefined) this.label = label;
+        if (title !== undefined) this.title = title;
         if (unit !== undefined) this.unit = unit;
         if (min !== undefined) this.min = min;
         if (max !== undefined) this.max = max;
@@ -37,11 +38,13 @@ export class NumberInput extends StatefulComponent {
         if (error !== undefined) this.error = error;
         if (size !== undefined) this.size = size;
         if (style !== undefined) this.style = style;
+        if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
         if (this.size === undefined) this.size = 'small';
         if (size === 'small') throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A text field has no Small size: text and padding cannot fit 32dp (spec B9).', { paramName: 'size' });
         this.value = value;
         this.onChanged = onChanged;
-        this.label = label;
+        this.title = title;
+        this.semanticLabel = semanticLabel;
         this.unit = unit;
         this.min = min;
         this.max = max;
@@ -57,8 +60,8 @@ export class NumberInput extends StatefulComponent {
         let value: any; 
         let shown = this._typing ?? ((value = this.value) != null ? NumberInput.write(value) : '');
         let typed: any; 
-        let error = this.error ?? ((typed = this._typing) != null ? this.complaint(typed) : null);
-        return new TextInput(shown, this.onChanged == null ? null : $eq.delegates.bound(this, this.type), this.label, this.placeholder, this.helper, error, null, this.size, null, 'number', null, this.unit.length > 0 ? this.unit : null, this.style, { disabled: this.disabled, onFocusChanged: $eq.delegates.bound(this, this.focus).bind(this) });
+        let error = this.error ?? ((typed = this._typing) != null ? VisualNode.fromString(this.complaint(typed)) : null);
+        return new TextInput(shown, this.onChanged == null ? null : $eq.delegates.bound(this, this.type), this.title, this.placeholder, this.helper, error, null, this.size, null, 'number', null, this.unit.length > 0 ? this.unit : null, this.style, this.semanticLabel, { disabled: this.disabled, onFocusChanged: $eq.delegates.bound(this, this.focus).bind(this) });
     }
 
     adoptConfig(next: UiComponent) {
@@ -68,7 +71,8 @@ export class NumberInput extends StatefulComponent {
         if ((buffer = this._typing) != null && fresh.value !== this.value && !NumberInput.says(buffer, fresh.value)) this._typing = null;
         this.value = fresh.value;
         this.onChanged = fresh.onChanged;
-        this.label = fresh.label;
+        this.title = fresh.title;
+        this.semanticLabel = fresh.semanticLabel;
         this.unit = fresh.unit;
         this.min = fresh.min;
         this.max = fresh.max;

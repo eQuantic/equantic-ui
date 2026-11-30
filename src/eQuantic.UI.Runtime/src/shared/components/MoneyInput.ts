@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, BuildContext, Currency, SdkStrings, StatefulComponent, TextInput, UiComponent } from "../runtime-exports";
+import { $eq, $SizeVariantValue, BuildContext, Currency, SdkStrings, StatefulComponent, TextInput, UiComponent, VisualNode } from "../runtime-exports";
 
 export class MoneyInput extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.MoneyInput';
@@ -6,7 +6,8 @@ export class MoneyInput extends StatefulComponent {
     _disabled: boolean = false;
     declare amount: any;
     declare onChanged: ((long: bigint | null) => void) | null;
-    declare label: string;
+    declare title: any;
+    declare semanticLabel: any;
     declare currency: Currency;
     declare min: any;
     declare max: any;
@@ -24,11 +25,11 @@ export class MoneyInput extends StatefulComponent {
         this._disabled = value;
     }
 
-    constructor(amount?: any, onChanged?: any, label?: any, currency?: any, min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = 'large', style: any = null, props?: any) {
+    constructor(amount?: any, onChanged?: any, title?: any, currency?: any, min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = 'large', style: any = null, semanticLabel: any = null, props?: any) {
         super();
         if (amount !== undefined) this.amount = amount;
         if (onChanged !== undefined) this.onChanged = onChanged;
-        if (label !== undefined) this.label = label;
+        if (title !== undefined) this.title = title;
         if (currency !== undefined) this.currency = currency;
         if (min !== undefined) this.min = min;
         if (max !== undefined) this.max = max;
@@ -37,11 +38,13 @@ export class MoneyInput extends StatefulComponent {
         if (error !== undefined) this.error = error;
         if (size !== undefined) this.size = size;
         if (style !== undefined) this.style = style;
+        if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
         if (this.size === undefined) this.size = 'small';
         if (size === 'small') throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A text field has no Small size: text and padding cannot fit 32dp (spec B9).', { paramName: 'size' });
         this.amount = amount;
         this.onChanged = onChanged;
-        this.label = label;
+        this.title = title;
+        this.semanticLabel = semanticLabel;
         this.currency = currency;
         this.min = min;
         this.max = max;
@@ -58,8 +61,8 @@ export class MoneyInput extends StatefulComponent {
         let shown = this._typing ?? ((amount = this.amount) != null ? this.write(amount) : '');
         let leads = (($0) => ($0 === 0 || $0 === 2))($eq.text.numberFormat(false).currencyPositivePattern);
         let typed: any; 
-        let error = this.error ?? ((typed = this._typing) != null ? this.complaint(typed) : null);
-        return new TextInput(shown, this.onChanged == null ? null : $eq.delegates.bound(this, this.type), this.label, this.placeholder, this.helper, error, null, this.size, null, 'decimal', leads ? this.currency.symbol : null, leads ? null : this.currency.symbol, this.style, { disabled: this.disabled, onFocusChanged: $eq.delegates.bound(this, this.focus).bind(this) });
+        let error = this.error ?? ((typed = this._typing) != null ? VisualNode.fromString(this.complaint(typed)) : null);
+        return new TextInput(shown, this.onChanged == null ? null : $eq.delegates.bound(this, this.type), this.title, this.placeholder, this.helper, error, null, this.size, null, 'decimal', leads ? this.currency.symbol : null, leads ? null : this.currency.symbol, this.style, this.semanticLabel, { disabled: this.disabled, onFocusChanged: $eq.delegates.bound(this, this.focus).bind(this) });
     }
 
     adoptConfig(next: UiComponent) {
@@ -69,7 +72,8 @@ export class MoneyInput extends StatefulComponent {
         if ((buffer = this._typing) != null && fresh.amount !== this.amount && !MoneyInput.says(buffer, fresh.amount, fresh.currency)) this._typing = null;
         this.amount = fresh.amount;
         this.onChanged = fresh.onChanged;
-        this.label = fresh.label;
+        this.title = fresh.title;
+        this.semanticLabel = fresh.semanticLabel;
         this.currency = fresh.currency;
         this.min = fresh.min;
         this.max = fresh.max;

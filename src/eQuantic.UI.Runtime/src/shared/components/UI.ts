@@ -289,24 +289,24 @@ export class UI {
         return new Stepper(value, onChanged, style);
     }
 
-    static moneyInput(amount: bigint | null, onChanged: ((long: bigint | null) => void) | null, label: string, currency: Currency, min: bigint | null = null, max: bigint | null = null, placeholder: string | null = null, helper: string | null = null, error: string | null = null, size: $SizeVariantValue = 'large', style: InputTheme | null = null) {
-        return new MoneyInput(amount, onChanged, label, currency, min, max, placeholder, helper, error, size, style);
+    static moneyInput(amount: bigint | null, onChanged: ((long: bigint | null) => void) | null, title: VisualNode | null, currency: Currency, min: bigint | null = null, max: bigint | null = null, placeholder: string | null = null, helper: VisualNode | null = null, error: VisualNode | null = null, size: $SizeVariantValue = 'large', style: InputTheme | null = null, semanticLabel: string | null = null) {
+        return new MoneyInput(amount, onChanged, title, currency, min, max, placeholder, helper, error, size, style, semanticLabel);
     }
 
-    static numberInput(value: number | null, onChanged: ((int: number | null) => void) | null, label: string, unit: string = '', min: number | null = null, max: number | null = null, placeholder: string | null = null, helper: string | null = null, error: string | null = null, size: $SizeVariantValue = 'large', style: InputTheme | null = null) {
-        return new NumberInput(value, onChanged, label, unit, min, max, placeholder, helper, error, size, style);
+    static numberInput(value: number | null, onChanged: ((int: number | null) => void) | null, title: VisualNode | null, unit: string = '', min: number | null = null, max: number | null = null, placeholder: string | null = null, helper: VisualNode | null = null, error: VisualNode | null = null, size: $SizeVariantValue = 'large', style: InputTheme | null = null, semanticLabel: string | null = null) {
+        return new NumberInput(value, onChanged, title, unit, min, max, placeholder, helper, error, size, style, semanticLabel);
     }
 
-    static datePicker(selected: DateOnly | null = null, onChanged: ((dateOnly: DateOnly) => void) | null = null, min: DateOnly | null = null, max: DateOnly | null = null, label: string = '', style: InputTheme | null = null, calendarStyle: CalendarTheme | null = null, firstDayOfWeek: string | null = null, labelHidden: boolean = false) {
-        return new DatePicker(selected, onChanged, min, max, label, style, calendarStyle, firstDayOfWeek, { labelHidden: labelHidden });
+    static datePicker(selected: DateOnly | null = null, onChanged: ((dateOnly: DateOnly) => void) | null = null, min: DateOnly | null = null, max: DateOnly | null = null, title: VisualNode | null = null, style: InputTheme | null = null, calendarStyle: CalendarTheme | null = null, firstDayOfWeek: string | null = null, semanticLabel: string | null = null, titleHidden: boolean = false) {
+        return new DatePicker(selected, onChanged, min, max, title, style, calendarStyle, firstDayOfWeek, semanticLabel, { titleHidden: titleHidden });
     }
 
-    static timePicker(selected: TimeOnly | null = null, onChanged: ((timeOnly: TimeOnly) => void) | null = null, stepMinutes: number = 30, min: TimeOnly | null = null, max: TimeOnly | null = null, label: string = '', style: InputTheme | null = null) {
-        return new TimePicker(selected, onChanged, stepMinutes, min, max, label, style);
+    static timePicker(selected: TimeOnly | null = null, onChanged: ((timeOnly: TimeOnly) => void) | null = null, stepMinutes: number = 30, min: TimeOnly | null = null, max: TimeOnly | null = null, title: VisualNode | null = null, style: InputTheme | null = null, semanticLabel: string | null = null) {
+        return new TimePicker(selected, onChanged, stepMinutes, min, max, title, style, semanticLabel);
     }
 
-    static dateTimePicker(selected: DateTime | null = null, onChanged: ((dateTime: DateTime) => void) | null = null, min: DateTime | null = null, max: DateTime | null = null, stepMinutes: number = 30, dateLabel: string = '', timeLabel: string = '', style: InputTheme | null = null, calendarStyle: CalendarTheme | null = null, firstDayOfWeek: string | null = null, labelHidden: boolean = false) {
-        return new DateTimePicker(selected, onChanged, min, max, stepMinutes, dateLabel, timeLabel, style, calendarStyle, firstDayOfWeek, { labelHidden: labelHidden });
+    static dateTimePicker(selected: DateTime | null = null, onChanged: ((dateTime: DateTime) => void) | null = null, min: DateTime | null = null, max: DateTime | null = null, stepMinutes: number = 30, dateTitle: VisualNode | null = null, timeTitle: VisualNode | null = null, style: InputTheme | null = null, calendarStyle: CalendarTheme | null = null, firstDayOfWeek: string | null = null, dateSemanticLabel: string | null = null, timeSemanticLabel: string | null = null, titleHidden: boolean = false) {
+        return new DateTimePicker(selected, onChanged, min, max, stepMinutes, dateTitle, timeTitle, style, calendarStyle, firstDayOfWeek, dateSemanticLabel, timeSemanticLabel, { titleHidden: titleHidden });
     }
 
     static calendar(selected: DateOnly | null = null, onChanged: ((dateOnly: DateOnly) => void) | null = null, min: DateOnly | null = null, max: DateOnly | null = null, style: CalendarTheme | null = null, firstDayOfWeek: string | null = null) {
@@ -317,8 +317,8 @@ export class UI {
         return new Select(options, selectedIndex, onChanged, hint, groups, style, optionBuilder, label, { labelHidden: labelHidden });
     }
 
-    static textInput(value: string, onChanged: ((string: string) => void) | null = null, label: string = '', placeholder: string | null = null, helper: string | null = null, error: string | null = null, leading: $IconsValue | null = null, size: $SizeVariantValue = 'large', trailing: VisualNode | null = null, kind: $TextEntryKindValue = 'text', prefix: string | null = null, suffix: string | null = null, style: InputTheme | null = null, labelHidden: boolean = false) {
-        return new TextInput(value, onChanged, label, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix, style, { labelHidden: labelHidden });
+    static textInput(value: string, onChanged: ((string: string) => void) | null = null, title: VisualNode | null = null, placeholder: string | null = null, helper: VisualNode | null = null, error: VisualNode | null = null, leading: $IconsValue | null = null, size: $SizeVariantValue = 'large', trailing: VisualNode | null = null, kind: $TextEntryKindValue = 'text', prefix: string | null = null, suffix: string | null = null, style: InputTheme | null = null, semanticLabel: string | null = null, titleHidden: boolean = false) {
+        return new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix, style, semanticLabel, { titleHidden: titleHidden });
     }
 
     static searchField(query: string, onChanged: ((string: string) => void) | null = null, placeholder: string | null = null, onSubmit: (() => void) | null = null, style: InputTheme | null = null) {

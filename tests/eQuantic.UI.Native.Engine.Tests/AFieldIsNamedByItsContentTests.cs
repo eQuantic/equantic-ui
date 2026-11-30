@@ -136,15 +136,22 @@ public class AFieldIsNamedByItsContentTests
         Photon(price()).Select(field => field.Name).Should().Equal("Price (€)");
     }
 
+    /// <summary>A build that throws is contained by the page's boundary, which names the component and hands the
+    /// error to its report: the refusal reaches the developer on both targets, saying what to write.</summary>
     [Fact]
     public void AHiddenTitleWithNoSemanticLabel_IsRefused_OnBothTargets()
     {
         var hidden = () => new TextInput("", _ => { }, title: "Email") { TitleHidden = true };
 
-        var web = () => Web(hidden());
-        var photon = () => Photon(hidden());
+        using var tester = new ComponentTester(Theme);
+        var reported = new List<Exception>();
+        tester.Boundary.Report = (_, error) => reported.Add(error);
+        tester.Pump(hidden());
+        var host = new PhotonHost(hidden(), Theme, ThemeMode.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
 
-        web.Should().Throw<InvalidOperationException>().WithMessage("*title is hidden is named by its semanticLabel*");
-        photon.Should().Throw<InvalidOperationException>().WithMessage("*title is hidden is named by its semanticLabel*");
+        tester.Boundary.Contained.Should().Equal(["TextInput"]);
+        reported.Should().ContainSingle().Which.Message.Should().Contain("title is hidden is named by its semanticLabel");
+        host.Boundary.Contained.Should().Equal(["TextInput"]);
     }
 }

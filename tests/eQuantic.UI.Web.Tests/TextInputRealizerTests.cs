@@ -176,13 +176,22 @@ public class TextInputRealizerTests
             n.Tag == "div" && n.Attributes.TryGetValue("style", out var s) && s!.Contains("border:"))!;
         container.Attributes["style"].Should().Contain($"border: 1px solid {destructive}");
 
-        // Two spans now carry the error text — the VISIBLE caption and the entry's sr-only twin.
-        // The visible one is the one wearing the destructive color.
-        var caption = Find(node, n =>
-            n.Tag == "span" && SpanText(n) == "Enter a valid email address."
-            && n.Attributes.GetValueOrDefault("class") != "eq-desc")!;
-        caption.Attributes["style"].Should().Contain($"color: {destructive}");
+        // The line below states its colour on the box around its content (#1609), so a bare string and a node of the
+        // app's own both draw in it: the destructive one, inside the line's live region.
+        var line = Find(node, n => n.Attributes.GetValueOrDefault("role") == "status")!;
+        var coloured = Find(line, n => n.Attributes.TryGetValue("style", out var style) && style!.Contains("color:"))!;
+        coloured.Attributes["style"].Should().Contain($"color: {destructive}");
+        TextOf(coloured).Should().Be("Enter a valid email address.");
     }
+
+    /// <summary>The words a node holds, as a reader reads the element an ARIA id list points at.</summary>
+    private static string TextOf(HtmlNode node) =>
+        node.Tag == "#text" ? node.TextContent ?? "" : string.Concat(node.Children.Select(TextOf));
+
+    /// <summary>The words the elements an ARIA id list of <paramref name="target"/> names hold, joined by a space.</summary>
+    private static string Referenced(HtmlNode tree, HtmlNode target, string attribute) =>
+        string.Join(" ", target.Attributes[attribute]!.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(id => TextOf(Find(tree, n => n.Attributes.GetValueOrDefault("id") == id)!)));
 
     [Fact]
     public void TextInput_NamesItsInput_AndWiresTheErrorAsInvalidPlusDescription()
@@ -190,17 +199,12 @@ public class TextInputRealizerTests
         var node = Render(new TextInput("", title: "Email", error: "Enter a valid email address."));
 
         var input = Find(node, n => n.Tag == "input")!;
-        input.Attributes["aria-label"].Should().Be("Email",
-            "the visible label is a sibling span the input cannot reference — the entry restates it");
+        // The title names the entry through its part, and the line below describes it through its own (#1609): the
+        // words a reader hears are the drawn ones, which a title of the app's own would be too.
+        input.Attributes.Should().NotContainKey("aria-label");
+        Referenced(node, input, "aria-labelledby").Should().Be("Email");
         input.Attributes["aria-invalid"].Should().Be("true");
-
-        var descriptionId = input.Attributes["aria-describedby"];
-        var description = Find(node, n =>
-            n.Tag == "span" && n.Attributes.GetValueOrDefault("id") == descriptionId)!;
-        description.Should().NotBeNull();
-        description.Attributes["class"].Should().Be("eq-desc");
-        description.Attributes["hidden"].Should().Be("");
-        SpanText(description).Should().Be("Enter a valid email address.",
+        Referenced(node, input, "aria-describedby").Should().Be("Enter a valid email address.",
             "what the screen reader hears is exactly what the sighted user reads");
 
         // The visible line is the live region, and the one copy a reader walking the page meets (#1332).
