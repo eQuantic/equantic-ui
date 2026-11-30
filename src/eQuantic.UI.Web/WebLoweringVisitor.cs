@@ -99,6 +99,10 @@ internal sealed partial class WebLoweringVisitor(
     /// are not inherited properties, and two mechanisms answering one question is how targets drift.</summary>
     private ContentStyle? _content;
 
+    /// <summary>Which nameable each <see cref="LabelPart"/> and <see cref="DescriptionPart"/> reaches, settled as this
+    /// walk unwinds (#1916): every node takes a mark before its subtree and settles after it, in <see cref="Lower(VisualNode, bool?)"/>.</summary>
+    private readonly NamingParts _naming = new();
+
     /// <summary>This node's place in the tree, as the browser's lowering spells it (<see cref="LoweringPath"/>): a
     /// table scopes its cells' ids by it (#1115). Each container steps down by the browser's segment for the same
     /// child, through <see cref="Lower(VisualNode, bool?, string)"/> or <see cref="At{T}"/>.</summary>
@@ -145,7 +149,47 @@ internal sealed partial class WebLoweringVisitor(
             }
             if (node is not UiComponent) _placing = null;
         }
-        return Decorate(node, node.Accept(this, horizontalAxis));
+        var mark = _naming.Begin();
+        var lowered = Decorate(node, node.Accept(this, horizontalAxis));
+        if (lowered is not null) Settle(node, lowered, mark);
+        return lowered;
+    }
+
+    /// <summary>
+    /// What <paramref name="node"/> is to the parts lowered under it (#1916, TS twin: <c>settleParts</c>): a part waits for
+    /// the nameable it reaches; a container that names itself, or a nameable control, takes the parts inside it; a layer
+    /// that is no dialog drops them; anything else hands them the one candidate control it holds, or leaves them to the
+    /// node above. An anchored panel is settled where it is built (<see cref="BuildAnchorPanel"/>), since it is no node.
+    /// </summary>
+    private void Settle(VisualNode node, HtmlElement lowered, NamingParts.Mark mark)
+    {
+        switch (node)
+        {
+            case LabelPart:
+                _naming.Part(mark, describes: false, lowered, $"eq-label-{LoweringPath.Scope(_path)}");
+                break;
+            case DescriptionPart:
+                _naming.Part(mark, describes: true, lowered, $"eq-desc-{LoweringPath.Scope(_path)}");
+                break;
+            case Group or LiveRegion:
+                _naming.Container(mark, lowered);
+                break;
+            case Overlay { Modal: true, Open: true }:
+                _naming.Container(mark, lowered);
+                break;
+            case Overlay:
+                _naming.Boundary(mark);
+                break;
+            case TextEntry entry:
+                _naming.Control(mark, TextControlIn(lowered) ?? lowered, named: entry.Label is { Length: > 0 });
+                break;
+            case Pressable { Role: PressableRole.Checkbox or PressableRole.Radio or PressableRole.Switch } pressable:
+                _naming.Control(mark, lowered, named: pressable.Label is { Length: > 0 });
+                break;
+            default:
+                _naming.Other(mark, node.NodeKind);
+                break;
+        }
     }
 
     /// <summary>
@@ -267,6 +311,19 @@ internal sealed partial class WebLoweringVisitor(
     /// <summary>A builder's box with nothing built in it: a box that fills on both axes.</summary>
     private static readonly Box UnbuiltBuilder = new(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill });
 
+    /// <summary>
+    /// A custom layout's box, with every child the server can write already in it: each in a wrapper at the box's
+    /// origin, and the box hidden until the browser runs the delegate and places them (#1556). The browser's first
+    /// lowering writes the same markup, so hydration adopts the children and their server data.
+    /// </summary>
+    public HtmlElement? Visit(CustomMultiChildLayout layout, bool? horizontalAxis) => LowerCustomLayout(layout.Children);
+
+    /// <inheritdoc cref="Visit(CustomMultiChildLayout, bool?)"/>
+    public HtmlElement? Visit(CustomSingleChildLayout layout, bool? horizontalAxis) => LowerCustomLayout([layout.LaidOutChild]);
+
+    /// <summary>Outside a custom layout an id says nothing, and the node is its child's.</summary>
+    public HtmlElement? Visit(LayoutId id, bool? horizontalAxis) => Lower(id.Child, horizontalAxis, LoweringPath.Child);
+
     public HtmlElement? Visit(Spinner spinner, bool? horizontalAxis) => LowerSpinner(spinner);
 
     public HtmlElement? Visit(Primitives.Image image, bool? horizontalAxis) => LowerImage(image);
@@ -305,6 +362,10 @@ internal sealed partial class WebLoweringVisitor(
     public HtmlElement? Visit(MergeSemantics merge, bool? horizontalAxis) => LowerMergeSemantics(merge);
 
     public HtmlElement? Visit(ExcludeSemantics exclude, bool? horizontalAxis) => LowerExcludeSemantics(exclude);
+
+    public HtmlElement? Visit(LabelPart part, bool? horizontalAxis) => LowerPart(part);
+
+    public HtmlElement? Visit(DescriptionPart part, bool? horizontalAxis) => LowerPart(part);
 
     public HtmlElement? Visit(Navigable navigable, bool? horizontalAxis) => LowerNavigable(navigable);
 
@@ -348,6 +409,8 @@ internal sealed partial class WebLoweringVisitor(
 
     public HtmlElement? Visit(Simulated simulated, bool? horizontalAxis) =>
         LowerSimulated(simulated, horizontalAxis);
+
+    public HtmlElement? Visit(OpacityMask opacityMask, bool? horizontalAxis) => LowerOpacityMask(opacityMask);
 
     // ---- the seam ----------------------------------------------------------------------------------
 
@@ -423,6 +486,8 @@ internal sealed partial class WebLoweringVisitor(
         Drawing drawing => (drawing.Width.Kind == SizeKind.Fill, false),
         // A builder's box fills on both axes, whatever it built inside it.
         LayoutBuilder => (true, true),
+        // A custom layout takes its room as a builder does.
+        CustomMultiChildLayout or CustomSingleChildLayout => (true, true),
         // Every wrapper the vocabulary calls layout-transparent, by its one rule rather than a list.
         // A wrapper missing from a list does not fail — it answers (false, false), which reads as
         // "the child does not fill" and is indistinguishable from the truth until a child actually

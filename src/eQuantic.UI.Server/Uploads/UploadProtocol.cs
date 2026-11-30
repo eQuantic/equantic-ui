@@ -149,18 +149,27 @@ internal sealed class UploadProtocol
 
         // The limits the app set on its uploads, a finished one counted until it expires and everyone's
         // counted together: a visitor without the cookie is a new owner each time (#1287).
-        var place = await _store.ReserveAsync(owner, context.UploadLength, context.CancellationToken);
-        if (place.Reservation is not { } reservation)
+        // The place the creation holds, or none once the request is refused. UploadPlace is closed, so this switch
+        // names every answer there is: a third kind of place is a build error here (CS8509), never a fall-through.
+        var reservation = await _store.ReserveAsync(owner, context.UploadLength, context.CancellationToken) switch
         {
-            // The owner's unfinished uploads free their places as they finish: the page waits and asks again.
-            if (place.FreesItself) context.HttpContext.Response.Headers.RetryAfter = RetryAfterSeconds;
-            context.FailRequest(place.Status, place.Refusal!);
-            return;
-        }
+            UploadPlace.Held held => held.Reservation,
+            UploadPlace.Refused refused => Refuse(context, refused),
+        };
+        if (reservation is null) return;
 
         // Given back when the record is written, or when the request ends without one.
         context.HttpContext.Response.RegisterForDispose(reservation);
         context.HttpContext.Items[Reservation] = reservation;
+    }
+
+    /// <summary>Fails the creation with the limit it met, and holds no place.</summary>
+    private static UploadReservation? Refuse(BeforeCreateContext context, UploadPlace.Refused refused)
+    {
+        // The owner's unfinished uploads free their places as they finish: the page waits and asks again.
+        if (refused.FreesItself) context.HttpContext.Response.Headers.RetryAfter = RetryAfterSeconds;
+        context.FailRequest(refused.Status, refused.Reason);
+        return null;
     }
 
     private async Task CreateCompleteAsync(CreateCompleteContext context)

@@ -81,6 +81,7 @@ export const sdkNeutralStrings: Record<string, string> = {
   'Remove': "Remove",
   'ResizeColumn': "Resize {0}",
   'SearchPlaceholder': "Search\u2026",
+  'SelectHint': "Select\u2026",
   'ShowAsChart': "Show as chart",
   'ShowAsTable': "Show as table",
   'ShowInline': "Show inline",

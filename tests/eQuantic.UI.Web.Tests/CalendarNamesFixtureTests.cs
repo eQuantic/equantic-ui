@@ -20,7 +20,7 @@ namespace eQuantic.UI.Web.Tests;
 public class CalendarNamesFixtureTests
 {
     private static readonly string[] Cultures =
-        ["en-US", "pt-BR", "es-ES", "fr-FR", "de-DE", "ja-JP", "ar-EG", "en-GB", "ru-RU", "zh-CN"];
+        ["en-US", "pt-BR", "pt-PT", "es-ES", "fr-FR", "de-DE", "ja-JP", "ar-EG", "en-GB", "ru-RU", "zh-CN"];
 
     /// <summary>Derived from THIS file's location, not from the build output — the repository's
     /// own convention (StyleAtomizerTests, FormatSubsetTests), and deterministic where a walk up
@@ -79,9 +79,11 @@ public class CalendarNamesFixtureTests
     /// does — and a pin that fails on two of three hosts is measuring the host.
     /// </para>
     /// <para>
-    /// What IS ours is the mapping, and it has already been wrong once: <c>DayNamesShort</c> must
-    /// read <c>AbbreviatedDayNames</c> and never <c>ShortestDayNames</c>, which is the finding
-    /// that shaped <see cref="CalendarNames"/>. That swap is what this catches, on any ICU.
+    /// What IS ours is the mapping: <c>DayNamesShort</c> heads a day's column, and it reads
+    /// <c>ShortestDayNames</c>, the host .NET's shortest names. It read <c>AbbreviatedDayNames</c> until pt-PT's
+    /// whole words were cut to "domi…" in a 44 dp column (#2019). Which table it reads is what this
+    /// catches, on any ICU, and <see cref="APtPtHeader_ReadsCldrsShortWidth_OnMacOsAndLinux"/> names what
+    /// that table holds.
     /// </para>
     /// </summary>
     [Fact]
@@ -96,9 +98,9 @@ public class CalendarNamesFixtureTests
             {
                 CultureInfo.CurrentCulture = culture;
 
-                CalendarNames.DayNamesShort.Should().Equal(format.AbbreviatedDayNames,
-                    "{0}'s abbreviations are AbbreviatedDayNames — ShortestDayNames is different "
-                    + "data the twin's Intl has no equivalent for", name);
+                CalendarNames.DayNamesShort.Should().Equal(format.ShortestDayNames,
+                    "{0}'s header reads ShortestDayNames, the short width that fits a day's column, "
+                    + "and never the abbreviated names a date writes with ddd", name);
                 CalendarNames.DayNamesLong.Should().Equal(format.DayNames, "{0}", name);
                 CalendarNames.FirstDayOfWeek.Should().Be((int)format.FirstDayOfWeek, "{0}", name);
                 CalendarNames.ShortDatePattern.Should().Be(format.ShortDatePattern, "{0}", name);
@@ -113,6 +115,37 @@ public class CalendarNamesFixtureTests
             {
                 CultureInfo.CurrentCulture = previous;
             }
+        }
+    }
+
+    /// <summary>
+    /// What a pt-PT calendar's header SAYS, named once for each family of hosts, because the table is the host
+    /// .NET's and no choice of the SDK: on macOS and Linux .NET answers <c>ShortestDayNames</c> with CLDR's short
+    /// width, on Windows with its narrow one, measured on the runners of #2029. Every other assertion derives what
+    /// it expects from the host's own table (<see cref="TheCalendarReadsTheCulturesOwnTables"/>); these two name
+    /// the change a reader sees, and a host that answers a third table fails one of them by name.
+    /// </summary>
+    [GlobalizationFact(windows: false)]
+    public void APtPtHeader_ReadsCldrsShortWidth_OnMacOsAndLinux() =>
+        PtPtHeader().Should().Equal("dom.", "seg.", "ter.", "qua.", "qui.", "sex.", "sáb.");
+
+    /// <summary>The same header where Windows' .NET answers it: CLDR's narrow width, the letters Flutter heads its
+    /// calendar with (see <see cref="APtPtHeader_ReadsCldrsShortWidth_OnMacOsAndLinux"/>).</summary>
+    [GlobalizationFact(windows: true)]
+    public void APtPtHeader_ReadsCldrsNarrowWidth_OnWindows() =>
+        PtPtHeader().Should().Equal("D", "S", "T", "Q", "Q", "S", "S");
+
+    private static IReadOnlyList<string> PtPtHeader()
+    {
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("pt-PT");
+            return CalendarNames.DayNamesShort.ToArray();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
         }
     }
 

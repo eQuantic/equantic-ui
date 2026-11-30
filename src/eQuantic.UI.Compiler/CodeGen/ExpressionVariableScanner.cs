@@ -135,27 +135,50 @@ public static class ExpressionVariableScanner
     private static Dictionary<string, string> OutVariableTypes(IEnumerable<ExpressionSyntax?> expressions, ConversionContext context,
         IEnumerable<string>? untyped = null)
     {
-        var agreed = new Dictionary<string, string?>(StringComparer.Ordinal);
+        // Agreed by the declarations' types, and only then written: naming a type of the source registers its twin and
+        // records it as a write (#830), and a name the declarations disagree on is written `any`, so its types were
+        // writes the module never made, which kept every name of them on the walk (#2040).
+        var agreed = new Dictionary<string, OutVariable?>(StringComparer.Ordinal);
         foreach (var expression in expressions)
         {
-            var typed = OutVariableTypes(expression, context);
+            var declared = OutVariables(expression, context);
             foreach (var name in Names(expression))
             {
-                var type = typed.GetValueOrDefault(name);
-                if (!agreed.TryAdd(name, type) && agreed[name] != type) agreed[name] = null;
+                var variable = declared.GetValueOrDefault(name);
+                if (!agreed.TryAdd(name, variable) && !Equals(agreed[name], variable)) agreed[name] = null;
             }
         }
         foreach (var name in untyped ?? []) agreed[name] = null;
-        return agreed.Where(entry => entry.Value is not null)
-            .ToDictionary(entry => entry.Key, entry => entry.Value!, StringComparer.Ordinal);
+        var typed = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (name, variable) in agreed)
+            if (variable is { } held && TypeOf(held, context) is { } type) typed[name] = type;
+        return typed;
     }
 
-    /// <summary>The TypeScript type of each <c>out var</c> <paramref name="expression"/> declares outside a lambda, by
-    /// its name, where the type has one to say there: a named type (<see cref="TsNamedType.For"/>), or a list or an
-    /// array of a named item (<c>GestureRecognizer[]</c>). Any other one keeps <c>any</c>.</summary>
-    private static Dictionary<string, string> OutVariableTypes(ExpressionSyntax? expression, ConversionContext context)
+    /// <summary>An <c>out var</c>'s type, and whether the variable admits a null, which two declarations of one name
+    /// agree on or not. Its TypeScript is asked of it once it is known to be written (<see cref="TypeOf"/>).</summary>
+    private sealed record OutVariable(ITypeSymbol Type, bool AdmitsNull)
     {
-        var typed = new Dictionary<string, string>(StringComparer.Ordinal);
+        public bool Equals(OutVariable? other) =>
+            other is not null && SymbolEqualityComparer.Default.Equals(Type, other.Type) && AdmitsNull == other.AdmitsNull;
+
+        public override int GetHashCode() => HashCode.Combine(SymbolEqualityComparer.Default.GetHashCode(Type), AdmitsNull);
+    }
+
+    /// <summary>What a declaration writes for <paramref name="variable"/>: a named type (<see cref="TsNamedType.For"/>), or
+    /// a list or an array of a named item (<c>GestureRecognizer[]</c>), or null where the type has nothing to say there
+    /// and the name keeps <c>any</c>. Asked only of a variable that is written, since naming a type is a write of it.</summary>
+    private static string? TypeOf(OutVariable variable, ConversionContext context) =>
+        (TsNamedType.For(variable.Type, context) ?? Strategies.Statements.LocalDeclarationStrategy.ListType(variable.Type, context))
+            is { } type && type != "any"
+            ? variable.AdmitsNull ? TypeScriptEmitter.OrNull(type) : type
+            : null;
+
+    /// <summary>Each <c>out var</c> <paramref name="expression"/> declares outside a lambda, by its name: its type and
+    /// whether it admits a null, which <see cref="TypeOf"/> writes once the declaration is known to be written.</summary>
+    private static Dictionary<string, OutVariable> OutVariables(ExpressionSyntax? expression, ConversionContext context)
+    {
+        var typed = new Dictionary<string, OutVariable>(StringComparer.Ordinal);
         if (expression is null) return typed;
         // The scopes Names leaves to themselves are left here too: a lambda's body, a switch expression's arm and a
         // query's body declare their own, and an out var of the same name there is another variable.
@@ -169,9 +192,6 @@ public static class ExpressionVariableScanner
                 || context.SemanticHelper.GetDeclaredSymbol(single) is not ILocalSymbol local)
                 continue;
             var declared = local.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
-            if ((TsNamedType.For(declared, context) ?? Strategies.Statements.LocalDeclarationStrategy.ListType(declared, context))
-                is not { } type || type == "any")
-                continue;
             // Whether it holds a null is said by the type the declaration writes, and by the parameter. A `var` local
             // says nothing, since Roslyn annotates every one nullable and keeps its null-state in the flow, so the
             // parameter decides it: `out Shape? found` admits a null a later `found = null` writes, and TryGetValue's
@@ -180,7 +200,7 @@ public static class ExpressionVariableScanner
             var admitsNull = (!declaration.Type.IsVar && local.Type.NullableAnnotation == NullableAnnotation.Annotated)
                 || context.SemanticHelper.GetOperation(argument) is Microsoft.CodeAnalysis.Operations.IArgumentOperation
                     { Parameter.Type.NullableAnnotation: NullableAnnotation.Annotated };
-            typed.TryAdd(single.Identifier.ValueText.ToJsIdentifier(), admitsNull ? TypeScriptEmitter.OrNull(type) : type);
+            typed.TryAdd(single.Identifier.ValueText.ToJsIdentifier(), new OutVariable(declared, admitsNull));
         }
         return typed;
     }

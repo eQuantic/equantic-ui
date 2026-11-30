@@ -52,6 +52,14 @@ public enum RhiPipelineKind : byte
     /// set it apart from the Reference backend's.
     /// </summary>
     TiledRgba = 6,
+
+    /// <summary>
+    /// A masked group layer's composite (#1938): a render target's premultiplied texels multiplied at every pixel
+    /// by an opacity mask's value at its LOCAL point — <c>opacity_mask_composite</c>. The stops are read from the
+    /// coverage slot's <see cref="TextureFormat.R32Float"/> texture by <c>Load</c>, never filtered, so a hard stop
+    /// is as hard as the Reference backend draws it (<see cref="LayerOpacityMask"/>).
+    /// </summary>
+    OpacityMaskComposite = 7,
 }
 
 /// <summary>Texture filtering for a binding (D6b). Nearest is the DEFAULT and stays correct for
@@ -90,7 +98,7 @@ public struct DrawUniforms
     public Float4 ColorA;    // sRGB 0..1 straight alpha (solid / gradient start)
     public Float4 ColorB;    // sRGB 0..1 straight alpha (gradient end)
     public Float4 Gradient;  // start.x, start.y, end.x, end.y (LOCAL space) | texture w/h for textured draws
-    public Float4 Flags;     // x: 0 fill | 1 stroke | 2 shadow · y: 1 = linear gradient · z: 1 = clipped
+    public Float4 Flags;     // x: 0 fill | 1 stroke | 2 shadow · y: 1 = linear gradient · z: 1 = clipped · w: 1 = premultiplied stops
     public Float4 ClipRect;  // DEVICE-space clip: center.x, center.y, halfSize.w, halfSize.h
     public Float4 ClipRadii; // tl, tr, br, bl
 
@@ -129,7 +137,9 @@ public struct DrawUniforms
             // 0 solid · 1 linear · 2 radial — the paint kinds share the `Gradient` slot, so a radial
             // needed no new uniform: center rides .xy and the radii .zw.
             paint.Kind switch { PaintKind.LinearGradient => 1, PaintKind.RadialGradient => 2, _ => 0 },
-            command.Clip is null ? 0 : 1, 0);
+            command.Clip is null ? 0 : 1,
+            // How the stops mix (#1956): CSS's gradients premultiply, SVG's paint servers do not.
+            paint.Interpolation == GradientInterpolation.Premultiplied ? 1 : 0);
         if (command.Clip is { } clip)
         {
             uniforms.ClipRect = new Float4(clip.Rect.Center.X, clip.Rect.Center.Y, clip.Rect.Width / 2, clip.Rect.Height / 2);
@@ -155,6 +165,33 @@ public struct DrawUniforms
         uniforms.ColorB = new Float4(tiling.RepeatX ? 1 : 0, tiling.RepeatY ? 1 : 0, tiling.WrapsX ? 1 : 0, tiling.WrapsY ? 1 : 0);
         uniforms.Gradient = new Float4(texture.Width, texture.Height, 0, 0);
         uniforms.Flags = new Float4(0, 0, command.Clip is null ? 0 : 1, 0);
+        return true;
+    }
+
+    /// <summary>
+    /// Builds the block for a masked layer's composite (#1938), in the slots <c>layer_composite</c> leaves free:
+    /// the node's INVERSE transform (device to local), its local rect, the mask's geometry in <c>Gradient</c>,
+    /// <c>Flags.Y</c> the kind (1 linear, 2 radial), <c>Flags.W</c> the stop count, <c>ColorB.X</c> and
+    /// <c>ColorB.Y</c> the stop texture's width and its rows of offsets (<see cref="MaskStops"/>), <c>Flags.Z</c>
+    /// and the clip rect and radii the baked clip, <c>ColorA.W</c> the layer's alpha. Every count is exact in a
+    /// float: at most <see cref="MaskStops.MaxCount"/>, below 2^24. False when the command is not a masked layer, when
+    /// its mask draws nothing (<see cref="LayerOpacityMask.Draws"/>: a rect of no area, a number that is not finite, a
+    /// transform that cannot be inverted), which the Reference backend composites as nothing too, or when
+    /// <paramref name="stops"/> is not a stop texture.
+    /// </summary>
+    public static bool TryBuildOpacityMask(in DrawCommand command, TextureData stops, out DrawUniforms uniforms)
+    {
+        if (command.OpacityMask is not { } mask || !mask.Draws(command.Transform)
+            || stops.Format != TextureFormat.R32Float || stops.Height < 2 || !TryBuild(in command, out uniforms))
+        {
+            uniforms = default;
+            return false;
+        }
+        var rows = stops.Height / 2;
+        uniforms.ColorA = new Float4(0, 0, 0, command.StrokeWidth);
+        uniforms.ColorB = new Float4(stops.Width, rows, 0, 0);
+        uniforms.Flags = new Float4(0, command.Paint.Kind == PaintKind.RadialGradient ? 2 : 1,
+            command.Clip is null ? 0 : 1, stops.Width * rows);
         return true;
     }
 
@@ -226,7 +263,7 @@ public interface IRhiDevice : IDisposable
 {
     IRhiRenderTarget CreateRenderTarget(int width, int height);
 
-    /// <summary>Creates and uploads an immutable sampled texture (A8 → R8, Rgba8 → RGBA8_sRGB).</summary>
+    /// <summary>Creates and uploads an immutable sampled texture (A8 → R8, Rgba8 → RGBA8_sRGB, R32Float → R32F).</summary>
     IRhiTexture CreateTexture(TextureData data);
 
     /// <summary>Begins a pass that clears <paramref name="target"/> to <paramref name="clearColor"/>
@@ -582,7 +619,8 @@ public sealed class RhiRenderer : IDisposable
                         command.Paint.GradientEnd.X, command.Paint.GradientEnd.Y);
                 }
                 textured.Gradient = new Float4(data.Width, data.Height, 0, 0);
-                textured.Flags = new Float4(0, gradientTint, command.Clip is null ? 0 : 1, 0);
+                textured.Flags = new Float4(0, gradientTint, command.Clip is null ? 0 : 1,
+                    command.Paint.Interpolation == GradientInterpolation.Premultiplied ? 1 : 0);
 
                 var kind = data.Format == TextureFormat.Rgba8 ? RhiPipelineKind.TexturedRgba : RhiPipelineKind.TexturedA8;
                 if (activeKind != kind)
@@ -623,6 +661,17 @@ public sealed class RhiRenderer : IDisposable
                 var layerTarget = layers?.Get(i)
                     ?? throw new InvalidOperationException(
                         $"The layer that begins at command {i} has no target: its scope is not balanced.");
+                if (command.OpacityMask is not null)
+                {
+                    // A masked layer has no unmasked composite to fall back to: with no stops to read, or a
+                    // transform that cannot be inverted (the node has no area), nothing of it is drawn.
+                    if (command.TextureId >= 0 && command.TextureId < displayList.Textures.Count
+                        && DrawUniforms.TryBuildOpacityMask(in command, displayList.Textures[command.TextureId], out var masked))
+                        CompositeMaskedLayer(commands, layerTarget, TextureFor(displayList.Textures[command.TextureId]), masked,
+                            ref activeKind);
+                    i = MatchingEnd(cmds, i, end);
+                    continue;
+                }
                 CompositeLayer(commands, layerTarget, command.StrokeWidth, ref activeKind);
                 i = MatchingEnd(cmds, i, end);
                 continue;
@@ -729,6 +778,23 @@ public sealed class RhiRenderer : IDisposable
             Gradient = new Float4(layer.Width, layer.Height, 0, 0),
             Flags = new Float4(0, 0, 0, 0),
         };
+        commands.Draw(in uniforms);
+    }
+
+    /// <summary>
+    /// Draws a rendered layer target over the current pass, multiplied by an opacity mask (#1938). The target is
+    /// read by device pixel, and the mask's stops, a data texture, bind to the coverage slot, beside it.
+    /// </summary>
+    private static void CompositeMaskedLayer(IRhiCommandList commands, IRhiRenderTarget layer, IRhiTexture stops,
+        in DrawUniforms uniforms, ref RhiPipelineKind activeKind)
+    {
+        if (activeKind != RhiPipelineKind.OpacityMaskComposite)
+        {
+            commands.SetPipeline(RhiPipelineKind.OpacityMaskComposite);
+            activeKind = RhiPipelineKind.OpacityMaskComposite;
+        }
+        commands.BindTexture(CoverageSlot, stops);
+        commands.BindTexture(ColorSlot, layer);
         commands.Draw(in uniforms);
     }
 

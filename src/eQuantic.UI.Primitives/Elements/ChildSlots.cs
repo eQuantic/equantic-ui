@@ -24,6 +24,7 @@ namespace eQuantic.UI.Primitives;
 /// as the web's does, gives each arm a slot of its own instead.
 /// </para>
 /// </summary>
+[TwinIsTranspiled]
 internal static class ChildSlots
 {
     internal static NodeSlots Of(VisualNode node, float windowWidth, bool everyArm) => node.NodeKind switch
@@ -57,6 +58,8 @@ internal static class ChildSlots
         "group" => NodeSlots.One(((Group)node).Child),
         "mergeSemantics" => NodeSlots.One(((MergeSemantics)node).Child),
         "excludeSemantics" => NodeSlots.One(((ExcludeSemantics)node).Child),
+        "labelPart" => NodeSlots.One(((LabelPart)node).Child),
+        "descriptionPart" => NodeSlots.One(((DescriptionPart)node).Child),
         "hoverable" => NodeSlots.One(((Hoverable)node).Child),
         "icon" => NodeSlots.None,
         "image" => NodeSlots.None,
@@ -67,8 +70,13 @@ internal static class ChildSlots
         // The child is what the builder answers for the room the node has, which only the realizer knows,
         // in its layout pass or right after it: the slot is built when the realizer shows it.
         "layoutBuilder" => NodeSlots.WithDeferred(NodeSlots.One(null), 0),
+        // The children are built in the build phase, as a stack's are: only their places wait for the layout.
+        "customMultiChildLayout" => NodeSlots.Listed(((CustomMultiChildLayout)node).Children),
+        "customSingleChildLayout" => NodeSlots.One(((CustomSingleChildLayout)node).LaidOutChild),
+        "layoutId" => NodeSlots.One(((LayoutId)node).Child),
         "link" => NodeSlots.One(((Link)node).Child),
         "loopMotion" => NodeSlots.One(((LoopMotion)node).Child),
+        "opacityMask" => NodeSlots.One(((OpacityMask)node).Child),
         "navigable" => NodeSlots.Listed(((Navigable)node).Rows),
         // An overlay takes no place in the flow; its child is laid out in the realizer's overlay pass,
         // and not at all while it is closed with motion, so it is built when its layer is shown.

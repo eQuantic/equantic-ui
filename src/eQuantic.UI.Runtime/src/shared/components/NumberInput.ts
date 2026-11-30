@@ -14,6 +14,7 @@ export class NumberInput extends StatefulComponent {
     declare helper: any;
     declare error: any;
     declare size: $SizeVariantValue;
+    declare style: any;
 
     get disabled() {
         return this._disabled;
@@ -23,7 +24,7 @@ export class NumberInput extends StatefulComponent {
         this._disabled = value;
     }
 
-    constructor(value?: any, onChanged?: any, label?: any, unit: any = '', min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = 'large', props?: any) {
+    constructor(value?: any, onChanged?: any, label?: any, unit: any = '', min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = 'large', style: any = null, props?: any) {
         super();
         if (value !== undefined) this.value = value;
         if (onChanged !== undefined) this.onChanged = onChanged;
@@ -35,6 +36,7 @@ export class NumberInput extends StatefulComponent {
         if (helper !== undefined) this.helper = helper;
         if (error !== undefined) this.error = error;
         if (size !== undefined) this.size = size;
+        if (style !== undefined) this.style = style;
         if (this.size === undefined) this.size = 'small';
         if (size === 'small') throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A text field has no Small size: text and padding cannot fit 32dp (spec B9).', { paramName: 'size' });
         this.value = value;
@@ -47,6 +49,7 @@ export class NumberInput extends StatefulComponent {
         this.helper = helper;
         this.error = error;
         this.size = size;
+        this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -55,7 +58,7 @@ export class NumberInput extends StatefulComponent {
         let shown = this._typing ?? ((value = this.value) != null ? NumberInput.write(value) : '');
         let typed: any; 
         let error = this.error ?? ((typed = this._typing) != null ? this.complaint(typed) : null);
-        return new TextInput(shown, this.onChanged == null ? null : $eq.delegates.bound(this, this.type), this.label, this.placeholder, this.helper, error, null, this.size, null, 'number', null, this.unit.length > 0 ? this.unit : null, null, { disabled: this.disabled, onFocusChanged: $eq.delegates.bound(this, this.focus).bind(this) });
+        return new TextInput(shown, this.onChanged == null ? null : $eq.delegates.bound(this, this.type), this.label, this.placeholder, this.helper, error, null, this.size, null, 'number', null, this.unit.length > 0 ? this.unit : null, this.style, { disabled: this.disabled, onFocusChanged: $eq.delegates.bound(this, this.focus).bind(this) });
     }
 
     adoptConfig(next: UiComponent) {
@@ -73,6 +76,7 @@ export class NumberInput extends StatefulComponent {
         this.helper = fresh.helper;
         this.error = fresh.error;
         this.size = fresh.size;
+        this.style = fresh.style;
         this._disabled = fresh.disabled;
     }
 

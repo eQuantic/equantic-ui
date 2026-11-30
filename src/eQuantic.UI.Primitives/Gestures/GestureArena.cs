@@ -12,6 +12,7 @@ namespace eQuantic.UI.Primitives;
 /// per pointer, once. There is no hold yet: an arena is decided at the latest at its pointer's up.
 /// </para>
 /// </summary>
+[TwinIsTranspiled]
 public sealed class GestureArena
 {
     private readonly Dictionary<int, GestureArenaPointer> _arenas = new();

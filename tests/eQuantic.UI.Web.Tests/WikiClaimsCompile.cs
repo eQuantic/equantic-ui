@@ -341,6 +341,25 @@ public class WikiClaimsCompile
         ]);
     }
 
+    /// <summary>Components, "A part names or describes what it stands beside" (preview.74, #1916): a dialog named
+    /// by a title of its own, described by its message, and a field named and described by the lines beside it.</summary>
+    private sealed class NamingPartsPage : Primitives.StatefulComponent
+    {
+        private string _email = "";
+
+        private void SetEmail(string value) => SetState(() => _email = value);
+
+        public override VisualNode Build(ComponentContext context) => Column(children:
+        [
+            Overlay(Column(children:
+            [
+                LabelPart(Row(children: [Icon(Icons.Warning), "Delete file?"])),
+                DescriptionPart("It cannot be undone."),
+            ])),
+            Column(children: [LabelPart("Email"), TextEntry(_email, SetEmail), DescriptionPart("We never share it.")]),
+        ]);
+    }
+
     /// <summary>Components, "ContextTarget and ContextMenu: a menu asked for anywhere" (preview.69, #1531): a
     /// file's card with its menu, and the blocks it is made of for a panel of another look.</summary>
     private sealed class FileMenuPage : Primitives.StatefulComponent
@@ -802,6 +821,22 @@ public class WikiClaimsCompile
 
     /// <summary>The declaration ServerIntegration shows, which refuses a layout that cannot take the page.</summary>
     private static void DeclaresTheLayout(eQuantic.UI.Server.UIOptions options) => options.UseLayout<ConsoleLayout>();
+
+    /// <summary>DesignSystem's "A component's own style", Components' "A radio group's options take a
+    /// builder", and Upgrading's calls that name what moved (#1606).</summary>
+    private static VisualNode OwnStylesAndOptionBuilder(bool accepted, Action onChanged, IReadOnlyList<string> plans,
+        IReadOnlyList<string> prices, int selected, Action<int> onPicked, bool on, float value, Action<float> onSlid) =>
+        Column(children: [
+            Button("Delete", Variant.Outline, style: new ButtonTheme { OutlineWidth = 2, MinWidth = 120 }),
+            Checkbox(accepted, onChanged, "I agree",
+                style: new SelectionControlsTheme { Box = new DensityPair { Comfortable = 24 } }),
+            RadioGroup(plans, selected, onPicked,
+                optionBuilder: i => Row(gap: Space.S2, children: [Text(plans[i]), Text(prices[i], TypeRole.Caption)])),
+            Switch(on, onChanged, label: "Dark mode"),
+            Slider(value, onSlid, min: 0, max: 10),
+            ProgressBar(value, Variant.Primary, label: "Uploading"),
+            Checkbox(on, onChanged, "Remember me", disabled: true),
+        ]);
 
     /// <summary>Localization's right-to-left section (#1568, #1569): a subtree that reads the other way, a
     /// glyph that turns with the direction, and a glyph of the app's own that says it points somewhere.</summary>

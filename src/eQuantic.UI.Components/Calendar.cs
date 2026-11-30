@@ -39,13 +39,15 @@ public sealed class Calendar : StatefulComponent
     private DateOnly? _cursor;
 
     public Calendar(DateOnly? selected = null, Action<DateOnly>? onChanged = null,
-        DateOnly? min = null, DateOnly? max = null, CalendarTheme? style = null)
+        DateOnly? min = null, DateOnly? max = null, CalendarTheme? style = null,
+        DayOfWeek? firstDayOfWeek = null)
     {
         Selected = selected;
         OnChanged = onChanged;
         Min = min;
         Max = max;
         Style = style;
+        FirstDayOfWeek = firstDayOfWeek;
         _month = FirstOfMonth(selected ?? Today());
     }
 
@@ -57,6 +59,12 @@ public sealed class Calendar : StatefulComponent
     /// <summary>This calendar's own look, laid over the theme's <see cref="IAppTheme.Calendar"/> slot with
     /// <see cref="CalendarTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
     public CalendarTheme? Style { get; private set; }
+
+    /// <summary>The day the grid's weeks start on, or null for the culture's
+    /// (<see cref="CalendarNames.FirstDayOfWeek"/>). A culture's answer is CLDR's, and an app can know
+    /// better: pt-PT's weeks start on Sunday, and the business software its readers use starts them on
+    /// Monday, as ISO 8601 does (#2019).</summary>
+    public DayOfWeek? FirstDayOfWeek { get; private set; }
 
     /// <summary>
     /// The grid's accessible name. Defaults to the month on screen, which is what a screen reader
@@ -78,6 +86,7 @@ public sealed class Calendar : StatefulComponent
         Min = fresh.Min;
         Max = fresh.Max;
         Style = fresh.Style;
+        FirstDayOfWeek = fresh.FirstDayOfWeek;
         _label = fresh.Label;
 
         // A CONTROLLED calendar: the app moved the selection, so the view follows it. Without this
@@ -101,7 +110,7 @@ public sealed class Calendar : StatefulComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        var first = CalendarNames.FirstDayOfWeek;
+        var first = WeekStart;
         var monthTitle = $"{CalendarNames.MonthNames[CultureCalendar.MonthOf(_month) - 1]} {CultureCalendar.YearOf(_month)}";
         // The instance's style over the theme's Calendar slot, then the component's own (§3.10).
         var slot = CalendarTheme.Merge(theme.Calendar, Style);
@@ -294,9 +303,13 @@ public sealed class Calendar : StatefulComponent
         });
     }
 
-    /// <summary>Which column a day sits in, counting from where this culture's week starts.</summary>
-    private static int DayInWeek(DateOnly day) =>
-        (SundayIndex(day) - CalendarNames.FirstDayOfWeek + 7) % 7;
+    /// <summary>Which column a day sits in, counting from where this calendar's week starts.</summary>
+    private int DayInWeek(DateOnly day) => (SundayIndex(day) - WeekStart + 7) % 7;
+
+    /// <summary>The day the weeks start on, Sunday-first as <see cref="SundayIndex"/> counts and as
+    /// <see cref="DayOfWeek"/> numbers its days: the app's, or the culture's when the app names none or a
+    /// number no day has, which would put a day in a column the grid does not have.</summary>
+    private int WeekStart => FirstDayOfWeek is { } day && (int)day is var number and >= 0 and <= 6 ? number : CalendarNames.FirstDayOfWeek;
 
     /// <summary>The first cell of the grid, by its number: the start of the week containing the 1st, which
     /// before January 1st of the year 1 no date names.</summary>

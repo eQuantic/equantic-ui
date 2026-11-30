@@ -1063,6 +1063,177 @@
       ]
     }
   ],
+  "opacity-mask-linear": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1t9vloj eq-akjizx"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-kngwsg"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "opacity-mask-radial-hero": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1iqiwbc eq-1jjc6f6 eq-akjizx eq-iahvxx"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-iahvxx eq-kngwsg"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "opacity-mask-closest-side": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1jixn86 eq-1qpklqu"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1eb13m5 eq-1na110w eq-bo3n4y eq-dxu01k eq-kngwsg"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "opacity-mask-farthest-side": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1gh7dr eq-1jixn86"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1eb13m5 eq-1na110w eq-bo3n4y eq-dxu01k eq-kngwsg"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "opacity-mask-closest-corner": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1jixn86 eq-7furpw"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1eb13m5 eq-1na110w eq-bo3n4y eq-dxu01k eq-kngwsg"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "opacity-mask-farthest-corner": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1jixn86 eq-1q3bh1"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1eb13m5 eq-1na110w eq-bo3n4y eq-dxu01k eq-kngwsg"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "opacity-mask-dp-single-stop": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1jixn86 eq-3ubxfg"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1eb13m5 eq-1na110w eq-bo3n4y eq-dxu01k eq-kngwsg"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "opacity-mask-resolved-stops": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-11cnbkw eq-1jixn86"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1eb13m5 eq-1na110w eq-bo3n4y eq-dxu01k eq-kngwsg"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "opacity-mask-hard-step": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1jixn86 eq-1reraxe"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1eb13m5 eq-1na110w eq-bo3n4y eq-dxu01k eq-kngwsg"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
   "anchored-at": [
     {
       "tag": "div",
@@ -3135,7 +3306,7 @@
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-17a2pwz eq-1eb13m5 eq-1glut8d eq-1tjg7qo eq-bo3n4y eq-cl6mtg eq-g7fowl eq-ra6ajf"
+                    "class": "eq-17a2pwz eq-1eb13m5 eq-1tjg7qo eq-bo3n4y eq-cl6mtg eq-g7fowl eq-ra6ajf eq-wcj4t1"
                   },
                   "events": [],
                   "children": [
@@ -3444,6 +3615,138 @@
                 {
                   "tag": "#text",
                   "text": "Where the receipt goes",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "text-input-typed": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-11yg588 eq-1eb13m5 eq-1pyii92 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp eq-v9un6z"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-115fhry eq-16x7aca eq-type-label"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "Label",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-12kbhu0 eq-15qobfw eq-1eb13m5 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-g7fowl eq-hebsiu"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": {
+                    "class": "eq-196dx6e eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "div",
+                      "attrs": {
+                        "class": "eq-168ghzj eq-5ew4ww"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "div",
+                          "attrs": {
+                            "class": "eq-field"
+                          },
+                          "events": [],
+                          "children": [
+                            {
+                              "tag": "input",
+                              "attrs": {
+                                "aria-describedby": "eq-desc-dd7crr",
+                                "aria-label": "Label",
+                                "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
+                                "type": "text",
+                                "value": "value"
+                              },
+                              "events": [
+                                "input"
+                              ],
+                              "children": []
+                            },
+                            {
+                              "tag": "span",
+                              "attrs": {
+                                "class": "eq-desc",
+                                "hidden": "",
+                                "id": "eq-desc-dd7crr"
+                              },
+                              "events": [],
+                              "children": [
+                                {
+                                  "tag": "#text",
+                                  "text": "Typed into",
+                                  "attrs": {},
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "aria-atomic": "true",
+            "aria-live": "polite",
+            "class": "eq-1jixn86",
+            "role": "status"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-type-caption"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "Typed into",
                   "attrs": {},
                   "events": [],
                   "children": []
@@ -42250,7 +42553,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Sun",
+                                      "text": "Su",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -42285,7 +42588,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Mon",
+                                      "text": "Mo",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -42320,7 +42623,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Tue",
+                                      "text": "Tu",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -42355,7 +42658,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Wed",
+                                      "text": "We",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -42390,7 +42693,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Thu",
+                                      "text": "Th",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -42425,7 +42728,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Fri",
+                                      "text": "Fr",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -42460,7 +42763,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Sat",
+                                      "text": "Sa",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -44431,7 +44734,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Sun",
+                                      "text": "Su",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -44466,7 +44769,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Mon",
+                                      "text": "Mo",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -44501,7 +44804,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Tue",
+                                      "text": "Tu",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -44536,7 +44839,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Wed",
+                                      "text": "We",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -44571,7 +44874,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Thu",
+                                      "text": "Th",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -44606,7 +44909,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Fri",
+                                      "text": "Fr",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -44641,7 +44944,7 @@
                                   "children": [
                                     {
                                       "tag": "#text",
-                                      "text": "Sat",
+                                      "text": "Sa",
                                       "attrs": {},
                                       "events": [],
                                       "children": []
@@ -47277,7 +47580,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-12kbhu0 eq-1eb13m5 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl eq-hw1jqi eq-st8mxi"
+                "class": "eq-12kbhu0 eq-1eb13m5 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl eq-hw1jqi eq-st8mxi"
               },
               "events": [],
               "children": [
@@ -47291,7 +47594,7 @@
                     {
                       "tag": "span",
                       "attrs": {
-                        "class": "eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-type-bodym"
+                        "class": "eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-type-bodym"
                       },
                       "events": [],
                       "children": [
@@ -47375,7 +47678,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-12kbhu0 eq-1eb13m5 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl eq-hw1jqi eq-st8mxi"
+                "class": "eq-12kbhu0 eq-1eb13m5 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl eq-hw1jqi eq-st8mxi"
               },
               "events": [],
               "children": [
@@ -47389,7 +47692,7 @@
                     {
                       "tag": "span",
                       "attrs": {
-                        "class": "eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-type-bodym"
+                        "class": "eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-type-bodym"
                       },
                       "events": [],
                       "children": [
@@ -47706,7 +48009,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-12kbhu0 eq-1eb13m5 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl eq-hw1jqi eq-st8mxi"
+                "class": "eq-12kbhu0 eq-1eb13m5 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl eq-hw1jqi eq-st8mxi"
               },
               "events": [],
               "children": [
@@ -47720,7 +48023,7 @@
                     {
                       "tag": "span",
                       "attrs": {
-                        "class": "eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-type-bodym"
+                        "class": "eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-type-bodym"
                       },
                       "events": [],
                       "children": [
@@ -47804,7 +48107,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-12kbhu0 eq-1eb13m5 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl eq-hw1jqi eq-st8mxi"
+                "class": "eq-12kbhu0 eq-1eb13m5 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl eq-hw1jqi eq-st8mxi"
               },
               "events": [],
               "children": [
@@ -47818,7 +48121,7 @@
                     {
                       "tag": "span",
                       "attrs": {
-                        "class": "eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-type-bodym"
+                        "class": "eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-type-bodym"
                       },
                       "events": [],
                       "children": [
@@ -48431,6 +48734,404 @@
               "attrs": {},
               "events": [],
               "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "layer-titled-by-its-part": [
+    {
+      "tag": "div",
+      "attrs": {
+        "aria-label": "Settings",
+        "aria-labelledby": "eq-label-r7b7st",
+        "aria-modal": "true",
+        "class": "eq-overlay",
+        "data-eq-trap": "",
+        "role": "dialog",
+        "tabindex": "-1"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-11yg588 eq-19dgm5h eq-1eb13m5 eq-aexooi eq-kngwsg eq-m92pvu eq-mc2xdp"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1jixn86",
+                "id": "eq-label-r7b7st"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "span",
+                  "attrs": {
+                    "class": "eq-16x7aca eq-7gvrt4 eq-type-title"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "Rename file",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "The name is shared.",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "part-outside-every-layer": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1jixn86"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "Orders",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "layer-titled-by-a-part-inside-a-part": [
+    {
+      "tag": "div",
+      "attrs": {
+        "aria-labelledby": "eq-label-18ceyi2",
+        "aria-modal": "true",
+        "class": "eq-overlay",
+        "data-eq-trap": "",
+        "role": "dialog",
+        "tabindex": "-1"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1jixn86",
+            "id": "eq-label-18ceyi2"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1eb13m5 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": {
+                    "class": "eq-1jixn86"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "span",
+                      "attrs": {
+                        "class": "eq-16x7aca eq-7gvrt4 eq-type-title"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "#text",
+                          "text": "Rename",
+                          "attrs": {},
+                          "events": [],
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "span",
+                  "attrs": {
+                    "class": "eq-16x7aca eq-7gvrt4 eq-type-title"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "file",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "field-named-and-described-by-its-parts": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-11yg588 eq-19dgm5h eq-1eb13m5 eq-aexooi eq-kngwsg eq-m92pvu eq-mc2xdp"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1jixn86",
+            "id": "eq-label-18ceyi2"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-16x7aca eq-7gvrt4 eq-type-label"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "Email",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-field"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "input",
+              "attrs": {
+                "aria-describedby": "eq-desc-mq0cow eq-desc-17sfr44",
+                "aria-labelledby": "eq-label-18ceyi2",
+                "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
+                "type": "text",
+                "value": ""
+              },
+              "events": [
+                "input"
+              ],
+              "children": []
+            },
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-desc",
+                "hidden": "",
+                "id": "eq-desc-mq0cow"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "Required",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1jixn86",
+            "id": "eq-desc-17sfr44"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-16x7aca eq-7gvrt4 eq-type-caption"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "We never share it.",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "group-named-by-its-part": [
+    {
+      "tag": "div",
+      "attrs": {
+        "aria-labelledby": "eq-label-r7b7st",
+        "class": "eq-1jixn86",
+        "role": "group"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-11yg588 eq-19dgm5h eq-1eb13m5 eq-aexooi eq-kngwsg eq-m92pvu eq-mc2xdp"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1jixn86",
+                "id": "eq-label-r7b7st"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "span",
+                  "attrs": {
+                    "class": "eq-16x7aca eq-7gvrt4 eq-type-title"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "Shipping",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "Two days",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "checkbox-named-by-the-part-beside-it": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1eb13m5 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "button",
+          "attrs": {
+            "aria-checked": "true",
+            "aria-labelledby": "eq-label-18mek71",
+            "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable",
+            "role": "checkbox"
+          },
+          "events": [
+            "click"
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1eb13m5 eq-bo3n4y eq-iuiqgs eq-kngwsg eq-s01o67"
+              },
+              "events": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1jixn86",
+            "id": "eq-label-18mek71"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "I accept",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
             }
           ]
         }
@@ -50299,7 +51000,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Sun",
+                                  "text": "Su",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -50334,7 +51035,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Mon",
+                                  "text": "Mo",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -50369,7 +51070,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Tue",
+                                  "text": "Tu",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -50404,7 +51105,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Wed",
+                                  "text": "We",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -50439,7 +51140,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Thu",
+                                  "text": "Th",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -50474,7 +51175,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Fri",
+                                  "text": "Fr",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -50509,7 +51210,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Sat",
+                                  "text": "Sa",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -52482,7 +53183,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Sun",
+                                  "text": "Su",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -52517,7 +53218,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Mon",
+                                  "text": "Mo",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -52552,7 +53253,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Tue",
+                                  "text": "Tu",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -52587,7 +53288,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Wed",
+                                  "text": "We",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -52622,7 +53323,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Thu",
+                                  "text": "Th",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -52657,7 +53358,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Fri",
+                                  "text": "Fr",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -52692,7 +53393,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Sat",
+                                  "text": "Sa",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -54345,7 +55046,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Sun",
+                                  "text": "Su",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -54380,7 +55081,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Mon",
+                                  "text": "Mo",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -54415,7 +55116,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Tue",
+                                  "text": "Tu",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -54450,7 +55151,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Wed",
+                                  "text": "We",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -54485,7 +55186,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Thu",
+                                  "text": "Th",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -54520,7 +55221,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Fri",
+                                  "text": "Fr",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -54555,7 +55256,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Sat",
+                                  "text": "Sa",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -56527,7 +57228,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Sun",
+                                  "text": "Su",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -56562,7 +57263,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Mon",
+                                  "text": "Mo",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -56597,7 +57298,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Tue",
+                                  "text": "Tu",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -56632,7 +57333,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Wed",
+                                  "text": "We",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -56667,7 +57368,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Thu",
+                                  "text": "Th",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -56702,7 +57403,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Fri",
+                                  "text": "Fr",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -56737,7 +57438,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "Sat",
+                                  "text": "Sa",
                                   "attrs": {},
                                   "events": [],
                                   "children": []

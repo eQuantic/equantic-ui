@@ -1,4 +1,4 @@
-import { $AdjustableRoleValue, $AlignmentValue, $CrossAlignValue, $DragAxisValue, $eq, $HitTestBehaviorValue, $IconsValue, $ImageFitValue, $LiveRegionUrgencyValue, $LoopEffectValue, $MainAlignValue, $NavigableMoveValue, $NavigableRoleValue, $PresenceMotionValue, $PressableRoleValue, $ScrollAxisValue, $SizeVariantValue, $TableCellRoleValue, $TableRoleValue, $TextAlignmentValue, $TextDirectionValue, $TextEntryKindValue, $TypeRoleValue, $VariantValue, AdaptiveNode, Adjustable, Anchored, AppBar, Avatar, Badge, Banner, BottomNavigation, Box, BoxConstraints, BoxStyle, Button, Calendar, CalendarTheme, CameraPreview, Canvas, CanvasPointer, Card, Checkbox, Chip, CodeSurface, ColorToken, Column, ConstrainedBox, ContextMenu, ContextRequest, ContextTarget, CookieConsent, CornerRadii, CultureOption, CultureSwitcher, Currency, DateOnly, DatePicker, DateTime, DateTimePicker, Dialog, DialogAction, Directionality, Divider, DragDismiss, Draggable, Drawer, Drawing, DropTarget, EdgeInsets, EmptyState, ExcludeSemantics, FileUpload, Flexible, GestureRecognizerFactory, Grid, GridTrack, Group, Hoverable, Icon, IconButton, IconGlyph, Image, InFlow, InputTheme, InView, KeyChord, LayoutBuilder, Link, ListDetail, Listener, ListItem, ListTheme, ListView, LiveRegion, LoopMotion, Markdown, MenuItem, MergeSemantics, Mermaid, MoneyInput, Navigable, NavigationRail, NavItem, NumberInput, OptionGroup, Overlay, PickedFile, Pinned, PointerEvent, Positioned, Presence, Pressable, Progress, ProgressBar, RangeValue, RawGestureDetector, Row, SafeArea, ScrollView, SdkStrings, SearchField, SegmentedControl, SegmentedTheme, Select, SheetSurface, Shortcut, Simulated, Size, SizeValue, Skeleton, Slider, Sortable, SortableItem, SortableTheme, SortAnnouncements, SortDrop, Spacer, Spinner, Stack, Stepper, Switch, TableOffset, TableRange, TableScroll, TableScrollRequest, TableSpans, TableView, TableViewCell, TableViewport, Tabs, Text, TextEntry, TextInput, TimeOnly, TimePicker, Toast, Tooltip, TreeEditRequest, TreeMove, TreeNode, TreeReloadRequest, TreeRowState, TreeView, TypeStyle, UploadedFile, UploadPolicy, Vector, VectorDrawing, VisualNode, WebContent, WebFrame } from "../runtime-exports";
+import { $AdjustableRoleValue, $AlignmentValue, $CrossAlignValue, $DragAxisValue, $eq, $HitTestBehaviorValue, $IconsValue, $ImageFitValue, $LiveRegionUrgencyValue, $LoopEffectValue, $MainAlignValue, $NavigableMoveValue, $NavigableRoleValue, $PresenceMotionValue, $PressableRoleValue, $ScrollAxisValue, $SizeVariantValue, $TableCellRoleValue, $TableRoleValue, $TextAlignmentValue, $TextDirectionValue, $TextEntryKindValue, $TypeRoleValue, $VariantValue, AdaptiveNode, Adjustable, Anchored, AppBar, Avatar, Badge, Banner, BottomNavigation, Box, BoxConstraints, BoxStyle, Breadcrumb, Button, ButtonTheme, Calendar, CalendarTheme, CameraPreview, Canvas, CanvasPointer, Card, Checkbox, Chip, ChipTheme, CodeSurface, ColorToken, Column, ConstrainedBox, ContextMenu, ContextRequest, ContextTarget, CookieConsent, CornerRadii, Crumb, CultureOption, CultureSwitcher, Currency, CustomMultiChildLayout, CustomSingleChildLayout, DateOnly, DatePicker, DateTime, DateTimePicker, DescriptionPart, Dialog, DialogAction, Directionality, Divider, DragDismiss, Draggable, Drawer, Drawing, DropTarget, EdgeInsets, EmptyState, ExcludeSemantics, FileUpload, Flexible, GestureRecognizerFactory, Grid, GridTrack, Group, Hoverable, Icon, IconButton, IconButtonTheme, IconGlyph, Image, InFlow, InputTheme, InView, KeyChord, LabelPart, LayoutBuilder, LayoutId, Link, ListDetail, Listener, ListItem, ListTheme, ListView, LiveRegion, LoopMotion, Markdown, MenuItem, MergeSemantics, Mermaid, MoneyInput, MultiChildLayoutDelegate, Navigable, NavigationRail, NavigationTheme, NavItem, NumberInput, OpacityGradient, OpacityMask, OptionGroup, Overlay, PageIndicator, Pagination, PickedFile, Pinned, PointerEvent, Positioned, Presence, Pressable, Progress, ProgressBar, ProgressTheme, RadioGroup, RangeValue, RawGestureDetector, Row, SafeArea, ScrollView, SdkStrings, SearchField, SegmentedControl, SegmentedTheme, Select, SelectionControlsTheme, SheetSurface, Shortcut, Simulated, SingleChildLayoutDelegate, Size, SizeValue, Skeleton, Slider, Sortable, SortableItem, SortableTheme, SortAnnouncements, SortDrop, Spacer, Spinner, Stack, Stepper, Switch, TableOffset, TableRange, TableScroll, TableScrollRequest, TableSpans, TableView, TableViewCell, TableViewport, Tabs, Text, TextEntry, TextInput, TimeOnly, TimePicker, Toast, Tooltip, TreeEditRequest, TreeMove, TreeNode, TreeReloadRequest, TreeRowState, TreeView, TypeStyle, UploadedFile, UploadPolicy, Vector, VectorDrawing, VisualNode, WebContent, WebFrame } from "../runtime-exports";
 
 export class UI {
     static column(gap: number = 0, main: $MainAlignValue = 'start', cross: $CrossAlignValue = 'stretch', wrap: boolean = false, runGap: number | null = null, padding: EdgeInsets | null = null, width?: SizeValue, height?: SizeValue, children: VisualNode[] | null = null) {
@@ -21,6 +21,10 @@ export class UI {
 
     static simulated(state: number, child: VisualNode) {
         return new Simulated(state, child);
+    }
+
+    static opacityMask(gradient: OpacityGradient, child: VisualNode) {
+        return new OpacityMask(gradient, child);
     }
 
     static row(gap: number = 0, main: $MainAlignValue = 'start', cross: $CrossAlignValue = 'center', wrap: boolean = false, runGap: number | null = null, padding: EdgeInsets | null = null, width?: SizeValue, height?: SizeValue, children: VisualNode[] | null = null) {
@@ -171,6 +175,14 @@ export class UI {
         return new ExcludeSemantics(child, { excluding: excluding });
     }
 
+    static labelPart(child: VisualNode) {
+        return new LabelPart(child);
+    }
+
+    static descriptionPart(child: VisualNode) {
+        return new DescriptionPart(child);
+    }
+
     static adjustable(child: VisualNode, onAdjust: (int: number) => void, value: RangeValue | null = null, role: $AdjustableRoleValue = 'slider', valueText: string | null = null, axis: $DragAxisValue = 'horizontal') {
         return new Adjustable(child, onAdjust, { value: value, role: role, valueText: valueText, axis: axis });
     }
@@ -189,6 +201,20 @@ export class UI {
 
     static layoutBuilder(builder: (value: BoxConstraints) => VisualNode) {
         return new LayoutBuilder(builder);
+    }
+
+    static customMultiChildLayout(layoutDelegate: MultiChildLayoutDelegate, children: VisualNode[] | null = null) {
+        let node = new CustomMultiChildLayout(layoutDelegate);
+        if (children != null) for (const child of children) node.add(child);
+        return node;
+    }
+
+    static layoutId(id: any, child: VisualNode) {
+        return new LayoutId(id, child);
+    }
+
+    static customSingleChildLayout(layoutDelegate: SingleChildLayoutDelegate, child: VisualNode) {
+        return new CustomSingleChildLayout(layoutDelegate, child);
     }
 
     static cameraPreview(session: any, width: number, height: number, cornerRadius?: CornerRadii, label: string = '') {
@@ -211,8 +237,8 @@ export class UI {
         return new WebFrame(content, title, { sandbox: sandbox, cornerRadius: cornerRadius });
     }
 
-    static button(label: string, variant: $VariantValue = 'primary', size: $SizeVariantValue = 'medium', onPressed: (() => void) | null = null) {
-        return new Button(label, variant, size, onPressed);
+    static button(label: string, variant: $VariantValue = 'primary', size: $SizeVariantValue = 'medium', onPressed: (() => void) | null = null, style: ButtonTheme | null = null) {
+        return new Button(label, variant, size, onPressed, style);
     }
 
     static cookieConsent(policyHref: string | null = null) {
@@ -223,8 +249,8 @@ export class UI {
         return new Card(child, kind);
     }
 
-    static chip(label: string, kind: string = 'filter', selected: boolean = false, onPressed: (() => void) | null = null, onRemove: (() => void) | null = null) {
-        return new Chip(label, kind, selected, onPressed, onRemove);
+    static chip(label: string, kind: string = 'filter', selected: boolean = false, onPressed: (() => void) | null = null, onRemove: (() => void) | null = null, style: ChipTheme | null = null) {
+        return new Chip(label, kind, selected, onPressed, onRemove, style);
     }
 
     static badge(count: number = 0, max: number = 99, variant: $VariantValue = 'destructive') {
@@ -243,48 +269,52 @@ export class UI {
         return new Banner(status, title, body);
     }
 
-    static checkbox(checked: boolean, onChanged: (() => void) | null = null, label: string | null = null, disabled: boolean = false) {
-        return new Checkbox(checked, onChanged, label, { disabled: disabled });
+    static checkbox(checked: boolean, onChanged: (() => void) | null = null, label: string | null = null, style: SelectionControlsTheme | null = null, disabled: boolean = false) {
+        return new Checkbox(checked, onChanged, label, style, { disabled: disabled });
     }
 
-    static switch(on: boolean, onChanged: (() => void) | null = null, label: string | null = null, disabled: boolean = false) {
-        return new Switch(on, onChanged, { label: label, disabled: disabled });
+    static radioGroup(options: string[], selected: number, onChanged: ((int: number) => void) | null = null, label: string | null = null, optionBuilder: ((value: number) => VisualNode) | null = null, style: SelectionControlsTheme | null = null, disabled: boolean = false) {
+        return new RadioGroup(options, selected, onChanged, label, optionBuilder, style, { disabled: disabled });
     }
 
-    static slider(value: number, onChanged: ((float: number) => void) | null = null, min: number = 0, max: number = 1, step: number = 0, label: string = '', valueText: string | null = null, disabled: boolean = false, variant: $VariantValue = 'primary') {
-        return new Slider(value, onChanged, { min: min, max: max, step: step, label: label, valueText: valueText, disabled: disabled, variant: variant });
+    static switch(on: boolean, onChanged: (() => void) | null = null, style: SelectionControlsTheme | null = null, label: string | null = null, disabled: boolean = false) {
+        return new Switch(on, onChanged, style, { label: label, disabled: disabled });
+    }
+
+    static slider(value: number, onChanged: ((float: number) => void) | null = null, style: SelectionControlsTheme | null = null, min: number = 0, max: number = 1, step: number = 0, label: string = '', valueText: string | null = null, disabled: boolean = false, variant: $VariantValue = 'primary') {
+        return new Slider(value, onChanged, style, { min: min, max: max, step: step, label: label, valueText: valueText, disabled: disabled, variant: variant });
     }
 
     static stepper(value: number, onChanged: ((int: number) => void) | null = null, style: SegmentedTheme | null = null) {
         return new Stepper(value, onChanged, style);
     }
 
-    static moneyInput(amount: bigint | null, onChanged: ((long: bigint | null) => void) | null, label: string, currency: Currency, min: bigint | null = null, max: bigint | null = null, placeholder: string | null = null, helper: string | null = null, error: string | null = null, size: $SizeVariantValue = 'large') {
-        return new MoneyInput(amount, onChanged, label, currency, min, max, placeholder, helper, error, size);
+    static moneyInput(amount: bigint | null, onChanged: ((long: bigint | null) => void) | null, label: string, currency: Currency, min: bigint | null = null, max: bigint | null = null, placeholder: string | null = null, helper: string | null = null, error: string | null = null, size: $SizeVariantValue = 'large', style: InputTheme | null = null) {
+        return new MoneyInput(amount, onChanged, label, currency, min, max, placeholder, helper, error, size, style);
     }
 
-    static numberInput(value: number | null, onChanged: ((int: number | null) => void) | null, label: string, unit: string = '', min: number | null = null, max: number | null = null, placeholder: string | null = null, helper: string | null = null, error: string | null = null, size: $SizeVariantValue = 'large') {
-        return new NumberInput(value, onChanged, label, unit, min, max, placeholder, helper, error, size);
+    static numberInput(value: number | null, onChanged: ((int: number | null) => void) | null, label: string, unit: string = '', min: number | null = null, max: number | null = null, placeholder: string | null = null, helper: string | null = null, error: string | null = null, size: $SizeVariantValue = 'large', style: InputTheme | null = null) {
+        return new NumberInput(value, onChanged, label, unit, min, max, placeholder, helper, error, size, style);
     }
 
-    static datePicker(selected: DateOnly | null = null, onChanged: ((dateOnly: DateOnly) => void) | null = null, min: DateOnly | null = null, max: DateOnly | null = null, label: string = '', style: InputTheme | null = null, calendarStyle: CalendarTheme | null = null, labelHidden: boolean = false) {
-        return new DatePicker(selected, onChanged, min, max, label, style, calendarStyle, { labelHidden: labelHidden });
+    static datePicker(selected: DateOnly | null = null, onChanged: ((dateOnly: DateOnly) => void) | null = null, min: DateOnly | null = null, max: DateOnly | null = null, label: string = '', style: InputTheme | null = null, calendarStyle: CalendarTheme | null = null, firstDayOfWeek: string | null = null, labelHidden: boolean = false) {
+        return new DatePicker(selected, onChanged, min, max, label, style, calendarStyle, firstDayOfWeek, { labelHidden: labelHidden });
     }
 
     static timePicker(selected: TimeOnly | null = null, onChanged: ((timeOnly: TimeOnly) => void) | null = null, stepMinutes: number = 30, min: TimeOnly | null = null, max: TimeOnly | null = null, label: string = '', style: InputTheme | null = null) {
         return new TimePicker(selected, onChanged, stepMinutes, min, max, label, style);
     }
 
-    static dateTimePicker(selected: DateTime | null = null, onChanged: ((dateTime: DateTime) => void) | null = null, min: DateTime | null = null, max: DateTime | null = null, stepMinutes: number = 30, dateLabel: string = '', timeLabel: string = '', style: InputTheme | null = null, calendarStyle: CalendarTheme | null = null, labelHidden: boolean = false) {
-        return new DateTimePicker(selected, onChanged, min, max, stepMinutes, dateLabel, timeLabel, style, calendarStyle, { labelHidden: labelHidden });
+    static dateTimePicker(selected: DateTime | null = null, onChanged: ((dateTime: DateTime) => void) | null = null, min: DateTime | null = null, max: DateTime | null = null, stepMinutes: number = 30, dateLabel: string = '', timeLabel: string = '', style: InputTheme | null = null, calendarStyle: CalendarTheme | null = null, firstDayOfWeek: string | null = null, labelHidden: boolean = false) {
+        return new DateTimePicker(selected, onChanged, min, max, stepMinutes, dateLabel, timeLabel, style, calendarStyle, firstDayOfWeek, { labelHidden: labelHidden });
     }
 
-    static calendar(selected: DateOnly | null = null, onChanged: ((dateOnly: DateOnly) => void) | null = null, min: DateOnly | null = null, max: DateOnly | null = null, style: CalendarTheme | null = null) {
-        return new Calendar(selected, onChanged, min, max, style);
+    static calendar(selected: DateOnly | null = null, onChanged: ((dateOnly: DateOnly) => void) | null = null, min: DateOnly | null = null, max: DateOnly | null = null, style: CalendarTheme | null = null, firstDayOfWeek: string | null = null) {
+        return new Calendar(selected, onChanged, min, max, style, firstDayOfWeek);
     }
 
-    static select(options: string[] | null = null, selectedIndex: number = -1, onChanged: ((int: number) => void) | null = null, placeholder: string | null = null, groups: OptionGroup[] | null = null, style: InputTheme | null = null, optionBuilder: ((value: number) => VisualNode) | null = null, label: string = '') {
-        return new Select(options, selectedIndex, onChanged, placeholder, groups, style, optionBuilder, label);
+    static select(options: string[] | null = null, selectedIndex: number = -1, onChanged: ((int: number) => void) | null = null, hint: VisualNode | null = null, groups: OptionGroup[] | null = null, style: InputTheme | null = null, optionBuilder: ((value: number) => VisualNode) | null = null, label: string = '', labelHidden: boolean = false) {
+        return new Select(options, selectedIndex, onChanged, hint, groups, style, optionBuilder, label, { labelHidden: labelHidden });
     }
 
     static textInput(value: string, onChanged: ((string: string) => void) | null = null, label: string = '', placeholder: string | null = null, helper: string | null = null, error: string | null = null, leading: $IconsValue | null = null, size: $SizeVariantValue = 'large', trailing: VisualNode | null = null, kind: $TextEntryKindValue = 'text', prefix: string | null = null, suffix: string | null = null, style: InputTheme | null = null, labelHidden: boolean = false) {
@@ -295,8 +325,8 @@ export class UI {
         return new SearchField(query, onChanged, placeholder, onSubmit, style);
     }
 
-    static progressBar(value: number | null = null, variant: $VariantValue = 'primary', label: string = '', valueText: string | null = null, prominent: boolean = false) {
-        return new ProgressBar(value, variant, { label: label, valueText: valueText, prominent: prominent });
+    static progressBar(value: number | null = null, variant: $VariantValue = 'primary', style: ProgressTheme | null = null, label: string = '', valueText: string | null = null, prominent: boolean = false) {
+        return new ProgressBar(value, variant, style, { label: label, valueText: valueText, prominent: prominent });
     }
 
     static divider(inset: string = 'none', axis: string = 'horizontal') {
@@ -315,8 +345,8 @@ export class UI {
         return new CultureSwitcher(options, style);
     }
 
-    static iconButton(glyph: Icon, label: string, kind: string = 'standard', size: $SizeVariantValue = 'medium', onPressed: (() => void) | null = null) {
-        return new IconButton(glyph, label, kind, size, onPressed);
+    static iconButton(glyph: Icon, label: string, kind: string = 'standard', size: $SizeVariantValue = 'medium', onPressed: (() => void) | null = null, style: IconButtonTheme | null = null) {
+        return new IconButton(glyph, label, kind, size, onPressed, style);
     }
 
     static emptyState(icon: Icon, title: string, body: string | null = null) {
@@ -327,24 +357,36 @@ export class UI {
         return new SegmentedControl(segments, selectedIndex, onChanged, style, segmentBuilder, { stretch: stretch });
     }
 
-    static tabs(labels: string[], selected: number, onSelect: ((int: number) => void) | null = null) {
-        return new Tabs(labels, selected, onSelect);
+    static tabs(labels: string[], selected: number, onSelect: ((int: number) => void) | null = null, style: NavigationTheme | null = null, tabBuilder: ((value: number) => VisualNode) | null = null) {
+        return new Tabs(labels, selected, onSelect, style, tabBuilder);
     }
 
-    static bottomNavigation(items: NavItem[], selected: number, onSelect: ((int: number) => void) | null = null) {
-        return new BottomNavigation(items, selected, onSelect);
+    static bottomNavigation(items: NavItem[], selected: number, onSelect: ((int: number) => void) | null = null, style: NavigationTheme | null = null, destinationBuilder: ((value: number) => VisualNode) | null = null) {
+        return new BottomNavigation(items, selected, onSelect, style, destinationBuilder);
     }
 
-    static navigationRail(items: NavItem[], selected: number, onSelect: ((int: number) => void) | null = null) {
-        return new NavigationRail(items, selected, onSelect);
+    static navigationRail(items: NavItem[], selected: number, onSelect: ((int: number) => void) | null = null, style: NavigationTheme | null = null, destinationBuilder: ((value: number) => VisualNode) | null = null) {
+        return new NavigationRail(items, selected, onSelect, style, destinationBuilder);
     }
 
     static drawer(content: VisualNode, open: boolean, onDismiss: (() => void) | null = null) {
         return new Drawer(content, open, onDismiss);
     }
 
-    static appBar(title: string) {
-        return new AppBar(title);
+    static appBar(title: string, style: NavigationTheme | null = null) {
+        return new AppBar(title, style);
+    }
+
+    static breadcrumb(crumbs: Crumb[], style: NavigationTheme | null = null, crumbBuilder: ((value: number) => VisualNode) | null = null) {
+        return new Breadcrumb(crumbs, style, crumbBuilder);
+    }
+
+    static pagination(pageCount: number, currentPage: number, onChanged: ((int: number) => void) | null = null, style: NavigationTheme | null = null) {
+        return new Pagination(pageCount, currentPage, onChanged, style);
+    }
+
+    static pageIndicator(count: number, currentIndex: number, onSelected: ((int: number) => void) | null = null, style: NavigationTheme | null = null) {
+        return new PageIndicator(count, currentIndex, onSelected, style);
     }
 
     static listItem(title: string, subtitle: string | null = null, onPressed: (() => void) | null = null) {
@@ -375,8 +417,8 @@ export class UI {
         return new Tooltip(child, text);
     }
 
-    static skeleton(shape: string, width: number, height: number = 0) {
-        return new Skeleton(shape, width, height);
+    static skeleton(shape: string, width: number, height: number = 0, style: ProgressTheme | null = null) {
+        return new Skeleton(shape, width, height, style);
     }
 
     static tableView(rows: TableSpans, columns: TableSpans, cellBuilder: (arg1: number, arg2: number) => VisualNode | null, pinnedRows: number = 0, pinnedColumns: number = 0, overscan: number = 3, width?: SizeValue, height?: SizeValue, marks: TableViewCell[] | null = null, request: TableScrollRequest | null = null, onScrolled: ((tableOffset: TableOffset) => void) | null = null, onViewportChanged: ((size: Size) => void) | null = null, label: string | null = null, canRequestFocus: boolean = true, scroll: TableScroll | null = null, role: $TableRoleValue = 'group', cellRole: ((arg1: number, arg2: number) => $TableCellRoleValue) | null = null, selected: ((arg1: number, arg2: number) => boolean) | null = null, current: TableRange | null = null) {
@@ -411,8 +453,8 @@ export class UI {
         return new ContextMenu(child, items, onSelect, { enabled: enabled });
     }
 
-    static fileUpload(policy: UploadPolicy, onCompleted: (uploadedFile: UploadedFile) => void, multiple: boolean = true, label: string | null = null, hint: string | null = null, style: InputTheme | null = null) {
-        return new FileUpload(policy, onCompleted, multiple, label, hint, style);
+    static fileUpload(policy: UploadPolicy, onCompleted: (uploadedFile: UploadedFile) => void, multiple: boolean = true, title: VisualNode | null = null, hint: VisualNode | null = null, style: InputTheme | null = null) {
+        return new FileUpload(policy, onCompleted, multiple, title, hint, style);
     }
 }
 

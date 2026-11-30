@@ -1,4 +1,4 @@
-import { $eq, Anchored, Box, BoxStyle, BuildContext, Column, ControlMetrics, CornerRadii, EdgeInsets, Flexible, Group, Icon, IconGlyph, InputTheme, KeyChord, OptionGroup, Pressable, Row, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, Anchored, Box, BoxStyle, BuildContext, Column, ContentStyle, ControlMetrics, CornerRadii, EdgeInsets, Flexible, Group, Icon, IconGlyph, InputTheme, KeyChord, OptionGroup, Pressable, Row, SdkStrings, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNode } from "../runtime-exports";
 
 export class Select extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.Select';
@@ -11,7 +11,7 @@ export class Select extends StatefulComponent {
     declare groups: OptionGroup[];
     declare selectedIndex: number;
     declare onChanged: ((int: number) => void) | null;
-    declare placeholder: any;
+    declare hint: any;
     declare label: string;
 
     get labelHidden() {
@@ -33,22 +33,22 @@ export class Select extends StatefulComponent {
         this._disabled = value;
     }
 
-    constructor(options: any = null, selectedIndex: any = -1, onChanged: any = null, placeholder: any = null, groups: any = null, style: any = null, optionBuilder: any = null, label: any = '', props?: any) {
+    constructor(options: any = null, selectedIndex: any = -1, onChanged: any = null, hint: any = null, groups: any = null, style: any = null, optionBuilder: any = null, label: any = '', props?: any) {
         super();
         if (options !== undefined) this.options = options;
         if (selectedIndex !== undefined) this.selectedIndex = selectedIndex;
         if (onChanged !== undefined) this.onChanged = onChanged;
-        if (placeholder !== undefined) this.placeholder = placeholder;
+        if (hint !== undefined) this.hint = hint;
         if (groups !== undefined) this.groups = groups;
         if (style !== undefined) this.style = style;
         if (optionBuilder !== undefined) this.optionBuilder = optionBuilder;
         if (label !== undefined) this.label = label;
         if (this.selectedIndex === undefined) this.selectedIndex = 0;
         this.options = options ?? [];
-        this.label = label;
+        this.label = (!$eq.text.hasNonWhiteSpace(label)) ? '' : label;
         this.selectedIndex = selectedIndex;
         this.onChanged = onChanged;
-        this.placeholder = placeholder;
+        this.hint = hint;
         this.groups = groups ?? [];
         this.style = style;
         this.optionBuilder = optionBuilder;
@@ -68,10 +68,10 @@ export class Select extends StatefulComponent {
         let choices = this._choices;
         let hasValue = this.selectedIndex >= 0 && this.selectedIndex < $eq.collections.count(choices);
         let fieldRow = new Row(gap, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: SizeValue.fill });
-        fieldRow.add(new Text(hasValue ? $eq.collections.item(choices, this.selectedIndex) : this.placeholder ?? 'Select…', 'bodyM', hasValue ? theme.textPrimary : theme.textMuted, 1));
+        fieldRow.add(hasValue ? new Text($eq.collections.item(choices, this.selectedIndex)) : this.hint ?? new Text(SdkStrings.selectHint));
         fieldRow.add(new Flexible(new Spacer()));
         fieldRow.add(new Icon(IconGlyph.fromIcons('chevronDown'), 16, theme.textSecondary));
-        let field = new Box(new BoxStyle({ height: height, width: SizeValue.fill, padding: EdgeInsets.symmetric(paddingX, 0), background: slot?.fill ?? theme.surface, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: slot?.borderColor ?? theme.borderStrong, opacity: this.disabled ? theme.disabledOpacity : null, hover: this.disabled ? null : new StyleDiff({ borderColor: theme.colors('primary').base }) }), fieldRow);
+        let field = new Box(new BoxStyle({ height: height, width: SizeValue.fill, padding: EdgeInsets.symmetric(paddingX, 0), background: slot?.fill ?? theme.surface, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: slot?.borderColor ?? theme.borderStrong, opacity: this.disabled ? theme.disabledOpacity : null, hover: this.disabled ? null : new StyleDiff({ borderColor: theme.colors('primary').base }), foreground: hasValue ? theme.textPrimary : theme.textMuted, content: new ContentStyle({ role: 'bodyM', maxLines: 1 }) }), fieldRow);
         let list = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         let index = 0;
         for (const option of $eq.collections.sequenceWalk(this.options)) list.add(this.optionRow(theme, option, (($old) => (index = $old + 1 | 0, $old))(index), gap, paddingX, rowHeight));
@@ -107,7 +107,7 @@ export class Select extends StatefulComponent {
         this.options = fresh.options;
         this.selectedIndex = fresh.selectedIndex;
         this.onChanged = fresh.onChanged;
-        this.placeholder = fresh.placeholder;
+        this.hint = fresh.hint;
         this.label = fresh.label;
         this._labelHidden = fresh.labelHidden;
         this.groups = fresh.groups;

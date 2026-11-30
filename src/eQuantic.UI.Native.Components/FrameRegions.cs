@@ -38,6 +38,39 @@ internal sealed class FrameRegions
         Canvases = new List<CanvasRegion>(sizedLike?.CanvasRegions.Count ?? 0);
     }
 
+    /// <summary>
+    /// These lists, emptied, for the frame two after the one that filled them (#2008). A host that recycles its
+    /// frames hands the frame before last's regions back: the last frame is still the one input reads, and the
+    /// one before it is gone. A frame then fills lists it already holds instead of allocating thirteen arrays
+    /// sized like the last frame's, so what a frame costs no longer grows with what a region carries: the
+    /// pressed frame's allocation rose by 1,344 bytes when a hit region gained its id and shape (#1211), on a
+    /// dashboard that draws no shape at all.
+    /// </summary>
+    public FrameRegions Reuse()
+    {
+        Hits.Clear();
+        Hovers.Clear();
+        Scrolls.Clear();
+        Drags.Clear();
+        Links.Clear();
+        Shortcuts.Clear();
+        Texts.Clear();
+        Stops.Clear();
+        Codes.Clear();
+        Sheets.Clear();
+        Tables.Clear();
+        Cursors.Clear();
+        Canvases.Clear();
+        _lives?.Clear();
+        _contexts?.Clear();
+        _pointer?.Clear();
+        _pointerStarted = false;
+        _sorts?.Clear();
+        _transformed?.Clear();
+        _notes?.Clear();
+        return this;
+    }
+
     public List<HitRegion> Hits { get; }
     public List<HoverRegion> Hovers { get; }
     public List<ScrollRegion> Scrolls { get; }
@@ -84,10 +117,19 @@ internal sealed class FrameRegions
     /// The nodes the listeners' hit test reads (#1562), from the first listener the walk meets. LAZY like the
     /// context regions, and more: a frame with no listener never starts it.
     /// </summary>
-    public PointerTargets? Pointer { get; private set; }
+    public PointerTargets? Pointer => _pointerStarted ? _pointer : null;
 
     /// <summary>Starts collecting the frame's pointer targets, at its first listener.</summary>
-    public PointerTargets StartPointer() => Pointer ??= new PointerTargets();
+    public PointerTargets StartPointer()
+    {
+        _pointerStarted = true;
+        return _pointer ??= new PointerTargets();
+    }
+
+    /// <summary>The collector, kept across a reuse; and whether THIS frame has met its first listener. A reused
+    /// collector is no started one: the walk records from a frame's first listener, never from its root (#2008).</summary>
+    private PointerTargets? _pointer;
+    private bool _pointerStarted;
 
     /// <summary>What the frame reads back, without creating the collector to find out it is empty.</summary>
     public IReadOnlyList<PointerTarget> PointerOrEmpty =>

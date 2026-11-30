@@ -54,21 +54,48 @@ public class ContrastLevelStylesheetTests
     public void ADeclaredMode_KeepsTheContrastBlock(ThemeMode mode) =>
         MoreBlock(ThemeStylesheet.Generate(Photon, mode)).Should().Be(MoreBlock(ThemeStylesheet.Generate(Photon)));
 
+    /// <summary>A theme that never states a More pair still flips the contrast toggles under the query (#1951):
+    /// an app's own token can state one where its theme states none, and it steps up through them.</summary>
     [Fact]
-    public void AThemeWithoutAMorePalette_WritesNoContrastBlock()
+    public void AThemeWithoutAMorePalette_FlipsOnlyTheToggles()
     {
-        var material = MaterialTheme.FromSeed(Color.FromRgb(0x67, 0x50, 0xA4));
-        ThemeStylesheet.Generate(material).Should().NotContain("prefers-contrast",
-            "a theme that never stated a More pair paints its Standard one at More, so there is nothing to switch");
+        var more = MoreBlock(ThemeStylesheet.Generate(MaterialTheme.FromSeed(Color.FromRgb(0x67, 0x50, 0xA4))));
+
+        more.Should().NotContain("--eq-color-", "a theme that never stated a More pair paints its Standard one at More");
+        more.Should().Contain("--eq-on-std: initial;").And.Contain("--eq-on-more: ;");
     }
 
     /// <summary>
-    /// The atomizer sees a colour as its Standard CSS, so two theme roles with the same Standard pair
-    /// share one variable, the first registered. Two such roles with different More pairs would hand
-    /// the second role the first one's More colour, so the shipped palette must never hold one.
+    /// An app's own token with a More pair (#1951), tinting a text and a tile, is written with both pairs, each
+    /// behind the toggle the contrast query flips, under a theme with no More palette of its own: the text's
+    /// colour and the grid's lines read the Standard pair until the query says more, and the More pair then.
     /// </summary>
     [Fact]
-    public void RolesThatShareAStandardPair_ShareTheirMorePair()
+    public void AnAppsTokenWithAMorePair_IsWrittenBehindTheContrastToggles()
+    {
+        var ink = new ColorToken(Color.FromRgb(0x5F, 0x6B, 0x7A), Color.FromRgb(0xAC, 0xB7, 0xC5))
+            .WithMore(Color.FromRgb(0x2A, 0x30, 0x38), Color.FromRgb(0xE8, 0xEE, 0xF4));
+        var page = new Column(gap: Space.S2)
+        {
+            new Text("Muted", TypeRole.BodyM, ink),
+            new Box(new BoxStyle { Width = 64, Height = 64, Patterns = [new GridPattern(16, ink)] }),
+        };
+        using var tester = new eQuantic.UI.Testing.ComponentTester(MaterialTheme.FromSeed(Color.FromRgb(0x67, 0x50, 0xA4)));
+        tester.Pump(page);
+
+        const string both = "var(--eq-on-more, light-dark(#5f6b7a, #acb7c5)) var(--eq-on-std, light-dark(#2a3038, #e8eef4))";
+        tester.Css.Should().Contain($"color:{both}", "the text's colour carries both pairs");
+        tester.Css.Should().Contain($"linear-gradient(to right, {both} 1px, transparent 1px)", "and so do the tile's lines");
+    }
+
+    /// <summary>
+    /// Every theme role steps up to its OWN More pair. The atomizer reads a colour as it is written, its More
+    /// pair included (#1951), and two roles share a variable only when both their pairs agree, the first
+    /// registered: so the variable a role's written colour is read through is declared under the contrast
+    /// query with the role's More pair, and not declared there when the role has none.
+    /// </summary>
+    [Fact]
+    public void EachRole_StepsUpThroughAVariableDeclaredWithItsOwnMorePair()
     {
         var roles = new List<(string Name, ColorToken Token)>
         {
@@ -86,12 +113,43 @@ public class ContrastLevelStylesheetTests
                 ($"{name}-subtle", colors.Subtle), ($"{name}-on-subtle", colors.OnSubtle), ($"{name}-hover", colors.Hover)]);
         }
 
-        var clashes = roles
-            .GroupBy(role => TokenCss.Value(role.Token))
-            .Where(group => group.Select(role => TokenCss.ValueAt(role.Token, ContrastLevel.More)).Distinct().Count() > 1)
-            .Select(group => string.Join(", ", group.Select(role => role.Name)))
-            .ToList();
+        var map = ThemeVarMap.For(Photon);
+        var more = MoreBlock(ThemeStylesheet.Generate(Photon));
+        var wrong = new List<string>();
+        foreach (var (name, token) in roles)
+        {
+            var written = map.Rewrite(TokenCss.Value(token));
+            var variable = System.Text.RegularExpressions.Regex.Match(written, "^var\\((--eq-color-[a-z-]+),").Groups[1].Value;
+            var declared = System.Text.RegularExpressions.Regex.Match(more, $"{variable}: ([^;]+);").Groups[1].Value;
+            var expected = token.DiffersAtMore ? TokenCss.ValueAt(token, ContrastLevel.More) : "";
+            if (variable.Length == 0 || declared != expected) wrong.Add($"{name} reads {written}, declared at More as \"{declared}\"");
+        }
 
-        clashes.Should().BeEmpty("roles that read one variable must step up to one colour");
+        wrong.Should().BeEmpty("a role reads one variable, and that variable steps up to the role's own colour");
+    }
+
+    /// <summary>
+    /// A role with no More pair that shares the Standard pair of a role with one (an app's theme can hold them, the
+    /// shipped palette does not): the second role's colour is written with the first one's pair inside it, and it
+    /// still reads its OWN variable, alone and inside a border (#1951). The map matches a written value whole before
+    /// it looks inside one, and a colour written with its More pair before a plain one. Inside a border the value is
+    /// read once, start to end, so the fallback the stepped role's variable carries is the Standard pair as written,
+    /// never rewritten again into the plain role's variable (#2009).
+    /// </summary>
+    [Fact]
+    public void ARoleWhosePairAnotherRoleShares_ReadsItsOwnVariable()
+    {
+        var theme = new SharedPairTheme(Photon);
+        var map = ThemeVarMap.For(theme);
+        var standard = TokenCss.ValueAt(theme.BorderStrong, ContrastLevel.Standard);
+        theme.BorderStrong.DiffersAtMore.Should().BeTrue();
+        TokenCss.Value(theme.Border).Should().Be(standard, "the plain role is the stepped one's Standard pair");
+
+        map.Rewrite(TokenCss.Value(theme.BorderStrong)).Should().Be($"var(--eq-color-border-strong, {standard})");
+        map.Rewrite(TokenCss.Value(theme.Border)).Should().Be($"var(--eq-color-border, {standard})");
+        map.Rewrite($"1px solid {TokenCss.Value(theme.BorderStrong)}").Should().Be($"1px solid var(--eq-color-border-strong, {standard})");
+        map.Rewrite($"1px solid {TokenCss.Value(theme.Border)}").Should().Be($"1px solid var(--eq-color-border, {standard})");
+        map.Rewrite($"0 0 0 1px {TokenCss.Value(theme.BorderStrong)}, 0 0 0 2px {TokenCss.Value(theme.Border)}")
+            .Should().Be($"0 0 0 1px var(--eq-color-border-strong, {standard}), 0 0 0 2px var(--eq-color-border, {standard})");
     }
 }

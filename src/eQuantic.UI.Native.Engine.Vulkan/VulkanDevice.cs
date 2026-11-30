@@ -25,6 +25,7 @@ public sealed unsafe class VulkanDevice : IRhiDevice
 
     internal const uint FormatR8Unorm = 9;        // VK_FORMAT_R8_UNORM (A8 coverage — linear)
     internal const uint FormatR8G8B8A8Srgb = 43;  // VK_FORMAT_R8G8B8A8_SRGB (targets + images)
+    internal const uint FormatR32Sfloat = 100;    // VK_FORMAT_R32_SFLOAT (a mask's stops, #1938: sampled, never filtered)
 
     /// <summary>Ring stride: the spec caps <c>minUniformBufferOffsetAlignment</c> at 256.</summary>
     private const int UniformStride = 256;
@@ -36,7 +37,7 @@ public sealed unsafe class VulkanDevice : IRhiDevice
     private static readonly RhiPipelineKind[] RegistryKinds =
         [RhiPipelineKind.Sdf, RhiPipelineKind.TexturedA8, RhiPipelineKind.TexturedRgba,
          RhiPipelineKind.LayerComposite, RhiPipelineKind.BlurDown, RhiPipelineKind.BlurUp,
-         RhiPipelineKind.TiledRgba];
+         RhiPipelineKind.TiledRgba, RhiPipelineKind.OpacityMaskComposite];
 
     private readonly IntPtr _instance;
     private readonly IntPtr _physicalDevice;
@@ -194,8 +195,7 @@ public sealed unsafe class VulkanDevice : IRhiDevice
 
     public IRhiTexture CreateTexture(TextureData data)
     {
-        var rgba = data.Format == TextureFormat.Rgba8;
-        var format = rgba ? FormatR8G8B8A8Srgb : FormatR8Unorm;
+        var format = FormatOf(data.Format);
         const uint usage = 0x2 | 0x4; // TRANSFER_DST | SAMPLED
         var (image, memory, view) = CreateImage(data.Width, data.Height, format, usage);
 
@@ -229,6 +229,16 @@ public sealed unsafe class VulkanDevice : IRhiDevice
         Vk.vkFreeMemory(_device, stagingMemory, IntPtr.Zero);
         return new VulkanTexture(this, image, memory, view, data.Width, data.Height);
     }
+
+    /// <summary>The Vulkan format a texture of <paramref name="format"/> is created in: the one table every upload
+    /// reads, keyed by what the bytes MEAN. Each is sampled; none is asked to filter but the images' own.</summary>
+    private static uint FormatOf(TextureFormat format) => format switch
+    {
+        TextureFormat.A8 => FormatR8Unorm,
+        TextureFormat.Rgba8 => FormatR8G8B8A8Srgb,
+        TextureFormat.R32Float => FormatR32Sfloat,
+        _ => throw new NotSupportedException($"No Vulkan format for a {format} texture."),
+    };
 
     public IRhiCommandList Begin(IRhiRenderTarget target, Color clearColor)
     {
@@ -824,6 +834,7 @@ public sealed unsafe class VulkanDevice : IRhiDevice
         RhiPipelineKind.BlurDown => "blur_down",
         RhiPipelineKind.BlurUp => "blur_up",
         RhiPipelineKind.TiledRgba => "tiled_rgba_fragment",
+        RhiPipelineKind.OpacityMaskComposite => "opacity_mask_composite",
         _ => "sdf_fragment",
     };
 
