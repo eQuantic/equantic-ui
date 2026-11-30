@@ -3662,14 +3662,60 @@ function lowerResolvedLayer(
       'z-index': `${depth}`,
       // A cell whose LAYER is intangible is intangible too (C# twin). The cell stretches to the
       // whole stack and carries the layer's z-index, so a closed Drawer — a bare Box, see
-      // paintsNothing — covered the viewport with an invisible interactive rectangle.
-      'pointer-events':
-        (child as BoxNode).nodeKind === 'box' && paintsNothing(child as BoxNode)
-          ? 'none'
-          : undefined,
+      // paintsNothing — covered the viewport with an invisible interactive rectangle. The layer is
+      // read through every layout-transparent wrapper (layerCore): an OpacityMask around that box
+      // left the cell taking the presses meant for what lies under it (#1938).
+      'pointer-events': (() => {
+        const core = layerCore(child);
+        return core.nodeKind === 'box' && paintsNothing(core as BoxNode) ? 'none' : undefined;
+      })(),
     },
     [lowered],
   );
+}
+
+/**
+ * What a stack's layer draws, seen through every wrapper the vocabulary calls layout-transparent (C# `LayerCore`,
+ * which reads `IsLayoutTransparent`): the node those wrappers stand in for. Its cases are the C# set, compared with
+ * it by `TheBrowsersLayerCore_SeesThroughEveryTransparentWrapper`.
+ */
+function layerCore(node: VisualNodeValue): VisualNodeValue {
+  switch (node.nodeKind) {
+    case 'pressable':
+    case 'adjustable':
+    case 'progress':
+    case 'liveRegion':
+    case 'group':
+    case 'mergeSemantics':
+    case 'excludeSemantics':
+    case 'hoverable':
+    case 'dropTarget':
+    case 'contextTarget':
+    case 'listener':
+    case 'rawGestureDetector':
+    case 'sortable':
+    case 'sortableItem':
+    case 'simulated':
+    case 'opacityMask':
+    case 'inFlow':
+    case 'inView':
+    case 'flexible':
+    case 'loopMotion':
+    case 'safeArea':
+    case 'draggable':
+    case 'dragDismiss':
+    case 'link':
+    case 'pinned':
+    case 'presence':
+    case 'shortcut':
+    case 'codeSurface':
+    case 'sheetSurface': {
+      const child = (node as unknown as { child?: VisualNodeValue | null }).child;
+      return child ? layerCore(child) : node;
+    }
+    default:
+      return node;
+  }
 }
 
 /**

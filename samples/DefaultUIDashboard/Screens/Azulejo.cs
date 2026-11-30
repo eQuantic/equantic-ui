@@ -70,34 +70,30 @@ public static class Azulejo
     public static VisualNode Hero(VisualNode profile) =>
         Stack(width: SizeValue.Fill, children:
         [
-            new Positioned(OpacityMask(HeroMask, Box(new BoxStyle
+            // width: 92% with right: -80px leaves the start edge 8% + 80 from the start; height: 96% with top: -64px
+            // leaves the bottom edge 4% + 64 from the bottom.
+            Positioned(OpacityMask(HeroMask, Box(new BoxStyle
             {
                 Width = SizeValue.Fill,
                 Height = SizeValue.Fill,
                 CornerRadius = new CornerRadii(28),
                 Background = new ColorToken(Field),
                 Patterns = [new DrawingPattern(HeroTile, TileSize)],
-            })), top: -64, end: -80, bottom: 64, start: 80)
-            {
-                // width: 92% with right: -80px leaves the start edge 8% + 80 from the start; height: 96% with
-                // top: -64px leaves the bottom edge 4% + 64 from the bottom.
-                StartFraction = 0.08f,
-                BottomFraction = 0.04f,
-            },
+            })), top: -64, end: -80, bottom: 64, start: 80, bottomFraction: 0.04f, startFraction: 0.08f),
             profile,
         ]);
 
     /// <summary>The caregivers' quote: bark, its field 240 dp square, 60 dp past its top end corner.</summary>
     public static VisualNode QuoteSlab(VisualNode content) =>
-        Slab(Bark, new Positioned(SlabField(QuoteTile, 240), top: -60, end: -60), content);
+        Slab(Bark, Positioned(SlabField(QuoteTile, 240), top: -60, end: -60), content);
 
     /// <summary>The pre-registration: bark, its field 640 dp square, 120 dp past its top start corner.</summary>
     public static VisualNode PreRegistrationSlab(VisualNode content) =>
-        Slab(Bark, new Positioned(SlabField(PreRegistrationTile, 640), top: -120, start: -120), content);
+        Slab(Bark, Positioned(SlabField(PreRegistrationTile, 640), top: -120, start: -120), content);
 
     /// <summary>The final call: green, its field 560 dp square, 100 dp past its top end corner.</summary>
     public static VisualNode GetStartedSlab(VisualNode content) =>
-        Slab(Forest, new Positioned(SlabField(GetStartedTile, 560), top: -100, end: -100), content);
+        Slab(Forest, Positioned(SlabField(GetStartedTile, 560), top: -100, end: -100), content);
 
     /// <summary>
     /// The scene <c>azulejo-hero</c>: the hero's field over Cura's cream, around a 500 × 400 dp profile that draws

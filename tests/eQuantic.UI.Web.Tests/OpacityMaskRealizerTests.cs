@@ -52,6 +52,15 @@ public class OpacityMaskRealizerTests
         MaskImage(new LinearOpacityGradient(90, [new(0.3f, 0.5f)])).Should().Be(
             "linear-gradient(90deg, rgb(0 0 0 / 0.5) 0%, rgb(0 0 0 / 0.5) 100%)");
 
+    /// <summary>The largest numbers a mask holds (<see cref="OpacityGradient.MaxMagnitude"/>) are written as digits,
+    /// never as <c>Infinity%</c>, which voided the whole declaration: the twin writes the same literal.</summary>
+    [Fact]
+    public void TheLargestNumbers_AreWrittenAsDigits() =>
+        MaskImage(new RadialOpacityGradient(new Point(-1_000_000f, 1_000_000f), RadialExtent.Fraction(1_000_000f, 0.5f),
+                [new(-1_000_000f, 1), new(1_000_000f, 0)]))
+            .Should().Be("radial-gradient(100000000% 50% at -100000000% 100000000%, rgb(0 0 0 / 1) -100000000%, "
+                + "rgb(0 0 0 / 0) 100000000%)");
+
     [Fact]
     public void TheHerosField_IsAnEllipseOfSeventyPercentAtSeventyAndThirtyFive() =>
         MaskImage(new RadialOpacityGradient(new Point(0.7f, 0.35f), RadialExtent.Fraction(0.7f, 0.7f), [new(0.35f, 1), new(0.76f, 0)]))
@@ -168,6 +177,6 @@ public class OpacityMaskRealizerTests
         var host = Style(Render(new Hoverable(new OpacityMask(new LinearOpacityGradient(90, Ramp), capped), _ => { })));
 
         host.Should().Contain("width: 100%").And.Contain("max-width: 320px",
-            "a wrapper around a OpacityMask stands in for it, so the whole width contract of the box inside crosses both");
+            "a wrapper around an OpacityMask stands in for it, so the whole width contract of the box inside crosses both");
     }
 }

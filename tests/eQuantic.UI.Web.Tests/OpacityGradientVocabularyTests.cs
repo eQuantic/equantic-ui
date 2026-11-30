@@ -99,6 +99,51 @@ public class OpacityGradientVocabularyTests
         refuse.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("angle");
     }
 
+    /// <summary>
+    /// A number past a million either way is refused, naming its parameter (#1938, the security review's L2): a
+    /// finite but huge offset, centre, fraction, radius or angle overflowed on the web to <c>Infinity%</c>, which
+    /// voids the whole <c>mask-image</c> and draws the subtree unmasked, and on Photon to an opacity that was not a
+    /// number. A million itself is held, so the bound is the one <see cref="OpacityGradient.MaxMagnitude"/> says.
+    /// </summary>
+    [Theory]
+    [InlineData(1_000_001f)]
+    [InlineData(-1_000_001f)]
+    [InlineData(float.MaxValue)]
+    [InlineData(-float.MaxValue)]
+    public void ANumberPastAMillion_IsRefused_NamingItsParameter(float huge)
+    {
+        var offset = () => new LinearOpacityGradient(90, [new(0, 1), new(huge, 0)]);
+        offset.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("stops");
+        var angle = () => new LinearOpacityGradient(huge, Ramp);
+        angle.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("angle");
+        var centreX = () => new RadialOpacityGradient(new Point(huge, 0.5f), RadialExtent.ClosestSide, Ramp);
+        centreX.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("center");
+        var centreY = () => new RadialOpacityGradient(new Point(0.5f, huge), RadialExtent.ClosestSide, Ramp);
+        centreY.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("center");
+        if (huge > 0)
+        {
+            var fractionX = () => RadialExtent.Fraction(huge, 0.5f);
+            fractionX.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("x");
+            var fractionY = () => RadialExtent.Fraction(0.5f, huge);
+            fractionY.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("y");
+            var dpX = () => RadialExtent.Dp(huge, 20);
+            dpX.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("x");
+            var dpY = () => RadialExtent.Dp(20, huge);
+            dpY.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("y");
+        }
+    }
+
+    [Fact]
+    public void AMillionItself_IsHeld_AndWrittenAsADigitsPercentage()
+    {
+        OpacityGradient.MaxMagnitude.Should().Be(1_000_000f);
+        var edge = () => new RadialOpacityGradient(new Point(-1_000_000f, 1_000_000f), RadialExtent.Fraction(1_000_000f, 1_000_000f),
+            [new(-1_000_000f, 1), new(1_000_000f, 0)]);
+        edge.Should().NotThrow();
+        new LinearOpacityGradient(-1_000_000f, Ramp).Angle.Should().Be(-1_000_000f);
+        RadialExtent.Dp(1_000_000f, 1_000_000f).X.Should().Be(1_000_000f);
+    }
+
     /// <summary>What CSS decides is never refused: an offset out of order, repeated or outside 0..1 is a
     /// valid gradient, resolved by its rules, and a radius larger than the box is an ellipse that overflows.</summary>
     [Fact]

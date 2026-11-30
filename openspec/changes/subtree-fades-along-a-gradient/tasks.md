@@ -23,9 +23,11 @@ blocks #1938: task 5.6 waits on it. The measurements behind every number below a
   (`FarthestCorner = 0, ClosestSide = 1, FarthestSide = 2, ClosestCorner = 3, Fraction = 4, Dp = 5`) joins
   `EnumValueAbiTests`.
 - [x] 1.6 The refusals, each an `ArgumentOutOfRangeException` naming its parameter: no stop, an offset that is not
-  finite, or an opacity outside 0..1 (`stops`); a centre that is not finite (`center`); a `Fraction` or `Dp` value that
-  is not positive (`x`, `y`). Nothing else is refused: an out-of-order, a repeated or an out-of-range offset is CSS's,
-  and resolved as CSS resolves it.
+  finite, or an opacity outside 0..1 (`stops`); a centre that is not finite (`center`); an angle that is not finite
+  (`angle`); a `Fraction` or `Dp` value that is not positive (`x`, `y`); and any of those numbers past a million either
+  way (`OpacityGradient.MaxMagnitude`, the gate's security L2), in C# and in the twin. Nothing else is refused: an
+  out-of-order, a repeated or an out-of-range offset is CSS's, and resolved as CSS resolves it, and no count of stops
+  is refused.
 - [x] 1.7 `OpacityMask(OpacityGradient gradient, VisualNode child) : SingleChildNode`, `NodeKind => "opacityMask"`, layout-transparent by
   `LayoutTransparency`'s default. `IVisualNodeVisitor` gains `Visit(OpacityMask, …)`. The factory `OpacityMask(OpacityGradient gradient,
   VisualNode child)` in `eQuantic.UI.Components`' `UI`.
@@ -46,8 +48,12 @@ blocks #1938: task 5.6 waits on it. The measurements behind every number below a
   formatter, a single stop written at 0% and 100%.
 - [x] 2.3 `HtmlStyle.MaskImage` and its `mask-image` entry in the CSS writer.
 - [x] 2.4 `LowerOpacityMask`: one wrapper `div` carrying `mask-image`, the child inside, joining `Fills`, `CapsAt` and every
-  list the layout spec's "Every layout-transparent wrapper passes its child's fill through" names. `PaintsNothing`
-  and the `Stack`'s positioned-child resolution see through it.
+  list the layout spec's "Every layout-transparent wrapper passes its child's fill through" names. The `Stack`'s
+  positioned-child resolution sees through it, and so does the stack cell's `PaintsNothing` test, which reads the
+  layer through every layout-transparent wrapper (`LayerCore` in C#, `layerCore` in the twin, the twin's cases pinned
+  to the C# set by `TheBrowsersLayerCore_SeesThroughEveryTransparentWrapper_AndNothingElse`), pinned on both sides
+  by `ALayerThatPaintsNothing_IsIntangible_ThroughTheWrappersAroundIt_AndAPressableStillTakesThePress` and its
+  `stack.spec.ts` twin.
 - [x] 2.5 The twin: `OpacityMask`, `OpacityGradient` (with `resolved`), `LinearOpacityGradient`, `RadialOpacityGradient`, `OpacityStop`, `RadialExtent` and
   `RadialExtentKind` in `vocabulary.ts`, with `gradientKind` and the exports (`runtime-exports.ts`, `index.ts`);
   `lowerOpacityMask` and `opacityGradientCss` in `lowering.ts`, ending in an exhaustive `never` check; the same wrapper lists.
@@ -145,7 +151,7 @@ blocks #1938: task 5.6 waits on it. The measurements behind every number below a
   overflows the node) and "A decoration past its surface" (a `Positioned` at negative offsets as the stack's first
   child, `Clip` on the surface, and that on the web an unclipped overhang paints over the stack's neighbours, #1954),
   with the azulejo as the example.
-- [ ] 6.2 `docs/FLUTTER-PARITY.md`: a row for `ShaderMask` (SAME in shape, wider: an elliptical extent, CSS's sizes and
+- [x] 6.2 `docs/FLUTTER-PARITY.md`: a row for `ShaderMask` (SAME in shape, wider: an elliptical extent, CSS's sizes and
   CSS's stop rules; fenced: an image or a drawing as the mask, and every blend mode but `dstIn`).
 - [ ] 6.3 `docs/NATIVE-GPU-ENGINE-PLAN.md`: a dated entry for the masked layer and the `R32Float` stop texture, naming
   #1952 for the live window.

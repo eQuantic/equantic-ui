@@ -14,8 +14,11 @@ import { inflateSync } from 'node:zlib';
  *   linear light, 3/255 apart over these colours, and the PNG quantizes by 1), and within the edge bound at any;
  * - the three slabs are fenced: a translucent white over a dark ground is up to 56/255 apart between the two blending
  *   spaces, Bug #1953.
+ *
+ * And, in Chrome and in Firefox, the page's `KeptMask`: two masks and a pattern a component holds in its state, which
+ * the browser rebuilds as the kinds they are on a reload and on a navigation inside the app, and a press where a mask
+ * hides everything, which still reaches the pressable under it.
  */
-test.use({ browserName: 'firefox', viewport: { width: 1600, height: 2400 }, deviceScaleFactor: 2 });
 
 const goldens = join(__dirname, '..', '..', 'eQuantic.UI.Native.Engine.Tests', 'Goldens');
 
@@ -107,8 +110,10 @@ function compare(web: Picture, golden: Picture, alpha: boolean, bound: number) {
 }
 
 test.describe('The azulejo, held to the goldens Photon draws', () => {
+  test.use({ viewport: { width: 1600, height: 2400 }, deviceScaleFactor: 2 });
+
   test('in Firefox, the probe is every mask within 2/255 and the hero within the blending spaces', async ({ page, browserName }) => {
-    expect(browserName, 'this comparison is Firefox\'s; CI holds Chrome to the goldens').toBe('firefox');
+    test.skip(browserName !== 'firefox', 'this comparison is Firefox\'s; CI holds Chrome to the goldens');
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/azulejo');
@@ -128,6 +133,69 @@ test.describe('The azulejo, held to the goldens Photon draws', () => {
     console.log(`azulejo-hero: worst ${compared.worst}/255 at ${compared.at}, ${(compared.share * 100).toFixed(2)}% beyond 4`);
     expect(compared.share, 'the pixels beyond 4/255').toBeLessThanOrEqual(0.01);
     expect(compared.worst, `the worst pixel, at ${compared.at}`).toBeLessThanOrEqual(heroEdge);
+
+    expect(errors).toEqual([]);
+  });
+});
+
+/**
+ * The kept masks are drawn, and a press on the half the linear mask hides reaches the pressable: `elementFromPoint` at
+ * that point is the pressable or inside it, and a real click there counts, which a mask that took the pointer, or a
+ * cell above it, would stop.
+ */
+async function keptMaskHoldsAndTakesThePress(page: Page, presses: number): Promise<void> {
+  const masked = page.locator('#kept-mask > div').first();
+  await expect(masked, 'the linear mask arrived as its kind').toHaveCSS('mask-image', /linear-gradient/);
+  await expect(page.locator('#kept-field > div').first(), 'and the radial one as its own').toHaveCSS('mask-image', /radial-gradient/);
+  const pressable = page.getByRole('button', { name: 'Press the hidden half' });
+  await expect(pressable.locator('xpath=./*').first(), 'the grid pattern arrived as its kind').toHaveCSS(
+    'background-image',
+    /linear-gradient/,
+  );
+
+  const box = await page.locator('#kept-mask').boundingBox();
+  expect(box, 'the kept mask is on the page').not.toBeNull();
+  const point = { x: box!.x + box!.width * 0.8, y: box!.y + box!.height / 2 };
+  const hit = await pressable.evaluate(
+    (element, { x, y }) => {
+      const found = document.elementFromPoint(x, y);
+      return found !== null && (found === element || element.contains(found));
+    },
+    point,
+  );
+  expect(hit, 'the point the mask hides is the pressable').toBe(true);
+  await page.mouse.click(point.x, point.y);
+  await expect(pressable, 'a press where the mask hides everything reaches the pressable').toContainText(`Pressed ${presses}`);
+}
+
+test.describe("A mask held in a page's state, in Chrome and in Firefox", () => {
+  test.use({ viewport: { width: 1600, height: 2400 } });
+
+  test('is rebuilt as its kind on a reload and on a navigation, and a press under its zero reaches the pressable', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await page.goto('/azulejo');
+    await page.waitForLoadState('networkidle');
+    await keptMaskHoldsAndTakesThePress(page, 1);
+
+    // Away and back through the app's own links: the document stays, and the state arrives by the navigation's
+    // payload, which the twin builds from.
+    await page.evaluate(() => ((window as unknown as { __kept: number }).__kept = 1));
+    await page.locator('a[href="/colors"]').first().click();
+    await page.waitForURL('**/colors');
+    await page.locator('a[href="/desk"]').first().click();
+    await page.waitForURL('**/desk');
+    await page.locator('a[href="/azulejo"]').first().click();
+    await page.waitForURL('**/azulejo');
+    expect(await page.evaluate(() => (window as unknown as { __kept?: number }).__kept), 'one document').toBe(1);
+    await keptMaskHoldsAndTakesThePress(page, 1);
+
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await keptMaskHoldsAndTakesThePress(page, 1);
 
     expect(errors).toEqual([]);
   });

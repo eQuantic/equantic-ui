@@ -210,13 +210,25 @@ internal sealed partial class WebLoweringVisitor
                 // to the whole stack and carries the layer's z-index, so a closed Drawer (a bare
                 // Box, see PaintsNothing) covered the viewport with an invisible interactive
                 // rectangle: on a phone the shell's own menu button could not be tapped. Marking
-                // only the inner box left the cell in the way.
-                PointerEvents = child is Box bare && PaintsNothing(bare) ? "none" : null,
+                // only the inner box left the cell in the way. The layer is read through every wrapper
+                // the vocabulary calls layout-transparent (LayerCore): an OpacityMask around that box
+                // left the cell spanning the stack at the top and taking the presses meant for what lies
+                // under it, where Photon gives the box no target (#1938). A wrapper that takes the
+                // pointer itself (a Pressable) writes `pointer-events: auto` on its own element, so it
+                // still takes the press inside it.
+                PointerEvents = LayerCore(child) is Box bare && PaintsNothing(bare) ? "none" : null,
             },
         };
         cell.Children.Add(content);
         return cell;
     }
+
+    /// <summary>
+    /// What a stack's layer draws, seen through every wrapper the vocabulary calls layout-transparent: the node
+    /// those wrappers stand in for, whose box spans the cell (TS twin: <c>layerCore</c>).
+    /// </summary>
+    private static VisualNode LayerCore(VisualNode layer) =>
+        layer is SingleChildNode wrapper && wrapper.IsLayoutTransparent() ? LayerCore(wrapper.Child) : layer;
 
     /// <summary>
     /// The axes a Stack caps a layer on, where Photon measures the layer against the stack's own

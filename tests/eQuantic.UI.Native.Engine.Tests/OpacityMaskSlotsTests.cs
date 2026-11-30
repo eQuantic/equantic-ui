@@ -89,12 +89,14 @@ public class OpacityMaskSlotsTests
     }
 
     [Fact]
-    public void AStopTextureThatIsNotTwoRowsOfFloats_IsRefused()
+    public void AStopTextureMaskStopsDoesNotLayOut_IsRefused_WhateverTheCountOfStops()
     {
         var rgba = TextureData.Rgba(2, 2, new byte[16]);
         var oneRow = TextureData.Floats(2, 1, [0f, 1f]);
+        var oddRows = TextureData.Floats(2, 3, new float[6]);
+        var tooWide = TextureData.Floats(MaskStops.TextureWidth + 1, 2, new float[(MaskStops.TextureWidth + 1) * 2]);
 
-        foreach (var wrong in new[] { rgba, oneRow })
+        foreach (var wrong in new[] { rgba, oneRow, oddRows, tooWide })
         {
             var act = () => new DisplayListBuilder().PushOpacityMaskLayer(new Rect(0, 0, 1, 1), Linear, wrong);
             act.Should().Throw<ArgumentException>().WithMessage("*stops*");
@@ -110,7 +112,8 @@ public class OpacityMaskSlotsTests
 
         uniforms.Gradient.Should().Be(new Float4(84, 24.5f, 70.5f, 31.25f), "the centre, then the radii");
         uniforms.Flags.Y.Should().Be(2, "radial");
-        uniforms.Flags.W.Should().Be(2, "the stop count: the texture's width");
+        uniforms.Flags.W.Should().Be(2, "the stop count: the texture's width times its rows of offsets");
+        uniforms.ColorB.Should().Be(new Float4(2, 1, 0, 0), "the stops a row, and the rows of offsets");
         uniforms.Flags.Z.Should().Be(0, "nothing clips");
         uniforms.ColorA.W.Should().Be(1, "the layer's alpha");
         uniforms.Rect.Should().Be(new Float4(160, 120, 150, 100), "the node's local rect: centre, then half the size");
@@ -136,5 +139,17 @@ public class OpacityMaskSlotsTests
         var builder = new DisplayListBuilder();
         builder.FillRect(new Rect(0, 0, 10, 10), Linear);
         builder.Build().Commands[0].OpacityMask.Should().BeNull("a gradient fill is a gradient fill, not a mask");
+    }
+
+    [Fact]
+    public void TheShaderBlock_OfAStopTextureOfManyRows_CarriesItsLayout_AndItsCount()
+    {
+        var stops = new MaskStops(Enumerable.Range(0, 10_000).Select(i => new OpacityStop(i, 1)).ToArray()).Texture();
+        var command = Recorded(Linear, new Rect(0, 0, 40, 40));
+
+        DrawUniforms.TryBuildOpacityMask(command, stops, out var uniforms).Should().BeTrue();
+
+        uniforms.ColorB.Should().Be(new Float4(4096, 3, 0, 0), "4096 stops a row, three rows of offsets");
+        uniforms.Flags.W.Should().Be(4096 * 3, "every cell of the rows, the last stop repeated past the ten thousandth");
     }
 }

@@ -4,6 +4,8 @@ import {
   Box,
   BoxStyle,
   Column,
+  Hoverable,
+  LinearOpacityGradient,
   Drawing,
   OpacityMask,
   Positioned,
@@ -46,6 +48,27 @@ describe('Stack (spec A3) client lowering', () => {
     expect(effectiveStyle(node.children[1])).toBe(
       'inset-inline-end: -4px; position: absolute; top: -4px; z-index: 2',
     );
+  });
+
+  // C# twin: ALayerThatPaintsNothing_IsIntangible_ThroughTheWrappersAroundIt_AndAPressableStillTakesThePress (#1938).
+  it('makes a layer that paints nothing intangible through the wrappers around it, and a pressable still takes the press', () => {
+    const empty = () => new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }));
+    const mask = new LinearOpacityGradient(90, [new OpacityStop(0, 1), new OpacityStop(1, 0)]);
+    const stack = new Stack();
+    stack.add(new Box(new BoxStyle({ width: 40, height: 40, borderWidth: 1 })));
+    stack.add(new OpacityMask(mask, empty()));
+    stack.add(new OpacityMask(mask, new Hoverable(empty(), () => {})));
+    stack.add(new Pressable(empty(), () => {}));
+    stack.add(new OpacityMask(mask, new Box(new BoxStyle({ width: 10, height: 10, borderWidth: 1 }))));
+
+    const cells = stack.render().children;
+
+    expect(effectiveStyle(cells[0])).not.toContain('pointer-events');
+    expect(effectiveStyle(cells[1])).toContain('pointer-events: none');
+    expect(effectiveStyle(cells[2])).toContain('pointer-events: none');
+    expect(effectiveStyle(cells[3])).toContain('pointer-events: none');
+    expect(effectiveStyle(cells[3].children[0])).toContain('pointer-events: auto');
+    expect(effectiveStyle(cells[4])).not.toContain('pointer-events');
   });
 
   it('places by fractions of the stack and shifts by fractions of the child', () => {

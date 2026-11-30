@@ -909,8 +909,10 @@ Bun and the JS bundling chain, the TypeScript runtime.
   The stops live in a new data format, `TextureFormat.R32Float`: one IEEE single per texel, never
   decoded and read only by `Load`, never through a sampler, so no filter touches it. Metal creates it
   as `MTLPixelFormatR32Float` and Vulkan as `VK_FORMAT_R32_SFLOAT`, each from a table keyed by the
-  format. The texture is N × 2, offsets then opacities, and a pixel inside the node costs N + 2
-  `Load`s. A filtered 256-texel ramp was measured and refused: it softens a hard stop, which the
+  format. The texture is 2D (`MaskStops`): rows of 4096 offsets, then as many rows of opacities, up
+  to 4096 × 2048 stops, the texture every device holds, and a longer list is resampled by index,
+  never refused. The stop at a pixel is found by a binary search, so a pixel costs O(log N) `Load`s
+  (seventeen at a hundred thousand stops). A filtered 256-texel ramp was measured and refused: it softens a hard stop, which the
   browsers draw with no antialiasing, and texel by texel the stops are exact at any count.
   `OpacityStopCache`, per host beside `PatternTileCache`, keys a texture by the resolved stops' VALUE:
   `StopsKey` compares every float's bits after the hash, so two masks that hash alike never share a

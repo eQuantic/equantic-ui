@@ -155,6 +155,24 @@ public static class HydrationSpec
         if (named.IsRuntimeProvided() && !named.TwinIsData() && named.HydratedTypeArguments() is { Count: > 0 } arguments)
             return TypedTwinSpec(named, arguments, referenced, visiting);
 
+        // A CLOSED vocabulary hierarchy reached by its base (an OpacityGradient, a Pattern) crosses as the KIND it
+        // is, which the base declares as an enum member and the wire carries as data, never as a type: the base's
+        // twin says which twin a payload's kind is ($kindOf), and each kind is described here by its own members, so
+        // the value is rebuilt on its own twin. Described by the base alone, it was rebuilt on the abstract twin with
+        // no kind, and a mask held in a page's state threw where its CSS is written (#1938).
+        if (named.IsAbstract && named.IsRuntimeProvided() && !named.TwinIsData() && DeclaresItsKind(named)
+            && visiting.Add(named))
+        {
+            try
+            {
+                if (KindsSpec(named, referenced, visiting) is { } kinds) return kinds;
+            }
+            finally
+            {
+                visiting.Remove(named);
+            }
+        }
+
         // A data type from a REFERENCED assembly has no twin to name — a page library's domain
         // record is the ordinary case — but the model still knows its members, so the boundary
         // stays typed STRUCTURALLY: `{ members: { downloads: 'long' } }` coerces the named members
@@ -185,6 +203,52 @@ public static class HydrationSpec
 
         return null;
     }
+
+    /// <summary>Whether an abstract base names the kind of each of its types as data: a public abstract property of
+    /// an enum type, which every kind answers and EqJson writes, as <c>OpacityGradient.GradientKind</c> does.</summary>
+    private static bool DeclaresItsKind(INamedTypeSymbol named) =>
+        named.GetMembers().OfType<IPropertySymbol>().Any(property => property is
+            { IsAbstract: true, IsStatic: false, DeclaredAccessibility: Accessibility.Public, Type.TypeKind: TypeKind.Enum });
+
+    /// <summary>
+    /// <c>{ of: Base, members: { … }, kinds: [{ of: Kind, members: { … } }, …] }</c>: every concrete type of the base's
+    /// own assembly that derives from it, each on its own twin with its members and its bases' coerced, in the order
+    /// of their names. Null when the assembly declares none.
+    /// </summary>
+    private static string? KindsSpec(INamedTypeSymbol named, References referenced, HashSet<INamedTypeSymbol> visiting)
+    {
+        var kinds = TypesOf(named.ContainingAssembly.GlobalNamespace)
+            .Where(type => type is { IsAbstract: false, TypeKind: TypeKind.Class } && DerivesFrom(type, named)
+                && type.IsRuntimeProvided() && !type.IsHostOnly())
+            .OrderBy(type => type.Name, System.StringComparer.Ordinal)
+            .ToList();
+        if (kinds.Count == 0) return null;
+        referenced.Runtime.Add(named.Name);
+        var cases = kinds.Select(kind =>
+        {
+            referenced.Runtime.Add(kind.Name);
+            var entries = new List<string>();
+            for (var type = kind; type is not null; type = type.BaseType)
+            {
+                entries.AddRange(MemberEntries(type, referenced, visiting)
+                    .Where(entry => !entries.Any(known => known.Split(':')[0] == entry.Split(':')[0])));
+                if (SymbolEqualityComparer.Default.Equals(type, named)) break;
+            }
+            return $"{{ of: {kind.Name}, members: {MemberMap(entries)} }}";
+        });
+        return $"{{ of: {named.Name}, members: {MemberMap(MemberEntries(named, referenced, visiting))}, "
+            + $"kinds: [{string.Join(", ", cases)}] }}";
+    }
+
+    private static bool DerivesFrom(INamedTypeSymbol type, INamedTypeSymbol root)
+    {
+        for (var at = type.BaseType; at is not null; at = at.BaseType)
+            if (SymbolEqualityComparer.Default.Equals(at, root)) return true;
+        return false;
+    }
+
+    private static IEnumerable<INamedTypeSymbol> TypesOf(INamespaceSymbol space) =>
+        space.GetTypeMembers().Concat(space.GetNamespaceMembers().SelectMany(TypesOf));
 
     /// <summary>The structural member map for a type from a referenced assembly, or null when no
     /// member needs coercion. Names are camelCased exactly as EqJson writes them. A type the

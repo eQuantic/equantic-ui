@@ -11,11 +11,14 @@ public sealed record LinearOpacityGradient : OpacityGradient
     public LinearOpacityGradient(float angle, IReadOnlyList<OpacityStop> stops)
         : base(stops)
     {
-        if (!float.IsFinite(angle))
+        if (!Holds(angle))
             throw new ArgumentOutOfRangeException(nameof(angle), angle,
-                "A linear mask's angle is a finite number of degrees, clockwise from toward the top.");
+                "A linear mask's angle is a finite number of degrees, clockwise from toward the top, at most a million either way.");
         Angle = angle;
     }
+
+    /// <inheritdoc/>
+    public override OpacityGradientKind GradientKind => OpacityGradientKind.Linear;
 
     /// <summary>The direction of the gradient in degrees, clockwise from "toward the top".</summary>
     public float Angle { get; }

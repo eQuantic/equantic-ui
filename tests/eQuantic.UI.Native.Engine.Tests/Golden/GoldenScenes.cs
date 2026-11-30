@@ -292,6 +292,31 @@ public static class GoldenScenes
             }
         },
 
+        // A hundred thousand stops a mask (#1938): the stop texture is 2D, 25 rows of 4096 offsets and as many of
+        // opacities, and the stop at a pixel is found by a binary search, on every backend. Ten teeth along a linear
+        // mask and a radial one, so every pixel sits between two of the hundred thousand and a wrong row, a wrong
+        // column or a wrong pair of stops shows.
+        ["opacity-mask-many-stops"] = b =>
+        {
+            const int count = 100_000;
+            var teeth = Enumerable.Range(0, count)
+                .Select(i => new OpacityStop(i / (float)(count - 1), (i * 10L % count) / (float)count))
+                .ToArray();
+            OpacityGradient[] masks =
+            [
+                new LinearOpacityGradient(90, teeth),
+                new RadialOpacityGradient(new(0.4f, 0.5f), RadialExtent.FarthestCorner, teeth),
+            ];
+            for (var i = 0; i < masks.Length; i++)
+            {
+                var cell = new Rect(6, 6 + i * 56, 148, 52);
+                OpacityMaskLayerTests.PushMask(b, masks[i], cell);
+                b.FillRect(cell, Paint.Solid(Accent));
+                b.FillRRect(new RRect(new Rect(cell.X + 30, cell.Y + 10, 60, 32), new CornerRadii(12)), Paint.Solid(Warm));
+                b.PopLayer();
+            }
+        },
+
         // The hero's ellipse under a turn and a scale: the mask is the node's local space, so it turns with the node,
         // and the node's turned edge is cut antialiased, as a fill's edge is, never as a staircase. The rounded clip
         // around it bakes to its bounding box under a turn (PushClip's fence), whose corners the node does not reach.

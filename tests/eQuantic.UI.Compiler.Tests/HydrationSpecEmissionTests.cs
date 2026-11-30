@@ -157,6 +157,47 @@ public class HydrationSpecEmissionTests
     }
 
     /// <summary>
+    /// A CLOSED vocabulary hierarchy held by its base, as C# writes it, crosses as the kind it is (#1938): the base's
+    /// twin reads the kind the payload carries (<c>$kindOf</c>), and each kind is described on its own twin. Described
+    /// by the base alone, a mask in a page's state was rebuilt on the abstract twin with no kind, and its CSS threw.
+    /// A field of a kind itself is rebuilt on that kind's twin, as any vocabulary value is.
+    /// </summary>
+    [Fact]
+    public void AClosedHierarchyHeldByItsBase_CrossesAsTheKindItIs()
+    {
+        const string source = """
+            using eQuantic.UI.Primitives;
+
+            [Page("/kept")]
+            public sealed class Kept : StatefulComponent, IServerPrefetch
+            {
+                private OpacityGradient? _mask;
+                private Pattern? _pattern;
+                private GridPattern? _grid;
+
+                [ServerOnly]
+                public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
+                    => System.Threading.Tasks.Task.CompletedTask;
+
+                public override VisualNode Build(ComponentContext context)
+                    => new Text("x", TypeRole.BodyM, context.Theme.TextPrimary);
+            }
+            """;
+        var compiler = new ComponentCompiler();
+        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Kept.cs"));
+        var results = compiler.CompileSource(source, "Kept.cs");
+        var page = results.Single(r => r.ComponentName == "Kept");
+        Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
+
+        Assert.Contains("_mask: { of: OpacityGradient, members: {}, kinds: [{ of: LinearOpacityGradient, members: {} }, "
+            + "{ of: RadialOpacityGradient, members: {} }] }", page.TypeScript);
+        Assert.Contains("_pattern: { of: Pattern, members: { area: 'enum', clipTo: 'enum', attachment: 'enum' }, kinds: [", page.TypeScript);
+        foreach (var kind in new[] { "DrawingPattern", "GridPattern", "ImagePattern" })
+            Assert.Contains($"{{ of: {kind}, members: {{", page.TypeScript);
+        Assert.Contains("_grid: { of: GridPattern, members: {", page.TypeScript);
+    }
+
+    /// <summary>
     /// …and one the browser holds as DATA (<c>[TwinIsData]</c>) crosses as its members alone, naming
     /// no twin to build on: its export is a companion of statics, never a class. A <c>Curve</c> in a
     /// page's state named <c>of: Curve</c>, the design system's object, and the hydration's

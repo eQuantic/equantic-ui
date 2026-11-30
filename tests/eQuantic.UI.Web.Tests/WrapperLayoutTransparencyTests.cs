@@ -278,6 +278,33 @@ public class WrapperLayoutTransparencyTests
             + "the server and in the browser alike");
     }
 
+    /// <summary>
+    /// The browser's <c>layerCore</c>, which a stack reads its layer through to tell a layer that paints nothing
+    /// (#1938), sees through exactly the wrappers the C# <c>LayerCore</c> sees through, the ones the vocabulary calls
+    /// layout-transparent: one left out kept its cell taking presses in the browser only, and one too many made a cell
+    /// intangible that the server's was not.
+    /// </summary>
+    [Fact]
+    public void TheBrowsersLayerCore_SeesThroughEveryTransparentWrapper_AndNothingElse()
+    {
+        var lowering = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "eQuantic.UI.Runtime", "src", "shared", "lowering.ts"));
+        var start = lowering.IndexOf("function layerCore(node: VisualNodeValue)", StringComparison.Ordinal);
+        start.Should().BeGreaterThan(0, "lowering.ts declares the browser's layerCore");
+        var end = lowering.IndexOf("default:", start, StringComparison.Ordinal);
+        var walked = System.Text.RegularExpressions.Regex.Matches(lowering[start..end], @"case '([A-Za-z]+)':")
+            .Select(match => match.Groups[1].Value)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var transparent = typeof(SingleChildNode).Assembly.GetTypes()
+            .Where(type => type.IsSubclassOf(typeof(SingleChildNode)) && !type.IsAbstract)
+            .Select(type => (SingleChildNode)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type))
+            .Where(wrapper => wrapper.IsLayoutTransparent())
+            .Select(wrapper => wrapper.NodeKind)
+            .ToHashSet(StringComparer.Ordinal);
+
+        walked.Should().BeEquivalentTo(transparent);
+    }
+
     private static string RepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

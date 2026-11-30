@@ -48,7 +48,7 @@ public class OpacityStopCacheTests
 
         two.Should().NotBeSameAs(one);
         cache.Created.Should().Be(2);
-        two.FloatAt(1, LayerOpacityMask.OpacityRow).Should().Be(MathF.BitIncrement(0f));
+        two.FloatAt(1, 1).Should().Be(MathF.BitIncrement(0f));
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public class OpacityStopCacheTests
         var two = cache.For(b, hash: 7);
 
         two.Should().NotBeSameAs(one, "an equal hash only finds the entry: the floats decide");
-        two.FloatAt(1, LayerOpacityMask.OpacityRow).Should().Be(0.5f);
+        two.FloatAt(1, 1).Should().Be(0.5f);
         cache.For(a, hash: 7).Should().BeSameAs(one, "and each is found again by its own value");
     }
 

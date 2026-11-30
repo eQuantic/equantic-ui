@@ -14,6 +14,10 @@ namespace eQuantic.Console;
 /// their ids and compares them with the PNGs the Reference backend drew from the same <see cref="Azulejo"/>.
 /// </para>
 /// <para>
+/// A section holds a mask, a second one and a pattern in a component's state (<see cref="KeptMask"/>), which the
+/// browser rebuilds from the hydration payload, and a press under the mask's zero, which still reaches its target.
+/// </para>
+/// <para>
 /// A link on the desk leads here. The colours are Cura's, so they stay as they are in light and in dark.
 /// </para>
 /// </summary>
@@ -46,6 +50,11 @@ public sealed class AzulejoScreen : StatelessComponent
                     Azulejo.PreRegistrationSlab(SlabText("Pre-register as a caregiver: it takes five minutes.", 40)),
                     Azulejo.GetStartedSlab(SlabText("Be among the first in Porto.", 48)),
                 ]))),
+            Section(theme, "Held in a page's state",
+                "The server sets two masks and a pattern before the page exists, and the browser rebuilds each as the "
+                + "kind it is, on a reload and on a navigation. The right half of the pressable is hidden, and still takes "
+                + "the press.",
+                KeptMask()),
             Section(theme, "The scenes both targets are compared with",
                 "fade-probe: a white box under each mask, over black, so the browser's red channel is the mask. "
                 + "azulejo-hero: the hero's field over the cream. The slabs are not compared across targets (#1953).",

@@ -34,6 +34,36 @@ public class StackRealizerTests
         node.Children[1].Attributes["style"].Should().Be("position: absolute; top: -4px; inset-inline-end: -4px; z-index: 2");
     }
 
+    /// <summary>
+    /// A layer that paints nothing is intangible through every layout-transparent wrapper around it (#1938, the
+    /// gate's D2): an <see cref="OpacityMask"/> around an empty box that fills the stack left its cell spanning the
+    /// stack at the top z-index, taking every press meant for the content under it, while Photon gives that box no
+    /// target. A <see cref="Pressable"/> around the same box still takes the press: its own element says
+    /// <c>pointer-events: auto</c>, inside a cell that no longer does. CROSS-PINNED by stack.spec.ts.
+    /// </summary>
+    [Fact]
+    public void ALayerThatPaintsNothing_IsIntangible_ThroughTheWrappersAroundIt_AndAPressableStillTakesThePress()
+    {
+        var empty = () => new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill });
+        var mask = new LinearOpacityGradient(90, [new(0, 1), new(1, 0)]);
+        var stack = new Stack();
+        stack.Add(new Primitives.Box(new BoxStyle { Width = 40, Height = 40, BorderWidth = 1 }));
+        stack.Add(new OpacityMask(mask, empty()));
+        stack.Add(new OpacityMask(mask, new Hoverable(empty(), _ => { })));
+        stack.Add(new Pressable(empty(), () => { }));
+        stack.Add(new OpacityMask(mask, new Primitives.Box(new BoxStyle { Width = 10, Height = 10, BorderWidth = 1 })));
+
+        var cells = Render(stack).Children;
+
+        cells[0].Attributes["style"].Should().NotContain("pointer-events", "the content paints");
+        cells[1].Attributes["style"].Should().Contain("pointer-events: none", "a mask around a box that paints nothing");
+        cells[2].Attributes["style"].Should().Contain("pointer-events: none", "and through two wrappers");
+        cells[3].Attributes["style"].Should().Contain("pointer-events: none", "the cell of a pressable's empty box");
+        cells[3].Children[0].Attributes["style"].Should().Contain("pointer-events: auto",
+            "while the pressable takes the press over its own box");
+        cells[4].Attributes["style"].Should().NotContain("pointer-events", "a mask around a box that paints");
+    }
+
     [Fact]
     public void PositionedOutsideAStack_DegradesToItsChild()
     {

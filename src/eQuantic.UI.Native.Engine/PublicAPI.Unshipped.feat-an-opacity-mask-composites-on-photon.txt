@@ -3,9 +3,7 @@
 [EQX0001]eQuantic.UI.Native.Engine.TextureFormat.R32Float = 2 -> eQuantic.UI.Native.Engine.TextureFormat
 [EQX0001]eQuantic.UI.Native.Engine.DrawCommand.OpacityMask.get -> eQuantic.UI.Native.Engine.LayerOpacityMask?
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.PushOpacityMaskLayer(eQuantic.UI.Primitives.Rect local, in eQuantic.UI.Native.Engine.Paint geometry, eQuantic.UI.Native.Engine.TextureData! stops) -> void
-[EQX0001]const eQuantic.UI.Native.Engine.DisplayListBuilder.MaxMaskStops = 4096 -> int
 [EQX0001]static eQuantic.UI.Native.Engine.TextureData.Floats(int width, int height, System.ReadOnlySpan<float> values) -> eQuantic.UI.Native.Engine.TextureData!
-[EQX0001]static eQuantic.UI.Native.Engine.LayerOpacityMask.TextureOf(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.OpacityStop>! stops) -> eQuantic.UI.Native.Engine.TextureData!
 [EQX0001]eQuantic.UI.Native.Engine.LayerOpacityMask.Alpha.get -> float
 [EQX0001]eQuantic.UI.Native.Engine.LayerOpacityMask.Alpha.init -> void
 [EQX0001]eQuantic.UI.Native.Engine.LayerOpacityMask

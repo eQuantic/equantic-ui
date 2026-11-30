@@ -45,17 +45,19 @@ public readonly record struct RadialExtent
 
     /// <summary>Radii that are fractions of the box's width and height: <c>Fraction(0.7f, 0.7f)</c> reaches 70% of
     /// each side from the centre.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">A fraction that is not a finite number above 0.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">A fraction that is not a finite number above 0 and at most
+    /// <see cref="OpacityGradient.MaxMagnitude"/>.</exception>
     public static RadialExtent Fraction(float x, float y) =>
         new(RadialExtentKind.Fraction, Positive(x, nameof(x)), Positive(y, nameof(y)));
 
     /// <summary>Radii in dp on each axis.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">A radius that is not a finite number above 0.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">A radius that is not a finite number above 0 and at most
+    /// <see cref="OpacityGradient.MaxMagnitude"/>.</exception>
     public static RadialExtent Dp(float x, float y) =>
         new(RadialExtentKind.Dp, Positive(x, nameof(x)), Positive(y, nameof(y)));
 
-    private static float Positive(float radius, string parameter) => radius > 0 && float.IsFinite(radius)
+    private static float Positive(float radius, string parameter) => radius > 0 && OpacityGradient.Holds(radius)
         ? radius
         : throw new ArgumentOutOfRangeException(parameter, radius,
-            "An ellipse's radius is a finite number above 0: a radius of nothing has no ellipse to fade along.");
+            "An ellipse's radius is a finite number above 0 and at most a million: a radius of nothing has no ellipse to fade along.");
 }

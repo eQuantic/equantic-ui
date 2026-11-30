@@ -242,7 +242,13 @@ builder's balance check, the Reference backend's stack) then works unchanged, ne
   - `TextureFormat.R32Float = 2`, appended: one IEEE 754 single per texel, four little-endian bytes, **never
     decoded** (no sRGB view, no normalization) and **read only by `Load`**, never through a sampler, so no filter can
     touch it. `TextureData.Floats(int width, int height, ReadOnlySpan<float> values)` builds one.
-  - The stops' texture is N × 2: row 0 the resolved offsets, row 1 the opacities, N the stop count.
+  - The stops' texture is 2D (`MaskStops`): rows of at most 4096 texels, the resolved offsets in the first half of
+    the rows and the opacities in the second, the cells past the last stop repeating it, which changes no opacity. It
+    holds 4096 × 2048 stops, the texture every device can hold (Vulkan's required `maxImageDimension2D`, half of
+    Metal's least); the bound is the same on every backend because one display list is drawn by any of them and the
+    Reference is normative. A longer list is resampled by index to that many, the first and the last kept and each
+    drawn stop one of the given ones, never refused (the gate's D1, M1). The first version was N × 2 and threw past
+    4096 stops during the frame.
   - Metal creates it as `MTLPixelFormatR32Float`, Vulkan as `VK_FORMAT_R32_SFLOAT`, both with sampled usage (Vulkan
     requires `SAMPLED_IMAGE` for that format on every device; linear filtering, which it does not require, is never
     asked for). Each backend's `CreateTexture` chooses the format and the bytes per row from a table keyed by
@@ -254,12 +260,13 @@ builder's balance check, the Reference backend's stack) then works unchanged, ne
   - **The key:** the resolved stops' value, a `StopsKey` holding the floats' bits with a hash computed once (the
     fingerprint) and an equality that compares every float, so two masks that hash alike never share a texture. A
     `ConditionalWeakTable<OpacityGradient, TextureData>` in front of it answers a mask instance seen before without hashing.
-  - **Eviction:** least recently used, past 256 entries. An entry is 8·N bytes.
+  - **Eviction:** least recently used, past 256 entries. An entry is 8·N bytes of texture, N the stops drawn.
   - **Per frame:** nothing while the masks are unchanged. The renderer keeps an uploaded texture while frames draw it
     (Rhi.cs:741-768, `RetainFrames`), and the cache hands it the same instance, so a steady page uploads nothing. A
-    new mask costs one upload of 8·N bytes. Per pixel inside the node's rect, the composite reads the N offsets and,
-    at the segment it lands in, two opacities: N + 2 `Load`s, against the one `Load` of a plain layer. Pixels outside
-    the rect are discarded before the loop.
+    new mask costs one upload of 8·N bytes. Per pixel inside the node's rect, the composite finds the segment it lands
+    in by a binary search over the offsets, which never decrease, and reads its two opacities: about log₂ N + 4
+    `Load`s, against the one `Load` of a plain layer (the first version scanned the N offsets, which the gate's L1
+    showed stalls a frame of thousands of stops). Pixels outside the rect are discarded before the search.
 - **The Reference backend (normative):** `BeginLayer` pushes a fresh surface as today; `EndLayer` of a masked scope
   composites each pixel as `layer × OpacityAt(t(local)) × alpha × clip`, with local = the inverse transform of the
   pixel centre, t from `LayerOpacityMask.ParameterAt` (unclamped), the opacity from the stop texture's floats with the rules of

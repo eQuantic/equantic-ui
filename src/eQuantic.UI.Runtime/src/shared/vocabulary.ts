@@ -1633,6 +1633,26 @@ export class RadialGradient {
  */
 export abstract class Pattern {
   abstract readonly patternKind: 'grid' | 'drawing' | 'image';
+
+  /**
+   * Which twin a payload is, from the kind it carries as data (the C# `PatternKind`, written by EqJson): a pattern in
+   * a component's state or a Server Action's result is rebuilt as its own kind, never on this abstract base (#1938).
+   */
+  static $kindOf(
+    value: Readonly<Record<string, unknown>>,
+  ): typeof GridPattern | typeof DrawingPattern | typeof ImagePattern | undefined {
+    switch (value.patternKind) {
+      case 'grid':
+        return GridPattern;
+      case 'drawing':
+        return DrawingPattern;
+      case 'image':
+        return ImagePattern;
+      default:
+        return undefined;
+    }
+  }
+
   /** Where the pattern is placed: the padding area by default. */
   area: BoxAreaValue = 'padding';
   /** Where the pattern is clipped: the whole box by default. */
@@ -1844,9 +1864,9 @@ export class RadialExtent {
   }
 
   private static positive(radius: number, parameter: string): number {
-    if (!(radius > 0 && Number.isFinite(radius))) {
+    if (!(radius > 0 && OpacityGradient.holds(radius))) {
       throw exception('System.ArgumentOutOfRangeException',
-        `An ellipse's radius is a finite number above 0: a radius of nothing has no ellipse to fade along. (Parameter '${parameter}')`);
+        `An ellipse's radius is a finite number above 0 and at most a million: a radius of nothing has no ellipse to fade along. (Parameter '${parameter}')`);
     }
     return Math.fround(radius);
   }
@@ -1891,6 +1911,29 @@ export class RadialExtent {
  * earlier offset, and nothing is sorted.
  */
 export abstract class OpacityGradient {
+  /**
+   * Which twin a payload is, from the kind it carries as data (the C# `GradientKind`, written by EqJson): a mask in a
+   * component's state or a Server Action's result is rebuilt as its own kind, never on this abstract base (#1938).
+   */
+  static $kindOf(value: Readonly<Record<string, unknown>>): typeof LinearOpacityGradient | typeof RadialOpacityGradient | undefined {
+    switch (value.gradientKind) {
+      case 'linear':
+        return LinearOpacityGradient;
+      case 'radial':
+        return RadialOpacityGradient;
+      default:
+        return undefined;
+    }
+  }
+
+  /** The largest magnitude any number of a mask may have, a million (the C# `OpacityGradient.MaxMagnitude`). */
+  static readonly maxMagnitude = 1_000_000;
+
+  /** Whether a number is one a mask may hold: finite, and at most a million either way (the C# `Holds`). */
+  static holds(value: number): boolean {
+    return Number.isFinite(value) && Math.abs(Math.fround(value)) <= OpacityGradient.maxMagnitude;
+  }
+
   abstract readonly gradientKind: 'linear' | 'radial';
   /** The stops as they were written. */
   readonly stops: OpacityStop[];
@@ -1906,9 +1949,9 @@ export abstract class OpacityGradient {
         "A gradient needs at least one stop: with none there is no opacity to give any point. (Parameter 'stops')");
     }
     for (const stop of stops) {
-      if (!Number.isFinite(stop.offset)) {
+      if (!OpacityGradient.holds(stop.offset)) {
         throw exception('System.ArgumentOutOfRangeException',
-          "A mask's stop sits at a finite offset along its gradient's ray. (Parameter 'stops')");
+          "A mask's stop sits at a finite offset along its gradient's ray, at most a million either way. (Parameter 'stops')");
       }
       if (!(stop.opacity >= 0 && stop.opacity <= 1)) {
         throw exception('System.ArgumentOutOfRangeException',
@@ -1931,9 +1974,9 @@ export class LinearOpacityGradient extends OpacityGradient {
 
   constructor(angle: number, stops: OpacityStop[], config?: EqConfig) {
     super(stops);
-    if (!Number.isFinite(angle)) {
+    if (!OpacityGradient.holds(angle)) {
       throw exception('System.ArgumentOutOfRangeException',
-        "A linear mask's angle is a finite number of degrees, clockwise from toward the top. (Parameter 'angle')");
+        "A linear mask's angle is a finite number of degrees, clockwise from toward the top, at most a million either way. (Parameter 'angle')");
     }
     this.angle = angle;
     if (config) Object.assign(this, config);
@@ -1948,9 +1991,9 @@ export class RadialOpacityGradient extends OpacityGradient {
 
   constructor(center: Point, extent: RadialExtent, stops: OpacityStop[], config?: EqConfig) {
     super(stops);
-    if (!Number.isFinite(center.x) || !Number.isFinite(center.y)) {
+    if (!OpacityGradient.holds(center.x) || !OpacityGradient.holds(center.y)) {
       throw exception('System.ArgumentOutOfRangeException',
-        "A radial mask's centre is a finite fraction of the box on each axis: (0.5, 0.5) is its middle. (Parameter 'center')");
+        "A radial mask's centre is a finite fraction of the box on each axis, at most a million either way: (0.5, 0.5) is its middle. (Parameter 'center')");
     }
     this.center = center;
     this.extent = extent;

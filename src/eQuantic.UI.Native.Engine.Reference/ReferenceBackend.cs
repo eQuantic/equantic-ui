@@ -74,10 +74,17 @@ public sealed class ReferenceBackend : IRenderBackend
                     break;
                 case DrawCommandKind.EndLayer:
                     var (below, begin) = layers!.Pop();
-                    if (begin.OpacityMask is { } mask && StopsOf(begin, displayList.Textures) is { } stops)
-                        CompositeMasked(below, target, begin, mask, stops);
+                    if (begin.OpacityMask is { } mask)
+                    {
+                        // A masked layer has no unmasked composite to fall back to, as the GPU's has none: with no
+                        // stops to read, nothing of it is drawn.
+                        if (StopsOf(begin, displayList.Textures) is { } stops)
+                            CompositeMasked(below, target, begin, mask, stops);
+                    }
                     else
+                    {
                         below.CompositeOver(target, begin.StrokeWidth);
+                    }
                     target.Dispose();
                     target = below;
                     break;
@@ -95,9 +102,13 @@ public sealed class ReferenceBackend : IRenderBackend
         }
     }
 
-    /// <summary>The stop texture a masked layer's begin names, or null where the list has none to give.</summary>
+    /// <summary>The stop texture a masked layer's begin names, or null where the list has none to give: no texture,
+    /// or one that holds no stops, which the GPU's <see cref="DrawUniforms.TryBuildOpacityMask"/> refuses alike.</summary>
     private static TextureData? StopsOf(in DrawCommand begin, IReadOnlyList<TextureData> textures) =>
-        begin.TextureId >= 0 && begin.TextureId < textures.Count ? textures[begin.TextureId] : null;
+        begin.TextureId >= 0 && begin.TextureId < textures.Count
+        && textures[begin.TextureId] is { Format: TextureFormat.R32Float, Height: >= 2 } stops
+            ? stops
+            : null;
 
     /// <summary>
     /// A masked layer's composite (NORMATIVE, #1938): every pixel the node's rect and the clip reach takes the
@@ -141,7 +152,9 @@ public sealed class ReferenceBackend : IRenderBackend
                         clip.Radii);
                     factor *= Sdf.Coverage(clipDistance);
                 }
-                if (factor <= 0) continue;
+                // Not a number is nothing, and no factor is more than the texel: the GPU discards the same.
+                if (!(factor > 0)) continue;
+                factor = MathF.Min(factor, 1f);
                 below.BlendOver(px, py, new LinearColor(texel.R * factor, texel.G * factor, texel.B * factor, texel.A * factor));
             }
         });

@@ -3,7 +3,7 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Web;
 
 /// <summary>
-/// What a <see cref="OpacityGradient"/> writes as the CSS gradient <c>mask-image</c> takes (#1938): its
+/// What an <see cref="OpacityGradient"/> writes as the CSS gradient <c>mask-image</c> takes (#1938): its
 /// <see cref="OpacityGradient.Resolved"/> stops as opacities of black, since a mask reads only alpha. The web writes the
 /// resolved list and never the stops as given, so the fix-up CSS would do has nothing left to do and the two
 /// targets cannot follow two readings of one list. A single stop is written twice, at 0% and at 100%, a form

@@ -53,6 +53,38 @@ describe('a gradient refuses what the C# one refuses, naming the parameter', () 
     expect(refusal(() => RadialExtent.dp(20, radius))).toContain("(Parameter 'y')");
   });
 
+  // A number past a million either way (the C# `ANumberPastAMillion_IsRefused_NamingItsParameter`): finite, but the
+  // web wrote it as `Infinity%`, which voids the whole mask-image, and Photon computed an opacity that was no number.
+  it.each([1_000_001, -1_000_001, 3.4e38, -3.4e38])('a number of %s', (huge) => {
+    expect(refusal(() => new LinearOpacityGradient(90, [new OpacityStop(0, 1), new OpacityStop(huge, 0)]))).toContain(
+      "(Parameter 'stops')",
+    );
+    expect(refusal(() => new LinearOpacityGradient(huge, ramp))).toContain("(Parameter 'angle')");
+    expect(refusal(() => new RadialOpacityGradient(new Point(huge, 0.5), new RadialExtent(), ramp))).toContain(
+      "(Parameter 'center')",
+    );
+    expect(refusal(() => new RadialOpacityGradient(new Point(0.5, huge), new RadialExtent(), ramp))).toContain(
+      "(Parameter 'center')",
+    );
+    if (huge > 0) {
+      expect(refusal(() => RadialExtent.fraction(huge, 0.5))).toContain("(Parameter 'x')");
+      expect(refusal(() => RadialExtent.fraction(0.5, huge))).toContain("(Parameter 'y')");
+      expect(refusal(() => RadialExtent.dp(huge, 20))).toContain("(Parameter 'x')");
+      expect(refusal(() => RadialExtent.dp(20, huge))).toContain("(Parameter 'y')");
+    }
+  });
+
+  it('holds a million itself, as the C# does', () => {
+    expect(() =>
+      new RadialOpacityGradient(new Point(-1_000_000, 1_000_000), RadialExtent.fraction(1_000_000, 1_000_000), [
+        new OpacityStop(-1_000_000, 1),
+        new OpacityStop(1_000_000, 0),
+      ]),
+    ).not.toThrow();
+    expect(new LinearOpacityGradient(-1_000_000, ramp).angle).toBe(-1_000_000);
+    expect(RadialExtent.dp(1_000_000, 1_000_000).x).toBe(1_000_000);
+  });
+
   it('a node without its mask', () => {
     expect(refusal(() => new OpacityMask(null as unknown as LinearOpacityGradient, new Spacer()))).toContain("(Parameter 'gradient')");
   });

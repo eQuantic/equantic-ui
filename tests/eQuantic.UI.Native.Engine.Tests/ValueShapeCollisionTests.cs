@@ -69,7 +69,7 @@ public class ValueShapeCollisionTests
             + "is not, which is the distinction dart:ui draws with Offset and Size and we draw here. "
             + "OpacityStop JOINED this group asked its own reason rather than let in on theirs: it is an "
             + "opacity (0 to 1) at an offset along a gradient's ray, a pair that is ordered along its "
-            + "list and read nowhere but a OpacityGradient, where a position's and an extent's components are "
+            + "list and read nowhere but an OpacityGradient, where a position's and an extent's components are "
             + "unrelated lengths. It is never added to, converted to or passed as any of them."),
         ["Int32,Int32,Int32"] = (
             ["CodeDiffFold", "TreePlace"],

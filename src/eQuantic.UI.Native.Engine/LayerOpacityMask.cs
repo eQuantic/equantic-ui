@@ -12,13 +12,14 @@ namespace eQuantic.UI.Native.Engine;
 /// (a plain layer keeps <see cref="PaintKind.Solid"/>) and its two points carry the geometry as
 /// <see cref="Paint.Linear"/> and <see cref="Paint.Radial"/> carry it, <see cref="DrawCommand.Shape"/>'s rect is the
 /// node's, <see cref="DrawCommand.StrokeWidth"/> is the layer's alpha, and <see cref="DrawCommand.TextureId"/>
-/// names the stop texture: <c>N × 2</c> floats, row 0 the resolved offsets and row 1 the opacities
-/// (<see cref="TextureFormat.R32Float"/>).
+/// names the stop texture, laid out as <see cref="MaskStops"/> says: rows of floats, the resolved offsets in the
+/// first half of the rows and the opacities in the second (<see cref="TextureFormat.R32Float"/>).
 /// </para>
 /// <para>
 /// Every length is in the command's LOCAL space, and the mask is evaluated per device pixel at the pixel centre's
 /// local point, so it follows the node's transform and is crisp at any scale. The stops are read texel by texel,
-/// never filtered: a hard stop is as hard as the browsers draw it.
+/// never filtered: a hard stop is as hard as the browsers draw it. The stop at a position is found by a binary
+/// search over the offsets, which never decrease, so a pixel costs O(log N) reads however many stops there are.
 /// </para>
 /// </summary>
 /// <param name="Local">The node's rect in local space: the composite is nothing outside it, its edge antialiased.</param>
@@ -28,17 +29,20 @@ namespace eQuantic.UI.Native.Engine;
 /// <param name="Alpha">The layer's own alpha, which multiplies the mask: 1 for a mask alone.</param>
 public readonly record struct LayerOpacityMask(Rect Local, PaintKind Kind, Point Start, Point End, float Alpha)
 {
-    /// <summary>The stop texture's row of offsets.</summary>
-    internal const int OffsetRow = 0;
-
-    /// <summary>The stop texture's row of opacities.</summary>
-    internal const int OpacityRow = 1;
+    /// <summary>
+    /// What a position "infinitely far" along the ray is, here and in the shader: past every stop, since the vocabulary
+    /// bounds an offset by <see cref="OpacityGradient.MaxMagnitude"/>, and finite, since a GPU's fast math may drop an
+    /// infinity. Every position is clamped to it either way, so the C# and the shader answer the same position, and
+    /// the squares of a radial's distance never overflow.
+    /// </summary>
+    internal const float Beyond = 1e18f;
 
     /// <summary>
-    /// The position along the gradient's ray at a LOCAL point, UNCLAMPED: a stop may sit past 1 or before 0, so
-    /// <see cref="Paint"/>'s own parameter, which clamps to 0..1, cannot serve. A linear mask projects the point on
-    /// its axis; a radial takes the normalized elliptical distance from its centre. A radius of nothing on an axis
-    /// is CSS's degenerate ellipse: the position is +∞ everywhere but on that axis's centre line.
+    /// The position along the gradient's ray at a LOCAL point, not clamped to 0..1: a stop may sit past 1 or before
+    /// 0, so <see cref="Paint"/>'s own parameter, which clamps to 0..1, cannot serve. A linear mask projects the point
+    /// on its axis; a radial takes the normalized elliptical distance from its centre. A radius of nothing on an axis
+    /// is CSS's degenerate ellipse: the position is "infinitely far", <see cref="Beyond"/>, everywhere but on that
+    /// axis's centre line, and any position is held within ±<see cref="Beyond"/>.
     /// </summary>
     public float ParameterAt(Point local)
     {
@@ -46,19 +50,19 @@ public readonly record struct LayerOpacityMask(Rect Local, PaintKind Kind, Point
         {
             var dx = Axis(local.X - Start.X, End.X, out var farX);
             var dy = Axis(local.Y - Start.Y, End.Y, out var farY);
-            return farX || farY ? float.PositiveInfinity : MathF.Sqrt(dx * dx + dy * dy);
+            return farX || farY ? Beyond : MathF.Min(MathF.Sqrt(dx * dx + dy * dy), Beyond);
         }
         var axis = End - Start;
         var lengthSquared = axis.Dot(axis);
-        return lengthSquared <= 0 ? 0f : (local - Start).Dot(axis) / lengthSquared;
+        return lengthSquared <= 0 ? 0f : Math.Clamp((local - Start).Dot(axis) / lengthSquared, -Beyond, Beyond);
     }
 
-    /// <summary>One axis of a radial's distance: the offset over the radius, or, for a radius of nothing, 0 on the
-    /// centre line and "infinitely far" off it.</summary>
+    /// <summary>One axis of a radial's distance: the offset over the radius, clamped to <see cref="Beyond"/> so its
+    /// square stays finite, or, for a radius of nothing, 0 on the centre line and "infinitely far" off it.</summary>
     private static float Axis(float offset, float radius, out bool far)
     {
         far = false;
-        if (radius > 0) return offset / radius;
+        if (radius > 0) return Math.Clamp(offset / radius, -Beyond, Beyond);
         far = offset != 0;
         return 0f;
     }
@@ -79,40 +83,43 @@ public readonly record struct LayerOpacityMask(Rect Local, PaintKind Kind, Point
     }
 
     /// <summary>
-    /// The opacity at a position <paramref name="t"/> along the ray, over a stop texture's floats: what
-    /// <see cref="OpacityGradient.OpacityAt"/> computes over the resolved stops, read from the texture the shader
-    /// reads, so the two cannot disagree. Piecewise linear between the stops, the first stop's opacity before it
-    /// and the last stop's after it; at a hard step the later stop's holds from the step on; a position that is
-    /// not a number is past the end.
+    /// The opacity at a position <paramref name="t"/> along the ray, over a stop texture's floats laid out as
+    /// <see cref="MaskStops"/> lays them: what <see cref="OpacityGradient.OpacityAt"/> computes over the resolved
+    /// stops, read from the texture the shader reads, so the two cannot disagree. Piecewise linear between the
+    /// stops, the first stop's opacity before it and the last stop's after it; at a hard step the later stop's holds
+    /// from the step on; a position that is not a number is past the end. The stop is found by a binary search for
+    /// the first offset past <paramref name="t"/>, which <c>maskOpacity</c> in <c>Sdf.slang</c> transliterates.
     /// </summary>
     public static float OpacityAt(TextureData stops, float t)
     {
-        var count = stops.Width;
-        if (float.IsNaN(t)) return stops.FloatAt(count - 1, OpacityRow);
-        // The last stop at or before t: the later of a pair sharing an offset, which is the hard step.
-        var at = -1;
-        for (var i = 0; i < count && stops.FloatAt(i, OffsetRow) <= t; i++) at = i;
-        if (at < 0) return stops.FloatAt(0, OpacityRow);
-        if (at == count - 1) return stops.FloatAt(count - 1, OpacityRow);
-        var fromOffset = stops.FloatAt(at, OffsetRow);
-        var toOffset = stops.FloatAt(at + 1, OffsetRow);
-        var from = stops.FloatAt(at, OpacityRow);
-        var to = stops.FloatAt(at + 1, OpacityRow);
-        return from + (to - from) * ((t - fromOffset) / (toOffset - fromOffset));
+        var width = stops.Width;
+        var rows = stops.Height / 2;
+        var count = width * rows;
+        if (float.IsNaN(t)) return Opacity(stops, count - 1, width, rows);
+        // The first stop whose offset is past t: the one before it is the last at or before t, the later of a pair
+        // sharing an offset, which is the hard step.
+        var low = 0;
+        var high = count;
+        while (low < high)
+        {
+            var middle = (low + high) >>> 1;
+            if (Offset(stops, middle, width) <= t) low = middle + 1;
+            else high = middle;
+        }
+        var at = low - 1;
+        if (at < 0) return Opacity(stops, 0, width, rows);
+        if (at == count - 1) return Opacity(stops, count - 1, width, rows);
+        var fromOffset = Offset(stops, at, width);
+        var toOffset = Offset(stops, at + 1, width);
+        var from = Opacity(stops, at, width, rows);
+        var to = Opacity(stops, at + 1, width, rows);
+        return from + (to - from) * Math.Clamp((t - fromOffset) / (toOffset - fromOffset), 0f, 1f);
     }
 
-    /// <summary>
-    /// The stop texture of <paramref name="stops"/>: <c>N × 2</c> floats, the offsets in row 0 and the opacities in
-    /// row 1. Pass <see cref="OpacityGradient.Resolved"/>, the one list every target draws.
-    /// </summary>
-    public static TextureData TextureOf(IReadOnlyList<OpacityStop> stops)
-    {
-        var values = new float[stops.Count * 2];
-        for (var i = 0; i < stops.Count; i++)
-        {
-            values[OffsetRow * stops.Count + i] = stops[i].Offset;
-            values[OpacityRow * stops.Count + i] = stops[i].Opacity;
-        }
-        return TextureData.Floats(stops.Count, 2, values);
-    }
+    /// <summary>Stop <paramref name="index"/>'s offset, in the first half of the rows.</summary>
+    private static float Offset(TextureData stops, int index, int width) => stops.FloatAt(index % width, index / width);
+
+    /// <summary>Stop <paramref name="index"/>'s opacity, in the second half of the rows.</summary>
+    private static float Opacity(TextureData stops, int index, int width, int rows) =>
+        stops.FloatAt(index % width, rows + index / width);
 }

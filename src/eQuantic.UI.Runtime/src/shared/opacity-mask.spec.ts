@@ -79,6 +79,19 @@ describe('opacityGradientCss writes each row of the C# OpacityMaskRealizerTests'
       'linear-gradient(90deg, rgb(0 0 0 / 1) -50%, rgb(0 0 0 / 0) 150%)',
     );
   });
+
+  it('the largest numbers a mask holds, as digits (C# twin: TheLargestNumbers_AreWrittenAsDigits)', () => {
+    expect(
+      maskImage(
+        new RadialOpacityGradient(new Point(-1_000_000, 1_000_000), RadialExtent.fraction(1_000_000, 0.5), [
+          new OpacityStop(-1_000_000, 1),
+          new OpacityStop(1_000_000, 0),
+        ]),
+      ),
+    ).toBe(
+      'radial-gradient(100000000% 50% at -100000000% 100000000%, rgb(0 0 0 / 1) -100000000%, rgb(0 0 0 / 0) 100000000%)',
+    );
+  });
 });
 
 describe('the wrapper', () => {

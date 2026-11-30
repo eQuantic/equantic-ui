@@ -11,12 +11,15 @@ public sealed record RadialOpacityGradient : OpacityGradient
     public RadialOpacityGradient(Point center, RadialExtent extent, IReadOnlyList<OpacityStop> stops)
         : base(stops)
     {
-        if (!float.IsFinite(center.X) || !float.IsFinite(center.Y))
+        if (!Holds(center.X) || !Holds(center.Y))
             throw new ArgumentOutOfRangeException(nameof(center), center,
-                "A radial mask's centre is a finite fraction of the box on each axis: (0.5, 0.5) is its middle.");
+                "A radial mask's centre is a finite fraction of the box on each axis, at most a million either way: (0.5, 0.5) is its middle.");
         Center = center;
         Extent = extent;
     }
+
+    /// <inheritdoc/>
+    public override OpacityGradientKind GradientKind => OpacityGradientKind.Radial;
 
     /// <summary>The ellipse's centre as fractions of the box on each axis: (0.5, 0.5) is the middle.</summary>
     public Point Center { get; }

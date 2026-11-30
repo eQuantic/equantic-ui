@@ -24,6 +24,13 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
     },
+    // The azulejo's comparison with the goldens is Firefox's (CI holds Chrome to them with a script), and its mask
+    // held in a page's state is proved in both engines (#1938).
+    {
+      name: 'firefox',
+      testMatch: /azulejo\.spec\.ts/,
+      use: { ...devices['Desktop Firefox'] },
+    },
   ],
   webServer: {
     command: `dotnet run --project ../../samples/DefaultUIDashboard --no-launch-profile --urls http://localhost:${port}`,

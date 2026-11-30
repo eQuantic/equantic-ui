@@ -61,7 +61,7 @@ public class OpacityMaskLayerTests
     /// <summary>A masked layer of <paramref name="mask"/> over <see cref="Box"/> in the builder's current space.</summary>
     internal static void PushMask(DisplayListBuilder builder, OpacityGradient mask, Rect box) =>
         builder.PushOpacityMaskLayer(box, mask.Accept(OpacityMaskGeometry.Shared, box),
-            LayerOpacityMask.TextureOf(mask.Resolved));
+            new MaskStops(mask.Resolved).Texture());
 
     private static byte[] Render(Action<DisplayListBuilder> compose, int width = Width, int height = Height)
     {

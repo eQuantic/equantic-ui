@@ -86,3 +86,18 @@ override eQuantic.UI.Primitives.RadialOpacityGradient.ToString() -> string!
 override sealed eQuantic.UI.Primitives.RadialOpacityGradient.Equals(eQuantic.UI.Primitives.OpacityGradient? other) -> bool
 static eQuantic.UI.Primitives.RadialOpacityGradient.operator !=(eQuantic.UI.Primitives.RadialOpacityGradient? left, eQuantic.UI.Primitives.RadialOpacityGradient? right) -> bool
 static eQuantic.UI.Primitives.RadialOpacityGradient.operator ==(eQuantic.UI.Primitives.RadialOpacityGradient? left, eQuantic.UI.Primitives.RadialOpacityGradient? right) -> bool
+const eQuantic.UI.Primitives.OpacityGradient.MaxMagnitude = 1000000 -> float
+eQuantic.UI.Primitives.OpacityGradientKind
+eQuantic.UI.Primitives.OpacityGradientKind.Linear = 0 -> eQuantic.UI.Primitives.OpacityGradientKind
+eQuantic.UI.Primitives.OpacityGradientKind.Radial = 1 -> eQuantic.UI.Primitives.OpacityGradientKind
+abstract eQuantic.UI.Primitives.OpacityGradient.GradientKind.get -> eQuantic.UI.Primitives.OpacityGradientKind
+override eQuantic.UI.Primitives.LinearOpacityGradient.GradientKind.get -> eQuantic.UI.Primitives.OpacityGradientKind
+override eQuantic.UI.Primitives.RadialOpacityGradient.GradientKind.get -> eQuantic.UI.Primitives.OpacityGradientKind
+eQuantic.UI.Primitives.PatternKind
+eQuantic.UI.Primitives.PatternKind.Grid = 0 -> eQuantic.UI.Primitives.PatternKind
+eQuantic.UI.Primitives.PatternKind.Drawing = 1 -> eQuantic.UI.Primitives.PatternKind
+eQuantic.UI.Primitives.PatternKind.Image = 2 -> eQuantic.UI.Primitives.PatternKind
+abstract eQuantic.UI.Primitives.Pattern.PatternKind.get -> eQuantic.UI.Primitives.PatternKind
+override eQuantic.UI.Primitives.GridPattern.PatternKind.get -> eQuantic.UI.Primitives.PatternKind
+override eQuantic.UI.Primitives.DrawingPattern.PatternKind.get -> eQuantic.UI.Primitives.PatternKind
+override eQuantic.UI.Primitives.ImagePattern.PatternKind.get -> eQuantic.UI.Primitives.PatternKind

@@ -171,16 +171,24 @@ public struct DrawUniforms
     /// <summary>
     /// Builds the block for a masked layer's composite (#1938), in the slots <c>layer_composite</c> leaves free:
     /// the node's INVERSE transform (device to local), its local rect, the mask's geometry in <c>Gradient</c>,
-    /// <c>Flags.Y</c> the kind (1 linear, 2 radial), <c>Flags.W</c> the stop count, <c>Flags.Z</c> and the clip
-    /// rect and radii the baked clip, <c>ColorA.W</c> the layer's alpha. False when the command's transform cannot
-    /// be inverted.
+    /// <c>Flags.Y</c> the kind (1 linear, 2 radial), <c>Flags.W</c> the stop count, <c>ColorB.X</c> and
+    /// <c>ColorB.Y</c> the stop texture's width and its rows of offsets (<see cref="MaskStops"/>), <c>Flags.Z</c>
+    /// and the clip rect and radii the baked clip, <c>ColorA.W</c> the layer's alpha. Every count is exact in a
+    /// float: at most <see cref="MaskStops.MaxCount"/>, below 2^24. False when the command's transform cannot be
+    /// inverted, or when <paramref name="stops"/> is not a stop texture.
     /// </summary>
     public static bool TryBuildOpacityMask(in DrawCommand command, TextureData stops, out DrawUniforms uniforms)
     {
-        if (!TryBuild(in command, out uniforms)) return false;
+        if (stops.Format != TextureFormat.R32Float || stops.Height < 2 || !TryBuild(in command, out uniforms))
+        {
+            uniforms = default;
+            return false;
+        }
+        var rows = stops.Height / 2;
         uniforms.ColorA = new Float4(0, 0, 0, command.StrokeWidth);
+        uniforms.ColorB = new Float4(stops.Width, rows, 0, 0);
         uniforms.Flags = new Float4(0, command.Paint.Kind == PaintKind.RadialGradient ? 2 : 1,
-            command.Clip is null ? 0 : 1, stops.Width);
+            command.Clip is null ? 0 : 1, stops.Width * rows);
         return true;
     }
 

@@ -67,7 +67,7 @@ public class AWindowFrameCompositesItsLayersTests
         var box = new Rect(10, 10, 60, 60);
         var mask = new LinearOpacityGradient(90, [new(0.25f, 1), new(0.75f, 0)]);
         builder.PushOpacityMaskLayer(box, Paint.Linear(new Point(10, 40), new Point(70, 40), Color.Black, Color.Black, GradientInterpolation.Straight),
-            LayerOpacityMask.TextureOf(mask.Resolved));
+            new MaskStops(mask.Resolved).Texture());
         builder.FillRect(new Rect(10, 10, 60, 30), Paint.Solid(new Color(200, 0, 0, 255)));
         builder.FillRect(new Rect(10, 30, 60, 40), Paint.Solid(new Color(200, 0, 0, 255)));
         builder.PopLayer();

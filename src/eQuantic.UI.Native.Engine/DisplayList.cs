@@ -163,8 +163,9 @@ public readonly record struct DrawCommand
     public float StrokeWidth { get; init; }
     public Matrix2D Transform { get; init; }
 
-    /// <summary>Index into <see cref="DisplayList.Textures"/> for <see cref="DrawCommandKind.Texture"/> and
-    /// <see cref="DrawCommandKind.TiledTexture"/>; -1 otherwise.</summary>
+    /// <summary>Index into <see cref="DisplayList.Textures"/> for <see cref="DrawCommandKind.Texture"/>,
+    /// <see cref="DrawCommandKind.TiledTexture"/> and a masked <see cref="DrawCommandKind.BeginLayer"/>, whose texture
+    /// holds the mask's stops (<see cref="OpacityMask"/>); -1 otherwise.</summary>
     public int TextureId { get; init; }
 
     /// <summary>DEVICE-space rounded-rect clip baked by the builder (like the transform), or null =
@@ -581,17 +582,22 @@ public sealed class DisplayListBuilder
     /// <paramref name="local"/>. <paramref name="geometry"/> is a linear or a radial <see cref="Paint"/> whose
     /// points are the mask's axis or its centre and radii, in the current local space, exactly as
     /// <see cref="Paint.Linear"/> and <see cref="Paint.Radial"/> carry them; its colors are never read.
-    /// <paramref name="stops"/> is <see cref="TextureFormat.R32Float"/>, <c>N × 2</c>: the resolved offsets in row 0
-    /// and the opacities in row 1 (<see cref="LayerOpacityMask.TextureOf"/>). The node's rect lands on whole device
-    /// pixels where the transform keeps it axis-aligned, as a box's fills do, so the mask cuts where the box ends.
+    /// <paramref name="stops"/> is the <see cref="TextureFormat.R32Float"/> texture <see cref="MaskStops.Texture"/>
+    /// lays out, whatever the number of stops: rows of at most <see cref="MaskStops.TextureWidth"/> offsets, then as
+    /// many rows of opacities. The node's rect lands on whole device pixels where the transform keeps it
+    /// axis-aligned, as a box's fills do, so the mask cuts where the box ends.
     /// </summary>
+    /// <exception cref="ArgumentException">A solid geometry, or a texture <see cref="MaskStops"/> does not lay out:
+    /// a caller's mistake, never a count of stops, which <see cref="MaskStops"/> resamples rather than refuses.</exception>
     public void PushOpacityMaskLayer(Rect local, in Paint geometry, TextureData stops)
     {
         if (geometry.Kind == PaintKind.Solid)
             throw new ArgumentException("A mask is a linear or a radial gradient: a solid paint has no geometry.", nameof(geometry));
-        if (stops.Format != TextureFormat.R32Float || stops.Height != 2 || stops.Width < 1 || stops.Width > MaxMaskStops)
+        if (stops.Format != TextureFormat.R32Float || stops.Width is < 1 or > MaskStops.TextureWidth
+            || stops.Height % 2 != 0 || stops.Height is < 2 or > MaskStops.TextureWidth)
             throw new ArgumentException(
-                $"A mask's stops are an R32Float texture of 2 rows and 1 to {MaxMaskStops} columns: the offsets, then the opacities.",
+                $"A mask's stops are the R32Float texture MaskStops lays out: rows of 1 to {MaskStops.TextureWidth} offsets, "
+                + "then as many rows of opacities.",
                 nameof(stops));
         _openLayers++;
         _commands.Add(new DrawCommand
@@ -605,9 +611,6 @@ public sealed class DisplayListBuilder
             Clip = _clip,
         });
     }
-
-    /// <summary>The most stops a mask may have: 4096, the width of a texture every Vulkan device must support.</summary>
-    public const int MaxMaskStops = 4096;
 
     /// <summary>
     /// Ends the layer <see cref="PushLayer"/> began. A pop with no layer open throws: the renderer

@@ -73,8 +73,7 @@ public class AMaskedLayerReachesTheRendererTests
         public void Submit(IRhiCommandList commands) => commands.Submit(waitUntilCompleted: false);
     }
 
-    private static readonly TextureData Stops = LayerOpacityMask.TextureOf(
-        new LinearOpacityGradient(90, [new(0.2f, 1), new(0.5f, 0.25f), new(0.8f, 0)]).Resolved);
+    private static readonly TextureData Stops = new MaskStops(new LinearOpacityGradient(90, [new(0.2f, 1), new(0.5f, 0.25f), new(0.8f, 0)]).Resolved).Texture();
 
     private static DisplayList Frame(bool masked)
     {

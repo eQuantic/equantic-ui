@@ -21,7 +21,8 @@ public sealed class OpacityStopCache
     /// <summary>Fallback for callers that pass no cache (single-shot renders), as <see cref="PatternTileCache.Shared"/> is.</summary>
     public static readonly OpacityStopCache Shared = new();
 
-    /// <summary>How many distinct stop lists are kept: an entry is 8 bytes a stop.</summary>
+    /// <summary>How many distinct stop lists are kept: an entry is 16 bytes a stop drawn (its key and its texture),
+    /// and a list draws at most <see cref="MaskStops.MaxCount"/>.</summary>
     internal const int MaxEntries = 256;
 
     private sealed class Entry(StopsKey key, TextureData texture)
@@ -52,10 +53,13 @@ public sealed class OpacityStopCache
             Touch(known);
             return known.Texture;
         }
-        var key = StopsKey.Of(gradient.Resolved, hash);
+        // The count is set against what a texture holds BEFORE anything is allocated for the list: the key and the
+        // texture are made of the stops drawn, which past MaskStops.MaxCount are the resampled ones.
+        var stops = new MaskStops(gradient.Resolved);
+        var key = StopsKey.Of(stops, hash);
         if (!_entries.TryGetValue(key, out var entry))
         {
-            entry = new Entry(key, LayerOpacityMask.TextureOf(gradient.Resolved));
+            entry = new Entry(key, stops.Texture());
             Created++;
             _entries[key] = entry;
             entry.Node = _recency.AddFirst(entry);

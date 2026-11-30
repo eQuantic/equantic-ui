@@ -19,6 +19,11 @@ offsets outside 0..1 SHALL be kept, and a single stop SHALL be that opacity ever
 linear between the resolved stops, the first stop's before it and the last stop's after it. Both targets SHALL draw
 the resolved list, and the web SHALL write it rather than the stops as given.
 
+Every number a mask is given SHALL be finite and at most a million either way (`OpacityGradient.MaxMagnitude`): a
+stop's offset, a linear mask's angle, a radial's centre, and a `Fraction` or `Dp` extent's two values. Nothing else
+SHALL be refused: an out-of-order, a repeated or an out-of-range offset is CSS's, resolved as CSS resolves it, and no
+number of stops is refused.
+
 #### Scenario: Cura's hero field
 
 - **WHEN** a white 400 × 300 box over black is wrapped in `OpacityMask(new RadialOpacityGradient(new(0.7f, 0.35f),
@@ -58,22 +63,51 @@ the resolved list, and the web SHALL write it rather than the stops as given.
 
 #### Scenario: Refusals
 
-- **WHEN** a mask is given no stop, an opacity of 1.2, a non-finite offset, a non-finite centre, or a `Fraction`
-  extent of 0
-- **THEN** its constructor throws `ArgumentOutOfRangeException` naming the parameter (`stops`, `center`, `x` or `y`)
+- **WHEN** a mask is given no stop, an opacity of 1.2, a non-finite offset, a non-finite centre, a non-finite angle,
+  or a `Fraction` extent of 0
+- **THEN** its constructor throws `ArgumentOutOfRangeException` naming the parameter (`stops`, `center`, `angle`, `x`
+  or `y`), in C# and in the runtime's twin alike
+
+#### Scenario: A number past a million
+
+- **WHEN** a mask is given an offset, an angle, a centre, a `Fraction` or a `Dp` value of 1,000,001 or −1,000,001, or a
+  float's largest value
+- **THEN** its constructor throws `ArgumentOutOfRangeException` naming the parameter, in C# and in the twin, and a
+  million itself is held and written as `100000000%` by both web writers, never as `Infinity%`
+
+#### Scenario: A hundred thousand stops
+
+- **WHEN** a mask has 100,000 stops
+- **THEN** both targets draw it, Photon on the Reference backend within 1/255 of `OpacityGradient.OpacityAt` at every
+  pixel centre and on Metal and Vulkan within the GPU parity tolerance of the Reference, and a frame of it over a
+  million device pixels is drawn in seconds, the stop at a pixel found by a binary search
+
+#### Scenario: More stops than a texture holds
+
+- **WHEN** a mask has more stops than Photon's stop texture holds (4096 × 2048, the texture every device can hold)
+- **THEN** Photon draws it with the stops resampled by index to that many, the first and the last kept and each drawn
+  stop one of the given ones, and no frame throws
 
 ### Requirement: A mask changes neither layout nor where the subtree takes the pointer
 
-A `OpacityMask` node SHALL be layout-transparent: its parent SHALL size, floor and shrink it as it would its child. A mask
+An `OpacityMask` node SHALL be layout-transparent: its parent SHALL size, floor and shrink it as it would its child. A mask
 SHALL NOT change any hit test: a point where the mask's opacity is zero SHALL take the press, the hover and the pointer
-it took without the mask, on both targets. What the child draws outside the node's bounds SHALL be cut, on both
-targets.
+it took without the mask, on both targets. A box that paints nothing SHALL take no press through an `OpacityMask` or
+any other layout-transparent wrapper around it, on both targets. What the child draws outside the node's bounds SHALL
+be cut, on both targets.
 
 #### Scenario: A press where the mask hides everything
 
 - **WHEN** a `Pressable` sits where a mask's opacity is zero and the point is pressed
 - **THEN** on Photon, driven through `PhotonHost` across a frame, the press reaches the `Pressable`; and in Chrome and
   Firefox `elementFromPoint` at that point returns the pressable's element
+
+#### Scenario: A mask around a box that paints nothing, in a stack
+
+- **WHEN** a `Stack` holds content and, above it, an `OpacityMask` around a box that fills the stack and paints
+  nothing
+- **THEN** a press on the content reaches it: on the web the layer's cell writes `pointer-events: none`, as it does
+  for the bare box, and on Photon the box registers no target
 
 #### Scenario: A child that overflows
 
@@ -90,8 +124,11 @@ targets.
 Photon SHALL render a masked subtree into one layer and composite it once, multiplying each texel by the mask's
 opacity evaluated at the device pixel in the node's local space, so overlapping children never double-blend, the mask
 follows the node's transform and is exact at any scale. The stops SHALL be read texel by texel, unfiltered, from a
-stop texture of 32-bit floats, cached per host by the resolved stops' value, so a mask that does not change uploads
-nothing after its first frame. The Reference backend SHALL be normative, and Metal and Vulkan SHALL match it within the
+2D stop texture of 32-bit floats, rows of 4096 offsets and as many rows of opacities, cached per host by the value of
+the stops drawn, so a mask that does not change uploads nothing after its first frame. The stop at a pixel SHALL be
+found by a binary search over the offsets, which never decrease, on every backend. Nothing SHALL be allocated for a
+list of stops before its count is set against what the texture holds, and a masked layer that has no stops to read
+SHALL draw nothing on every backend, the Reference included. The Reference backend SHALL be normative, and Metal and Vulkan SHALL match it within the
 GPU parity tolerance on the offscreen path. A live window SHALL draw the same once its present path renders layers
 offscreen (#1952).
 

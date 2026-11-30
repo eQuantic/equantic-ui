@@ -7,8 +7,14 @@
   up to it, repeated offsets make a hard step, and offsets outside 0..1 stay.
   The web lowers it to one wrapper element carrying `mask-image`, written alike by the server and the runtime's twin.
   Photon draws the subtree into the group layer `BeginLayer` already opens and composites it once through a new
-  shader entry, `opacity_mask_composite`, which reads the stops texel by texel from a texture of a new data format,
-  `R32Float`, on Metal, Vulkan and the Reference backend, live windows included. A decoration that reaches past its
+  shader entry, `opacity_mask_composite`, which reads the stops texel by texel from a 2D texture of a new data format,
+  `R32Float`, on Metal, Vulkan and the Reference backend, live windows included, and finds the stop at a pixel by a
+  binary search: a hundred thousand stops draw within the parity tolerance on all three, and a list longer than the
+  4096 × 2048 a texture every device holds is resampled by index, never refused. Every number of a mask is finite and
+  at most a million either way, refused naming its parameter on both sides, since a larger one was written on the web
+  as `Infinity%`, which drew the subtree unmasked. A mask and a pattern held in a page's state come back as the kind
+  they are, since each now names its kind (`GradientKind`, `PatternKind`) and the payload carries it, and on the web a
+  mask around a box that paints nothing no longer takes the presses meant for what lies under it in a `Stack`. A decoration that reaches past its
   surface needed no new member, only pins on both targets. Cura's azulejo is written in C# on `/azulejo` and on
   PhotonDesktop's Studio screen, and a new step of CI's samples job holds headless Chrome to the Reference backend's
   goldens: the fade probe's alpha within 2/255, and the hero within 4/255 on 99% of its pixels.
