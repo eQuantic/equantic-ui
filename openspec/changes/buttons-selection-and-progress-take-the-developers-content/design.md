@@ -49,8 +49,14 @@ So a child that is a component of the developer's own still names the button, wi
 component's build, where a component's words do not exist yet.
 
 The radio group's heading is beside its options, not around them, and the group's name is the `Adjustable`'s
-`Label` today. The heading is marked with #1916's naming part, which names the group it sits in, so the group is
-named by the heading's words on both targets.
+`Label` today. The heading is marked with #1916's naming part, and a radio group joins that rule's nameable
+controls: an `Adjustable` with the radiogroup role is named as a field is, by the one part beside it, on the server's
+lowering, the browser's and Photon alike. Its options name themselves, so the group is the one control the heading
+can be meant for, and the `Adjustable` takes no string. The heading stays where it is drawn, outside the group's
+focus, and a reader hears the group by the heading's words on both targets.
+
+Rejected: putting the heading inside the group and making the radio group a container. It would move the focus ring
+around the heading and change the group's markup for nothing a reader hears.
 
 Rejected: a helper that reads the words out of the child at the component's build (`VisualNode.TextOf`). It misses a
 component handed as the child, which is the case the change exists for (#1609 rejected it for the same reason).

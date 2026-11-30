@@ -838,6 +838,20 @@ public class WikiClaimsCompile
             Checkbox(on, onChanged, "Remember me", disabled: true),
         ]);
 
+    /// <summary>Components' "A button, a chip or a check shows the app's own content", and Upgrading's calls that name
+    /// what moved (#1607).</summary>
+    private static VisualNode TheDevelopersOwnContent(bool on, Action onChanged, IReadOnlyList<string> plans,
+        int selected, Action<int> onPicked, Action create, Action toggle) =>
+        Column(children: [
+            Button(Row(gap: Space.S2, children: [Icon(Icons.Plus), Text("New invoice")]), onPressed: create),
+            Chip("Ana", onPressed: toggle, avatar: Icon(Icons.Person)),
+            RadioGroup(plans, selected, onPicked, title: Row(gap: Space.S1, children: [Icon(Icons.Info), Text("Plan")])),
+            Button(child: "Pay"),
+            Chip(child: "Income"),
+            Checkbox(on, onChanged, title: "Remember me"),
+            RadioGroup(plans, selected, onPicked, title: "Plan"),
+        ]);
+
     /// <summary>Localization's right-to-left section (#1568, #1569): a subtree that reads the other way, a
     /// glyph that turns with the direction, and a glyph of the app's own that says it points somewhere.</summary>
     private sealed class BackLink(string snippet) : Primitives.StatelessComponent
