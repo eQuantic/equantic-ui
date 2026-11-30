@@ -129,8 +129,9 @@ public sealed class TreeView : StatefulComponent
     private readonly HashSet<string> _working = new();
     private HashSet<string> _busy = new();
 
-    /// <summary>Raised to give the keyboard back to the tree when a field inside it closes by its keys.</summary>
-    private int _focusVersion;
+    /// <summary>The focus of the tree's one stop, asked for when a field inside it closes by its keys: the keyboard
+    /// goes back where it came from, once the field is gone.</summary>
+    private readonly FocusNode _focus = new();
 
     /// <summary>The node whose menu is open, where the pointer asked for it, and its items.</summary>
     private string? _menuKey;
@@ -379,7 +380,6 @@ public sealed class TreeView : StatefulComponent
             Label = Label,
             ActiveCell = active >= 0 ? (active, 0) : null,
             OnTextSearch = Search,
-            FocusVersion = _focusVersion,
         };
         var editing = _editKey is not null;
         // A tree that moves its nodes is a nesting sortable, whose items are the node rows (#1533): the pointer's
@@ -398,6 +398,9 @@ public sealed class TreeView : StatefulComponent
                 Enabled = !editing,
             };
         }
+        // The tree's one stop stands in the node it holds, which a field closing by its keys asks for the keyboard.
+        // Around the sortable rather than inside it, so a moving tree's sortable is still the tree itself.
+        tree = new Focus(tree, focusNode: _focus);
         var menuOpen = _menuKey is not null;
         var activeNode = active >= 0 ? _rows[active].Node : null;
         var activeFree = activeNode is not null && !_busy.Contains(activeNode.Key);
@@ -912,7 +915,7 @@ public sealed class TreeView : StatefulComponent
         _editKey = null;
         _editSerial++;
         if (!giveBack) return;
-        _focusVersion++;
+        _focus.RequestFocus();
         _keyboard = true;
     }
 

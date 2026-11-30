@@ -174,11 +174,16 @@ describe('a TreeView edited in place, in the browser', () => {
     expect(input.getAttribute('aria-label')).toBe('Name');
 
     type(input, 'Main.cs');
+    // Where the field is when the tree takes the keyboard: its Enter asks the tree's focus node, and the request
+    // waits for the write that removes the field (#1897), so the field's blur is never heard after the tree has it.
+    const tookIt: string[] = [];
+    tree(container).addEventListener('focus', () => tookIt.push(field(container) === null ? 'field gone' : 'field still there'));
     key(input, 'Enter');
     await until(() => field(container) === null);
     expect(renamed).toEqual(['src/App.cs>Main.cs']);
     expect(pressed).toEqual([]);
     await until(() => document.activeElement === tree(container));
+    expect(tookIt, 'the tree took the keyboard once, after the write that removed the field').toEqual(['field gone']);
     expect(active(container)).toBe('App.cs');
   });
 

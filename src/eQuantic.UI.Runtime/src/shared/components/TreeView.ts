@@ -1,4 +1,4 @@
-import { $eq, $NavigableMoveValue, Anchored, Box, BoxStyle, BuildContext, Color, ColorToken, ContextRequest, ContextTarget, ControlMetrics, CornerRadii, DateTime, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, ListTheme, MenuItem, MenuPanel, Navigable, Positioned, Pressable, Row, ScrollRequest, ScrollView, SdkStrings, Shortcut, SizeValue, Sortable, SortableItem, SortDrop, SortPlacement, Stack, StatefulComponent, StyleDiff, Text, TextEntry, TreeMove, TreeNode, TreePlace, TreeRowState, TreeViewRow, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $NavigableMoveValue, Anchored, Box, BoxStyle, BuildContext, Color, ColorToken, ContextRequest, ContextTarget, ControlMetrics, CornerRadii, DateTime, EdgeInsets, Flexible, Focus, FocusNode, Icon, IconGlyph, KeyChord, ListTheme, MenuItem, MenuPanel, Navigable, Positioned, Pressable, Row, ScrollRequest, ScrollView, SdkStrings, Shortcut, SizeValue, Sortable, SortableItem, SortDrop, SortPlacement, Stack, StatefulComponent, StyleDiff, Text, TextEntry, TreeMove, TreeNode, TreePlace, TreeRowState, TreeViewRow, UiComponent, VisualNode } from "../runtime-exports";
 
 export class TreeView extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TreeView';
@@ -33,7 +33,7 @@ export class TreeView extends StatefulComponent {
     _reloadSeen: any = null;
     _working: any = $eq.collections.hashSet<string>();
     _busy: any = $eq.collections.hashSet<string>();
-    _focusVersion: number = 0;
+    _focus: FocusNode = new FocusNode();
     _menuKey: any = null;
     _menuAt: any = null;
     _menuItems: MenuItem[] = [];
@@ -286,11 +286,12 @@ export class TreeView extends StatefulComponent {
         }
         let items: VisualNode[] = [];
         for (let i = 0; i < this._rows.length; i = i + 1 | 0) $eq.collections.listAdd(items, this.buildRow(context, slot, this._rows[i], i === active && this._keyboard));
-        let tree: VisualNode = new Navigable($eq.delegates.bound(this, this.move), items, { role: 'tree', label: this.label, activeCell: active >= 0 ? [active, 0] : null, onTextSearch: $eq.delegates.bound(this, this.search).bind(this), focusVersion: this._focusVersion });
+        let tree: VisualNode = new Navigable($eq.delegates.bound(this, this.move), items, { role: 'tree', label: this.label, activeCell: active >= 0 ? [active, 0] : null, onTextSearch: $eq.delegates.bound(this, this.search).bind(this) });
         let editing = !(this._editKey == null);
         if (!(this.onMoved == null)) {
             tree = new Sortable(tree, 'tree', $eq.delegates.bound(this, this.dropped), SdkStrings.sorting, null, { axis: 'vertical', nests: true, indent: this._indent, label: this.label, accepts: $eq.delegates.bound(this, this.accepts).bind(this), onHovered: $eq.delegates.bound(this, this.hovered).bind(this), enabled: !editing });
         }
+        tree = new Focus(tree, this._focus);
         let menuOpen = !(this._menuKey == null);
         let activeNode = active >= 0 ? this._rows[active].node : null;
         let activeFree = !(activeNode == null) && !this._busy.has(activeNode.key);
@@ -664,7 +665,7 @@ export class TreeView extends StatefulComponent {
         this._editKey = null;
         this._editSerial = this._editSerial + 1 | 0;
         if (!giveBack) return;
-        this._focusVersion = this._focusVersion + 1 | 0;
+        this._focus.requestFocus();
         this._keyboard = true;
     }
 

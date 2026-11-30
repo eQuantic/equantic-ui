@@ -102,3 +102,5 @@ eQuantic.UI.Primitives.FocusScope.TraversalEdgeBehavior.init -> void
 override sealed eQuantic.UI.Primitives.FocusScope.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
 eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.Focus! node, TState state) -> TResult
 eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.FocusScope! node, TState state) -> TResult
+*REMOVED*eQuantic.UI.Primitives.Navigable.FocusVersion.get -> int
+*REMOVED*eQuantic.UI.Primitives.Navigable.FocusVersion.init -> void

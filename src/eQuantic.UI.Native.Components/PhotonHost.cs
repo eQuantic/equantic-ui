@@ -432,7 +432,6 @@ public sealed partial class PhotonHost
         AdoptAutofocus();
         KeepModalFocus();
         AdoptFocusRequests();
-        AdoptCompositeFocus();
         var focusMoved = AdoptFocusNodes();
         // A subscribed frame ticker IS motion: frames keep flowing while anyone wants them, and the
         // loop goes idle the moment the last subscription is disposed. Motion builds nothing, as no
@@ -1386,43 +1385,6 @@ public sealed partial class PhotonHost
 
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ICodeSurfaceModel,
         System.Runtime.CompilerServices.StrongBox<int>> _focusRequests = new();
-
-    /// <summary>The focus version each composite's position was last built with (<see cref="Navigable.FocusVersion"/>).</summary>
-    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Element,
-        System.Runtime.CompilerServices.StrongBox<int>> _compositeFocus = new();
-
-    /// <summary>
-    /// Gives a composite's one stop the keyboard when its <see cref="Navigable.FocusVersion"/> is higher than the
-    /// one its position was last built with: a field inside it closed, and the keyboard goes back where it came
-    /// from, as the web's host takes it. The first frame of a position only records the version. Nothing is
-    /// scrolled: the composite is where the person was.
-    /// </summary>
-    private void AdoptCompositeFocus()
-    {
-        if (_lastFrame is null) return;
-        var stops = _lastFrame.FocusStops;
-        for (var i = 0; i < stops.Count; i++)
-        {
-            var stop = stops[i];
-            if (stop.Grid is not { } grid) continue;
-            if (!_compositeFocus.TryGetValue(stop.Element, out var built))
-            {
-                _compositeFocus.Add(stop.Element, new System.Runtime.CompilerServices.StrongBox<int>(grid.FocusVersion));
-                continue;
-            }
-            if (grid.FocusVersion <= built.Value)
-            {
-                built.Value = grid.FocusVersion;
-                continue;
-            }
-            built.Value = grid.FocusVersion;
-            EndEditing();
-            _focused = null;
-            FocusOn(stop);
-            _focusVisible = true;
-            NeedsRender = true;
-        }
-    }
 
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ISheetSurfaceModel,
         System.Runtime.CompilerServices.StrongBox<int>> _sheetFocusRequests = new();

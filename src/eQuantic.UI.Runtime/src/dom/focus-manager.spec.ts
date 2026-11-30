@@ -252,6 +252,55 @@ describe('the focus manager on the web', () => {
     ]);
   });
 
+  it('applies a request made inside the mutation after the write that mutation asks for', async () => {
+    // The request comes before the render `setState` asks for, as a component that closes a field and asks for the
+    // keyboard back in one state change writes it (TreeView's rename field, #1897).
+    const tree = new FocusNode();
+    const heard: string[] = [];
+    class Renaming extends StatefulComponent {
+      renaming = true;
+
+      build(): never {
+        const page = new Column(4);
+        if (this.renaming) {
+          page.add(
+            new Focus(
+              control('Rename', () =>
+                this.setState(() => {
+                  this.renaming = false;
+                  tree.requestFocus();
+                }),
+              ),
+              null,
+              false,
+              (hasFocus: boolean) => heard.push(`field ${hasFocus}`),
+            ) as never,
+          );
+        }
+        page.add(
+          new Focus(
+            new Box(new BoxStyle({ width: 80, height: 24 }), new Text('Rows', 'bodyM', photonTheme.textPrimary)),
+            tree,
+            false,
+            (hasFocus: boolean) => heard.push(`tree ${hasFocus}, field ${named('Rename') ? 'still there' : 'gone'}`),
+          ) as never,
+        );
+        return page as never;
+      }
+    }
+    mount(new Renaming());
+    await nextFrame();
+    pointerPress(named('Rename'));
+    expect(heard).toEqual(['field true']);
+
+    await until(() => tree.hasFocus);
+    expect(heard, 'the field lost the keyboard before the tree took it, and was gone by then').toEqual([
+      'field true',
+      'field false',
+      'tree true, field gone',
+    ]);
+  });
+
   it('honours a request made before the node is first shown', async () => {
     const node = new FocusNode();
     node.requestFocus();

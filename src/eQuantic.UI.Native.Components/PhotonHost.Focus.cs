@@ -76,9 +76,9 @@ public sealed partial class PhotonHost
 
     /// <summary>
     /// The end of a frame's adoption: the position that holds the focus, wherever the frame's writes and adopters left
-    /// it, is reported, and what a node asked for since the write the frame shows is applied, where a composite's version
-    /// used to be (<see cref="AdoptCompositeFocus"/>). The report comes first because the manager answers a request by
-    /// where the focus is: a request for the stop that already has it moves nothing. Answers whether the focus moved,
+    /// it, is reported, and what a node asked for since the write the frame shows is applied, so a control the same
+    /// state change removed is gone before the focus moves. The report comes first because the manager answers a request
+    /// by where the focus is: a request for the stop that already has it moves nothing. Answers whether the focus moved,
     /// which the frame that draws its ring is owed for: this frame was drawn before it.
     /// </summary>
     private bool AdoptFocusNodes()

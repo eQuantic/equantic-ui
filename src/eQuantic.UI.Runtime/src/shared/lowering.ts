@@ -5539,30 +5539,6 @@ function lowerAdjustable(node: AdjustableNode, context: LoweringContext, path: s
   return host;
 }
 
-/** What a composite keeps between renders: the focus version it was last built with, and its host. */
-class CompositeFocusState implements NodeState {
-  /** Disposed when its position leaves the tree (`node-states.ts`). */
-  static readonly $interfaces = DISPOSABLE;
-
-  built: number | null = null;
-  host: HTMLElement | null = null;
-
-  dispose(): void {
-    this.host = null;
-  }
-}
-
-/** Gives a composite's host the keyboard once the render that asked for it is in the page: the field it
- * replaces must be gone first, or its blur would answer after the focus moved. */
-function focusCompositeAfterRender(state: CompositeFocusState): void {
-  const focus = () => {
-    const host = state.host;
-    if (host?.isConnected && document.activeElement !== host) host.focus({ preventScroll: true });
-  };
-  if (typeof queueMicrotask === 'function') queueMicrotask(focus);
-  else setTimeout(focus, 0);
-}
-
 /** The id a cell answers to for aria-activedescendant — the C# twin builds the same string. */
 function navigableCellId(scope: string, row: number, item: number): string {
   return `eq-cell-${scope}-${row}-${item}`;
@@ -5624,20 +5600,6 @@ function lowerNavigable(node: NavigableNode, context: LoweringContext, path: str
       node.activeCell[0],
       node.activeCell[1],
     );
-
-  // The keyboard back to the composite's stop when a version higher than the one it was last built with
-  // arrives: a field inside it closed (C# twin: PhotonHost's focus versions). The first build only records
-  // the version, so a composite mounted with any version takes nothing.
-  if (typeof document !== 'undefined') {
-    const state = nodeStateFor(positionOf(context.frame, node), CompositeFocusState);
-    const version = node.focusVersion ?? 0;
-    const built = state.built;
-    state.built = version;
-    host.events['eq:mounted'] = ((element: HTMLElement) => {
-      state.host = element;
-    }) as unknown as EventHandler;
-    if (built !== null && version > built) focusCompositeAfterRender(state);
-  }
 
   if (node.onMove) {
     const move = node.onMove;

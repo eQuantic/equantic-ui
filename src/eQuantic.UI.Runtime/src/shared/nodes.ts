@@ -1118,9 +1118,6 @@ export interface NavigableNode extends VisualNodeValue {
    * crosses as a plain array and the transpiler cannot promise its arity, so the type is what a
    * tuple actually becomes; the realizer reads exactly two entries. */
   activeCell?: readonly number[] | null;
-  /** A version higher than the last one built takes the keyboard to the composite's stop (C#
-   * `FocusVersion`); the first build only records it. */
-  focusVersion?: number;
 }
 
 /**

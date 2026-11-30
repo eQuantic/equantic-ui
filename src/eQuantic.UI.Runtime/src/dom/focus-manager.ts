@@ -27,7 +27,8 @@
  *   press, a field the browser focused, the trap's return, the sortable's refocus), and the manager notifies every node
  *   whose focus changed. A stop that left with the focus in it is found at the next write.
  * - REQUESTS wait for the write that follows them (#1829): `TakeRequest` is applied in the `afterWrite` pass the modal
- *   traps reconcile in, and a request made when no write is coming schedules that pass itself.
+ *   traps reconcile in, and a request made when no write is coming schedules that pass itself. Whether one is coming
+ *   is read once the code that asked has run, since a request inside a `setState`'s mutation precedes its render.
  *
  * The browser decides what it can focus: a stop that refuses `focus()` (a control a stylesheet hides, a closed layer
  * fading out) is left out of the walk for that key, and the walk asks again.
@@ -159,16 +160,22 @@ export function commitFocusNodes(): void {
 function askedForFocus(): void {
   asked = true;
   if (waiting) return;
-  if (renderPending()) {
-    // A render is coming: the request waits for its write, and asks again once that render has flushed.
-    waiting = true;
-    scheduleRenderFlush(() => {
-      waiting = false;
-      askedForFocus();
-    });
-    return;
-  }
-  afterWrite(commitFocus);
+  waiting = true;
+  // Whether a render is coming is read once the code that asked has run to its end: a request made inside a
+  // `setState`'s mutation comes before the render that `setState` asks for, and read there it found none, so the
+  // focus moved before the write that removed the field holding it (#1897).
+  queueMicrotask(() => {
+    if (renderPending()) {
+      // A render is coming: the request waits for its write, and asks again once that render has flushed.
+      scheduleRenderFlush(() => {
+        waiting = false;
+        askedForFocus();
+      });
+      return;
+    }
+    waiting = false;
+    afterWrite(commitFocus);
+  });
 }
 
 /** Reads the stops and hands them to the manager, leaving out the ones the browser refused this key. */

@@ -109,6 +109,21 @@ describe('a TreeView, driven in the browser', () => {
     expect(items.map((item) => item.getAttribute('aria-expanded'))).toEqual(['false', 'false', null]);
   });
 
+  it('takes nothing when it is mounted: the keyboard stays where it was', async () => {
+    // The tree holds a focus node nobody asked (#1897): mounting it, and every write after, leaves the keyboard on
+    // the control that had it.
+    const before = document.createElement('button');
+    before.textContent = 'Before';
+    document.body.appendChild(before);
+    before.focus();
+    expect(document.activeElement).toBe(before);
+
+    const container = mount();
+    for (let frame = 0; frame < 5; frame++) await nextFrame();
+    expect(tree(container).closest('[data-eq-focus]'), 'the tree stands in its focus node').not.toBeNull();
+    expect(document.activeElement, 'the mounted tree took nothing').toBe(before);
+  });
+
   it('walks by the arrows, opens with Right, enters, and presses with Enter', async () => {
     const container = mount();
     tree(container).focus();
