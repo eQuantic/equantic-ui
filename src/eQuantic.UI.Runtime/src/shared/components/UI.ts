@@ -285,20 +285,20 @@ export class UI {
         return new NumberInput(value, onChanged, label, unit, min, max, placeholder, helper, error, size);
     }
 
-    static datePicker(selected: DateOnly | null = null, onChanged: ((dateOnly: DateOnly) => void) | null = null, min: DateOnly | null = null, max: DateOnly | null = null, label: string = '', style: InputTheme | null = null, calendarStyle: CalendarTheme | null = null, labelHidden: boolean = false) {
-        return new DatePicker(selected, onChanged, min, max, label, style, calendarStyle, { labelHidden: labelHidden });
+    static datePicker(selected: DateOnly | null = null, onChanged: ((dateOnly: DateOnly) => void) | null = null, min: DateOnly | null = null, max: DateOnly | null = null, label: string = '', style: InputTheme | null = null, calendarStyle: CalendarTheme | null = null, firstDayOfWeek: string | null = null, labelHidden: boolean = false) {
+        return new DatePicker(selected, onChanged, min, max, label, style, calendarStyle, firstDayOfWeek, { labelHidden: labelHidden });
     }
 
     static timePicker(selected: TimeOnly | null = null, onChanged: ((timeOnly: TimeOnly) => void) | null = null, stepMinutes: number = 30, min: TimeOnly | null = null, max: TimeOnly | null = null, label: string = '', style: InputTheme | null = null) {
         return new TimePicker(selected, onChanged, stepMinutes, min, max, label, style);
     }
 
-    static dateTimePicker(selected: DateTime | null = null, onChanged: ((dateTime: DateTime) => void) | null = null, min: DateTime | null = null, max: DateTime | null = null, stepMinutes: number = 30, dateLabel: string = '', timeLabel: string = '', style: InputTheme | null = null, calendarStyle: CalendarTheme | null = null, labelHidden: boolean = false) {
-        return new DateTimePicker(selected, onChanged, min, max, stepMinutes, dateLabel, timeLabel, style, calendarStyle, { labelHidden: labelHidden });
+    static dateTimePicker(selected: DateTime | null = null, onChanged: ((dateTime: DateTime) => void) | null = null, min: DateTime | null = null, max: DateTime | null = null, stepMinutes: number = 30, dateLabel: string = '', timeLabel: string = '', style: InputTheme | null = null, calendarStyle: CalendarTheme | null = null, firstDayOfWeek: string | null = null, labelHidden: boolean = false) {
+        return new DateTimePicker(selected, onChanged, min, max, stepMinutes, dateLabel, timeLabel, style, calendarStyle, firstDayOfWeek, { labelHidden: labelHidden });
     }
 
-    static calendar(selected: DateOnly | null = null, onChanged: ((dateOnly: DateOnly) => void) | null = null, min: DateOnly | null = null, max: DateOnly | null = null, style: CalendarTheme | null = null) {
-        return new Calendar(selected, onChanged, min, max, style);
+    static calendar(selected: DateOnly | null = null, onChanged: ((dateOnly: DateOnly) => void) | null = null, min: DateOnly | null = null, max: DateOnly | null = null, style: CalendarTheme | null = null, firstDayOfWeek: string | null = null) {
+        return new Calendar(selected, onChanged, min, max, style, firstDayOfWeek);
     }
 
     static select(options: string[] | null = null, selectedIndex: number = -1, onChanged: ((int: number) => void) | null = null, placeholder: string | null = null, groups: OptionGroup[] | null = null, style: InputTheme | null = null, optionBuilder: ((value: number) => VisualNode) | null = null, label: string = '', labelHidden: boolean = false) {

@@ -9,6 +9,7 @@ Banner  style  #1550: NoticeTheme
 Banner.Body  text  #1550: the banner's content, a node
 Banner.Title  text  #1550: the banner's title, a node
 BottomSheet  style  #1550: ModalTheme
+BottomSheet.Label  text  kept: the sheet's accessible name, never drawn (#2020)
 ContextMenu  style  #1550: MenuTheme
 CookieConsent  style  #1550: NoticeTheme
 CookieConsent.AcceptLabel  text  #1550: the accept action's child, a node

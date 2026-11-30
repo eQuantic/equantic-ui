@@ -3,47 +3,19 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.Studio;
 
 /// <summary>
-/// The desk's artwork, inline: two vector drawings and two image tiles.
-/// <para>
-/// The drawings are the SVG text the web dashboard keeps under <c>Assets</c>, read by the same
-/// <see cref="SvgDocument"/> the build's vector catalog reads it with. This SDK writes no <c>Vectors</c>
-/// catalog for a Photon app (only the web SDK does), so a Photon sample parses the text itself.
-/// </para>
-/// The image tiles, inline: a PNG 360 px square for a 120 dp tile, a teal ink for light and an
+/// The desk's image tiles, inline: a PNG 360 px square for a 120 dp tile, a teal ink for light and an
 /// amber one for dark, on a transparent ground. Photon's image loader decodes a source that is a file's
 /// path or a data URI, and an app of this sample carries no file beside its binary, so the bytes ride in
 /// the source as the data URI an <c>Image</c> takes. They are the same two files the web dashboard
 /// serves from <c>wwwroot/desk</c>.
+/// <para>
+/// The desk's two vector drawings are not here: they are the SVGs under <c>Assets</c>, which the SDK
+/// writes into the app's <c>Vectors</c> catalog (<c>Vectors.DeskTile</c>, <c>Vectors.DeskInk</c>), as it
+/// does for the web dashboard (#1946).
+/// </para>
 /// </summary>
 public static class DeskTiles
 {
-    /// <summary>The desk tile: circles and rules in one fixed ink.</summary>
-    public static readonly VectorDrawing Tile = SvgDocument.Parse("""
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160">
-  <circle cx="60" cy="48" r="22" fill="none" stroke="#8A6F4E" stroke-width="2"/>
-  <circle cx="60" cy="48" r="6" fill="#8A6F4E"/>
-  <circle cx="180" cy="112" r="30" fill="none" stroke="#8A6F4E" stroke-width="2"/>
-  <circle cx="180" cy="112" r="10" fill="#8A6F4E"/>
-  <line x1="110" y1="20" x2="160" y2="20" stroke="#8A6F4E" stroke-width="2"/>
-  <line x1="110" y1="32" x2="140" y2="32" stroke="#8A6F4E" stroke-width="2"/>
-  <line x1="20" y1="130" x2="110" y2="130" stroke="#8A6F4E" stroke-width="2"/>
-  <line x1="20" y1="142" x2="80" y2="142" stroke="#8A6F4E" stroke-width="2"/>
-  <line x1="170" y1="40" x2="226" y2="40" stroke="#8A6F4E" stroke-width="2"/>
-</svg>
-""");
-
-    /// <summary>A tile whose shapes are <c>currentColor</c>, tinted by whatever holds them.</summary>
-    public static readonly VectorDrawing Ink = SvgDocument.Parse("""
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <circle cx="60" cy="60" r="38" fill="none" stroke="currentColor" stroke-width="3"/>
-  <circle cx="60" cy="60" r="8" fill="currentColor"/>
-  <line x1="10" y1="60" x2="30" y2="60" stroke="currentColor" stroke-width="3"/>
-  <line x1="90" y1="60" x2="110" y2="60" stroke="currentColor" stroke-width="3"/>
-  <line x1="60" y1="10" x2="60" y2="30" stroke="currentColor" stroke-width="3"/>
-  <line x1="60" y1="90" x2="60" y2="110" stroke="currentColor" stroke-width="3"/>
-</svg>
-""");
-
     /// <summary>The light page's tile.</summary>
     public const string PaperLight = "data:image/png;base64,"
         + "iVBORw0KGgoAAAANSUhEUgAAAWgAAAFoCAYAAAB65WHVAAAdyklEQVR42u2dT6sjxxVHZ6deCQQaBNIsTA9DkLAjmYZnQ+ThGfQWAX+XLPL9IV"
