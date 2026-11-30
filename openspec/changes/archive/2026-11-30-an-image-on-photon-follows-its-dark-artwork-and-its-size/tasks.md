@@ -11,6 +11,7 @@
 - [x] 2.2 The CoreGraphics and WIC loaders ask it before they allocate
 - [x] 2.3 The count at the limit and past it; the cases past it fail with the count in `int`
 - [x] 2.4 Measured: ImageIO makes no image of a PNG that only claims a size from 10,000 by 10,000 pixels on, so the count is tested on its own
+- [x] 2.5 Round 1 of the review: the pixel count is compared before the bytes are counted, as (2^63)² × 4 wrapped a UInt128 to 0; that case fails without it
 
 ## 3. Documentation
 
