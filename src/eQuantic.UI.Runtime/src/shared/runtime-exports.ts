@@ -250,6 +250,13 @@ export * from './components';
 import { BuildOwner, ComponentElement, ElementIds, NodeElement } from './components';
 import { registerElementEngine } from './element-engine';
 registerElementEngine({ BuildOwner, ComponentElement, ElementIds, NodeElement });
+// The refusal a Server Action's validation answers with (#1984), built as the vocabulary's twin: the
+// bridge sits in core, under the twins, so they are handed to it here, once loaded.
+import { FieldError, ServerValidationException } from './components';
+import { registerValidationRefusal } from '../core/server-actions';
+registerValidationRefusal(
+  (title, errors) => new ServerValidationException(title, errors.map(([path, message]) => new FieldError(path, message))),
+);
 
 // ---- Device capabilities ---------------------------------------------------------------------
 // A capability is a service on both sides: C# takes it through a constructor, and here it is

@@ -13,6 +13,44 @@ export interface ServerActionResponse<T = unknown> {
 }
 
 /**
+ * .NET's validation problem, `HttpValidationProblemDetails`: what the endpoint answers, `400` as
+ * `application/problem+json`, when an action's arguments break their DataAnnotations (#1984).
+ */
+interface ValidationProblem {
+  title?: string;
+  errors: Record<string, string[]>;
+}
+
+/** Builds the refusal a call throws: the vocabulary's `ServerValidationException`, from the problem's title
+ * and each path's messages, in the order the server wrote them. */
+export type ValidationRefusal = (title: string, errors: ReadonlyArray<readonly [string, string]>) => Error;
+
+/**
+ * The vocabulary's twin of `ServerValidationException`, handed here once the twins have loaded
+ * (`shared/runtime-exports`): this bridge sits under them, and importing them would close a cycle the
+ * twins' own base classes do not survive. Without one, a refusal is an `Error` carrying the title.
+ */
+let refusal: ValidationRefusal | null = null;
+
+export function registerValidationRefusal(build: ValidationRefusal): void {
+  refusal = build;
+}
+
+function isValidationProblem(value: unknown): value is ValidationProblem {
+  if (value === null || typeof value !== 'object') return false;
+  const errors = (value as { errors?: unknown }).errors;
+  return errors !== null && typeof errors === 'object' && !Array.isArray(errors);
+}
+
+function refusalOf(problem: ValidationProblem): Error {
+  const title = problem.title ?? 'One or more validation errors occurred.';
+  const entries: Array<readonly [string, string]> = [];
+  for (const [path, messages] of Object.entries(problem.errors))
+    for (const message of Array.isArray(messages) ? messages : [messages]) entries.push([path, String(message)]);
+  return refusal ? refusal(title, entries) : new Error(title);
+}
+
+/**
  * Client for invoking server actions.
  */
 export class ServerActionsClient {
@@ -68,10 +106,22 @@ export class ServerActionsClient {
         signal: controller.signal,
       });
 
+      // The arguments refused by their DataAnnotations: the server's verdict, thrown as the
+      // vocabulary's ServerValidationException, which a C# catch and a form's submit take (#1984).
       // Surface HTTP-level failures with their status/body instead of feeding a
-      // (possibly HTML) error page straight into JSON.parse.
+      // (possibly HTML) error page straight into JSON.parse. The body is read once: a problem
+      // that is no validation refusal still says what it was.
       if (!response.ok) {
         const body = await response.text().catch(() => '');
+        if (response.status === 400 && /^application\/problem\+json\b/i.test(response.headers.get('content-type') ?? '')) {
+          let problem: unknown = null;
+          try {
+            problem = JSON.parse(body);
+          } catch {
+            problem = null;
+          }
+          if (isValidationProblem(problem)) throw refusalOf(problem);
+        }
         throw new Error(
           `Server action ${actionId} failed with HTTP ${response.status}` +
             (body ? `: ${body}` : ''),

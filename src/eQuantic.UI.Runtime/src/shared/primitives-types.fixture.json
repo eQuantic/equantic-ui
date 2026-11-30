@@ -211,6 +211,7 @@
   "SelectionControlsTheme",
   "ServerConnection",
   "ServerTopicRefusal",
+  "ServerValidationException",
   "ShadowSpec",
   "SheetCellSnapshot",
   "SheetController",
