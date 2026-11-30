@@ -15,12 +15,12 @@ namespace eQuantic.UI.Components;
 public sealed class RadioGroup : StatelessComponent
 {
     public RadioGroup(IReadOnlyList<string> options, int selected, Action<int>? onChanged = null,
-        string? label = null, Func<int, VisualNode>? optionBuilder = null, SelectionControlsTheme? style = null)
+        VisualNode? title = null, Func<int, VisualNode>? optionBuilder = null, SelectionControlsTheme? style = null)
     {
         Options = options;
         Selected = selected;
         OnChanged = onChanged;
-        Label = label;
+        Title = title;
         OptionBuilder = optionBuilder;
         Style = style;
     }
@@ -31,8 +31,13 @@ public sealed class RadioGroup : StatelessComponent
     public int Selected { get; init; }
     public Action<int>? OnChanged { get; init; }
 
-    /// <summary>Group label (Caption, TextSecondary) rendered above the options.</summary>
-    public string? Label { get; init; }
+    /// <summary>
+    /// The group's heading, drawn above the options: its words, or a node of the developer's own (#1607). A
+    /// <c>string</c> converts to a node, and a <see cref="Text"/> that names nothing is drawn in
+    /// <see cref="TypeRole.Caption"/> on one line, in the muted colour. It names the group, as a field's label names
+    /// the field: the heading is the part beside the group (#1916).
+    /// </summary>
+    public VisualNode? Title { get; init; }
 
     public bool Disabled { get; init; }
 
@@ -124,19 +129,22 @@ public sealed class RadioGroup : StatelessComponent
                 direction => OnChanged((Selected + direction + count) % count))
             {
                 Role = AdjustableRole.Radiogroup,
-                // An UNLABELLED group says so with the empty string the vocabulary declares, not
-                // with null. `Adjustable.Label` is `string` defaulting to "", and writing null over
-                // that default put a value in it that its own type forbids: the web realizer happens
-                // to survive it (`is { Length: > 0 }` tests null and empty alike) and the Photon one
-                // passes it straight into a semantic node. One realizer guarding what the other does
-                // not, on a value the type says cannot occur, is how the quiet ones start.
-                Label = Label ?? "",
+                // No Label: the heading beside the group names it, through its part, on both targets (#1607).
             };
         }
 
         var column = new Column(gap: Space.S1) { Width = SizeValue.Fill };
-        if (Label is { } groupLabel)
-            column.Add(new Text(groupLabel, TypeRole.Caption, theme.TextMuted, maxLines: 1));
+        if (Title is { } title)
+        {
+            // The heading's look, which the box states for whatever the title is: a string or a bare Text is drawn
+            // as the label always was.
+            var look = new BoxStyle
+            {
+                Foreground = theme.TextMuted,
+                Content = new ContentStyle { Role = TypeRole.Caption, MaxLines = 1 },
+            };
+            column.Add(new LabelPart(new Box(look, title)));
+        }
         column.Add(group);
         return column;
     }

@@ -36,7 +36,7 @@ public class Wave2GoldenTests
         forms.Add(new Switch(false));
         column.Add(forms);
 
-        column.Add(new RadioGroup(["Weekly", "Monthly"], selected: 1, label: "Frequency"));
+        column.Add(new RadioGroup(["Weekly", "Monthly"], selected: 1, title: "Frequency"));
 
         column.Add(new List(
         [

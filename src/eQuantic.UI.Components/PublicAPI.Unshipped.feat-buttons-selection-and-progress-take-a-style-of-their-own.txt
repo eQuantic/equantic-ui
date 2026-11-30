@@ -37,7 +37,6 @@ eQuantic.UI.Components.ProgressBar.Style.get -> eQuantic.UI.Primitives.ProgressT
 eQuantic.UI.Components.PullToRefresh.PullToRefresh(eQuantic.UI.Primitives.VisualNode! child, System.Action? onRefresh = null, eQuantic.UI.Primitives.ProgressTheme? style = null) -> void
 eQuantic.UI.Components.PullToRefresh.Style.get -> eQuantic.UI.Primitives.ProgressTheme?
 eQuantic.UI.Components.PullToRefresh.Style.init -> void
-eQuantic.UI.Components.RadioGroup.RadioGroup(System.Collections.Generic.IReadOnlyList<string!>! options, int selected, System.Action<int>? onChanged = null, string? label = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? optionBuilder = null, eQuantic.UI.Primitives.SelectionControlsTheme? style = null) -> void
 eQuantic.UI.Components.RadioGroup.OptionBuilder.get -> System.Func<int, eQuantic.UI.Primitives.VisualNode!>?
 eQuantic.UI.Components.RadioGroup.OptionBuilder.init -> void
 eQuantic.UI.Components.RadioGroup.Style.get -> eQuantic.UI.Primitives.SelectionControlsTheme?
@@ -48,7 +47,6 @@ eQuantic.UI.Components.Slider.Style.init -> void
 eQuantic.UI.Components.Switch.Switch(bool on, System.Action? onChanged = null, eQuantic.UI.Primitives.SelectionControlsTheme? style = null) -> void
 eQuantic.UI.Components.Switch.Style.get -> eQuantic.UI.Primitives.SelectionControlsTheme?
 eQuantic.UI.Components.Switch.Style.init -> void
-static eQuantic.UI.Components.UI.RadioGroup(System.Collections.Generic.IReadOnlyList<string!>! options, int selected, System.Action<int>? onChanged = null, string? label = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? optionBuilder = null, eQuantic.UI.Primitives.SelectionControlsTheme? style = null, bool disabled = false) -> eQuantic.UI.Components.RadioGroup!
 static eQuantic.UI.Components.UI.Switch(bool on, System.Action? onChanged = null, eQuantic.UI.Primitives.SelectionControlsTheme? style = null, string? label = null, bool disabled = false) -> eQuantic.UI.Components.Switch!
 static eQuantic.UI.Components.UI.Slider(float value, System.Action<float>? onChanged = null, eQuantic.UI.Primitives.SelectionControlsTheme? style = null, float min = 0, float max = 1, float step = 0, string! label = "", string? valueText = null, bool disabled = false, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary) -> eQuantic.UI.Components.Slider!
 static eQuantic.UI.Components.UI.ProgressBar(float? value = null, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary, eQuantic.UI.Primitives.ProgressTheme? style = null, string! label = "", string? valueText = null, bool prominent = false) -> eQuantic.UI.Components.ProgressBar!

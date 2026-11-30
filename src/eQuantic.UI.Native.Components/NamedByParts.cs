@@ -111,6 +111,10 @@ internal sealed class NamedByParts
             case Pressable { Role: PressableRole.Checkbox or PressableRole.Radio or PressableRole.Switch } pressable:
                 Control(mark, node, named: pressable.Label is { Length: > 0 });
                 break;
+            case Adjustable { Role: AdjustableRole.Radiogroup } group:
+                // A radio group is named as a field is, by the one part beside it, its heading (web twin: Settle, #1607).
+                Control(mark, node, named: group.Label is { Length: > 0 });
+                break;
             default:
                 Other(mark, node.Source.NodeKind);
                 break;

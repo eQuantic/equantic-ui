@@ -169,8 +169,9 @@ internal sealed partial class SemanticsVisitor
             Range: node.Value)),
         AdjustableRole.Tablist => AnnounceGroup(new(SemanticRole.TabBar, IdOf(laidOut),
             laidOut.Bounds, node.Label, null, false)),
+        // A radio group is a nameable: the heading part beside it names and describes it (#1607).
         AdjustableRole.Radiogroup => AnnounceGroup(new(SemanticRole.RadioGroup, IdOf(laidOut),
-            laidOut.Bounds, node.Label, null, false)),
+            laidOut.Bounds, NameOf(laidOut, node.Label) ?? "", null, false, Description: DescriptionOf(laidOut))),
         // A separator a reader moves is a splitter, one stop whose value and range ride beside its
         // words as a slider's do (#1538).
         AdjustableRole.Separator => Announce(new(SemanticRole.Splitter, IdOf(laidOut), laidOut.Bounds,

@@ -703,6 +703,13 @@ function settleParts(node: VisualNodeValue, lowered: HtmlNode, mark: PartsMark, 
       else otherLowered(mark, node.nodeKind);
       return;
     }
+    case 'adjustable': {
+      // A radio group is named as a field is, by the one part beside it, its heading (#1607).
+      const adjustable = node as AdjustableNode;
+      if (adjustable.role === 'radiogroup') controlLowered(mark, lowered, !!adjustable.label);
+      else otherLowered(mark, node.nodeKind);
+      return;
+    }
     default:
       otherLowered(mark, node.nodeKind);
   }

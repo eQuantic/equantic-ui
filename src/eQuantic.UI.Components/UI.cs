@@ -597,9 +597,9 @@ public static class UI
     /// <paramref name="options"/>; <paramref name="optionBuilder"/> draws what an option shows, by its
     /// index, beside the ring the group keeps.</summary>
     public static RadioGroup RadioGroup(IReadOnlyList<string> options, int selected, Action<int>? onChanged = null,
-        string? label = null, Func<int, VisualNode>? optionBuilder = null, SelectionControlsTheme? style = null,
+        VisualNode? title = null, Func<int, VisualNode>? optionBuilder = null, SelectionControlsTheme? style = null,
         bool disabled = false) =>
-        new RadioGroup(options, selected, onChanged, label, optionBuilder, style) { Disabled = disabled };
+        new RadioGroup(options, selected, onChanged, title, optionBuilder, style) { Disabled = disabled };
 
     /// <summary>Binary toggle. <paramref name="label"/> is what assistive tech announces — a list of
     /// switches with no names is a list of identical controls — and <paramref name="disabled"/> is
