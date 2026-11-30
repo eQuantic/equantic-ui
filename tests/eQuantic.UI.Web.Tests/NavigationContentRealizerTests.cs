@@ -177,7 +177,7 @@ public class NavigationContentRealizerTests
             tints[1].Should().Be(TokenValue(Brand), "a node that names its own colour keeps it, selected or not");
             tints[2].Should().Be(selected == 2 ? onSubtle : muted);
             tester.Semantics.Where(stop => stop.Role == SemanticRole.Button).Select(stop => stop.Name)
-                .Should().Equal("Starred", "Brand", "Mail", "the destination's name is its label in every case");
+                .Should().Equal(new[] { "Starred", "Brand", "Mail" }, "the destination's name is its label in every case");
             tester.Html.Should().Contain(Outline.Path);
         }
     }
@@ -243,9 +243,9 @@ public class NavigationContentRealizerTests
         tester.Tap(SemanticRole.Button, "Starred");
         tester.Pump();
 
-        Tints().Should().Equal(onSubtle, muted, muted, onSubtle, muted, muted,
+        Tints().Should().Equal(new[] { onSubtle, muted, muted, onSubtle, muted, muted },
             "the rail follows its own selection and the bar keeps the one it had");
         tester.Semantics.Where(stop => stop.Role == SemanticRole.Button).Select(stop => stop.Name)
-            .Should().Equal("Starred", "Heart", "Mail", "every destination of the arm shown is pressable and named by its label");
+            .Should().Equal(new[] { "Starred", "Heart", "Mail" }, "every destination of the arm shown is pressable and named by its label");
     }
 }
