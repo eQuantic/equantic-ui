@@ -28,6 +28,11 @@ const MUTED = {
  */
 async function hydrated(page: Page): Promise<void> {
   await page.waitForFunction(() => '__EQ_HYDRATION__' in window);
+  await nextFrames(page);
+}
+
+/** Two frames, so a render the runtime scheduled (it renders on the next animation frame) has landed. */
+async function nextFrames(page: Page): Promise<void> {
   await page.evaluate(
     () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
@@ -76,6 +81,10 @@ test('a screen the runtime builds after a navigation reads the same level', asyn
   await expect(link).toHaveCount(1);
   await link.click();
   await page.waitForURL((url) => url.pathname === '/form');
+  // The router pushes the URL before it fetches the page's state and builds the screen, so the URL alone does not say
+  // the screen is there. Its title is written as it is built, and it draws on the next frame.
+  await page.waitForFunction(() => document.title.startsWith('Form'));
+  await nextFrames(page);
 
   expect(await markPainted(page, MUTED.light.standard), 'no muted text paints its Standard leg at More').toBe(0);
   expect(await markPainted(page, MUTED.light.more), 'the screen the runtime built paints the More leg').toBeGreaterThan(0);
