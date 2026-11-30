@@ -635,8 +635,12 @@ public static class UI
     /// form that lays its own, and the label still names the field (#1780).</summary>
     public static DatePicker DatePicker(DateOnly? selected = null, Action<DateOnly>? onChanged = null,
         DateOnly? min = null, DateOnly? max = null, string label = "",
-        InputTheme? style = null, CalendarTheme? calendarStyle = null, bool labelHidden = false) =>
-        new DatePicker(selected, onChanged, min, max, label, style, calendarStyle) { LabelHidden = labelHidden };
+        InputTheme? style = null, CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null,
+        bool labelHidden = false) =>
+        new DatePicker(selected, onChanged, min, max, label, style, calendarStyle, firstDayOfWeek)
+        {
+            LabelHidden = labelHidden,
+        };
 
     /// <summary>A time of day, picked from a list of slots.</summary>
     public static TimePicker TimePicker(TimeOnly? selected = null, Action<TimeOnly>? onChanged = null,
@@ -649,16 +653,17 @@ public static class UI
     public static DateTimePicker DateTimePicker(DateTime? selected = null, Action<DateTime>? onChanged = null,
         DateTime? min = null, DateTime? max = null, int stepMinutes = 30,
         string dateLabel = "", string timeLabel = "", InputTheme? style = null,
-        CalendarTheme? calendarStyle = null, bool labelHidden = false) =>
-        new DateTimePicker(selected, onChanged, min, max, stepMinutes, dateLabel, timeLabel, style, calendarStyle)
+        CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null, bool labelHidden = false) =>
+        new DateTimePicker(selected, onChanged, min, max, stepMinutes, dateLabel, timeLabel, style, calendarStyle,
+            firstDayOfWeek)
         {
             LabelHidden = labelHidden,
         };
 
     /// <summary>A month at a time — the grid a date is picked from.</summary>
     public static Calendar Calendar(DateOnly? selected = null, Action<DateOnly>? onChanged = null,
-        DateOnly? min = null, DateOnly? max = null, CalendarTheme? style = null) =>
-        new Calendar(selected, onChanged, min, max, style);
+        DateOnly? min = null, DateOnly? max = null, CalendarTheme? style = null, DayOfWeek? firstDayOfWeek = null) =>
+        new Calendar(selected, onChanged, min, max, style, firstDayOfWeek);
 
     /// <summary>One choice out of a dropdown list: the ungrouped <paramref name="options"/> first, then
     /// each of <paramref name="groups"/> under its heading, one index across them all. <paramref name="label"/>

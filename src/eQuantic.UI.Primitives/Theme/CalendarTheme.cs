@@ -50,7 +50,9 @@ public sealed record CalendarTheme
 
     // ---- DatePicker -------------------------------------------------------------------------------
 
-    /// <summary>The fill of the panel the calendar opens in (<see cref="IAppTheme.Surface"/>).</summary>
+    /// <summary>The fill of the panel the calendar opens in (<see cref="IAppTheme.Surface"/>), and of the sheet it
+    /// rises in on a phone. The panel's other members shape the anchored panel alone: the sheet takes its shape,
+    /// elevation and padding from <see cref="IAppTheme.Modal"/>.</summary>
     public ColorToken? PanelFill { get; init; }
 
     /// <summary>The panel's corner radius (the theme's medium shape).</summary>

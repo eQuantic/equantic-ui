@@ -5,6 +5,7 @@ Avatar.Initials  text  #1550: the avatar's child, a node (Flutter's CircleAvatar
 Avatar.Name  text  kept: the seed of the avatar's tint, never drawn
 Banner.Body  text  #1550: the banner's content, a node
 Banner.Title  text  #1550: the banner's title, a node
+BottomSheet.Label  text  kept: the sheet's accessible name, never drawn (#2020)
 CookieConsent.AcceptLabel  text  #1550: the accept action's child, a node
 CookieConsent.Body  text  #1550: the card's content, a node
 CookieConsent.PolicyHref  text  kept: an address, never drawn as text

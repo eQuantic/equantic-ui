@@ -34,8 +34,9 @@ public class AnAnchoredPanelStaysInTheViewportTests
     /// <summary>The open panel: the child of the node that places it, the last child of the last layer.</summary>
     private static Rect Panel(PhotonHost host) => host.LastFrame!.OverlayRoots[^1].Children[^1].Children[0].Bounds;
 
+    /// <summary>From a medium window up: a phone's calendar rises in a sheet instead (#2020,
+    /// <c>ACalendarFitsItsColumnsAndAPhoneTests</c>).</summary>
     [Theory]
-    [InlineData(390)]
     [InlineData(768)]
     [InlineData(1280)]
     public void ADatePickersCalendar_StaysInsideTheViewport(float width)

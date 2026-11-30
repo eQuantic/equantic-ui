@@ -2,13 +2,13 @@
   "en-US": {
     "firstDayOfWeek": 0,
     "dayNamesShort": [
-      "Sun",
-      "Mon",
-      "Tue",
-      "Wed",
-      "Thu",
-      "Fri",
-      "Sat"
+      "Su",
+      "Mo",
+      "Tu",
+      "We",
+      "Th",
+      "Fr",
+      "Sa"
     ],
     "dayNamesLong": [
       "Sunday",
@@ -103,16 +103,68 @@
     "dateFormatLetters": "DMA",
     "dateFormatHint": "DD/MM/AAAA"
   },
+  "pt-PT": {
+    "firstDayOfWeek": 0,
+    "dayNamesShort": [
+      "dom.",
+      "seg.",
+      "ter.",
+      "qua.",
+      "qui.",
+      "sex.",
+      "sáb."
+    ],
+    "dayNamesLong": [
+      "domingo",
+      "segunda-feira",
+      "terça-feira",
+      "quarta-feira",
+      "quinta-feira",
+      "sexta-feira",
+      "sábado"
+    ],
+    "monthNames": [
+      "janeiro",
+      "fevereiro",
+      "março",
+      "abril",
+      "maio",
+      "junho",
+      "julho",
+      "agosto",
+      "setembro",
+      "outubro",
+      "novembro",
+      "dezembro"
+    ],
+    "monthNamesShort": [
+      "jan.",
+      "fev.",
+      "mar.",
+      "abr.",
+      "mai.",
+      "jun.",
+      "jul.",
+      "ago.",
+      "set.",
+      "out.",
+      "nov.",
+      "dez."
+    ],
+    "shortDatePattern": "dd/MM/yyyy",
+    "dateFormatLetters": "DMA",
+    "dateFormatHint": "DD/MM/AAAA"
+  },
   "es-ES": {
     "firstDayOfWeek": 1,
     "dayNamesShort": [
-      "dom",
-      "lun",
-      "mar",
-      "mié",
-      "jue",
-      "vie",
-      "sáb"
+      "DO",
+      "LU",
+      "MA",
+      "MI",
+      "JU",
+      "VI",
+      "SA"
     ],
     "dayNamesLong": [
       "domingo",
@@ -158,13 +210,13 @@
   "fr-FR": {
     "firstDayOfWeek": 1,
     "dayNamesShort": [
-      "dim.",
-      "lun.",
-      "mar.",
-      "mer.",
-      "jeu.",
-      "ven.",
-      "sam."
+      "di",
+      "lu",
+      "ma",
+      "me",
+      "je",
+      "ve",
+      "sa"
     ],
     "dayNamesLong": [
       "dimanche",
@@ -210,13 +262,13 @@
   "de-DE": {
     "firstDayOfWeek": 1,
     "dayNamesShort": [
-      "So",
-      "Mo",
-      "Di",
-      "Mi",
-      "Do",
-      "Fr",
-      "Sa"
+      "So.",
+      "Mo.",
+      "Di.",
+      "Mi.",
+      "Do.",
+      "Fr.",
+      "Sa."
     ],
     "dayNamesLong": [
       "Sonntag",
@@ -366,13 +418,13 @@
   "en-GB": {
     "firstDayOfWeek": 1,
     "dayNamesShort": [
-      "Sun",
-      "Mon",
-      "Tue",
-      "Wed",
-      "Thu",
-      "Fri",
-      "Sat"
+      "Su",
+      "Mo",
+      "Tu",
+      "We",
+      "Th",
+      "Fr",
+      "Sa"
     ],
     "dayNamesLong": [
       "Sunday",
