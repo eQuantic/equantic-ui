@@ -120,6 +120,15 @@ export class SingleChildLayout extends MultiChildLayoutDelegate {
     super();
   }
 
+  /** The wrapped delegate's own answer, asked of the one it replaces when that one wraps a delegate of the same type. */
+  override shouldRelayout(oldDelegate: MultiChildLayoutDelegate): boolean {
+    return (
+      !(oldDelegate instanceof SingleChildLayout) ||
+      oldDelegate.single.constructor !== this.single.constructor ||
+      this.single.shouldRelayout(oldDelegate.single)
+    );
+  }
+
   override layout(constraints: BoxConstraints): Size {
     const size = constraints.constrain(this.single.getSize(constraints));
     const child = this.layoutChild(SingleChildLayout.childId, this.single.getConstraintsForChild(constraints));

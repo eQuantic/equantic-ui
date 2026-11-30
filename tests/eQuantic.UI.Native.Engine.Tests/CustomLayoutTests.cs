@@ -139,6 +139,26 @@ public class CustomLayoutTests
         laid.Children.Single().Bounds.Should().Be(new Rect(75, 40, 50, 20));
     }
 
+    /// <summary>A realizer reads a single-child node through its adapter: the delegate's own answer to whether it
+    /// lays out otherwise than the one it replaces has to reach it there.</summary>
+    [Fact]
+    public void ASingleChildDelegatesAnswerToRelayout_ReachesTheRealizer()
+    {
+        static MultiChildLayoutDelegate Adapter(SingleChildLayoutDelegate single) =>
+            new CustomSingleChildLayout(single, new Box(new BoxStyle { Width = 10, Height = 10 })).MultiChildDelegate;
+
+        Adapter(new Inset(4)).ShouldRelayout(Adapter(new Inset(4))).Should().BeFalse("the delegate says nothing changed");
+        Adapter(new Inset(4)).ShouldRelayout(Adapter(new Inset(8))).Should().BeTrue("the delegate says the inset changed");
+        Adapter(new Inset(4)).ShouldRelayout(Adapter(new Centred())).Should().BeTrue("a delegate of another type is no answer of this one's");
+    }
+
+    private sealed class Inset(float by) : SingleChildLayoutDelegate
+    {
+        public float By { get; } = by;
+
+        public override bool ShouldRelayout(SingleChildLayoutDelegate oldDelegate) => ((Inset)oldDelegate).By != By;
+    }
+
     private sealed class Centred : SingleChildLayoutDelegate
     {
         public override Point GetPositionForChild(Size size, Size childSize) =>
