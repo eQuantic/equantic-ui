@@ -8,7 +8,7 @@ A cast to a number of an enum value the twin types `any`, a BCL enum's such as `
 
 - Where the module is TypeScript, the table an enum's value is read from is written as an object any key indexes: `({ 'sunday': 0, … } as Record<string, number>)[day]`, its values `bigint` for a 64-bit enum, and the reverse table, a number to its member's key, `Record<string, string>`. The cast, the cast back and the hash all go through it.
 - Where the module is JavaScript, the table is written as it always was. The JavaScript a TypeScript module becomes is the same as before: an `as` writes no code.
-- The calendar goes back to `(int)day` once #2019 is on main.
+- The calendar's week start goes back to `(int)day`, which #2029 had written as a `switch` over the days to build.
 
 Parts reached: eqc (`EnumShape`, `GetHashCodeStrategy`) and the runtime's transpiled components that read a table (`CodeEditor`, `CodeDiagnostics`, three sites, TypeScript only). Neither the public surface nor the developer surface moves. Nothing breaks.
 

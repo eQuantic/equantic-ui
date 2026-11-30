@@ -5,7 +5,7 @@
 
 ## 2. The calendar
 
-- [ ] 2.1 Once #2019 is on main, `Calendar` (and `DatePicker`, where it reads the day the same way) goes back to `(int)day`, and the runtime's strict `tsc` passes
+- [x] 2.1 With #2029 on main, `Calendar`'s week start goes back to `(int)day` (the pickers hand the day to the calendar and read it no other way), and the runtime's strict `tsc` passes; with eqc as on main, `Calendar.ts` fails it with TS7053, the issue's own error
 
 ## 3. Documentation
 
