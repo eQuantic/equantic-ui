@@ -84,6 +84,10 @@ export class CustomLayoutState implements NodeState {
         if (!wrapper || !box) return Size.zero;
         bound(wrapper, box, constraints);
         const read = box.getBoundingClientRect();
+        // Measured in the room the constraints allow, the wrapper then takes the child's own size: left the room's,
+        // a child placed toward an edge carried its whole room past the box, and the page scrolled over nothing.
+        wrapper.style.width = px(read.width);
+        wrapper.style.height = px(read.height);
         return new Size(dp(read.width), dp(read.height));
       },
       position: (id, offset) => {
@@ -124,7 +128,8 @@ export class CustomLayoutState implements NodeState {
 
 /**
  * Gives a child's wrapper the room `constraints` allow, their maximum, definite where it is finite and the child's
- * own where it is not, and sets their bounds on the child's box: the room and the bounds Photon measures it in.
+ * own where it is not, and sets their bounds on the child's box: the room and the bounds Photon measures it in. The
+ * wrapper keeps that room only while the child is measured.
  */
 function bound(wrapper: HTMLElement, box: HTMLElement, constraints: BoxConstraints): void {
   wrapper.style.width = constraints.hasBoundedWidth ? px(constraints.maxWidth) : 'max-content';

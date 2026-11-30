@@ -140,6 +140,23 @@ describe('a CustomMultiChildLayout in the browser', () => {
     expect(box.style.width).toBe('');
   });
 
+  it("leaves each child's wrapper the child's own size, so nothing of its room reaches past the box", async () => {
+    const container = mount();
+    await settle();
+
+    const sizes = Array.from(layoutBox(container).children).map((wrapper) => [
+      (wrapper as HTMLElement).style.width,
+      (wrapper as HTMLElement).style.height,
+    ]);
+    // Measured in a column 160 wide and as tall as it likes, each child is 160 by its natural height.
+    expect(sizes).toEqual([
+      ['160px', '100px'],
+      ['160px', '50px'],
+      ['160px', '70px'],
+      ['160px', '30px'],
+    ]);
+  });
+
   it('lays out again when the room changes', async () => {
     const container = mount();
     await settle();
