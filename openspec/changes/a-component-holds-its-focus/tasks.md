@@ -34,9 +34,9 @@
 
 ## 5. Navigable.FocusVersion goes
 
-- [ ] 5.1 Delete `Navigable.FocusVersion` (C#, `vocabulary.ts`, `nodes.ts`), the version half of `CompositeFocusState` and `focusCompositeAfterRender` (web) and `AdoptCompositeFocus` with `_compositeFocus` (Photon); `*REMOVED*` lines in Primitives' unshipped file
-- [ ] 5.2 `TreeView` holds a `FocusNode`, wraps its `Navigable` in `Focus(focusNode: _focus, child: …)` and calls `_focus.RequestFocus()` where it bumped `_focusVersion`; the transpiled `TreeView.ts` regenerated
-- [ ] 5.3 Check against the real thing: the `navigable-composites` scenarios on both targets (`TreeViewTests`, `NavigableOnPhotonTests`, `shared/tree-view.spec.ts`): a rename field closed by Enter leaves the tree's stop with the keyboard, and a mounted tree takes nothing; each fails when the request is applied before the write
+- [x] 5.1 Delete `Navigable.FocusVersion` (C#, `vocabulary.ts`, `nodes.ts`), the version half of `CompositeFocusState` and `focusCompositeAfterRender` (web) and `AdoptCompositeFocus` with `_compositeFocus` (Photon); `*REMOVED*` lines in Primitives' unshipped file
+- [x] 5.2 `TreeView` holds a `FocusNode`, wraps its `Navigable` in `Focus(focusNode: _focus, child: …)` and calls `_focus.RequestFocus()` where it bumped `_focusVersion`; the transpiled `TreeView.ts` regenerated
+- [x] 5.3 Check against the real thing: the `navigable-composites` scenarios on both targets (`TreeViewTests`, `NavigableOnPhotonTests`, `shared/tree-view.spec.ts`): a rename field closed by Enter leaves the tree's stop with the keyboard, and a mounted tree takes nothing; each fails when the request is applied before the write
 
 ## 6. The sample
 
