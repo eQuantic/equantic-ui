@@ -19,11 +19,13 @@ public sealed record RgbaImage(int Width, int Height, byte[] Rgba)
     {
         ArgumentOutOfRangeException.ThrowIfZero(width);
         ArgumentOutOfRangeException.ThrowIfZero(height);
-        var bytes = (UInt128)width * height * 4;
-        if (bytes > (UInt128)Array.MaxLength)
+        // The pixels first: two 64-bit counts multiply within UInt128, and four bytes a pixel on top of that could
+        // wrap it, (2^63)² × 4 being 2^128, which came back as 0 (round 1 of #1949's review).
+        var pixels = (UInt128)width * height;
+        if (pixels > (UInt128)(Array.MaxLength / 4))
             throw new NotSupportedException(
-                $"An image of {width} × {height} pixels needs {bytes} bytes of RGBA, more than an array holds ({Array.MaxLength}).");
-        return (int)bytes;
+                $"An image of {width} × {height} pixels needs {(System.Numerics.BigInteger)pixels * 4} bytes of RGBA, more than an array holds ({Array.MaxLength}).");
+        return (int)(pixels * 4);
     }
 }
 
