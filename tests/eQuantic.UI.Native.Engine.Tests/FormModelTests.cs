@@ -253,6 +253,19 @@ public class FormModelTests
         form.Submitting.Should().BeFalse();
     }
 
+    /// <summary>A refusal that carries no error, which an app's own code or a server other than the SDK's can throw,
+    /// still says why the form did not submit: its message is the form's error.</summary>
+    [Fact]
+    public async Task ARefusalWithNoError_PutsItsMessageOnTheForm()
+    {
+        var form = Filled();
+
+        var ok = await form.SubmitAsync(() => throw new ServerValidationException("The registrations are closed.", []));
+
+        ok.Should().BeFalse();
+        form.SubmitError.Should().Be("The registrations are closed.", "a refusal that names nothing is still a reason");
+    }
+
     /// <summary>A server error whose path names no field reaches <see cref="FormController.SubmitError"/>
     /// when the page applies the verdict by hand too: it was dropped, and the form refused to submit
     /// without saying why (#1984).</summary>

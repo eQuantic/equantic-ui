@@ -87,7 +87,7 @@ export class FormController {
             let refusal = $e;
             let error = $e;
             if ($eq.exceptions.is($e, 'eQuantic.UI.Primitives.ServerValidationException')) {
-                this.applyServerErrors(refusal.errors);
+                this.applyServerErrors(refusal.errors, $eq.collections.count(refusal.errors) === 0 ? refusal.message : null);
                 return false;
             } else {
                 this.submitError = error.message;
@@ -104,7 +104,7 @@ export class FormController {
         if (!(formError == null)) $eq.collections.listAdd(unclaimed, formError);
         for (const error of $eq.collections.sequenceWalk(errors)) {
             let named: any; 
-            if ((($0) => (() => { let $p8803_0: any; return (($0 != null && ($p8803_0 ?? ($p8803_0 = [$0.relevant]))[0] === true) && (named = $0, true)); })())(this.field(error.field))) named.fail(error.message); else $eq.collections.listAdd(unclaimed, error.message);
+            if ((($0) => (() => { let $p8954_0: any; return (($0 != null && ($p8954_0 ?? ($p8954_0 = [$0.relevant]))[0] === true) && (named = $0, true)); })())(this.field(error.field))) named.fail(error.message); else $eq.collections.listAdd(unclaimed, error.message);
         }
         this.submitError = unclaimed.length === 0 ? null : $eq.text.join(' ', unclaimed);
         this.changed?.();

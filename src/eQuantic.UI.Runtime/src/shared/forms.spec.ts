@@ -197,6 +197,20 @@ describe('the form model in the browser (C# cross-pin)', () => {
     expect(form.submitting).toBe(false);
   });
 
+  it('puts the message of a refusal that carries no error on the form', async () => {
+    const form = signUp();
+    form.set('email', 'ana@equantic.tech');
+    form.set('password', 'correcthorse');
+    form.set('confirm', 'correcthorse');
+
+    const ok = await form.submitAsync(async () => {
+      throw new ServerValidationException('The registrations are closed.', []);
+    });
+
+    expect(ok).toBe(false);
+    expect(form.submitError).toBe('The registrations are closed.');
+  });
+
   it('puts a server error naming no field on the form when the page applies the verdict itself', () => {
     const form = signUp();
 

@@ -182,7 +182,8 @@ public sealed class FormController
         }
         catch (ServerValidationException refusal)
         {
-            ApplyServerErrors(refusal.Errors);
+            // A refusal that names no error at all still says why: its own message is the form's.
+            ApplyServerErrors(refusal.Errors, refusal.Errors.Count == 0 ? refusal.Message : null);
             return false;
         }
         catch (Exception error)
