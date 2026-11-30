@@ -259,7 +259,7 @@ public class FlutterParityPinTests
         // Box's is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
-            && Descendants("SingleChildNode") == 34 && Has("FlexNode")
+            && Descendants("SingleChildNode") == 35 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),
 
         // 2 — layout
@@ -299,6 +299,8 @@ public class FlutterParityPinTests
         ["DecorationImage"] = () => HasMember("BoxStyle", "Patterns") && Has("DrawingPattern") && Has("ImagePattern")
             && HasMember("ArtworkPattern", "Anchor") && HasMember("ArtworkPattern", "HorizontalRepeat")
             && HasMember("Pattern", "Attachment") && HasMember("DrawingPattern", "Opacity"),
+        ["ShaderMask"] = () => HasMember("OpacityMask", "Gradient") && Has("LinearOpacityGradient")
+            && Has("RadialOpacityGradient") && Has("RadialExtent") && HasMember("OpacityStop", "Opacity"),
         ["WidgetStateProperty"] = () => HasMember("BoxStyle", "Hover") && HasMember("BoxStyle", "Focus")
             && HasMember("BoxStyle", "Pressed")
             && HasMember("StyleDiff", "Shadows") && HasMember("StyleDiff", "Transform"),

@@ -45,6 +45,9 @@ public sealed record ImagePattern : ArtworkPattern
 
     private const string EmptySource = "A tile's image source names the image it repeats, so it is never empty.";
 
+    /// <inheritdoc/>
+    public override PatternKind PatternKind => PatternKind.Image;
+
     private protected override TResult Dispatch<TState, TResult>(IPatternVisitor<TState, TResult> visitor, TState state) =>
         visitor.Visit(this, state);
 }

@@ -47,6 +47,9 @@ public sealed record DrawingPattern : ArtworkPattern
         }
     } = 1;
 
+    /// <inheritdoc/>
+    public override PatternKind PatternKind => PatternKind.Drawing;
+
     private protected override TResult Dispatch<TState, TResult>(IPatternVisitor<TState, TResult> visitor, TState state) =>
         visitor.Visit(this, state);
 }
