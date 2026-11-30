@@ -404,6 +404,10 @@ public class FlutterParityPinTests
             && AndroidShellCode.Value.Contains("LiveRegion", StringComparison.Ordinal),
         ["MergeSemantics"] = () => Has("MergeSemantics") && Has("ExcludeSemantics")
             && WebRealizerCode().Contains("\"aria-labelledby\"", StringComparison.Ordinal),
+        // The two parts, the description a stop carries for them, and the web's ids listed on the nameable (#1916).
+        ["Semantics(namesRoute: true)"] = () => Has("LabelPart") && Has("DescriptionPart")
+            && HasMember("SemanticNode", "Description")
+            && WebRealizerCode().Contains("\"aria-describedby\"", StringComparison.Ordinal),
         ["Localizations"] = () => Has("ICultureController") && Nothing("LocalizationsDelegate"),
         // The enum, the inherited node that sets it for a subtree, and the context member that reads it;
         // the web's half (the shell's dir, the logical CSS) is held by the Web and Server suites (#1568).

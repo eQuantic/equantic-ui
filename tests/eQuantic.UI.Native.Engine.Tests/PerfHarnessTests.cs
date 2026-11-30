@@ -361,38 +361,55 @@ public class PerfHarnessTests
     {
         var host = Open(new StatefulDashboard(), recycleFrames: true);
         var pressed = 0;
-        void PressACard()
+        var at = 0f;
+        var builder = new DisplayListBuilder();
+        return SteadyBytesPerFrame(() =>
         {
+            builder.Reset();
             var buttons = host.LastFrame!.HitRegions;
             var centre = buttons[pressed++ % buttons.Count].Bounds.Center;
             host.PressDown(centre.X, centre.Y);
             host.PressUp(centre.X, centre.Y);
-        }
+            host.RenderFrame(builder, at += 8f);
+        });
+    }
 
-        for (var frame = 0; frame < 10; frame++)
-        {
-            PressACard();
-            host.RenderFrame(new DisplayListBuilder(), frame * 8f);
-        }
+    /// <summary>
+    /// What one <paramref name="frame"/> allocates once it is steady, read the way a guard can trust (#2008): after a
+    /// warm-up long enough for the JIT's final tier, the least of several batches. At its first tiers the JIT
+    /// allocates on the heap what its final tier keeps on the stack, and it promotes on a background thread after a
+    /// pause, so a measurement taken while that work is under way read more on a slower runner: the pressed frame
+    /// read 34,849 bytes on the queue's Linux runner, over its ceiling, where this Mac read 34,719 every time.
+    /// </summary>
+    private static long SteadyBytesPerFrame(Action frame)
+    {
+        for (var i = 0; i < 200; i++) frame();
+        // The tier-up the frames above asked for is compiled behind a call-counting delay of 100 ms.
+        Thread.Sleep(300);
+        for (var i = 0; i < 200; i++) frame();
 
-        const int measured = 60;
-        var builder = new DisplayListBuilder();
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var frame = 0; frame < measured; frame++)
+        const int batches = 5, perBatch = 60;
+        var least = long.MaxValue;
+        for (var batch = 0; batch < batches; batch++)
         {
-            builder.Reset();
-            PressACard();
-            host.RenderFrame(builder, 80f + frame * 8f);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < perBatch; i++) frame();
+            least = Math.Min(least, (GC.GetAllocatedBytesForCurrentThread() - before) / perBatch);
         }
-        return (GC.GetAllocatedBytesForCurrentThread() - before) / measured;
+        return least;
     }
 
     /// <summary>
     /// Measured 2026-10-18 (#976): 94,190 bytes on main, where every frame after input rebuilt the
     /// page and its 24 cards, and 31,246 once it builds the one card the handler's SetState marked.
-    /// The ceiling is that number and about a tenth.
+    /// By 2026-11-28 it read 34,719, and 34,849 on the queue's Linux runner (#2008). A bisection of main found two
+    /// steps, #1211 (+1,344 bytes, a hit region's id and shape) and #1884 (+928, the gesture arena), and every frame
+    /// allocated its thirteen region lists afresh, sized like the last frame's, so a frame cost more each time a
+    /// region grew. A recycled frame now fills the lists of the frame before last, which took 6,024 bytes off, and
+    /// the steady frame reads 28,312 bytes here. The ceiling is 31 KiB, an eighth over it, and a frame that rebuilds
+    /// every card reads 109,540.
     /// </summary>
-    private const long PooledPressedCeilingBytesPerFrame = 34 * 1024;
+    private const long PooledPressedCeilingBytesPerFrame = 31 * 1024;
 
     [Fact]
     public void AFrameAfterAPress_StaysUnderItsCeiling()
