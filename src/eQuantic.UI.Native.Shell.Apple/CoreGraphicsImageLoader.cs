@@ -84,21 +84,24 @@ public sealed partial class CoreGraphicsImageLoader : IImageLoader
             image = CGImageSourceCreateImageAtIndex(imageSource, 0, IntPtr.Zero);
             if (image == IntPtr.Zero) return null;
 
-            var width = (int)CGImageGetWidth(image);
-            var height = (int)CGImageGetHeight(image);
-            if (width <= 0 || height <= 0) return null;
+            var (wide, tall) = (CGImageGetWidth(image), CGImageGetHeight(image));
+            if (wide == 0 || tall == 0) return null;
+            // Counted before anything is allocated, in a type the product cannot overflow: an image whose pixels an
+            // array cannot hold is refused with its size, never decoded into a buffer cut short (#1949).
+            var length = RgbaImage.ByteCount(wide, tall);
+            var (width, height) = ((int)wide, (int)tall);
 
             // RGBA8888 premultiplied-last: R,G,B,A byte order in memory, row 0 = the visual top.
             colorSpace = CGColorSpaceCreateDeviceRGB();
             context = CGBitmapContextCreate(IntPtr.Zero, (nuint)width, (nuint)height,
-                8, (nuint)(width * 4), colorSpace, 1 /* kCGImageAlphaPremultipliedLast */);
+                8, (nuint)width * 4, colorSpace, 1 /* kCGImageAlphaPremultipliedLast */);
             if (context == IntPtr.Zero) return null;
 
             CGContextDrawImage(context, new CGRect(0, 0, width, height), image);
             var data = CGBitmapContextGetData(context);
             if (data == IntPtr.Zero) return null;
 
-            var rgba = new byte[width * height * 4];
+            var rgba = new byte[length];
             Marshal.Copy(data, rgba, 0, rgba.Length);
 
             // CG hands back PREMULTIPLIED; the engine's Rgba8 contract is STRAIGHT sRGB.

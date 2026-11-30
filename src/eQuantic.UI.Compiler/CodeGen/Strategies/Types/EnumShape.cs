@@ -112,7 +112,23 @@ internal static class EnumShape
     internal static JsExpr ValueOf(INamedTypeSymbol enumType, JsExpr held, ConversionContext context) =>
         enumType.IsFlagsEnum()
             ? held
-            : JsExpr.Template($"(({KeyToValue(enumType)})[{{0}}] ?? {{0}})", [held]);
+            : JsExpr.Template(NumberOf(enumType, "{0}", context), [held]);
+
+    /// <summary>
+    /// The number <paramref name="held"/>, a template's slot or a name, is: a key's member's value read from
+    /// the table of values, or the value itself where no member names it.
+    /// </summary>
+    internal static string NumberOf(INamedTypeSymbol enumType, string held, ConversionContext context) =>
+        $"({Indexable(KeyToValue(enumType), FlagsTsType(enumType), context)}[{held}] ?? {held})";
+
+    /// <summary>
+    /// A table as an object any key indexes. Its literal's type names its keys and nothing else, so the
+    /// strict <c>tsc</c> refused it indexed by a value the twin types <c>any</c>, a BCL enum's such as
+    /// <c>DayOfWeek</c>, which the runtime has no union type for (TS7053, #2025). Where the module is
+    /// JavaScript there is no type to give, and the table is written as it always was.
+    /// </summary>
+    private static string Indexable(string table, string valueType, ConversionContext context) =>
+        context.TypeAnnotations ? $"({table} as Record<string, {valueType}>)" : $"({table})";
 
     /// <summary>
     /// What the browser holds for a number: its member's key, or the number itself where no member has
@@ -121,7 +137,7 @@ internal static class EnumShape
     internal static JsExpr Held(INamedTypeSymbol enumType, JsExpr number, ConversionContext context) =>
         enumType.IsFlagsEnum()
             ? number
-            : JsExpr.Template($"(({ValueToKey(enumType)})[{{0}}] ?? {{0}})", [number]);
+            : JsExpr.Template($"({Indexable(ValueToKey(enumType), "string", context)}[{{0}}] ?? {{0}})", [number]);
 
     /// <summary>The key of the first member with this value, or null where no member has it.</summary>
     internal static string? KeyOf(INamedTypeSymbol enumType, decimal value) =>

@@ -73,6 +73,9 @@ export interface DateTimeFormatData {
   /** Sunday first, as `System.DayOfWeek` counts. */
   dayNames: string[];
   abbreviatedDayNames: string[];
+  /** What heads a day's column in a calendar: .NET's `ShortestDayNames`, CLDR's short width, which
+   * `Intl` does not offer (#2019). Sunday first. */
+  shortestDayNames: string[];
   /** January first, twelve of them. */
   monthNames: string[];
   abbreviatedMonthNames: string[];
@@ -202,6 +205,7 @@ export const INVARIANT_FORMAT: CultureFormat = Object.freeze({
     firstDayOfWeek: 0,
     dayNames: INVARIANT_DAYS,
     abbreviatedDayNames: INVARIANT_DAYS.map((day) => day.slice(0, 3)),
+    shortestDayNames: INVARIANT_DAYS.map((day) => day.slice(0, 2)),
     monthNames: INVARIANT_MONTHS,
     abbreviatedMonthNames: INVARIANT_MONTHS.map((month) => month.slice(0, 3)),
     monthGenitiveNames: INVARIANT_MONTHS,

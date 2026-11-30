@@ -1,4 +1,4 @@
-import { $eq, Anchored, Box, BoxStyle, BuildContext, Calendar, CalendarTheme, CornerRadii, DateOnly, DevelopmentNotices, EdgeInsets, Icon, IconGlyph, KeyChord, Pressable, SdkStrings, Shortcut, StatefulComponent, TextInput, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, AdaptiveNode, Anchored, BottomSheet, Box, BoxStyle, BuildContext, Calendar, CalendarTheme, CornerRadii, DateOnly, DevelopmentNotices, EdgeInsets, Icon, IconGlyph, KeyChord, Pressable, Row, SdkStrings, Shortcut, SizeValue, StatefulComponent, TextInput, UiComponent, VisualNode } from "../runtime-exports";
 
 export class DatePicker extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.DatePicker';
@@ -15,6 +15,7 @@ export class DatePicker extends StatefulComponent {
     declare label: string;
     declare style: any;
     declare calendarStyle: any;
+    declare firstDayOfWeek: any;
 
     get disabled() {
         return this._disabled;
@@ -40,7 +41,7 @@ export class DatePicker extends StatefulComponent {
         this._composed = value;
     }
 
-    constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, label: any = '', style: any = null, calendarStyle: any = null, props?: any) {
+    constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, label: any = '', style: any = null, calendarStyle: any = null, firstDayOfWeek: any = null, props?: any) {
         super();
         if (selected !== undefined) this.selected = selected;
         if (onChanged !== undefined) this.onChanged = onChanged;
@@ -49,6 +50,7 @@ export class DatePicker extends StatefulComponent {
         if (label !== undefined) this.label = label;
         if (style !== undefined) this.style = style;
         if (calendarStyle !== undefined) this.calendarStyle = calendarStyle;
+        if (firstDayOfWeek !== undefined) this.firstDayOfWeek = firstDayOfWeek;
         this.selected = selected;
         this.onChanged = onChanged;
         this.min = min;
@@ -56,6 +58,7 @@ export class DatePicker extends StatefulComponent {
         this.label = label;
         this.style = style;
         this.calendarStyle = calendarStyle;
+        this.firstDayOfWeek = firstDayOfWeek;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -66,9 +69,8 @@ export class DatePicker extends StatefulComponent {
         let typed: any; 
         let invalid = (($0) => (($0 != null && $0.length > 0) && (typed = $0, true)))(this._typing) && DatePicker.parse(typed) == null;
         let slot = CalendarTheme.merge(theme.calendar, this.calendarStyle);
-        let panel = new Box(new BoxStyle({ background: slot?.panelFill ?? theme.surface, cornerRadius: new CornerRadii(slot?.panelRadius ?? theme.shape('medium')), borderWidth: slot?.panelBorderWidth ?? 1, borderColor: slot?.panelBorderColor ?? theme.border, elevation: slot?.panelElevation ?? 2, padding: EdgeInsets.all(slot?.panelPadding ?? 12) }), new Calendar(this.selected, $eq.delegates.bound(this, this.pick), this.min, this.max, this.calendarStyle));
-        let opener: VisualNode = new Anchored(new Pressable(new Icon(IconGlyph.fromIcons('calendar'), slot?.openerIconSize ?? 20, slot?.openerColor ?? theme.textSecondary), $eq.delegates.bound(this, this.toggle), { label: SdkStrings.chooseDate, expanded: this._open }), panel, { open: this._open && !this.disabled, onDismiss: $eq.delegates.bound(this, this.close).bind(this), placement: 'bottomEnd', panelRole: 'dialog' });
-        opener = new Shortcut(opener, KeyChord.escape, $eq.delegates.bound(this, this.close), { enabled: this._open && !this.disabled });
+        let panel = new Box(new BoxStyle({ background: slot?.panelFill ?? theme.surface, cornerRadius: new CornerRadii(slot?.panelRadius ?? theme.shape('medium')), borderWidth: slot?.panelBorderWidth ?? 1, borderColor: slot?.panelBorderColor ?? theme.border, elevation: slot?.panelElevation ?? 2, padding: EdgeInsets.all(slot?.panelPadding ?? 12) }), new Calendar(this.selected, $eq.delegates.bound(this, this.pick), this.min, this.max, this.calendarStyle, this.firstDayOfWeek));
+        let opener = new AdaptiveNode(this.sheetOpener(theme, slot), this.dockedOpener(theme, slot, panel));
         return new TextInput(shown, $eq.delegates.bound(this, this.type), this.label, SdkStrings.dateFormatHint, null, invalid ? SdkStrings.dateFormatHint : null, null, 'large', this.disabled ? null : opener, 'text', null, null, this.style, { disabled: this.disabled, labelHidden: this.labelHidden });
     }
 
@@ -87,9 +89,29 @@ export class DatePicker extends StatefulComponent {
         this.label = fresh.label;
         this.style = fresh.style;
         this.calendarStyle = fresh.calendarStyle;
+        this.firstDayOfWeek = fresh.firstDayOfWeek;
         this._disabled = fresh.disabled;
         this._labelHidden = fresh.labelHidden;
         this._composed = fresh.composed;
+    }
+
+    openerGlyph(theme: any, slot: any) {
+        return new Pressable(new Icon(IconGlyph.fromIcons('calendar'), slot?.openerIconSize ?? 20, slot?.openerColor ?? theme.textSecondary), $eq.delegates.bound(this, this.toggle), { label: SdkStrings.chooseDate, expanded: this._open });
+    }
+
+    dockedOpener(theme: any, slot: any, panel: VisualNode) {
+        let opener: VisualNode = new Anchored(this.openerGlyph(theme, slot), panel, { open: this._open && !this.disabled, onDismiss: $eq.delegates.bound(this, this.close).bind(this), placement: 'bottomEnd', panelRole: 'dialog' });
+        return new Shortcut(opener, KeyChord.escape, $eq.delegates.bound(this, this.close), { enabled: this._open && !this.disabled });
+    }
+
+    sheetOpener(theme: any, slot: any) {
+        let opener = new Row(0);
+        opener.add(this.openerGlyph(theme, slot));
+        if (!this._open || this.disabled) return opener;
+        let centred = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, main: 'center' });
+        centred.add(new Calendar(this.selected, $eq.delegates.bound(this, this.pick), this.min, this.max, this.calendarStyle, this.firstDayOfWeek));
+        opener.add(new BottomSheet(centred, $eq.delegates.bound(this, this.close), true, SdkStrings.chooseDate, { fill: (slot?.panelFill ?? null) }));
+        return opener;
     }
 
     pick(day: DateOnly) {
