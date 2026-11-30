@@ -3,7 +3,7 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Components;
 
 /// <summary>
-/// The design system's TextInput (spec B9): single-line entry in a stateful container — label above
+/// The design system's TextInput (spec B9): single-line entry in a stateful container — title above
 /// (Label role, 6dp gap), Radius.Md box with 1dp BorderStrong on Surface (2dp Primary when focused,
 /// padding compensates -1dp; Destructive when errored, focus keeps it), leading icon slot, and the
 /// helper/error line ALWAYS reserved below (5dp gap) so error swaps never shift layout. The FIRST
@@ -17,18 +17,19 @@ public sealed class TextInput : StatefulComponent
 {
     private bool _focused;
 
-    public TextInput(string value, Action<string>? onChanged = null, string label = "",
-        string? placeholder = null, string? helper = null, string? error = null,
+    public TextInput(string value, Action<string>? onChanged = null, VisualNode? title = null,
+        string? placeholder = null, VisualNode? helper = null, VisualNode? error = null,
         Icons? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
-        InputTheme? style = null)
+        InputTheme? style = null, string? semanticLabel = null)
     {
         if (size == SizeVariant.Small)
             throw new ArgumentOutOfRangeException(nameof(size),
                 "TextInput has no Small size — text + padding can't fit 32dp (spec B9).");
         Value = value;
         OnChanged = onChanged;
-        Label = label;
+        Title = title;
+        SemanticLabel = semanticLabel;
         Placeholder = placeholder;
         Helper = helper;
         Error = error;
@@ -43,21 +44,40 @@ public sealed class TextInput : StatefulComponent
 
     public string Value { get; private set; }
     public Action<string>? OnChanged { get; private set; }
-    public string Label { get; private set; }
+    /// <summary>
+    /// What is drawn above the box, in the label role and the secondary colour when it names neither: a string,
+    /// or a node of the app's own. It names the entry through its part (#1916), the affixes after it, so a title
+    /// that is a component of the app's own names the field by the words it draws. Flutter's
+    /// <c>InputDecoration.label</c>.
+    /// </summary>
+    public VisualNode? Title { get; private set; }
 
     /// <summary>
-    /// Whether the label is left out of the drawing, for a form that lays its labels out itself: it
-    /// still names the field for assistive technology, and nothing above the box repeats the one the
-    /// form already drew (#1780). Backed by a field, so <see cref="AdoptConfig"/> can carry it.
+    /// The field's name when it is not the title's words, a string never drawn: for a form that draws its labels
+    /// in a cell of its own, where a part beside the field would reach every field of the form. It names the
+    /// entry over the title, the affixes after it. Flutter's <c>semanticLabel</c>.
     /// </summary>
-    public bool LabelHidden { get => _labelHidden; init => _labelHidden = value; }
-    private bool _labelHidden;
+    public string? SemanticLabel { get; private set; }
+
+    /// <summary>
+    /// Whether the title is left out of the drawing, for a form that draws its labels itself: nothing above the
+    /// box repeats the one the form already drew (#1780). The field is then named by
+    /// <see cref="SemanticLabel"/>, which it refuses to be without. Backed by a field, so
+    /// <see cref="AdoptConfig"/> can carry it.
+    /// </summary>
+    public bool TitleHidden { get => _titleHidden; init => _titleHidden = value; }
+    private bool _titleHidden;
     public string? Placeholder { get; private set; }
-    public string? Helper { get; private set; }
+
+    /// <summary>What the line below the box says while there is no error, in the caption role and the muted
+    /// colour when it names neither: a string, or a node of the app's own. It describes the entry through its
+    /// part (#1916).</summary>
+    public VisualNode? Helper { get; private set; }
 
     /// <summary>Non-null switches the container/helper to Destructive (validation is the APP's
-    /// call — on blur or submit, never per keystroke on first entry; spec B9).</summary>
-    public string? Error { get; private set; }
+    /// call — on blur or submit, never per keystroke on first entry; spec B9). Drawn in the line below the box
+    /// in the destructive colour when it names none, it describes the entry in the helper's place.</summary>
+    public VisualNode? Error { get; private set; }
 
     public Icons? Leading { get; private set; }
 
@@ -81,9 +101,10 @@ public sealed class TextInput : StatefulComponent
 
     /// <summary>
     /// Text drawn before the entry, inside the field's box, in the muted colour: a currency's symbol.
-    /// Part of the value rather than a label, as <see cref="Stepper.Suffix"/> is, so it is announced with
-    /// the field's name (<c>Price (€)</c>): a screen reader on the field reads its name and its value,
-    /// and not the text beside it. Flutter's <c>InputDecoration.prefixText</c>.
+    /// Part of the value rather than a label, as <see cref="Stepper.Suffix"/> is. A field named by its
+    /// <see cref="SemanticLabel"/> is announced with it after the name (<c>Price (€)</c>), and beside a title
+    /// it is read where it stands, after the title and before the entry. Flutter's
+    /// <c>InputDecoration.prefixText</c>.
     /// </summary>
     public string? Prefix { get; private set; }
 
@@ -123,8 +144,9 @@ public sealed class TextInput : StatefulComponent
         if (next is not TextInput fresh) return;
         Value = fresh.Value;
         OnChanged = fresh.OnChanged;
-        Label = fresh.Label;
-        _labelHidden = fresh.LabelHidden;
+        Title = fresh.Title;
+        SemanticLabel = fresh.SemanticLabel;
+        _titleHidden = fresh.TitleHidden;
         Placeholder = fresh.Placeholder;
         Helper = fresh.Helper;
         Error = fresh.Error;
@@ -143,12 +165,18 @@ public sealed class TextInput : StatefulComponent
 
     public override VisualNode Build(ComponentContext context)
     {
+        // A hidden title draws nothing, so the field would be named by nothing at all: refused, as loudly as a
+        // form would otherwise go silent for a screen reader.
+        if (TitleHidden && SemanticLabel is not { Length: > 0 })
+            throw new InvalidOperationException(
+                "A field whose title is hidden is named by its semanticLabel (a DateTimePicker's dateSemanticLabel): "
+                + "give it one, with the words the form draws beside it, or show the title (#1609).");
         var theme = context.Theme;
         // The instance's style over the theme's Input slot, then its control ladder, then the component's own (§3.10).
         var slot = InputTheme.Merge(theme.Input, Style);
         var height = ControlMetrics.Height(context, Size, slot?.Controls);
 
-        var hasError = !string.IsNullOrEmpty(Error);
+        var hasError = Error is not null;
         var borderColor = hasError
             ? theme.Colors(Variant.Destructive).Base
             : _focused ? theme.Colors(Variant.Primary).Base : slot?.BorderColor ?? theme.BorderStrong;
@@ -159,10 +187,14 @@ public sealed class TextInput : StatefulComponent
         var restPadding = slot?.PaddingX ?? 14f;
         var paddingX = _focused ? restPadding - (focusBorder - restBorder) : restPadding;
 
-        // The caption is both the VISIBLE helper/error line below and the entry's accessible
-        // description — one string, two renderings, so what a screen reader hears is exactly
-        // what the sighted user reads.
-        var caption = hasError ? Error! : Helper ?? "";
+        // The caption is both the VISIBLE helper/error line below and the entry's accessible description, through
+        // its part: what a screen reader hears is exactly what the sighted user reads.
+        var caption = (hasError ? Error : Helper) ?? new Text("");
+        // The title names the entry through its part, unless the app names the field itself (SemanticLabel), which
+        // then names it with the affixes in parentheses as the entry's own label. Beside a title the affixes are
+        // read where they stand: a part inside the row would reach the entry there first and claim it, and the
+        // title and the line below, one level out, would then name and describe the dialog around the field.
+        var named = SemanticLabel is { Length: > 0 };
 
         // Fill the container's content box so Cross=Center centers within the 48dp frame —
         // a hug-height row would sit at the top of the Box on both targets.
@@ -186,9 +218,8 @@ public sealed class TextInput : StatefulComponent
         })
         {
             Placeholder = Placeholder,
-            Label = AccessibleName(),
+            Label = named ? AccessibleName(SemanticLabel!) : null,
             Kind = Kind,
-            Description = caption.Length > 0 ? caption : null,
             Invalid = hasError,
             Disabled = Disabled,
             Obscure = Obscure,
@@ -216,20 +247,33 @@ public sealed class TextInput : StatefulComponent
             Padding = EdgeInsets.Symmetric(paddingX, 0),
         }, row);
 
-        var top = new Column(gap: slot?.LabelGap ?? 6) { Width = SizeValue.Fill };
-        if (Label.Length > 0 && !LabelHidden) top.Add(new Text(Label, slot?.LabelRole ?? TypeRole.Label, theme.TextSecondary));
-        top.Add(container);
+        // The title, the box and the line below it are one column's children, so the parts beside the entry reach it
+        // together: a part that reached it claims it, and one further out would describe the dialog around the
+        // field instead. The gaps are the title's and the line's own padding.
+        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        if (Title is { } title && !TitleHidden)
+        {
+            var drawn = new Box(new BoxStyle
+            {
+                Foreground = theme.TextSecondary,
+                Content = new ContentStyle { Role = slot?.LabelRole ?? TypeRole.Label },
+                Padding = new EdgeInsets(0, 0, 0, slot?.LabelGap ?? 6),
+            }, title);
+            column.Add(named ? drawn : new LabelPart(drawn));
+        }
+        column.Add(container);
 
         // The helper/error line is ALWAYS reserved — swaps never shift the form (spec B9).
         var captionColor = hasError ? theme.Colors(Variant.Destructive).Base : theme.TextMuted;
-
-        var column = new Column(gap: slot?.CaptionGap ?? 5) { Width = SizeValue.Fill };
-        column.Add(top);
-        // The line is the field's LIVE REGION on every target (#1332): it is always there, so a
-        // message that appears in it is announced once, and it is read once where it stands. The
-        // entry's description says the same words to a reader on the field, and on the web that copy
-        // is hidden from the page's reading order.
-        column.Add(new LiveRegion(new Text(caption, slot?.CaptionRole ?? TypeRole.Caption, captionColor, maxLines: 1)));
+        // The line is the field's LIVE REGION on every target (#1332): it is always there, so a message that
+        // appears in it is announced once, and it is read once where it stands. Its part describes the entry by
+        // the same words, around the region, since a part inside it would describe the region itself.
+        column.Add(new DescriptionPart(new LiveRegion(new Box(new BoxStyle
+        {
+            Foreground = captionColor,
+            Content = new ContentStyle { Role = slot?.CaptionRole ?? TypeRole.Caption, MaxLines = 1 },
+            Padding = new EdgeInsets(0, slot?.CaptionGap ?? 5, 0, 0),
+        }, caption))));
         return column;
     }
 
@@ -239,15 +283,13 @@ public sealed class TextInput : StatefulComponent
         new Text(text, TypeRole.BodyL, theme.TextMuted, maxLines: 1);
 
     /// <summary>
-    /// The entry's name: the label, and the affixes in parentheses after it (<c>Price (€)</c>,
-    /// <c>Weight (g)</c>), since what is drawn beside the entry is part of what it holds. None with no
-    /// label: a field with no visible label states one in its placeholder's stead, and the affixes alone
-    /// name nothing.
+    /// The entry's name when the app names the field itself: <paramref name="label"/>, and the affixes in
+    /// parentheses after it (<c>Price (€)</c>, <c>Weight (g)</c>), since what is drawn beside the entry is part of
+    /// what it holds.
     /// </summary>
-    private string? AccessibleName()
+    private string AccessibleName(string label)
     {
-        if (Label.Length == 0) return null;
         var affixes = (Prefix ?? "") + (Prefix is { Length: > 0 } && Suffix is { Length: > 0 } ? " " : "") + (Suffix ?? "");
-        return affixes.Length > 0 ? SdkStrings.NamedWithAffixes(Label, affixes) : Label;
+        return affixes.Length > 0 ? SdkStrings.NamedWithAffixes(label, affixes) : label;
     }
 }

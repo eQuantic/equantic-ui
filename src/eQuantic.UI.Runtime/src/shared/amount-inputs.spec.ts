@@ -15,6 +15,7 @@ import { setPhotonTheme } from './photon-context';
 import { Currency } from './components/Currency';
 import { MoneyInput } from './components/MoneyInput';
 import { NumberInput } from './components/NumberInput';
+import { Text } from './vocabulary';
 
 setPhotonTheme(photonTheme);
 
@@ -73,9 +74,9 @@ class Page extends StatefulComponent {
       });
     return (
       kind === 'money'
-        ? new MoneyInput(this.value, keep, 'Price', currencyOf(currency),
+        ? new MoneyInput(this.value, keep, new Text('Price'), currencyOf(currency),
             min === null ? null : BigInt(min), max === null ? null : BigInt(max))
-        : new NumberInput(this.value, keep, 'Price', unit,
+        : new NumberInput(this.value, keep, new Text('Price'), unit,
             min === null ? null : Number(min), max === null ? null : Number(max))
     ) as never;
   }

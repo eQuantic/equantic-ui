@@ -77,7 +77,7 @@ public sealed class Select : StatefulComponent
 
     /// <summary>
     /// Whether the label is left out of the drawing, for a form that lays its labels out itself: it still names the
-    /// field for assistive technology, as <see cref="TextInput.LabelHidden"/> does. Backed by a field, so
+    /// field for assistive technology, as <see cref="TextInput.TitleHidden"/> does. Backed by a field, so
     /// <see cref="AdoptConfig"/> can carry it.
     /// </summary>
     public bool LabelHidden { get => _labelHidden; init => _labelHidden = value; }

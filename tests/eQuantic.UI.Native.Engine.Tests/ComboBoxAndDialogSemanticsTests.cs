@@ -235,7 +235,7 @@ public class ComboBoxAndDialogSemanticsTests
     [Fact]
     public void ATimePickersTriggerIsAComboBoxToo()
     {
-        var host = Render(new TimePicker(new TimeOnly(9, 30), _ => { }, label: "Arrival"));
+        var host = Render(new TimePicker(new TimeOnly(9, 30), _ => { }, semanticLabel: "Arrival"));
 
         host.Semantics().Should().ContainSingle(node => node.Role == SemanticRole.ComboBox)
             .Which.Should().Match<SemanticNode>(field => field.Label == "Arrival" && field.Expanded == false);
@@ -267,7 +267,7 @@ public class ComboBoxAndDialogSemanticsTests
     [Fact]
     public void ADatePickersCalendarIsADialog()
     {
-        var host = Render(new DatePicker(new DateOnly(2026, 7, 17), _ => { }, label: "Departure"));
+        var host = Render(new DatePicker(new DateOnly(2026, 7, 17), _ => { }, title: "Departure"));
         host.Semantics().Should().NotContain(node => Dialogs.Contains(node.Role));
 
         Open(host);
@@ -377,7 +377,7 @@ public class ComboBoxAndDialogSemanticsTests
         Render(new Select(["Lisbon", "Porto"], 0, _ => { }) { Disabled = true }).Semantics().Should().ContainSingle()
             .Which.Should().Match<SemanticNode>(field => field.Role == SemanticRole.ComboBox
                 && field.Disabled && field.Expanded == false && field.Label == "" && field.Value == "Lisbon");
-        Render(new TimePicker(new TimeOnly(9, 30), _ => { }, label: "Arrival") { Disabled = true }).Semantics()
+        Render(new TimePicker(new TimeOnly(9, 30), _ => { }, semanticLabel: "Arrival") { Disabled = true }).Semantics()
             .Should().ContainSingle(node => node.Role == SemanticRole.ComboBox)
             .Which.Should().Match<SemanticNode>(field => field.Disabled && field.Label == "Arrival");
     }

@@ -55,8 +55,8 @@ the component's own text was, and a node that names its own look SHALL keep it.
 
 A field's title SHALL name its entry, and its helper or error SHALL describe it, through the part that names or
 describes the nearest nameable, resolved by the realizers after the tree is built, so a title that is a component
-of the developer's own SHALL still name the field. The prefix and suffix SHALL be named after the title, in reading
-order.
+of the developer's own SHALL still name the field. Beside a title, the prefix and suffix SHALL be read where they
+stand.
 
 #### Scenario: A title that is a component
 
@@ -67,3 +67,33 @@ order.
 
 - **WHEN** a `TextInput` is given `error: "Required"`
 - **THEN** the entry is described by "Required", and the line below it announces it once
+
+### Requirement: A field takes a name that is not drawn
+
+`TextInput`, `FormInput`, `NumberInput`, `MoneyInput`, `DatePicker` and `TimePicker` SHALL take `semanticLabel`, and
+`DateTimePicker` `dateSemanticLabel` and `timeSemanticLabel`: a string never drawn, which SHALL name the field over its
+title, followed by the prefix and suffix in parentheses. `TitleHidden` SHALL draw nothing in the title's place, and a
+field whose title is hidden with no `semanticLabel` SHALL be refused at its build, with a message that says to give it
+one. A picker's drawn title SHALL NOT name it: a picker with neither SHALL be named by the SDK's word for choosing.
+
+#### Scenario: A grid form that draws its labels in a cell of its own
+
+- **WHEN** a `Grid` of two columns holds `Text("Email")` and `TextInput(email, semanticLabel: "Email")`, then
+  `Text("Phone")` and `TextInput(phone, semanticLabel: "Phone")`, read on the web and on Photon
+- **THEN** each field is named by its semantic label on both targets, the grid draws each label once, and no
+  `LabelPart` is refused
+
+#### Scenario: A visible title still names the field
+
+- **WHEN** a `TextInput` is given `title: "Email"` and no `semanticLabel`
+- **THEN** the entry is named "Email" on the web and on Photon
+
+#### Scenario: A hidden title with no name is refused
+
+- **WHEN** a `TextInput` or a `DatePicker` has `TitleHidden` and no `semanticLabel`
+- **THEN** its build fails with a message naming `semanticLabel`, on every target
+
+#### Scenario: A money field named by its semantic label
+
+- **WHEN** a `MoneyInput` in euros is given `semanticLabel: "Price"`
+- **THEN** its entry is named "Price (€)" on the web and on Photon

@@ -146,7 +146,7 @@ public class TextInputRealizerTests
     [Fact]
     public void TextInput_AtRest_CarriesTheB9Frame()
     {
-        var node = Render(new TextInput("", label: "Email", placeholder: "you@company.com",
+        var node = Render(new TextInput("", title: "Email", placeholder: "you@company.com",
             helper: "We never share it.", leading: Icons.Mail));
 
         var container = Find(node, n =>
@@ -169,7 +169,7 @@ public class TextInputRealizerTests
     [Fact]
     public void TextInput_Error_SwapsBorderAndCaptionToDestructive_KeepingTheLine()
     {
-        var node = Render(new TextInput("", label: "Email", error: "Enter a valid email address."));
+        var node = Render(new TextInput("", title: "Email", error: "Enter a valid email address."));
 
         var destructive = TokenCss.Value(Theme.Colors(Variant.Destructive).Base);
         var container = Find(node, n =>
@@ -187,7 +187,7 @@ public class TextInputRealizerTests
     [Fact]
     public void TextInput_NamesItsInput_AndWiresTheErrorAsInvalidPlusDescription()
     {
-        var node = Render(new TextInput("", label: "Email", error: "Enter a valid email address."));
+        var node = Render(new TextInput("", title: "Email", error: "Enter a valid email address."));
 
         var input = Find(node, n => n.Tag == "input")!;
         input.Attributes["aria-label"].Should().Be("Email",
@@ -212,7 +212,7 @@ public class TextInputRealizerTests
     [Fact]
     public void TextInput_Helper_IsDescribed_WithoutClaimingInvalid()
     {
-        var node = Render(new TextInput("", label: "Email", helper: "We never share it."));
+        var node = Render(new TextInput("", title: "Email", helper: "We never share it."));
 
         var input = Find(node, n => n.Tag == "input")!;
         input.Attributes.Should().ContainKey("aria-describedby");

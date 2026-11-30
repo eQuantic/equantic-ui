@@ -11,10 +11,12 @@
 
 ## 3. The titles, helpers and errors (on #1916's part)
 
-- [ ] 3.1 `title:` on `TextInput`, `FormInput`, `NumberInput`, `MoneyInput`, `DatePicker` and `TimePicker`, `dateTitle:` and `timeTitle:` on `DateTimePicker`; `TitleHidden` replacing `LabelHidden`
+- [ ] 3.1 `title:` on `TextInput`, `FormInput`, `NumberInput`, `MoneyInput`, `DatePicker` and `TimePicker`, `dateTitle:` and `timeTitle:` on `DateTimePicker`; `semanticLabel:` on each (`dateSemanticLabel:` and `timeSemanticLabel:` on `DateTimePicker`), a `TimePicker`'s `label:` becoming it; `TitleHidden` replacing `LabelHidden`, refused with no `semanticLabel`
 - [ ] 3.2 `helper:` and `error:` as nodes on the four fields; the caption line keeps its reserved height and its live region
-- [ ] 3.3 The title and the affixes name the entry, and the helper or error describes it, through #1916's part
+- [ ] 3.3 The title names the entry, and the helper or error describes it, through #1916's part, all three in the field's one column; the affixes read where they stand beside a title, and in parentheses after a `semanticLabel`
 - [ ] 3.4 Prove a title that is an app's own component names the entry on the web (`aria-labelledby` resolves to its words) and on Photon (the semantics label), and fails without the part
+- [ ] 3.5 Prove `semanticLabel`: a grid form whose labels stand in their own cells, named the same on both targets; a visible title naming with no `semanticLabel`; a hidden title with neither refused
+- [ ] 3.6 A picker's title is drawn and does not name it yet: its documentation and the Upgrading page ask for `semanticLabel` with the title's words, citing #2061
 
 ## 4. The tree follows
 

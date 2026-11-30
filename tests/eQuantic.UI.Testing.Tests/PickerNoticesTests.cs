@@ -23,7 +23,7 @@ public class PickerNoticesTests
         public override VisualNode Build(ComponentContext context) =>
             Column(children:
             [
-                DatePicker(handsTheDayBack ? _day : null, day => SetState(() => _day = day), label: "Day"),
+                DatePicker(handsTheDayBack ? _day : null, day => SetState(() => _day = day), title: "Day"),
                 Text(_day is { } day ? $"Chosen {day:d}" : "Nothing chosen"),
             ]);
     }
@@ -90,7 +90,7 @@ public class PickerNoticesTests
         public override VisualNode Build(ComponentContext context) =>
             Column(children:
             [
-                DatePicker(null, _ => { }, label: "Day"),
+                DatePicker(null, _ => { }, title: "Day"),
                 Button($"Pressed {_presses}", onPressed: () => SetState(() => _presses++)),
             ]);
     }
@@ -124,7 +124,7 @@ public class PickerNoticesTests
         public override VisualNode Build(ComponentContext context) =>
             Column(children:
             [
-                DatePicker(label: "Day"),
+                DatePicker(title: "Day"),
                 Button($"Pressed {_presses}", onPressed: () => SetState(() => _presses++)),
             ]);
     }
@@ -161,8 +161,8 @@ public class PickerNoticesTests
             Column(children:
             [
                 moment
-                    ? DateTimePicker(null, at => SetState(() => _kept = $"Kept {at:g}"), dateLabel: "Day", timeLabel: "Time")
-                    : TimePicker(null, at => SetState(() => _kept = $"Kept {at:t}"), label: "Time"),
+                    ? DateTimePicker(null, at => SetState(() => _kept = $"Kept {at:g}"), dateTitle: "Day", timeSemanticLabel: "Time")
+                    : TimePicker(null, at => SetState(() => _kept = $"Kept {at:t}"), semanticLabel: "Time"),
                 Text(_kept),
             ]);
     }
@@ -226,13 +226,13 @@ public class PickerNoticesTests
             Column(children:
             [
                 _own ? Text("Delivery day") : Spacer(),
-                DatePicker(null, _ => { }, label: "Delivery day", labelHidden: _own),
+                DatePicker(null, _ => { }, title: "Delivery day", semanticLabel: "Delivery day", titleHidden: _own),
                 Button("Own labels", onPressed: () => SetState(() => _own = true)),
             ]);
     }
 
     [Fact]
-    public void ALabelHiddenOnARedraw_LeavesTheDrawing()
+    public void ATitleHiddenOnARedraw_LeavesTheDrawing()
     {
         using var tester = new ComponentTester();
         tester.Pump(new LabelsForm());
@@ -241,22 +241,37 @@ public class PickerNoticesTests
         tester.Pump();
 
         tester.Semantics.Count(stop => stop.Name == "Delivery day" && stop.Role == SemanticRole.StaticText)
-            .Should().Be(1, "the picker the form drew again carries the hidden label, and only the form's is drawn");
+            .Should().Be(1, "the picker the form drew again carries the hidden title, and only the form's label is drawn");
     }
 
     [Fact]
-    public void APickerWhoseLabelIsHidden_StillNamesItsField_AndDrawsNoLabel()
+    public void APickerWhoseTitleIsHidden_IsNamedByItsSemanticLabel_AndDrawsNoTitle()
     {
         using var tester = new ComponentTester();
         tester.Pump(Column(children:
         [
             Text("Delivery day"),
-            new Components.DatePicker(null, _ => { }, label: "Delivery day") { LabelHidden = true },
+            new Components.DatePicker(null, _ => { }, title: "Delivery day", semanticLabel: "Delivery day")
+            {
+                TitleHidden = true,
+            },
         ]));
 
         tester.Semantics.Count(stop => stop.Name == "Delivery day" && stop.Role == SemanticRole.StaticText)
             .Should().Be(1, "the form's own label is the only one drawn");
         tester.Semantics.Should().Contain(stop => stop.Name == "Delivery day" && stop.Role != SemanticRole.StaticText,
-            "the field is still named for assistive technology");
+            "the field is named by its semantic label for assistive technology");
+    }
+
+    /// <summary>A title hidden with no semantic label would leave the field named by nothing at all, in silence for a
+    /// screen reader: refused, saying what to write (#1609).</summary>
+    [Fact]
+    public void APickerWhoseTitleIsHidden_WithNoSemanticLabel_IsRefused()
+    {
+        using var tester = new ComponentTester();
+
+        var pump = () => tester.Pump(new Components.DatePicker(null, _ => { }, title: "Delivery day") { TitleHidden = true });
+
+        pump.Should().Throw<InvalidOperationException>().WithMessage("*title is hidden is named by its semanticLabel*");
     }
 }

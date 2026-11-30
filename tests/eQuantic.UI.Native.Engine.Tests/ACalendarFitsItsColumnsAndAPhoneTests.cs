@@ -122,7 +122,7 @@ public class ACalendarFitsItsColumnsAndAPhoneTests
     private static PhotonHost OpenPicker(float width, Action<DateOnly>? onChanged = null, CalendarTheme? style = null)
     {
         var page = new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.All(16) },
-            new DatePicker(new DateOnly(2026, 11, 27), onChanged ?? (_ => { }), label: "Delivery", calendarStyle: style));
+            new DatePicker(new DateOnly(2026, 11, 27), onChanged ?? (_ => { }), title: "Delivery", calendarStyle: style));
         var host = new PhotonHost(page, Theme, ThemeMode.Light, width, 844);
         host.RenderFrame(new DisplayListBuilder());
         var opener = host.Semantics().Single(node => node.Expanded is not null);
@@ -184,7 +184,7 @@ public class ACalendarFitsItsColumnsAndAPhoneTests
         var host = Under("en-US", () =>
         {
             var page = new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.All(16) },
-                new DatePicker(new DateOnly(2026, 11, 27), _ => { }, label: "Delivery"));
+                new DatePicker(new DateOnly(2026, 11, 27), _ => { }, title: "Delivery"));
             var phone = new PhotonHost(page, Theme, ThemeMode.Light, 390, 844);
             Settle(phone);
             for (var i = 0; i < 6 && phone.Focused?.Label != SdkStrings.ChooseDate; i++)

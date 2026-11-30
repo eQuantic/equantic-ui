@@ -18,14 +18,16 @@ public sealed class TimePicker : StatefulComponent
     private int _highlight;
 
     public TimePicker(TimeOnly? selected = null, Action<TimeOnly>? onChanged = null,
-        int stepMinutes = 30, TimeOnly? min = null, TimeOnly? max = null, string label = "", InputTheme? style = null)
+        int stepMinutes = 30, TimeOnly? min = null, TimeOnly? max = null, VisualNode? title = null,
+        InputTheme? style = null, string? semanticLabel = null)
     {
         Selected = selected;
         OnChanged = onChanged;
         StepMinutes = Step(stepMinutes);
         Min = min;
         Max = max;
-        Label = label;
+        Title = title;
+        SemanticLabel = semanticLabel;
         Style = style;
     }
 
@@ -34,7 +36,15 @@ public sealed class TimePicker : StatefulComponent
     public int StepMinutes { get; private set; }
     public TimeOnly? Min { get; private set; }
     public TimeOnly? Max { get; private set; }
-    public string Label { get; private set; }
+    /// <summary>
+    /// What is drawn above the picker, in the label role and the secondary colour when it names neither, as a
+    /// field's title is (<see cref="TextInput.Title"/>). It does not name the picker yet: a picker is a combobox,
+    /// which no part reaches until #2061, so an app gives <see cref="SemanticLabel"/> the same words.
+    /// </summary>
+    public VisualNode? Title { get; private set; }
+
+    /// <summary>The picker's name, never drawn; null names it by the SDK's word for choosing a time.</summary>
+    public string? SemanticLabel { get; private set; }
 
     /// <summary>This picker's own look, laid over the theme's <see cref="IAppTheme.Input"/> slot with
     /// <see cref="InputTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
@@ -67,7 +77,8 @@ public sealed class TimePicker : StatefulComponent
         StepMinutes = Step(fresh.StepMinutes);
         Min = fresh.Min;
         Max = fresh.Max;
-        Label = fresh.Label;
+        Title = fresh.Title;
+        SemanticLabel = fresh.SemanticLabel;
         Style = fresh.Style;
         _disabled = fresh.Disabled;
         _composed = fresh.Composed;
@@ -170,7 +181,7 @@ public sealed class TimePicker : StatefulComponent
             new Pressable(box, Disabled ? null : Toggle)
             {
                 Disabled = Disabled,
-                Label = Label.Length > 0 ? Label : SdkStrings.ChooseTime,
+                Label = string.IsNullOrEmpty(SemanticLabel) ? SdkStrings.ChooseTime : SemanticLabel,
                 Expanded = _open && !Disabled,
             },
             panel)
@@ -197,7 +208,19 @@ public sealed class TimePicker : StatefulComponent
         picker = new Shortcut(picker, KeyChord.ArrowUp,
             () => SetState(() => _highlight = Math.Max(0, highlight - 1))) { Enabled = moving };
         picker = new Shortcut(picker, KeyChord.Enter, () => Pick(times[highlight])) { Enabled = moving };
-        return picker;
+        if (Title is not { } title) return picker;
+
+        // The title above the picker, in a field's look and at a field's gap: a plain box, since a part beside the
+        // combobox would reach no control and climb to name the dialog around the picker (#2061).
+        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        column.Add(new Box(new BoxStyle
+        {
+            Foreground = theme.TextSecondary,
+            Content = new ContentStyle { Role = input?.LabelRole ?? TypeRole.Label },
+            Padding = new EdgeInsets(0, 0, 0, input?.LabelGap ?? 6),
+        }, title));
+        column.Add(picker);
+        return column;
     }
 
     /// <summary>Every slot the step lands on, inside the allowed span.</summary>

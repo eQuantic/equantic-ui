@@ -136,12 +136,14 @@ internal sealed class NamedByParts
         _controls.RemoveRange(at.Controls, _controls.Count - at.Controls);
     }
 
+    /// <summary>A nameable control, claimed when a part inside it reached it, and against the naming parts alone when it
+    /// carries a label of its own (web twin: <c>NamingParts.Control</c>, #1609).</summary>
     private void Control(Mark at, LayoutNode target, bool named)
     {
-        var claimed = named || _pending.Count > at.Parts;
+        var claimed = _pending.Count > at.Parts;
         Reach(at, target);
         _controls.RemoveRange(at.Controls, _controls.Count - at.Controls);
-        _controls.Add(new Candidate(target) { Claimed = claimed });
+        _controls.Add(new Candidate(target) { Claimed = claimed, Named = named });
     }
 
     private void Boundary(Mark at)
@@ -157,7 +159,7 @@ internal sealed class NamedByParts
         var count = 0;
         for (var i = at.Controls; i < _controls.Count; i++)
         {
-            if (_controls[i].Claimed) continue;
+            if (_controls[i].Claimed || _controls[i].Named) continue;
             only ??= _controls[i];
             count++;
         }
@@ -172,6 +174,14 @@ internal sealed class NamedByParts
             Reach(at, only!.Target, byCandidate: true);
             only.Claimed = true;
         }
+        // A control that names itself, the node's one control, is described by the description parts beside it
+        // (web twin: NamingParts.Other).
+        else if (count == 0 && _controls.Count - at.Controls == 1 && _controls[at.Controls] is { Claimed: false, Named: true } named
+                 && Describing(at))
+        {
+            Reach(at, named.Target, byCandidate: true, describesOnly: true);
+            named.Claimed = true;
+        }
         // A node holding a control, claimed or not, leaves what still waits to a container alone: the controls beside
         // those parts named themselves, and a control in another branch further up is not theirs.
         if (_controls.Count > at.Controls)
@@ -185,7 +195,14 @@ internal sealed class NamedByParts
         + $"{(describes ? "describe" : "name")}, and it {(describes ? "describes" : "names")} none of them: give each "
         + "field its own Column or Group, with its label and its control inside (#1916).";
 
-    private void Reach(Mark at, LayoutNode target, bool byCandidate = false)
+    private bool Describing(Mark at)
+    {
+        for (var i = at.Parts; i < _pending.Count; i++)
+            if (_pending[i] is { Describes: true, ContainerOnly: false }) return true;
+        return false;
+    }
+
+    private void Reach(Mark at, LayoutNode target, bool byCandidate = false, bool describesOnly = false)
     {
         if (_pending.Count == at.Parts) return;
         if (!_named.TryGetValue(target, out var names)) _named[target] = names = new Names();
@@ -193,7 +210,7 @@ internal sealed class NamedByParts
         for (var i = at.Parts; i < _pending.Count; i++)
         {
             var part = _pending[i];
-            if (byCandidate && part.ContainerOnly)
+            if (byCandidate && (part.ContainerOnly || (describesOnly && !part.Describes)))
             {
                 kept.Add(part);
                 continue;
@@ -215,6 +232,8 @@ internal sealed class NamedByParts
         public LayoutNode Target { get; } = target;
 
         public bool Claimed { get; set; }
+
+        public bool Named { get; init; }
     }
 
     private sealed class Names
