@@ -44,23 +44,44 @@ public class StyleAtomizerTests
         ("-webkit-backdrop-filter", "blur(8px)"),
     ];
 
+    /// <summary>
+    /// A theme an app can write and the shipped palette does not hold, where a role's whole value sits inside another
+    /// role's written colour: the fixture names it (<c>"theme":"shared-pair"</c>) and the twin replays these entries
+    /// under the same theme. A composite value is read once, so each fallback is the role's own pair (#2009).
+    /// </summary>
+    private static readonly SharedPairTheme SharedPair = new(PhotonTheme.Instance);
+
+    private static readonly (string Prop, string Value)[] SharedPairCanonical =
+    [
+        ("border", $"1px solid {TokenCss.Value(SharedPair.BorderStrong)}"),
+        ("border", $"1px solid {TokenCss.Value(SharedPair.Border)}"),
+        ("box-shadow", $"0 0 0 1px {TokenCss.Value(SharedPair.BorderStrong)}, 0 0 0 2px {TokenCss.Value(SharedPair.Border)}"),
+    ];
+
     [Fact]
     public void CanonicalDeclarations_MatchTheSharedFixture()
     {
-        var vars = ThemeVarMap.For(PhotonTheme.Instance);
         var sink = new StyleSink();
         var json = new StringBuilder("[\n");
         var first = true;
-        foreach (var (prop, value) in Canonical)
-        {
-            var rewritten = vars.Rewrite(value);
-            var className = sink.ClassFor(prop, rewritten);
-            if (!first) json.Append(",\n");
-            first = false;
-            json.Append($"  {{\"prop\":\"{prop}\",\"value\":{System.Text.Json.JsonSerializer.Serialize(value)}," +
-                        $"\"rewritten\":{System.Text.Json.JsonSerializer.Serialize(rewritten)},\"class\":\"{className}\"}}");
-        }
+        Append(PhotonTheme.Instance, null, Canonical);
+        Append(SharedPair, "shared-pair", SharedPairCanonical);
         json.Append("\n]\n");
+
+        void Append(IAppTheme theme, string? name, (string Prop, string Value)[] declarations)
+        {
+            var vars = ThemeVarMap.For(theme);
+            foreach (var (prop, value) in declarations)
+            {
+                var rewritten = vars.Rewrite(value);
+                var className = sink.ClassFor(prop, rewritten);
+                if (!first) json.Append(",\n");
+                first = false;
+                json.Append(name is null ? "  {" : $"  {{\"theme\":\"{name}\",");
+                json.Append($"\"prop\":\"{prop}\",\"value\":{System.Text.Json.JsonSerializer.Serialize(value)}," +
+                            $"\"rewritten\":{System.Text.Json.JsonSerializer.Serialize(rewritten)},\"class\":\"{className}\"}}");
+            }
+        }
 
         var path = FixturePath();
         if (Environment.GetEnvironmentVariable("EQ_UPDATE_ATOMIC_FIXTURE") == "1")
