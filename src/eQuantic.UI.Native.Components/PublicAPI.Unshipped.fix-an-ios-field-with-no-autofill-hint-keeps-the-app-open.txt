@@ -1,0 +1,7 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Components.TextAutofill
+[EQX0001]eQuantic.UI.Native.Components.TextAutofill.Email = 1 -> eQuantic.UI.Native.Components.TextAutofill
+[EQX0001]eQuantic.UI.Native.Components.TextAutofill.None = 0 -> eQuantic.UI.Native.Components.TextAutofill
+[EQX0001]eQuantic.UI.Native.Components.TextAutofill.Phone = 2 -> eQuantic.UI.Native.Components.TextAutofill
+[EQX0001]eQuantic.UI.Native.Components.TextAutofill.Url = 3 -> eQuantic.UI.Native.Components.TextAutofill
+[EQX0001]eQuantic.UI.Native.Components.TextInputSession.Autofill.get -> eQuantic.UI.Native.Components.TextAutofill
