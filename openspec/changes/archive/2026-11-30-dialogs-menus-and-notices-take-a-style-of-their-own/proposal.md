@@ -27,8 +27,9 @@ change the theme for the whole subtree.
   one for a destructive item, through `BoxStyle.Foreground`. Null draws the glyph and the label, as today.
 - **The factories mirror it.** `UI.Avatar`, `UI.Badge`, `UI.Banner`, `UI.CookieConsent`, `UI.Dialog`,
   `UI.Drawer`, `UI.EmptyState`, `UI.Toast` and `UI.Tooltip` take `style` in the constructor's place, and
-  `UI.ContextMenu` takes `style` and `itemBuilder` ahead of its `enabled` tail. `Menu` had no factory, so its
-  builder could only be written with `new`: `UI.Menu` mirrors its constructor, with `placement` as its tail.
+  `UI.ContextMenu` takes `style` and `itemBuilder` ahead of its `enabled` tail. `Menu`, `Popover` and
+  `BottomSheet` had no factory, so their style and the menu's builder could only be written with `new`: `UI.Menu`
+  mirrors its constructor with `placement` as its tail, and `UI.Popover` and `UI.BottomSheet` mirror theirs.
 - **The runtime's merges take `undefined`.** The web theme types its slots as optional, and the twins pass them
   straight in, so `ModalTheme.merge`, `MenuTheme.merge` and `NoticeTheme.merge` take `undefined` as well as
   null, as the five merges #1606 reached already do.

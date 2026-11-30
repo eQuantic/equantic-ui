@@ -1001,6 +1001,23 @@ public static class UI
         new Menu(trigger, items, onSelect, style, itemBuilder) { Placement = placement };
 
     /// <summary>
+    /// A non-modal panel of <paramref name="content"/> anchored to <paramref name="trigger"/> while
+    /// <paramref name="open"/>, a tap outside it handed to <paramref name="onDismiss"/>.
+    /// </summary>
+    public static Popover Popover(VisualNode trigger, VisualNode content, bool open, Action? onDismiss = null,
+        MenuTheme? style = null) =>
+        new Popover(trigger, content, open, onDismiss, style);
+
+    /// <summary>
+    /// A modal sheet of <paramref name="content"/> risen from the bottom edge, a tap on its scrim handed to
+    /// <paramref name="onDismiss"/> while <paramref name="dismissible"/>, and named <paramref name="label"/> to a
+    /// reader.
+    /// </summary>
+    public static BottomSheet BottomSheet(VisualNode content, Action? onDismiss = null, bool dismissible = true,
+        string? label = null, ModalTheme? style = null) =>
+        new BottomSheet(content, onDismiss, dismissible, label, style);
+
+    /// <summary>
     /// A whole file upload: an area files are dropped on, a button that asks for them, and a row for each
     /// with its progress and its controls, each file sent under <paramref name="policy"/> and handed to
     /// <paramref name="onCompleted"/> once it arrived.

@@ -1,7 +1,7 @@
 ## 1. A style of their own
 
 - [x] 1.1 `style:` and `Style` on the thirteen components, each resolving its family's `Merge` of the theme's slot under its own style; `Menu` and `ContextMenu` adopt it in `AdoptConfig`, and a list row reads the side of the avatar it leads with the avatar's own style
-- [x] 1.2 The nine factories that mirror these constructors take `style` in the constructor's place, `UI.ContextMenu` takes `style` and `itemBuilder` ahead of `enabled`, and `UI.Menu` is added, mirroring its constructor; the wiki's snippets compile in `WikiClaimsCompile`
+- [x] 1.2 The nine factories that mirror these constructors take `style` in the constructor's place, `UI.ContextMenu` takes `style` and `itemBuilder` ahead of `enabled`, and `UI.Menu`, `UI.Popover` and `UI.BottomSheet` are added, each mirroring its constructor; the wiki's snippets compile in `WikiClaimsCompile`
 - [x] 1.3 `ModalTheme.merge`, `MenuTheme.merge` and `NoticeTheme.merge` in the runtime take `undefined`
 - [x] 1.4 The thirteen `style` entries leave `dialogs-menus-and-notices.baseline.txt`
 - [x] 1.5 Prove it on the real targets: the web's lowering and Photon's layout each read the instance's value and not the slot's, a member left null is the slot's, the browser's twin lays a menu's style over the slot, and a retained menu adopts a new style on Photon and in the browser; each test fails with the merge reversed and with the instance's style ignored
