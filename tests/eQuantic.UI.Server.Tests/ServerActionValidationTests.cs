@@ -287,6 +287,24 @@ public class ServerActionValidationTests
         Validate(nameof(Actions.Loop), new object?[] { loop }).Keys.Should().Equal("items[1].Name");
     }
 
+    /// <summary>Collections nested past the walk's depth fail bounded, with no model at the bottom to stop it, and
+    /// one level fewer is walked: the guard is the collections' own, not the models'.</summary>
+    [Fact]
+    public void CollectionsNestedDeeperThanTheWalkGoes_FailBounded()
+    {
+        static object[] Nested(int levels)
+        {
+            object[] nested = [];
+            for (var i = 0; i < levels; i++) nested = [nested];
+            return nested;
+        }
+
+        var walking = () => Validate(nameof(Actions.Loop), new object?[] { Nested(ServerActionArgumentValidator.MaxDepth) });
+        walking.Should().Throw<InvalidOperationException>()
+            .WithMessage($"*nests collections deeper than {ServerActionArgumentValidator.MaxDepth} levels*");
+        Validate(nameof(Actions.Loop), new object?[] { Nested(ServerActionArgumentValidator.MaxDepth - 1) }).Should().BeEmpty();
+    }
+
     [Fact]
     public void AnOverride_KeepsItsBasesRule()
     {
