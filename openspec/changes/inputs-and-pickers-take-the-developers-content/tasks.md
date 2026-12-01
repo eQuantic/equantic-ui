@@ -22,7 +22,7 @@
 
 - [ ] 4.1 Every call site in the samples, the templates, the tests and the wiki's snippets that named a renamed parameter
 - [ ] 4.2 The family's content entries and the two `style` entries leave `inputs-and-pickers.baseline.txt`; the kept ones stay
-- [ ] 4.3 The public API declared in this change's file; the transpiled pins, the string catalog's twin and the parity fixture regenerated, and the variant matrix unchanged
+- [ ] 4.3 The public API declared in this change's file; the transpiled pins, the string catalog's twin and the parity fixture regenerated, and the variant matrix's pins written again for the parts' hosts, with the right-to-left reading comparing the parts' path-scoped ids as it compares a grid's cells
 
 ## 5. Documentation
 
