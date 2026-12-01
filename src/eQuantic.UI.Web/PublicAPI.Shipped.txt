@@ -539,6 +539,8 @@ eQuantic.UI.Web.HtmlStyle.MarginRight.get -> string?
 eQuantic.UI.Web.HtmlStyle.MarginRight.set -> void
 eQuantic.UI.Web.HtmlStyle.MarginTop.get -> string?
 eQuantic.UI.Web.HtmlStyle.MarginTop.set -> void
+eQuantic.UI.Web.HtmlStyle.MaskImage.get -> string?
+eQuantic.UI.Web.HtmlStyle.MaskImage.set -> void
 eQuantic.UI.Web.HtmlStyle.MaxHeight.get -> string?
 eQuantic.UI.Web.HtmlStyle.MaxHeight.set -> void
 eQuantic.UI.Web.HtmlStyle.MaxWidth.get -> string?

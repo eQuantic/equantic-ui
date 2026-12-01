@@ -1603,4 +1603,13 @@ internal sealed partial class WebLoweringVisitor
             if (child is HtmlElement inner && TextControlIn(inner) is { } found) return found;
         return null;
     }
+
+    /// <summary>The element an anchored node's lowering made the combobox, its trigger's (#2061).</summary>
+    private static HtmlElement? ComboboxIn(HtmlElement element)
+    {
+        if (element.Role == "combobox") return element;
+        foreach (var child in element.Children)
+            if (child is HtmlElement inner && ComboboxIn(inner) is { } found) return found;
+        return null;
+    }
 }

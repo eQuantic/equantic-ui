@@ -268,7 +268,11 @@ describe("a layout delegate's refusals", () => {
         return (oldDelegate as Inset).by !== this.by;
       }
     }
-    class Other extends SingleChildLayoutDelegate {}
+    // The same inset under another type: TypeScript erases `as Inset`, so only the adapter's own type check tells the
+    // two apart, where C#'s cast would throw.
+    class Other extends SingleChildLayoutDelegate {
+      readonly by = 4;
+    }
     const adapter = (single: SingleChildLayoutDelegate) => new SingleChildLayout(single);
 
     expect(adapter(new Inset(4)).shouldRelayout(adapter(new Inset(4)))).toBe(false);

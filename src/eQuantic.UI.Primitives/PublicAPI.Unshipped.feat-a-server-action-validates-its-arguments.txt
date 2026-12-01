@@ -1,4 +1,0 @@
-#nullable enable
-eQuantic.UI.Primitives.ServerValidationException
-eQuantic.UI.Primitives.ServerValidationException.ServerValidationException(string! message, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.FieldError!>! errors) -> void
-eQuantic.UI.Primitives.ServerValidationException.Errors.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.FieldError!>!
