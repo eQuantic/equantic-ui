@@ -43,16 +43,25 @@ import {
   GridPattern,
   GridTrack,
   ImagePattern,
+  RadialExtent,
   RadialGradient,
+  RadialOpacityGradient,
   TileLength,
   Icon,
   IconGlyph,
   Image,
   InView,
   LinearGradient,
+  LinearOpacityGradient,
   Link,
+  OpacityMask,
+  OpacityStop,
   MergeSemantics,
   ExcludeSemantics,
+  Overlay,
+  LabelPart,
+  DescriptionPart,
+  Group,
   Pinned,
   Positioned,
   Pressable,
@@ -65,6 +74,7 @@ import {
   StyleDiff,
   TableViewCell,
   Text,
+  TextEntry,
   TextRun,
   TransitionSpec,
   VectorDrawing,
@@ -484,6 +494,58 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     focus: still(new Focus(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })))),
     'focus-around-a-control': still(new Focus(new Pressable(new Box(new BoxStyle({ width: 40, height: 40 })), () => {}))),
     'focus-scope': still(new FocusScope(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })))),
+    // A subtree faded along a gradient (#1938): the C# cases of the same names, written by `opacityGradientCss`.
+    'opacity-mask-linear': still(
+      new OpacityMask(new LinearOpacityGradient(135, [new OpacityStop(0, 1), new OpacityStop(1, 0)]), new Box(new BoxStyle({ width: SizeValue.fill, height: 40 }))),
+    ),
+    'opacity-mask-radial-hero': still(
+      new OpacityMask(
+        new RadialOpacityGradient(new Point(0.7, 0.35), RadialExtent.fraction(0.7, 0.7), [new OpacityStop(0.35, 1), new OpacityStop(0.76, 0)]),
+        new Box(new BoxStyle({ width: SizeValue.fill, maxWidth: 320, height: SizeValue.fill })),
+      ),
+    ),
+    'opacity-mask-closest-side': still(
+      new OpacityMask(
+        new RadialOpacityGradient(new Point(0.5, 0.5), RadialExtent.closestSide, [new OpacityStop(0, 1), new OpacityStop(1, 0)]),
+        new Box(new BoxStyle({ width: 120, height: 80 })),
+      ),
+    ),
+    'opacity-mask-farthest-side': still(
+      new OpacityMask(
+        new RadialOpacityGradient(new Point(0.2, 0.9), RadialExtent.farthestSide, [new OpacityStop(0, 1), new OpacityStop(1, 0)]),
+        new Box(new BoxStyle({ width: 120, height: 80 })),
+      ),
+    ),
+    'opacity-mask-closest-corner': still(
+      new OpacityMask(
+        new RadialOpacityGradient(new Point(0.25, 0.5), RadialExtent.closestCorner, [new OpacityStop(0, 1), new OpacityStop(1, 0)]),
+        new Box(new BoxStyle({ width: 120, height: 80 })),
+      ),
+    ),
+    'opacity-mask-farthest-corner': still(
+      new OpacityMask(
+        new RadialOpacityGradient(new Point(0.5, 0.5), new RadialExtent(), [new OpacityStop(0.055, 1), new OpacityStop(0.325, 0.2)]),
+        new Box(new BoxStyle({ width: 120, height: 80 })),
+      ),
+    ),
+    'opacity-mask-dp-single-stop': still(
+      new OpacityMask(
+        new RadialOpacityGradient(new Point(0.5, 0.5), RadialExtent.dp(120, 80.5), [new OpacityStop(0.3, 0.5)]),
+        new Box(new BoxStyle({ width: 120, height: 80 })),
+      ),
+    ),
+    'opacity-mask-resolved-stops': still(
+      new OpacityMask(
+        new LinearOpacityGradient(90, [new OpacityStop(0.6, 1), new OpacityStop(0.3, 0)]),
+        new Box(new BoxStyle({ width: 120, height: 80 })),
+      ),
+    ),
+    'opacity-mask-hard-step': still(
+      new OpacityMask(
+        new LinearOpacityGradient(200.5, [new OpacityStop(0, 1), new OpacityStop(0.5, 0.75), new OpacityStop(0.5, 0.25), new OpacityStop(1, 0)]),
+        new Box(new BoxStyle({ width: 120, height: 80 })),
+      ),
+    ),
     'anchored-at': still(
       new Anchored(new Box(new BoxStyle({ width: 200, height: 40 })), new Box(new BoxStyle({ width: 120, height: 80 })), {
         at: new Point(120, 30),
@@ -576,13 +638,13 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     tooltip: still(new Tooltip(new Text('hover', 'bodyM', photonTheme.textPrimary), 'the tip')),
     tabs: still(new Tabs(['One', 'Two', 'Three'], 1)),
     'search-field': still(new SearchField('term')),
-    'text-input': still(new TextInput('value', null, 'Label')),
+    'text-input': still(new TextInput('value', null, new Text('Label'))),
     'text-input-kind': still(
-      new TextInput('a@b', null, 'E-mail', null, 'Where the receipt goes', null, null, 'large', null, 'email', 'to', '@work'),
+      new TextInput('a@b', null, new Text('E-mail'), null, new Text('Where the receipt goes'), null, null, 'large', null, 'email', 'to', '@work'),
     ),
-    'text-input-typed': still(new TextInput('value', () => {}, 'Label', null, 'Typed into')),
-    'money-input': still(new MoneyInput(123450n, null, 'Price', Currency.euro, null, null, null, 'VAT included')),
-    'number-input': still(new NumberInput(3, null, 'Lead time', 'days', 1, 30, null, 'Working days')),
+    'text-input-typed': still(new TextInput('value', () => {}, new Text('Label'), null, new Text('Typed into'))),
+    'money-input': still(new MoneyInput(123450n, null, new Text('Price'), Currency.euro, null, null, null, new Text('VAT included'))),
+    'number-input': still(new NumberInput(3, null, new Text('Lead time'), 'days', 1, 30, null, new Text('Working days'))),
     'radio-group': still(new RadioGroup(['a', 'b'], 0)),
     'empty-state': still(new EmptyState(new Icon(IconGlyph.fromIcons('search')), 'Nothing here', 'Try another term')),
     'icon-even-odd': still(new Icon(new IconGlyph('ring', 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10z', 'fill', '0 0 24 24', 2, true))),
@@ -729,6 +791,52 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     ),
     'exclude-not-excluding': still(
       new ExcludeSemantics(new Text('Read', 'bodyM', photonTheme.textPrimary), { excluding: false }),
+    ),
+    'layer-titled-by-its-part': still(
+      new Overlay(
+        column(
+          8,
+          new LabelPart(new Text('Rename file', 'title', photonTheme.textPrimary)),
+          new Text('The name is shared.', 'bodyM', photonTheme.textPrimary),
+        ),
+        { label: 'Settings' },
+      ),
+    ),
+    'part-outside-every-layer': still(new LabelPart(new Text('Orders', 'bodyM', photonTheme.textPrimary))),
+    'layer-titled-by-a-part-inside-a-part': still(
+      new Overlay(
+        new LabelPart(
+          line(
+            false,
+            new LabelPart(new Text('Rename', 'title', photonTheme.textPrimary)),
+            new Text('file', 'title', photonTheme.textPrimary),
+          ),
+        ),
+      ),
+    ),
+    'field-named-and-described-by-its-parts': still(
+      column(
+        8,
+        new LabelPart(new Text('Email', 'label', photonTheme.textPrimary)),
+        new TextEntry('', () => {}, { description: 'Required' }),
+        new DescriptionPart(new Text('We never share it.', 'caption', photonTheme.textPrimary)),
+      ),
+    ),
+    'group-named-by-its-part': still(
+      new Group(
+        column(
+          8,
+          new LabelPart(new Text('Shipping', 'title', photonTheme.textPrimary)),
+          new Text('Two days', 'bodyM', photonTheme.textPrimary),
+        ),
+      ),
+    ),
+    'checkbox-named-by-the-part-beside-it': still(
+      line(
+        false,
+        new Pressable(new Box(new BoxStyle({ width: 22, height: 22 })), () => {}, { role: 'checkbox', selected: true }),
+        new LabelPart(new Text('I accept', 'bodyM', photonTheme.textPrimary)),
+      ),
     ),
     'sortable-column': still(
       new Sortable(

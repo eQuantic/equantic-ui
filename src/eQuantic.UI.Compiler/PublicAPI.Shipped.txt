@@ -1628,6 +1628,8 @@ eQuantic.UI.Compiler.CompilationResult.ComponentName.get -> string!
 eQuantic.UI.Compiler.CompilationResult.ComponentName.set -> void
 eQuantic.UI.Compiler.CompilationResult.Errors.get -> System.Collections.Generic.List<eQuantic.UI.Compiler.CompilationError!>!
 eQuantic.UI.Compiler.CompilationResult.Errors.set -> void
+eQuantic.UI.Compiler.CompilationResult.ImportsOnTheWalk.get -> System.Collections.Generic.IReadOnlyList<string!>!
+eQuantic.UI.Compiler.CompilationResult.ImportsOnTheWalk.set -> void
 eQuantic.UI.Compiler.CompilationResult.IsInterfaceTwin.get -> bool
 eQuantic.UI.Compiler.CompilationResult.IsInterfaceTwin.set -> void
 eQuantic.UI.Compiler.CompilationResult.IsPage.get -> bool
@@ -1644,6 +1646,8 @@ eQuantic.UI.Compiler.CompilationResult.TypeScript.get -> string!
 eQuantic.UI.Compiler.CompilationResult.TypeScript.set -> void
 eQuantic.UI.Compiler.CompilationResult.Warnings.get -> System.Collections.Generic.List<eQuantic.UI.Compiler.CompilationError!>!
 eQuantic.UI.Compiler.CompilationResult.Warnings.set -> void
+eQuantic.UI.Compiler.CompilationResult.WrittenUnimported.get -> System.Collections.Generic.IReadOnlyList<string!>!
+eQuantic.UI.Compiler.CompilationResult.WrittenUnimported.set -> void
 eQuantic.UI.Compiler.ComponentCompiler
 eQuantic.UI.Compiler.ComponentCompiler.AggregatedResource
 eQuantic.UI.Compiler.ComponentCompiler.AggregatedResource.<Clone>$() -> eQuantic.UI.Compiler.ComponentCompiler.AggregatedResource!
@@ -2288,8 +2292,8 @@ static eQuantic.UI.Compiler.CodeGen.Extensions.AttributeSyntaxExtensions.IsNamed
 static eQuantic.UI.Compiler.CodeGen.Extensions.CollectionComparerExtensions.ReportUntranslatableComparer(this Microsoft.CodeAnalysis.CSharp.Syntax.BaseObjectCreationExpressionSyntax! creation, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> void
 static eQuantic.UI.Compiler.CodeGen.Extensions.IteratorShapeExtensions.FindEndlessYieldLoop(this Microsoft.CodeAnalysis.CSharp.Syntax.BlockSyntax? body) -> Microsoft.CodeAnalysis.SyntaxNode?
 static eQuantic.UI.Compiler.CodeGen.Extensions.IteratorShapeExtensions.IsIteratorBody(this Microsoft.CodeAnalysis.CSharp.Syntax.BlockSyntax? body) -> bool
-static eQuantic.UI.Compiler.CodeGen.HydrationSpec.Members(Microsoft.CodeAnalysis.INamedTypeSymbol! type, System.Collections.Generic.ISet<string!>! referenced, System.Collections.Generic.ISet<string!>! runtime) -> string?
-static eQuantic.UI.Compiler.CodeGen.HydrationSpec.Of(Microsoft.CodeAnalysis.ITypeSymbol? type, System.Collections.Generic.ISet<string!>! referenced, System.Collections.Generic.ISet<string!>! runtime) -> string?
+static eQuantic.UI.Compiler.CodeGen.HydrationSpec.Members(Microsoft.CodeAnalysis.INamedTypeSymbol! type, System.Collections.Generic.ISet<string!>! referenced, System.Collections.Generic.ISet<string!>! runtime, System.Action<Microsoft.CodeAnalysis.INamedTypeSymbol!>? wrote = null) -> string?
+static eQuantic.UI.Compiler.CodeGen.HydrationSpec.Of(Microsoft.CodeAnalysis.ITypeSymbol? type, System.Collections.Generic.ISet<string!>! referenced, System.Collections.Generic.ISet<string!>! runtime, System.Action<Microsoft.CodeAnalysis.INamedTypeSymbol!>? wrote = null) -> string?
 static eQuantic.UI.Compiler.CodeGen.Ir.JsAccessorMember.operator !=(eQuantic.UI.Compiler.CodeGen.Ir.JsAccessorMember? left, eQuantic.UI.Compiler.CodeGen.Ir.JsAccessorMember? right) -> bool
 static eQuantic.UI.Compiler.CodeGen.Ir.JsAccessorMember.operator ==(eQuantic.UI.Compiler.CodeGen.Ir.JsAccessorMember? left, eQuantic.UI.Compiler.CodeGen.Ir.JsAccessorMember? right) -> bool
 static eQuantic.UI.Compiler.CodeGen.Ir.JsArray.operator !=(eQuantic.UI.Compiler.CodeGen.Ir.JsArray? left, eQuantic.UI.Compiler.CodeGen.Ir.JsArray? right) -> bool

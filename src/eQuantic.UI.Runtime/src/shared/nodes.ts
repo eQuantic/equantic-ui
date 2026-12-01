@@ -1,5 +1,7 @@
+import type { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';
 import type { BoxConstraints, ContextRequest, FontFamily, Point, PointerEvent, Rect, Size } from './value-types';
 import type { PickedFile } from './picked-file';
+import type { OpacityGradient } from './vocabulary';
 /**
  * The SHARED abstract vocabulary on the client (docs/SHARED-COMPONENTS-PLAN.md) — the JS shapes of
  * `eQuantic.UI.Primitives` nodes as the transpiler emits them (camelCase properties, enums as
@@ -224,6 +226,32 @@ export interface LayoutBuilderValue {
   nodeKind: 'layoutBuilder';
   key?: string | null;
   builder: (constraints: BoxConstraints) => VisualNodeValue;
+}
+
+/** Wire shape of the C# `LayoutId` (#1556): the id a custom layout's delegate knows a child by. */
+export interface LayoutIdValue {
+  nodeKind: 'layoutId';
+  key?: string | null;
+  id: unknown;
+  child: VisualNodeValue;
+}
+
+/** Wire shape of the C# `CustomMultiChildLayout` (#1556): children laid out by the app's delegate. */
+export interface CustomMultiChildLayoutValue {
+  nodeKind: 'customMultiChildLayout';
+  key?: string | null;
+  delegate: MultiChildLayoutDelegate;
+  children?: LayoutIdValue[] | null;
+}
+
+/** Wire shape of the C# `CustomSingleChildLayout` (#1556): one child, laid out as a layout of one. */
+export interface CustomSingleChildLayoutValue {
+  nodeKind: 'customSingleChildLayout';
+  key?: string | null;
+  delegate: SingleChildLayoutDelegate;
+  child: VisualNodeValue;
+  multiChildDelegate: MultiChildLayoutDelegate;
+  laidOutChild: LayoutIdValue;
 }
 
 /** Wire shape of the C# `KeyChord`: a DOM `KeyboardEvent.key` name plus [Flags] KeyModifiers
@@ -682,6 +710,16 @@ export interface SimulatedNode extends VisualNodeValue {
   child: VisualNodeValue;
 }
 
+/**
+ * Wire shape of the C# `OpacityMask` (#1938) — fades its subtree along a gradient of opacities, composited as one group.
+ * Layout-transparent, and it changes no hit test.
+ */
+export interface OpacityMaskNode extends VisualNodeValue {
+  nodeKind: 'opacityMask';
+  gradient: OpacityGradient;
+  child: VisualNodeValue;
+}
+
 /** Wire shape of the C# `InFlow` — draws an overlay where it stands, without its layer. */
 export interface InFlowNode extends VisualNodeValue {
   nodeKind: 'inFlow';
@@ -1082,6 +1120,18 @@ export interface ExcludeSemanticsNode extends VisualNodeValue {
   child: VisualNodeValue;
   /** Whether it is passed over now; absent reads as true, the C# default. */
   excluding?: boolean;
+}
+
+/** The part that names its nearest nameable (C# twin: LabelPart, #1916). */
+export interface LabelPartNode extends VisualNodeValue {
+  nodeKind: 'labelPart';
+  child: VisualNodeValue;
+}
+
+/** The part that describes its nearest nameable (C# twin: DescriptionPart, #1916). */
+export interface DescriptionPartNode extends VisualNodeValue {
+  nodeKind: 'descriptionPart';
+  child: VisualNodeValue;
 }
 
 /**

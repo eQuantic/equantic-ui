@@ -281,6 +281,10 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     public LayoutNode Visit(Simulated node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
+    // A mask changes only what is DRAWN, so it takes no space of its own (#1938).
+    public LayoutNode Visit(OpacityMask node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+
     // Reports presence; it neither takes space nor draws.
     public LayoutNode Visit(InView node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
@@ -315,6 +319,14 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
 
     public LayoutNode Visit(ExcludeSemantics node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
+
+    // The parts that name and describe a nameable are the web's semantics hosts too (`LowerPart`), so Photon lays them
+    // out as the web sizes those hosts.
+    public LayoutNode Visit(LabelPart node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
+
+    public LayoutNode Visit(DescriptionPart node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
 
     // INLINED like the three wrappers above it, and the reason this comment once said otherwise is

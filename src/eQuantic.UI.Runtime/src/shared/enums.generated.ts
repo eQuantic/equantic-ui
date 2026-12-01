@@ -150,8 +150,12 @@ export type NavigableRoleValue = 'grid' | 'tree';
 
 export type NetworkKindValue = 'none' | 'wifi' | 'cellular' | 'wired' | 'other';
 
+export type OpacityGradientKindValue = 'linear' | 'radial';
+
 export type PasskeyOutcomeValue =
   'unavailable' | 'succeeded' | 'cancelled' | 'alreadyRegistered' | 'failed';
+
+export type PatternKindValue = 'grid' | 'drawing' | 'image';
 
 export type PermissionStateValue =
   'notDetermined' | 'granted' | 'denied' | 'limited' | 'unavailable';
@@ -168,6 +172,9 @@ export type PresenceMotionValue = 'fade' | 'slideUp';
 export type PressableRoleValue =
   'button' | 'radio' | 'checkbox' | 'switch' | 'tab' | 'menuItem' | 'option' | 'destination'
   | 'gridCell' | 'treeItem';
+
+export type RadialExtentKindValue =
+  'farthestCorner' | 'closestSide' | 'farthestSide' | 'closestCorner' | 'fraction' | 'dp';
 
 export type ScrollAxisValue = 'vertical' | 'horizontal' | 'both';
 
@@ -291,13 +298,16 @@ export type {
     NavigableMoveValue as $NavigableMoveValue,
     NavigableRoleValue as $NavigableRoleValue,
     NetworkKindValue as $NetworkKindValue,
+    OpacityGradientKindValue as $OpacityGradientKindValue,
     PasskeyOutcomeValue as $PasskeyOutcomeValue,
+    PatternKindValue as $PatternKindValue,
     PermissionStateValue as $PermissionStateValue,
     PointerCursorValue as $PointerCursorValue,
     PointerKindValue as $PointerKindValue,
     PointerPhaseValue as $PointerPhaseValue,
     PresenceMotionValue as $PresenceMotionValue,
     PressableRoleValue as $PressableRoleValue,
+    RadialExtentKindValue as $RadialExtentKindValue,
     ScrollAxisValue as $ScrollAxisValue,
     SemanticCheckValue as $SemanticCheckValue,
     SemanticRoleValue as $SemanticRoleValue,

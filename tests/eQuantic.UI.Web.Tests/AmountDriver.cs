@@ -39,16 +39,16 @@ public sealed class AmountDriver
     /// <summary>A money field under a culture of the caller's own, the fixture's data on the host's name.</summary>
     public static AmountDriver Money(CultureInfo culture, long? amount, Currency currency, long? min = null,
         long? max = null, string? error = null, bool disabled = false) =>
-        new(culture, (driver, value) => new MoneyInput(value is null ? null : Convert.ToInt64(value, CultureInfo.InvariantCulture), handed => driver._handed.Add(handed), "Price", currency,
-            min, max, error: error) { Disabled = disabled }, amount);
+        new(culture, (driver, value) => new MoneyInput(value is null ? null : Convert.ToInt64(value, CultureInfo.InvariantCulture), handed => driver._handed.Add(handed), null, currency,
+            min, max, error: error, semanticLabel: "Price") { Disabled = disabled }, amount);
 
     public static AmountDriver Number(string culture, int? value, string unit, int? min = null, int? max = null) =>
         Number(new CultureInfo(culture), value, unit, min, max);
 
     /// <summary>A number field under a culture of the caller's own.</summary>
     public static AmountDriver Number(CultureInfo culture, int? value, string unit, int? min = null, int? max = null) =>
-        new(culture, (driver, number) => new NumberInput(number is null ? null : Convert.ToInt32(number, CultureInfo.InvariantCulture), handed => driver._handed.Add(handed), "Price", unit,
-            min, max), value);
+        new(culture, (driver, number) => new NumberInput(number is null ? null : Convert.ToInt32(number, CultureInfo.InvariantCulture), handed => driver._handed.Add(handed), null, unit,
+            min, max, semanticLabel: "Price"), value);
 
     /// <summary>Types <paramref name="text"/> into the field, taking the focus first as a person does, and hands
     /// the field back what it handed on, as a page that keeps the value does on its next build.</summary>

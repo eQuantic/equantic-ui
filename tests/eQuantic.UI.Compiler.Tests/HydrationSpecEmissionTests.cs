@@ -157,6 +157,100 @@ public class HydrationSpecEmissionTests
     }
 
     /// <summary>
+    /// A CLOSED vocabulary hierarchy held by its base, as C# writes it, crosses as the kind it is (#1938): the base's
+    /// twin reads the kind the payload carries (<c>$kindOf</c>), and each kind is described on its own twin. Described
+    /// by the base alone, a mask in a page's state was rebuilt on the abstract twin with no kind, and its CSS threw.
+    /// A field of a kind itself is rebuilt on that kind's twin, as any vocabulary value is.
+    /// </summary>
+    [Fact]
+    public void AClosedHierarchyHeldByItsBase_CrossesAsTheKindItIs()
+    {
+        const string source = """
+            using eQuantic.UI.Primitives;
+
+            [Page("/kept")]
+            public sealed class Kept : StatefulComponent, IServerPrefetch
+            {
+                private OpacityGradient? _mask;
+                private Pattern? _pattern;
+                private GridPattern? _grid;
+
+                [ServerOnly]
+                public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
+                    => System.Threading.Tasks.Task.CompletedTask;
+
+                public override VisualNode Build(ComponentContext context)
+                    => new Text("x", TypeRole.BodyM, context.Theme.TextPrimary);
+            }
+            """;
+        var compiler = new ComponentCompiler();
+        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Kept.cs"));
+        var results = compiler.CompileSource(source, "Kept.cs");
+        var page = results.Single(r => r.ComponentName == "Kept");
+        Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
+
+        Assert.Contains($"_mask: {{ of: OpacityGradient, members: {{ stops: {Stops} }}, kinds: [{{ of: LinearOpacityGradient, members: "
+            + $"{{ angle: 'single', stops: {Stops} }} }}, {{ of: RadialOpacityGradient, members: {{ center: {PointSpec}, extent: {ExtentSpec}, "
+            + $"stops: {Stops} }} }}] }}", page.TypeScript);
+        Assert.Contains("_pattern: { of: Pattern, members: { area: 'enum', clipTo: 'enum', attachment: 'enum' }, kinds: [", page.TypeScript);
+        foreach (var kind in new[] { "DrawingPattern", "GridPattern", "ImagePattern" })
+            Assert.Contains($"{{ of: {kind}, members: {{", page.TypeScript);
+        Assert.Contains("_grid: { of: GridPattern, members: {", page.TypeScript);
+    }
+
+    /// <summary>What a stop list of a mask hydrates as: each stop on its twin, its two floats rounded to singles.</summary>
+    private const string Stops = "[{ of: OpacityStop, members: { offset: 'single', opacity: 'single' } }]";
+    private const string PointSpec = "{ of: Point, members: { x: 'single', y: 'single' } }";
+    private const string ExtentSpec = "{ of: RadialExtent, members: { kind: 'enum', x: 'single', y: 'single' } }";
+
+    /// <summary>
+    /// A vocabulary value built in its constructor crosses with what it was built with (#1938): its get-only members
+    /// that hold what the constructor was handed (<c>Stops</c>, <c>Center</c>, <c>Extent</c>, <c>RadialExtent.Kind</c>,
+    /// <c>DrawingPattern.Artwork</c>) are data, each rebuilt on its own twin, and what it computes from them
+    /// (<c>Resolved</c>) is not, the twin deriving it. Only settable members were data, so a mask held by its base kept
+    /// its stops as the plain JSON the wire wrote, and one held as its own kind, whose members were then all get-only,
+    /// named no twin and arrived as a plain object, which no <c>is</c> test recognised.
+    /// </summary>
+    [Fact]
+    public void AValueBuiltInItsConstructor_CrossesWithWhatItWasBuiltWith()
+    {
+        const string source = """
+            using eQuantic.UI.Primitives;
+
+            [Page("/built")]
+            public sealed class Built : StatefulComponent, IServerPrefetch
+            {
+                private RadialOpacityGradient? _radial;
+                private LinearOpacityGradient? _linear;
+                private RadialExtent _extent;
+                private DrawingPattern? _drawing;
+                private ITableScrollModel? _scroll;
+
+                [ServerOnly]
+                public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
+                    => System.Threading.Tasks.Task.CompletedTask;
+
+                public override VisualNode Build(ComponentContext context)
+                    => new Text("x", TypeRole.BodyM, context.Theme.TextPrimary);
+            }
+            """;
+        var compiler = new ComponentCompiler();
+        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Built.cs"));
+        var results = compiler.CompileSource(source, "Built.cs");
+        var page = results.Single(r => r.ComponentName == "Built");
+        Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
+
+        Assert.Contains($"_radial: {{ of: RadialOpacityGradient, members: {{ center: {PointSpec}, extent: {ExtentSpec}, stops: {Stops} }} }}",
+            page.TypeScript);
+        Assert.Contains($"_linear: {{ of: LinearOpacityGradient, members: {{ angle: 'single', stops: {Stops} }} }}", page.TypeScript);
+        Assert.Contains($"_extent: {ExtentSpec}", page.TypeScript);
+        Assert.Contains("_drawing: { of: DrawingPattern, members: { artwork: { of: VectorDrawing, members: {", page.TypeScript);
+        Assert.DoesNotContain("resolved:", page.TypeScript);
+        // An interface has no twin to build on: the runtime exports no value of its name.
+        Assert.DoesNotContain("of: ITableScrollModel", page.TypeScript);
+    }
+
+    /// <summary>
     /// …and one the browser holds as DATA (<c>[TwinIsData]</c>) crosses as its members alone, naming
     /// no twin to build on: its export is a companion of statics, never a class. A <c>Curve</c> in a
     /// page's state named <c>of: Curve</c>, the design system's object, and the hydration's

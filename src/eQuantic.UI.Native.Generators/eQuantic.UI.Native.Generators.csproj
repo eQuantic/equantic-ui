@@ -8,6 +8,8 @@
         <TargetFramework>netstandard2.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
+        <!-- C# 14, where the rest of the SDK writes C# 15 (Directory.Build.props, #2018): this code runs
+             inside an app's compiler, so it asks nothing of the runtime that is not already there. -->
         <LangVersion>latest</LangVersion>
         <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
         <!-- RS2008 asks for AnalyzerReleases.{Shipped,Unshipped}.md. The SDK's diagnostics are

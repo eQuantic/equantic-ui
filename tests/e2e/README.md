@@ -32,11 +32,16 @@ npm run report
 
 ### `ssr-hydration.spec.ts`
 
-1. **SSR e CSR devem gerar HTML idêntico**: Compara o HTML gerado pelo servidor com o HTML após hidratação no cliente
-2. **Todos os botões devem ter classes de tema aplicadas**: Valida que o tema está sendo aplicado corretamente
-3. **Classes CSS devem ser idênticas entre SSR e CSR**: Compara classes de cada elemento
-4. **Estado inicial deve ser hidratado corretamente**: Valida que os dados do estado foram hidratados
-5. **Eventos devem funcionar após hidratação**: Valida que event handlers estão funcionando
+1. **Hydration keeps the server's class identity on the showroom** (`/`): the classes the hydrated page holds are
+   the server's, element for element, once the page holds the arm its window resolves. The server serves every arm
+   of an adaptive node behind its media gate, and after hydrating the browser keeps the one arm the window's width
+   resolves, its gate staying as the arm's box (#1794, `openspec/specs/adaptive-layout`), so the server's markup is
+   read through that rule before it is compared (#2034).
+2. **The adopted DOM is interactive**: the showroom's segmented control switches.
+3. **The declarative page hydrates by identity and stays alive** (`/declarative`), under the same rule as the first.
+4. **A table's cells keep the ids the server gave them**, one element each.
+5. **Link navigation is SPA**: an internal link navigates without a full reload.
+6. **A link to an undeclared route still lands on the 404 screen.**
 
 ### `passkeys.spec.ts`
 
@@ -78,6 +83,11 @@ here with `page.emulateMedia`, and the app states nothing:
    painted in Muted paints the handoff's More leg, and steps back down with the setting.
 2. **A screen the runtime builds after a navigation reads the same level**: no muted text on it paints
    its Standard leg.
+
+Each case reads the page once it has hydrated (`window.__EQ_HYDRATION__`) and the renders the boot schedules then
+have landed. Hydration writes each served element's attributes as the client's tree says them, so a mark the test
+wrote on the server's markup before the page hydrated went with them, and on a loaded machine the cases read back no
+element (#2037).
 
 ### `content-security.spec.ts`
 

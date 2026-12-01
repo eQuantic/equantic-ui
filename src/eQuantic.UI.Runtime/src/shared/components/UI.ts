@@ -1,4 +1,4 @@
-import { $AdjustableRoleValue, $AlignmentValue, $CrossAlignValue, $DragAxisValue, $eq, $HitTestBehaviorValue, $IconsValue, $ImageFitValue, $LiveRegionUrgencyValue, $LoopEffectValue, $MainAlignValue, $NavigableMoveValue, $NavigableRoleValue, $PresenceMotionValue, $PressableRoleValue, $ScrollAxisValue, $SizeVariantValue, $TableCellRoleValue, $TableRoleValue, $TextAlignmentValue, $TextDirectionValue, $TextEntryKindValue, $TraversalEdgeBehaviorValue, $TypeRoleValue, $VariantValue, AdaptiveNode, Adjustable, Anchored, AppBar, Avatar, Badge, Banner, BottomNavigation, Box, BoxConstraints, BoxStyle, Breadcrumb, Button, ButtonTheme, Calendar, CalendarTheme, CameraPreview, Canvas, CanvasPointer, Card, Checkbox, Chip, ChipTheme, CodeSurface, ColorToken, Column, ConstrainedBox, ContextMenu, ContextRequest, ContextTarget, CookieConsent, CornerRadii, Crumb, CultureOption, CultureSwitcher, Currency, DateOnly, DatePicker, DateTime, DateTimePicker, Dialog, DialogAction, Directionality, Divider, DragDismiss, Draggable, Drawer, Drawing, DropTarget, EdgeInsets, EmptyState, ExcludeSemantics, FileUpload, Flexible, Focus, FocusNode, FocusScope, FocusScopeNode, GestureRecognizerFactory, Grid, GridTrack, Group, Hoverable, Icon, IconButton, IconButtonTheme, IconGlyph, Image, InFlow, InputTheme, InView, KeyChord, LayoutBuilder, Link, ListDetail, Listener, ListItem, ListTheme, ListView, LiveRegion, LoopMotion, Markdown, MenuItem, MergeSemantics, Mermaid, MoneyInput, Navigable, NavigationRail, NavigationTheme, NavItem, NumberInput, OptionGroup, Overlay, PageIndicator, Pagination, PickedFile, Pinned, PointerEvent, Positioned, Presence, Pressable, Progress, ProgressBar, ProgressTheme, RadioGroup, RangeValue, RawGestureDetector, Row, SafeArea, ScrollView, SdkStrings, SearchField, SegmentedControl, SegmentedTheme, Select, SelectionControlsTheme, SheetSurface, Shortcut, Simulated, Size, SizeValue, Skeleton, Slider, Sortable, SortableItem, SortableTheme, SortAnnouncements, SortDrop, Spacer, Spinner, Stack, Stepper, Switch, TableOffset, TableRange, TableScroll, TableScrollRequest, TableSpans, TableView, TableViewCell, TableViewport, Tabs, Text, TextEntry, TextInput, TimeOnly, TimePicker, Toast, Tooltip, TreeEditRequest, TreeMove, TreeNode, TreeReloadRequest, TreeRowState, TreeView, TypeStyle, UploadedFile, UploadPolicy, Vector, VectorDrawing, VisualNode, WebContent, WebFrame } from "../runtime-exports";
+import { $AdjustableRoleValue, $AlignmentValue, $CrossAlignValue, $DragAxisValue, $eq, $HitTestBehaviorValue, $IconsValue, $ImageFitValue, $LiveRegionUrgencyValue, $LoopEffectValue, $MainAlignValue, $NavigableMoveValue, $NavigableRoleValue, $PresenceMotionValue, $PressableRoleValue, $ScrollAxisValue, $SizeVariantValue, $TableCellRoleValue, $TableRoleValue, $TextAlignmentValue, $TextDirectionValue, $TextEntryKindValue, $TypeRoleValue, $VariantValue, AdaptiveNode, Adjustable, Anchored, AppBar, Avatar, Badge, Banner, BottomNavigation, Box, BoxConstraints, BoxStyle, Breadcrumb, Button, ButtonTheme, Calendar, CalendarTheme, CameraPreview, Canvas, CanvasPointer, Card, Checkbox, Chip, ChipTheme, CodeSurface, ColorToken, Column, ConstrainedBox, ContextMenu, ContextRequest, ContextTarget, CookieConsent, CornerRadii, Crumb, CultureOption, CultureSwitcher, Currency, CustomMultiChildLayout, CustomSingleChildLayout, DateOnly, DatePicker, DateTime, DateTimePicker, DescriptionPart, Dialog, DialogAction, Directionality, Divider, DragDismiss, Draggable, Drawer, Drawing, DropTarget, EdgeInsets, EmptyState, ExcludeSemantics, FileUpload, Flexible, GestureRecognizerFactory, Grid, GridTrack, Group, Hoverable, Icon, IconButton, IconButtonTheme, IconGlyph, Image, InFlow, InputTheme, InView, KeyChord, LabelPart, LayoutBuilder, LayoutId, Link, ListDetail, Listener, ListItem, ListTheme, ListView, LiveRegion, LoopMotion, Markdown, MenuItem, MergeSemantics, Mermaid, MoneyInput, MultiChildLayoutDelegate, Navigable, NavigationRail, NavigationTheme, NavItem, NumberInput, OpacityGradient, OpacityMask, OptionGroup, Overlay, PageIndicator, Pagination, PickedFile, Pinned, PointerEvent, Positioned, Presence, Pressable, Progress, ProgressBar, ProgressTheme, RadioGroup, RangeValue, RawGestureDetector, Row, SafeArea, ScrollView, SdkStrings, SearchField, SegmentedControl, SegmentedTheme, Select, SelectionControlsTheme, SheetSurface, Shortcut, Simulated, SingleChildLayoutDelegate, Size, SizeValue, Skeleton, Slider, Sortable, SortableItem, SortableTheme, SortAnnouncements, SortDrop, Spacer, Spinner, Stack, Stepper, Switch, TableOffset, TableRange, TableScroll, TableScrollRequest, TableSpans, TableView, TableViewCell, TableViewport, Tabs, Text, TextEntry, TextInput, TimeOnly, TimePicker, Toast, Tooltip, TreeEditRequest, TreeMove, TreeNode, TreeReloadRequest, TreeRowState, TreeView, TypeStyle, UploadedFile, UploadPolicy, Vector, VectorDrawing, VisualNode, WebContent, WebFrame } from "../runtime-exports";
 
 export class UI {
     static column(gap: number = 0, main: $MainAlignValue = 'start', cross: $CrossAlignValue = 'stretch', wrap: boolean = false, runGap: number | null = null, padding: EdgeInsets | null = null, width?: SizeValue, height?: SizeValue, children: VisualNode[] | null = null) {
@@ -21,6 +21,10 @@ export class UI {
 
     static simulated(state: number, child: VisualNode) {
         return new Simulated(state, child);
+    }
+
+    static opacityMask(gradient: OpacityGradient, child: VisualNode) {
+        return new OpacityMask(gradient, child);
     }
 
     static row(gap: number = 0, main: $MainAlignValue = 'start', cross: $CrossAlignValue = 'center', wrap: boolean = false, runGap: number | null = null, padding: EdgeInsets | null = null, width?: SizeValue, height?: SizeValue, children: VisualNode[] | null = null) {
@@ -171,6 +175,14 @@ export class UI {
         return new ExcludeSemantics(child, { excluding: excluding });
     }
 
+    static labelPart(child: VisualNode) {
+        return new LabelPart(child);
+    }
+
+    static descriptionPart(child: VisualNode) {
+        return new DescriptionPart(child);
+    }
+
     static adjustable(child: VisualNode, onAdjust: (int: number) => void, value: RangeValue | null = null, role: $AdjustableRoleValue = 'slider', valueText: string | null = null, axis: $DragAxisValue = 'horizontal') {
         return new Adjustable(child, onAdjust, { value: value, role: role, valueText: valueText, axis: axis });
     }
@@ -189,6 +201,20 @@ export class UI {
 
     static layoutBuilder(builder: (value: BoxConstraints) => VisualNode) {
         return new LayoutBuilder(builder);
+    }
+
+    static customMultiChildLayout(layoutDelegate: MultiChildLayoutDelegate, children: VisualNode[] | null = null) {
+        let node = new CustomMultiChildLayout(layoutDelegate);
+        if (children != null) for (const child of children) node.add(child);
+        return node;
+    }
+
+    static layoutId(id: any, child: VisualNode) {
+        return new LayoutId(id, child);
+    }
+
+    static customSingleChildLayout(layoutDelegate: SingleChildLayoutDelegate, child: VisualNode) {
+        return new CustomSingleChildLayout(layoutDelegate, child);
     }
 
     static cameraPreview(session: any, width: number, height: number, cornerRadius?: CornerRadii, label: string = '') {
@@ -263,36 +289,36 @@ export class UI {
         return new Stepper(value, onChanged, style);
     }
 
-    static moneyInput(amount: bigint | null, onChanged: ((long: bigint | null) => void) | null, label: string, currency: Currency, min: bigint | null = null, max: bigint | null = null, placeholder: string | null = null, helper: string | null = null, error: string | null = null, size: $SizeVariantValue = 'large') {
-        return new MoneyInput(amount, onChanged, label, currency, min, max, placeholder, helper, error, size);
+    static moneyInput(amount: bigint | null, onChanged: ((long: bigint | null) => void) | null, title: VisualNode | null, currency: Currency, min: bigint | null = null, max: bigint | null = null, placeholder: string | null = null, helper: VisualNode | null = null, error: VisualNode | null = null, size: $SizeVariantValue = 'large', style: InputTheme | null = null, semanticLabel: string | null = null) {
+        return new MoneyInput(amount, onChanged, title, currency, min, max, placeholder, helper, error, size, style, semanticLabel);
     }
 
-    static numberInput(value: number | null, onChanged: ((int: number | null) => void) | null, label: string, unit: string = '', min: number | null = null, max: number | null = null, placeholder: string | null = null, helper: string | null = null, error: string | null = null, size: $SizeVariantValue = 'large') {
-        return new NumberInput(value, onChanged, label, unit, min, max, placeholder, helper, error, size);
+    static numberInput(value: number | null, onChanged: ((int: number | null) => void) | null, title: VisualNode | null, unit: string = '', min: number | null = null, max: number | null = null, placeholder: string | null = null, helper: VisualNode | null = null, error: VisualNode | null = null, size: $SizeVariantValue = 'large', style: InputTheme | null = null, semanticLabel: string | null = null) {
+        return new NumberInput(value, onChanged, title, unit, min, max, placeholder, helper, error, size, style, semanticLabel);
     }
 
-    static datePicker(selected: DateOnly | null = null, onChanged: ((dateOnly: DateOnly) => void) | null = null, min: DateOnly | null = null, max: DateOnly | null = null, label: string = '', style: InputTheme | null = null, calendarStyle: CalendarTheme | null = null, firstDayOfWeek: string | null = null, labelHidden: boolean = false) {
-        return new DatePicker(selected, onChanged, min, max, label, style, calendarStyle, firstDayOfWeek, { labelHidden: labelHidden });
+    static datePicker(selected: DateOnly | null = null, onChanged: ((dateOnly: DateOnly) => void) | null = null, min: DateOnly | null = null, max: DateOnly | null = null, title: VisualNode | null = null, style: InputTheme | null = null, calendarStyle: CalendarTheme | null = null, firstDayOfWeek: string | null = null, semanticLabel: string | null = null, titleHidden: boolean = false) {
+        return new DatePicker(selected, onChanged, min, max, title, style, calendarStyle, firstDayOfWeek, semanticLabel, { titleHidden: titleHidden });
     }
 
-    static timePicker(selected: TimeOnly | null = null, onChanged: ((timeOnly: TimeOnly) => void) | null = null, stepMinutes: number = 30, min: TimeOnly | null = null, max: TimeOnly | null = null, label: string = '', style: InputTheme | null = null) {
-        return new TimePicker(selected, onChanged, stepMinutes, min, max, label, style);
+    static timePicker(selected: TimeOnly | null = null, onChanged: ((timeOnly: TimeOnly) => void) | null = null, stepMinutes: number = 30, min: TimeOnly | null = null, max: TimeOnly | null = null, title: VisualNode | null = null, style: InputTheme | null = null, semanticLabel: string | null = null) {
+        return new TimePicker(selected, onChanged, stepMinutes, min, max, title, style, semanticLabel);
     }
 
-    static dateTimePicker(selected: DateTime | null = null, onChanged: ((dateTime: DateTime) => void) | null = null, min: DateTime | null = null, max: DateTime | null = null, stepMinutes: number = 30, dateLabel: string = '', timeLabel: string = '', style: InputTheme | null = null, calendarStyle: CalendarTheme | null = null, firstDayOfWeek: string | null = null, labelHidden: boolean = false) {
-        return new DateTimePicker(selected, onChanged, min, max, stepMinutes, dateLabel, timeLabel, style, calendarStyle, firstDayOfWeek, { labelHidden: labelHidden });
+    static dateTimePicker(selected: DateTime | null = null, onChanged: ((dateTime: DateTime) => void) | null = null, min: DateTime | null = null, max: DateTime | null = null, stepMinutes: number = 30, dateTitle: VisualNode | null = null, timeTitle: VisualNode | null = null, style: InputTheme | null = null, calendarStyle: CalendarTheme | null = null, firstDayOfWeek: string | null = null, dateSemanticLabel: string | null = null, timeSemanticLabel: string | null = null, titleHidden: boolean = false) {
+        return new DateTimePicker(selected, onChanged, min, max, stepMinutes, dateTitle, timeTitle, style, calendarStyle, firstDayOfWeek, dateSemanticLabel, timeSemanticLabel, { titleHidden: titleHidden });
     }
 
     static calendar(selected: DateOnly | null = null, onChanged: ((dateOnly: DateOnly) => void) | null = null, min: DateOnly | null = null, max: DateOnly | null = null, style: CalendarTheme | null = null, firstDayOfWeek: string | null = null) {
         return new Calendar(selected, onChanged, min, max, style, firstDayOfWeek);
     }
 
-    static select(options: string[] | null = null, selectedIndex: number = -1, onChanged: ((int: number) => void) | null = null, placeholder: string | null = null, groups: OptionGroup[] | null = null, style: InputTheme | null = null, optionBuilder: ((value: number) => VisualNode) | null = null, label: string = '', labelHidden: boolean = false) {
-        return new Select(options, selectedIndex, onChanged, placeholder, groups, style, optionBuilder, label, { labelHidden: labelHidden });
+    static select(options: string[] | null = null, selectedIndex: number = -1, onChanged: ((int: number) => void) | null = null, hint: VisualNode | null = null, groups: OptionGroup[] | null = null, style: InputTheme | null = null, optionBuilder: ((value: number) => VisualNode) | null = null, title: VisualNode | null = null, semanticLabel: string | null = null, titleHidden: boolean = false) {
+        return new Select(options, selectedIndex, onChanged, hint, groups, style, optionBuilder, title, semanticLabel, { titleHidden: titleHidden });
     }
 
-    static textInput(value: string, onChanged: ((string: string) => void) | null = null, label: string = '', placeholder: string | null = null, helper: string | null = null, error: string | null = null, leading: $IconsValue | null = null, size: $SizeVariantValue = 'large', trailing: VisualNode | null = null, kind: $TextEntryKindValue = 'text', prefix: string | null = null, suffix: string | null = null, style: InputTheme | null = null, labelHidden: boolean = false) {
-        return new TextInput(value, onChanged, label, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix, style, { labelHidden: labelHidden });
+    static textInput(value: string, onChanged: ((string: string) => void) | null = null, title: VisualNode | null = null, placeholder: string | null = null, helper: VisualNode | null = null, error: VisualNode | null = null, leading: $IconsValue | null = null, size: $SizeVariantValue = 'large', trailing: VisualNode | null = null, kind: $TextEntryKindValue = 'text', prefix: string | null = null, suffix: string | null = null, style: InputTheme | null = null, semanticLabel: string | null = null, titleHidden: boolean = false) {
+        return new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix, style, semanticLabel, { titleHidden: titleHidden });
     }
 
     static searchField(query: string, onChanged: ((string: string) => void) | null = null, placeholder: string | null = null, onSubmit: (() => void) | null = null, style: InputTheme | null = null) {
@@ -423,20 +449,12 @@ export class UI {
         return Object.assign(new RawGestureDetector(child, gestures), { behavior: behavior });
     }
 
-    static focus(child: VisualNode, focusNode: FocusNode | null = null, autofocus: boolean = false, onFocusChange: ((bool: boolean) => void) | null = null, canRequestFocus: boolean | null = null, skipTraversal: boolean | null = null) {
-        return new Focus(child, focusNode, autofocus, onFocusChange, canRequestFocus, skipTraversal);
-    }
-
-    static focusScope(child: VisualNode, node: FocusScopeNode | null = null, autofocus: boolean = false, onFocusChange: ((bool: boolean) => void) | null = null, traversalEdgeBehavior: $TraversalEdgeBehaviorValue | null = null) {
-        return new FocusScope(child, node, autofocus, onFocusChange, traversalEdgeBehavior);
-    }
-
     static contextMenu(child: VisualNode, items: MenuItem[], onSelect: ((int: number) => void) | null = null, enabled: boolean = true) {
         return new ContextMenu(child, items, onSelect, { enabled: enabled });
     }
 
-    static fileUpload(policy: UploadPolicy, onCompleted: (uploadedFile: UploadedFile) => void, multiple: boolean = true, label: string | null = null, hint: string | null = null, style: InputTheme | null = null) {
-        return new FileUpload(policy, onCompleted, multiple, label, hint, style);
+    static fileUpload(policy: UploadPolicy, onCompleted: (uploadedFile: UploadedFile) => void, multiple: boolean = true, title: VisualNode | null = null, hint: VisualNode | null = null, style: InputTheme | null = null) {
+        return new FileUpload(policy, onCompleted, multiple, title, hint, style);
     }
 }
 

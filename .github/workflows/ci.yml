@@ -880,6 +880,23 @@ jobs:
           done
           exit $status
 
+      # One golden, two targets (#1938): the Reference backend draws Cura's azulejo from the same C# the
+      # dashboard transpiles (AzulejoGoldenTests), and a headless Chrome opens the dashboard's /azulejo at
+      # a device scale of 2 and is held to the same PNGs: the masks themselves within 2/255, the hero's
+      # field within 4/255 at 99% of pixels. The slabs are fenced until both targets blend alike (#1953).
+      # It serves the Debug build above, as it was built.
+      - name: The browser draws the azulejo as Photon's goldens do
+        shell: bash
+        run: dotnet run scripts/check-cross-target-goldens.cs -- --out obj/cross-target-goldens
+
+      - name: Keep the azulejo's pictures when they differ
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cross-target-goldens
+          path: obj/cross-target-goldens
+          if-no-files-found: ignore
+
       # A map carries C# only in Debug, and names the project's files rather than the machine's
       # (#352). A Release publish takes no map, and nothing it serves holds a [ServerAction]'s body:
       # FormScreen.Register returns a message only the server has, and the published web root is

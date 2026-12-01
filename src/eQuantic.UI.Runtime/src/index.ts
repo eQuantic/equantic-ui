@@ -128,6 +128,9 @@ export {
   GridTrack,
   AdaptiveNode,
   LayoutBuilder,
+  LayoutId,
+  CustomMultiChildLayout,
+  CustomSingleChildLayout,
   Anchored,
   StyleDiff,
   ShadowSpec,
@@ -152,6 +155,8 @@ export {
   Group,
   MergeSemantics,
   ExcludeSemantics,
+  LabelPart,
+  DescriptionPart,
   RangeValue,
   Navigable,
   CameraPreview,
@@ -183,6 +188,7 @@ export {
   Image,
   ScrollView,
   LoopMotion,
+  OpacityMask,
   GlobalKey,
   GridPattern,
   Pattern,
@@ -190,6 +196,11 @@ export {
   DrawingPattern,
   ImagePattern,
   TileLength,
+  OpacityGradient,
+  LinearOpacityGradient,
+  RadialOpacityGradient,
+  OpacityStop,
+  RadialExtent,
   LinearGradient,
   RadialGradient,
   InFlow,
@@ -431,3 +442,6 @@ export { WebPhotoLibrary } from './shared/devices/photo-library';
 export { WebFilePicker } from './shared/devices/file-picker';
 export { WebBiometrics } from './shared/devices/biometrics';
 export type { PickedImage } from './shared/devices/photo-library';
+
+// The bases an app's custom layout delegate extends (#1556).
+export { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './shared/layout-delegates';

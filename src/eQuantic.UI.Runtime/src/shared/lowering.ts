@@ -27,6 +27,8 @@ export { num, tokenValue };
 import { DomCanvasPainter } from './canvas-painter';
 import { declareCanvas } from './canvas-surface';
 import { declareLayoutBuilder } from './layout-builders';
+import { declareCustomLayout } from './custom-layouts';
+import type { MultiChildLayoutDelegate } from './layout-delegates';
 import { installDraggableController } from '../dom/draggable';
 import { installSortableController } from '../dom/sortable';
 import { dropHandlers, installDropGuard } from '../dom/file-drop';
@@ -50,7 +52,7 @@ import { ElementFrame, type ComponentPosition } from './element-frame';
 import type { BuildOwner, Element as Position } from './runtime-exports';
 import { liveOwner as makeLiveOwner, structuralOwner as makeStructuralOwner } from './element-engine';
 import { adaptiveWindowWidth, documentHoldsEveryArm, noteThreshold } from './adaptive-window';
-import type { VisualNode } from './vocabulary';
+import type { LinearOpacityGradient, RadialExtent, RadialOpacityGradient, VisualNode } from './vocabulary';
 import {
   ambientLoweringContext,
   directionSetBy,
@@ -58,6 +60,16 @@ import {
   photonComponentContext,
 } from './photon-context';
 import { declareInView } from './in-view';
+import {
+  beginParts,
+  boundaryLowered,
+  containerLowered,
+  controlLowered,
+  inPartsWalk,
+  otherLowered,
+  partLowered,
+  type PartsMark,
+} from './naming-parts';
 import { artworkAspect, cssFontWeight, isWellFormedFace } from './value-types';
 import {
   adaptiveGateOpen,
@@ -86,6 +98,9 @@ import type {
   ColorValue,
   CanvasNodeValue,
   LayoutBuilderValue,
+  CustomMultiChildLayoutValue,
+  CustomSingleChildLayoutValue,
+  LayoutIdValue,
   DrawingNode,
   VectorPaintValue,
   VectorShapeValue,
@@ -102,6 +117,8 @@ import type {
   GroupNode,
   MergeSemanticsNode,
   ExcludeSemanticsNode,
+  LabelPartNode,
+  DescriptionPartNode,
   NavigableNode,
   NavigableMoveValue,
   CameraPreviewNode,
@@ -140,6 +157,7 @@ import type {
   InheritedNode,
   InViewNode,
   SimulatedNode,
+  OpacityMaskNode,
   ScrollViewNode,
   SizeValueValue,
   StackNode,
@@ -362,7 +380,7 @@ export function lowerVisualNode(node: VisualNodeValue, context: LoweringContext)
   // opened, and standing alone — a Core page's bridge to a write-once subtree reaches here with no
   // root render of its own — it opens one, so the components below are named from `#0` on every
   // render rather than counting on from the last.
-  return runLoweringWalk(() => {
+  return runLoweringWalk(() => inPartsWalk(() => {
     // A web component handed in as the root renders itself (the mixing seam): there is no tree of
     // the vocabulary to build, and the engine holds none of it, as in C#.
     // Which tree of the walk this is, counted as the server counts its trees: after the walk's
@@ -382,7 +400,7 @@ export function lowerVisualNode(node: VisualNodeValue, context: LoweringContext)
         children: [],
       }
     );
-  });
+  }));
 }
 
 
@@ -409,7 +427,7 @@ export function relowerBuilt(node: VisualNodeValue, context: LoweringContext): R
     root.owner.drewOnly([]);
     return null;
   };
-  return runLoweringWalk(() => {
+  return runLoweringWalk(() => inPartsWalk(() => {
     const tree = nextTree();
     treeOfOwner.set(root.owner, tree);
     const { result: built, positions } = collectBuilds(() => buildTree(root.owner, node, context));
@@ -433,7 +451,7 @@ export function relowerBuilt(node: VisualNodeValue, context: LoweringContext): R
     if (root.owner.waitsForALayer) return drewNothing();
     root.owner.drewOnly(topmost.map((record) => record.position));
     return { patches, declaredBy: (binding) => declarerAmong(topmost, binding.within) };
-  });
+  }));
 }
 
 /** Whether `record` stands below `above`. */
@@ -652,10 +670,62 @@ function lowerNode(
   // A component's position keeps what it lowered to, and with what (lowered-records.ts), so a render
   // its owner asks for can lower it alone (#1455).
   const position = node.nodeKind === 'component' ? context.frame?.elementAt(node) : null;
-  if (!position) return decorate(node, lowerNodeKind(node, context, horizontalAxis, path));
-  return lowerRecorded(position, inputsOf(context, horizontalAxis, path), () =>
-    decorate(node, lowerNodeKind(node, context, horizontalAxis, path)),
-  );
+  const mark = beginParts();
+  const lowered = !position
+    ? decorate(node, lowerNodeKind(node, context, horizontalAxis, path))
+    : lowerRecorded(position, inputsOf(context, horizontalAxis, path), () =>
+        decorate(node, lowerNodeKind(node, context, horizontalAxis, path)),
+      );
+  if (lowered) settleParts(node, lowered, mark, path);
+  return lowered;
+}
+
+/**
+ * What `node` is to the parts lowered under it (#1916, C# twin: `Settle`): a part waits for the nameable it reaches; a
+ * container that names itself, or a nameable control, takes the parts inside it; a layer that is no dialog drops them;
+ * anything else hands them the one candidate control it holds, or leaves them to the node above. An anchored panel is
+ * settled where it is built (`buildAnchorPanel`), since it is no node.
+ */
+function settleParts(node: VisualNodeValue, lowered: HtmlNode, mark: PartsMark, path: string): void {
+  switch (node.nodeKind) {
+    case 'labelPart':
+      partLowered(mark, false, lowered, `eq-label-${pathScope(path)}`);
+      return;
+    case 'descriptionPart':
+      partLowered(mark, true, lowered, `eq-desc-${pathScope(path)}`);
+      return;
+    case 'group':
+    case 'liveRegion':
+      containerLowered(mark, lowered);
+      return;
+    case 'overlay': {
+      const overlay = node as unknown as OverlayNode;
+      if (overlay.modal !== false && overlay.open !== false) containerLowered(mark, lowered);
+      else boundaryLowered(mark);
+      return;
+    }
+    case 'textEntry':
+      controlLowered(mark, textControlOf(lowered) ?? lowered, !!(node as TextEntryNode).label);
+      return;
+    case 'pressable': {
+      const pressable = node as PressableNode;
+      const role = pressable.role;
+      if (role === 'checkbox' || role === 'radio' || role === 'switch') controlLowered(mark, lowered, !!pressable.label);
+      else otherLowered(mark, node.nodeKind);
+      return;
+    }
+    case 'anchored': {
+      // A combobox: the trigger a listbox hangs from, whose element took the role when the node was lowered (C# twin,
+      // #2061). A text entry at the anchor is named through the entry, and is a control already.
+      const anchored = node as unknown as AnchoredNode;
+      const combobox = anchored.panelRole === 'listbox' && anchored.anchor.nodeKind === 'pressable' ? comboboxOf(lowered) : null;
+      if (combobox) controlLowered(mark, combobox, !!(anchored.anchor as PressableNode).label);
+      else otherLowered(mark, node.nodeKind);
+      return;
+    }
+    default:
+      otherLowered(mark, node.nodeKind);
+  }
 }
 
 /**
@@ -848,6 +918,18 @@ function lowerNodeKind(
     // C# twin (#1555): the builder's box, empty until the browser has measured the room it is given.
     case 'layoutBuilder':
       return lowerLayoutBuilder(node as unknown as LayoutBuilderValue, context, path);
+    // C# twin (#1556): the children in wrappers at the box's origin, placed after the pass by the app's delegate.
+    case 'customMultiChildLayout': {
+      const layout = node as unknown as CustomMultiChildLayoutValue;
+      return lowerCustomLayout(layout, layout.delegate, layout.children ?? [], context, path);
+    }
+    case 'customSingleChildLayout': {
+      const layout = node as unknown as CustomSingleChildLayoutValue;
+      return lowerCustomLayout(layout, layout.multiChildDelegate, [layout.laidOutChild], context, path);
+    }
+    // Outside a custom layout an id says nothing, and the node is its child's.
+    case 'layoutId':
+      return lowerNode((node as unknown as LayoutIdValue).child, context, horizontalAxis, path + '/0');
     // C# twin: artwork stays VECTOR in the DOM — one <path> per shape, the paint the file chose.
     case 'drawing':
       return lowerDrawing(node as unknown as DrawingNode);
@@ -886,6 +968,10 @@ function lowerNodeKind(
       return lowerMergeSemantics(node as unknown as MergeSemanticsNode, context, path);
     case 'excludeSemantics':
       return lowerExcludeSemantics(node as unknown as ExcludeSemanticsNode, context, path);
+    case 'labelPart':
+      return lowerPart(node as unknown as LabelPartNode, context, path);
+    case 'descriptionPart':
+      return lowerPart(node as unknown as DescriptionPartNode, context, path);
     case 'navigable':
       return lowerNavigable(node as unknown as NavigableNode, context, path);
     case 'hoverable':
@@ -908,6 +994,8 @@ function lowerNodeKind(
       return lowerSortableItem(node as unknown as SortableItemNode, context, horizontalAxis, path);
     case 'simulated':
       return lowerSimulated(node as unknown as SimulatedNode, context, horizontalAxis, path);
+    case 'opacityMask':
+      return lowerOpacityMask(node as unknown as OpacityMaskNode, context, path);
     case 'inFlow':
       return lowerInFlow(node as unknown as InFlowNode, context, horizontalAxis, path);
     // An inherited component holds a value for its subtree and draws nothing of its own: every pass
@@ -2175,6 +2263,76 @@ function shift(x: number, y: number): string | undefined {
  * `--eq-inline` is 1 under `ltr` and -1 under `rtl`, so the same string follows a direction that changes. */
 function towardEnd(length: string): string {
   return `calc(var(--eq-inline, 1) * ${length})`;
+}
+
+/**
+ * A subtree faded along a gradient (#1938, the C# `LowerOpacityMask` twin): ONE wrapper `div` carrying `mask-image`, the
+ * child inside it, standing in for the child's layout with its 100% and its cap as a hoverable's host does. It
+ * writes the mask's RESOLVED stops (`opacityGradientCss`).
+ */
+function lowerOpacityMask(node: OpacityMaskNode, context: LoweringContext, path: string): HtmlNode {
+  const fill = fills(node.child);
+  const host = element('div', {
+    // A child that hugs leaves the wrapper to shrink around it (the C# twin): the gradient covers the child's bounds.
+    width: fill.width ? '100%' : 'fit-content',
+    'max-width': sizeValue(capsAt(node.child)),
+    height: fill.height ? '100%' : undefined,
+    'mask-image': opacityGradientCss(node.gradient as LinearOpacityGradient | RadialOpacityGradient),
+  });
+  const child = lowerNode(node.child, context, null, path + '/0');
+  if (child) host.children.push(child);
+  return host;
+}
+
+/**
+ * What a mask writes as the gradient `mask-image` takes (the C# `OpacityGradientCss` twin): its resolved stops as opacities of
+ * black, a single stop written twice at 0% and 100%, every number through `num`, which writes what the server's
+ * `TokenCss.Number` writes. The switch ends in an exhaustive check, so a kind added to the set stops compiling here
+ * until it is written, as the C# visitor stops building.
+ */
+function opacityGradientCss(gradient: LinearOpacityGradient | RadialOpacityGradient): string {
+  const resolved = gradient.resolved;
+  const stop = (opacity: number, position: string): string => `rgb(0 0 0 / ${num(opacity)}) ${position}`;
+  const stops =
+    resolved.length === 1
+      ? `${stop(resolved[0].opacity, '0%')}, ${stop(resolved[0].opacity, '100%')}`
+      : resolved.map((s) => stop(s.opacity, gradientPercent(s.offset))).join(', ');
+  switch (gradient.gradientKind) {
+    case 'linear':
+      return `linear-gradient(${num(gradient.angle)}deg, ${stops})`;
+    case 'radial':
+      return `radial-gradient(${gradientExtent(gradient.extent)} at ${gradientPercent(gradient.center.x)} ${gradientPercent(gradient.center.y)}, ${stops})`;
+    default:
+      return assertNever(gradient, 'gradient kind');
+  }
+}
+
+/**
+ * A fraction as a CSS percentage to four decimals, the float product the C# writes (`OpacityGradientCss.Percent`): the
+ * double product of two floats is exact, and `num` narrows it to the float, one rounding, as C#'s `fraction * 100` is.
+ */
+function gradientPercent(fraction: number): string {
+  return `${num(Math.fround(fraction) * 100)}%`;
+}
+
+/** The ellipse's size, as CSS names it (the C# `OpacityGradientCss.Extent`). */
+function gradientExtent(extent: RadialExtent): string {
+  switch (extent.kind) {
+    case 'fraction':
+      return `${gradientPercent(extent.x)} ${gradientPercent(extent.y)}`;
+    case 'dp':
+      return `${px(extent.x)} ${px(extent.y)}`;
+    case 'closestSide':
+      return 'closest-side';
+    case 'farthestSide':
+      return 'farthest-side';
+    case 'closestCorner':
+      return 'closest-corner';
+    case 'farthestCorner':
+      return 'farthest-corner';
+    default:
+      return assertNever(extent.kind, 'radial extent kind');
+  }
 }
 
 /** Spec §06 mirror: the generated eq-slide-x keyframes animate the wrapper; endpoints ride custom
@@ -3603,14 +3761,63 @@ function lowerResolvedLayer(
       'z-index': `${depth}`,
       // A cell whose LAYER is intangible is intangible too (C# twin). The cell stretches to the
       // whole stack and carries the layer's z-index, so a closed Drawer — a bare Box, see
-      // paintsNothing — covered the viewport with an invisible interactive rectangle.
-      'pointer-events':
-        (child as BoxNode).nodeKind === 'box' && paintsNothing(child as BoxNode)
-          ? 'none'
-          : undefined,
+      // paintsNothing — covered the viewport with an invisible interactive rectangle. The layer is
+      // read through every layout-transparent wrapper (layerCore): an OpacityMask around that box
+      // left the cell taking the presses meant for what lies under it (#1938).
+      'pointer-events': (() => {
+        const core = layerCore(child);
+        return core.nodeKind === 'box' && paintsNothing(core as BoxNode) ? 'none' : undefined;
+      })(),
     },
     [lowered],
   );
+}
+
+/**
+ * What a stack's layer draws, seen through every wrapper the vocabulary calls layout-transparent (C# `LayerCore`,
+ * which reads `IsLayoutTransparent`): the node those wrappers stand in for. Its cases are the C# set, compared with
+ * it by `TheBrowsersLayerCore_SeesThroughEveryTransparentWrapper`.
+ */
+function layerCore(node: VisualNodeValue): VisualNodeValue {
+  switch (node.nodeKind) {
+    case 'pressable':
+    case 'adjustable':
+    case 'progress':
+    case 'liveRegion':
+    case 'group':
+    case 'mergeSemantics':
+    case 'excludeSemantics':
+    case 'labelPart':
+    case 'descriptionPart':
+    case 'hoverable':
+    case 'dropTarget':
+    case 'contextTarget':
+    case 'listener':
+    case 'rawGestureDetector':
+    case 'sortable':
+    case 'sortableItem':
+    case 'simulated':
+    case 'opacityMask':
+    case 'layoutId':
+    case 'inFlow':
+    case 'inView':
+    case 'flexible':
+    case 'loopMotion':
+    case 'safeArea':
+    case 'draggable':
+    case 'dragDismiss':
+    case 'link':
+    case 'pinned':
+    case 'presence':
+    case 'shortcut':
+    case 'codeSurface':
+    case 'sheetSurface': {
+      const child = (node as unknown as { child?: VisualNodeValue | null }).child;
+      return child ? layerCore(child) : node;
+    }
+    default:
+      return node;
+  }
 }
 
 /**
@@ -3735,7 +3942,54 @@ function lowerLayoutBuilder(node: LayoutBuilderValue, context: LoweringContext, 
   return box;
 }
 
-function lowerBox(box: BoxNode, context: LoweringContext, path: string): HtmlNode {
+/**
+ * A custom layout (#1556; C# twin `LowerCustomLayout`): the box that fills on both axes, positioned and hidden until
+ * the pass's commit places its children, each in a wrapper at the origin that passes the pointer through, with the
+ * box its bounds are set on inside it. The box is marked for the commit (custom-layouts.ts); the server writes no
+ * mark, and the client's adds it, as a builder's.
+ */
+function lowerCustomLayout(
+  node: object,
+  delegate: MultiChildLayoutDelegate,
+  children: LayoutIdValue[],
+  context: LoweringContext,
+  path: string,
+): HtmlNode {
+  const { id } = declareCustomLayout(
+    positionOf(frameOf(context), node),
+    delegate,
+    children.map((child) => child.id),
+  );
+  const box = lowerBox({ nodeKind: 'box', style: BUILDER_BOX_STYLE, child: null }, context, path, {
+    position: 'relative',
+    visibility: 'hidden',
+  });
+  children.forEach((child, i) => {
+    const at = `${path}/${i}`;
+    const content = lowerBox({ nodeKind: 'box', style: {} as BoxStyleValue, child: child.child }, context, at, {
+      'pointer-events': 'auto',
+    });
+    box.children.push(
+      element(
+        'div',
+        {
+          position: 'absolute',
+          top: '0',
+          left: '0',
+          display: 'flex',
+          'flex-direction': 'column',
+          'align-items': 'flex-start',
+          'pointer-events': 'none',
+        },
+        [content],
+      ),
+    );
+  });
+  box.attributes['data-eq-custom-layout'] = id;
+  return box;
+}
+
+function lowerBox(box: BoxNode, context: LoweringContext, path: string, extra?: StyleEntries): HtmlNode {
   const style = box.style ?? ({} as BoxStyleValue);
   // A CAP with no decided height bounds the child (the C# twin, CapsItsChild): as a flex column, a
   // child that may shrink takes the capped height and scrolls. As a block, a scroller's
@@ -3844,6 +4098,8 @@ function lowerBox(box: BoxNode, context: LoweringContext, path: string): HtmlNod
   if (focus && simulatedState & SIMULATED_FOCUSED) applyDiff(entries, focus, style);
   if (pressed && simulatedState & SIMULATED_PRESSED) applyDiff(entries, pressed, style);
 
+  // What a caller places the box with beside its look: a custom layout's room and its children's boxes (#1556).
+  if (extra) Object.assign(entries, extra);
   const result = element('div', entries);
 
   // Inside an enabled control the hover is the control's (C# twin, #614).
@@ -4606,12 +4862,15 @@ function capsAt(node: unknown): SizeValueValue | undefined {
     case 'group':
     case 'mergeSemantics':
     case 'excludeSemantics':
+    case 'labelPart':
+    case 'descriptionPart':
     case 'flexible':
     case 'loopMotion':
     case 'link':
     // The three `fills` walks and this did not. Walking one and not the other is the half-contract
     // recorded above: the host takes the child's 100% and drops its maximum.
     case 'simulated':
+    case 'opacityMask':
     case 'inFlow':
     case 'inherited':
     case 'inView':
@@ -4624,8 +4883,11 @@ function capsAt(node: unknown): SizeValueValue | undefined {
 /** Whether a node requests Fill per axis — wrappers must stretch for the 100% chain to reach it. */
 function fills(node: VisualNodeValue): { width: boolean; height: boolean } {
   switch (node.nodeKind) {
-    // A builder's box fills on both axes, whatever it built inside it (C# twin).
+    // A builder's box fills on both axes, whatever it built inside it (C# twin), and a custom layout takes its
+    // room as a builder does.
     case 'layoutBuilder':
+    case 'customMultiChildLayout':
+    case 'customSingleChildLayout':
       return { width: true, height: true };
     case 'box': {
       const style = (node as BoxNode).style ?? ({} as BoxStyleValue);
@@ -4665,10 +4927,15 @@ function fills(node: VisualNodeValue): { width: boolean; height: boolean } {
       return fills((node as unknown as LiveRegionNode).child as VisualNodeValue);
     case 'group':
       return fills((node as unknown as GroupNode).child as VisualNodeValue);
+    case 'layoutId':
+      return fills((node as unknown as LayoutIdValue).child as VisualNodeValue);
     case 'mergeSemantics':
       return fills((node as unknown as MergeSemanticsNode).child as VisualNodeValue);
     case 'excludeSemantics':
       return fills((node as unknown as ExcludeSemanticsNode).child as VisualNodeValue);
+    case 'labelPart':
+    case 'descriptionPart':
+      return fills((node as unknown as LabelPartNode).child as VisualNodeValue);
     case 'navigable':
       // A grid host has ROWS, not one child: nothing to inherit a fill from.
       return { width: false, height: false };
@@ -4691,6 +4958,8 @@ function fills(node: VisualNodeValue): { width: boolean; height: boolean } {
       return fills((node as unknown as SortableItemNode).child);
     case 'simulated':
       return fills((node as SimulatedNode).child);
+    case 'opacityMask':
+      return fills((node as unknown as OpacityMaskNode).child);
     case 'inFlow':
       return fills((node as InFlowNode).child);
     case 'inherited':
@@ -4990,6 +5259,9 @@ function visualTextOf(node: VisualNodeValue): string {
       return visualTextOf((node as unknown as MergeSemanticsNode).child as VisualNodeValue);
     case 'excludeSemantics':
       return visualTextOf((node as unknown as ExcludeSemanticsNode).child as VisualNodeValue);
+    case 'labelPart':
+    case 'descriptionPart':
+      return visualTextOf((node as unknown as LabelPartNode).child as VisualNodeValue);
     default:
       return '';
   }
@@ -5304,15 +5576,27 @@ function lowerExcludeSemantics(node: ExcludeSemanticsNode, context: LoweringCont
 }
 
 /**
- * THE ONE HOST of the six wrappers that put an element between a parent and its child to carry semantics
- * (C# twin: SemanticsHost): progress, adjustable, liveRegion, group, mergeSemantics, excludeSemantics. It
- * is the web's stand-in for Flutter's `Semantics` proxy box, which takes exactly its child's size, and it
+ * A PART THAT NAMES OR DESCRIBES ITS NEAREST NAMEABLE (C# twin: LowerPart, #1916): a host with no role, and the child
+ * lowered inside it. Which nameable it reaches, and the id it then takes, the funnel settles as the walk unwinds
+ * (naming-parts.ts).
+ */
+function lowerPart(node: LabelPartNode | DescriptionPartNode, context: LoweringContext, path: string): HtmlNode {
+  const host = semanticsHost(node.child, {}, undefined, false);
+  const child = lowerNode(node.child, context, null, path + '/0');
+  if (child) host.children.push(child);
+  return host;
+}
+
+/**
+ * THE ONE HOST of the eight wrappers that put an element between a parent and its child to carry semantics
+ * (C# twin: SemanticsHost): progress, adjustable, liveRegion, group, mergeSemantics, excludeSemantics,
+ * labelPart and descriptionPart. It is the web's stand-in for Flutter's `Semantics` proxy box, which takes exactly its child's size, and it
  * writes the rule once: the box a reader outlines is the box it names, so the host takes the child's width
  * contract (`fit-content`, or `100%` when the child fills), the child's cap as `max-width` and `100%` height
  * when the child fills down. A wrapper that took the width and dropped the rest is the half-contract that
  * made the Link diverge (#239, #241, held by role-host-bounds.spec.ts).
  *
- * What differs is the role's `attributes` (none for the two that bear no role), the accessible `label`,
+ * What differs is the role's `attributes` (none for the four that bear no role), the accessible `label`,
  * written right after them when it is not empty, and whether the host `takesPointer` (`pointer-events:
  * auto`, the adjustable's). The child is not lowered here. The style's keys are written in the
  * order the adjustable's host always had (width, max-width, pointer-events, height), so the order
@@ -5904,9 +6188,14 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
   if (node.matchAnchorWidth === true) prependClass(panel, 'eq-anchor-match');
   if (!at) prependClass(panel, anchorPlacementClass(node.placement));
   prependClass(panel, 'eq-anchor-panel');
-  // Shown before it lowers, as an overlay's child is (C# twin).
+  // Shown before it lowers, as an overlay's child is (C# twin). A panel is a layer of its own on Photon, so it is a
+  // scope here too: a dialog panel takes the parts inside it, as a modal layer does, and any other panel drops them
+  // (#1916, C# twin).
+  const mark = beginParts();
   const content = lowerNode(showLayer(node, node.panel, context), context, null, path + '/1');
   if (content) panel.children.push(content);
+  if (node.panelRole === 'dialog') containerLowered(mark, panel);
+  else boundaryLowered(mark);
   return panel;
 }
 
@@ -6227,6 +6516,16 @@ function textControlOf(node: HtmlNode): HtmlNode | null {
   if (node.tag === 'input' || node.tag === 'textarea') return node;
   for (const child of node.children) {
     const found = textControlOf(child);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** The element an anchored node's lowering made the combobox, its trigger's (C# twin: `ComboboxIn`, #2061). */
+function comboboxOf(node: HtmlNode): HtmlNode | null {
+  if (node.attributes['role'] === 'combobox') return node;
+  for (const child of node.children) {
+    const found = comboboxOf(child);
     if (found) return found;
   }
   return null;

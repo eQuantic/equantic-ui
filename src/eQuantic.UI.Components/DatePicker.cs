@@ -31,14 +31,16 @@ public sealed class DatePicker : StatefulComponent
     private DateOnly? _reported;
 
     public DatePicker(DateOnly? selected = null, Action<DateOnly>? onChanged = null,
-        DateOnly? min = null, DateOnly? max = null, string label = "",
-        InputTheme? style = null, CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null)
+        DateOnly? min = null, DateOnly? max = null, VisualNode? title = null,
+        InputTheme? style = null, CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null,
+        string? semanticLabel = null)
     {
         Selected = selected;
         OnChanged = onChanged;
         Min = min;
         Max = max;
-        Label = label;
+        Title = title;
+        SemanticLabel = semanticLabel;
         Style = style;
         CalendarStyle = calendarStyle;
         FirstDayOfWeek = firstDayOfWeek;
@@ -48,7 +50,11 @@ public sealed class DatePicker : StatefulComponent
     public Action<DateOnly>? OnChanged { get; private set; }
     public DateOnly? Min { get; private set; }
     public DateOnly? Max { get; private set; }
-    public string Label { get; private set; }
+    /// <summary>What is drawn above the field, naming it through its part: <see cref="TextInput.Title"/>.</summary>
+    public VisualNode? Title { get; private set; }
+
+    /// <summary>The field's name when it is not the title's words, never drawn: <see cref="TextInput.SemanticLabel"/>.</summary>
+    public string? SemanticLabel { get; private set; }
 
     /// <summary>The field's own look, handed to the <see cref="TextInput"/> it draws.</summary>
     public InputTheme? Style { get; private set; }
@@ -66,10 +72,10 @@ public sealed class DatePicker : StatefulComponent
     public bool Disabled { get => _disabled; init => _disabled = value; }
     private bool _disabled;
 
-    /// <summary>Whether the label is left out of the drawing for a form that lays its labels out
-    /// itself; it still names the field for assistive technology (<see cref="TextInput.LabelHidden"/>).</summary>
-    public bool LabelHidden { get => _labelHidden; init => _labelHidden = value; }
-    private bool _labelHidden;
+    /// <summary>Whether the title is left out of the drawing for a form that lays its labels out itself; the
+    /// field is then named by <see cref="SemanticLabel"/> (<see cref="TextInput.TitleHidden"/>).</summary>
+    public bool TitleHidden { get => _titleHidden; init => _titleHidden = value; }
+    private bool _titleHidden;
 
     /// <summary>A half of a picker that says the notice for the whole (<see cref="DateTimePicker"/>), so
     /// this one says none: the halves only follow the whole, and the page made one mistake (#1780).</summary>
@@ -106,12 +112,13 @@ public sealed class DatePicker : StatefulComponent
         OnChanged = fresh.OnChanged;
         Min = fresh.Min;
         Max = fresh.Max;
-        Label = fresh.Label;
+        Title = fresh.Title;
+        SemanticLabel = fresh.SemanticLabel;
         Style = fresh.Style;
         CalendarStyle = fresh.CalendarStyle;
         FirstDayOfWeek = fresh.FirstDayOfWeek;
         _disabled = fresh.Disabled;
-        _labelHidden = fresh.LabelHidden;
+        _titleHidden = fresh.TitleHidden;
         _composed = fresh.Composed;
     }
 
@@ -152,13 +159,13 @@ public sealed class DatePicker : StatefulComponent
         // hydrated (#1783), so the calendar is never open twice.
         var opener = new AdaptiveNode(SheetOpener(theme, slot), medium: DockedOpener(theme, slot, panel));
 
-        return new TextInput(shown, Type, Label,
+        return new TextInput(shown, Type, Title,
             placeholder: SdkStrings.DateFormatHint,
             error: invalid ? SdkStrings.DateFormatHint : null,
-            trailing: Disabled ? null : opener, style: Style)
+            trailing: Disabled ? null : opener, style: Style, semanticLabel: SemanticLabel)
         {
             Disabled = Disabled,
-            LabelHidden = LabelHidden,
+            TitleHidden = TitleHidden,
         };
     }
 

@@ -36,7 +36,7 @@ public static class LayoutTransparency
     /// and use that answer unchanged.
     ///
     /// <para>
-    /// THE THREE THAT ARE NOT, each because it establishes something the child cannot speak for:
+    /// THE ONES THAT ARE NOT, each because it establishes something the child cannot speak for:
     /// </para>
     /// <list type="bullet">
     /// <item><description>
@@ -57,11 +57,15 @@ public static class LayoutTransparency
     /// which sizes the cell from the extents of the rows and columns it covers, whatever its child
     /// would take.
     /// </description></item>
+    /// <item><description>
+    /// <see cref="CustomSingleChildLayout"/> — a room of its own, as a <see cref="LayoutBuilder"/>'s: it fills the
+    /// axes its parent decides and the app's delegate says where its child goes, whatever the child would take.
+    /// </description></item>
     /// </list>
     /// </summary>
     public static bool IsLayoutTransparent(this SingleChildNode wrapper) => wrapper switch
     {
-        ScrollView or Overlay or Positioned or TableViewCell => false,
+        ScrollView or Overlay or Positioned or TableViewCell or CustomSingleChildLayout => false,
         _ => true,
     };
 }
