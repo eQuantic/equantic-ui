@@ -21,7 +21,7 @@ public sealed class TextInput : StatefulComponent
         string? placeholder = null, VisualNode? helper = null, VisualNode? error = null,
         Icons? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
-        InputTheme? style = null, string? semanticLabel = null)
+        InputTheme? style = null, string? semanticLabel = null, ITextInputFormatter? formatter = null)
     {
         if (size == SizeVariant.Small)
             throw new ArgumentOutOfRangeException(nameof(size),
@@ -40,6 +40,7 @@ public sealed class TextInput : StatefulComponent
         Prefix = prefix;
         Suffix = suffix;
         Style = style;
+        Formatter = formatter;
     }
 
     public string Value { get; private set; }
@@ -113,6 +114,13 @@ public sealed class TextInput : StatefulComponent
     /// <see cref="Prefix"/> is. Flutter's <c>InputDecoration.suffixText</c>.</summary>
     public string? Suffix { get; private set; }
 
+    /// <summary>
+    /// The rule every edit of the field passes through before it lands, handed to its entry (#1974): a mask's
+    /// <c>MaskFormatter</c>, or an app's own. It keeps its own state (a history, an overwrite mode), so a parent keeps
+    /// one instance across its rebuilds.
+    /// </summary>
+    public ITextInputFormatter? Formatter { get; private set; }
+
     /// <summary>This field's own look, laid over the theme's <see cref="IAppTheme.Input"/> slot with
     /// <see cref="InputTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
     public InputTheme? Style { get; private set; }
@@ -157,6 +165,7 @@ public sealed class TextInput : StatefulComponent
         Prefix = fresh.Prefix;
         Suffix = fresh.Suffix;
         Style = fresh.Style;
+        Formatter = fresh.Formatter;
         _disabled = fresh.Disabled;
         _autofocus = fresh.Autofocus;
         _obscure = fresh.Obscure;
@@ -224,6 +233,7 @@ public sealed class TextInput : StatefulComponent
             Placeholder = Placeholder,
             Label = named ? AccessibleName(SemanticLabel!) : null,
             Kind = Kind,
+            Formatter = Formatter,
             Invalid = hasError,
             Disabled = Disabled,
             Obscure = Obscure,
