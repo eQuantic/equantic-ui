@@ -12,7 +12,7 @@
 ## 3. The tree follows
 
 - [x] 3.1 Every call site that named `Select(label:)` or set `LabelHidden` on a select, in the samples, the templates, the tests and the wiki's snippets
-- [x] 3.2 `Select(label)` leaves `inputs-and-pickers.baseline.txt`, and its two new members enter as #1609's did
+- [x] 3.2 `Select(label)` leaves `inputs-and-pickers.baseline.txt`, `Select(semanticLabel)` enters as #1609's members did, and `TimePicker(semanticLabel)` takes their reason
 - [x] 3.3 The public API declared; the transpiled pins, the parity fixture, the variant matrix and the served runtime's delta written again
 
 ## 4. Documentation

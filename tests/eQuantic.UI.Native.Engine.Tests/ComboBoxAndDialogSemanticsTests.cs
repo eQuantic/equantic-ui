@@ -76,7 +76,7 @@ public class ComboBoxAndDialogSemanticsTests
     /// </summary>
     [Theory]
     [InlineData("City", null, false, "City", true)]
-    [InlineData("City", "City", true, "City", false)]
+    [InlineData("City", "Destination city", true, "Destination city", false)]
     [InlineData("   ", null, false, "", false)]
     public void ASelect_IsAComboBoxNamedByItsTitle_WithItsChoiceAsItsValue(string title, string? semanticLabel, bool hidden,
         string named, bool drawn)

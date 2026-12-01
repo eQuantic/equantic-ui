@@ -142,8 +142,12 @@ public class NamingPartsNameAComboboxTests
         tester.Boundary.Report = (_, error) => reported.Add(error);
 
         tester.Pump(new Select(["Lisbon"], 0, _ => { }, title: "City") { TitleHidden = true });
+        var host = new PhotonHost(new Select(["Lisbon"], 0, _ => { }, title: "City") { TitleHidden = true }, Theme,
+            ThemeMode.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
 
         tester.Boundary.Contained.Should().Equal(["Select"]);
         reported.Should().ContainSingle().Which.Message.Should().Contain("title is hidden is named by its semanticLabel");
+        host.Boundary.Contained.Should().Equal(["Select"], "Photon contains the same refusal");
     }
 }
