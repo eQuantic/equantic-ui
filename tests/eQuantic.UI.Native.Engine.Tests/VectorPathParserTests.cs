@@ -55,6 +55,28 @@ public class VectorPathParserTests
         segments[^1].End.Y.Should().BeApproximately(0, 0.001f);
     }
 
+    /// <summary>
+    /// A half circle is two quarter turns, so two cubics, on every host. Its sweep comes from <c>acos(-1)</c>, which
+    /// is π to within an ulp that differs between libms: Apple's answers <c>0x40490FDA</c>, glibc's and Windows'
+    /// <c>0x40490FDB</c>. Split by the ceiling of the sweep over a quarter turn, the half circle was three cubics on
+    /// macOS and two elsewhere, two different circles, and Cura's tiles drew up to 4/255 apart over the slabs' dark
+    /// grounds on Linux and Windows against the goldens recorded on a Mac.
+    /// </summary>
+    [Theory]
+    [InlineData("M-26.658 0A26.658 26.658 0 1 0 26.658 0A26.658 26.658 0 1 0 -26.658 0Z", 2)]
+    [InlineData("M23.8735 29A5.1265 5.1265 0 1 0 34.1265 29A5.1265 5.1265 0 1 0 23.8735 29Z", 2)]
+    [InlineData("M0 0a5 5 0 0 1 10 0", 2)]
+    [InlineData("M0 0a5 5 0 1 1 10 0", 2)]
+    [InlineData("M0 0a5 5 0 0 0 5 5", 1)]
+    public void AWholeNumberOfQuarterTurns_IsThatManyCubics_OnEveryHost(string data, int cubicsPerArc)
+    {
+        var segments = VectorPath.Parse(data);
+        var arcs = data.Count(c => c is 'A' or 'a');
+
+        segments.Count(segment => segment.Verb == VectorVerb.Cubic).Should().Be(arcs * cubicsPerArc,
+            "a sweep of a whole number of quarter turns is that many cubics, whichever ulp acos(-1) answers");
+    }
+
     [Fact]
     public void CuratedGlyphs_AllParse()
     {

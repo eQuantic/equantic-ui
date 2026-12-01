@@ -6,13 +6,14 @@ export class DatePicker extends StatefulComponent {
     _typing: any = null;
     _reported: any = null;
     _disabled: boolean = false;
-    _labelHidden: boolean = false;
+    _titleHidden: boolean = false;
     _composed: boolean = false;
     declare selected: any;
     declare onChanged: ((dateOnly: DateOnly) => void) | null;
     declare min: any;
     declare max: any;
-    declare label: string;
+    declare title: any;
+    declare semanticLabel: any;
     declare style: any;
     declare calendarStyle: any;
     declare firstDayOfWeek: any;
@@ -25,12 +26,12 @@ export class DatePicker extends StatefulComponent {
         this._disabled = value;
     }
 
-    get labelHidden() {
-        return this._labelHidden;
+    get titleHidden() {
+        return this._titleHidden;
     }
 
-    set labelHidden(value) {
-        this._labelHidden = value;
+    set titleHidden(value) {
+        this._titleHidden = value;
     }
 
     get composed() {
@@ -41,21 +42,23 @@ export class DatePicker extends StatefulComponent {
         this._composed = value;
     }
 
-    constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, label: any = '', style: any = null, calendarStyle: any = null, firstDayOfWeek: any = null, props?: any) {
+    constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, title: any = null, style: any = null, calendarStyle: any = null, firstDayOfWeek: any = null, semanticLabel: any = null, props?: any) {
         super();
         if (selected !== undefined) this.selected = selected;
         if (onChanged !== undefined) this.onChanged = onChanged;
         if (min !== undefined) this.min = min;
         if (max !== undefined) this.max = max;
-        if (label !== undefined) this.label = label;
+        if (title !== undefined) this.title = title;
         if (style !== undefined) this.style = style;
         if (calendarStyle !== undefined) this.calendarStyle = calendarStyle;
         if (firstDayOfWeek !== undefined) this.firstDayOfWeek = firstDayOfWeek;
+        if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
         this.selected = selected;
         this.onChanged = onChanged;
         this.min = min;
         this.max = max;
-        this.label = label;
+        this.title = title;
+        this.semanticLabel = semanticLabel;
         this.style = style;
         this.calendarStyle = calendarStyle;
         this.firstDayOfWeek = firstDayOfWeek;
@@ -71,7 +74,7 @@ export class DatePicker extends StatefulComponent {
         let slot = CalendarTheme.merge(theme.calendar, this.calendarStyle);
         let panel = new Box(new BoxStyle({ background: slot?.panelFill ?? theme.surface, cornerRadius: new CornerRadii(slot?.panelRadius ?? theme.shape('medium')), borderWidth: slot?.panelBorderWidth ?? 1, borderColor: slot?.panelBorderColor ?? theme.border, elevation: slot?.panelElevation ?? 2, padding: EdgeInsets.all(slot?.panelPadding ?? 12) }), new Calendar(this.selected, $eq.delegates.bound(this, this.pick), this.min, this.max, this.calendarStyle, this.firstDayOfWeek));
         let opener = new AdaptiveNode(this.sheetOpener(theme, slot), this.dockedOpener(theme, slot, panel));
-        return new TextInput(shown, $eq.delegates.bound(this, this.type), this.label, SdkStrings.dateFormatHint, null, invalid ? SdkStrings.dateFormatHint : null, null, 'large', this.disabled ? null : opener, 'text', null, null, this.style, { disabled: this.disabled, labelHidden: this.labelHidden });
+        return new TextInput(shown, $eq.delegates.bound(this, this.type), this.title, SdkStrings.dateFormatHint, null, VisualNode.fromString(invalid ? SdkStrings.dateFormatHint : null), null, 'large', this.disabled ? null : opener, 'text', null, null, this.style, this.semanticLabel, { disabled: this.disabled, titleHidden: this.titleHidden });
     }
 
     adoptConfig(next: UiComponent) {
@@ -86,12 +89,13 @@ export class DatePicker extends StatefulComponent {
         this.onChanged = fresh.onChanged;
         this.min = fresh.min;
         this.max = fresh.max;
-        this.label = fresh.label;
+        this.title = fresh.title;
+        this.semanticLabel = fresh.semanticLabel;
         this.style = fresh.style;
         this.calendarStyle = fresh.calendarStyle;
         this.firstDayOfWeek = fresh.firstDayOfWeek;
         this._disabled = fresh.disabled;
-        this._labelHidden = fresh.labelHidden;
+        this._titleHidden = fresh.titleHidden;
         this._composed = fresh.composed;
     }
 

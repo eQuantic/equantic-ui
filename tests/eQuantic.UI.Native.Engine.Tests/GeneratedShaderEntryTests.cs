@@ -35,6 +35,12 @@ public class GeneratedShaderEntryTests
     }
 
     [Fact]
+    public void TheSource_DeclaresTheOpacityMasksEntry()
+    {
+        Entries().Should().Contain("opacity_mask_composite");
+    }
+
+    [Fact]
     public void EveryEntryOfTheSource_IsInTheMetalSourceAndTheCommittedMetallib()
     {
         var generated = Path.Combine(Shaders(), "Generated");

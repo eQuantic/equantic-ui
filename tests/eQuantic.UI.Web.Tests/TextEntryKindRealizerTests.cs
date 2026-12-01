@@ -93,16 +93,16 @@ public class TextEntryKindRealizerTests
     [Fact]
     public void ATextInput_HandsItsKindToTheEntry()
     {
-        var tree = WebRealizer.Lower(new TextInput("", null, "E-mail", kind: TextEntryKind.Email), Theme).Render();
+        var tree = WebRealizer.Lower(new TextInput("", null, semanticLabel: "E-mail", kind: TextEntryKind.Email), Theme).Render();
         var input = Walk(tree).Single(n => n.Tag == "input");
         input.Attributes["inputmode"].Should().Be("email");
         input.Attributes["aria-label"].Should().Be("E-mail");
     }
 
     [Fact]
-    public void APrefixAndASuffix_AreDrawnAroundTheEntry_AndNameIt()
+    public void APrefixAndASuffix_AreDrawnAroundTheEntry_AndFollowItsSemanticLabel()
     {
-        var tree = WebRealizer.Lower(new TextInput("12", null, "Price", prefix: "€", suffix: "per kg"), Theme).Render();
+        var tree = WebRealizer.Lower(new TextInput("12", null, semanticLabel: "Price", prefix: "€", suffix: "per kg"), Theme).Render();
 
         var input = Walk(tree).Single(n => n.Tag == "input");
         input.Attributes["aria-label"].Should().Be("Price (€ per kg)");
@@ -116,11 +116,24 @@ public class TextEntryKindRealizerTests
     }
 
     [Fact]
-    public void WithNoAffix_TheNameIsTheLabel_AndWithNoLabel_ThereIsNone()
+    public void WithNoAffix_TheNameIsTheSemanticLabel_AndWithNone_ThereIsNone()
     {
-        Walk(WebRealizer.Lower(new TextInput("", null, "Name"), Theme).Render())
+        Walk(WebRealizer.Lower(new TextInput("", null, semanticLabel: "Name"), Theme).Render())
             .Single(n => n.Tag == "input").Attributes["aria-label"].Should().Be("Name");
-        Walk(WebRealizer.Lower(new TextInput("", null, "", suffix: "g"), Theme).Render())
+        Walk(WebRealizer.Lower(new TextInput("", null, suffix: "g"), Theme).Render())
             .Single(n => n.Tag == "input").Attributes.Should().NotContainKey("aria-label");
+    }
+
+    /// <summary>Beside a title the affixes are read where they stand, and the title alone names the entry: a part for
+    /// an affix would reach the entry in its row first, and the title one level out would name the dialog (#1609).</summary>
+    [Fact]
+    public void BesideATitle_TheAffixesAreReadWhereTheyStand_AndTheTitleNamesTheEntry()
+    {
+        var tree = WebRealizer.Lower(new TextInput("12", null, "Price", prefix: "€", suffix: "per kg"), Theme).Render();
+
+        var input = Walk(tree).Single(n => n.Tag == "input");
+        input.Attributes.Should().NotContainKey("aria-label");
+        var titled = Walk(tree).Single(n => n.Attributes.GetValueOrDefault("id") == input.Attributes["aria-labelledby"]);
+        string.Concat(Walk(titled).Where(n => n.Tag == "#text").Select(n => n.TextContent)).Should().Be("Price");
     }
 }
