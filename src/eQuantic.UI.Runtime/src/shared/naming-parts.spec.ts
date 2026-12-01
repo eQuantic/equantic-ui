@@ -220,6 +220,60 @@ describe('the parts that name and describe a field, a group and a check, on the 
       lower(column(new LabelPart(text('Email')), new TextEntry('', null), new TextEntry('', null))),
     ).toThrow(/A LabelPart reaches a column holding 2 controls it could name/);
   });
+  // A name and a description are two channels (#1609; C# twin: NamingPartsDescribeASelfNamedControlTests).
+  it('describes a field that names itself by the description beside it in its own node', () => {
+    const tree = lower(
+      column(new TextEntry('', null, { label: 'Name' }), new DescriptionPart(text('Letters and digits.'))),
+    );
+    const entry = input(tree);
+    expect(entry.attributes['aria-label']).toBe('Name');
+    expect(entry.attributes['aria-labelledby']).toBeUndefined();
+    expect(referenced(entry, tree, 'aria-describedby')).toBe('Letters and digits.');
+  });
+
+  it("moves a dialog's description standing in the one node with a field that names itself onto the field", () => {
+    const tree = lower(
+      new Overlay(
+        column(
+          new LabelPart(text('Rename file')),
+          new DescriptionPart(text('The name is shared.')),
+          new TextEntry('', null, { label: 'Name' }),
+        ),
+      ),
+    );
+    expect(referenced(input(tree), tree, 'aria-describedby')).toBe('The name is shared.');
+    expect(withRole(tree, 'dialog').attributes['aria-describedby']).toBeUndefined();
+    expect(referenced(withRole(tree, 'dialog'), tree, 'aria-labelledby')).toBe('Rename file');
+  });
+
+  it("keeps a dialog's description that stands beside the field's own node", () => {
+    const tree = lower(
+      new Overlay(
+        column(
+          new LabelPart(text('Rename file')),
+          new DescriptionPart(text('The name is shared.')),
+          column(new LabelPart(text('Name')), new TextEntry('', null)),
+        ),
+      ),
+    );
+    expect(input(tree).attributes['aria-describedby']).toBeUndefined();
+    expect(referenced(withRole(tree, 'dialog'), tree, 'aria-describedby')).toBe('The name is shared.');
+  });
+
+  it('leaves a description beside two fields that name themselves to the dialog, refusing nothing', () => {
+    const tree = lower(
+      new Overlay(
+        column(
+          new DescriptionPart(text('Both are required.')),
+          new TextEntry('', null, { label: 'First' }),
+          new TextEntry('', null, { label: 'Last' }),
+        ),
+      ),
+    );
+    expect(referenced(withRole(tree, 'dialog'), tree, 'aria-describedby')).toBe('Both are required.');
+    for (const field of [...walk(tree)].filter((node) => node.tag === 'input'))
+      expect(field.attributes['aria-describedby']).toBeUndefined();
+  });
 });
 
 describe('a component a part writes into from above', () => {

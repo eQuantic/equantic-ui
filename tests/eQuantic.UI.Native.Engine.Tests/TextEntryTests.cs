@@ -55,7 +55,7 @@ public class TextEntryTests
     [Fact]
     public void TextInput_Container_FollowsTheB9Frame()
     {
-        var (frame, commands) = Render(new TextInput("", label: "Email", placeholder: "you@company.com"));
+        var (frame, commands) = Render(new TextInput("", title: "Email", placeholder: "you@company.com"));
 
         // Column(5): [ Column(6): [label, container], caption ] — container = the bordered stroke.
         var stroke = commands.Single(c => c.Kind == DrawCommandKind.StrokeRRect);
@@ -72,8 +72,8 @@ public class TextEntryTests
     [Fact]
     public void TextInput_ErrorState_SwapsToDestructive_WithoutShiftingLayout()
     {
-        var (okFrame, _) = Render(new TextInput("", label: "Email", helper: "We never share it."));
-        var (errFrame, errCommands) = Render(new TextInput("", label: "Email", error: "Enter a valid email address."));
+        var (okFrame, _) = Render(new TextInput("", title: "Email", helper: "We never share it."));
+        var (errFrame, errCommands) = Render(new TextInput("", title: "Email", error: "Enter a valid email address."));
 
         errFrame.Root.Bounds.Height.Should().Be(okFrame.Root.Bounds.Height,
             "the helper line is always reserved — error swaps never shift the form (spec B9)");
@@ -126,9 +126,9 @@ public class TextEntryTests
     public void TextInputForms_Golden(ThemeMode mode, string golden)
     {
         var column = new Column(gap: Space.S3) { Padding = EdgeInsets.All(Space.S2) };
-        column.Add(new TextInput("ana@equantic", label: "Email", leading: Icons.Mail,
+        column.Add(new TextInput("ana@equantic", title: "Email", leading: Icons.Mail,
             helper: "We never share it."));
-        column.Add(new TextInput("", label: "Company", placeholder: "eQuantic",
+        column.Add(new TextInput("", title: "Company", placeholder: "eQuantic",
             error: "Required."));
         column.Add(new SearchField("rio"));
 

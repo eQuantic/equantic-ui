@@ -182,7 +182,7 @@ public sealed class ComponentTester : IDisposable
     public void EnterText(string name, string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        var (announcement, _) = Locate(name, "text field",
+        var (announcement, node) = Locate(name, "text field",
             (stop, _) => stop.Role is SemanticRole.TextField or SemanticRole.CodeField or SemanticRole.EditableComboBox);
         if (announcement.Disabled) throw new InvalidOperationException($"{announcement} takes no text.");
 
@@ -191,10 +191,22 @@ public sealed class ComponentTester : IDisposable
         // holds under that label.
         var entries = new List<TextEntry>();
         Collect(_host.Owner.Root!, entries, name);
+        // A field named by a part beside it carries no label of its own (#1916, #1609): it is the text entry standing,
+        // among the tree's text entries, where the announced control stands among the frame's text controls, the order
+        // the lowering wrote them in. Only when the two counts agree, so a frame that wrote an entry twice finds none.
+        if (entries.Count == 0)
+        {
+            var all = new List<TextEntry>();
+            CollectAll(_host.Owner.Root!, all);
+            var controls = new List<HtmlNode>();
+            TextControls(Frame, controls);
+            var at = controls.IndexOf(node);
+            if (at >= 0 && controls.Count == all.Count) entries.Add(all[at]);
+        }
         if (entries.Count != 1)
             throw new InvalidOperationException(entries.Count == 0
-                ? $"No text entry is labelled \"{name}\", though {announcement} is announced: a field is typed into "
-                  + "through its TextEntry's Label, and a code surface or a sheet takes typing its own way."
+                ? $"No text entry is labelled \"{name}\", or stands where {announcement} does, though it is announced: a "
+                  + "field is typed into through its TextEntry, and a code surface or a sheet takes typing its own way."
                 : $"{entries.Count} text entries are labelled \"{name}\".");
         var changed = entries[0].OnChanged
                       ?? throw new InvalidOperationException($"{announcement} has nothing listening for its text.");
@@ -306,6 +318,24 @@ public sealed class ComponentTester : IDisposable
     {
         if (element.Configuration is TextEntry entry && entry.Label == label) entries.Add(entry);
         element.VisitChildren(child => Collect(child, entries, label));
+    }
+
+    /// <summary>Every text entry of the tree, in its order.</summary>
+    private static void CollectAll(Element element, List<TextEntry> entries)
+    {
+        if (element.Configuration is TextEntry entry) entries.Add(entry);
+        element.VisitChildren(child => CollectAll(child, entries));
+    }
+
+    /// <summary>Every text control the frame wrote, a text area or an input that takes text, in document order: an
+    /// app's own markup may write a checkbox or a file input beside its fields, which no text entry stands for.</summary>
+    private static void TextControls(HtmlNode node, List<HtmlNode> controls)
+    {
+        if (node.Tag == "textarea"
+            || (node.Tag == "input" && node.Attributes.GetValueOrDefault("type")?.ToLowerInvariant() is not ("checkbox"
+                or "radio" or "range" or "file" or "hidden" or "color" or "button" or "submit" or "reset" or "image")))
+            controls.Add(node);
+        foreach (var child in node.Children) TextControls(child, controls);
     }
 
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);

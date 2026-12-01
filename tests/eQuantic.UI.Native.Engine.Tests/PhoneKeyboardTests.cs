@@ -912,7 +912,7 @@ public class PhoneKeyboardTests
         try
         {
             var handed = new List<long?>();
-            var field = new MoneyInput(null, handed.Add, "Price", Currency.Euro);
+            var field = new MoneyInput(null, handed.Add, null, Currency.Euro, semanticLabel: "Price");
             var host = new PhotonHost(field, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
             var frame = host.RenderFrame(new DisplayListBuilder());
             Tap(host, frame.TextRegions[0].Bounds.Center);

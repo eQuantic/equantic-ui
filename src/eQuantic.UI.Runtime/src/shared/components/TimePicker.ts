@@ -1,4 +1,4 @@
-import { $eq, Anchored, Box, BoxStyle, BuildContext, Column, ControlMetrics, CornerRadii, DevelopmentNotices, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, KeyChord, Pressable, Row, ScrollView, SdkStrings, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, TimeOnly, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, Anchored, Box, BoxStyle, BuildContext, Column, ContentStyle, ControlMetrics, CornerRadii, DevelopmentNotices, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, KeyChord, Pressable, Row, ScrollView, SdkStrings, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, TextInput, TimeOnly, UiComponent, VisualNode } from "../runtime-exports";
 
 export class TimePicker extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TimePicker';
@@ -13,7 +13,8 @@ export class TimePicker extends StatefulComponent {
     declare stepMinutes: number;
     declare min: any;
     declare max: any;
-    declare label: string;
+    declare title: any;
+    declare semanticLabel: any;
     declare style: any;
 
     get disabled() {
@@ -32,22 +33,24 @@ export class TimePicker extends StatefulComponent {
         this._composed = value;
     }
 
-    constructor(selected: any = null, onChanged: any = null, stepMinutes: any = 30, min: any = null, max: any = null, label: any = '', style: any = null, props?: any) {
+    constructor(selected: any = null, onChanged: any = null, stepMinutes: any = 30, min: any = null, max: any = null, title: any = null, style: any = null, semanticLabel: any = null, props?: any) {
         super();
         if (selected !== undefined) this.selected = selected;
         if (onChanged !== undefined) this.onChanged = onChanged;
         if (stepMinutes !== undefined) this.stepMinutes = stepMinutes;
         if (min !== undefined) this.min = min;
         if (max !== undefined) this.max = max;
-        if (label !== undefined) this.label = label;
+        if (title !== undefined) this.title = title;
         if (style !== undefined) this.style = style;
+        if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
         if (this.stepMinutes === undefined) this.stepMinutes = 0;
         this.selected = selected;
         this.onChanged = onChanged;
         this.stepMinutes = TimePicker.step(stepMinutes);
         this.min = min;
         this.max = max;
-        this.label = label;
+        this.title = title;
+        this.semanticLabel = semanticLabel;
         this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
@@ -81,13 +84,18 @@ export class TimePicker extends StatefulComponent {
             list.add(new Pressable(new Box(new BoxStyle({ height: rowHeight, padding: EdgeInsets.symmetric(paddingX, 0), width: SizeValue.fill, background: picked ? theme.colors('primary').subtle : highlighted ? theme.surfaceSubtle : null, hover: picked ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row), () => this.pick(slot), { role: 'option', selected: picked }));
         }
         let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: input?.panelBorderColor ?? theme.border, elevation: input?.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), height: SizeValue.fixed(TimePicker.panelHeight), clip: true }), new ScrollView(list));
-        let picker: VisualNode = new Anchored(new Pressable(box, this.disabled ? null : $eq.delegates.bound(this, this.toggle), { disabled: this.disabled, label: this.label.length > 0 ? this.label : SdkStrings.chooseTime, expanded: this._open && !this.disabled }), panel, { open: open, onDismiss: $eq.delegates.bound(this, this.close).bind(this), matchAnchorWidth: true, panelRole: 'listbox', activeIndex: open ? highlight : -1 });
+        let picker: VisualNode = new Anchored(new Pressable(box, this.disabled ? null : $eq.delegates.bound(this, this.toggle), { disabled: this.disabled, label: (!$eq.text.hasNonWhiteSpace(this.semanticLabel)) ? SdkStrings.chooseTime : this.semanticLabel, expanded: this._open && !this.disabled }), panel, { open: open, onDismiss: $eq.delegates.bound(this, this.close).bind(this), matchAnchorWidth: true, panelRole: 'listbox', activeIndex: open ? highlight : -1 });
         let moving = open && highlight >= 0;
         picker = new Shortcut(picker, KeyChord.escape, $eq.delegates.bound(this, this.close), { enabled: open });
         picker = new Shortcut(picker, KeyChord.arrowDown, () => this.setState(() => this._highlight = Math.min($eq.collections.count(times) - 1 | 0, highlight + 1 | 0)), { enabled: moving });
         picker = new Shortcut(picker, KeyChord.arrowUp, () => this.setState(() => this._highlight = Math.max(0, highlight - 1 | 0)), { enabled: moving });
         picker = new Shortcut(picker, KeyChord.enter, () => this.pick($eq.collections.item(times, highlight)), { enabled: moving });
-        return picker;
+        let title: any; 
+        if (!((title = TextInput.drawn(this.title)) != null)) return picker;
+        let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        column.add(new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: input?.labelRole ?? 'label' }), padding: new EdgeInsets(0, 0, 0, input?.labelGap ?? 6) }), title));
+        column.add(picker);
+        return column;
     }
 
     adoptConfig(next: UiComponent) {
@@ -101,7 +109,8 @@ export class TimePicker extends StatefulComponent {
         this.stepMinutes = TimePicker.step(fresh.stepMinutes);
         this.min = fresh.min;
         this.max = fresh.max;
-        this.label = fresh.label;
+        this.title = fresh.title;
+        this.semanticLabel = fresh.semanticLabel;
         this.style = fresh.style;
         this._disabled = fresh.disabled;
         this._composed = fresh.composed;

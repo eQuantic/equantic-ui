@@ -240,10 +240,14 @@ says, on every target. The nameables SHALL be a modal, open `Overlay`, an anchor
 radio or a switch.
 
 A part SHALL reach the first ancestor that is a nameable container, or that holds exactly one nameable control outside
-the part that no nearer part reached and that carries no label of its own. A part that has passed an ancestor holding a
+the part that no nearer part reached and that carries no label of its own. A description part SHALL also reach a control
+that carries a label of its own when that control is the only nameable control its ancestor holds and no nearer part
+reached it: a name and a description are two channels, so a field that names itself is still described by the part
+beside it. A label part SHALL never reach a control that carries a label of its own. A part that has passed an ancestor holding a
 nameable control, reached or not, SHALL reach only a nameable container from then on. Every `Overlay` and every anchored panel
 SHALL be a scope, so a part inside a layer that is not a dialog, or outside every nameable, SHALL name and describe
-nothing. An ancestor holding two such controls SHALL be refused, on every target, with the same message. Several parts
+nothing. An ancestor holding two nameable controls that no nearer part reached and that carry no label of their own
+SHALL be refused, on every target, with the same message. Several parts
 SHALL name or describe one nameable together, in reading order. A nameable with a label part SHALL be named by the part
 over its own label, and by its label when its parts say nothing. A description part SHALL be read after the nameable's
 own description.
@@ -330,3 +334,22 @@ email realizer SHALL draw its child as it stands.
 - **WHEN** the browser lowers a page whose dialog is named by a title part its own component lowers
 - **THEN** the title's component is marked reached into and draws again with the page, never alone, and a component
   whose part names a nameable inside it stays its own
+
+#### Scenario: A field that names itself, described by the part beside it
+
+- **WHEN** a `Column` holds a `TextEntry` whose `Label` is `Name` and `DescriptionPart(Text("Letters and digits."))`
+- **THEN** the field is named `Name` and described by `Letters and digits.` on both targets
+
+#### Scenario: A dialog's description in the node of a field that names itself
+
+- **WHEN** a modal `Overlay`'s column holds `LabelPart(Text("Rename file"))`, `DescriptionPart(Text("The name is
+  shared."))` and a `TextEntry` whose `Label` is `Name`
+- **THEN** the dialog is named `Rename file` with no description, and the field is named `Name` and described by
+  `The name is shared.`, on both targets
+
+#### Scenario: A description beside two fields that name themselves
+
+- **WHEN** a modal `Overlay`'s column holds `DescriptionPart(Text("Both are required."))` and two `TextEntry` nodes
+  labelled `First` and `Last`
+- **THEN** the dialog is described by `Both are required.`, neither field is described, and nothing is refused, on
+  both targets
