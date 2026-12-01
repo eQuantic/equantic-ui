@@ -30,6 +30,7 @@ export class TextInput extends StatefulComponent {
     declare kind: $TextEntryKindValue;
     declare prefix: any;
     declare suffix: any;
+    declare formatter: any;
     declare style: any;
 
     get disabled() {
@@ -66,6 +67,7 @@ export class TextInput extends StatefulComponent {
 
     constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = 'large', trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, props?: any) {
         super();
+        const formatter = $eq.services.resolve('ITextInputFormatter');
         if (value !== undefined) this.value = value;
         if (onChanged !== undefined) this.onChanged = onChanged;
         if (title !== undefined) this.title = title;
@@ -97,6 +99,7 @@ export class TextInput extends StatefulComponent {
         this.prefix = prefix;
         this.suffix = suffix;
         this.style = style;
+        this.formatter = formatter;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -126,7 +129,7 @@ export class TextInput extends StatefulComponent {
         row.add(new Flexible(new TextEntry(this.value, this.onChanged == null ? null : (value: string) => {
             this.value = value;
             this.onChanged?.(value);
-        }, { placeholder: this.placeholder, label: named ? this.accessibleName(this.semanticLabel!) : null, kind: this.kind, invalid: hasError, disabled: this.disabled, obscure: this.obscure, autofocus: this.autofocus, onFocusChanged: (focused: boolean) => {
+        }, { placeholder: this.placeholder, label: named ? this.accessibleName(this.semanticLabel!) : null, kind: this.kind, formatter: this.formatter, invalid: hasError, disabled: this.disabled, obscure: this.obscure, autofocus: this.autofocus, onFocusChanged: (focused: boolean) => {
             this.setState(() => this._focused = focused);
             this.onFocusChanged?.(focused);
         } }), 1));
@@ -166,6 +169,7 @@ export class TextInput extends StatefulComponent {
         this.prefix = fresh.prefix;
         this.suffix = fresh.suffix;
         this.style = fresh.style;
+        this.formatter = fresh.formatter;
         this._disabled = fresh.disabled;
         this._autofocus = fresh.autofocus;
         this._obscure = fresh.obscure;

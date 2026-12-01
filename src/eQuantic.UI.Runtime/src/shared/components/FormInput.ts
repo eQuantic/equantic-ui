@@ -1,4 +1,4 @@
-import { $SizeVariantValue, $TextEntryKindValue, Box, BuildContext, FormController, StatelessComponent, TextInput, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, $TextEntryKindValue, Box, BuildContext, FormController, StatelessComponent, TextInput, VisualNode } from "../runtime-exports";
 
 export class FormInput extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.FormInput';
@@ -14,12 +14,14 @@ export class FormInput extends StatelessComponent {
     declare prefix: any;
     declare suffix: any;
     declare style: any;
+    declare formatter: any;
     declare obscure: boolean;
     declare autofocus: boolean;
     declare disabled: boolean;
 
     constructor(form?: any, name?: any, title: any = null, placeholder: any = null, helper: any = null, leading: any = null, size: any = 'large', kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, props?: any) {
         super();
+        const formatter = $eq.services.resolve('ITextInputFormatter');
         if (form !== undefined) this.form = form;
         if (name !== undefined) this.name = name;
         if (title !== undefined) this.title = title;
@@ -49,6 +51,7 @@ export class FormInput extends StatelessComponent {
         this.prefix = prefix;
         this.suffix = suffix;
         this.style = style;
+        this.formatter = formatter;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
