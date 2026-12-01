@@ -31,11 +31,34 @@ const collect = (node: HtmlNode, found: HtmlNode[] = []): HtmlNode[] => {
 };
 
 /** The menu after a press of its trigger: the instance keeps its open state, and the next render draws its panel. */
-function opened(menu: Menu): HtmlNode[] {
+function openedRoot(menu: Menu): HtmlNode {
   const trigger = collect(menu.render()).find((node) => node.tag === 'button' && node.events?.click);
   expect(trigger).toBeDefined();
   trigger!.events.click();
-  return collect(menu.render());
+  return menu.render();
+}
+
+const opened = (menu: Menu): HtmlNode[] => collect(openedRoot(menu));
+
+const pathTo = (node: HtmlNode, text: string): HtmlNode[] | null => {
+  if (node.textContent === text) return [node];
+  for (const child of node.children ?? []) {
+    if (typeof child !== 'object' || child === null || !('tag' in child)) continue;
+    const below = pathTo(child, text);
+    if (below) return [node, ...below];
+  }
+  return null;
+};
+
+/** The colour `text` is drawn in: the last `color` declared on the way down to it, a button's `inherit` aside. */
+function drawnIn(root: HtmlNode, text: string): string | null {
+  const path = pathTo(root, text);
+  expect(path).not.toBeNull();
+  let drawn: string | null = null;
+  for (const node of path!)
+    for (const colour of effectiveStyle(node).match(/(?<![-\w])color: ?[^;]+/g) ?? [])
+      if (!colour.endsWith('inherit')) drawn = colour.trim();
+  return drawn;
 }
 
 const minWidths = (nodes: HtmlNode[]) =>
@@ -66,23 +89,20 @@ describe("a menu's own style (real eqc output)", () => {
     expect(texts).toEqual(expect.arrayContaining(shown));
   });
 
-  // The colour is read as the declaration the menu's own label writes for a destructive item, so the test follows
-  // however a token is spelled in CSS (MenuItemBuilderRealizerTests reads it the same way on the server).
+  // The colour is the one the text is DRAWN in, the last declared on the way down to it, so a text that wrote a
+  // colour of its own over the row's fails here. It is compared with the one the menu's own label is drawn in for a
+  // destructive item, so the test follows however a token is spelled in CSS (MenuItemBuilderRealizerTests reads it
+  // the same way on the server).
   it("a builder's content takes the item's colour where it names none", () => {
-    const colours = (nodes: HtmlNode[]) =>
-      nodes.map((node) => effectiveStyle(node)).flatMap((style) => style.match(/(?<![-\w])color: ?[^;]+/g) ?? []);
     const one = (destructive: boolean) => [Object.assign(new MenuItem(labels[1]), { destructive })];
-
-    // The label's colour is on the element whose text node it is.
-    const holdsLabel = (node: HtmlNode) =>
-      (node.children ?? []).some((child) => typeof child === 'object' && child !== null && child.textContent === labels[1]);
-    const destructive = colours(opened(new Menu(new Text('Actions'), one(true))).filter(holdsLabel));
-    expect(destructive).toHaveLength(1);
+    const destructive = drawnIn(openedRoot(new Menu(new Text('Actions'), one(true))), labels[1]);
+    expect(destructive).not.toBeNull();
 
     const built = (isDestructive: boolean) =>
-      colours(opened(new Menu(new Text('Actions'), one(isDestructive), null, null, () => new Text(shown[1]))));
-    expect(built(true)).toContain(destructive[0]);
-    expect(built(false)).not.toContain(destructive[0]);
+      drawnIn(openedRoot(new Menu(new Text('Actions'), one(isDestructive), null, null, () => new Text(shown[1]))), shown[1]);
+    expect(built(true)).toBe(destructive);
+    expect(built(false)).not.toBeNull();
+    expect(built(false)).not.toBe(destructive);
   });
 
   // A context menu opens where a person asks for it, which its request answers, and the next render draws its panel.
