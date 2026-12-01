@@ -23,8 +23,9 @@
 ### semantics
 ### photon
 ListView 0 0 480x0
-  ScrollView 0 0 480x0
-    Column 0 0 480x0
+  CustomScrollView 0 0 480x0
+    ScrollView 0 0 480x0
+      Column 0 0 480x0
 
 ## Compact
 ### web
@@ -51,6 +52,7 @@ ListView 0 0 480x0
 ### semantics
 ### photon
 ListView 0 0 480x0
-  ScrollView 0 0 480x0
-    Column 0 0 480x0
+  CustomScrollView 0 0 480x0
+    ScrollView 0 0 480x0
+      Column 0 0 480x0
 

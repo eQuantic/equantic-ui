@@ -1,8 +1,9 @@
 # Lists and tables. Their slice is #1551. The format is README.md's.
-# owns: Accordion Card DataTable Divider List ListDetail ListItem ListView SwipeableRow Table TableView AccordionItem DataColumn DataRow
+# owns: Accordion Card CustomScrollView DataTable Divider List ListDetail ListItem ListView SwipeableRow Table TableView AccordionItem DataColumn DataRow
 Accordion  style  #1551: ListTheme
 AccordionItem.Title  text  #1551: a section's header, a node
 Card  style  #1551: CardTheme
+CustomScrollView  style  kept: a scroll view of slivers draws what its slivers build and has no look of its own (#2065)
 DataColumn.Header  text  #1551: a column's header, a node (Flutter's DataColumn label)
 DataRow.Key  text  kept: the row's identity for selection, never drawn
 DataTable  style  #1551: TableTheme

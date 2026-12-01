@@ -33,6 +33,16 @@ internal static class ComponentCatalog
         [typeof(Dialog)] = () => Page(new Dialog("Sign out?", "You can sign back in anytime.",
             [new DialogAction("Stay", null, Variant.Ghost), new DialogAction("Sign out")])),
         [typeof(eQuantic.UI.Components.Calendar)] = () => new eQuantic.UI.Components.Calendar(new DateOnly(2026, 7, 17), _ => { }),
+        // A scroll view of no slivers draws an empty frame: a list of a fixed extent, then one of an extent by item,
+        // each item a box of the extent its list states.
+        [typeof(CustomScrollView)] = () => new CustomScrollView(
+        [
+            new SliverList(3, i => Item($"Inbox {i}", 40), itemExtent: 40),
+            new SliverList(3, i => Item($"Archive {i}", ArchiveExtent(i)), itemExtentBuilder: ArchiveExtent),
+        ])
+        {
+            Height = SizeValue.Fixed(240),
+        },
         // An empty tree draws nothing to compare: an open folder, a picked file and a closed one.
         [typeof(TreeView)] = () => new TreeView(
         [
@@ -47,6 +57,12 @@ internal static class ComponentCatalog
             ExpandedKeys = ["src"],
         },
     };
+
+    /// <summary>A sliver list's item: its words in a box of the extent the list states for it.</summary>
+    private static VisualNode Item(string words, float extent) =>
+        new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(extent) }, new Text(words));
+
+    private static float ArchiveExtent(int index) => index == 0 ? 56 : 40;
 
     /// <summary>A layer over the page it opens on, as a dialog is shown.</summary>
     public static VisualNode Page(VisualNode layer)

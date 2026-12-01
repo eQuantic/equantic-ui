@@ -27,8 +27,8 @@ What a developer writes:
 ```csharp
 CustomScrollView(slivers:
 [
-    SliverList(count: 10_000, itemExtent: 44, itemBuilder: Row),
-    SliverList(count: sections.Count, itemExtentBuilder: i => sections[i].Height, itemBuilder: Section),
+    new SliverList(10_000, Row, itemExtent: 44),
+    new SliverList(sections.Count, Section, itemExtentBuilder: i => sections[i].Height),
 ])
 ```
 
@@ -45,9 +45,10 @@ None.
 
 ## Impact
 
-- **Components** (`eQuantic.UI.Components`): `Sliver`, `SliverConstraints`, `SliverGeometry`, `CustomScrollView`,
-  `SliverList`, their factories in `UI.cs`, and `ListView` rebuilt on them. The public surface grows; `ListView`'s
-  stays as it is.
+- **Components** (`eQuantic.UI.Components`): `Sliver`, `SliverConstraints`, `SliverGeometry`, `CustomScrollView` and
+  its factory in `UI.cs`, `SliverList`, and `ListView` rebuilt on them. The slivers take no factory: they are the
+  protocol's parts, as #1556's delegates are, written with `new`. The public surface grows, and `ListView` becomes a
+  stateless component, so its `AdoptConfig` leaves its surface; its constructor, factory and properties stay.
 - **Runtime**: the components' transpiled twins, regenerated. Nothing written by hand.
 - **The web realizer, Photon, eqc, the SDKs, the templates**: untouched. The protocol runs in the build, on the
   `ScrollView`'s existing offset and viewport channels.
@@ -55,7 +56,8 @@ None.
   `CustomScrollView` and `SliverList`), the wiki's Components page in every language it is written in, a ledger
   entry.
 
-No break: `ListView`'s constructor, factory and behaviour stay.
+No break a caller meets: `ListView`'s constructor, factory, properties and behaviour stay. Its window's far edge is
+now the last item that touches the cache extent rather than one past it, a row that was always out of view.
 
 ## Principles
 
