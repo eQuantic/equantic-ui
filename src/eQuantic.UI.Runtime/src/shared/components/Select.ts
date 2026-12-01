@@ -1,25 +1,26 @@
-import { $eq, Anchored, Box, BoxStyle, BuildContext, Column, ContentStyle, ControlMetrics, CornerRadii, EdgeInsets, Flexible, Group, Icon, IconGlyph, InputTheme, KeyChord, OptionGroup, Pressable, Row, SdkStrings, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, Anchored, Box, BoxStyle, BuildContext, Column, ContentStyle, ControlMetrics, CornerRadii, EdgeInsets, Flexible, Group, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, OptionGroup, Pressable, Row, SdkStrings, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, TextInput, UiComponent, VisualNode } from "../runtime-exports";
 
 export class Select extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.Select';
     _open: boolean = false;
     _highlight: number = 0;
     _choices: string[];
-    _labelHidden: boolean = false;
+    _titleHidden: boolean = false;
     _disabled: boolean = false;
     declare options: string[];
     declare groups: OptionGroup[];
     declare selectedIndex: number;
     declare onChanged: ((int: number) => void) | null;
     declare hint: any;
-    declare label: string;
+    declare title: any;
+    declare semanticLabel: any;
 
-    get labelHidden() {
-        return this._labelHidden;
+    get titleHidden() {
+        return this._titleHidden;
     }
 
-    set labelHidden(value) {
-        this._labelHidden = value;
+    set titleHidden(value) {
+        this._titleHidden = value;
     }
 
     declare style: any;
@@ -33,7 +34,7 @@ export class Select extends StatefulComponent {
         this._disabled = value;
     }
 
-    constructor(options: any = null, selectedIndex: any = -1, onChanged: any = null, hint: any = null, groups: any = null, style: any = null, optionBuilder: any = null, label: any = '', props?: any) {
+    constructor(options: any = null, selectedIndex: any = -1, onChanged: any = null, hint: any = null, groups: any = null, style: any = null, optionBuilder: any = null, title: any = null, semanticLabel: any = null, props?: any) {
         super();
         if (options !== undefined) this.options = options;
         if (selectedIndex !== undefined) this.selectedIndex = selectedIndex;
@@ -42,10 +43,12 @@ export class Select extends StatefulComponent {
         if (groups !== undefined) this.groups = groups;
         if (style !== undefined) this.style = style;
         if (optionBuilder !== undefined) this.optionBuilder = optionBuilder;
-        if (label !== undefined) this.label = label;
+        if (title !== undefined) this.title = title;
+        if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
         if (this.selectedIndex === undefined) this.selectedIndex = 0;
         this.options = options ?? [];
-        this.label = (!$eq.text.hasNonWhiteSpace(label)) ? '' : label;
+        this.title = title;
+        this.semanticLabel = semanticLabel;
         this.selectedIndex = selectedIndex;
         this.onChanged = onChanged;
         this.hint = hint;
@@ -57,6 +60,9 @@ export class Select extends StatefulComponent {
     }
 
     build(context: BuildContext) {
+        let named = !(!$eq.text.hasNonWhiteSpace(this.semanticLabel));
+        if (this.titleHidden && !named) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A select whose title is hidden is named by its semanticLabel: give it one, with the words the form ' + 'draws beside it, or show the title (#2061).');
+        let title = TextInput.drawn(this.title);
         let theme = context.theme;
         let slot = InputTheme.merge(theme.input, this.style);
         let height = ControlMetrics.height(context, 'medium', (slot?.controls ?? null));
@@ -86,13 +92,14 @@ export class Select extends StatefulComponent {
             for (const option of $eq.collections.sequenceWalk(group.options)) rows.add(this.optionRow(theme, option, (($old) => (index = $old + 1 | 0, $old))(index), gap, paddingX, rowHeight));
         }
         let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: slot?.panelBorderColor ?? theme.border, elevation: slot?.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), clip: true }), list);
-        let trigger = new Pressable(field, this.disabled ? null : $eq.delegates.bound(this, this.toggle), { disabled: this.disabled, expanded: this._open && !this.disabled, label: this.label.length > 0 ? this.label : null });
+        let trigger = new Pressable(field, this.disabled ? null : $eq.delegates.bound(this, this.toggle), { disabled: this.disabled, expanded: this._open && !this.disabled, label: named ? this.semanticLabel : null });
         let select: VisualNode = new Anchored(trigger, panel, { open: this._open && !this.disabled, onDismiss: () => this.setState(() => this._open = false), matchAnchorWidth: true, panelRole: 'listbox', activeIndex: this._open && $eq.collections.count(this._choices) > 0 ? this._highlight : -1 });
-        if (this.label.length > 0 && !this.labelHidden) {
-            let labelled = new Column(slot?.labelGap ?? 6, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-            labelled.add(new Text(this.label, slot?.labelRole ?? 'label', theme.textSecondary, null, null, false, false, null, 0, { excludeFromSemantics: true }));
-            labelled.add(select);
-            select = labelled;
+        if (!(title == null) && !this.titleHidden) {
+            let titled = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+            let drawn = new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: slot?.labelRole ?? 'label' }), padding: new EdgeInsets(0, 0, 0, slot?.labelGap ?? 6) }), title);
+            titled.add(named ? drawn : new LabelPart(drawn));
+            titled.add(select);
+            select = titled;
         }
         let live = this._open && !this.disabled && $eq.collections.count(choices) > 0;
         select = new Shortcut(select, KeyChord.arrowDown, () => this.setState(() => this._highlight = Math.min($eq.collections.count(choices) - 1 | 0, this._highlight + 1 | 0)), { enabled: live });
@@ -108,8 +115,9 @@ export class Select extends StatefulComponent {
         this.selectedIndex = fresh.selectedIndex;
         this.onChanged = fresh.onChanged;
         this.hint = fresh.hint;
-        this.label = fresh.label;
-        this._labelHidden = fresh.labelHidden;
+        this.title = fresh.title;
+        this.semanticLabel = fresh.semanticLabel;
+        this._titleHidden = fresh.titleHidden;
         this.groups = fresh.groups;
         this.style = fresh.style;
         this.optionBuilder = fresh.optionBuilder;

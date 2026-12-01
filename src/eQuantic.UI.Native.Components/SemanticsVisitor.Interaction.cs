@@ -38,9 +38,10 @@ internal sealed partial class SemanticsVisitor
         if (ListboxAnchoredBy(laidOut) is not null)
         {
             var shown = TextWithin(laidOut);
+            // Named by the parts that reach it, a picker's drawn title, over its own label (#2061).
             return Announce(new(SemanticRole.ComboBox, IdOf(laidOut), laidOut.Bounds,
-                node.Label ?? "", shown.Length == 0 ? null : shown,
-                node.Disabled, Expanded: node.Expanded));
+                NameOf(laidOut, node.Label) ?? "", shown.Length == 0 ? null : shown,
+                node.Disabled, Expanded: node.Expanded, Description: DescriptionOf(laidOut)));
         }
 
         // A check states its state beside the name, never inside it — the exact mirror of the web's

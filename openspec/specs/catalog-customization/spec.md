@@ -306,13 +306,14 @@ stand.
 
 ### Requirement: A field takes a name that is not drawn
 
-`TextInput`, `FormInput`, `NumberInput`, `MoneyInput`, `DatePicker` and `TimePicker` SHALL take `semanticLabel`, and
+`TextInput`, `FormInput`, `NumberInput`, `MoneyInput`, `DatePicker`, `TimePicker` and `Select` SHALL take
+`semanticLabel`, and
 `DateTimePicker` `dateSemanticLabel` and `timeSemanticLabel`: a string never drawn, which SHALL name the field over its
 title, followed by the prefix and suffix in parentheses. `TitleHidden` SHALL draw nothing in the title's place, and a
 field whose title is hidden with no `semanticLabel` SHALL be refused at its build, with a message that says to give it
-one. A `TimePicker`'s drawn title, and the time half's of a `DateTimePicker`, SHALL NOT name its combobox yet (#2061):
-with no `semanticLabel` it SHALL be named by the SDK's word for choosing a time. A `DatePicker`'s title names its
-field as any field's does.
+one. A picker's and a select's drawn title SHALL name its combobox through its part, as a field's names its entry, and
+a `TimePicker` with neither title nor `semanticLabel` SHALL be named by the SDK's word for choosing a time. `Select`
+SHALL take its title as a node named `title` and `TitleHidden`, where it took `label` and `LabelHidden`.
 
 #### Scenario: A grid form that draws its labels in a cell of its own
 
@@ -335,3 +336,13 @@ field as any field's does.
 
 - **WHEN** a `MoneyInput` in euros is given `semanticLabel: "Price"`
 - **THEN** its entry is named "Price (€)" on the web and on Photon
+
+#### Scenario: A picker named by its drawn title
+
+- **WHEN** a `TimePicker` is given `title: Row(children: [Icon(Icons.Info), "Arrival"])` and no `semanticLabel`
+- **THEN** its combobox is named "Arrival" on the web and on Photon
+
+#### Scenario: A select titled by a node
+
+- **WHEN** a `Select` is given `title: "City"`, and another `title: "City"` with `semanticLabel: "Destination city"`
+- **THEN** the first combobox is named "City" and the second "Destination city", on both targets
