@@ -47,14 +47,23 @@ public class UiDispatcherTests : IDisposable
         ranOn.Should().Be(renderThread, "the frame drained it where the tree is built");
     }
 
+    /// <summary>
+    /// An idle window wakes for work posted to it, without reading the work as its own tree changing (#1239), and
+    /// the frame it wakes for runs the work. The queue is the PROCESS's: an earlier test's async work finishing late
+    /// can post into it at any moment, and on a macOS runner of the preview.74 tag it was not empty after this test's
+    /// frame (#2016). So the case asks the host what IT owes, and reads its own work, and never whether the queue is
+    /// empty, as <c>HotReloadTests</c> does.
+    /// </summary>
     [Fact]
     public void PostingWakesAnIdleWindow_WithoutTellingItsTreeItChanged()
     {
         var host = Mount();
         host.RenderFrame(new DisplayListBuilder(), 16);
-        host.WantsFrame(16).Should().BeFalse("a settled screen asks for no frames");
+        host.NeedsRender.Should().BeFalse("a settled screen owes no frame");
+        host.IsFrameDue(16).Should().BeFalse("nor has one scheduled");
 
-        var worker = new Thread(() => PhotonDispatcher.Shared.Post(() => { }));
+        var ran = false;
+        var worker = new Thread(() => PhotonDispatcher.Shared.Post(() => ran = true));
         worker.Start();
         worker.Join();
 
@@ -63,9 +72,13 @@ public class UiDispatcherTests : IDisposable
         // #1239: the work is the process's. It told every live host its own tree had changed, so a host that
         // owed nothing read as owing a frame, and skipped scheduling what it did owe.
         host.NeedsRender.Should().BeFalse("nothing of this host's tree changed");
+        ran.Should().BeFalse("posting queues the work, and only a frame runs it");
 
+        // The wait is the frame itself: it drains the queue at its top, before it returns, on this thread.
         host.RenderFrame(new DisplayListBuilder(), 32);
-        host.WantsFrame(32).Should().BeFalse("the frame ran the work, and nothing is waiting any more");
+        ran.Should().BeTrue("the frame ran the work it woke for");
+        host.NeedsRender.Should().BeFalse("and the host owes nothing after it");
+        host.IsFrameDue(32).Should().BeFalse("nor has a frame scheduled");
     }
 
     [Fact]
