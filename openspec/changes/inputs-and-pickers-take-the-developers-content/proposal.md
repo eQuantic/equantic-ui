@@ -99,6 +99,6 @@ is drawn, and `semanticLabel:` for a name that is not drawn; `dateLabel:` → `d
 
 - **1, never a platform artifact**: a field's label with an icon is C#, not markup around the field.
 - **4, written once**: the components are shared, so both targets take the content at once.
-- **6, Flutter**: `InputDecoration`'s `label`, `helper` and `error` widgets and `DropdownButton.hint`, with the
+- **6, Flutter**: `InputDecoration`'s `label`, `helper` and `error` as content and `DropdownButton.hint`, with the
   names decision 1 gives them; the naming part is `Semantics(namesRoute:)`'s shape, widened to a field.
 - **13, break freely in preview**: the renamed parameters replace the old ones, with no alias kept.

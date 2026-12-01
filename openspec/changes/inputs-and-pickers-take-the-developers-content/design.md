@@ -8,11 +8,11 @@ names or describes the nearest nameable, which subsection 2 builds for the dialo
 
 ## How Flutter solves it
 
-`InputDecoration` takes `label`, `helper`, `error`, `prefix` and `suffix` as widgets beside their `*Text` string
-forms, and `DropdownButton` takes `hint` as a widget. The decorator draws each in the theme's style for that part
+`InputDecoration` takes `label`, `helper`, `error`, `prefix` and `suffix` as nodes of the app's own beside their
+`*Text` string forms, and `DropdownButton` takes `hint` as one. The decorator draws each in the theme's style for that part
 (`labelStyle`, `helperStyle`, `errorStyle`) through a `DefaultTextStyle`, so a bare `Text` looks like the
 decorator's own text. The text field's semantics node takes its label from the decoration, merged under the
-field. This slice takes the widgets, the per-part look (#1577 is our `DefaultTextStyle`) and the label naming the
+field. This slice takes the content as nodes, the per-part look (#1577 is our `DefaultTextStyle`) and the label naming the
 field, with two differences decision 1 and 2 already settled: the names (`title`, not `label`) and one parameter
 per part, since a string converts to a node and no `*Text` twin is needed.
 

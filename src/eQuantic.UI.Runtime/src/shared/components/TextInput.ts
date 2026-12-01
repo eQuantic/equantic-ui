@@ -101,19 +101,21 @@ export class TextInput extends StatefulComponent {
     }
 
     build(context: BuildContext) {
-        if (this.titleHidden && (($0) => !(($0 != null && $0.length > 0)))(this.semanticLabel)) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A field whose title is hidden is named by its semanticLabel (a DateTimePicker\'s dateSemanticLabel): ' + 'give it one, with the words the form draws beside it, or show the title (#1609).');
+        let named = !(!$eq.text.hasNonWhiteSpace(this.semanticLabel));
+        if (this.titleHidden && !named) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A field whose title is hidden is named by its semanticLabel (a DateTimePicker\'s dateSemanticLabel): ' + 'give it one, with the words the form draws beside it, or show the title (#1609).');
         let theme = context.theme;
         let slot = InputTheme.merge(theme.input, this.style);
         let height = ControlMetrics.height(context, this.size, (slot?.controls ?? null));
-        let hasError = !(this.error == null);
+        let title = TextInput.drawn(this.title);
+        let error = TextInput.drawn(this.error);
+        let hasError = !(error == null);
         let borderColor = hasError ? theme.colors('destructive').base : this._focused ? theme.colors('primary').base : slot?.borderColor ?? theme.borderStrong;
         let restBorder = slot?.borderWidth ?? 1;
         let focusBorder = slot?.focusBorderWidth ?? 2;
         let borderWidth = this._focused ? focusBorder : restBorder;
         let restPadding = slot?.paddingX ?? 14;
         let paddingX = this._focused ? Math.fround(restPadding - Math.fround(focusBorder - restBorder)) : restPadding;
-        let caption = (hasError ? this.error : this.helper) ?? new Text('');
-        let named = (($0) => ($0 != null && $0.length > 0))(this.semanticLabel);
+        let caption = error ?? (TextInput.drawn(this.helper) ?? new Text(''));
         let row = new Row(slot?.gap ?? 10, 'start', 'center', false, null, null, { height: SizeValue.fill, cross: 'center' });
         let leading: any; 
         if ((leading = this.leading) != null) {
@@ -136,8 +138,7 @@ export class TextInput extends StatefulComponent {
         }
         let container = new Box(new BoxStyle({ width: SizeValue.fill, height: height, background: this.disabled ? slot?.disabledFill ?? theme.surfaceSubtle : slot?.fill ?? theme.surface, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('medium')), borderWidth: borderWidth, borderColor: borderColor, padding: EdgeInsets.symmetric(paddingX, 0) }), row);
         let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-        let title: any; 
-        if ((title = this.title) != null && !this.titleHidden) {
+        if (!(title == null) && !this.titleHidden) {
             let drawn = new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: slot?.labelRole ?? 'label' }), padding: new EdgeInsets(0, 0, 0, slot?.labelGap ?? 6) }), title);
             column.add(named ? drawn : new LabelPart(drawn));
         }
@@ -169,6 +170,11 @@ export class TextInput extends StatefulComponent {
         this._autofocus = fresh.autofocus;
         this._obscure = fresh.obscure;
         this._onFocusChanged = fresh.onFocusChanged;
+    }
+
+    static drawn(node: any) {
+        let text: any; 
+        return (node instanceof Text && (text = node, true)) && (!$eq.text.hasNonWhiteSpace(text.plainContent)) ? null : node;
     }
 
     static affix(text: string, theme: any) {

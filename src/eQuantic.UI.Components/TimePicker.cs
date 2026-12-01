@@ -181,7 +181,7 @@ public sealed class TimePicker : StatefulComponent
             new Pressable(box, Disabled ? null : Toggle)
             {
                 Disabled = Disabled,
-                Label = string.IsNullOrEmpty(SemanticLabel) ? SdkStrings.ChooseTime : SemanticLabel,
+                Label = string.IsNullOrWhiteSpace(SemanticLabel) ? SdkStrings.ChooseTime : SemanticLabel,
                 Expanded = _open && !Disabled,
             },
             panel)
@@ -208,7 +208,7 @@ public sealed class TimePicker : StatefulComponent
         picker = new Shortcut(picker, KeyChord.ArrowUp,
             () => SetState(() => _highlight = Math.Max(0, highlight - 1))) { Enabled = moving };
         picker = new Shortcut(picker, KeyChord.Enter, () => Pick(times[highlight])) { Enabled = moving };
-        if (Title is not { } title) return picker;
+        if (TextInput.Drawn(Title) is not { } title) return picker;
 
         // The title above the picker, in a field's look and at a field's gap: a plain box, since a part beside the
         // combobox would reach no control and climb to name the dialog around the picker (#2061).

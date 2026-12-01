@@ -14,7 +14,8 @@ reached it: a name and a description are two channels, so a field that names its
 beside it. A label part SHALL never reach a control that carries a label of its own. A part that has passed an ancestor holding a
 nameable control, reached or not, SHALL reach only a nameable container from then on. Every `Overlay` and every anchored panel
 SHALL be a scope, so a part inside a layer that is not a dialog, or outside every nameable, SHALL name and describe
-nothing. An ancestor holding two such controls SHALL be refused, on every target, with the same message. Several parts
+nothing. An ancestor holding two nameable controls that no nearer part reached and that carry no label of their own
+SHALL be refused, on every target, with the same message. Several parts
 SHALL name or describe one nameable together, in reading order. A nameable with a label part SHALL be named by the part
 over its own label, and by its label when its parts say nothing. A description part SHALL be read after the nameable's
 own description.

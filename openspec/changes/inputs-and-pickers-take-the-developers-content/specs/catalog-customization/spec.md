@@ -74,7 +74,9 @@ stand.
 `DateTimePicker` `dateSemanticLabel` and `timeSemanticLabel`: a string never drawn, which SHALL name the field over its
 title, followed by the prefix and suffix in parentheses. `TitleHidden` SHALL draw nothing in the title's place, and a
 field whose title is hidden with no `semanticLabel` SHALL be refused at its build, with a message that says to give it
-one. A picker's drawn title SHALL NOT name it: a picker with neither SHALL be named by the SDK's word for choosing.
+one. A `TimePicker`'s drawn title, and the time half's of a `DateTimePicker`, SHALL NOT name its combobox yet (#2061):
+with no `semanticLabel` it SHALL be named by the SDK's word for choosing a time. A `DatePicker`'s title names its
+field as any field's does.
 
 #### Scenario: A grid form that draws its labels in a cell of its own
 

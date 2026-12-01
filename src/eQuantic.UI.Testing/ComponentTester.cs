@@ -327,10 +327,14 @@ public sealed class ComponentTester : IDisposable
         element.VisitChildren(child => CollectAll(child, entries));
     }
 
-    /// <summary>Every text control the frame wrote, an input or a text area, in document order.</summary>
+    /// <summary>Every text control the frame wrote, a text area or an input that takes text, in document order: an
+    /// app's own markup may write a checkbox or a file input beside its fields, which no text entry stands for.</summary>
     private static void TextControls(HtmlNode node, List<HtmlNode> controls)
     {
-        if (node.Tag is "input" or "textarea") controls.Add(node);
+        if (node.Tag == "textarea"
+            || (node.Tag == "input" && node.Attributes.GetValueOrDefault("type") is not ("checkbox" or "radio" or "range"
+                or "file" or "hidden" or "color" or "button" or "submit" or "reset" or "image")))
+            controls.Add(node);
         foreach (var child in node.Children) TextControls(child, controls);
     }
 

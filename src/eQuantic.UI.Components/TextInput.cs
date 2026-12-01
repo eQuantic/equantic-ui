@@ -46,7 +46,7 @@ public sealed class TextInput : StatefulComponent
     public Action<string>? OnChanged { get; private set; }
     /// <summary>
     /// What is drawn above the box, in the label role and the secondary colour when it names neither: a string,
-    /// or a node of the app's own. It names the entry through its part (#1916), the affixes after it, so a title
+    /// or a node of the app's own. It names the entry through its part (#1916), so a title
     /// that is a component of the app's own names the field by the words it draws. Flutter's
     /// <c>InputDecoration.label</c>.
     /// </summary>
@@ -167,7 +167,9 @@ public sealed class TextInput : StatefulComponent
     {
         // A hidden title draws nothing, so the field would be named by nothing at all: refused, as loudly as a
         // form would otherwise go silent for a screen reader.
-        if (TitleHidden && SemanticLabel is not { Length: > 0 })
+        // A name of nothing but spaces is no name, as a select's label of spaces is none (#1988).
+        var named = !string.IsNullOrWhiteSpace(SemanticLabel);
+        if (TitleHidden && !named)
             throw new InvalidOperationException(
                 "A field whose title is hidden is named by its semanticLabel (a DateTimePicker's dateSemanticLabel): "
                 + "give it one, with the words the form draws beside it, or show the title (#1609).");
@@ -176,7 +178,10 @@ public sealed class TextInput : StatefulComponent
         var slot = InputTheme.Merge(theme.Input, Style);
         var height = ControlMetrics.Height(context, Size, slot?.Controls);
 
-        var hasError = Error is not null;
+        // An empty string draws nothing, as it did when these were strings: no error, no helper, no title above.
+        var title = Drawn(Title);
+        var error = Drawn(Error);
+        var hasError = error is not null;
         var borderColor = hasError
             ? theme.Colors(Variant.Destructive).Base
             : _focused ? theme.Colors(Variant.Primary).Base : slot?.BorderColor ?? theme.BorderStrong;
@@ -189,12 +194,11 @@ public sealed class TextInput : StatefulComponent
 
         // The caption is both the VISIBLE helper/error line below and the entry's accessible description, through
         // its part: what a screen reader hears is exactly what the sighted user reads.
-        var caption = (hasError ? Error : Helper) ?? new Text("");
+        var caption = error ?? Drawn(Helper) ?? new Text("");
         // The title names the entry through its part, unless the app names the field itself (SemanticLabel), which
         // then names it with the affixes in parentheses as the entry's own label. Beside a title the affixes are
         // read where they stand: a part inside the row would reach the entry there first and claim it, and the
         // title and the line below, one level out, would then name and describe the dialog around the field.
-        var named = SemanticLabel is { Length: > 0 };
 
         // Fill the container's content box so Cross=Center centers within the 48dp frame —
         // a hug-height row would sit at the top of the Box on both targets.
@@ -251,7 +255,7 @@ public sealed class TextInput : StatefulComponent
         // together: a part that reached it claims it, and one further out would describe the dialog around the
         // field instead. The gaps are the title's and the line's own padding.
         var column = new Column(gap: 0) { Width = SizeValue.Fill };
-        if (Title is { } title && !TitleHidden)
+        if (title is not null && !TitleHidden)
         {
             var drawn = new Box(new BoxStyle
             {
@@ -276,6 +280,12 @@ public sealed class TextInput : StatefulComponent
         }, caption))));
         return column;
     }
+
+    /// <summary>What a part draws: null for a text of nothing but spaces, which drew nothing when the parts were
+    /// strings and must not reserve a title's gap or turn the field red now. Read through its plain words, since a
+    /// text built from runs keeps them there and not in its content.</summary>
+    internal static VisualNode? Drawn(VisualNode? node) =>
+        node is Text text && string.IsNullOrWhiteSpace(text.PlainContent) ? null : node;
 
     /// <summary>A prefix or a suffix: the entry's type role, so the two share a baseline, in the muted
     /// colour, and never wrapped.</summary>

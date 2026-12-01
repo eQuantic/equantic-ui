@@ -931,6 +931,15 @@ export class Text extends VisualNode {
     // bug this line replaced: a trailing `{ headingLevel: 7 }` overwrote a validated value.
     this.headingLevel = level(this.headingLevel);
   }
+
+  /**
+   * The paragraph as plain text: its content, or its runs joined (C# `Text.PlainContent`). A text built from runs
+   * keeps its words in them and an empty content, so a component that asks what a text says reads this, as a field
+   * asking whether its title or its error says anything does (#1609).
+   */
+  get plainContent(): string {
+    return this.spans && this.spans.length > 0 ? this.spans.map((run) => run.content).join('') : this.content;
+  }
 }
 
 interface PressableConfig extends SingleChildNodeConfig {

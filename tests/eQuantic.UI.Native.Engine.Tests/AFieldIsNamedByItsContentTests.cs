@@ -30,19 +30,21 @@ public class AFieldIsNamedByItsContentTests
         }
     }
 
-    private static IReadOnlyList<(string? Name, string? Description)> Web(VisualNode tree)
+    private static IReadOnlyList<(string? Name, string? Description)> Web(VisualNode tree,
+        SemanticRole role = SemanticRole.TextField)
     {
         using var tester = new ComponentTester(Theme);
         tester.Pump(tree);
-        return [.. tester.Semantics.Where(stop => stop.Role == SemanticRole.TextField)
+        return [.. tester.Semantics.Where(stop => stop.Role == role)
             .Select(stop => (NullIfEmpty(stop.Name), NullIfEmpty(stop.Description)))];
     }
 
-    private static IReadOnlyList<(string? Name, string? Description)> Photon(VisualNode tree)
+    private static IReadOnlyList<(string? Name, string? Description)> Photon(VisualNode tree,
+        SemanticRole role = SemanticRole.TextField)
     {
         var host = new PhotonHost(tree, Theme, ThemeMode.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
-        return [.. host.Semantics().Where(stop => stop.Role == SemanticRole.TextField)
+        return [.. host.Semantics().Where(stop => stop.Role == role)
             .Select(stop => (NullIfEmpty(stop.Label), NullIfEmpty(stop.Description)))];
     }
 
@@ -84,6 +86,30 @@ public class AFieldIsNamedByItsContentTests
 
         Web(Dialog()).Should().Equal([("Name", "Letters and digits.")]);
         Photon(Dialog()).Should().Equal([("Name", "Letters and digits.")]);
+        Web(Dialog(), SemanticRole.Dialog).Should().Equal([("Rename file", null)]);
+        Photon(Dialog(), SemanticRole.Dialog).Should().Equal([("Rename file", null)]);
+    }
+
+    /// <summary>An empty string draws nothing, as it did when the parts were strings: an empty error turns nothing red
+    /// and an empty title reserves no gap above the box, on both targets.</summary>
+    [Fact]
+    public void AnEmptyTitleAndAnEmptyError_DrawNothing_AsTheEmptyStringsDidBefore()
+    {
+        var empty = () => new TextInput("", _ => { }, title: "", error: "");
+        var bare = () => new TextInput("", _ => { });
+
+        using var tester = new ComponentTester(Theme);
+        tester.Pump(empty());
+        tester.Semantics.Single(stop => stop.Role == SemanticRole.TextField).Invalid.Should().BeFalse();
+
+        var drawn = new PhotonHost(empty(), Theme, ThemeMode.Light, 800, 600);
+        drawn.RenderFrame(new DisplayListBuilder());
+        var plain = new PhotonHost(bare(), Theme, ThemeMode.Light, 800, 600);
+        plain.RenderFrame(new DisplayListBuilder());
+        var entry = drawn.Semantics().Single(stop => stop.Role == SemanticRole.TextField);
+        entry.Invalid.Should().BeFalse();
+        entry.Bounds.Y.Should().Be(plain.Semantics().Single(stop => stop.Role == SemanticRole.TextField).Bounds.Y,
+            "an empty title reserves no title line and no gap above the box");
     }
 
     /// <summary>A form that draws its labels in a cell of its own, where a part beside a field would reach every field
@@ -136,17 +162,35 @@ public class AFieldIsNamedByItsContentTests
         Photon(price()).Select(field => field.Name).Should().Equal("Price (€)");
     }
 
+    /// <summary>A title built from styled runs keeps its words in them and not in its content: it is drawn and names
+    /// the field as a plain one does, rather than being taken for an empty string.</summary>
+    [Fact]
+    public void ATitleBuiltFromStyledRuns_IsDrawn_AndNamesTheEntry()
+    {
+        var styled = () => new TextInput("", _ => { }, title: new Text("")
+        {
+            Spans = [new TextRun("Billing ") { Weight = FontWeight.Bold }, new TextRun("email")],
+        });
+
+        Web(styled()).Should().Equal([("Billing email", null)]);
+        Photon(styled()).Should().Equal([("Billing email", null)]);
+    }
+
     /// <summary>A build that throws is contained by the page's boundary, which names the component and hands the
     /// error to its report: the refusal reaches the developer on both targets, saying what to write.</summary>
     [Fact]
     public void AHiddenTitleWithNoSemanticLabel_IsRefused_OnBothTargets()
     {
         var hidden = () => new TextInput("", _ => { }, title: "Email") { TitleHidden = true };
+        var blank = () => new TextInput("", _ => { }, title: "Email", semanticLabel: "   ") { TitleHidden = true };
 
         using var tester = new ComponentTester(Theme);
         var reported = new List<Exception>();
         tester.Boundary.Report = (_, error) => reported.Add(error);
         tester.Pump(hidden());
+        using var spaces = new ComponentTester(Theme);
+        spaces.Pump(blank());
+        spaces.Boundary.Contained.Should().Equal(["TextInput"], "a semantic label of nothing but spaces is no name");
         var host = new PhotonHost(hidden(), Theme, ThemeMode.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
 
