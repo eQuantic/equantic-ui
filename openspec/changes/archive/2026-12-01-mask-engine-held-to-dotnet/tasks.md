@@ -120,5 +120,5 @@ The first of the five changes that ship the masked field (#1966), pull request A
   languages carries the `TextEditingValue` move (`eQuantic.UI.Native.Components` → `eQuantic.UI.Primitives`), and a
   ledger entry under `docs/ledger/` cites #1966.
   - Test: the wiki guards against the change's wiki branch (`EQ_WIKI_DIR`), and `LedgerTests`.
-- [ ] 7.5 Archive the change with `openspec archive mask-engine-held-to-dotnet --yes` before its pull request merges.
+- [x] 7.5 Archive the change with `openspec archive mask-engine-held-to-dotnet --yes` before its pull request merges.
   - Check: `./scripts/check-openspec.sh`.
