@@ -272,6 +272,8 @@
   "TableViewCell",
   "TableViewport",
   "Text",
+  "TextEdit",
+  "TextEditingValue",
   "TextEntry",
   "TextReading",
   "TextRun",

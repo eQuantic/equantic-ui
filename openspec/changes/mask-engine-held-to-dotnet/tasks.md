@@ -33,7 +33,7 @@ The first of the five changes that ship the masked field (#1966), pull request A
 
 ## 3. eQuantic.UI.Masking is an assembly the SDK delivers (3 points, #1970)
 
-- [ ] 3.1 `src/eQuantic.UI.Masking/eQuantic.UI.Masking.csproj`, as `eQuantic.UI.Sheet.csproj` is:
+- [x] 3.1 `src/eQuantic.UI.Masking/eQuantic.UI.Masking.csproj`, as `eQuantic.UI.Sheet.csproj` is:
   - `net10.0`, `IsAotCompatible`, no `InvariantGlobalization`, a `ProjectReference` to Primitives;
   - `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`;
   - `InternalsVisibleTo` for the conformance tests;
@@ -45,7 +45,7 @@ The first of the five changes that ship the masked field (#1966), pull request A
   - `eQuantic.UI.Components` references it.
   - Test: `DeveloperSurfaceContractTests` is unchanged (no property moves), and a template app built from a local
     feed compiles a page that names `MaskedText` with no `using` (the BuildFlow recipe).
-- [ ] 3.3 The runtime provides its types:
+- [x] 3.3 The runtime provides its types:
   - `RuntimeProvidedTypeScanner.VocabularyNamespaces` and `.RuntimeAssemblies` name it;
   - `SharedComponentTranspilationTests.EngineSources` takes its directory;
   - `EnumUnionsTsGenerator` reads its enums;
@@ -57,43 +57,43 @@ The first of the five changes that ship the masked field (#1966), pull request A
 
 ## 4. The mask engine answers what MaskedTextProvider answers, in C# (5 points, #1971)
 
-- [ ] 4.1 `internal sealed class MaskEngine`, one type per file under `src/eQuantic.UI.Masking/`:
+- [x] 4.1 `internal sealed class MaskEngine`, one type per file under `src/eQuantic.UI.Masking/`:
   - the mask parsed into a descriptor per position;
   - the culture's literals resolved at construction;
   - the case conversions and the escapes;
   - the errors .NET throws for an empty mask.
   - Test: `MaskEngineTests` over the corpus's `positions`: the edit positions and the three finds, both directions.
-- [ ] 4.2 The provider's operations by .NET's names, the `PasswordChar` forms of `ToString` and
+- [x] 4.2 The provider's operations by .NET's names, the `PasswordChar` forms of `ToString` and
   `ToDisplayString`, and the hints as an internal enum.
   - Test: `MaskEngineTests.EveryProviderCase_AnswersAsDotNet`, over every provider case of the corpus.
-- [ ] 4.3 Prove the test discriminates (PROVING §2): it fails with a `.` read as a literal, with a `RemoveAt` that
+- [x] 4.3 Prove the test discriminates (PROVING §2): it fails with a `.` read as a literal, with a `RemoveAt` that
   removes a literal, and with a `Set` that keeps what it did not reach.
-- [ ] 4.4 Check against the real thing: the conformance project's .NET side, over the whole provider layer.
+- [x] 4.4 Check against the real thing: the conformance project's .NET side, over the whole provider layer.
 
 ## 5. The mask edits as MaskedTextBox edits, and keeps a history (5 points, #1972)
 
-- [ ] 5.1 `MaskedTextBox`'s composites over the engine: `Type` (insert and overwrite), `Delete(backward)`, `Paste`
+- [x] 5.1 `MaskedTextBox`'s composites over the engine: `Type` (insert and overwrite), `Delete(backward)`, `Paste`
   and `SetText`.
   - Test: `MaskEngineTests.EveryEditingCase_AnswersAsMaskedTextBox`.
-- [ ] 5.2 `MaskFormatter : ITextInputFormatter` (needs 7.1), `InsertKeyMode`, `Read`, `Fit`, `IsLiteral`,
+- [x] 5.2 `MaskFormatter : ITextInputFormatter` (needs 7.1), `InsertKeyMode`, `Read`, `Fit`, `IsLiteral`,
   `Overwriting`, and `MaskedText`.
   - The text is drawn as design decision 4 says, and the state is rebuilt from it position by position.
   - Test: `MaskFormatterTests`, with the round trips of the spec's scenarios (an optional gap, raw and formatted
     values).
   - Test: a seeded session of 2,000 edits per corpus mask, compared against the transcribed composites over the
     real provider.
-- [ ] 5.3 The history (design decision 8): runs of typing coalesce, a new step drops the redo branch, the limit is
+- [x] 5.3 The history (design decision 8): runs of typing coalesce, a new step drops the redo branch, the limit is
   100 steps, and a `current` the formatter did not answer clears it.
   - Test: `MaskFormatterHistoryTests`, the spec's "Undo a paste" and "A reset is not undone", and the redo branch
     dropped. Each is proved failing with a history that is not cut on reset.
-- [ ] 5.4 Declare the surface in `src/eQuantic.UI.Masking/PublicAPI.Unshipped.txt`.
+- [x] 5.4 Declare the surface in `src/eQuantic.UI.Masking/PublicAPI.Unshipped.txt`.
   - Check against the real thing: the seeded sessions on .NET, against the real provider.
 
 ## 6. The mask engine in the browser answers what .NET answers (3 points, #1973)
 
-- [ ] 6.1 The engine and `MaskFormatter` transpile with no EQ diagnostic.
+- [x] 6.1 The engine and `MaskFormatter` transpile with no EQ diagnostic.
   - Test: the component pins.
-- [ ] 6.2 `MaskTwinTests` in `tests/eQuantic.UI.Conformance.Tests`, as `CodeLinesTwinTests` runs the code engine.
+- [x] 6.2 `MaskTwinTests` in `tests/eQuantic.UI.Conformance.Tests`, as `CodeLinesTwinTests` runs the code engine.
   - Every corpus case, the seeded sessions and the history run on the twin, in the served `runtime.js` under the
     embedded Bun, compared to .NET's answers.
   - The Unicode classes' edges are included: fullwidth, Arabic-Indic, combining marks, and letters outside the
@@ -103,7 +103,7 @@ The first of the five changes that ship the masked field (#1966), pull request A
 
 ## 7. The vocabulary: a formatter and its commands on a text entry (3 points, #1974)
 
-- [ ] 7.1 In Primitives: `ITextInputFormatter` (`Format`, `Command`, `Prose`, `Overwriting`, `IsLiteral`),
+- [x] 7.1 In Primitives: `ITextInputFormatter` (`Format`, `Command`, `Prose`, `Overwriting`, `IsLiteral`),
   `TextEdit`, `TextEditKind`, `TextCommand` and `TextEntry.Formatter`.
   - `TextEditingValue` moves from `eQuantic.UI.Native.Components` to Primitives, and every use in the tree moves
     with it.
@@ -112,11 +112,11 @@ The first of the five changes that ship the masked field (#1966), pull request A
   - The runtime's TypeScript twins come with them (`shared/nodes.ts`, `vocabulary.ts`, the generated enum
     unions).
   - Test: `EnumValueAbiTests` (the two enums are append-only), `export-parity.spec.ts`, and the build.
-- [ ] 7.2 `TextInput` and `FormInput` take `formatter` and hand it to their entry, carried by `AdoptConfig`.
+- [x] 7.2 `TextInput` and `FormInput` take `formatter` and hand it to their entry, carried by `AdoptConfig`.
   - Test: `TextInputTests.AFormatter_ReachesTheEntry_AcrossARebuild`, with a parent handing a second config.
 - [ ] 7.3 Check against the real thing: the component parity fixture is regenerated, and a field with a test
   formatter renders on both realizers.
-- [ ] 7.4 The documentation of what this change ships, in its own pull request: the wiki's `Upgrading` page in the five
+- [x] 7.4 The documentation of what this change ships, in its own pull request: the wiki's `Upgrading` page in the five
   languages carries the `TextEditingValue` move (`eQuantic.UI.Native.Components` → `eQuantic.UI.Primitives`), and a
   ledger entry under `docs/ledger/` cites #1966.
   - Test: the wiki guards against the change's wiki branch (`EQ_WIKI_DIR`), and `LedgerTests`.
