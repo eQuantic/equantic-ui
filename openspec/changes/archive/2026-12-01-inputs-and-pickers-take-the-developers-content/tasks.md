@@ -32,4 +32,4 @@
 ## 6. Proof against the real thing
 
 - [x] 6.1 The full local suites (Web, Server, Native.Engine, Compiler, Conformance), the runtime's `TestRuntime` and the `DefaultUIDashboard` sample, and a field with a component title read by the browser's accessibility tree
-- [ ] 6.2 Archive with `openspec archive inputs-and-pickers-take-the-developers-content --yes` before the merge
+- [x] 6.2 Archive with `openspec archive inputs-and-pickers-take-the-developers-content --yes` before the merge
