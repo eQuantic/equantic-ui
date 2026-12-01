@@ -2,7 +2,7 @@ The first of the five changes that ship the masked field (#1966), pull request A
 
 ## 1. The corpus: .NET's MaskedTextProvider and MaskedTextBox's editing, measured and pinned (3 points, #1968)
 
-- [ ] 1.1 A corpus generator over the real `System.ComponentModel.MaskedTextProvider`, in
+- [x] 1.1 A corpus generator over the real `System.ComponentModel.MaskedTextProvider`, in
   `tests/eQuantic.UI.Conformance.Tests/Masks/`, from the draft `measure/measure.cs`.
   - It covers both layers: the provider's operations with the state after each, the password-ignoring and display
     forms included, and the positions.
@@ -11,12 +11,12 @@ The first of the five changes that ship the masked field (#1966), pull request A
     `00:00` in fi-FI, each option alone, a `PasswordChar`, and fullwidth and Arabic-Indic digits.
   - Test: `MaskCorpusTests.TheCorpus_IsWhatDotNetAnswers`. It regenerates the corpus in memory and fails naming the
     first case that differs from `masked-text-provider.corpus.json`.
-- [ ] 1.2 `MaskedTextBox`'s composites, transcribed into the test project over the real provider: `PlaceChar` with
+- [x] 1.2 `MaskedTextBox`'s composites, transcribed into the test project over the real provider: `PlaceChar` with
   `overwrite`, `OnKeyPress`, `Delete`, `Replace` and the `Text` setter.
   - Each method cites winforms `MaskedTextBox.cs` at `3248f2c4b8839706952bb7d863a0b2b957b745f7`.
   - The corpus's editing layer is written through them, the three overwrite cases measured included.
   - Test: the same corpus test, editing cases included, with the caret after each step.
-- [ ] 1.3 `EQ_UPDATE_MASK_CORPUS=1` writes the file, and only then.
+- [x] 1.3 `EQ_UPDATE_MASK_CORPUS=1` writes the file, and only then.
   - Test: `MaskCorpusTests.TheCorpus_IsNotRewrittenWithoutTheVariable`, proved both ways: a hand-edited case fails
     without the variable, and the file is unchanged after the failing run.
 - [ ] 1.4 Check against the real thing: run the corpus test on the macOS host, the Linux CI job and the Windows
