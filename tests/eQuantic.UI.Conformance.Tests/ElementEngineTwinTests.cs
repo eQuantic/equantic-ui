@@ -135,7 +135,7 @@ public class ElementEngineTwinTests
 
     /// <summary>The twins of the components above, over the runtime's classes, and the frame helper.</summary>
     private static string Prelude(string runtime) => $$"""
-        import { BuildOwner, StatefulComponent, Column, Row, Text, InFlow, ComponentContext, AdaptiveNode, GlobalKey, DevelopmentNotices } from '{{runtime}}';
+        import { BuildOwner, Element, StatefulComponent, Column, Row, Text, InFlow, ComponentContext, AdaptiveNode, GlobalKey, DevelopmentNotices } from '{{runtime}}';
         const trace = [];
         // The browser's own context, as a component's build receives it: what it reports is what the
         // C# components read through theirs (InFlow, above all).
@@ -438,36 +438,39 @@ public class ElementEngineTwinTests
     }
 
     /// <summary>
-    /// The transpiled engine's half of <c>KeyedListPerfTests</c>, the one the browser runs: every member
-    /// of 10,000 keyed ones replaced costs what building them costs, whether every key changed or every
-    /// key stayed with a member of another type (#1505). Before the fix, about two thousand times.
+    /// The transpiled engine's half of <c>KeyedListPerfTests</c>, the one the browser runs: every member of a keyed
+    /// list replaced, whether every key changed or every key stayed with a member of another type, is matched by its
+    /// key, and each new member is compared with at most the one old member its key names (#1505). Counted, not
+    /// timed: the engine's comparisons are counted through <c>Element.canUpdate</c>, which every match goes through,
+    /// so the answer is the same on a quiet machine and a loaded one (#2050). Before #1505's fix, a key the old list
+    /// did not hold walked the whole old list, a comparison per old member for each new one: n² for n members.
     /// </summary>
     [SkippableTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public void EveryMemberReplaced_CostsWhatBuildingTheListCosts_OnTheTranspiledEngine(bool keysKept)
+    public void EveryMemberReplaced_ComparesEachNewMemberWithOneOldMemberAtMost_OnTheTranspiledEngine(bool keysKept)
     {
         SkipUnlessBun();
+        const int members = 2000;
         var trace = OnTheWeb($$"""
             const keysKept = {{(keysKept ? "true" : "false")}};
             const keyed = (prefix, n, row) => { const c = new Column();
               for (let i = 0; i < n; i++) { const m = row ? new Row() : new Text('cell', 'caption'); m.key = prefix + i; c.children.push(m); }
               return c; };
-            const measure = (n) => {
-              const first = keyed('a', n, false), second = keyed(keysKept ? 'a' : 'b', n, keysKept);
-              const owner = new BuildOwner((component, context, depth) => component.build(context));
-              let t = performance.now(); owner.build(first, context, 400, true); owner.endFrame();
-              const build = performance.now() - t;
-              t = performance.now(); owner.build(second, context, 400, true); owner.endFrame();
-              return [build, performance.now() - t]; };
-            measure(200);
-            let best = [Infinity, Infinity];
-            for (let run = 0; run < 3; run++) { const [b, r] = measure(10000); best = [Math.min(best[0], b), Math.min(best[1], r)]; }
-            const ratio = best[1] / best[0];
-            trace.push('ratio:' + ratio.toFixed(1), 'under:' + (ratio < 20 ? 'True' : 'False'));
+            const first = keyed('a', {{members}}, false), second = keyed(keysKept ? 'a' : 'b', {{members}}, keysKept);
+            frame(first);
+            const canUpdate = Element.canUpdate;
+            let compared = 0;
+            Element.canUpdate = (old, node) => { compared++; return canUpdate.call(Element, old, node); };
+            try { frame(second); } finally { Element.canUpdate = canUpdate; }
+            trace.push('compared:' + compared);
             """);
-        trace.Should().HaveCount(2, "the script measures a ratio and says whether it is under the ceiling");
-        trace[1].Should().Be("under:True", $"the replacement measured {trace[0]} of the build, ceiling 20x");
+        trace.Should().HaveCount(1, "the script counts the comparisons of the replacement");
+        var compared = int.Parse(trace[0]["compared:".Length..], System.Globalization.CultureInfo.InvariantCulture);
+        // The list itself is compared with the list it replaces, and each new member with the old member its key
+        // names, if any: never a pass over the old list.
+        compared.Should().BeLessThanOrEqualTo(members + 1,
+            $"each of {members:N0} new members is compared with the one old member its key names at most, and {compared:N0} comparisons is a pass over the old list");
     }
 
     [SkippableFact]
