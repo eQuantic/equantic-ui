@@ -148,7 +148,7 @@ public enum TextCommand : byte { Undo = 0, Redo = 1, ToggleOverwrite = 2 }
 - **`TextEntry` gains `Formatter`** (`ITextInputFormatter?`).
 - **`TextEditingValue` moves** from `eQuantic.UI.Native.Components` to Primitives, unchanged: both targets now
   hand it, and its names are Flutter's.
-- **`TextInput` and `FormInput`** take `formatter` as a constructor parameter and hand it to their entry.
+- **`TextInput` and `FormInput`** take `formatter` as an init property, which their factories set as `Column`'s set `Width`, and hand it to their entry. The design said a constructor parameter, but today eqc reads a vocabulary interface in a component's constructor as a dependency and drops it in the browser (#2070).
 - **A developer may write their own formatter**: a field that upper-cases, a card number in groups of four.
   `MaskFormatter` is the SDK's one.
 
