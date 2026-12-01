@@ -101,6 +101,9 @@ public class AFieldIsNamedByItsContentTests
         using var tester = new ComponentTester(Theme);
         tester.Pump(empty());
         tester.Semantics.Single(stop => stop.Role == SemanticRole.TextField).Invalid.Should().BeFalse();
+        using var plainOnTheWeb = new ComponentTester(Theme);
+        plainOnTheWeb.Pump(bare());
+        tester.Html.Should().Be(plainOnTheWeb.Html, "the web writes nothing for an empty title or error either");
 
         var drawn = new PhotonHost(empty(), Theme, ThemeMode.Light, 800, 600);
         drawn.RenderFrame(new DisplayListBuilder());
