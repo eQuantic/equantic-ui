@@ -25,11 +25,11 @@ The first of the five changes that ship the masked field (#1966), pull request A
 
 ## 2. A page reads its culture's date and time separators (2 points, #1969)
 
-- [ ] 2.1 eqc carries `DateTimeFormatInfo.DateSeparator` and `TimeSeparator` to the runtime's culture data
+- [x] 2.1 eqc carries `DateTimeFormatInfo.DateSeparator` and `TimeSeparator` to the runtime's culture data
   (`utils/culture.ts`), as it carries `NumberFormatInfo`'s members (`PlatformMemberRead`).
   - Test: a conformance case, `CultureSeparatorsConformanceTests`, reads both in en-US, de-DE, fi-FI and pt-BR on
     both sides. It fails before the change and passes after.
-- [ ] 2.2 Check against the real thing: the conformance suite, executed on both sides.
+- [x] 2.2 Check against the real thing: the conformance suite, executed on both sides.
 
 ## 3. eQuantic.UI.Masking is an assembly the SDK delivers (3 points, #1970)
 
