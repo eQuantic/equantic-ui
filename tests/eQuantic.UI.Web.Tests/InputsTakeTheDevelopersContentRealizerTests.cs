@@ -53,6 +53,9 @@ public class InputsTakeTheDevelopersContentRealizerTests
         return (colour, iconBefore);
     }
 
+    private static int Count(HtmlNode node, string tag) =>
+        (node.Tag == tag ? 1 : 0) + node.Children.Sum(child => Count(child, tag));
+
     private static bool Holds(HtmlNode node, string tagOrWords) =>
         node.Tag == tagOrWords || node.TextContent == tagOrWords || node.Children.Any(child => Holds(child, tagOrWords));
 
@@ -65,6 +68,8 @@ public class InputsTakeTheDevelopersContentRealizerTests
         var (colour, iconBefore) = Written(tree, "Choose a country");
         colour.Should().Be(TokenCss.Value(Theme.TextMuted), "a hint is muted, as the string hint was");
         iconBefore.Should().BeTrue("the app's icon is written in the field, before its words");
+        var plain = WebRealizer.Lower(new Select(["Portugal", "Spain"], -1, _ => { }, hint: "Choose a country"), Theme).Render();
+        Count(tree, "svg").Should().Be(Count(plain, "svg") + 1, "the app's icon is one more than the field draws itself");
     }
 
     [Fact]
@@ -76,5 +81,10 @@ public class InputsTakeTheDevelopersContentRealizerTests
         var (colour, iconBefore) = Written(tree, "Drop the invoices");
         colour.Should().Be(TokenCss.Value(Theme.TextPrimary), "the invitation's colour, as the string invitation was");
         iconBefore.Should().BeTrue("the app's icon is written in the area, before its words");
+        // The area draws a picture of its own, so the app's icon is told apart by count: one more than the same area
+        // titled by the plain string, which a component that dropped the node and kept its words would equal.
+        var plain = WebRealizer.Lower(new FileUpload(new UploadPolicy("invoices", [], 1024), _ => { },
+            title: "Drop the invoices"), Theme).Render();
+        Count(tree, "svg").Should().Be(Count(plain, "svg") + 1, "the app's icon is one more than the area draws itself");
     }
 }

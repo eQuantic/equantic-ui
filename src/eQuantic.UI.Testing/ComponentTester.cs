@@ -332,8 +332,8 @@ public sealed class ComponentTester : IDisposable
     private static void TextControls(HtmlNode node, List<HtmlNode> controls)
     {
         if (node.Tag == "textarea"
-            || (node.Tag == "input" && node.Attributes.GetValueOrDefault("type") is not ("checkbox" or "radio" or "range"
-                or "file" or "hidden" or "color" or "button" or "submit" or "reset" or "image")))
+            || (node.Tag == "input" && node.Attributes.GetValueOrDefault("type")?.ToLowerInvariant() is not ("checkbox"
+                or "radio" or "range" or "file" or "hidden" or "color" or "button" or "submit" or "reset" or "image")))
             controls.Add(node);
         foreach (var child in node.Children) TextControls(child, controls);
     }
