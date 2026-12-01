@@ -1,5 +1,0 @@
-#nullable enable
-[EQX0001]eQuantic.UI.Native.Components.OpacityStopCache
-[EQX0001]eQuantic.UI.Native.Components.OpacityStopCache.OpacityStopCache() -> void
-[EQX0001]static readonly eQuantic.UI.Native.Components.OpacityStopCache.Shared -> eQuantic.UI.Native.Components.OpacityStopCache!
-[EQX0001]eQuantic.UI.Native.Components.OpacityStopCache.Clear() -> void
