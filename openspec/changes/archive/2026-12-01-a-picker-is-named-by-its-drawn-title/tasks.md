@@ -23,4 +23,4 @@
 ## 5. Proof against the real thing
 
 - [x] 5.1 The full local suites (Web, Server, Native.Engine, Testing, Compiler, Conformance), the runtime's `TestRuntime` and the samples
-- [ ] 5.2 Archive with `openspec archive a-picker-is-named-by-its-drawn-title --yes` before the merge
+- [x] 5.2 Archive with `openspec archive a-picker-is-named-by-its-drawn-title --yes` before the merge
