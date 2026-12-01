@@ -21,6 +21,9 @@ public sealed class MaskCorpusMeasurement(Func<MaskProviderCase, IMaskSubject> s
         c => new ProviderSubject(ProviderSubject.Make(c.Mask, c.Culture, c.Options)),
         c => new MaskedTextBoxComposites(ProviderSubject.Make(c.Mask, c.Culture, MaskOptions.None)));
 
+    /// <summary>The measurement over the SDK's engine and its composites.</summary>
+    public static MaskCorpusMeasurement OfEngine() => new(EngineSubject.Of, EngineEditor.Of);
+
     public JsonObject Measure()
     {
         var cases = new JsonArray();
