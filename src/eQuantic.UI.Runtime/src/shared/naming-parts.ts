@@ -26,11 +26,15 @@ interface Pending {
   containerOnly: boolean;
 }
 
-/** A nameable control the walk met, whether a nearer part already reached it, and the component it was lowered in. */
+/**
+ * A nameable control the walk met, whether a nearer part already reached it, whether it carries a label of its own, and
+ * the component it was lowered in.
+ */
 interface Candidate {
   readonly target: HtmlNode;
   readonly within: LoweredRecord | null;
   claimed: boolean;
+  readonly named: boolean;
 }
 
 /** Where a node's subtree starts in the two lists. */
@@ -84,15 +88,16 @@ export function containerLowered(at: PartsMark, target: HtmlNode): void {
 }
 
 /**
- * A nameable control: a part inside it reaches it, and it is then a candidate, claimed when one inside reached it or
- * when it carries a label of its own (`named`): a field that names itself is no field a dialog's title could be meant
- * for.
+ * A nameable control: a part inside it reaches it, and it is then a candidate, claimed when one inside reached it. One
+ * that carries a label of its own (`named`) is claimed against the parts that name: a field that names itself is no
+ * field a dialog's title could be meant for. A name and a description are two channels, so the description beside it in
+ * its own node still reaches it (C# twin: `NamingParts.Control`, #1609).
  */
 export function controlLowered(at: PartsMark, target: HtmlNode, named: boolean): void {
-  const claimed = named || pending.length > at.parts;
+  const claimed = pending.length > at.parts;
   reach(at, target, null);
   controls.length = at.controls;
-  controls.push({ target, within: openRecord(), claimed });
+  controls.push({ target, within: openRecord(), claimed, named });
 }
 
 /** A layer that is no dialog: a part inside it names nothing, and what it holds is no candidate outside it. */
@@ -111,7 +116,7 @@ export function otherLowered(at: PartsMark, kind: string): void {
   let only: Candidate | null = null;
   let count = 0;
   for (let i = at.controls; i < controls.length; i++) {
-    if (controls[i].claimed) continue;
+    if (controls[i].claimed || controls[i].named) continue;
     only ??= controls[i];
     count++;
   }
@@ -120,6 +125,13 @@ export function otherLowered(at: PartsMark, kind: string): void {
   if (count === 1 && seeking) {
     reach(at, only!.target, only);
     only!.claimed = true;
+  } else if (count === 0 && controls.length - at.controls === 1) {
+    // A control that names itself, the node's one control, is described by the description parts beside it.
+    const sole = controls[at.controls];
+    if (sole.named && !sole.claimed && pending.slice(at.parts).some((part) => part.describes && !part.containerOnly)) {
+      reach(at, sole.target, sole, true);
+      sole.claimed = true;
+    }
   }
   if (controls.length > at.controls) for (let i = at.parts; i < pending.length; i++) pending[i].containerOnly = true;
 }
@@ -136,16 +148,16 @@ export function refusal(describes: boolean, kind: string, count: number): string
 /**
  * The parts past the mark reach `target`, in reading order, and leave the list: every one of them for a container or a
  * control they stand inside (`only` null), and, for the one candidate a node holds (`only`), those that may still name
- * a control. A part, or a candidate, lowered inside a component that is not the one settling this node is written into
+ * a control, the description parts alone for a control that names itself (`describesOnly`). A part, or a candidate, lowered inside a component that is not the one settling this node is written into
  * from above, so that component's lowering is no longer its own (`reachedFrom`): it draws again with its ancestor.
  */
-function reach(at: PartsMark, target: HtmlNode, only: Candidate | null): void {
+function reach(at: PartsMark, target: HtmlNode, only: Candidate | null, describesOnly = false): void {
   const reacher = openRecord();
   const kept: Pending[] = [];
   let reached = false;
   for (let i = at.parts; i < pending.length; i++) {
     const part = pending[i];
-    if (only && part.containerOnly) {
+    if (only && (part.containerOnly || (describesOnly && !part.describes))) {
       kept.push(part);
       continue;
     }

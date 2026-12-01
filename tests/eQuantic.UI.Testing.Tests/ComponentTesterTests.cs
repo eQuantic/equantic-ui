@@ -267,7 +267,7 @@ public class ComponentTesterTests
     {
         // A text input shows its label as text and announces its field by the same name.
         using var tester = new ComponentTester();
-        tester.Pump(TextInput("ana", label: "Email"));
+        tester.Pump(TextInput("ana", title: "Email"));
 
         var find = () => tester.Find("Email");
 
