@@ -138,6 +138,29 @@ public class ComponentParityFixtureTests
         ("listener-translucent", new Listener(new Box(new BoxStyle { Height = 40 })) { Behavior = HitTestBehavior.Translucent }, NoPresses),
         // Gestures of the app's own (#1563): the same transparent div, its child's box being its box, on both producers.
         ("raw-gesture-detector", new RawGestureDetector(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }), []), NoPresses),
+        // A subtree faded along a gradient (#1938): the one wrapper with its mask-image, for each kind and each
+        // size of an ellipse, a single stop (written twice), stops CSS moves up (written resolved), a hard step,
+        // and a Fill child whose 100% and cap the wrapper carries. The strings are written by the server's OpacityGradientCss
+        // and the twin's opacityGradientCss, and the atomic class names pin them to each other.
+        ("opacity-mask-linear", new OpacityMask(new LinearOpacityGradient(135, [new(0, 1), new(1, 0)]),
+            new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 })), NoPresses),
+        ("opacity-mask-radial-hero", new OpacityMask(
+            new RadialOpacityGradient(new(0.7f, 0.35f), RadialExtent.Fraction(0.7f, 0.7f), [new(0.35f, 1), new(0.76f, 0)]),
+            new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 320, Height = SizeValue.Fill })), NoPresses),
+        ("opacity-mask-closest-side", new OpacityMask(new RadialOpacityGradient(new(0.5f, 0.5f), RadialExtent.ClosestSide, [new(0, 1), new(1, 0)]),
+            new Box(new BoxStyle { Width = 120, Height = 80 })), NoPresses),
+        ("opacity-mask-farthest-side", new OpacityMask(new RadialOpacityGradient(new(0.2f, 0.9f), RadialExtent.FarthestSide, [new(0, 1), new(1, 0)]),
+            new Box(new BoxStyle { Width = 120, Height = 80 })), NoPresses),
+        ("opacity-mask-closest-corner", new OpacityMask(new RadialOpacityGradient(new(0.25f, 0.5f), RadialExtent.ClosestCorner, [new(0, 1), new(1, 0)]),
+            new Box(new BoxStyle { Width = 120, Height = 80 })), NoPresses),
+        ("opacity-mask-farthest-corner", new OpacityMask(new RadialOpacityGradient(new(0.5f, 0.5f), default, [new(0.055f, 1), new(0.325f, 0.2f)]),
+            new Box(new BoxStyle { Width = 120, Height = 80 })), NoPresses),
+        ("opacity-mask-dp-single-stop", new OpacityMask(new RadialOpacityGradient(new(0.5f, 0.5f), RadialExtent.Dp(120, 80.5f), [new(0.3f, 0.5f)]),
+            new Box(new BoxStyle { Width = 120, Height = 80 })), NoPresses),
+        ("opacity-mask-resolved-stops", new OpacityMask(new LinearOpacityGradient(90, [new(0.6f, 1), new(0.3f, 0)]),
+            new Box(new BoxStyle { Width = 120, Height = 80 })), NoPresses),
+        ("opacity-mask-hard-step", new OpacityMask(new LinearOpacityGradient(200.5f, [new(0, 1), new(0.5f, 0.75f), new(0.5f, 0.25f), new(1, 0)]),
+            new Box(new BoxStyle { Width = 120, Height = 80 })), NoPresses),
         ("anchored-at", new Anchored(new Box(new BoxStyle { Width = 200, Height = 40 }), new Box(new BoxStyle { Width = 120, Height = 80 }))
         {
             At = new Point(120, 30),
@@ -330,6 +353,33 @@ public class ComponentParityFixtureTests
             new Text("Shown", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
         ("exclude-not-excluding",
             new ExcludeSemantics(new Text("Read", TypeRole.BodyM, Theme.TextPrimary)) { Excluding = false }, NoPresses),
+        // A dialog named by the part that titles it (#1916): the part's host, its id scoped by its path, and the
+        // layer's aria-labelledby beside its label, written alike by both producers. A part outside every layer
+        // takes no id.
+        ("layer-titled-by-its-part", new Overlay(Stack(8,
+            new LabelPart(new Text("Rename file", TypeRole.Title, Theme.TextPrimary)),
+            new Text("The name is shared.", TypeRole.BodyM, Theme.TextPrimary))) { Label = "Settings" }, NoPresses),
+        ("part-outside-every-layer", new LabelPart(new Text("Orders", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
+        // A part inside a part is words of the outer one, so the layer lists the outer part alone.
+        ("layer-titled-by-a-part-inside-a-part", new Overlay(new LabelPart(Line(false,
+            new LabelPart(new Text("Rename", TypeRole.Title, Theme.TextPrimary)),
+            new Text("file", TypeRole.Title, Theme.TextPrimary)))), NoPresses),
+        // The other nameables (#1916): a field named by the label beside it and described after its own description, a
+        // group named by its part, and a checkbox named by the part beside it.
+        ("field-named-and-described-by-its-parts", Stack(8,
+            new LabelPart(new Text("Email", TypeRole.Label, Theme.TextPrimary)),
+            new TextEntry("", _ => { }) { Description = "Required" },
+            new DescriptionPart(new Text("We never share it.", TypeRole.Caption, Theme.TextPrimary))), NoPresses),
+        ("group-named-by-its-part", new Group(Stack(8,
+            new LabelPart(new Text("Shipping", TypeRole.Title, Theme.TextPrimary)),
+            new Text("Two days", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        ("checkbox-named-by-the-part-beside-it", Line(false,
+            new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { })
+            {
+                Role = PressableRole.Checkbox,
+                Selected = true,
+            },
+            new LabelPart(new Text("I accept", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         // A LIST A POINTER SORTS (#1535): no element of its own, its column marked, and the reports the
         // browser's controller dispatches declared by the server. Its words (#1564) are attributes both sides
         // write, escaped alike.
@@ -737,6 +787,19 @@ public class ComponentParityFixtureTests
         return row;
     }
 
+    /// <summary>
+    /// en-US with its shortest day names fixed to CLDR's short width, the table macOS and Linux answer: a calendar's
+    /// header reads <c>ShortestDayNames</c>, which the Windows runner answers with the narrow width, and a fixture
+    /// that held the host's table would differ between the hosts that run it (#2019). The twin installs the same
+    /// names, from the calendar sample.
+    /// </summary>
+    private static CultureInfo FixedEnUs()
+    {
+        var culture = (CultureInfo)new CultureInfo("en-US").Clone();
+        culture.DateTimeFormat.ShortestDayNames = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+        return culture;
+    }
+
     [Fact]
     public void TheLoweredTrees_MatchTheSharedFixture()
     {
@@ -748,7 +811,7 @@ public class ComponentParityFixtureTests
         // pair before replaying.
         var previousCulture = CultureInfo.CurrentCulture;
         var previousUiCulture = CultureInfo.CurrentUICulture;
-        CultureInfo.CurrentCulture = new CultureInfo("en-US");
+        CultureInfo.CurrentCulture = FixedEnUs();
         CultureInfo.CurrentUICulture = new CultureInfo("en-US");
         try
         {
@@ -798,7 +861,7 @@ public class ComponentParityFixtureTests
     {
         var previousCulture = CultureInfo.CurrentCulture;
         var previousUiCulture = CultureInfo.CurrentUICulture;
-        CultureInfo.CurrentCulture = new CultureInfo("en-US");
+        CultureInfo.CurrentCulture = FixedEnUs();
         CultureInfo.CurrentUICulture = new CultureInfo("en-US");
         try
         {

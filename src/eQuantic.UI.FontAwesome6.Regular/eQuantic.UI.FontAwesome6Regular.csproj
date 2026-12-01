@@ -4,7 +4,6 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <LangVersion>latest</LangVersion>
     <PackageId>eQuantic.UI.FontAwesome6Regular</PackageId>
     <Description>Font Awesome 6 Regular icon catalog for eQuantic.UI — write-once IconGlyph data (web + native) generated from the Iconify 'fa6-regular' set.</Description>
     <IsAotCompatible>true</IsAotCompatible>

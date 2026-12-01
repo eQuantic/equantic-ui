@@ -23,6 +23,9 @@ public sealed class ReferenceSurface : IRenderSurface
 
     internal void Fill(PremultipliedColor color) => Array.Fill(_pixels, color);
 
+    /// <summary>The premultiplied pixel at (<paramref name="x"/>, <paramref name="y"/>), in the space the engine blends in.</summary>
+    internal PremultipliedColor PixelAt(int x, int y) => _pixels[y * Width + x];
+
     internal void BlendOver(int x, int y, PremultipliedColor src) =>
         _pixels[y * Width + x] = src.Over(_pixels[y * Width + x]);
 

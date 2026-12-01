@@ -263,6 +263,81 @@ public static class GoldenScenes
             b.Pop();
         },
 
+        // #1938 — an opacity mask: eight masks on one surface, each fading a box of two overlapping colours (the
+        // overlap shows the group composites once). A linear fade, a diagonal, a radial to the farthest corner, one
+        // that stops at the closest side, a HARD stop (every pixel opaque or gone: no filter may soften it), stops
+        // out of order, offsets past 0 and 1, and eight stops. The stops are read from a data texture on the GPU.
+        ["opacity-mask-layer"] = b =>
+        {
+            OpacityGradient[] masks =
+            [
+                new LinearOpacityGradient(90, [new(0, 1), new(1, 0)]),
+                new LinearOpacityGradient(135, [new(0, 1), new(1, 0)]),
+                new RadialOpacityGradient(new(0.3f, 0.4f), RadialExtent.FarthestCorner, [new(0, 1), new(1, 0.1f)]),
+                new RadialOpacityGradient(new(0.5f, 0.5f), RadialExtent.ClosestSide, [new(0, 1), new(1, 0)]),
+                // The step sits 0.05 dp before a pixel centre: a filtered ramp of stops would soften that column.
+                new LinearOpacityGradient(90, [new(0.50625f, 1), new(0.50625f, 0)]),
+                new LinearOpacityGradient(90, [new(0.6f, 1), new(0.3f, 0)]),
+                new LinearOpacityGradient(90, [new(-0.5f, 1), new(1.5f, 0)]),
+                new LinearOpacityGradient(90, [new(0, 1), new(0.15f, 0), new(0.3f, 0.9f), new(0.45f, 0.1f),
+                    new(0.6f, 0.8f), new(0.75f, 0.2f), new(0.9f, 0.7f), new(1, 0.3f)]),
+            ];
+            for (var i = 0; i < masks.Length; i++)
+            {
+                var cell = new Rect(6 + (i % 2) * 76, 6 + (i / 2) * 28, 72, 24);
+                OpacityMaskLayerTests.PushMask(b, masks[i], cell);
+                b.FillRect(cell, Paint.Solid(Accent));
+                b.FillRRect(new RRect(new Rect(cell.X + 14, cell.Y + 4, 32, 16), new CornerRadii(8)), Paint.Solid(Warm));
+                b.PopLayer();
+            }
+        },
+
+        // A hundred thousand stops a mask (#1938): the stop texture is 2D, 25 rows of 4096 offsets and as many of
+        // opacities, and the stop at a pixel is found by a binary search, on every backend. Ten teeth along a linear
+        // mask and a radial one, so every pixel sits between two of the hundred thousand and a wrong row, a wrong
+        // column or a wrong pair of stops shows.
+        ["opacity-mask-many-stops"] = b =>
+        {
+            const int count = 100_000;
+            var teeth = Enumerable.Range(0, count)
+                .Select(i => new OpacityStop(i / (float)(count - 1), (i * 10L % count) / (float)count))
+                .ToArray();
+            OpacityGradient[] masks =
+            [
+                new LinearOpacityGradient(90, teeth),
+                new RadialOpacityGradient(new(0.4f, 0.5f), RadialExtent.FarthestCorner, teeth),
+            ];
+            for (var i = 0; i < masks.Length; i++)
+            {
+                var cell = new Rect(6, 6 + i * 56, 148, 52);
+                OpacityMaskLayerTests.PushMask(b, masks[i], cell);
+                b.FillRect(cell, Paint.Solid(Accent));
+                b.FillRRect(new RRect(new Rect(cell.X + 30, cell.Y + 10, 60, 32), new CornerRadii(12)), Paint.Solid(Warm));
+                b.PopLayer();
+            }
+        },
+
+        // The hero's ellipse under a turn and a scale: the mask is the node's local space, so it turns with the node,
+        // and the node's turned edge is cut antialiased, as a fill's edge is, never as a staircase. The rounded clip
+        // around it bakes to its bounding box under a turn (PushClip's fence), whose corners the node does not reach.
+        ["opacity-mask-layer-rotated"] = b =>
+        {
+            var box = new Rect(0, 0, 100, 60);
+            b.PushTransform(Matrix2D.Translation(40, 6));
+            b.PushTransform(Matrix2D.Scale(1.3f, 1.3f));
+            b.PushTransform(Matrix2D.Rotation(25 * MathF.PI / 180));
+            b.PushClip(new RRect(box, new CornerRadii(14)));
+            OpacityMaskLayerTests.PushMask(b,
+                new RadialOpacityGradient(new(0.7f, 0.35f), RadialExtent.Fraction(0.7f, 0.7f), [new(0.35f, 1), new(0.76f, 0)]), box);
+            b.FillRect(box, Paint.Solid(Mint));
+            b.FillRRect(new RRect(new Rect(30, 10, 50, 36), new CornerRadii(18)), Paint.Solid(Accent));
+            b.PopLayer();
+            b.PopClip();
+            b.Pop();
+            b.Pop();
+            b.Pop();
+        },
+
         ["shadow-rrect"] = b =>
         {
             var card = new RRect(new Rect(30, 20, 100, 70), new CornerRadii(14));

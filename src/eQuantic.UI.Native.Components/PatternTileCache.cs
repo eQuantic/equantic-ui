@@ -13,6 +13,10 @@ namespace eQuantic.UI.Native.Components;
 /// texture, from a few kilobytes to a full-window cover. A tile larger than the budget is drawn and
 /// not kept. The budget is a judgment, not a measurement (design.md, open question 3).
 /// </para>
+/// <para>
+/// One lock guards it: <see cref="Shared"/> is process-wide, every hit moves its entry in the recency list, and two
+/// renders on two threads (two windows, or tests in parallel) would otherwise corrupt the list and the dictionary.
+/// </para>
 /// </summary>
 public sealed class PatternTileCache
 {
@@ -22,25 +26,37 @@ public sealed class PatternTileCache
     /// <summary>The bytes of texture kept at most: 64 MiB, a 4096-pixel square tile.</summary>
     internal const long BudgetBytes = 64L * 1024 * 1024;
 
+    private readonly Lock _gate = new();
     private readonly Dictionary<PatternTileKey, LinkedListNode<(PatternTileKey Key, TextureData? Tile)>> _entries = new();
     private readonly LinkedList<(PatternTileKey Key, TextureData? Tile)> _recency = new();
 
     /// <summary>The bytes the kept tiles hold.</summary>
-    internal long Bytes { get; private set; }
+    internal long Bytes
+    {
+        get
+        {
+            lock (_gate) return _bytes;
+        }
+    }
+
+    private long _bytes;
 
     /// <summary>The tile kept for <paramref name="key"/>, made the most recently used. A key whose
     /// composite drew nothing is kept too, as null, so it is not composited again every frame.</summary>
     internal bool TryGet(in PatternTileKey key, out TextureData? tile)
     {
-        if (!_entries.TryGetValue(key, out var hit))
+        lock (_gate)
         {
-            tile = null;
-            return false;
+            if (!_entries.TryGetValue(key, out var hit))
+            {
+                tile = null;
+                return false;
+            }
+            _recency.Remove(hit);
+            _recency.AddFirst(hit);
+            tile = hit.Value.Tile;
+            return true;
         }
-        _recency.Remove(hit);
-        _recency.AddFirst(hit);
-        tile = hit.Value.Tile;
-        return true;
     }
 
     /// <summary>Keeps <paramref name="tile"/> for <paramref name="key"/>, letting the least recently used
@@ -49,27 +65,33 @@ public sealed class PatternTileCache
     {
         var size = SizeOf(tile);
         if (size > BudgetBytes) return;
-        if (_entries.Remove(key, out var stale))
+        lock (_gate)
         {
-            _recency.Remove(stale);
-            Bytes -= SizeOf(stale.Value.Tile);
+            if (_entries.Remove(key, out var stale))
+            {
+                _recency.Remove(stale);
+                _bytes -= SizeOf(stale.Value.Tile);
+            }
+            while (_bytes + size > BudgetBytes && _recency.Last is { } oldest)
+            {
+                _recency.RemoveLast();
+                _entries.Remove(oldest.Value.Key);
+                _bytes -= SizeOf(oldest.Value.Tile);
+            }
+            _entries[key] = _recency.AddFirst((key, tile));
+            _bytes += size;
         }
-        while (Bytes + size > BudgetBytes && _recency.Last is { } oldest)
-        {
-            _recency.RemoveLast();
-            _entries.Remove(oldest.Value.Key);
-            Bytes -= SizeOf(oldest.Value.Tile);
-        }
-        _entries[key] = _recency.AddFirst((key, tile));
-        Bytes += size;
     }
 
     /// <summary>Drops every tile — see <see cref="TextRasterCache.Clear"/>.</summary>
     public void Clear()
     {
-        _entries.Clear();
-        _recency.Clear();
-        Bytes = 0;
+        lock (_gate)
+        {
+            _entries.Clear();
+            _recency.Clear();
+            _bytes = 0;
+        }
     }
 
     private static long SizeOf(TextureData? tile) => tile is null ? 0 : (long)tile.Width * tile.Height * 4;

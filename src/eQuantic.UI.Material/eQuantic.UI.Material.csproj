@@ -4,7 +4,6 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <LangVersion>latest</LangVersion>
     <PackageId>eQuantic.UI.Material</PackageId>
     <Description>Material Design 3 theme for eQuantic.UI — a write-once IAppTheme (M3 baseline color, type scale, shape scale, elevation) that themes the shared components on BOTH web and native. Target-neutral: references eQuantic.UI.Primitives only.</Description>
     <IsAotCompatible>true</IsAotCompatible>

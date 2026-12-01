@@ -437,6 +437,20 @@ dotnet test --filter "FullyQualifiedName~TestMethodName"
 dotnet pack --configuration Release --output nupkgs
 ```
 
+### The SDK's own code is C# 15, on .NET 10 (#2018)
+
+The SDK's own projects, the ones directly in `src/` and `tests/`, compile with `Microsoft.Net.Compilers.Toolset`
+5.9.0, which restore brings (`Directory.Build.props`): nothing is installed, and `global.json`, the targets and CI
+stay on .NET 10. `LangVersion` is `preview` because 5.9.0 does not know `15` yet (5.12.0, the .NET 11 compiler, does
+not load on the .NET 10 SDK's MSBuild); when a .NET 10 SDK band or a toolset that loads there knows `15`, both move.
+The samples, the templates and `tools/` keep the .NET SDK's own compiler and C# 14, as an app does, and the two
+generators and the MSBuild tasks, which run inside an app's compiler or MSBuild, keep `latest`. A project that
+declares a union or a closed type sets `<EqCSharp15Types>true</EqCSharp15Types>` and gets `IUnion`, `UnionAttribute`
+and `IsClosedTypeAttribute` compiled in, internal (`src/Shared/CSharp15/`). Those shapes stay inside: the contract's
+public surface is C# 14's, and `ContractSurfaceLanguageTests` fails on a union or a closed type an app could see in a
+contract assembly: it reads every one from its `bin/`, knows them by the `eQuantic.Surface` each says, and fails naming
+one that is not built. An IDE whose own Roslyn is older than 5.9 may underline the new syntax while the build passes.
+
 ### TypeScript Runtime (src/eQuantic.UI.Runtime)
 
 The TypeScript runtime is built using **embedded Bun** (bundled in platform-specific runtime packages). Bun binaries are stored as `.zip` files, and every build unpacks the one it needs into the user's cache, in a folder named by the zip's SHA-256 (`ProgramArchive`, in `eQuantic.UI.Sdk.Tasks`): never beside the zip, where a package cache may be read-only (#364) and a source tree kept an older bun after its zip moved on (#932).

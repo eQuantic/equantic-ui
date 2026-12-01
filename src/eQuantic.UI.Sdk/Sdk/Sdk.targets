@@ -802,6 +802,8 @@
 
         It lands under the compiler's own generated tree, which is where eqc already looks (the
         generated-sources flag), so the same drawing reaches C#, the transpiler and both realizers.
+        eQuantic.UI.Sdk.Native carries the same properties and the same two targets below, which a
+        test compares (#1946): a change here is made there too.
     -->
     <PropertyGroup>
         <EQuanticVectorsFile Condition="'$(EQuanticVectorsFile)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Vectors/Vectors.g.cs</EQuanticVectorsFile>
@@ -1004,7 +1006,8 @@
         it is everywhere else, and the app's vector catalog, so the icon draws the brand from the SVG
         under Assets. eqicon keeps the usings the vocabulary resolves and drops the rest (a web host's
         ASP.NET namespaces), so the whole list goes over. Each using is spelled as a directive is after
-        its keyword. The same target lives in eQuantic.UI.Sdk.Native, whose icon has no catalog.
+        its keyword. The same target lives in eQuantic.UI.Sdk.Native, which writes the catalog for the
+        app's screens and does not hand it to the icon yet.
     -->
     <Target Name="_EQuanticAppIconInputs">
         <ItemGroup>

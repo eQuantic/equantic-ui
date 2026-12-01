@@ -45,7 +45,8 @@ public class SemanticsParityTests(ITestOutputHelper output)
 
     /// <summary>What one stop says, in the vocabulary's words, on either target.</summary>
     private readonly record struct Said(SemanticRole Role, string Name, string? Value, bool Disabled,
-        SemanticCheck? Checked, bool? Selected, bool? Expanded, bool Current, int HeadingLevel, bool Invalid)
+        SemanticCheck? Checked, bool? Selected, bool? Expanded, bool Current, int HeadingLevel, bool Invalid,
+        string? Description)
     {
         public override string ToString() => $"{Role} \"{Name}\"";
     }
@@ -124,30 +125,30 @@ public class SemanticsParityTests(ITestOutputHelper output)
         yield return new("case select", () => new Select(["Lisbon", "Porto"], 0, _ => { }));
         yield return new("case select opened", () => new Select(["Lisbon", "Porto"], 0, _ => { }), Open: true);
         // A select named by its label, drawn or left to the form, the combobox's name on both targets (#1838).
-        yield return new("case labelled select", () => new Select(["Lisbon", "Porto"], 0, _ => { }, label: "City"));
-        yield return new("case labelled select, label hidden",
-            () => new Select(["Lisbon", "Porto"], 0, _ => { }, label: "City") { LabelHidden = true });
-        yield return new("case labelled select opened", () => new Select(["Lisbon", "Porto"], 0, _ => { }, label: "City"), Open: true);
+        yield return new("case labelled select", () => new Select(["Lisbon", "Porto"], 0, _ => { }, title: "City"));
+        yield return new("case labelled select, title hidden",
+            () => new Select(["Lisbon", "Porto"], 0, _ => { }, title: "City", semanticLabel: "City") { TitleHidden = true });
+        yield return new("case labelled select opened", () => new Select(["Lisbon", "Porto"], 0, _ => { }, title: "City"), Open: true);
         // A label of nothing but spaces is no label: no name and nothing drawn, on both targets (#1988).
-        yield return new("case select labelled with spaces", () => new Select(["Lisbon", "Porto"], 0, _ => { }, label: "   "));
-        yield return new("case time-picker", () => new TimePicker(new TimeOnly(9, 30), _ => { }, label: "Arrival"));
+        yield return new("case select labelled with spaces", () => new Select(["Lisbon", "Porto"], 0, _ => { }, title: "   "));
+        yield return new("case time-picker", () => new TimePicker(new TimeOnly(9, 30), _ => { }, semanticLabel: "Arrival"));
         yield return new("case disabled select", () => new Select(["Lisbon", "Porto"], 0, _ => { }) { Disabled = true });
         yield return new("case disabled time-picker",
-            () => new TimePicker(new TimeOnly(9, 30), _ => { }, label: "Arrival") { Disabled = true });
+            () => new TimePicker(new TimeOnly(9, 30), _ => { }, semanticLabel: "Arrival") { Disabled = true });
         yield return new("case menu opened",
             () => new Menu(new Button("More"), [new MenuItem("Rename"), new MenuItem("Delete")], _ => { }), Open: true);
         yield return new("case date-picker opened",
-            () => new DatePicker(new DateOnly(2026, 7, 17), _ => { }, label: "Departure"), Open: true);
+            () => new DatePicker(new DateOnly(2026, 7, 17), _ => { }, title: "Departure"), Open: true);
         yield return new("case alert-dialog", () => ComponentCatalog.Page(new Dialog("Delete card?", "It cannot be undone.",
             [new DialogAction("Keep", null, Variant.Ghost), new DialogAction("Delete", null, Variant.Destructive)])));
         yield return new("case checkbox", () => new Checkbox(true, label: "Agree"));
         yield return new("case switch", () => new Switch(false));
         yield return new("case progress", () => new ProgressBar(0.42f));
         yield return new("case slider", () => new Slider(0.5f, _ => { }));
-        yield return new("case text-input", () => new TextInput("ana@example.com", _ => { }, label: "Email"));
+        yield return new("case text-input", () => new TextInput("ana@example.com", _ => { }, title: "Email"));
         // A field whose value fails its validation says so as its state on both targets (#1967).
         yield return new("case text-input invalid",
-            () => new TextInput("ana@", _ => { }, label: "Email", error: "Enter a whole address"));
+            () => new TextInput("ana@", _ => { }, title: "Email", error: "Enter a whole address"));
         yield return new("case editable combobox", () => EditableComboBox(open: true));
         yield return new("case editable combobox closed", () => EditableComboBox(open: false));
         yield return new("case editable combobox beside a word", () =>
@@ -197,6 +198,57 @@ public class SemanticsParityTests(ITestOutputHelper output)
             new ExcludeSemantics(new Text("Decoration", TypeRole.BodyM)), new Text("Shown", TypeRole.BodyM)));
         yield return new("case exclude, not excluding",
             () => new ExcludeSemantics(new Text("Read", TypeRole.BodyM)) { Excluding = false });
+
+        // A dialog named by the part that titles it (#1916): a part that is a composite, a part beside a label and
+        // one that says nothing beside it, two parts, a part inside a layer that is no dialog, and a dialog panel.
+        yield return new("case layer titled by a composite part", () => ComponentCatalog.Page(Layer(null, Lines(
+            new LabelPart(Line(new Icon(Icons.Check, IconSize.Sm), new Text("Rename file", TypeRole.Title))),
+            new Text("The name is shared.", TypeRole.BodyM)))));
+        yield return new("case layer titled beside a label", () => ComponentCatalog.Page(Layer("Settings",
+            new LabelPart(new Text("Rename file", TypeRole.Title)))));
+        yield return new("case layer titled by a part that says nothing", () => ComponentCatalog.Page(Layer("Settings",
+            new LabelPart(new Text("Rename file", TypeRole.Title) { ExcludeFromSemantics = true }))));
+        yield return new("case layer titled by two parts", () => ComponentCatalog.Page(Layer(null, Lines(
+            new LabelPart(new Text("Step 2", TypeRole.Label)), new LabelPart(new Text("Payment", TypeRole.Title))))));
+        yield return new("case part inside a layer that is no dialog", () => ComponentCatalog.Page(Layer("Editor",
+            new Overlay(new LabelPart(new Text("Saved", TypeRole.BodyM))) { Modal = false })));
+        yield return new("case dialog panel titled by its part", () => new Anchored(new Button("Pick"),
+            Lines(new LabelPart(new Text("Pick a day", TypeRole.Title)), new Text("July", TypeRole.BodyM)))
+        {
+            Open = true,
+            PanelRole = AnchorPanelRole.Dialog,
+        });
+
+        // The other nameables (#1916): a field named by the label beside it and described by the line under it, after
+        // the description it carries; a group, a checkbox and a dialog named and described by their parts; and a
+        // dialog's title over a field named by its own label, which the field keeps.
+        yield return new("case field named by its label part", () => Lines(
+            new LabelPart(new Text("Email", TypeRole.Label)), new TextEntry("", _ => { })));
+        yield return new("case field described by its parts", () => Lines(
+            new LabelPart(new Text("Email", TypeRole.Label)),
+            new TextEntry("", _ => { }) { Description = "Required" },
+            new DescriptionPart(new Text("We never share it.", TypeRole.Caption))));
+        yield return new("case group named by its part", () => new Group(Lines(
+            new LabelPart(new Text("Shipping", TypeRole.Title)), new Text("Two days", TypeRole.BodyM))));
+        yield return new("case checkbox named by the part beside it", () => Line(
+            new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { })
+            {
+                Role = PressableRole.Checkbox,
+                Selected = true,
+            },
+            new LabelPart(new Text("I accept the terms", TypeRole.BodyM))));
+        yield return new("case dialog named and described by its parts", () => ComponentCatalog.Page(Layer(null, Lines(
+            new LabelPart(new Text("Delete file?", TypeRole.Title)),
+            new DescriptionPart(new Text("It cannot be undone.", TypeRole.BodyM))))));
+        yield return new("case dialog titled over a field that names itself", () => ComponentCatalog.Page(Layer(null,
+            Lines(new LabelPart(new Text("Rename file", TypeRole.Title)),
+                new TextEntry("notes.txt", _ => { }) { Label = "Name" }))));
+        // A part the fields beside it named themselves past names no check in another branch, and a field in a table's
+        // cell is named by the part beside it as it is anywhere else (#1916).
+        yield return new("case part left to a container by the fields beside it", () => Lines(
+            Lines(new LabelPart(new Text("Contact", TypeRole.Title)), new TextEntry("", _ => { }) { Label = "Name" }),
+            new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { }) { Role = PressableRole.Checkbox }));
+        yield return new("case field in a cell named by its part", FieldInACell);
     }
 
     /// <summary>A row of what a case reads, in order.</summary>
@@ -206,6 +258,17 @@ public class SemanticsParityTests(ITestOutputHelper output)
         foreach (var child in children) row.Add(child);
         return row;
     }
+
+    /// <summary>A column of what a case reads, in order.</summary>
+    private static Column Lines(params VisualNode[] children)
+    {
+        var column = new Column(gap: 8);
+        foreach (var child in children) column.Add(child);
+        return column;
+    }
+
+    /// <summary>A modal layer holding <paramref name="content"/>, labelled <paramref name="label"/> when it is given.</summary>
+    private static Overlay Layer(string? label, VisualNode content) => new(content) { Label = label };
 
     private static VisualNode Table(TableRole role) =>
         new TableView(new UniformTableSpans(6, 28), new UniformTableSpans(4, 96),
@@ -257,6 +320,19 @@ public class SemanticsParityTests(ITestOutputHelper output)
         return viewport;
     }
 
+    /// <summary>A viewport of one cell holding a field and the label part beside it.</summary>
+    private static VisualNode FieldInACell()
+    {
+        var rows = new UniformTableSpans(1, 96);
+        var columns = new UniformTableSpans(1, 240);
+        var scroll = new TableScroll();
+        scroll.Arrange(new Size(400, 300), columns.Total, rows.Total, 240, 96, reduceMotion: true);
+        var viewport = new TableViewport(rows, columns, scroll) { Label = "Order", Role = TableRole.Table };
+        viewport.Add(new TableViewCell(0, 0, Lines(new LabelPart(new Text("Quantity", TypeRole.Label)),
+            new TextEntry("", _ => { }))));
+        return viewport;
+    }
+
     /// <summary>A component of an assembly beside this test, built through its widest constructor.</summary>
     private static Subject Derived(Type type) =>
         ComponentCatalog.TryWidest(type, out var constructor, out var arguments, out var why)
@@ -292,6 +368,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
             Field("current", w.Value.Current, p.Value.Current);
             Field("heading level", w.Value.HeadingLevel, p.Value.HeadingLevel);
             Field("invalid", w.Value.Invalid, p.Value.Invalid);
+            Field("description", w.Value.Description, p.Value.Description);
 
             void Field<T>(string field, T onTheWeb, T onPhoton)
             {
@@ -378,7 +455,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
 
         return tester.Semantics
             .Select(stop => new Said(stop.Role, stop.Name, NullIfEmpty(stop.Value), stop.Disabled, stop.Checked, stop.Selected,
-                stop.Expanded, stop.Current, stop.HeadingLevel, stop.Invalid))
+                stop.Expanded, stop.Current, stop.HeadingLevel, stop.Invalid, stop.Description))
             .ToList();
     }
 
@@ -400,7 +477,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
 
             return host.Semantics()
                 .Select(stop => new Said(WebSpelling.GetValueOrDefault(stop.Role, stop.Role), stop.Label, NullIfEmpty(stop.Value), stop.Disabled, stop.Checked, stop.Selected,
-                    stop.Expanded, stop.Current, stop.HeadingLevel, stop.Invalid))
+                    stop.Expanded, stop.Current, stop.HeadingLevel, stop.Invalid, NullIfEmpty(stop.Description)))
                 .ToList();
         }
         finally

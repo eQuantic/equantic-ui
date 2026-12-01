@@ -18,7 +18,9 @@ public enum DrawCommandKind : byte
 
     /// <summary>Begin a GROUP-opacity layer (spec S1): commands until the matching
     /// <see cref="EndLayer"/> composite as ONE surface at <see cref="DrawCommand.StrokeWidth"/>
-    /// (the layer ALPHA riding the scalar slot, like blur does for shadows).</summary>
+    /// (the layer ALPHA riding the scalar slot, like blur does for shadows). With a gradient
+    /// <see cref="DrawCommand.Paint"/> it is a MASKED layer (#1938): the surface also multiplies by the
+    /// gradient's opacity at every point, as <see cref="LayerOpacityMask"/> says.</summary>
     BeginLayer = 4,
 
     /// <summary>Composite the current layer onto the surface below at its alpha.</summary>
@@ -88,6 +90,38 @@ public sealed class TextureData
     public static TextureData Rgba(int width, int height, byte[] rgba) =>
         new(width, height, rgba, TextureFormat.Rgba8);
 
+    /// <summary>
+    /// A DATA texture of 32-bit floats, <paramref name="values"/> row by row (#1938): each is four
+    /// little-endian bytes in <see cref="Alpha"/>, never decoded, read by the shaders only with <c>Load</c>
+    /// and never through a sampler, so no filter can touch a value. What an opacity mask's stops live in.
+    /// </summary>
+    public static TextureData Floats(int width, int height, ReadOnlySpan<float> values)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(width, 0);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(height, 0);
+        if (values.Length != width * height)
+            throw new ArgumentException($"A {width} × {height} texture holds {width * height} values, not {values.Length}.", nameof(values));
+        var bytes = new byte[values.Length * sizeof(float)];
+        for (var i = 0; i < values.Length; i++)
+            System.Buffers.Binary.BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(i * sizeof(float)), values[i]);
+        return new TextureData(width, height, bytes, TextureFormat.R32Float);
+    }
+
+    /// <summary>The float at column <paramref name="x"/> of row <paramref name="y"/> of a
+    /// <see cref="TextureFormat.R32Float"/> texture, exactly as <see cref="Floats"/> stored it. The engine's own read
+    /// (the Reference backend's mask), so internal: a column past the row would read the next row's first value, and
+    /// is refused.</summary>
+    internal float FloatAt(int x, int y)
+    {
+        if (Format != TextureFormat.R32Float)
+            throw new InvalidOperationException($"A {Format} texture holds no floats.");
+        if ((uint)x >= (uint)Width)
+            throw new ArgumentOutOfRangeException(nameof(x), x, $"A column of a texture {Width} wide.");
+        if ((uint)y >= (uint)Height)
+            throw new ArgumentOutOfRangeException(nameof(y), y, $"A row of a texture {Height} high.");
+        return System.Buffers.Binary.BinaryPrimitives.ReadSingleLittleEndian(Alpha.AsSpan((y * Width + x) * sizeof(float)));
+    }
+
     public int Width { get; }
     public int Height { get; }
 
@@ -114,6 +148,12 @@ public enum TextureFormat : byte
 
     /// <summary>Straight sRGB color with alpha (images) — the paint tint is ignored.</summary>
     Rgba8 = 1,
+
+    /// <summary>
+    /// One IEEE 754 single per texel, four little-endian bytes (#1938): DATA, never decoded (no sRGB view, no
+    /// normalization) and read only by <c>Load</c>, never through a sampler. An opacity mask's stops.
+    /// </summary>
+    R32Float = 2,
 }
 
 /// <summary>
@@ -129,8 +169,9 @@ public readonly record struct DrawCommand
     public float StrokeWidth { get; init; }
     public Matrix2D Transform { get; init; }
 
-    /// <summary>Index into <see cref="DisplayList.Textures"/> for <see cref="DrawCommandKind.Texture"/> and
-    /// <see cref="DrawCommandKind.TiledTexture"/>; -1 otherwise.</summary>
+    /// <summary>Index into <see cref="DisplayList.Textures"/> for <see cref="DrawCommandKind.Texture"/>,
+    /// <see cref="DrawCommandKind.TiledTexture"/> and a masked <see cref="DrawCommandKind.BeginLayer"/>, whose texture
+    /// holds the mask's stops (<see cref="OpacityMask"/>); -1 otherwise.</summary>
     public int TextureId { get; init; }
 
     /// <summary>DEVICE-space rounded-rect clip baked by the builder (like the transform), or null =
@@ -144,6 +185,12 @@ public readonly record struct DrawCommand
         ? new Tiling(Paint.GradientStart, new Size(Paint.GradientEnd.X, Paint.GradientEnd.Y),
             new Size(Shape.Radii.TopLeft, Shape.Radii.TopRight), Shape.Radii.BottomRight > 0, Shape.Radii.BottomLeft > 0)
         : default;
+
+    /// <summary>The mask of a <see cref="DrawCommandKind.BeginLayer"/> that carries one (#1938), read from the slots
+    /// it reuses; null for every other command, and for a plain group layer, whose paint stays solid.</summary>
+    public LayerOpacityMask? OpacityMask => Kind == DrawCommandKind.BeginLayer && Paint.Kind != PaintKind.Solid
+        ? new LayerOpacityMask(Shape.Rect, Paint.Kind, Paint.GradientStart, Paint.GradientEnd, StrokeWidth)
+        : null;
 }
 
 /// <summary>
@@ -450,7 +497,8 @@ public sealed class DisplayListBuilder
         var textures = new TextureData?[commands.Length];
         for (var i = 0; i < commands.Length; i++)
         {
-            if (commands[i].Kind is DrawCommandKind.Texture or DrawCommandKind.TiledTexture)
+            if (commands[i].Kind is DrawCommandKind.Texture or DrawCommandKind.TiledTexture
+                || commands[i].OpacityMask is not null)
                 textures[i] = _textures[commands[i].TextureId];
         }
         return new Picture(commands, textures);
@@ -530,6 +578,43 @@ public sealed class DisplayListBuilder
         {
             Kind = DrawCommandKind.BeginLayer,
             StrokeWidth = Math.Clamp(alpha, 0f, 1f),
+        });
+    }
+
+    /// <summary>
+    /// Begins a MASKED group layer (#1938): everything until <see cref="PopLayer"/> composites as one surface, like
+    /// <see cref="PushLayer"/>'s, multiplied at every device pixel by the opacity <paramref name="geometry"/>'s
+    /// gradient and <paramref name="stops"/> give at that pixel's LOCAL point, and nothing outside
+    /// <paramref name="local"/>. <paramref name="geometry"/> is a linear or a radial <see cref="Paint"/> whose
+    /// points are the mask's axis or its centre and radii, in the current local space, exactly as
+    /// <see cref="Paint.Linear"/> and <see cref="Paint.Radial"/> carry them; its colors are never read.
+    /// <paramref name="stops"/> is the <see cref="TextureFormat.R32Float"/> texture <see cref="MaskStops.Texture"/>
+    /// lays out, whatever the number of stops: rows of at most <see cref="MaskStops.TextureWidth"/> offsets, then as
+    /// many rows of opacities. The node's rect lands on whole device pixels where the transform keeps it
+    /// axis-aligned, as a box's fills do, so the mask cuts where the box ends.
+    /// </summary>
+    /// <exception cref="ArgumentException">A solid geometry, or a texture <see cref="MaskStops"/> does not lay out:
+    /// a caller's mistake, never a count of stops, which <see cref="MaskStops"/> resamples rather than refuses.</exception>
+    public void PushOpacityMaskLayer(Rect local, in Paint geometry, TextureData stops)
+    {
+        if (geometry.Kind == PaintKind.Solid)
+            throw new ArgumentException("A mask is a linear or a radial gradient: a solid paint has no geometry.", nameof(geometry));
+        if (stops.Format != TextureFormat.R32Float || stops.Width is < 1 or > MaskStops.TextureWidth
+            || stops.Height % 2 != 0 || stops.Height is < 2 or > MaskStops.TextureWidth)
+            throw new ArgumentException(
+                $"A mask's stops are the R32Float texture MaskStops lays out: rows of 1 to {MaskStops.TextureWidth} offsets, "
+                + "then as many rows of opacities.",
+                nameof(stops));
+        _openLayers++;
+        _commands.Add(new DrawCommand
+        {
+            Kind = DrawCommandKind.BeginLayer,
+            Shape = new RRect(OnDevicePixels(local, _current)),
+            Paint = geometry,
+            StrokeWidth = 1f,
+            TextureId = RegisterTexture(stops),
+            Transform = _current,
+            Clip = _clip,
         });
     }
 

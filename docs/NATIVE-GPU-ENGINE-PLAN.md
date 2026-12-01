@@ -896,6 +896,35 @@ Bun and the JS bundling chain, the TypeScript runtime.
   nothing had exercised since 0.1.2 (samples moved to project references). Remaining M5: native
   template (`equantic-native`), docs polish, preview NuGet publishing.
 
+- **2026-11-29 — The masked group layer: a subtree fades along a gradient, its stops read exactly
+  (#1938).** An `OpacityMask` is the existing group layer given a mask, not a new scope kind, so every
+  walker that pairs `BeginLayer` with `EndLayer` works unchanged, nesting included.
+  `DisplayListBuilder.PushOpacityMaskLayer` opens it with the slot reuse slice 1 set: the paint's kind
+  and two points carry the linear or radial geometry in local space, `Shape.Rect` the node's local
+  rect, `Transform` local to device, and `TextureId` the stop texture. No field is added to
+  `DrawCommand`. The layer composites once through a new entry of the one Slang source,
+  `opacity_mask_composite` (`RhiPipelineKind.OpacityMaskComposite`), which evaluates the gradient at
+  every device pixel in the node's local space and transliterates the normative
+  `LayerOpacityMask` the Reference backend calls.
+  The stops live in a new data format, `TextureFormat.R32Float`: one IEEE single per texel, never
+  decoded and read only by `Load`, never through a sampler, so no filter touches it. Metal creates it
+  as `MTLPixelFormatR32Float` and Vulkan as `VK_FORMAT_R32_SFLOAT`, each from a table keyed by the
+  format. The texture is 2D (`MaskStops`): rows of 4096 offsets, then as many rows of opacities, up
+  to 4096 × 2048 stops, the texture every device holds, and a longer list is resampled by index,
+  never refused. The stop at a pixel is found by a binary search, so a pixel costs O(log N) `Load`s
+  (seventeen at a hundred thousand stops). A filtered 256-texel ramp was measured and refused: it softens a hard stop, which the
+  browsers draw with no antialiasing, and texel by texel the stops are exact at any count.
+  `OpacityStopCache`, per host beside `PatternTileCache`, keys a texture by the resolved stops' VALUE:
+  `StopsKey` compares every float's bits after the hash, so two masks that hash alike never share a
+  texture, and the renderer's `RetainFrames` keeps the uploaded instance, so a steady page uploads
+  nothing.
+  The node's edge is the rect's antialiased coverage of the pixel, as a fill's edge is (local
+  distance times the transform's average scale). The first cut tested the pixel centre alone, which
+  is exact on whole pixels and drew a staircase under a turn; the `opacity-mask-layer-rotated` golden
+  showed it and now holds the smooth edge. The hit test is unchanged. The mask composites on a live
+  window through #1952's single entry, and a Metal and a Vulkan test drive that path itself; the
+  Vulkan one also ran on Mesa's lavapipe under synchronization validation.
+
 ## Definition of done (v1 preview)
 
 Photon v1 is "real" when: the golden suite (≥ 400 cases) is green on Metal + Vulkan + Reference across

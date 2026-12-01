@@ -38,10 +38,18 @@ public class StudioFieldsTests
     /// clear button.</summary>
     private static void PressField(PhotonHost host, string label)
     {
-        var field = host.LastFrame!.TextRegions.Single(r => r.Entry.Label == label).Bounds.Center;
+        var field = Region(host, label).Bounds.Center;
         host.PressDown(field.X, field.Y);
         host.PressUp(field.X, field.Y);
         Frame(host);
+    }
+
+    /// <summary>The text region of the field announced as <paramref name="label"/>: the one under its stop, since a field
+    /// named by its title's part carries no label of its own (#1609).</summary>
+    private static TextRegion Region(PhotonHost host, string label)
+    {
+        var stop = host.Semantics().Single(s => s.Role == SemanticRole.TextField && s.Label == label);
+        return host.LastFrame!.TextRegions.Single(r => r.Bounds.Contains(stop.Bounds.Center));
     }
 
     private static string? Heard(PhotonHost host, string label) =>
@@ -119,7 +127,7 @@ public class StudioFieldsTests
     /// <summary>The field a labelled control draws in its cell: the SearchField or the TextInput, as laid out.</summary>
     private static Rect Field(PhotonHost host, string label)
     {
-        var entry = host.LastFrame!.TextRegions.Single(r => r.Entry.Label == label).Element;
+        var entry = Region(host, label).Element;
         for (var node = Laid(host.LastFrame!.Root, entry); node is not null; node = node.Parent)
             if (node.Source is SearchField or TextInput) return node.Bounds;
         throw new InvalidOperationException($"no field holds the entry '{label}'");
@@ -128,7 +136,7 @@ public class StudioFieldsTests
     /// <summary>The search entry's slot, the Flexible its row lays it in.</summary>
     private static Rect Entry(PhotonHost host)
     {
-        var entry = host.LastFrame!.TextRegions.Single(r => r.Entry.Label == "Search transactions").Element;
+        var entry = Region(host, "Search transactions").Element;
         for (var node = Laid(host.LastFrame!.Root, entry); node is not null; node = node.Parent)
             if (node.Source is Flexible) return node.Bounds;
         throw new InvalidOperationException("the search entry is in no Flexible");

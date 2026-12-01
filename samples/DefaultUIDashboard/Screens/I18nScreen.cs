@@ -70,7 +70,7 @@ public sealed class I18nScreen : StatefulComponent
         });
 
         column.Add(new TextInput(_name, value => SetState(() => _name = value),
-            label: "Name", size: SizeVariant.Medium));
+            title: "Name", size: SizeVariant.Medium));
         column.Add(new Text(string.Format(Strings.Greeting, _name), TypeRole.Title));
 
         // The SDK's own chrome, localized by the SDK: this checkbox announces "Marcado" under

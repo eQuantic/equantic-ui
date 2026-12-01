@@ -1654,3 +1654,364 @@ struct pixelOutput_6
     return _S68;
 }
 
+
+#line 454
+float maskParameter_0(float2 local_2, KernelContext_0 thread* kernelContext_9)
+{
+
+#line 454
+    float dx_3;
+
+    if((kernelContext_9->u_0->flags_0.y) > 1.5f)
+    {
+        float2 offset_1 = local_2 - kernelContext_9->u_0->gradient_0.xy;
+
+#line 458
+        bool beyond_0;
+
+
+
+        if((kernelContext_9->u_0->gradient_0.z) > 0.0f)
+        {
+
+#line 462
+            float _S69 = clamp(offset_1.x / kernelContext_9->u_0->gradient_0.z, -9.9999998430674944e+17f, 9.9999998430674944e+17f);
+
+#line 462
+            beyond_0 = false;
+
+#line 462
+            dx_3 = _S69;
+
+#line 462
+        }
+        else
+        {
+
+#line 462
+            beyond_0 = (offset_1.x) != 0.0f;
+
+#line 462
+            dx_3 = 0.0f;
+
+#line 462
+        }
+
+#line 462
+        float dy_3;
+        if((kernelContext_9->u_0->gradient_0.w) > 0.0f)
+        {
+
+#line 463
+            dy_3 = clamp(offset_1.y / kernelContext_9->u_0->gradient_0.w, -9.9999998430674944e+17f, 9.9999998430674944e+17f);
+
+#line 463
+        }
+        else
+        {
+
+#line 463
+            if((offset_1.y) != 0.0f)
+            {
+
+#line 463
+                beyond_0 = true;
+
+#line 463
+            }
+
+#line 463
+            dy_3 = 0.0f;
+
+#line 463
+        }
+        if(beyond_0)
+        {
+
+#line 464
+            dx_3 = 9.9999998430674944e+17f;
+
+#line 464
+        }
+        else
+        {
+
+#line 464
+            dx_3 = min(sqrt(dx_3 * dx_3 + dy_3 * dy_3), 9.9999998430674944e+17f);
+
+#line 464
+        }
+
+#line 464
+        return dx_3;
+    }
+    float2 axis_2 = kernelContext_9->u_0->gradient_0.zw - kernelContext_9->u_0->gradient_0.xy;
+    float len2_2 = dot(axis_2, axis_2);
+    if(len2_2 <= 0.0f)
+    {
+
+#line 468
+        dx_3 = 0.0f;
+
+#line 468
+    }
+    else
+    {
+
+#line 468
+        dx_3 = clamp(dot(local_2 - kernelContext_9->u_0->gradient_0.xy, axis_2) / len2_2, -9.9999998430674944e+17f, 9.9999998430674944e+17f);
+
+#line 468
+    }
+
+#line 468
+    return dx_3;
+}
+
+
+#line 479
+float maskStopOpacity_0(int index_1, KernelContext_0 thread* kernelContext_10)
+{
+    int width_1 = int(kernelContext_10->u_0->colorB_0.x);
+    int _S70 = index_1 % width_1;
+
+#line 482
+    int _S71 = int(kernelContext_10->u_0->colorB_0.y);
+
+#line 482
+    int _S72 = index_1 / width_1;
+
+#line 482
+    int3 _S73 = int3(_S70, _S71 + _S72, int(0));
+
+#line 482
+    return ((kernelContext_10->coverageTexture_0).read(vec<uint,2>(((_S73)).xy), uint(((_S73)).z)).x);
+}
+
+
+#line 473
+float maskStopOffset_0(int index_2, KernelContext_0 thread* kernelContext_11)
+{
+    int width_2 = int(kernelContext_11->u_0->colorB_0.x);
+    int _S74 = index_2 % width_2;
+
+#line 476
+    int _S75 = index_2 / width_2;
+
+#line 476
+    int3 _S76 = int3(_S74, _S75, int(0));
+
+#line 476
+    return ((kernelContext_11->coverageTexture_0).read(vec<uint,2>(((_S76)).xy), uint(((_S76)).z)).x);
+}
+
+
+#line 490
+float maskOpacity_0(float t_2, KernelContext_0 thread* kernelContext_12)
+{
+    int count_0 = int(kernelContext_12->u_0->flags_0.w);
+    if(t_2 != t_2)
+    {
+
+#line 493
+        float _S77 = maskStopOpacity_0(count_0 - int(1), kernelContext_12);
+
+#line 493
+        return _S77;
+    }
+
+#line 493
+    int low_0 = int(0);
+
+#line 493
+    int high_0 = count_0;
+
+
+    for(;;)
+    {
+
+#line 496
+        if(low_0 < high_0)
+        {
+        }
+        else
+        {
+
+#line 496
+            break;
+        }
+        int middle_0 = (low_0 + high_0) / int(2);
+
+#line 498
+        float _S78 = maskStopOffset_0(middle_0, kernelContext_12);
+        if(_S78 <= t_2)
+        {
+
+#line 499
+            low_0 = middle_0 + int(1);
+
+#line 499
+        }
+        else
+        {
+
+#line 499
+            high_0 = middle_0;
+
+#line 499
+        }
+
+#line 496
+    }
+
+#line 501
+    int at_0 = low_0 - int(1);
+    if(at_0 < int(0))
+    {
+
+#line 502
+        float _S79 = maskStopOpacity_0(int(0), kernelContext_12);
+
+#line 502
+        return _S79;
+    }
+
+#line 503
+    int _S80 = count_0 - int(1);
+
+#line 503
+    if(at_0 == _S80)
+    {
+
+#line 503
+        float _S81 = maskStopOpacity_0(_S80, kernelContext_12);
+
+#line 503
+        return _S81;
+    }
+
+#line 503
+    float _S82 = maskStopOffset_0(at_0, kernelContext_12);
+
+    int _S83 = at_0 + int(1);
+
+#line 505
+    float _S84 = maskStopOffset_0(_S83, kernelContext_12);
+
+#line 505
+    float _S85 = maskStopOpacity_0(at_0, kernelContext_12);
+
+#line 505
+    float _S86 = maskStopOpacity_0(_S83, kernelContext_12);
+
+
+    return _S85 + (_S86 - _S85) * saturate((t_2 - _S82) / (_S84 - _S82));
+}
+
+
+#line 508
+struct pixelOutput_7
+{
+    float4 output_8 [[color(0)]];
+};
+
+
+#line 519
+[[fragment]] pixelOutput_7 opacity_mask_composite(float4 position_7 [[position]], DrawUniforms_0 constant* u_9 [[buffer(0)]], texture2d<float, access::sample> coverageTexture_9 [[texture(0)]], texture2d<float, access::sample> colorTexture_9 [[texture(1)]], sampler textureSampler_9 [[sampler(0)]])
+{
+
+#line 519
+    thread KernelContext_0 kernelContext_13;
+
+#line 519
+    (&kernelContext_13)->u_0 = u_9;
+
+#line 519
+    (&kernelContext_13)->coverageTexture_0 = coverageTexture_9;
+
+#line 519
+    (&kernelContext_13)->colorTexture_0 = colorTexture_9;
+
+#line 519
+    (&kernelContext_13)->textureSampler_0 = textureSampler_9;
+
+    float2 pixel_5 = position_7.xy;
+
+    float _S87 = pixel_5.x;
+
+#line 523
+    float _S88 = pixel_5.y;
+
+#line 522
+    float2 local_3 = float2(_S87 * u_9->inv0_0.x + _S88 * u_9->inv0_0.y + u_9->inv0_0.z, _S87 * u_9->inv1_0.x + _S88 * u_9->inv1_0.y + u_9->inv1_0.z);
+
+#line 528
+    float edge_0 = clamp(0.5f - sdRoundedRect_0(local_3 - u_9->rect_0.xy, u_9->rect_0.zw, float4(0.0f, 0.0f, 0.0f, 0.0f)) * u_9->inv0_0.w, 0.0f, 1.0f);
+    if(edge_0 <= 0.0f)
+    {
+
+#line 529
+        discard_fragment();
+
+#line 529
+    }
+
+    int3 _S89 = int3(int2(pixel_5), int(0));
+
+#line 531
+    float4 texel_3 = (((&kernelContext_13)->colorTexture_0).read(vec<uint,2>(((_S89)).xy), uint(((_S89)).z)));
+    if((texel_3.w) <= 0.0f)
+    {
+
+#line 532
+        discard_fragment();
+
+#line 532
+    }
+
+    float _S90 = (&kernelContext_13)->u_0->colorA_0.w * edge_0;
+
+#line 534
+    float _S91 = maskParameter_0(local_3, &kernelContext_13);
+
+#line 534
+    float _S92 = maskOpacity_0(_S91, &kernelContext_13);
+
+#line 534
+    float alpha_2 = _S90 * _S92;
+
+#line 534
+    float alpha_3;
+    if(((&kernelContext_13)->u_0->flags_0.z) > 0.5f)
+    {
+
+#line 535
+        alpha_3 = alpha_2 * clamp(0.5f - sdRoundedRect_0(pixel_5 - (&kernelContext_13)->u_0->clipRect_0.xy, (&kernelContext_13)->u_0->clipRect_0.zw, (&kernelContext_13)->u_0->clipRadii_0), 0.0f, 1.0f);
+
+#line 535
+    }
+    else
+    {
+
+#line 535
+        alpha_3 = alpha_2;
+
+#line 535
+    }
+
+#line 542
+    if(!(alpha_3 > 0.0f))
+    {
+
+#line 542
+        discard_fragment();
+
+#line 542
+    }
+
+#line 542
+    pixelOutput_7 _S93 = { texel_3 * float4(min(alpha_3, 1.0f))  };
+
+    return _S93;
+}
+

@@ -46,7 +46,7 @@ public class FormControlSlotsRealizerTests
                 Controls = new ControlsTheme { Height = Rung(SizeVariant.Medium, 52, 44) },
             }),
             ["width:52px", "height:52px"], ["width:44px", "height:44px"]),
-        new Case("Input", () => new TextInput("ana@example.com", _ => { }, label: "Email"),
+        new Case("Input", () => new TextInput("ana@example.com", _ => { }, title: "Email"),
             Photon.With(input: new InputTheme
             {
                 Controls = new ControlsTheme { Height = Rung(SizeVariant.Large, 60, 50) },
@@ -104,7 +104,7 @@ public class FormControlSlotsRealizerTests
         }
 
         Expect("the icon button's container", new IconButton(new Icon(Icons.Search), "Search"), "width:40px", "height:40px");
-        Expect("the text field's container", new TextInput("ana", _ => { }, label: "Email"), "height:56px", "border-radius:4px");
+        Expect("the text field's container", new TextInput("ana", _ => { }, title: "Email"), "height:56px", "border-radius:4px");
         Expect("the checkbox", new Checkbox(false, () => { }, "Remember me"), "width:18px", "height:18px", "border-radius:2px");
         Expect("the radio", new RadioGroup(["Card", "Cash"], 0, _ => { }), "width:20px", "width:10px");
         Expect("the switch", new Switch(true, () => { }), "width:52px", "height:32px", "width:24px");
@@ -121,7 +121,7 @@ public class FormControlSlotsRealizerTests
     public void ASlotGivenToWith_LaysOverTheThemesOwn_MemberByMember()
     {
         var theme = MaterialTheme.Instance.With(input: new InputTheme { PaddingX = 20 });
-        var css = Css(new TextInput("ana", _ => { }, label: "Email"), theme, Density.Comfortable);
+        var css = Css(new TextInput("ana", _ => { }, title: "Email"), theme, Density.Comfortable);
 
         css.Should().Contain("padding:0 20px", "the member the given slot names wins");
         css.Should().Contain("height:56px", "the height the given slot leaves null is Material's");
@@ -142,7 +142,7 @@ public class FormControlSlotsRealizerTests
                 missing.Add($"{what}: {declaration}");
         }
 
-        Expect("the compact text field", new TextInput("ana", _ => { }, label: "Email"), "height:56px");
+        Expect("the compact text field", new TextInput("ana", _ => { }, title: "Email"), "height:56px");
         Expect("the compact search bar", new SearchField("harbour", _ => { }), "height:56px");
         Expect("the compact chip", new Chip("Income", ChipKind.Filter, false, () => { }), "height:32px");
         Expect("the compact small segmented button",

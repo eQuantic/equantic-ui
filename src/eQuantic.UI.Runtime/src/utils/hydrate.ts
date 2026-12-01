@@ -119,6 +119,11 @@ export interface HydratableConstructor {
   readonly $primary?: readonly string[];
   /** A struct's zero, which holds what the wire does not carry: every member the server does not write. */
   readonly $zero?: () => object;
+  /**
+   * A closed hierarchy's base: which of its twins a payload is, read from the kind every one of them writes as
+   * data (an `OpacityGradient`'s `gradientKind`, a `Pattern`'s `patternKind`), since the wire carries no type.
+   */
+  readonly $kindOf?: (value: Readonly<Record<string, unknown>>) => HydratableConstructor | undefined;
 }
 
 export type HydrationSpec =
@@ -132,6 +137,8 @@ export type HydrationSpec =
       readonly of?: HydratableConstructor;
       readonly typeArguments?: readonly (HydrationSpec | null)[];
       readonly closed?: string;
+      /** A closed hierarchy's kinds, each `{ of, members }` on its own twin: the one `of.$kindOf` names is built. */
+      readonly kinds?: readonly { readonly of: HydratableConstructor; readonly members: Readonly<Record<string, HydrationSpec>> }[];
     }
   | HydratableConstructor;
 
@@ -157,15 +164,23 @@ export function hydrate(incoming: unknown, spec: HydrationSpec): unknown {
   // prototype; without it a Rect in a payload arrived as a plain object, and its getters and
   // methods were gone.
   if ('members' in (spec as { members?: Readonly<Record<string, HydrationSpec>> })) {
-    const { members, of, typeArguments, closed } = spec as {
+    const { members, of, typeArguments, closed, kinds } = spec as {
       members: Readonly<Record<string, HydrationSpec>>;
       of?: HydratableConstructor;
       typeArguments?: readonly (HydrationSpec | null)[];
       closed?: string;
+      kinds?: readonly { of: HydratableConstructor; members: Readonly<Record<string, HydrationSpec>> }[];
     };
     if (typeof incoming !== 'object' || Array.isArray(incoming)) return incoming;
     if (of && incoming instanceof (of as unknown as new (...args: never[]) => object))
       return incoming;
+    // A closed hierarchy reached by its base is rebuilt as the kind it is, on that kind's own twin, never on the
+    // abstract base: its kind arrives as data, which the base's twin reads (#1938).
+    if (kinds !== undefined && of?.$kindOf !== undefined) {
+      const twin = of.$kindOf(incoming as Record<string, unknown>);
+      const kind = kinds.find((candidate) => candidate.of === twin);
+      if (kind !== undefined) return hydrate(incoming, kind);
+    }
     const source = incoming as Record<string, unknown>;
     const member = once((key) => (ownSpec(members, key) !== undefined ? hydrate(source[key], members[key]) : source[key]));
     const result = of ? blank(of, source, member) : {};

@@ -194,7 +194,7 @@ class FormHost extends StatefulComponent {
       new TextInput(
         this.email,
         (value: string) => this.setState(() => (this.email = value)),
-        'Email',
+        new Text('Email'),
       ) as never,
     );
     column.add(new Text(`echo:${this.email}`, 'caption'));

@@ -38,9 +38,10 @@ internal sealed partial class SemanticsVisitor
         if (ListboxAnchoredBy(laidOut) is not null)
         {
             var shown = TextWithin(laidOut);
+            // Named by the parts that reach it, a picker's drawn title, over its own label (#2061).
             return Announce(new(SemanticRole.ComboBox, IdOf(laidOut), laidOut.Bounds,
-                node.Label ?? "", shown.Length == 0 ? null : shown,
-                node.Disabled, Expanded: node.Expanded));
+                NameOf(laidOut, node.Label) ?? "", shown.Length == 0 ? null : shown,
+                node.Disabled, Expanded: node.Expanded, Description: DescriptionOf(laidOut)));
         }
 
         // A check states its state beside the name, never inside it — the exact mirror of the web's
@@ -84,12 +85,16 @@ internal sealed partial class SemanticsVisitor
             // aria-selected only then: a tree with no selection announces none.
             : node.Role == PressableRole.TreeItem ? node.Selected
             : null;
+        // A checkbox, a radio or a switch is a nameable control: the parts that reach it name and describe it over its
+        // label and its content (#1916).
+        var nameable = node.Role is PressableRole.Checkbox or PressableRole.Radio or PressableRole.Switch;
         return Announce(new(role, IdOf(laidOut), laidOut.Bounds,
-            node.Label ?? TextWithin(laidOut), null, node.Disabled, check,
+            (nameable ? NameOf(laidOut, node.Label) : node.Label) ?? TextWithin(laidOut), null, node.Disabled, check,
             node.Expanded,
             node.Role == PressableRole.Destination && node.Selected == true,
             selected,
-            TreePlace: node.Role == PressableRole.TreeItem ? node.TreePlace : null));
+            TreePlace: node.Role == PressableRole.TreeItem ? node.TreePlace : null,
+            Description: nameable ? DescriptionOf(laidOut) : null));
     }
 
     /// <summary>
@@ -258,7 +263,8 @@ internal sealed partial class SemanticsVisitor
     private void TableCell(TableViewCell cell, LayoutNode laidOut, bool grid)
     {
         var inside = new List<SemanticNode>();
-        var walker = new SemanticsVisitor(inside);
+        // The cell's own walk reads the frame's panels and parts, so a field in a cell is named as it is anywhere else.
+        var walker = new SemanticsVisitor(inside, _panels, _named);
         foreach (var child in laidOut) SemanticsTree.Walk(child, walker);
         var name = string.Join(" ", inside
             .Where(each => each.Role == SemanticRole.StaticText && each.Label.Length > 0)
@@ -306,12 +312,13 @@ internal sealed partial class SemanticsVisitor
     /// </summary>
     public bool Visit(LiveRegion node, LayoutNode laidOut) =>
         AnnounceGroup(new(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds,
-            node.Label, null, false, Live: node.Urgency));
+            NameOf(laidOut, node.Label) ?? "", null, false, Live: node.Urgency, Description: DescriptionOf(laidOut)));
 
     /// <summary>A labelled group: one stop named by its label, then what it holds, as the web's
     /// <c>role="group"</c> is read.</summary>
     public bool Visit(Group node, LayoutNode laidOut) =>
-        AnnounceGroup(new(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds, node.Label, null, false));
+        AnnounceGroup(new(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds, NameOf(laidOut, node.Label) ?? "", null, false,
+            Description: DescriptionOf(laidOut)));
 
     /// <inheritdoc cref="Wraps"/>
     public bool Visit(DragDismiss node, LayoutNode laidOut) => Wraps;
@@ -366,9 +373,14 @@ internal sealed partial class SemanticsVisitor
     /// <inheritdoc cref="Wraps"/>
     public bool Visit(Simulated node, LayoutNode laidOut) => Wraps;
 
+    /// <summary>A mask changes how the child is composited and what it hides of itself, never what a person
+    /// who cannot see it meets (#1938): a point the mask hides still takes its press, and the walk carries on
+    /// through it.</summary>
+    public bool Visit(OpacityMask node, LayoutNode laidOut) => Wraps;
+
     /// <summary>Every Text string under a node, joined — the derived accessible name of a control
     /// whose author gave it no explicit Label.</summary>
-    private static string TextWithin(LayoutNode node)
+    internal static string TextWithin(LayoutNode node)
     {
         var parts = new List<string>();
         Gather(node, parts);
