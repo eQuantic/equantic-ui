@@ -136,6 +136,26 @@ strip and a folded code block, with no test of the direction anywhere in its sou
 Served with `?culture=en`, the same screen reads as it always did: nothing turns, a rightward drag turns the
 switch on, ArrowRight is the next tab, and a `scrollLeft` of 120 reads as 120.
 
+### `focus.spec.ts`
+
+The keyboard focus moved from code, and one walk for Tab (#1897):
+
+1. **Enter opens the results, the arrows walk them and on past the last, Escape goes back**: on the `/focus`
+   screen, Enter in the search field gives the first result the search shows the keyboard, ArrowDown and ArrowUp
+   call the focused result's `NextFocus()` and `PreviousFocus()`, the last result's ArrowDown goes on to "Start
+   over" because the results' scope hands the walk back to the page, and Escape gives the field the keyboard
+   back. The line under the heading follows each `Focus`'s `onFocusChange`. Photon drives the same screen,
+   compiled from the same file, with the same keys (`FocusNodeHostTests`).
+2. **An arrow past the last result lands where Tab lands.**
+3. **The manager's Tab order is the browser's, on every screen, forward and back**: the driver's Tab is switched
+   off by stopping the key at the document, before the window where the driver listens, without preventing it,
+   so the browser's own Tab walks; the same walk with the driver on is the order `Traverse` answers. Every
+   route the home page links is reached by a click from `/focus`, whose focus nodes installed the driver, and
+   any difference fails.
+4. **The same over content the manager does not own**: raw markup with an input and a link, a frame with
+   controls of its own, a native `select`, an editable region and a `summary`, written into the page around
+   the app. The frame's controls are walked by the browser, and the walk takes the focus back past them.
+
 `E2E_PORT` runs the server on another port, beside another checkout's.
 
 ## Estrutura
@@ -147,6 +167,7 @@ tests/e2e/
 │   ├── app-layout.spec.ts     # The app's layout stays mounted (#1129)
 │   ├── contrast.spec.ts       # Contrast levels in a real browser (#340)
 │   ├── listener.spec.ts       # A listener in a real browser (#1562)
+│   ├── focus.spec.ts          # The focus moved from code, and one Tab walk (#1897)
 │   ├── content-security.spec.ts # The strict policy in a real browser (#1270)
 │   ├── passkeys.spec.ts       # Passkeys through IPasskeys (#1017)
 │   ├── uploads.spec.ts        # Uploads through FileUpload (#1215)

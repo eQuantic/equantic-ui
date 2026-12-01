@@ -73,6 +73,8 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
         new(Icons.Table, "Layout", "/layout"),
         // Cards a hold lifts and a drag carries, a gesture of the dashboard's own beside the list's scroll.
         new(Icons.Heart, "Gestures", "/gestures"),
+        // A search whose results the keyboard walks from code, through the focus nodes the screen holds.
+        new(Icons.ChevronDown, "Focus", "/focus"),
     ];
 
     /// <summary>Whether the compact drawer is up. The layout's, so a navigation keeps it.</summary>

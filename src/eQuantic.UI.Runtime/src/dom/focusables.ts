@@ -22,11 +22,15 @@ export const FOCUSABLE =
   '[contenteditable]:not([contenteditable="false"]), [tabindex]';
 
 /**
- * A subtree left out of the walk by attribute: hidden, hidden from assistive tech, inert, or leaving with its exit
- * animation. Deliberately NOT a geometry test: `offsetParent`/`getClientRects` would force a layout flush on every Tab,
- * and they answer "no" for everything outside a real browser.
+ * A subtree left out of the walk by attribute: hidden, inert, or leaving with its exit animation. Deliberately NOT a
+ * geometry test: `offsetParent`/`getClientRects` would force a layout flush on every Tab, and they answer "no" for
+ * everything outside a real browser.
+ *
+ * `aria-hidden` is NOT one of them, because the browser's own Tab walks into it (measured in Chromium, #1897: a code
+ * surface draws its lines, and the buttons that unfold its unchanged runs, under `aria-hidden`, since its text is the
+ * door's): hiding a subtree from a reader leaves its controls where Tab reaches them, so the walk keeps them too.
  */
-const LEFT_OUT = '[hidden], [aria-hidden="true"], [inert], [data-eq-exiting]';
+const LEFT_OUT = '[hidden], [inert], [data-eq-exiting]';
 
 /** Whether a `tabindex` keeps the element out of Tab's walk (a negative one does). */
 function outOfTheWalk(element: Element): boolean {

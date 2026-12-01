@@ -5,9 +5,9 @@
  * driver feeds and obeys.
  *
  * - THE SNAPSHOT. When a Tab, a request or a focus change arrives, the stops are read from the document: the one
- *   selector and its filters (`dom/focusables.ts`: hidden, `aria-hidden`, inert, exiting, the adaptive gates asked
- *   then, #1833), in document order, plus the element that holds the focus wherever it stands, so a walk from a
- *   control Tab does not reach (a cell of a roving composite) goes on from its place as the browser's would. Each stop
+ *   selector and its filters (`dom/focusables.ts`: hidden, inert, exiting, the adaptive gates asked then, #1833), in
+ *   document order, plus the element that holds the focus wherever it stands, so a walk from a control Tab does not
+ *   reach (a cell of a roving composite) goes on from its place as the browser's would. Each stop
  *   carries the chain of focus nodes it stands under, outermost first, read from its `data-eq-focus` hosts (each asked
  *   for its node through `eq-focus`, as a detector is asked for its recognizers through `eq-gestures`) and its
  *   `data-eq-trap` layers (a modal, open layer is a closed-loop scope the driver keeps at the layer's element). The
@@ -317,7 +317,7 @@ function focusOn(element: HTMLElement): boolean {
 
 /**
  * The walk leaves the page at the root's edge: the browser's own Tab takes the focus out, from the focused element.
- * Whatever it could still land on in that direction (a control that skips traversal, one under an `aria-hidden`) is
+ * Whatever it could still land on in that direction (a control that skips traversal, one in a layer leaving) is
  * no stop of the walk, so it is held out of the browser's walk for this key, and given back once the key is done.
  */
 function holdOutOfTheWalk(forward: boolean): void {

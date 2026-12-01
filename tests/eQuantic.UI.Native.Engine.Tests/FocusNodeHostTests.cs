@@ -569,4 +569,85 @@ public class FocusNodeHostTests
 
         Tab(host, 4).Should().Equal(["Pick", "Option", "First", "Pick"]);
     }
+
+    // ---- the dashboard's Focus screen -----------------------------------------------------------------
+
+    /// <summary>The dashboard's own <see cref="eQuantic.Console.FocusScreen"/>, compiled in from the sample (the file
+    /// the browser runs transpiled), in a window tall enough to lay every control out.</summary>
+    private static PhotonHost FocusScreenHost() =>
+        Settle(new PhotonHost(new eQuantic.Console.FocusScreen(), PhotonTheme.Instance, ThemeMode.Light, 900, 900)
+        {
+            TextRasterizer = new FixedWidthRasterizer(),
+            Density = Density.Compact,
+            SmoothScroll = false,
+        });
+
+    /// <summary>The screen's line under its heading, which says what holds the keyboard.</summary>
+    private static string KeyboardLine(PhotonHost host) =>
+        Walk(host.LastFrame!.Root).Select(n => n.Source).OfType<Text>().Select(t => t.Content)
+            .Single(c => c.StartsWith("The keyboard is on", StringComparison.Ordinal) || c.StartsWith("Nothing here", StringComparison.Ordinal));
+
+    /// <summary>A key as the shell sends it, then the frame that applies what it asked and the one that draws what the
+    /// screen heard.</summary>
+    private static void Press(PhotonHost host, string key, KeyModifiers modifiers = KeyModifiers.None)
+    {
+        host.KeyDown(key, modifiers);
+        Frame(host);
+        Frame(host);
+    }
+
+    [Fact]
+    public void TheDashboardsFocusScreen_EnterOpensTheResults_TheArrowsWalkThemAndOnPastTheLast_EscapeGoesBack()
+    {
+        var host = FocusScreenHost();
+        KeyboardLine(host).Should().Be("Nothing here has the keyboard.");
+
+        Press(host, "Tab");
+        KeyboardLine(host).Should().Be("The keyboard is on the search field.");
+        host.TextInput("r");
+        Frame(host);
+        Frame(host);
+
+        Press(host, "Enter");
+        Held(host).Should().Be("Madrid", "Enter gives the first city the search shows the keyboard, not the first city");
+        KeyboardLine(host).Should().Be("The keyboard is on Madrid.");
+
+        Press(host, "ArrowDown");
+        Held(host).Should().Be("Paris");
+        Press(host, "ArrowDown");
+        Held(host).Should().Be("Rome");
+        KeyboardLine(host).Should().Be("The keyboard is on Rome.");
+        Press(host, "ArrowDown");
+        Held(host).Should().Be("Start over", "past the last result the walk goes on in the page, as Tab does");
+        KeyboardLine(host).Should().Be("The keyboard is on Start over.");
+
+        Press(host, "Tab", KeyModifiers.Shift);
+        Held(host).Should().Be("Rome");
+        Press(host, "ArrowUp");
+        Held(host).Should().Be("Paris");
+
+        Press(host, "Escape");
+        Held(host).Should().BeNull("the field edits, and no button holds the keyboard");
+        KeyboardLine(host).Should().Be("The keyboard is on the search field.");
+    }
+
+    [Fact]
+    public void TheDashboardsFocusScreen_AnArrowPastTheLastResult_LandsWhereTab_Lands()
+    {
+        var byArrow = FocusScreenHost();
+        var byTab = FocusScreenHost();
+        foreach (var host in new[] { byArrow, byTab })
+        {
+            Press(host, "Tab");
+            Press(host, "Enter");
+            Held(host).Should().Be("Lisbon", "with nothing typed the first city takes the keyboard");
+            for (var step = 0; step < 4; step++) Press(host, "ArrowDown");
+            Held(host).Should().Be("Vienna");
+        }
+
+        Press(byArrow, "ArrowDown");
+        Press(byTab, "Tab");
+
+        Held(byArrow).Should().Be("Start over").And.Be(Held(byTab));
+    }
 }

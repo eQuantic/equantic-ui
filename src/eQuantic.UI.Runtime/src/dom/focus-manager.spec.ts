@@ -374,9 +374,14 @@ describe('the focus manager on the web', () => {
     await until(() => focusedName() === 'Cancel');
     expect(first.hasPrimaryFocus).toBe(true);
 
+    // The trap's focusin guard (kept until slice 3, #1899) would pull a focus that escaped back into the dialog, so
+    // where the focus ends proves nothing on its own: the control behind must never have been focused at all.
+    const reachedBehind: boolean[] = [];
+    named('Behind').addEventListener('focus', () => reachedBehind.push(true));
     behind.requestFocus();
     await nextFrame();
     await nextFrame();
+    expect(reachedBehind, 'the manager never moves the focus behind the dialog').toEqual([]);
     expect(focusedName(), 'the control in the dialog keeps the keyboard').toBe('Cancel');
   });
 
@@ -476,6 +481,22 @@ describe('content the manager does not own', () => {
     }
     expect(walked).toEqual(['Choice', 'Frame', 'Link', 'Field', 'A']);
     expect(press(elements, true), 'Shift+Tab before A leaves the page').toBe('browser');
+  });
+
+  it('walks into a subtree hidden from readers, as the browser’s own Tab does', () => {
+    // Measured in Chromium (#1897): a code surface draws its lines, and the buttons that unfold its unchanged runs,
+    // under aria-hidden, and the browser's Tab reaches those buttons.
+    document.body.innerHTML = `
+      <button aria-label="A">A</button>
+      <div aria-hidden="true"><button aria-label="Unfold">23 unchanged lines</button></div>
+      <button aria-label="B">B</button>`;
+    named('A').focus();
+    expect(tab().defaultPrevented).toBe(true);
+    expect(focusedName()).toBe('Unfold');
+    expect(tab().defaultPrevented).toBe(true);
+    expect(focusedName()).toBe('B');
+    expect(tab(true).defaultPrevented).toBe(true);
+    expect(focusedName(), 'and back').toBe('Unfold');
   });
 
   it('focuses a frame reached by a closed loop as an element', () => {

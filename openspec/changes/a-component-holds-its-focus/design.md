@@ -214,11 +214,9 @@ The engineer may refine a realizer-facing name; the public vocabulary of decisio
 The driver (`dom/focus-manager.ts`) listens to `keydown` on the window, in the bubble phase, for a Tab
 nothing prevented (the rule of `modal-focus`, #598, unchanged), asks `Traverse`, prevents the default and
 focuses the answer, or lets the default run when the move leaves the page. Its snapshot is the one FOCUSABLE
-selector moved out of `focus-trap.ts` with its filters (`[hidden]`, `[aria-hidden="true"]`,
-`[data-eq-exiting]`, the adaptive gates), in document order. The order equals the browser's own sequential
-order as long as no positive `tabindex` exists and the selector names every focusable the SDK writes; that
-is a claim NOT measured yet, and task 4.5 measures it (the driver switched off, the browser's Tab walked over
-every dashboard screen in Chromium, compared with the manager's order, the test failing on any difference).
+selector moved out of `focus-trap.ts` with its filters (`[hidden]`, `[inert]`, `[data-eq-exiting]`, the
+adaptive gates), in document order. The order equals the browser's own sequential order as long as no positive
+`tabindex` exists and the selector names every focusable the SDK writes, which task 4.5 measured (below).
 
 Content the manager does not own SHALL stay reachable, in the browser's order, once the driver takes Tab
 everywhere: an `HtmlElement` escape hatch's native focusables (an `input` or a link in raw markup), an
@@ -236,8 +234,28 @@ direction, the driver lets the browser's own Tab run, which enters the frame's d
 (its last, going back); past the frame's last control the browser gives the focus back to the outer document,
 whose `focusin` the driver reports. A frame reached any other way (a closed loop wrapping onto it, a request)
 is focused as an element. Proved in happy-dom by `focus-manager.spec.ts` ("content the manager does not own":
-the walk A, the raw input, the raw link, the frame, the select, B, with the frame's step the browser's); the
-Chromium measurement of 4.5 still runs over the same page.
+the walk A, the raw input, the raw link, the frame, the select, B, with the frame's step the browser's).
+
+**Measured (task 4.5), in Chromium: the manager's order is the browser's, and foreign content stays where the
+browser puts it.** `tests/e2e/tests/focus.spec.ts` switches the driver's Tab off by stopping the key at the
+document, before the window where the driver listens, without preventing it, so the browser's own Tab runs; the
+same walk with the driver on is the order `Traverse` answers. Every route the dashboard's navigation links (23
+screens, reached by client navigation from `/focus`, whose focus nodes install the driver) was walked from its
+own link forward and back to where the walk started, and the two orders compared step by step. One difference
+was found, and it widened the snapshot, not the comparison: the browser's Tab walks into an `aria-hidden`
+subtree (a code surface draws its lines, and the buttons that unfold its unchanged runs, under `aria-hidden`,
+since its text is the door's, so `/diff` showed four buttons the driver skipped), so `aria-hidden` left the
+filters. With it gone every screen walks the same order both ways. A page holding what the SDK never lowers
+(raw markup with an `input` and a link before the app; after it an `iframe` with two controls of its own, a
+native `select`, a `contenteditable` region and a `summary`) walks the same order both ways too, the frame's two
+controls included: the browser enters the frame from the stop beside it and gives the focus back past it. So
+the decision above holds as measured: foreign content is read as stops, the frame's document is the browser's.
+
+What the measurement had to hold still is the browser's own answer at the page's edge, which the driver hands
+over in both walks: from the first control Chrome's Shift+Tab takes the focus out of the page, and the next
+crossing, in either direction, wraps to the other end instead (out, wrap, out, from the same control, across
+loads and clicks). Each walk starts with the browser in the same state, so that toggle is no difference of the
+manager's.
 
 What the implementation adds to the rule above, each held by `focus-manager.spec.ts` or `focus-trap.spec.ts`:
 
@@ -311,7 +329,9 @@ lines; Components' gains `UI.Focus` and `UI.FocusScope`. `developer-surface.base
   fired: 3 calls). Both answers are scenarios (the spec's "A handler that removes itself") and fixture cases
   the twin is held to (task 2.3). A C# run of the same case through the build lock
   (task 2.3) confirms it on the language itself.
-- **The web's Tab order equals the manager's**: NOT measured; task 4.5 measures it.
+- **The web's Tab order equals the manager's, MEASURED** in Chromium (task 4.5, decision 6): every dashboard
+  screen and a page of content the SDK does not own, forward and back, the same order once `aria-hidden` left
+  the snapshot's filters.
 
 ## Decided Questions
 

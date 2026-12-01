@@ -93,6 +93,9 @@
     <!-- The dashboard's own gesture recognizer (#1563), compiled in rather than copied: the class the browser runs
          transpiled is the class RawGestureDetectorHostTests drives through the Photon host. -->
     <Compile Include="..\..\samples\DefaultUIDashboard\Gestures\HoldThenDrag.cs" Link="Samples\HoldThenDrag.cs" />
+    <!-- The dashboard's Focus screen (#1897), compiled in rather than copied: the screen the browser runs transpiled is
+         the screen FocusNodeHostTests drives through the Photon host, with the same keys. -->
+    <Compile Include="..\..\samples\DefaultUIDashboard\Screens\FocusScreen.cs" Link="Samples\FocusScreen.cs" />
   </ItemGroup>
 
   <ItemGroup>
