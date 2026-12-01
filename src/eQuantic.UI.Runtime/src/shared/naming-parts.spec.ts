@@ -215,6 +215,27 @@ describe('the parts that name and describe a field, a group and a check, on the 
     expect(referenced(withRole(tree, 'dialog'), tree, 'aria-labelledby')).toBe('Contact');
   });
 
+  // A combobox is a nameable control (#2061; C# twin: NamingPartsNameAComboboxTests).
+  const combobox = (label?: string) =>
+    new Anchored(new Pressable(text('Lisbon'), () => {}, label ? { label } : undefined), column(), { panelRole: 'listbox' });
+
+  it('names a combobox by the part beside it', () => {
+    const tree = lower(column(new LabelPart(line(text('City'))), combobox()));
+    expect(referenced(withRole(tree, 'combobox'), tree, 'aria-labelledby')).toBe('City');
+  });
+
+  it('leaves a combobox that names itself to its label, so a dialog title names the dialog', () => {
+    const tree = lower(new Overlay(column(new LabelPart(text('Book a slot')), combobox('Arrival'))));
+    expect(withRole(tree, 'combobox').attributes['aria-labelledby']).toBeUndefined();
+    expect(referenced(withRole(tree, 'dialog'), tree, 'aria-labelledby')).toBe('Book a slot');
+  });
+
+  it('refuses a part beside a combobox and a field, in the words every producer uses', () => {
+    expect(() => lower(column(new LabelPart(text('When')), combobox(), new TextEntry('', null)))).toThrow(
+      /A LabelPart reaches a column holding 2 controls it could name/,
+    );
+  });
+
   it('refuses a part beside two fields it could name, in the words every producer uses', () => {
     expect(() =>
       lower(column(new LabelPart(text('Email')), new TextEntry('', null), new TextEntry('', null))),

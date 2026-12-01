@@ -69,35 +69,41 @@ public class ComboBoxAndDialogSemanticsTests
     }
 
     /// <summary>
-    /// A select names its field by its label (#1838): the combobox is announced by it, with the choice it shows as its
-    /// value, and the drawn label above the field is not read a second time. With the label left to the form, nothing
-    /// is drawn above the field and the field names itself by the same words. A label of nothing but spaces is no
-    /// label (#1988). A combobox is never named from its content, so before the label a select had no name on any
-    /// target.
+    /// A select names its combobox by its title (#1838, #2061): the combobox is announced by the title's words, with the
+    /// choice it shows as its value, and the title is read where it stands, as a field's is. With the title left to the
+    /// form, nothing is drawn above the field and its semantic label names it. A title of nothing but spaces is none
+    /// (#1988). A combobox is never named from its content, so before the label a select had no name on any target.
     /// </summary>
     [Theory]
-    [InlineData("City", false, "City", true)]
-    [InlineData("City", true, "City", false)]
-    [InlineData("   ", false, "", false)]
-    public void ASelect_IsAComboBoxNamedByItsLabel_WithItsChoiceAsItsValue(string label, bool hidden, string named, bool drawn)
+    [InlineData("City", null, false, "City", true)]
+    [InlineData("City", "Destination city", true, "Destination city", false)]
+    [InlineData("   ", null, false, "", false)]
+    public void ASelect_IsAComboBoxNamedByItsTitle_WithItsChoiceAsItsValue(string title, string? semanticLabel, bool hidden,
+        string named, bool drawn)
     {
-        var host = Render(new Select(["Lisbon", "Porto"], 0, _ => { }, label: label) { LabelHidden = hidden });
+        var host = Render(new Select(["Lisbon", "Porto"], 0, _ => { }, title: title, semanticLabel: semanticLabel)
+        {
+            TitleHidden = hidden,
+        });
 
-        var field = host.Semantics().Should().ContainSingle("the label above the field is its name, never a second stop").Subject;
+        var stops = host.Semantics();
+        stops.Where(stop => stop.Role == SemanticRole.StaticText).Select(stop => stop.Label).Should()
+            .Equal(drawn ? [title] : [], "a drawn title is read where it stands, and names the combobox");
+        var field = stops.Should().ContainSingle(stop => stop.Role != SemanticRole.StaticText).Subject;
         field.Role.Should().Be(SemanticRole.ComboBox);
         field.Label.Should().Be(named);
         field.Value.Should().Be("Lisbon", "the choice the field shows is its value");
         // What is drawn above the field: the label's own line, or nothing at all.
         var labels = Texts(host.LastFrame!.Root).Where(text => text != "Lisbon").ToList();
-        if (drawn) labels.Should().Equal([label], "the label is drawn above the field");
+        if (drawn) labels.Should().Equal([title], "the title is drawn above the field");
         else labels.Should().BeEmpty("nothing is drawn above the field: the form draws its own label, or there is none");
 
         // The web draws the same: the text the realized page holds, beside the name the parity suite compares.
         using var web = new ComponentTester(Theme, width: 400);
-        web.Pump(new Select(["Lisbon", "Porto"], 0, _ => { }, label: label) { LabelHidden = hidden });
+        web.Pump(new Select(["Lisbon", "Porto"], 0, _ => { }, title: title, semanticLabel: semanticLabel) { TitleHidden = hidden });
         var drawnOnTheWeb = System.Text.RegularExpressions.Regex.Matches(web.Html, ">([^<]+)<").Select(match => match.Groups[1].Value)
             .Where(text => text != "Lisbon").ToList();
-        if (drawn) drawnOnTheWeb.Should().Equal([label], "the web draws the label above the field too");
+        if (drawn) drawnOnTheWeb.Should().Equal([title], "the web draws the title above the field too");
         else drawnOnTheWeb.Should().BeEmpty("the web draws nothing above the field either");
     }
 

@@ -111,6 +111,11 @@ internal sealed class NamedByParts
             case Pressable { Role: PressableRole.Checkbox or PressableRole.Radio or PressableRole.Switch } pressable:
                 Control(mark, node, named: pressable.Label is { Length: > 0 });
                 break;
+            // A combobox: the trigger a listbox hangs from, announced on its own laid-out node (web twin, #2061).
+            case Anchored { PanelRole: AnchorPanelRole.Listbox, Anchor: Pressable trigger }
+                when node.Children.FirstOrDefault(child => ReferenceEquals(child.Source, trigger)) is { } laidTrigger:
+                Control(mark, laidTrigger, named: trigger.Label is { Length: > 0 });
+                break;
             default:
                 Other(mark, node.Source.NodeKind);
                 break;

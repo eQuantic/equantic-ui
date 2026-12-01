@@ -51,7 +51,7 @@ public sealed class DateTimePicker : StatefulComponent
     /// <summary>What is drawn above the date, naming it through its part (<see cref="DatePicker.Title"/>).</summary>
     public VisualNode? DateTitle { get; private set; }
 
-    /// <summary>What is drawn above the time (<see cref="TimePicker.Title"/>), which does not name it yet (#2061).</summary>
+    /// <summary>What is drawn above the time, naming it through its part (<see cref="TimePicker.Title"/>).</summary>
     public VisualNode? TimeTitle { get; private set; }
 
     /// <summary>The date's name when it is not its title's words, never drawn (<see cref="DatePicker.SemanticLabel"/>).</summary>
