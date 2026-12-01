@@ -21,6 +21,7 @@
 *REMOVED*eQuantic.UI.Components.EmptyState.EmptyState(eQuantic.UI.Primitives.Icon! icon, string! title, string? body = null) -> void
 *REMOVED*eQuantic.UI.Components.Banner.Banner(eQuantic.UI.Primitives.Variant status, string! title, string? body = null) -> void
 *REMOVED*eQuantic.UI.Components.Menu.Menu(eQuantic.UI.Primitives.VisualNode! trigger, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>! items, System.Action<int>? onSelect = null) -> void
+*REMOVED*eQuantic.UI.Components.BottomSheet.BottomSheet(eQuantic.UI.Primitives.VisualNode! content, System.Action? onDismiss = null, bool dismissible = true, string? label = null) -> void
 eQuantic.UI.Components.Avatar.Avatar(string! initials, eQuantic.UI.Primitives.SizeVariant size = eQuantic.UI.Primitives.SizeVariant.Medium, string? name = null, eQuantic.UI.Primitives.BadgeTheme? style = null) -> void
 eQuantic.UI.Components.Avatar.Style.get -> eQuantic.UI.Primitives.BadgeTheme?
 eQuantic.UI.Components.Avatar.Style.init -> void

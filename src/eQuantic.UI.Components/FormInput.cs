@@ -19,14 +19,15 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class FormInput : StatelessComponent
 {
-    public FormInput(FormController form, string name, string label = "",
-        string? placeholder = null, string? helper = null, Icons? leading = null,
+    public FormInput(FormController form, string name, VisualNode? title = null,
+        string? placeholder = null, VisualNode? helper = null, Icons? leading = null,
         SizeVariant size = SizeVariant.Large, TextEntryKind kind = TextEntryKind.Text,
-        string? prefix = null, string? suffix = null, InputTheme? style = null)
+        string? prefix = null, string? suffix = null, InputTheme? style = null, string? semanticLabel = null)
     {
         Form = form;
         Name = name;
-        Label = label;
+        Title = title;
+        SemanticLabel = semanticLabel;
         Placeholder = placeholder;
         Helper = helper;
         Leading = leading;
@@ -43,12 +44,16 @@ public sealed class FormInput : StatelessComponent
     /// form rebuilds and the name is the part that does not change.</summary>
     public string Name { get; init; }
 
-    public string Label { get; init; }
+    /// <summary>What is drawn above the field, naming it through its part: <see cref="TextInput.Title"/>.</summary>
+    public VisualNode? Title { get; init; }
+
+    /// <summary>The field's name when it is not the title's words, never drawn: <see cref="TextInput.SemanticLabel"/>.</summary>
+    public string? SemanticLabel { get; init; }
     public string? Placeholder { get; init; }
 
     /// <summary>The hint under the field while nothing is wrong. The error replaces it when there
     /// is one, and the line is always reserved, so a swap never shifts the form.</summary>
-    public string? Helper { get; init; }
+    public VisualNode? Helper { get; init; }
 
     public Icons? Leading { get; init; }
     public SizeVariant Size { get; init; }
@@ -78,9 +83,9 @@ public sealed class FormInput : StatelessComponent
         // correct — a blank field is a visible, survivable answer.
         if (field is null) return new Box();
 
-        return new TextInput(field.Value, value => Form.Set(Name, value), Label,
+        return new TextInput(field.Value, value => Form.Set(Name, value), Title,
             Placeholder, Helper, field.VisibleError, Leading, Size, kind: Kind, prefix: Prefix, suffix: Suffix,
-            style: Style)
+            style: Style, semanticLabel: SemanticLabel)
         {
             Obscure = Obscure,
             Autofocus = Autofocus,

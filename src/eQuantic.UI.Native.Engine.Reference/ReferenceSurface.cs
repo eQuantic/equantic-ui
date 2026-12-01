@@ -24,6 +24,9 @@ public sealed class ReferenceSurface : IRenderSurface
 
     internal void Fill(LinearColor color) => Array.Fill(_pixels, color);
 
+    /// <summary>The premultiplied linear pixel at (<paramref name="x"/>, <paramref name="y"/>).</summary>
+    internal LinearColor PixelAt(int x, int y) => _pixels[y * Width + x];
+
     internal void BlendOver(int x, int y, LinearColor src) =>
         _pixels[y * Width + x] = src.Over(_pixels[y * Width + x]);
 

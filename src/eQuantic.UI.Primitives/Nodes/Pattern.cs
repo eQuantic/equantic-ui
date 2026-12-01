@@ -18,6 +18,12 @@ public abstract record Pattern
 {
     private protected Pattern() { }
 
+    /// <summary>Which kind of pattern this is. A realizer draws a pattern through
+    /// <see cref="IPatternVisitor{TState, TResult}"/>; the kind is what a pattern carries across the wire, which
+    /// carries no type, so the browser rebuilds the kind that was sent (the runtime's twin reads it as
+    /// <c>patternKind</c>).</summary>
+    public abstract PatternKind PatternKind { get; }
+
     /// <summary>
     /// The area the pattern is placed in: where its origin, its fractions and its fit are measured
     /// from. The padding area by default, as CSS places a background.

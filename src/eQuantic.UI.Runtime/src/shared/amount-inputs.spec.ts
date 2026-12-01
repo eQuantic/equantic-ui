@@ -73,10 +73,13 @@ class Page extends StatefulComponent {
       });
     return (
       kind === 'money'
-        ? new MoneyInput(this.value, keep, 'Price', currencyOf(currency),
-            min === null ? null : BigInt(min), max === null ? null : BigInt(max))
-        : new NumberInput(this.value, keep, 'Price', unit,
-            min === null ? null : Number(min), max === null ? null : Number(max))
+        // Named by its semantic label, as the C# driver names it, so the name the fixture holds is the entry's own.
+        ? new MoneyInput(this.value, keep, null, currencyOf(currency),
+            min === null ? null : BigInt(min), max === null ? null : BigInt(max),
+            null, null, null, undefined, null, 'Price')
+        : new NumberInput(this.value, keep, null, unit,
+            min === null ? null : Number(min), max === null ? null : Number(max),
+            null, null, null, undefined, null, 'Price')
     ) as never;
   }
 }

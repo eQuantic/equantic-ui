@@ -165,6 +165,10 @@ export class SdkStrings {
         return $eq.str('SdkResources', 'ChooseTime');
     }
 
+    static get selectHint(): string {
+        return $eq.str('SdkResources', 'SelectHint');
+    }
+
     static get dateFormatHint(): string {
         return SdkStrings.hint(CalendarNames.shortDatePattern, SdkStrings.dateFormatLetters);
     }

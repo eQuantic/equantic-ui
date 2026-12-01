@@ -342,7 +342,7 @@ public class ThemeSlotsTests
     {
         ["Button"] = () => new Button("Continue"),
         ["IconButton"] = () => new IconButton(new Icon(Icons.Search), "Search"),
-        ["TextInput"] = () => new TextInput("ana@example.com", _ => { }, label: "Email", size: SizeVariant.Medium),
+        ["TextInput"] = () => new TextInput("ana@example.com", _ => { }, title: "Email", size: SizeVariant.Medium),
         ["SegmentedControl"] = () => new SegmentedControl(["All", "Income"], 0, _ => { }),
         ["Stepper"] = () => new Stepper(2, _ => { }),
         ["Select"] = () => new Select(["Lisbon", "Porto"], 0, _ => { }),

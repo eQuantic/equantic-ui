@@ -495,49 +495,57 @@ public sealed class ThemeVarMap
         if (!value.Contains("light-dark(") && !value.StartsWith('#') && !value.Contains("var(--eq-on-more")) return value;
 
         // A value that IS a token's is its variable, before any token is looked for inside it: a colour
-        // written with its More pair holds its Standard pair, which can be another role's whole value.
+        // written with its More pair holds its Standard pair, which can be another role's whole value. A value
+        // that holds no token passes through as it is, before it is read position by position.
+        var holdsOne = false;
         foreach (var (tokenCss, variable) in _entries)
-            if (value == tokenCss) return variable;
-
-        // Composite values (gradients, borders) resolve by substring replacement of known token strings,
-        // the colours written with a More pair first, for the same reason.
-        foreach (var (tokenCss, variable) in _entries.Where(entry => entry.TokenCss.StartsWith("var(--eq-on-more", StringComparison.Ordinal))
-                     .Concat(_entries.Where(entry => !entry.TokenCss.StartsWith("var(--eq-on-more", StringComparison.Ordinal))))
         {
-            if (value.Contains(tokenCss))
-                value = ReplaceAtTokenBoundary(value, tokenCss, variable);
+            if (value == tokenCss) return variable;
+            holdsOne = holdsOne || value.Contains(tokenCss, StringComparison.Ordinal);
         }
-        return value;
-    }
+        if (!holdsOne) return value;
 
-    /// <summary>
-    /// Substring replacement is WRONG for hex colors: they are variable-length, so an opaque token
-    /// (<c>#ffffff</c>) is a PREFIX of its own translucent form (<c>#ffffff0a</c>). A naive Replace
-    /// rewrites the prefix and strands the alpha OUTSIDE the var — <c>var(--x, #ffffff)0a</c> —
-    /// which is invalid CSS, so the browser drops the whole declaration and the style silently
-    /// vanishes. Any palette holding "white at 10%" next to an opaque white token hits this.
-    /// A match therefore only counts when the following character cannot extend the color literal.
-    /// </summary>
-    private static string ReplaceAtTokenBoundary(string value, string token, string replacement)
-    {
+        // A composite value (a gradient, a border) is read ONCE, start to end (#2009). At each position the colours
+        // written with a More pair are tried before the plain ones, for the same reason, and a replacement is
+        // passed over whole: replaced in turn on the value already rewritten, a later entry matched inside the
+        // fallback an earlier one had just written, and `1px solid var(--eq-color-border-strong,
+        // var(--eq-color-border, …))` came out nested.
         var builder = new System.Text.StringBuilder(value.Length);
         var index = 0;
-        while (true)
+        while (index < value.Length)
         {
-            var found = value.IndexOf(token, index, StringComparison.Ordinal);
-            if (found < 0)
+            var matched = false;
+            foreach (var (tokenCss, variable) in _steppedFirst)
             {
-                builder.Append(value, index, value.Length - index);
-                return builder.ToString();
+                if (!value.AsSpan(index).StartsWith(tokenCss, StringComparison.Ordinal)) continue;
+                var after = index + tokenCss.Length;
+                // A hex colour is variable-length: an opaque token is a PREFIX of its own translucent form, so a
+                // match counts only where the next character cannot extend the literal (see ExtendsLiteral).
+                if (ExtendsLiteral(value, after)) continue;
+                builder.Append(variable);
+                index = after;
+                matched = true;
+                break;
             }
-
-            var after = found + token.Length;
-            var extendsLiteral = after < value.Length && Uri.IsHexDigit(value[after]);
-            builder.Append(value, index, found - index);
-            builder.Append(extendsLiteral ? token : replacement);
-            index = after;
+            if (!matched) builder.Append(value[index++]);
         }
+        return builder.ToString();
     }
+
+    /// <summary>The entries in the order a composite value tries them at each position: the colours written with a
+    /// More pair before the plain ones, each group in the order the theme's roles registered. Written once, by
+    /// <see cref="Build"/>: a map is shared by every request rendered under its theme.</summary>
+    private (string TokenCss, string Variable)[] _steppedFirst = [];
+
+    /// <summary>
+    /// Whether the character at <paramref name="after"/> extends a colour literal that ended just before it. Substring
+    /// replacement is WRONG for hex colors: they are variable-length, so an opaque token (<c>#ffffff</c>) is a PREFIX of
+    /// its own translucent form (<c>#ffffff0a</c>). Replacing the prefix strands the alpha OUTSIDE the var —
+    /// <c>var(--x, #ffffff)0a</c> — which is invalid CSS, so the browser drops the whole declaration and the style
+    /// silently vanishes. Any palette holding "white at 10%" next to an opaque white token hits this. A match therefore
+    /// only counts when the following character cannot extend the color literal.
+    /// </summary>
+    private static bool ExtendsLiteral(string value, int after) => after < value.Length && Uri.IsHexDigit(value[after]);
 
     private static ThemeVarMap Build(IAppTheme theme)
     {
@@ -573,6 +581,9 @@ public sealed class ThemeVarMap
             map.Register(colors.Hover, $"{name}-hover");
         }
 
+        static bool Stepped((string TokenCss, string Variable) entry) =>
+            entry.TokenCss.StartsWith("var(--eq-on-more", StringComparison.Ordinal);
+        map._steppedFirst = [.. map._entries.Where(Stepped), .. map._entries.Where(entry => !Stepped(entry))];
         return map;
     }
 

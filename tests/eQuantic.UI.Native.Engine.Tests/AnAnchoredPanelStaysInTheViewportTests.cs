@@ -22,7 +22,7 @@ public class AnAnchoredPanelStaysInTheViewportTests
     private static PhotonHost OpenPicker(float width)
     {
         var page = new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.All(16) },
-            new DatePicker(new DateOnly(2026, 11, 27), _ => { }, label: "Delivery"));
+            new DatePicker(new DateOnly(2026, 11, 27), _ => { }, title: "Delivery"));
         var host = new PhotonHost(page, Theme, ThemeMode.Light, width, 900);
         host.RenderFrame(new DisplayListBuilder());
         var opener = host.Semantics().Single(node => node.Expanded is not null);

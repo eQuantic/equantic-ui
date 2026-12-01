@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { atomicDeclaration, atomizeEntries } from './style-atomizer';
-import { photonTheme } from './design-system.generated';
 import { getPhotonTheme, setPhotonTheme } from './photon-context';
-import { ColorToken, type AppTheme } from './value-types';
 import { standardTokenValue, tokenValue } from './css-values';
+import { sharedPairTheme } from './shared-pair-theme';
 
 /**
- * The twin's half of `ContrastLevelStylesheetTests.ARoleWhosePairAnotherRoleShares_ReadsItsOwnVariable` (#1951).
+ * The twin's half of `ContrastLevelStylesheetTests.ARoleWhosePairAnotherRoleShares_ReadsItsOwnVariable` (#1951, #2009).
  * A colour written with its More pair holds its Standard pair, so when another role's whole value IS that pair,
  * the map must match a written value whole before it looks inside one, and look for the colours written with a
  * More pair before the plain ones. Looked at the other way round, the plain role's variable was written inside
@@ -15,14 +14,6 @@ import { standardTokenValue, tokenValue } from './css-values';
 describe('a theme colour whose Standard pair another role shares reads its own variable', () => {
   const previous = getPhotonTheme();
   afterEach(() => setPhotonTheme(previous));
-
-  /** Photon's theme with its Border answered by BorderStrong's Standard pair, and no More pair. */
-  function sharedPairTheme(): AppTheme {
-    const strong = photonTheme.borderStrong;
-    return Object.create(photonTheme, {
-      border: { value: new ColorToken(strong.light, strong.dark) },
-    }) as AppTheme;
-  }
 
   /** The value the atomizer writes for a declaration, read back from the class it hands out. */
   const written = (property: string, value: string) =>
@@ -47,10 +38,21 @@ describe('a theme colour whose Standard pair another role shares reads its own v
     expect(written('border-color', tokenValue(theme.border))).toBe(
       `var(--eq-color-border, ${standard})`,
     );
-    // Inside a composite value it is read first too. Its fallback may still nest the plain role's variable,
-    // which is #2009, so the start is what is pinned, as the C# test pins it.
-    expect(written('border', `1px solid ${tokenValue(strong)}`)).toMatch(
-      /^1px solid var\(--eq-color-border-strong, /,
+    // Inside a composite value it is read first too, and the value is read once, start to end, so the
+    // fallback is the Standard pair as written, never rewritten again into the plain role's variable (#2009).
+    expect(written('border', `1px solid ${tokenValue(strong)}`)).toBe(
+      `1px solid var(--eq-color-border-strong, ${standard})`,
+    );
+    expect(written('border', `1px solid ${tokenValue(theme.border)}`)).toBe(
+      `1px solid var(--eq-color-border, ${standard})`,
+    );
+    expect(
+      written(
+        'box-shadow',
+        `0 0 0 1px ${tokenValue(strong)}, 0 0 0 2px ${tokenValue(theme.border)}`,
+      ),
+    ).toBe(
+      `0 0 0 1px var(--eq-color-border-strong, ${standard}), 0 0 0 2px var(--eq-color-border, ${standard})`,
     );
   });
 });

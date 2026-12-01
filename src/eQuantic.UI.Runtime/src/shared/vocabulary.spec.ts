@@ -169,3 +169,14 @@ describe('WebFrame content', () => {
     expect(new WebFrame(WebContent.document('<p>a</p>'), 'A').content.isInline).toBe(true);
   });
 });
+
+// C# twin: Text.PlainContent. A twin a component reads must carry the member, or the transpiled component reads
+// undefined in the browser with every type check green: a field's error read as empty and never shown (#1609).
+describe("a text's plain content", () => {
+  it('is its content, or its runs joined when it is built from runs', () => {
+    expect(new Text('Billing email').plainContent).toBe('Billing email');
+    const styled = new Text('', null, null, null, { spans: [{ content: 'Billing ' }, { content: 'email' }] as never });
+    expect(styled.content).toBe('');
+    expect(styled.plainContent).toBe('Billing email');
+  });
+});

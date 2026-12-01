@@ -49,7 +49,7 @@ public class FormControlSlotsTests
                 Controls = new ControlsTheme { Height = Rung(SizeVariant.Medium, 52, 44) },
             }),
             (52, 52), (44, 44)),
-        new Case("Input", () => new TextInput("ana@example.com", _ => { }, label: "Email"),
+        new Case("Input", () => new TextInput("ana@example.com", _ => { }, title: "Email"),
             Photon.With(input: new InputTheme
             {
                 Controls = new ControlsTheme { Height = Rung(SizeVariant.Large, 60, 50) },
@@ -134,7 +134,7 @@ public class FormControlSlotsTests
         }
 
         Expect("the icon button's container", new IconButton(new Icon(Icons.Search), "Search"), 40, 40);
-        ExpectHeight("the text field's container", new TextInput("ana", _ => { }, label: "Email"), 56);
+        ExpectHeight("the text field's container", new TextInput("ana", _ => { }, title: "Email"), 56);
         ExpectHeight("the search bar", new SearchField("harbour", _ => { }), 56);
         Expect("the checkbox", new Checkbox(false, () => { }, "Remember me"), 18, 18);
         Expect("the radio", new RadioGroup(["Card", "Cash"], 0, _ => { }), 20, 20);
@@ -161,7 +161,7 @@ public class FormControlSlotsTests
                 missing.Add($"{what} {height} tall");
         }
 
-        ExpectHeight("the compact text field", new TextInput("ana", _ => { }, label: "Email"), 56);
+        ExpectHeight("the compact text field", new TextInput("ana", _ => { }, title: "Email"), 56);
         ExpectHeight("the compact search bar", new SearchField("harbour", _ => { }), 56);
         ExpectHeight("the compact chip", new Chip("Income", ChipKind.Filter, false, () => { }), 32);
         ExpectHeight("the compact small segmented button",
@@ -180,7 +180,7 @@ public class FormControlSlotsTests
         [
             new IconButton(new Icon(Icons.Search), "Search", size: SizeVariant.Small),
             new IconButton(new Icon(Icons.Search), "Search", size: SizeVariant.XLarge),
-            new TextInput("ana", _ => { }, label: "Email", leading: Icons.Mail),
+            new TextInput("ana", _ => { }, title: "Email", leading: Icons.Mail),
             new SearchField("harbour", _ => { }),
             new TimePicker(new TimeOnly(9, 30), _ => { }),
             new Stepper(2, _ => { }),
