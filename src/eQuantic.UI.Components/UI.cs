@@ -733,9 +733,10 @@ public static class UI
         InputTheme? style = null, string? semanticLabel = null, ITextInputFormatter? formatter = null,
         bool titleHidden = false) =>
         new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
-            style, semanticLabel, formatter)
+            style, semanticLabel)
         {
             TitleHidden = titleHidden,
+            Formatter = formatter,
         };
 
     /// <summary>The search entry. Null placeholder = the SDK's localized default.</summary>

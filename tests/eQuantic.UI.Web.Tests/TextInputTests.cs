@@ -48,10 +48,10 @@ public class TextInputTests
     {
         var first = new Refusing();
         var second = new Refusing();
-        var kept = new TextInput("", _ => { }, "CPF", formatter: first);
+        var kept = new TextInput("", _ => { }, "CPF") { Formatter = first };
         Entry(kept.Build(new ComponentContext(Theme))).Formatter.Should().BeSameAs(first);
 
-        kept.AdoptConfig(new TextInput("", _ => { }, "CPF", formatter: second));
+        kept.AdoptConfig(new TextInput("", _ => { }, "CPF") { Formatter = second });
 
         Entry(kept.Build(new ComponentContext(Theme))).Formatter.Should().BeSameAs(second,
             "the parent's second build handed a second formatter, and the kept instance draws it");
@@ -63,7 +63,7 @@ public class TextInputTests
         var formatter = new Refusing();
         var form = new FormController();
         form.Add("cpf");
-        var input = (TextInput)new FormInput(form, "cpf", "CPF", formatter: formatter).Build(new ComponentContext(Theme));
+        var input = (TextInput)new FormInput(form, "cpf", "CPF") { Formatter = formatter }.Build(new ComponentContext(Theme));
         input.Formatter.Should().BeSameAs(formatter);
     }
 

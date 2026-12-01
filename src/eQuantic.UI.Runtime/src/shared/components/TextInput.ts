@@ -4,6 +4,7 @@ export class TextInput extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TextInput';
     _focused: boolean = false;
     _titleHidden: boolean = false;
+    _formatter: any = null;
     _disabled: boolean = false;
     _autofocus: boolean = false;
     _obscure: boolean = false;
@@ -30,7 +31,15 @@ export class TextInput extends StatefulComponent {
     declare kind: $TextEntryKindValue;
     declare prefix: any;
     declare suffix: any;
-    declare formatter: any;
+
+    get formatter() {
+        return this._formatter;
+    }
+
+    set formatter(value) {
+        this._formatter = value;
+    }
+
     declare style: any;
 
     get disabled() {
@@ -67,7 +76,6 @@ export class TextInput extends StatefulComponent {
 
     constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = 'large', trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, props?: any) {
         super();
-        const formatter = $eq.services.resolve('ITextInputFormatter');
         if (value !== undefined) this.value = value;
         if (onChanged !== undefined) this.onChanged = onChanged;
         if (title !== undefined) this.title = title;
@@ -99,7 +107,6 @@ export class TextInput extends StatefulComponent {
         this.prefix = prefix;
         this.suffix = suffix;
         this.style = style;
-        this.formatter = formatter;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -169,7 +176,7 @@ export class TextInput extends StatefulComponent {
         this.prefix = fresh.prefix;
         this.suffix = fresh.suffix;
         this.style = fresh.style;
-        this.formatter = fresh.formatter;
+        this._formatter = fresh.formatter;
         this._disabled = fresh.disabled;
         this._autofocus = fresh.autofocus;
         this._obscure = fresh.obscure;

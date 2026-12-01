@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, $TextEntryKindValue, Box, BuildContext, FormController, StatelessComponent, TextInput, VisualNode } from "../runtime-exports";
+import { $SizeVariantValue, $TextEntryKindValue, Box, BuildContext, FormController, StatelessComponent, TextInput, VisualNode } from "../runtime-exports";
 
 export class FormInput extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.FormInput';
@@ -21,7 +21,6 @@ export class FormInput extends StatelessComponent {
 
     constructor(form?: any, name?: any, title: any = null, placeholder: any = null, helper: any = null, leading: any = null, size: any = 'large', kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, props?: any) {
         super();
-        const formatter = $eq.services.resolve('ITextInputFormatter');
         if (form !== undefined) this.form = form;
         if (name !== undefined) this.name = name;
         if (title !== undefined) this.title = title;
@@ -51,14 +50,13 @@ export class FormInput extends StatelessComponent {
         this.prefix = prefix;
         this.suffix = suffix;
         this.style = style;
-        this.formatter = formatter;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(_context: BuildContext) {
         let field = this.form.field(this.name);
         if (field == null) return new Box();
-        return new TextInput(field.value, (value: string) => this.form.set(this.name, value), this.title, this.placeholder, this.helper, VisualNode.fromString(field.visibleError), this.leading, this.size, null, this.kind, this.prefix, this.suffix, this.style, this.semanticLabel, { obscure: this.obscure, autofocus: this.autofocus, disabled: this.disabled || this.form.submitting, onFocusChanged: (focused: boolean) => {
+        return new TextInput(field.value, (value: string) => this.form.set(this.name, value), this.title, this.placeholder, this.helper, VisualNode.fromString(field.visibleError), this.leading, this.size, null, this.kind, this.prefix, this.suffix, this.style, this.semanticLabel, { formatter: this.formatter, obscure: this.obscure, autofocus: this.autofocus, disabled: this.disabled || this.form.submitting, onFocusChanged: (focused: boolean) => {
             if (!focused) this.form.touch(this.name);
         } });
     }

@@ -61,6 +61,7 @@ eQuantic.UI.Components.DateTimePicker.DateSemanticLabel.get -> string?
 eQuantic.UI.Components.DateTimePicker.TimeSemanticLabel.get -> string?
 eQuantic.UI.Components.DateTimePicker.TitleHidden.get -> bool
 eQuantic.UI.Components.DateTimePicker.TitleHidden.init -> void
+eQuantic.UI.Components.FormInput.FormInput(eQuantic.UI.Primitives.FormController! form, string! name, eQuantic.UI.Primitives.VisualNode? title = null, string? placeholder = null, eQuantic.UI.Primitives.VisualNode? helper = null, eQuantic.UI.Primitives.Icons? leading = null, eQuantic.UI.Primitives.SizeVariant size = eQuantic.UI.Primitives.SizeVariant.Large, eQuantic.UI.Primitives.TextEntryKind kind = eQuantic.UI.Primitives.TextEntryKind.Text, string? prefix = null, string? suffix = null, eQuantic.UI.Primitives.InputTheme? style = null, string? semanticLabel = null) -> void
 eQuantic.UI.Components.FormInput.Title.get -> eQuantic.UI.Primitives.VisualNode?
 eQuantic.UI.Components.FormInput.Title.init -> void
 eQuantic.UI.Components.FormInput.SemanticLabel.get -> string?
@@ -76,6 +77,7 @@ eQuantic.UI.Components.NumberInput.Title.get -> eQuantic.UI.Primitives.VisualNod
 eQuantic.UI.Components.NumberInput.SemanticLabel.get -> string?
 eQuantic.UI.Components.NumberInput.Helper.get -> eQuantic.UI.Primitives.VisualNode?
 eQuantic.UI.Components.NumberInput.Error.get -> eQuantic.UI.Primitives.VisualNode?
+eQuantic.UI.Components.TextInput.TextInput(string! value, System.Action<string!>? onChanged = null, eQuantic.UI.Primitives.VisualNode? title = null, string? placeholder = null, eQuantic.UI.Primitives.VisualNode? helper = null, eQuantic.UI.Primitives.VisualNode? error = null, eQuantic.UI.Primitives.Icons? leading = null, eQuantic.UI.Primitives.SizeVariant size = eQuantic.UI.Primitives.SizeVariant.Large, eQuantic.UI.Primitives.VisualNode? trailing = null, eQuantic.UI.Primitives.TextEntryKind kind = eQuantic.UI.Primitives.TextEntryKind.Text, string? prefix = null, string? suffix = null, eQuantic.UI.Primitives.InputTheme? style = null, string? semanticLabel = null) -> void
 eQuantic.UI.Components.TextInput.Title.get -> eQuantic.UI.Primitives.VisualNode?
 eQuantic.UI.Components.TextInput.SemanticLabel.get -> string?
 eQuantic.UI.Components.TextInput.TitleHidden.get -> bool

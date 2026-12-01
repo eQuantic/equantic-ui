@@ -18,6 +18,7 @@ import { setPhotonTheme } from './photon-context';
 import { Column, Text, TextEntry } from './vocabulary';
 import { TextInput } from './components/TextInput';
 import { SearchField } from './components/SearchField';
+import { UI } from './components/UI';
 
 setPhotonTheme(photonTheme);
 
@@ -389,5 +390,39 @@ describe('SearchField end to end (transpiled component)', () => {
     expect(container.textContent).toContain('|s:1');
 
     container.remove();
+  });
+});
+
+describe('a text input hands its formatter to its entry (#1974)', () => {
+  /** Every node of a built tree, through each field that holds a node or a list of them. */
+  const walk = (node: unknown, found: unknown[] = []): unknown[] => {
+    if (node === null || typeof node !== 'object') return found;
+    found.push(node);
+    for (const value of Object.values(node as Record<string, unknown>)) {
+      if (Array.isArray(value)) value.forEach((item) => walk(item, found));
+      else if (value !== null && typeof value === 'object' && 'nodeKind' in (value as object)) walk(value, found);
+    }
+    return found;
+  };
+  const entryOf = (input: TextInput) =>
+    walk(input.build({ theme: photonTheme, typeScale: 1 } as never)).find((node) => node instanceof TextEntry) as TextEntry;
+  const formatter = () => ({
+    format: (current: unknown) => current,
+    command: () => null,
+    prose: false,
+    overwriting: false,
+    isLiteral: () => false,
+  });
+
+  it('on its first build and on a parent\'s second, as the C# TextInputTests do', () => {
+    const first = formatter();
+    const second = formatter();
+    // Through the factory a page calls, which hands the formatter on as the C# one does.
+    const field = (formatter: unknown) =>
+      UI.textInput('', () => {}, Text.fromString('CPF') as never, null, null, null, null, 'large', null, 'text', null, null, null, null, formatter);
+    const kept = field(first);
+    expect(entryOf(kept).formatter).toBe(first);
+    kept.adoptConfig(field(second));
+    expect(entryOf(kept).formatter).toBe(second);
   });
 });

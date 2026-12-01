@@ -22,8 +22,7 @@ public sealed class FormInput : StatelessComponent
     public FormInput(FormController form, string name, VisualNode? title = null,
         string? placeholder = null, VisualNode? helper = null, Icons? leading = null,
         SizeVariant size = SizeVariant.Large, TextEntryKind kind = TextEntryKind.Text,
-        string? prefix = null, string? suffix = null, InputTheme? style = null, string? semanticLabel = null,
-        ITextInputFormatter? formatter = null)
+        string? prefix = null, string? suffix = null, InputTheme? style = null, string? semanticLabel = null)
     {
         Form = form;
         Name = name;
@@ -37,7 +36,6 @@ public sealed class FormInput : StatelessComponent
         Prefix = prefix;
         Suffix = suffix;
         Style = style;
-        Formatter = formatter;
     }
 
     public FormController Form { get; init; }
@@ -90,8 +88,9 @@ public sealed class FormInput : StatelessComponent
 
         return new TextInput(field.Value, value => Form.Set(Name, value), Title,
             Placeholder, Helper, field.VisibleError, Leading, Size, kind: Kind, prefix: Prefix, suffix: Suffix,
-            style: Style, semanticLabel: SemanticLabel, formatter: Formatter)
+            style: Style, semanticLabel: SemanticLabel)
         {
+            Formatter = Formatter,
             Obscure = Obscure,
             Autofocus = Autofocus,
             Disabled = Disabled || Form.Submitting,
