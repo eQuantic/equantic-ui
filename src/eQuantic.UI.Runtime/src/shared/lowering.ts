@@ -709,6 +709,15 @@ function settleParts(node: VisualNodeValue, lowered: HtmlNode, mark: PartsMark, 
       else otherLowered(mark, node.nodeKind);
       return;
     }
+    case 'anchored': {
+      // A combobox: the trigger a listbox hangs from, whose element took the role when the node was lowered (C# twin,
+      // #2061). A text entry at the anchor is named through the entry, and is a control already.
+      const anchored = node as unknown as AnchoredNode;
+      const combobox = anchored.panelRole === 'listbox' && anchored.anchor.nodeKind === 'pressable' ? comboboxOf(lowered) : null;
+      if (combobox) controlLowered(mark, combobox, !!(anchored.anchor as PressableNode).label);
+      else otherLowered(mark, node.nodeKind);
+      return;
+    }
     default:
       otherLowered(mark, node.nodeKind);
   }
@@ -6529,6 +6538,16 @@ function textControlOf(node: HtmlNode): HtmlNode | null {
   if (node.tag === 'input' || node.tag === 'textarea') return node;
   for (const child of node.children) {
     const found = textControlOf(child);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** The element an anchored node's lowering made the combobox, its trigger's (C# twin: `ComboboxIn`, #2061). */
+function comboboxOf(node: HtmlNode): HtmlNode | null {
+  if (node.attributes['role'] === 'combobox') return node;
+  for (const child of node.children) {
+    const found = comboboxOf(child);
     if (found) return found;
   }
   return null;

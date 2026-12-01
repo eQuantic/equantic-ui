@@ -186,6 +186,12 @@ internal sealed partial class WebLoweringVisitor(
             case Pressable { Role: PressableRole.Checkbox or PressableRole.Radio or PressableRole.Switch } pressable:
                 _naming.Control(mark, lowered, named: pressable.Label is { Length: > 0 });
                 break;
+            // A combobox: the trigger a listbox hangs from, whose element took the role when the anchored node was
+            // lowered (#2061). A text entry at the anchor is named through the entry, and is a control already.
+            case Anchored { PanelRole: AnchorPanelRole.Listbox, Anchor: Pressable trigger }
+                when ComboboxIn(lowered) is { } combobox:
+                _naming.Control(mark, combobox, named: trigger.Label is { Length: > 0 });
+                break;
             default:
                 _naming.Other(mark, node.NodeKind);
                 break;

@@ -684,8 +684,8 @@ public static class UI
             TitleHidden = titleHidden,
         };
 
-    /// <summary>A time of day, picked from a list of slots. <paramref name="semanticLabel"/> names it, with the
-    /// words of its <paramref name="title"/> when it has one (#2061).</summary>
+    /// <summary>A time of day, picked from a list of slots. Its <paramref name="title"/> is drawn above it and names it,
+    /// and <paramref name="semanticLabel"/> names it over the title (#2061).</summary>
     public static TimePicker TimePicker(TimeOnly? selected = null, Action<TimeOnly>? onChanged = null,
         int stepMinutes = 30, TimeOnly? min = null, TimeOnly? max = null, VisualNode? title = null,
         InputTheme? style = null, string? semanticLabel = null) =>
@@ -710,16 +710,16 @@ public static class UI
         new Calendar(selected, onChanged, min, max, style, firstDayOfWeek);
 
     /// <summary>One choice out of a dropdown list: the ungrouped <paramref name="options"/> first, then
-    /// each of <paramref name="groups"/> under its heading, one index across them all. <paramref name="label"/>
-    /// names it; <paramref name="labelHidden"/> draws no label, for a form that lays its own, and the label still
-    /// names the field (#1838, #1988).</summary>
+    /// each of <paramref name="groups"/> under its heading, one index across them all. <paramref name="title"/> is
+    /// drawn above it and names it; <paramref name="titleHidden"/> draws no title, for a form that lays its own, and
+    /// <paramref name="semanticLabel"/> names it then (#1838, #2061).</summary>
     public static Select Select(IReadOnlyList<string>? options = null, int selectedIndex = -1,
         Action<int>? onChanged = null, VisualNode? hint = null, IReadOnlyList<OptionGroup>? groups = null,
-        InputTheme? style = null, Func<int, VisualNode>? optionBuilder = null, string label = "",
-        bool labelHidden = false) =>
-        new Select(options, selectedIndex, onChanged, hint, groups, style, optionBuilder, label)
+        InputTheme? style = null, Func<int, VisualNode>? optionBuilder = null, VisualNode? title = null,
+        string? semanticLabel = null, bool titleHidden = false) =>
+        new Select(options, selectedIndex, onChanged, hint, groups, style, optionBuilder, title, semanticLabel)
         {
-            LabelHidden = labelHidden,
+            TitleHidden = titleHidden,
         };
 
     /// <summary>The full text field: title, helper, error, leading icon, and a trailing SLOT

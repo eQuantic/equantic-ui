@@ -19,7 +19,7 @@
         "samples/DefaultUIDashboard/Program.cs": "4ef2e83b6e34bfc2847e1e71abb0703e4e1e40b8a7890753e690c0f9857bd0b0",
         "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "0a52487ecd4e7766af0c28739f466d80c86ee9c9b0cc34805a71e9c432d6cec5",
         "samples/DefaultUIDashboard/Screens/ConsoleData.cs": "abcb0a957c3823167118ea3f6ea2f100dc9e0aab969910388f3e3d4c4c91403e",
-        "samples/DefaultUIDashboard/Screens/PaymentsPage.cs": "cbfabce5bb87028b136165b7900436728b53bca61187632ffdfc2732333c2ff9"
+        "samples/DefaultUIDashboard/Screens/PaymentsPage.cs": "85d4eb4e76de9c88b6cf341b6cc3142053cf13f111d970e1db8006b4028d1ab1"
       }
     },
     "web-charts.png": {

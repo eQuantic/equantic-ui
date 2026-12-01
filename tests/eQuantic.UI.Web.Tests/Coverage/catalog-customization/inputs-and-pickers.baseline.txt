@@ -25,8 +25,8 @@ OptionGroup.Options  text  kept: an option's name, as Select's; the option build
 SearchField.Placeholder  text  kept: a text field's placeholder is drawn by the field itself, as text
 SearchField.Query  text  kept: the field's value
 SegmentedControl.Segments  text  kept: a segment's name, its accessible name; the segment builder draws it (#1548)
-Select(label)  text  #2061: the select's drawn label, a title node once a part names a combobox (#1838)
 Select(options)  text  kept: an option's name, its accessible name, typeahead key and the closed field's text; the option builder draws it (#1548)
+Select(semanticLabel)  text  kept: the field's accessible name, never drawn, for a form that draws its label in a cell of its own (#1609)
 Stepper.Label  text  kept: what the stepper counts, its accessible name
 Stepper.Suffix  text  kept: part of the value, written and announced with the number
 TextInput(placeholder)  text  kept: a text field's placeholder is drawn by the field itself, as text
@@ -34,4 +34,4 @@ TextInput(prefix)  text  kept: part of the value, drawn beside it and announced 
 TextInput(semanticLabel)  text  kept: the field's accessible name, never drawn, for a form that draws its label in a cell of its own (#1609)
 TextInput(suffix)  text  kept: part of the value, drawn beside it and announced with the field's name, as Stepper.Suffix is (#1761)
 TextInput(value)  text  kept: the field's value
-TimePicker(semanticLabel)  text  kept: the picker's accessible name, never drawn; its drawn title names it once a part reaches a combobox (#2061)
+TimePicker(semanticLabel)  text  kept: the field's accessible name, never drawn, for a form that draws its label in a cell of its own (#1609)

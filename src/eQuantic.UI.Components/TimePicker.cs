@@ -38,12 +38,12 @@ public sealed class TimePicker : StatefulComponent
     public TimeOnly? Max { get; private set; }
     /// <summary>
     /// What is drawn above the picker, in the label role and the secondary colour when it names neither, as a
-    /// field's title is (<see cref="TextInput.Title"/>). It does not name the picker yet: a picker is a combobox,
-    /// which no part reaches until #2061, so an app gives <see cref="SemanticLabel"/> the same words.
+    /// field's title is (<see cref="TextInput.Title"/>), and what names the picker's combobox through its part (#2061).
     /// </summary>
     public VisualNode? Title { get; private set; }
 
-    /// <summary>The picker's name, never drawn; null names it by the SDK's word for choosing a time.</summary>
+    /// <summary>The picker's name when it is not the title's words, never drawn; with neither, the SDK's word for
+    /// choosing a time names it.</summary>
     public string? SemanticLabel { get; private set; }
 
     /// <summary>This picker's own look, laid over the theme's <see cref="IAppTheme.Input"/> slot with
@@ -91,6 +91,8 @@ public sealed class TimePicker : StatefulComponent
 
     public override VisualNode Build(ComponentContext context)
     {
+        var named = !string.IsNullOrWhiteSpace(SemanticLabel);
+        var title = TextInput.Drawn(Title);
         var theme = context.Theme;
         // The instance's style over the theme's Input slot, then its control ladder, then the component's own (§3.10): the field
         // and each row of its panel share the padding and the gap, and a row is the field's height
@@ -181,7 +183,8 @@ public sealed class TimePicker : StatefulComponent
             new Pressable(box, Disabled ? null : Toggle)
             {
                 Disabled = Disabled,
-                Label = string.IsNullOrWhiteSpace(SemanticLabel) ? SdkStrings.ChooseTime : SemanticLabel,
+                // Its semantic label names it, or else its drawn title through its part, or else the SDK's word (#2061).
+                Label = named ? SemanticLabel : title is null ? SdkStrings.ChooseTime : null,
                 Expanded = _open && !Disabled,
             },
             panel)
@@ -208,17 +211,18 @@ public sealed class TimePicker : StatefulComponent
         picker = new Shortcut(picker, KeyChord.ArrowUp,
             () => SetState(() => _highlight = Math.Max(0, highlight - 1))) { Enabled = moving };
         picker = new Shortcut(picker, KeyChord.Enter, () => Pick(times[highlight])) { Enabled = moving };
-        if (TextInput.Drawn(Title) is not { } title) return picker;
+        if (title is null) return picker;
 
-        // The title above the picker, in a field's look and at a field's gap: a plain box, since a part beside the
-        // combobox would reach no control and climb to name the dialog around the picker (#2061).
+        // The title above the picker, in a field's look and at a field's gap, naming the combobox through its part as a
+        // field's title names its entry, the two in one column, unless a semantic label names it (#2061).
         var column = new Column(gap: 0) { Width = SizeValue.Fill };
-        column.Add(new Box(new BoxStyle
+        var drawn = new Box(new BoxStyle
         {
             Foreground = theme.TextSecondary,
             Content = new ContentStyle { Role = input?.LabelRole ?? TypeRole.Label },
             Padding = new EdgeInsets(0, 0, 0, input?.LabelGap ?? 6),
-        }, title));
+        }, title);
+        column.Add(named ? drawn : new LabelPart(drawn));
         column.Add(picker);
         return column;
     }
