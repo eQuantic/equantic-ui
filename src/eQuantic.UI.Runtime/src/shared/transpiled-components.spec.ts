@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import type { HtmlNode } from '../core/types';
 import { Button } from './components/Button';
 import { Card } from './components/Card';
-import { Column, Text } from './vocabulary';
+import { Column, Text, VisualNode } from './vocabulary';
 import { photonTheme } from './design-system.generated';
 import { setPhotonTheme } from './photon-context';
 import { ProgressBar } from './components/ProgressBar';
@@ -20,11 +20,12 @@ import { AppThemeExtensions, ButtonTheme, ProgressTheme } from './theme-slots';
 
 describe('transpiled shared Button (real eqc output)', () => {
   it('renders the same composition the C# WebRealizer pins (button > box > row > label)', () => {
-    const button = new Button('Continuar');
+    // The words cross as the node C# converts them to (#1607), and name the button from inside it.
+    const button = new Button(VisualNode.fromString('Continuar'));
     const node: HtmlNode = button.render();
 
     expect(node.tag).toBe('button');
-    expect(node.attributes['aria-label']).toBe('Continuar');
+    expect(node.attributes['aria-label']).toBeUndefined();
 
     const box = node.children[0];
     expect(box.tag).toBe('div');
@@ -46,11 +47,11 @@ describe('transpiled shared Button (real eqc output)', () => {
   it("lays its own style over the theme's Button slot, member by member", () => {
     setPhotonTheme(AppThemeExtensions.with(photonTheme, null, new ButtonTheme({ minWidth: 173, outlineWidth: 3 })));
     try {
-      const own = new Button('Editar', 'outline', 'medium', null, new ButtonTheme({ minWidth: 191 })).render();
+      const own = new Button(VisualNode.fromString('Editar'), 'outline', 'medium', null, new ButtonTheme({ minWidth: 191 })).render();
       expect(effectiveStyle(own.children[0])).toContain('min-width: 191px');
       expect(effectiveStyle(own.children[0])).toContain('border: 3px solid');
 
-      const plain = new Button('Editar', 'outline').render();
+      const plain = new Button(VisualNode.fromString('Editar'), 'outline').render();
       expect(effectiveStyle(plain.children[0])).toContain('min-width: 173px');
     } finally {
       setPhotonTheme(photonTheme);
@@ -58,7 +59,7 @@ describe('transpiled shared Button (real eqc output)', () => {
   });
 
   it('honors the C# parameter defaults (primary/medium) and explicit variants', () => {
-    const outline = new Button('Editar', 'outline');
+    const outline = new Button(VisualNode.fromString('Editar'), 'outline');
     const node = outline.render();
     const box = node.children[0];
 
@@ -69,7 +70,7 @@ describe('transpiled shared Button (real eqc output)', () => {
   it('disabled applies the 38% token-level opacity group and swallows the press', () => {
     let fired = false;
     const disabled = new Button(
-      'Salvar',
+      VisualNode.fromString('Salvar'),
       'primary',
       'medium',
       () => {
@@ -91,7 +92,7 @@ describe('transpiled shared Button (real eqc output)', () => {
 
   it('fires onPressed through the lowered click event', () => {
     let count = 0;
-    const button = new Button('Somar', 'primary', 'medium', () => {
+    const button = new Button(VisualNode.fromString('Somar'), 'primary', 'medium', () => {
       count++;
     });
     const node = button.render();
@@ -114,7 +115,7 @@ describe('transpiled shared Card (real eqc output)', () => {
   it('composes transpiled components inside abstract trees (Card wrapping a Column with a Button)', () => {
     const content = new Column(12);
     content.add(new Text('Portfolio overview', 'title'));
-    content.add(new Button('Transferir') as never);
+    content.add(new Button(VisualNode.fromString('Transferir')) as never);
 
     const node = new Card(content, 'outlined').render();
 

@@ -115,11 +115,16 @@ public class DragDismissTests
         return false;
     }
 
+    /// <summary>The sheet's button, found as a screen reader finds it: by the words its child names it with,
+    /// which a button that states no label carries only in the semantics (#1607).</summary>
+    private static SemanticNode Act(PhotonHost host) =>
+        host.Semantics().Single(stop => stop.Role == SemanticRole.Button && stop.Label == "Act");
+
     [Fact]
     public void TapInsideTheSheet_WithoutTravel_StillPresses()
     {
-        var (host, page, frame) = SettledSheet();
-        var button = frame.HitRegions.Single(r => r.Node.Label == "Act");
+        var (host, page, _) = SettledSheet();
+        var button = Act(host);
 
         host.PressDown(button.Bounds.Center.X, button.Bounds.Center.Y);
         host.PressUp(button.Bounds.Center.X, button.Bounds.Center.Y);
@@ -131,8 +136,8 @@ public class DragDismissTests
     [Fact]
     public void DragPastSlop_FollowsThePointer_AndCancelsThePress()
     {
-        var (host, page, frame) = SettledSheet();
-        var button = frame.HitRegions.Single(r => r.Node.Label == "Act");
+        var (host, page, _) = SettledSheet();
+        var button = Act(host);
         var x = button.Bounds.Center.X;
         var y = button.Bounds.Center.Y;
 
