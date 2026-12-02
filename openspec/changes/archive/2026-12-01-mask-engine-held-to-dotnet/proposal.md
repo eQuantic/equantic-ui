@@ -14,7 +14,7 @@ For a developer:
 var cpf = new MaskFormatter(@"000\.000\.000-00");
 var text = cpf.Fit("12345678901");            // "123.456.789-01"
 MaskedText read = cpf.Read(text);             // Value "12345678901", MaskCompleted true
-TextInput(value, onChanged, label: "CPF", formatter: cpf)   // a field the hosts start to honour in B and C
+TextInput(value, onChanged, title: "CPF", formatter: cpf)   // a field the hosts start to honour in B and C
 ```
 
 - **`eQuantic.UI.Masking`**, a new assembly and package, delivered by both SDKs with the namespace in scope, so the
