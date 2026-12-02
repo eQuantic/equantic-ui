@@ -38,9 +38,10 @@ internal sealed partial class SemanticsVisitor
         if (ListboxAnchoredBy(laidOut) is not null)
         {
             var shown = TextWithin(laidOut);
+            // Named by the parts that reach it, a picker's drawn title, over its own label (#2061).
             return Announce(new(SemanticRole.ComboBox, IdOf(laidOut), laidOut.Bounds,
-                node.Label ?? "", shown.Length == 0 ? null : shown,
-                node.Disabled, Expanded: node.Expanded));
+                NameOf(laidOut, node.Label) ?? "", shown.Length == 0 ? null : shown,
+                node.Disabled, Expanded: node.Expanded, Description: DescriptionOf(laidOut)));
         }
 
         // A check states its state beside the name, never inside it — the exact mirror of the web's
@@ -372,6 +373,11 @@ internal sealed partial class SemanticsVisitor
 
     /// <inheritdoc cref="Wraps"/>
     public bool Visit(Simulated node, LayoutNode laidOut) => Wraps;
+
+    /// <summary>A mask changes how the child is composited and what it hides of itself, never what a person
+    /// who cannot see it meets (#1938): a point the mask hides still takes its press, and the walk carries on
+    /// through it.</summary>
+    public bool Visit(OpacityMask node, LayoutNode laidOut) => Wraps;
 
     /// <summary>Every Text string under a node, joined — the derived accessible name of a control
     /// whose author gave it no explicit Label.</summary>

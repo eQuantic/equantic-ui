@@ -53,6 +53,68 @@ public class AWindowFrameCompositesItsLayersTests
         return builder.Build();
     }
 
+    // Two overlapping red bands over white, in a masked layer: opaque to a quarter of the box's width, gone from
+    // three quarters, a ramp between.
+    private static readonly (int X, int Y) InTheOpaqueEnd = (12, 20);
+    private static readonly (int X, int Y) InTheGoneEnd = (66, 20);
+    private static readonly (int X, int Y) InOneBandMidway = (40, 20);
+    private static readonly (int X, int Y) InBothBandsMidway = (40, 35);
+
+    private static DisplayList AnOpacityMaskOverTwoBands()
+    {
+        var builder = new DisplayListBuilder();
+        builder.Clear(Color.White);
+        var box = new Rect(10, 10, 60, 60);
+        var mask = new LinearOpacityGradient(90, [new(0.25f, 1), new(0.75f, 0)]);
+        builder.PushOpacityMaskLayer(box, Paint.Linear(new Point(10, 40), new Point(70, 40), Color.Black, Color.Black, GradientInterpolation.Straight),
+            new MaskStops(mask.Resolved).Texture());
+        builder.FillRect(new Rect(10, 10, 60, 30), Paint.Solid(new Color(200, 0, 0, 255)));
+        builder.FillRect(new Rect(10, 30, 60, 40), Paint.Solid(new Color(200, 0, 0, 255)));
+        builder.PopLayer();
+        return builder.Build();
+    }
+
+    [SkippableFact]
+    public void OnMetal_AnOpacityMask_Composites()
+    {
+        Skip.IfNot(MetalBackend.IsSupported, "No Metal device on this host.");
+        var (window, offscreen) = OnMetal(AnOpacityMaskOverTwoBands());
+
+        AssertTheMaskComposited(window);
+        window.Should().Equal(offscreen, "a window shows what the goldens see");
+    }
+
+    [SkippableFact]
+    public void OnVulkan_AnOpacityMask_Composites()
+    {
+        Skip.IfNot(VulkanBackend.IsSupported, "No Vulkan loader/device on this host.");
+        var (window, offscreen) = OnVulkan(AnOpacityMaskOverTwoBands());
+
+        AssertTheMaskComposited(window);
+        window.Should().Equal(offscreen, "a window shows what the goldens see");
+    }
+
+    /// <summary>
+    /// A window draws the mask, once. Where the mask is opaque the bands are red, where it is gone they are the page's
+    /// white (a layer drawn unmasked, as the windows drew it before #1952, would keep them red), and midway the two
+    /// bands' overlap is the same colour as one band alone, since the layer is one surface and the mask multiplies it
+    /// once, where blended draw by draw the overlap would be redder.
+    /// </summary>
+    private static void AssertTheMaskComposited(byte[] pixels)
+    {
+        var opaque = Pixel(pixels, InTheOpaqueEnd);
+        var gone = Pixel(pixels, InTheGoneEnd);
+        var one = Pixel(pixels, InOneBandMidway);
+        var both = Pixel(pixels, InBothBandsMidway);
+
+        opaque.G.Should().BeLessThan(20, "the mask's opaque end keeps the red");
+        gone.G.Should().BeGreaterThan(235, $"the mask's gone end shows the page: {gone}");
+        one.G.Should().BeInRange(60, 215, $"midway the mask keeps part of the red: {one}");
+        foreach (var (channel, alone, overlapped) in new[] { ("R", one.R, both.R), ("G", one.G, both.G), ("B", one.B, both.B) })
+            Math.Abs(alone - overlapped).Should().BeLessThanOrEqualTo(1,
+                $"the overlap's {channel} is the group's, composited once (alone {one}, overlapped {both})");
+    }
+
     [SkippableFact]
     public void OnMetal_AGroupsOpacity_CompositesOnce()
     {

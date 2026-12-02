@@ -4,8 +4,12 @@
 <div class="eq-akjizx eq-g7fowl" data-eq-drop="off">
 <div class="eq-12kbhu0 eq-12ve49g eq-13qs2y8 eq-1eb13m5 eq-1o1uad7 eq-1to62bo eq-5ew4ww eq-akjizx eq-g7fowl">
 <div class="eq-19dgm5h eq-1eb13m5 eq-aexooi eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-label eq-12qw9lh eq-1txto41 eq-7gvrt4 eq-h7owsy eq-mbtjfn eq-xkrzsg">Drop files here, or choose them</span>
-<span class="eq-type-caption eq-115fhry eq-12qw9lh eq-1txto41 eq-h7owsy eq-mbtjfn eq-xkrzsg">Any file, up to 1 B</span>
+<div class="eq-1eb13m5 eq-7gvrt4 eq-g7fowl">
+<span class="eq-type-label eq-12qw9lh eq-1txto41 eq-h7owsy eq-mbtjfn eq-xkrzsg">Drop files here, or choose them</span>
+</div>
+<div class="eq-115fhry eq-1eb13m5 eq-g7fowl">
+<span class="eq-type-caption eq-12qw9lh eq-1txto41 eq-h7owsy eq-mbtjfn eq-xkrzsg">Any file, up to 1 B</span>
+</div>
 <button disabled="" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17x308w eq-1eb13m5 eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-g7fowl eq-hw1jqi eq-l4ygpn">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
@@ -83,8 +87,10 @@ FileUpload 0 0 480x158
     DropTarget 0 0 480x130
       Box 0 0 480x130
         Column 25 25 430x80
-          Text 143.55 25 192.9x16 1 line(s)
-          Text 189.74 49 100.52x16 1 line(s)
+          Box 143.55 25 192.9x16
+            Text 143.55 25 192.9x16 1 line(s)
+          Box 189.74 49 100.52x16
+            Text 189.74 49 100.52x16 1 line(s)
           Button 191.39 73 97.22x32
             Pressable 191.39 73 97.22x32
               Box 191.39 73 97.22x32
@@ -99,8 +105,12 @@ FileUpload 0 0 480x158
 <div class="eq-akjizx eq-g7fowl" data-eq-drop="off">
 <div class="eq-12kbhu0 eq-12ve49g eq-13qs2y8 eq-1eb13m5 eq-1o1uad7 eq-1to62bo eq-5ew4ww eq-akjizx eq-g7fowl">
 <div class="eq-19dgm5h eq-1eb13m5 eq-aexooi eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-label eq-12qw9lh eq-1txto41 eq-7gvrt4 eq-h7owsy eq-mbtjfn eq-xkrzsg">Drop files here, or choose them</span>
-<span class="eq-type-caption eq-115fhry eq-12qw9lh eq-1txto41 eq-h7owsy eq-mbtjfn eq-xkrzsg">Any file, up to 1 B</span>
+<div class="eq-1eb13m5 eq-7gvrt4 eq-g7fowl">
+<span class="eq-type-label eq-12qw9lh eq-1txto41 eq-h7owsy eq-mbtjfn eq-xkrzsg">Drop files here, or choose them</span>
+</div>
+<div class="eq-115fhry eq-1eb13m5 eq-g7fowl">
+<span class="eq-type-caption eq-12qw9lh eq-1txto41 eq-h7owsy eq-mbtjfn eq-xkrzsg">Any file, up to 1 B</span>
+</div>
 <button disabled="" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17x308w eq-1eb13m5 eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-g7fowl eq-l4ygpn">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
@@ -178,8 +188,10 @@ FileUpload 0 0 480x152
     DropTarget 0 0 480x124
       Box 0 0 480x124
         Column 25 25 430x74
-          Text 143.55 25 192.9x16 1 line(s)
-          Text 189.74 49 100.52x16 1 line(s)
+          Box 143.55 25 192.9x16
+            Text 143.55 25 192.9x16 1 line(s)
+          Box 189.74 49 100.52x16
+            Text 189.74 49 100.52x16 1 line(s)
           Button 199.54 73 80.91x26
             Pressable 199.54 73 80.91x26
               Box 199.54 73 80.91x26

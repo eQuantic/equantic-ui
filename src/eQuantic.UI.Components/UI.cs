@@ -62,6 +62,12 @@ public static class UI
     public static Simulated Simulated(SimulatedState state, VisualNode child) =>
         new Simulated(state, child);
 
+    /// <summary>Fades its subtree along a gradient of opacities (#1938): the child is composited as one group and
+    /// multiplied, at every point, by what the mask keeps there. <c>OpacityMask(new LinearOpacityGradient(180, [new(0.6f, 1),
+    /// new(1, 0)]), Text(…))</c> fades a text out toward its bottom. It changes neither layout nor where the
+    /// subtree takes the pointer.</summary>
+    public static OpacityMask OpacityMask(OpacityGradient gradient, VisualNode child) => new OpacityMask(gradient, child);
+
     /// <summary>Horizontal flex without <c>new</c> — <c>Row(gap: Space.S2, children: [ … ])</c>.</summary>
     public static Row Row(float gap = 0, MainAlign main = MainAlign.Start,
         CrossAlign cross = CrossAlign.Center, bool wrap = false, float? runGap = null,
@@ -463,6 +469,25 @@ public static class UI
     public static LayoutBuilder LayoutBuilder(Func<BoxConstraints, VisualNode> builder) =>
         new LayoutBuilder(builder);
 
+    /// <summary>Children laid out by <paramref name="layoutDelegate"/>, a delegate the app writes in C#: each child is
+    /// a <see cref="LayoutId"/>, measured with the constraints the delegate chooses and placed where it says.</summary>
+    public static CustomMultiChildLayout CustomMultiChildLayout(MultiChildLayoutDelegate layoutDelegate,
+        VisualNode[]? children = null)
+    {
+        var node = new CustomMultiChildLayout(layoutDelegate);
+        if (children != null)
+            foreach (var child in children)
+                node.Add(child);
+        return node;
+    }
+
+    /// <summary>The id <paramref name="id"/> a custom layout's delegate knows <paramref name="child"/> by.</summary>
+    public static LayoutId LayoutId(object id, VisualNode child) => new LayoutId(id, child);
+
+    /// <summary>One child sized and placed by <paramref name="layoutDelegate"/>, a delegate the app writes in C#.</summary>
+    public static CustomSingleChildLayout CustomSingleChildLayout(SingleChildLayoutDelegate layoutDelegate, VisualNode child) =>
+        new CustomSingleChildLayout(layoutDelegate, child);
+
     /// <summary>A LIVE camera surface. Explicitly sized like <see cref="Image"/>, and for the same
     /// reason: layout cannot infer an extent from a source that has not answered yet. A null
     /// <paramref name="session"/> draws the placeholder, so "not started yet" needs no branch.</summary>
@@ -632,44 +657,50 @@ public static class UI
         new Stepper(value, onChanged, style);
 
     /// <summary>An amount of money in a currency's minor units, typed in the culture's way.</summary>
-    public static MoneyInput MoneyInput(long? amount, Action<long?>? onChanged, string label, Currency currency,
-        long? min = null, long? max = null, string? placeholder = null, string? helper = null,
-        string? error = null, SizeVariant size = SizeVariant.Large) =>
-        new MoneyInput(amount, onChanged, label, currency, min, max, placeholder, helper, error, size);
+    public static MoneyInput MoneyInput(long? amount, Action<long?>? onChanged, VisualNode? title, Currency currency,
+        long? min = null, long? max = null, string? placeholder = null, VisualNode? helper = null,
+        VisualNode? error = null, SizeVariant size = SizeVariant.Large, InputTheme? style = null,
+        string? semanticLabel = null) =>
+        new MoneyInput(amount, onChanged, title, currency, min, max, placeholder, helper, error, size, style,
+            semanticLabel);
 
     /// <summary>A whole number with its unit beside it, typed in the culture's way.</summary>
-    public static NumberInput NumberInput(int? value, Action<int?>? onChanged, string label, string unit = "",
-        int? min = null, int? max = null, string? placeholder = null, string? helper = null,
-        string? error = null, SizeVariant size = SizeVariant.Large) =>
-        new NumberInput(value, onChanged, label, unit, min, max, placeholder, helper, error, size);
+    public static NumberInput NumberInput(int? value, Action<int?>? onChanged, VisualNode? title, string unit = "",
+        int? min = null, int? max = null, string? placeholder = null, VisualNode? helper = null,
+        VisualNode? error = null, SizeVariant size = SizeVariant.Large, InputTheme? style = null,
+        string? semanticLabel = null) =>
+        new NumberInput(value, onChanged, title, unit, min, max, placeholder, helper, error, size, style,
+            semanticLabel);
 
-    /// <summary>A date, typed or picked from a calendar. <paramref name="labelHidden"/> draws no label, for a
-    /// form that lays its own, and the label still names the field (#1780).</summary>
+    /// <summary>A date, typed or picked from a calendar. <paramref name="titleHidden"/> draws no title, for a
+    /// form that lays its own, and <paramref name="semanticLabel"/> names the field then (#1780, #1609).</summary>
     public static DatePicker DatePicker(DateOnly? selected = null, Action<DateOnly>? onChanged = null,
-        DateOnly? min = null, DateOnly? max = null, string label = "",
+        DateOnly? min = null, DateOnly? max = null, VisualNode? title = null,
         InputTheme? style = null, CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null,
-        bool labelHidden = false) =>
-        new DatePicker(selected, onChanged, min, max, label, style, calendarStyle, firstDayOfWeek)
+        string? semanticLabel = null, bool titleHidden = false) =>
+        new DatePicker(selected, onChanged, min, max, title, style, calendarStyle, firstDayOfWeek, semanticLabel)
         {
-            LabelHidden = labelHidden,
+            TitleHidden = titleHidden,
         };
 
-    /// <summary>A time of day, picked from a list of slots.</summary>
+    /// <summary>A time of day, picked from a list of slots. Its <paramref name="title"/> is drawn above it and names it,
+    /// and <paramref name="semanticLabel"/> names it over the title (#2061).</summary>
     public static TimePicker TimePicker(TimeOnly? selected = null, Action<TimeOnly>? onChanged = null,
-        int stepMinutes = 30, TimeOnly? min = null, TimeOnly? max = null, string label = "",
-        InputTheme? style = null) =>
-        new TimePicker(selected, onChanged, stepMinutes, min, max, label, style);
+        int stepMinutes = 30, TimeOnly? min = null, TimeOnly? max = null, VisualNode? title = null,
+        InputTheme? style = null, string? semanticLabel = null) =>
+        new TimePicker(selected, onChanged, stepMinutes, min, max, title, style, semanticLabel);
 
-    /// <summary>A moment — the date and the time, as one value. <paramref name="labelHidden"/> draws no label
-    /// above the date, for a form that lays its own (#1780).</summary>
+    /// <summary>A moment — the date and the time, as one value. <paramref name="titleHidden"/> draws neither
+    /// title, for a form that lays its own, and the semantic labels name the two fields then (#1780, #1609).</summary>
     public static DateTimePicker DateTimePicker(DateTime? selected = null, Action<DateTime>? onChanged = null,
         DateTime? min = null, DateTime? max = null, int stepMinutes = 30,
-        string dateLabel = "", string timeLabel = "", InputTheme? style = null,
-        CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null, bool labelHidden = false) =>
-        new DateTimePicker(selected, onChanged, min, max, stepMinutes, dateLabel, timeLabel, style, calendarStyle,
-            firstDayOfWeek)
+        VisualNode? dateTitle = null, VisualNode? timeTitle = null, InputTheme? style = null,
+        CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null, string? dateSemanticLabel = null,
+        string? timeSemanticLabel = null, bool titleHidden = false) =>
+        new DateTimePicker(selected, onChanged, min, max, stepMinutes, dateTitle, timeTitle, style, calendarStyle,
+            firstDayOfWeek, dateSemanticLabel, timeSemanticLabel)
         {
-            LabelHidden = labelHidden,
+            TitleHidden = titleHidden,
         };
 
     /// <summary>A month at a time — the grid a date is picked from.</summary>
@@ -678,31 +709,31 @@ public static class UI
         new Calendar(selected, onChanged, min, max, style, firstDayOfWeek);
 
     /// <summary>One choice out of a dropdown list: the ungrouped <paramref name="options"/> first, then
-    /// each of <paramref name="groups"/> under its heading, one index across them all. <paramref name="label"/>
-    /// names it; <paramref name="labelHidden"/> draws no label, for a form that lays its own, and the label still
-    /// names the field (#1838, #1988).</summary>
+    /// each of <paramref name="groups"/> under its heading, one index across them all. <paramref name="title"/> is
+    /// drawn above it and names it; <paramref name="titleHidden"/> draws no title, for a form that lays its own, and
+    /// <paramref name="semanticLabel"/> names it then (#1838, #2061).</summary>
     public static Select Select(IReadOnlyList<string>? options = null, int selectedIndex = -1,
-        Action<int>? onChanged = null, string? placeholder = null, IReadOnlyList<OptionGroup>? groups = null,
-        InputTheme? style = null, Func<int, VisualNode>? optionBuilder = null, string label = "",
-        bool labelHidden = false) =>
-        new Select(options, selectedIndex, onChanged, placeholder, groups, style, optionBuilder, label)
+        Action<int>? onChanged = null, VisualNode? hint = null, IReadOnlyList<OptionGroup>? groups = null,
+        InputTheme? style = null, Func<int, VisualNode>? optionBuilder = null, VisualNode? title = null,
+        string? semanticLabel = null, bool titleHidden = false) =>
+        new Select(options, selectedIndex, onChanged, hint, groups, style, optionBuilder, title, semanticLabel)
         {
-            LabelHidden = labelHidden,
+            TitleHidden = titleHidden,
         };
 
-    /// <summary>The full text field: label, helper, error, leading icon, and a trailing SLOT
+    /// <summary>The full text field: title, helper, error, leading icon, and a trailing SLOT
     /// for whatever belongs at the end of the row — a picker's opener, a clear affordance.
-    /// <paramref name="labelHidden"/> draws no label, for a form that lays its own, and the label still
-    /// names the field (#1780).</summary>
-    public static TextInput TextInput(string value, Action<string>? onChanged = null, string label = "",
-        string? placeholder = null, string? helper = null, string? error = null,
+    /// <paramref name="titleHidden"/> draws no title, for a form that lays its own, and
+    /// <paramref name="semanticLabel"/> names the field then (#1780, #1609).</summary>
+    public static TextInput TextInput(string value, Action<string>? onChanged = null, VisualNode? title = null,
+        string? placeholder = null, VisualNode? helper = null, VisualNode? error = null,
         Icons? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
-        InputTheme? style = null, bool labelHidden = false) =>
-        new TextInput(value, onChanged, label, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
-            style)
+        InputTheme? style = null, string? semanticLabel = null, bool titleHidden = false) =>
+        new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
+            style, semanticLabel)
         {
-            LabelHidden = labelHidden,
+            TitleHidden = titleHidden,
         };
 
     /// <summary>The search entry. Null placeholder = the SDK's localized default.</summary>
@@ -1008,6 +1039,6 @@ public static class UI
     /// <paramref name="onCompleted"/> once it arrived.
     /// </summary>
     public static FileUpload FileUpload(UploadPolicy policy, Action<UploadedFile> onCompleted, bool multiple = true,
-        string? label = null, string? hint = null, InputTheme? style = null) =>
-        new FileUpload(policy, onCompleted, multiple, label, hint, style);
+        VisualNode? title = null, VisualNode? hint = null, InputTheme? style = null) =>
+        new FileUpload(policy, onCompleted, multiple, title, hint, style);
 }

@@ -840,6 +840,68 @@ public class PhoneKeyboardTests
         session.Kind.Should().Be(TextEntryKind.Email);
     }
 
+    // ---- the autofill a field asks (#2047) ---------------------------------------------------------
+
+    private sealed class AutofillForm : Primitives.StatefulComponent
+    {
+        public override VisualNode Build(ComponentContext context)
+        {
+            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            column.Add(new TextEntry("", _ => { }) { Placeholder = "Name" });
+            column.Add(new TextEntry("", _ => { }) { Placeholder = "Email", Kind = TextEntryKind.Email });
+            column.Add(new TextEntry("", _ => { }) { Placeholder = "Phone", Kind = TextEntryKind.Phone });
+            column.Add(new TextEntry("", _ => { }) { Placeholder = "Site", Kind = TextEntryKind.Url });
+            column.Add(new TextEntry("", _ => { }) { Placeholder = "PIN", Kind = TextEntryKind.Number });
+            column.Add(new TextEntry("", _ => { }) { Placeholder = "Price", Kind = TextEntryKind.Decimal });
+            column.Add(new TextEntry("", _ => { })
+            {
+                Placeholder = "Secret email",
+                Kind = TextEntryKind.Email,
+                Obscure = true,
+            });
+            column.Add(new TextEntry("", _ => { }) { Placeholder = "Password", Obscure = true });
+            return column;
+        }
+    }
+
+    /// <summary>
+    /// A field asks the system for an autofill only when its kind names one, and one that hides what is
+    /// typed asks for none, whatever its kind. The answer is a value of its own, never a missing one: iOS's
+    /// binding of <c>textContentType</c> refuses a null, and a field that asked for no autofill closed the app
+    /// that tried to say so. A field with none still tells the keyboard, so the autofill the field before it
+    /// asked is not offered here.
+    /// </summary>
+    [Fact]
+    public void TheSession_SaysTheAutofillAFieldAsks_AndNoneIsAnAnswer()
+    {
+        var host = new PhotonHost(new AutofillForm(), PhotonTheme.Instance, ThemeMode.Light, 400, 800);
+        var frame = host.RenderFrame(new DisplayListBuilder());
+        Tap(host, frame.TextRegions[0].Bounds.Center);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        var session = new TextInputSession(host);
+
+        var seen = new List<(string, TextAutofill)>();
+        session.Poll().Should().Be(TextInputChange.Began);
+        seen.Add((host.TextTarget!.Placeholder!, session.Autofill));
+        for (var i = 1; i < 8; i++)
+        {
+            host.KeyDown("Tab");
+            host.RenderFrame(new DisplayListBuilder(), 32 + i);
+            session.Poll().Should().Be(TextInputChange.Retargeted);
+            seen.Add((host.TextTarget!.Placeholder!, session.Autofill));
+        }
+
+        seen.Should().Equal(
+            ("Name", TextAutofill.None),
+            ("Email", TextAutofill.Email),
+            ("Phone", TextAutofill.Phone),
+            ("Site", TextAutofill.Url),
+            ("PIN", TextAutofill.None),
+            ("Price", TextAutofill.None),
+            ("Secret email", TextAutofill.None),
+            ("Password", TextAutofill.None));
+    }
+
     /// <summary>A money field on Photon: the decimal keypad's edit reaches the app as cents, read in the
     /// culture, and the separator the keypad shows need not be the page's (#1764).</summary>
     [Fact]
@@ -850,7 +912,7 @@ public class PhoneKeyboardTests
         try
         {
             var handed = new List<long?>();
-            var field = new MoneyInput(null, handed.Add, "Price", Currency.Euro);
+            var field = new MoneyInput(null, handed.Add, null, Currency.Euro, semanticLabel: "Price");
             var host = new PhotonHost(field, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
             var frame = host.RenderFrame(new DisplayListBuilder());
             Tap(host, frame.TextRegions[0].Bounds.Center);

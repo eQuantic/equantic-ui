@@ -9,6 +9,10 @@
 # The simulator is a fresh one, made on the newest iOS runtime installed (or EQ_IOS_RUNTIME, a runtime
 # identifier) and deleted on the way out, so a developer's own booted simulator is never touched.
 #
+# The Wallet's Detail screen is launched too (#2047): its sheet puts the caret in a text field on the first
+# frames, which is when the phone's keyboard is configured for a field, and an app that closed there
+# built green and drew its first screen.
+#
 # And what the app DECLARED in C# has to be in the bundle (#777): the SDK writes a partial manifest
 # from the compiled assembly, with the sentence behind each permission and the URL schemes, and
 # Apple's packaging merges it only when it is handed over in time. Handed over late, the build is
@@ -44,7 +48,6 @@ fi
 
 plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Info.plist" 2>/dev/null || true; }
 bundle=$(plist CFBundleIdentifier)
-process=$(plist CFBundleExecutable)
 echo "App: $app ($bundle), linked against $(plist DTSDKName)."
 
 # What the SDK merged into the Info.plist, read back from the bundle rather than from the SDK's file.
@@ -96,12 +99,12 @@ xcrun simctl boot "$udid"
 xcrun simctl bootstatus "$udid" -b >/dev/null
 xcrun simctl install "$udid" "$app"
 
-start=$(date "+%Y-%m-%d %H:%M:%S")
-SIMCTL_CHILD_Photon__MaxFrames=$frames xcrun simctl launch "$udid" "$bundle"
-
+# The app's own lines in the simulator's log, and only the process that was just launched: the one
+# before it printed the same line a second earlier, and a log read by time alone would take it for this
+# one's.
 app_log() {
   xcrun simctl spawn "$udid" log show --start "$start" --style compact \
-    --predicate "process == \"$process\"" 2>/dev/null || true
+    --predicate "processID == $pid" 2>/dev/null || true
 }
 
 # Whether the app's process is still there. An app that crashed at launch, the defect this step
@@ -111,35 +114,67 @@ running() {
     | awk -v label="UIKitApplication:$bundle[" 'index($3, label) == 1 && $1 != "-" { found = 1 } END { exit !found }'
 }
 
-# The line the controller prints after its last frame, and only when nothing was CONTAINED and no
-# face went missing: those it appends to the same line, so the line is matched to its end. Polled,
-# because a cold simulator takes its time. Matched on a here-string, never `| grep -q`: under
-# pipefail a grep that stops at the first match can fail the pipeline it stopped, and read a found
-# line as a missing one.
-done_line="\[photon\] frames presented: $frames\$"
-log=""
-for _ in $(seq 1 120); do
-  log=$(app_log)
-  if grep -qE "\[photon\] frames presented: " <<<"$log"; then break; fi
-  if ! running; then
-    sleep 2
-    log=$(app_log)
-    echo "::error::$bundle is no longer running on $runtime."
-    break
+# launch_and_check <screen> <what it shows>
+#
+# Launches the app on a screen of the Wallet (the first launch's own, when none is named), waits for
+# the line the controller prints after its last frame, and fails unless it is there. The line exists
+# only when the process stayed up through its frames AND the keyboard's first look at whatever the
+# screen puts the caret in, which is read after every frame: an app that died on the way, an
+# uncaught exception in the shell included, never prints it.
+#
+# And only when nothing was CONTAINED and no face went missing: those it appends to the same line, so
+# the line is matched to its end. Polled, because a cold simulator takes its time. Matched on a
+# here-string, never `| grep -q`: under pipefail a grep that stops at the first match can fail the
+# pipeline it stopped, and read a found line as a missing one.
+launch_and_check() {
+  local screen=$1 shows=$2
+  local done_line="\[photon\] frames presented: $frames\$"
+  xcrun simctl terminate "$udid" "$bundle" >/dev/null 2>&1 || true
+  start=$(date "+%Y-%m-%d %H:%M:%S")
+  local launched
+  if [ -n "$screen" ]; then
+    launched=$(SIMCTL_CHILD_screen="$screen" SIMCTL_CHILD_Photon__MaxFrames=$frames xcrun simctl launch "$udid" "$bundle")
+  else
+    launched=$(SIMCTL_CHILD_Photon__MaxFrames=$frames xcrun simctl launch "$udid" "$bundle")
   fi
-  sleep 2
-done
+  echo "$launched"
+  pid=${launched##*: }
+  case "$pid" in
+    '' | *[!0-9]*) echo "::error::simctl did not say which process it launched: $launched"; exit 1 ;;
+  esac
 
-grep -F "[photon]" <<<"$log" || true
+  log=""
+  for _ in $(seq 1 120); do
+    log=$(app_log)
+    if grep -qE "\[photon\] frames presented: " <<<"$log"; then break; fi
+    if ! running; then
+      sleep 2
+      log=$(app_log)
+      echo "::error::$bundle is no longer running on $runtime."
+      break
+    fi
+    sleep 2
+  done
 
-if ! grep -qE "$done_line" <<<"$log"; then
-  echo "::error::$bundle did not present $frames clean frames on $runtime. The last of its log:"
-  tail -40 <<<"$log"
-  exit 1
-fi
-if grep -qF "no UIScene configuration" <<<"$log"; then
-  echo "::error::UIKit could not find the scene configuration the app delegate named:"
-  grep -F "no UIScene configuration" <<<"$log"
-  exit 1
-fi
-echo "$bundle presented $frames frames on $runtime under the scene life cycle."
+  grep -F "[photon]" <<<"$log" || true
+
+  if ! grep -qE "$done_line" <<<"$log"; then
+    echo "::error::$bundle did not present $frames clean frames on $runtime showing $shows. The last of its log:"
+    tail -40 <<<"$log"
+    exit 1
+  fi
+  if grep -qF "no UIScene configuration" <<<"$log"; then
+    echo "::error::UIKit could not find the scene configuration the app delegate named:"
+    grep -F "no UIScene configuration" <<<"$log"
+    exit 1
+  fi
+  echo "$bundle presented $frames frames on $runtime showing $shows."
+}
+
+launch_and_check "" "its first screen, under the scene life cycle"
+
+# A screen that puts the caret in a text field on its first frames: the Wallet's Detail opens a sheet
+# whose modal focus lands on its amount field, so the phone's keyboard is configured for a field that
+# asks no autofill. Not a screen that merely HAS a field (that waits for a tap): an app that closed
+# on the keyboard's first description of one (#2047) passed the screen above and died on this one.
+launch_and_check Detail "a text field with the caret in it"

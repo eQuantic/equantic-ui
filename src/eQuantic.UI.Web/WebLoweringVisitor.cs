@@ -190,6 +190,12 @@ internal sealed partial class WebLoweringVisitor(
                 // A radio group is named as a field is, by the one part beside it, its heading (#1607).
                 _naming.Control(mark, lowered, named: group.Label is { Length: > 0 });
                 break;
+            // A combobox: the trigger a listbox hangs from, whose element took the role when the anchored node was
+            // lowered (#2061). A text entry at the anchor is named through the entry, and is a control already.
+            case Anchored { PanelRole: AnchorPanelRole.Listbox, Anchor: Pressable trigger }
+                when ComboboxIn(lowered) is { } combobox:
+                _naming.Control(mark, combobox, named: trigger.Label is { Length: > 0 });
+                break;
             default:
                 _naming.Other(mark, node.NodeKind);
                 break;
@@ -315,6 +321,19 @@ internal sealed partial class WebLoweringVisitor(
     /// <summary>A builder's box with nothing built in it: a box that fills on both axes.</summary>
     private static readonly Box UnbuiltBuilder = new(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill });
 
+    /// <summary>
+    /// A custom layout's box, with every child the server can write already in it: each in a wrapper at the box's
+    /// origin, and the box hidden until the browser runs the delegate and places them (#1556). The browser's first
+    /// lowering writes the same markup, so hydration adopts the children and their server data.
+    /// </summary>
+    public HtmlElement? Visit(CustomMultiChildLayout layout, bool? horizontalAxis) => LowerCustomLayout(layout.Children);
+
+    /// <inheritdoc cref="Visit(CustomMultiChildLayout, bool?)"/>
+    public HtmlElement? Visit(CustomSingleChildLayout layout, bool? horizontalAxis) => LowerCustomLayout([layout.LaidOutChild]);
+
+    /// <summary>Outside a custom layout an id says nothing, and the node is its child's.</summary>
+    public HtmlElement? Visit(LayoutId id, bool? horizontalAxis) => Lower(id.Child, horizontalAxis, LoweringPath.Child);
+
     public HtmlElement? Visit(Spinner spinner, bool? horizontalAxis) => LowerSpinner(spinner);
 
     public HtmlElement? Visit(Primitives.Image image, bool? horizontalAxis) => LowerImage(image);
@@ -401,6 +420,8 @@ internal sealed partial class WebLoweringVisitor(
     public HtmlElement? Visit(Simulated simulated, bool? horizontalAxis) =>
         LowerSimulated(simulated, horizontalAxis);
 
+    public HtmlElement? Visit(OpacityMask opacityMask, bool? horizontalAxis) => LowerOpacityMask(opacityMask);
+
     // ---- the seam ----------------------------------------------------------------------------------
 
     /// <summary>
@@ -475,6 +496,8 @@ internal sealed partial class WebLoweringVisitor(
         Drawing drawing => (drawing.Width.Kind == SizeKind.Fill, false),
         // A builder's box fills on both axes, whatever it built inside it.
         LayoutBuilder => (true, true),
+        // A custom layout takes its room as a builder does.
+        CustomMultiChildLayout or CustomSingleChildLayout => (true, true),
         // Every wrapper the vocabulary calls layout-transparent, by its one rule rather than a list.
         // A wrapper missing from a list does not fail — it answers (false, false), which reads as
         // "the child does not fill" and is indistinguishable from the truth until a child actually

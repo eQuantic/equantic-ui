@@ -125,30 +125,30 @@ public class SemanticsParityTests(ITestOutputHelper output)
         yield return new("case select", () => new Select(["Lisbon", "Porto"], 0, _ => { }));
         yield return new("case select opened", () => new Select(["Lisbon", "Porto"], 0, _ => { }), Open: true);
         // A select named by its label, drawn or left to the form, the combobox's name on both targets (#1838).
-        yield return new("case labelled select", () => new Select(["Lisbon", "Porto"], 0, _ => { }, label: "City"));
-        yield return new("case labelled select, label hidden",
-            () => new Select(["Lisbon", "Porto"], 0, _ => { }, label: "City") { LabelHidden = true });
-        yield return new("case labelled select opened", () => new Select(["Lisbon", "Porto"], 0, _ => { }, label: "City"), Open: true);
+        yield return new("case labelled select", () => new Select(["Lisbon", "Porto"], 0, _ => { }, title: "City"));
+        yield return new("case labelled select, title hidden",
+            () => new Select(["Lisbon", "Porto"], 0, _ => { }, title: "City", semanticLabel: "City") { TitleHidden = true });
+        yield return new("case labelled select opened", () => new Select(["Lisbon", "Porto"], 0, _ => { }, title: "City"), Open: true);
         // A label of nothing but spaces is no label: no name and nothing drawn, on both targets (#1988).
-        yield return new("case select labelled with spaces", () => new Select(["Lisbon", "Porto"], 0, _ => { }, label: "   "));
-        yield return new("case time-picker", () => new TimePicker(new TimeOnly(9, 30), _ => { }, label: "Arrival"));
+        yield return new("case select labelled with spaces", () => new Select(["Lisbon", "Porto"], 0, _ => { }, title: "   "));
+        yield return new("case time-picker", () => new TimePicker(new TimeOnly(9, 30), _ => { }, semanticLabel: "Arrival"));
         yield return new("case disabled select", () => new Select(["Lisbon", "Porto"], 0, _ => { }) { Disabled = true });
         yield return new("case disabled time-picker",
-            () => new TimePicker(new TimeOnly(9, 30), _ => { }, label: "Arrival") { Disabled = true });
+            () => new TimePicker(new TimeOnly(9, 30), _ => { }, semanticLabel: "Arrival") { Disabled = true });
         yield return new("case menu opened",
             () => new Menu(new Button("More"), [new MenuItem("Rename"), new MenuItem("Delete")], _ => { }), Open: true);
         yield return new("case date-picker opened",
-            () => new DatePicker(new DateOnly(2026, 7, 17), _ => { }, label: "Departure"), Open: true);
+            () => new DatePicker(new DateOnly(2026, 7, 17), _ => { }, title: "Departure"), Open: true);
         yield return new("case alert-dialog", () => ComponentCatalog.Page(new Dialog("Delete card?", "It cannot be undone.",
             [new DialogAction("Keep", null, Variant.Ghost), new DialogAction("Delete", null, Variant.Destructive)])));
         yield return new("case checkbox", () => new Checkbox(true, title: "Agree"));
         yield return new("case switch", () => new Switch(false));
         yield return new("case progress", () => new ProgressBar(0.42f));
         yield return new("case slider", () => new Slider(0.5f, _ => { }));
-        yield return new("case text-input", () => new TextInput("ana@example.com", _ => { }, label: "Email"));
+        yield return new("case text-input", () => new TextInput("ana@example.com", _ => { }, title: "Email"));
         // A field whose value fails its validation says so as its state on both targets (#1967).
         yield return new("case text-input invalid",
-            () => new TextInput("ana@", _ => { }, label: "Email", error: "Enter a whole address"));
+            () => new TextInput("ana@", _ => { }, title: "Email", error: "Enter a whole address"));
         yield return new("case editable combobox", () => EditableComboBox(open: true));
         yield return new("case editable combobox closed", () => EditableComboBox(open: false));
         yield return new("case editable combobox beside a word", () =>

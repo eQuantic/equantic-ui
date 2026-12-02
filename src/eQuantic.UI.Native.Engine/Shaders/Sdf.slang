@@ -428,3 +428,105 @@ float4 tiled_rgba_fragment(float4 position: SV_Position) : SV_Target
     if (result.a <= 0.0) discard;
     return result;  // premultiplied linear; the sRGB target encodes on store
 }
+
+// LayerOpacityMask.Beyond: a position "infinitely far" along the ray, past every stop (the vocabulary bounds an
+// offset by a million) and finite, since fast-math may drop an infinity. Every position is held within it, so the
+// squares of a radial's distance never overflow.
+static const float maskBeyond = 1.0e18;
+
+// LayerOpacityMask.ParameterAt, not clamped to 0..1: a stop may sit past 1 or before 0, so Paint's clamped
+// parameter cannot serve. flags.y 1 linear (the axis in `gradient`), 2 radial (the centre and the two radii in the
+// same four floats). A radius of nothing on an axis is CSS's degenerate ellipse: the position is maskBeyond
+// everywhere off that axis's centre line.
+float maskParameter(float2 local)
+{
+    if (u.flags.y > 1.5)
+    {
+        float2 offset = local - u.gradient.xy;
+        float dx = 0.0;
+        float dy = 0.0;
+        bool beyond = false;
+        if (u.gradient.z > 0.0) dx = clamp(offset.x / u.gradient.z, -maskBeyond, maskBeyond); else if (offset.x != 0.0) beyond = true;
+        if (u.gradient.w > 0.0) dy = clamp(offset.y / u.gradient.w, -maskBeyond, maskBeyond); else if (offset.y != 0.0) beyond = true;
+        return beyond ? maskBeyond : min(sqrt(dx * dx + dy * dy), maskBeyond);
+    }
+    float2 axis = u.gradient.zw - u.gradient.xy;
+    float len2 = dot(axis, axis);
+    return len2 <= 0.0 ? 0.0 : clamp(dot(local - u.gradient.xy, axis) / len2, -maskBeyond, maskBeyond);
+}
+
+// A stop's offset and opacity, read by Load from the stop texture MaskStops lays out: colorB.x stops a row, colorB.y
+// rows of offsets, then as many rows of opacities.
+float maskStopOffset(int index)
+{
+    int width = int(u.colorB.x);
+    return coverageTexture.Load(int3(index % width, index / width, 0));
+}
+
+float maskStopOpacity(int index)
+{
+    int width = int(u.colorB.x);
+    return coverageTexture.Load(int3(index % width, int(u.colorB.y) + index / width, 0));
+}
+
+// LayerOpacityMask.OpacityAt over the stop texture, read by Load texel by texel and NEVER filtered, flags.w stops.
+// The stop is found by a binary search for the first offset past t, so a pixel reads O(log N) texels however many
+// stops there are. Piecewise linear between the stops, the first stop's opacity before it and the last stop's after
+// it, the later stop of a pair at one offset from the step on: a hard stop is as hard as the browsers draw it, which a
+// filtered ramp would soften.
+float maskOpacity(float t)
+{
+    int count = int(u.flags.w);
+    if (t != t) return maskStopOpacity(count - 1);
+    int low = 0;
+    int high = count;
+    while (low < high)
+    {
+        int middle = (low + high) / 2;
+        if (maskStopOffset(middle) <= t) low = middle + 1; else high = middle;
+    }
+    int at = low - 1;
+    if (at < 0) return maskStopOpacity(0);
+    if (at == count - 1) return maskStopOpacity(count - 1);
+    float fromOffset = maskStopOffset(at);
+    float toOffset = maskStopOffset(at + 1);
+    float opacityFrom = maskStopOpacity(at);
+    float opacityTo = maskStopOpacity(at + 1);
+    return opacityFrom + (opacityTo - opacityFrom) * saturate((t - fromOffset) / (toOffset - fromOffset));
+}
+
+// #1938 — a masked GROUP layer's composite: the layer a subtree drew into (the colour slot, premultiplied
+// linear like layer_composite's) multiplied at every device pixel by the mask's opacity at the pixel's LOCAL
+// point, so the mask follows the node's transform and is exact at any scale. Transliterates LayerOpacityMask
+// (the normative C#). Uniform reuse, no new slot: inv0/inv1 the node's inverse transform (device → local) and
+// inv0.w its scale, rect the node's local rect (the composite is nothing outside it, its edge antialiased),
+// gradient the geometry, flags.y the kind, flags.w the stop count and colorB.xy the stop texture's layout,
+// flags.z and clipRect/clipRadii the clip, colorA.a the layer's alpha. The layer is the surface's size, so it is read by DEVICE pixel.
+[shader("fragment")]
+float4 opacity_mask_composite(float4 position: SV_Position) : SV_Target
+{
+    float2 pixel = position.xy;
+    float2 local = float2(
+        pixel.x * u.inv0.x + pixel.y * u.inv0.y + u.inv0.z,
+        pixel.x * u.inv1.x + pixel.y * u.inv1.y + u.inv1.z);
+
+    // The node's rect cuts what overflows it, its edge antialiased as a fill's is: the local distance scaled to
+    // device pixels by inv0.w, so a rect on whole device pixels leaves every centre wholly in or out.
+    float edge = clamp(0.5 - sdRoundedRect(local - u.rect.xy, u.rect.zw, float4(0.0, 0.0, 0.0, 0.0)) * u.inv0.w, 0.0, 1.0);
+    if (edge <= 0.0) discard;
+
+    float4 texel = colorTexture.Load(int3(int2(pixel), 0));
+    if (texel.a <= 0.0) discard;
+
+    float alpha = u.colorA.a * edge * maskOpacity(maskParameter(local));
+    if (u.flags.z > 0.5)
+    {
+        float cd = sdRoundedRect(pixel - u.clipRect.xy, u.clipRect.zw, u.clipRadii);
+        alpha *= clamp(0.5 - cd, 0.0, 1.0);
+    }
+    // Not a number is nothing (a NaN passes `alpha <= 0`), and no alpha is more than the texel: the Reference
+    // backend skips and caps the same.
+    if (!(alpha > 0.0)) discard;
+
+    return texel * min(alpha, 1.0);
+}

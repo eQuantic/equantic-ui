@@ -57,14 +57,15 @@ internal sealed class NamingParts
     }
 
     /// <summary>A nameable control: a part inside it reaches it, and it is then a candidate for the parts outside, claimed
-    /// already when one inside reached it or when it carries a label of its own (<paramref name="named"/>): a field
-    /// that names itself is no field a dialog's title could be meant for.</summary>
+    /// already when one inside reached it. One that carries a label of its own (<paramref name="named"/>) is claimed
+    /// against the parts that name: a field that names itself is no field a dialog's title could be meant for. A name
+    /// and a description are two channels, so the description beside it in its own node still reaches it (#1609).</summary>
     internal void Control(Mark at, HtmlElement target, bool named)
     {
-        var claimed = named || _pending.Count > at.Parts;
+        var claimed = _pending.Count > at.Parts;
         Reach(at, target);
         _controls.RemoveRange(at.Controls, _controls.Count - at.Controls);
-        _controls.Add(new Candidate(target) { Claimed = claimed });
+        _controls.Add(new Candidate(target) { Claimed = claimed, Named = named });
     }
 
     /// <summary>A layer that is no dialog: a part inside it names nothing, and what it holds is no candidate outside it.</summary>
@@ -76,7 +77,9 @@ internal sealed class NamingParts
 
     /// <summary>
     /// Any other node: the parts past the mark reach the one candidate control past it, if there is one, which is then
-    /// claimed. Two candidates are refused, naming <paramref name="kind"/>, the node that holds them.
+    /// claimed. Two candidates are refused, naming <paramref name="kind"/>, the node that holds them. A control that
+    /// names itself is a candidate for the description parts alone, and only as the node's one control: a field's own
+    /// helper beside it describes it, where a description beside two such fields is still the container's (#1609).
     /// </summary>
     internal void Other(Mark at, string kind)
     {
@@ -85,7 +88,7 @@ internal sealed class NamingParts
         var count = 0;
         for (var i = at.Controls; i < _controls.Count; i++)
         {
-            if (_controls[i].Claimed) continue;
+            if (_controls[i].Claimed || _controls[i].Named) continue;
             only ??= _controls[i];
             count++;
         }
@@ -100,6 +103,12 @@ internal sealed class NamingParts
             Reach(at, only!.Target, byCandidate: true);
             only.Claimed = true;
         }
+        else if (count == 0 && _controls.Count - at.Controls == 1 && _controls[at.Controls] is { Claimed: false, Named: true } named
+                 && Describing(at))
+        {
+            Reach(at, named.Target, byCandidate: true, describesOnly: true);
+            named.Claimed = true;
+        }
         // A node holding a control, claimed or not, leaves what still waits to a container alone: the controls beside
         // those parts named themselves, and a control in another branch further up is not theirs.
         if (_controls.Count > at.Controls)
@@ -112,16 +121,25 @@ internal sealed class NamingParts
         + $"{(describes ? "describe" : "name")}, and it {(describes ? "describes" : "names")} none of them: give each "
         + "field its own Column or Group, with its label and its control inside (#1916).";
 
+    /// <summary>Whether a description part past the mark may still describe a control.</summary>
+    private bool Describing(Mark at)
+    {
+        for (var i = at.Parts; i < _pending.Count; i++)
+            if (_pending[i] is { Describes: true, ContainerOnly: false }) return true;
+        return false;
+    }
+
     /// <summary>The parts past the mark reach <paramref name="target"/>, in reading order, and leave the list: every one
     /// of them for a container or a control they stand inside, and, for the one candidate a node holds
-    /// (<paramref name="byCandidate"/>), those that may still name a control.</summary>
-    private void Reach(Mark at, HtmlElement target, bool byCandidate = false)
+    /// (<paramref name="byCandidate"/>), those that may still name a control, the description parts alone for a control
+    /// that names itself (<paramref name="describesOnly"/>).</summary>
+    private void Reach(Mark at, HtmlElement target, bool byCandidate = false, bool describesOnly = false)
     {
         var kept = new List<Pending>();
         for (var i = at.Parts; i < _pending.Count; i++)
         {
             var part = _pending[i];
-            if (byCandidate && part.ContainerOnly)
+            if (byCandidate && (part.ContainerOnly || (describesOnly && !part.Describes)))
             {
                 kept.Add(part);
                 continue;
@@ -158,11 +176,14 @@ internal sealed class NamingParts
         public bool ContainerOnly { get; set; }
     }
 
-    /// <summary>A nameable control the walk met, and whether a nearer part already reached it.</summary>
+    /// <summary>A nameable control the walk met, whether a nearer part already reached it, and whether it carries a label
+    /// of its own.</summary>
     private sealed class Candidate(HtmlElement target)
     {
         public HtmlElement Target { get; } = target;
 
         public bool Claimed { get; set; }
+
+        public bool Named { get; init; }
     }
 }

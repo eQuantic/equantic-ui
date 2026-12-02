@@ -1,4 +1,4 @@
-import { $eq, $UploadStateValue, Box, BoxStyle, BuildContext, Button, Column, CornerRadii, DropTarget, EdgeInsets, Flexible, InputTheme, LiveRegion, PickedFile, ProgressBar, Row, SdkStrings, SizeValue, StatefulComponent, Text, UiComponent, Upload, UploadedFile, UploadPolicy, VisualNode } from "../runtime-exports";
+import { $eq, $TypeRoleValue, $UploadStateValue, Box, BoxStyle, BuildContext, Button, ColorToken, Column, ContentStyle, CornerRadii, DropTarget, EdgeInsets, Flexible, InputTheme, LiveRegion, PickedFile, ProgressBar, Row, SdkStrings, SizeValue, StatefulComponent, Text, UiComponent, Upload, UploadedFile, UploadPolicy, VisualNode } from "../runtime-exports";
 
 export class FileUpload extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.FileUpload';
@@ -12,23 +12,23 @@ export class FileUpload extends StatefulComponent {
     declare policy: UploadPolicy;
     declare onCompleted: (uploadedFile: UploadedFile) => void;
     declare multiple: boolean;
-    declare label: any;
+    declare title: any;
     declare hint: any;
     declare style: any;
 
-    constructor(policy?: any, onCompleted?: any, multiple: any = true, label: any = null, hint: any = null, style: any = null, props?: any) {
+    constructor(policy?: any, onCompleted?: any, multiple: any = true, title: any = null, hint: any = null, style: any = null, props?: any) {
         super();
         if (policy !== undefined) this.policy = policy;
         if (onCompleted !== undefined) this.onCompleted = onCompleted;
         if (multiple !== undefined) this.multiple = multiple;
-        if (label !== undefined) this.label = label;
+        if (title !== undefined) this.title = title;
         if (hint !== undefined) this.hint = hint;
         if (style !== undefined) this.style = style;
         if (this.multiple === undefined) this.multiple = false;
         this.policy = policy;
         this.onCompleted = onCompleted;
         this.multiple = multiple;
-        this.label = label;
+        this.title = title;
         this.hint = hint;
         this.style = style;
         this._config = this;
@@ -43,8 +43,8 @@ export class FileUpload extends StatefulComponent {
         let slot = InputTheme.merge(theme.input, config.style);
         let enabled = this._live && (picker != null && picker.isAvailable === true) && (uploads != null && uploads.isAvailable === true);
         let invitation = new Column(8, 'start', 'center');
-        invitation.add(new Text(config.label ?? (config.multiple ? SdkStrings.uploadDropHere : SdkStrings.uploadDropOneHere), 'label', theme.textPrimary, 2, 'center'));
-        invitation.add(new Text(config.hint ?? FileUpload.accepted(config.policy), 'caption', theme.textSecondary, 2, 'center'));
+        invitation.add(FileUpload.part(config.title ?? new Text(config.multiple ? SdkStrings.uploadDropHere : SdkStrings.uploadDropOneHere), 'label', theme.textPrimary));
+        invitation.add(FileUpload.part(config.hint ?? new Text(FileUpload.accepted(config.policy)), 'caption', theme.textSecondary));
         invitation.add(new Button(VisualNode.fromString(config.multiple ? SdkStrings.uploadChooseFiles : SdkStrings.uploadChooseFile), 'secondary', 'small', () => this.choose(picker, uploads), null, { disabled: !enabled }));
         let area = new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.all(24), background: this._over && enabled ? theme.colors('primary').subtle : slot?.fill ?? theme.surfaceSubtle, borderWidth: this._over && enabled ? 2 : slot?.borderWidth ?? 1, borderColor: this._over && enabled ? theme.colors('primary').base : slot?.borderColor ?? theme.borderStrong, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('large')), opacity: enabled ? null : Math.fround(0.6) }), invitation);
         let column = new Column(12, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
@@ -67,6 +67,10 @@ export class FileUpload extends StatefulComponent {
         for (const subscription of $eq.collections.listWalk(this._subscriptions)) subscription.dispose();
         $eq.collections.listClear(this._subscriptions);
         for (const upload of $eq.collections.listWalk(this._uploads)) upload.pause();
+    }
+
+    static part(content: VisualNode, role: $TypeRoleValue, color: ColorToken) {
+        return new Box(new BoxStyle({ foreground: color, content: new ContentStyle({ role: role, maxLines: 2, align: 'center' }) }), content);
     }
 
     rowOf(upload: Upload, theme: any) {

@@ -60,6 +60,7 @@ export {
   Image,
   ScrollView,
   LoopMotion,
+  OpacityMask,
   LinearGradient,
   TextEntry,
   Overlay,
@@ -85,6 +86,9 @@ export {
   Pinned,
   AdaptiveNode,
   LayoutBuilder,
+  LayoutId,
+  CustomMultiChildLayout,
+  CustomSingleChildLayout,
   Vector,
   Canvas,
   CanvasPointer,
@@ -175,8 +179,13 @@ export {
   InFlow,
   InheritedComponent,
   InView,
+  LinearOpacityGradient,
+  OpacityGradient,
+  OpacityStop,
   Pattern,
+  RadialExtent,
   RadialGradient,
+  RadialOpacityGradient,
   Simulated,
   Theme,
   TileLength,
@@ -250,6 +259,13 @@ export * from './components';
 import { BuildOwner, ComponentElement, ElementIds, NodeElement } from './components';
 import { registerElementEngine } from './element-engine';
 registerElementEngine({ BuildOwner, ComponentElement, ElementIds, NodeElement });
+// The refusal a Server Action's validation answers with (#1984), built as the vocabulary's twin: the
+// bridge sits in core, under the twins, so they are handed to it here, once loaded.
+import { FieldError, ServerValidationException } from './components';
+import { registerValidationRefusal } from '../core/server-actions';
+registerValidationRefusal(
+  (title, errors) => new ServerValidationException(title, errors.map(([path, message]) => new FieldError(path, message))),
+);
 
 // ---- Device capabilities ---------------------------------------------------------------------
 // A capability is a service on both sides: C# takes it through a constructor, and here it is
@@ -259,3 +275,6 @@ export { registerDeviceCapabilities } from './devices/register';
 // The process's dispatcher, null where there is one thread: a twin that asks for it runs at once.
 export { UiDispatcher } from './devices/ui-dispatcher';
 export type { PickedImage } from './devices/photo-library';
+
+// The bases an app's custom layout delegate extends (#1556).
+export { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';

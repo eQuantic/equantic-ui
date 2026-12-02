@@ -259,7 +259,7 @@ public class FlutterParityPinTests
         // Box's is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
-            && Descendants("SingleChildNode") == 34 && Has("FlexNode")
+            && Descendants("SingleChildNode") == 37 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),
 
         // 2 — layout
@@ -280,8 +280,13 @@ public class FlutterParityPinTests
         ["LayoutBuilder"] = () => typeof(LayoutBuilder).Assembly == typeof(VisualNode).Assembly
             && typeof(LayoutBuilder).GetProperty("Builder")?.PropertyType == typeof(Func<BoxConstraints, VisualNode>)
             && Has("ConstrainedBox"),
-        ["CustomMultiChildLayout"] = () => Nothing("MultiChildLayoutDelegate", "LayoutDelegate"),
-        ["CustomSingleChildLayout"] = () => Nothing("SingleChildLayoutDelegate"),
+        // The nodes and the delegates an app derives, with Flutter's steps (#1556).
+        ["CustomMultiChildLayout"] = () => Has("CustomMultiChildLayout") && Has("LayoutId")
+            && HasMember("MultiChildLayoutDelegate", "PerformLayout") && HasMember("MultiChildLayoutDelegate", "LayoutChild")
+            && HasMember("MultiChildLayoutDelegate", "PositionChild"),
+        ["CustomSingleChildLayout"] = () => Has("CustomSingleChildLayout")
+            && HasMember("SingleChildLayoutDelegate", "GetConstraintsForChild")
+            && HasMember("SingleChildLayoutDelegate", "GetPositionForChild"),
         ["RenderBox"] = () => Nothing("RenderBox"),
         // The painter's own extent is a `Size` now, not two floats — the shape Flutter hands a
         // CustomPainter. The probe named `Width`, so it had to be revisited when that went.
@@ -299,6 +304,8 @@ public class FlutterParityPinTests
         ["DecorationImage"] = () => HasMember("BoxStyle", "Patterns") && Has("DrawingPattern") && Has("ImagePattern")
             && HasMember("ArtworkPattern", "Anchor") && HasMember("ArtworkPattern", "HorizontalRepeat")
             && HasMember("Pattern", "Attachment") && HasMember("DrawingPattern", "Opacity"),
+        ["ShaderMask"] = () => HasMember("OpacityMask", "Gradient") && Has("LinearOpacityGradient")
+            && Has("RadialOpacityGradient") && Has("RadialExtent") && HasMember("OpacityStop", "Opacity"),
         ["WidgetStateProperty"] = () => HasMember("BoxStyle", "Hover") && HasMember("BoxStyle", "Focus")
             && HasMember("BoxStyle", "Pressed")
             && HasMember("StyleDiff", "Shadows") && HasMember("StyleDiff", "Transform"),
