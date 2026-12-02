@@ -23,12 +23,12 @@ public class SharedComponentTests
         var tree = button.Build(Ctx);
 
         var pressable = tree.Should().BeOfType<Pressable>().Subject;
-        pressable.Label.Should().Be("Continue");
+        pressable.Label.Should().BeNull("the button is named by the words of its child (#1607)");
         var box = pressable.Child.Should().BeOfType<Box>().Subject;
+        box.Style.Content!.MaxLines.Should().Be(1, "single line, ellipsis — never two lines (spec A12)");
         var row = box.Child.Should().BeOfType<Row>().Subject;
         var text = row.Children[0].Should().BeOfType<Text>().Subject;
         text.Content.Should().Be("Continue");
-        text.MaxLines.Should().Be(1, "single line, ellipsis — never two lines (spec A12)");
     }
 
     [Theory]
@@ -42,13 +42,18 @@ public class SharedComponentTests
         var box = (Box)((Pressable)button.Build(Ctx)).Child;
         box.Style.Height.Should().Be(new SizeValue(SizeKind.Fixed, height));
         box.Style.Padding.Start.Should().Be(padX);
-        ((Text)((Row)box.Child!).Children[0]).StyleOverride!.Value.Size.Should().Be(labelSize);
+        // The label's size is the box's look (#1607), which the text inside takes.
+        var type = box.Style.Content!.Type!.Value;
+        type.Size.Should().Be(labelSize);
 
         // Through the layout engine: fixed height, hugged width floored at MinWidth 64.
         var node = LayoutEngine.Layout(button, 400, 300, Layout);
         var laidBox = node.Children[0].Children[0]; // component → pressable → box
         laidBox.Bounds.Height.Should().Be(height);
         laidBox.Bounds.Width.Should().BeGreaterThanOrEqualTo(Sizing.ButtonMinWidth);
+        var laidText = laidBox.Children[0].Children[0].Text!; // box → row → text
+        var styled = LayoutEngine.Layout(new Text("Go", TypeRole.Label, styleOverride: type), 400, 300, Layout).Text!;
+        laidText.LineHeight.Should().Be(styled.LineHeight, "the text took the label's size from the box");
     }
 
     [Fact]

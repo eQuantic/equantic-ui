@@ -1,21 +1,21 @@
-import { $eq, Adjustable, Box, BoxStyle, BuildContext, Column, ControlMetrics, CornerRadii, Pressable, Row, SelectionControlsTheme, SizeValue, Sizing, StatelessComponent, Text, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, Adjustable, Box, BoxStyle, BuildContext, Column, ContentStyle, ControlMetrics, CornerRadii, LabelPart, Pressable, Row, SelectionControlsTheme, SizeValue, Sizing, StatelessComponent, Text, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 
 export class RadioGroup extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.RadioGroup';
     declare options: string[];
     declare selected: number;
     declare onChanged: ((int: number) => void) | null;
-    declare label: any;
+    declare title: any;
     declare disabled: boolean;
     declare optionBuilder: ((value: number) => VisualNode) | null;
     declare style: any;
 
-    constructor(options?: any, selected?: any, onChanged: any = null, label: any = null, optionBuilder: any = null, style: any = null, props?: any) {
+    constructor(options?: any, selected?: any, onChanged: any = null, title: any = null, optionBuilder: any = null, style: any = null, props?: any) {
         super();
         if (options !== undefined) this.options = options;
         if (selected !== undefined) this.selected = selected;
         if (onChanged !== undefined) this.onChanged = onChanged;
-        if (label !== undefined) this.label = label;
+        if (title !== undefined) this.title = title;
         if (optionBuilder !== undefined) this.optionBuilder = optionBuilder;
         if (style !== undefined) this.style = style;
         if (this.selected === undefined) this.selected = 0;
@@ -23,7 +23,7 @@ export class RadioGroup extends StatelessComponent {
         this.options = options;
         this.selected = selected;
         this.onChanged = onChanged;
-        this.label = label;
+        this.title = title;
         this.optionBuilder = optionBuilder;
         this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
@@ -49,13 +49,20 @@ export class RadioGroup extends StatelessComponent {
             options.add(new Pressable(row, this.disabled || this.onChanged == null || isSelected ? null : () => this.onChanged!(index), { disabled: this.disabled, label: $eq.collections.item(this.options, i), role: 'radio', selected: isSelected }));
         }
         let group: VisualNode = options;
-        if (!this.disabled && !(this.onChanged == null) && $eq.collections.count(this.options) > 0) {
+        let isGroup = false;
+        let changed: any; 
+        if (!this.disabled && (changed = this.onChanged) != null && $eq.collections.count(this.options) > 0) {
+            isGroup = true;
             let count = $eq.collections.count(this.options);
-            group = new Adjustable(options, (direction: number) => this.onChanged!($eq.num.intRem((this.selected + direction | 0) + count | 0, count)), { role: 'radiogroup', label: this.label ?? '' });
+            group = new Adjustable(options, (direction: number) => changed($eq.num.intRem((this.selected + direction | 0) + count | 0, count)), { role: 'radiogroup' });
         }
         let column = new Column(4, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-        let groupLabel: any; 
-        if ((groupLabel = this.label) != null) column.add(new Text(groupLabel, 'caption', theme.textMuted, 1));
+        let title: any; 
+        if ((title = this.title) != null) {
+            let look = new BoxStyle({ foreground: theme.textMuted, content: new ContentStyle({ role: 'caption', maxLines: 1 }) });
+            let heading = new Box(look, title);
+            column.add(isGroup ? new LabelPart(heading) : heading);
+        }
         column.add(group);
         return column;
     }
