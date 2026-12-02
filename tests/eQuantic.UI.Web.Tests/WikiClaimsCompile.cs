@@ -838,6 +838,20 @@ public class WikiClaimsCompile
             Checkbox(on, onChanged, "Remember me", disabled: true),
         ]);
 
+    /// <summary>Components' "A style of your own for lists, cards and tables", and Upgrading's calls for it (#1614).</summary>
+    private static VisualNode ListsCardsAndTablesOwnStyles(IReadOnlyList<ListItem> rows, ColorToken brand, VisualNode body,
+        IReadOnlyList<string> columns, IReadOnlyList<IReadOnlyList<string>> cells, IReadOnlyList<DataColumn> dataColumns,
+        IReadOnlyList<DataRow> dataRows) =>
+        Column(children: [
+            ListItem("Inbox", "3 new", style: new ListTheme { ItemHeight = 60 }),
+            new List(rows, style: new ListTheme { DividerColor = brand }),
+            Card(body, CardKind.Outlined, style: new CardTheme { BorderWidth = 2 }),
+            new Table(columns, cells, cellBuilder: (r, c) => c == 1 ? Icon(Icons.Check) : Text(cells[r][c])),
+            new DataTable(dataColumns, dataRows,
+                headerBuilder: i => Row(gap: 4, children: [Icon(Icons.Info), Text(dataColumns[i].Header)])),
+            new DataTable(dataColumns, dataRows, headerBuilder: i => Text(dataColumns[i].Header)),
+        ]);
+
     /// <summary>Components' "A button, a chip or a check shows the app's own content", and Upgrading's calls that name
     /// what moved (#1607).</summary>
     private static VisualNode TheDevelopersOwnContent(bool on, Action onChanged, IReadOnlyList<string> plans,

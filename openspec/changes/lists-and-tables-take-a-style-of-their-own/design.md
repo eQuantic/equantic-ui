@@ -39,3 +39,14 @@ builder wrote it.
 `TableView` builds only the cells in view, each one the app's cell builder returns, in a viewport that draws no fill,
 no padding and no line. `ListView`, its list sibling, is in the baseline as `kept:` for that reason, and `TableView`
 joins it rather than taking a style nothing would read.
+
+### 4. The first component to place a `Theme`
+
+A `List` with a style is the first component of the SDK to place a `Theme`, and it met two paths no app had
+reached. The server draws a page through a frame, whose positions read the theme above them, but a tree drawn once
+(`WebRealizer.Lower`, which `VisualNodeComponent` and the parity fixture's comparison use) built the components under a
+`Theme` with the outer theme. It now lowers the subtree with a context that holds the theme, as it already does for
+an `InFlow`, so the markup drawn once is the frame's. And `theme.With(…)` in code that crosses to the browser went as
+a member of the theme, which the browser's theme does not have. `AppThemeExtensions` is marked `[RuntimeProvided]`,
+so the call goes to the twin the runtime already exports, with the theme first, as `VisualNodeExtensions` goes.
+

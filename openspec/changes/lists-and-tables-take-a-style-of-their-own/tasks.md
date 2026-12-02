@@ -6,6 +6,7 @@
 - [ ] 1.4 `CardTheme.merge` in the runtime takes `undefined`
 - [ ] 1.5 Nine `style` entries leave `lists-and-tables.baseline.txt`; `TableView`'s, `Table.Rows` and `DataColumn.Header` become `kept:` with their reasons
 - [ ] 1.6 Prove it on the real targets: the web's lowering and Photon's layout each read the instance's value and not the slot's, a member left null is the slot's, a list's style reaches its rows while a row's own wins, and a retained data table adopts a new style on Photon and in the browser; each test fails with the merge reversed and with the instance's style ignored
+- [ ] 1.7 A tree drawn once lowers a `Theme`'s subtree with its theme, and `AppThemeExtensions` is `[RuntimeProvided]`, so a list's theme reaches its rows in the markup drawn once and in the browser's twin
 
 ## 2. Builders
 
