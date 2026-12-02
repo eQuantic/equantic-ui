@@ -97,7 +97,7 @@ public class DeclarativeFactoryTests
         // `Button("Count", onPressed: …)` skips variant and size. JS has only positions, so the
         // skipped ones must be filled from their defaults — emitted positionally, the handler
         // lands in the VARIANT slot and the button does nothing at all.
-        Compile(withReferences: true).Should().Contain("UI.button('Count', 'primary', 'medium', () =>");
+        Compile(withReferences: true).Should().Contain("UI.button(VisualNode.fromString('Count'), 'primary', 'medium', () =>");
     }
 
 
