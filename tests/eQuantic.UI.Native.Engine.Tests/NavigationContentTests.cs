@@ -38,17 +38,26 @@ public class NavigationContentTests
     private static int Glyphs(DisplayList list, ColorToken token)
     {
         var color = token.Resolve(ThemeMode.Light, ContrastLevel.Standard).WithOpacity(0.30f);
-        return list.Commands.ToArray().Count(c => c.Kind == DrawCommandKind.FillRRect && c.Paint.Color == color
-            && c.Shape.Rect.Width > 0 && MathF.Abs(c.Shape.Rect.Width - c.Shape.Rect.Height) < 0.5f
-            && MathF.Abs(c.Shape.Radii.TopLeft - c.Shape.Rect.Width / 2) < 0.5f);
+        return list.Commands.ToArray().Count(c => c.Kind == DrawCommandKind.FillRRect && c.Paint.Color == color && IsGlyphDisc(c));
     }
 
-    /// <summary>With no platform text service a text draws as bars in its ink at 30%.</summary>
-    private static bool Inks(DisplayList list, ColorToken token)
+    private static bool IsGlyphDisc(DrawCommand command) =>
+        command.Shape.Rect.Width > 0 && MathF.Abs(command.Shape.Rect.Width - command.Shape.Rect.Height) < 0.5f
+        && MathF.Abs(command.Shape.Radii.TopLeft - command.Shape.Rect.Width / 2) < 0.5f;
+
+    /// <summary>Whether a TEXT is drawn in this ink: with no platform text service a text draws as bars in its ink at
+    /// 30%. A glyph's disc in the same 30% is left out, so a glyph that took the ink cannot pass for a text that did not,
+    /// and within <paramref name="area"/> only, when one is given, so one text is told from another in the same ink.</summary>
+    private static bool Inks(DisplayList list, ColorToken token, Rect? area = null)
     {
         var color = token.Resolve(ThemeMode.Light, ContrastLevel.Standard).WithOpacity(0.30f);
-        return list.Commands.ToArray().Any(c => c.Kind == DrawCommandKind.FillRRect && c.Paint.Color == color);
+        return list.Commands.ToArray().Any(c => c.Kind == DrawCommandKind.FillRRect && c.Paint.Color == color
+            && !IsGlyphDisc(c) && (area is not { } inside || Within(c.Shape.Rect, inside)));
     }
+
+    private static bool Within(Rect drawn, Rect area) =>
+        drawn.Left >= area.Left - 0.5f && drawn.Right <= area.Right + 0.5f
+        && drawn.Top >= area.Top - 0.5f && drawn.Bottom <= area.Bottom + 0.5f;
 
     private static List<LayoutNode> Layouts(VisualNode root, float width = 400, float height = 600)
     {
@@ -148,7 +157,8 @@ public class NavigationContentTests
         stops.Select(node => node.Label).Should().Equal("Search", "Mail", "Help", "Close");
         stops.Select(node => node.Bounds.Left).Should().BeInAscendingOrder("each action is laid out after the one before it");
         Headings(host).Should().ContainSingle().Which.Label.Should().Be("Inbox", "the actions are no part of the heading");
-        Inks(frame, Brand).Should().BeTrue("an action that names no colour takes the bar's ink");
+        Inks(frame, Brand, stops.Single(node => node.Label == "Help").Bounds).Should()
+            .BeTrue("an action that names no colour takes the bar's ink, read where the action is drawn and not the title");
     }
 
     // -- a destination's icon --------------------------------------------------------------------------------
@@ -198,6 +208,10 @@ public class NavigationContentTests
         string[] Drawn(int selected) => IconsIn(Bar(selected)).Select(icon => icon.Glyph.Name).ToArray();
         Drawn(0).Should().Contain("pack-filled").And.NotContain("pack-outline");
         Drawn(1).Should().Contain("pack-outline").And.NotContain("pack-filled");
+
+        string[] Texts(int selected) => Layouts(Bar(selected)).Select(layout => layout.Source).OfType<Text>().Select(text => text.Content).ToArray();
+        Texts(0).Should().Contain("3", "the badge stays over the selected icon");
+        Texts(1).Should().Contain("3", "and over the outline one");
 
         var (host, _) = Render(Bar(0));
         var destinations = host.Semantics().Where(node => node.Role == SemanticRole.Destination || node.Label is "Starred" or "Heart" or "Mail").ToList();

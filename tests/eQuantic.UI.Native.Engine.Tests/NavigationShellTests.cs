@@ -17,7 +17,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// </summary>
 public class NavigationShellTests
 {
-    private static readonly NavItem[] Destinations =
+    private static NavItem[] Destinations() =>
     [
         new(new Icon(Icons.Person), "Home"),
         new(new Icon(Icons.Mail), "Cards") { BadgeCount = 2 },
@@ -31,10 +31,10 @@ public class NavigationShellTests
     {
         var phone = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
         phone.Add(new Flexible(new Text("body", TypeRole.BodyM), 1));
-        phone.Add(new BottomNavigation(Destinations, selected: 0));
+        phone.Add(new BottomNavigation(Destinations(), selected: 0));
 
         var wide = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
-        wide.Add(new NavigationRail(Destinations, selected: 0));
+        wide.Add(new NavigationRail(Destinations(), selected: 0));
         wide.Add(new Flexible(new Text("body", TypeRole.BodyM), 1));
 
         return new AdaptiveNode(phone, wide);
@@ -74,7 +74,7 @@ public class NavigationShellTests
     {
         string[] Names(float width) => Semantics(width, 800)
             .Select(node => node.Label)
-            .Where(label => Destinations.Any(item => item.Label == label))
+            .Where(label => Destinations().Any(item => item.Label == label))
             .ToArray();
 
         Names(400).Should().Equal("Home", "Cards", "Transfer", "Profile");

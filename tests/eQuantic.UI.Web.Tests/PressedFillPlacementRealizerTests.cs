@@ -32,7 +32,7 @@ public class PressedFillPlacementRealizerTests
         public override string ToString() => Name;
     }
 
-    private static readonly NavItem[] Items =
+    private static NavItem[] Items() =>
         [new NavItem(new Icon(Icons.CheckCircle), "Home"), new NavItem(new Icon(Icons.Mail), "Cards"), new NavItem(new Icon(Icons.Person), "Profile")];
 
     public static TheoryData<Case> Cases => new()
@@ -47,9 +47,9 @@ public class PressedFillPlacementRealizerTests
         new Case("list item", () => new ListItem("Wallet", onPressed: () => { }), Theme.SurfaceSubtle, Place.Surface),
         new Case("search field's clear button", () => new SearchField("query", _ => { }), Theme.Border, Place.Surface),
         new Case("tab", () => new Tabs(["Overview", "Activity", "Settings"], 1, _ => { }), Theme.SurfaceSubtle, Place.Surface),
-        new Case("navigation bar item", () => new BottomNavigation(Items, 0, _ => { }), Primary.Subtle.WithOpacity(0.4f),
+        new Case("navigation bar item", () => new BottomNavigation(Items(), 0, _ => { }), Primary.Subtle.WithOpacity(0.4f),
             Place.Pill, 56, 26),
-        new Case("navigation rail destination", () => new NavigationRail(Items, 0, _ => { }), Primary.Subtle.WithOpacity(0.4f),
+        new Case("navigation rail destination", () => new NavigationRail(Items(), 0, _ => { }), Primary.Subtle.WithOpacity(0.4f),
             Place.Pill, 52, 30),
     };
 

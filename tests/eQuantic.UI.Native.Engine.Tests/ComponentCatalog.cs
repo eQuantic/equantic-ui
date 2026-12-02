@@ -16,7 +16,7 @@ internal static class ComponentCatalog
     /// vocabulary, in the order of its full name.</summary>
     public static IReadOnlyList<Type> Components { get; } = Derive();
 
-    private static readonly NavItem[] Destinations =
+    private static NavItem[] Destinations() =>
         [new(new Icon(Icons.Person), "Profile"), new(new Icon(Icons.Search), "Search"), new(new Icon(Icons.Heart), "Saved")];
 
     /// <summary>
@@ -27,8 +27,8 @@ internal static class ComponentCatalog
     /// </summary>
     public static IReadOnlyDictionary<Type, Func<VisualNode>> Overrides { get; } = new Dictionary<Type, Func<VisualNode>>
     {
-        [typeof(BottomNavigation)] = () => new BottomNavigation(Destinations, 1, _ => { }),
-        [typeof(NavigationRail)] = () => new NavigationRail(Destinations, 0, _ => { }),
+        [typeof(BottomNavigation)] = () => new BottomNavigation(Destinations(), 1, _ => { }),
+        [typeof(NavigationRail)] = () => new NavigationRail(Destinations(), 0, _ => { }),
         [typeof(ListDetail)] = () => new ListDetail(() => new Text("Inbox"), () => new Text("Message")),
         [typeof(Dialog)] = () => Page(new Dialog("Sign out?", "You can sign back in anytime.",
             [new DialogAction("Stay", null, Variant.Ghost), new DialogAction("Sign out")])),
