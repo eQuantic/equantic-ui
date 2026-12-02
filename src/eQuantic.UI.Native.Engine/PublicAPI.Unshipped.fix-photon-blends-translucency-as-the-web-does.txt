@@ -46,3 +46,11 @@
 [EQX0001]static eQuantic.UI.Native.Engine.ColorSpace.ToByte(float value) -> byte
 [EQX0001]static eQuantic.UI.Native.Engine.ColorSpace.ToPremultiplied(eQuantic.UI.Primitives.Color color, float alphaScale = 1) -> eQuantic.UI.Native.Engine.PremultipliedColor
 [EQX0001]eQuantic.UI.Native.Engine.Tiling.Sample(eQuantic.UI.Native.Engine.TextureData! texture, float x, float y) -> eQuantic.UI.Native.Engine.PremultipliedColor
+[EQX0001]static eQuantic.UI.Native.Engine.ColorSpace.EncodedToLinear(float value) -> float
+[EQX0001]eQuantic.UI.Native.Engine.DrawCommand.Glyphs.get -> bool
+[EQX0001]eQuantic.UI.Native.Engine.DrawCommand.Glyphs.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.Glyphs(in eQuantic.UI.Primitives.Rect rect, in eQuantic.UI.Native.Engine.Paint tint, eQuantic.UI.Native.Engine.TextureData! texture) -> void
+[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.Glyphs(in eQuantic.UI.Primitives.Rect rect, eQuantic.UI.Primitives.Color tint, eQuantic.UI.Native.Engine.TextureData! texture) -> void
+[EQX0001]eQuantic.UI.Native.Engine.GlyphCoverage
+[EQX0001]static eQuantic.UI.Native.Engine.GlyphCoverage.Correct(float coverage, eQuantic.UI.Primitives.Color color) -> float
+[EQX0001]static eQuantic.UI.Native.Engine.GlyphCoverage.Luminance(eQuantic.UI.Primitives.Color color) -> float

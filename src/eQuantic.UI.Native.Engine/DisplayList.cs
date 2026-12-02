@@ -179,6 +179,10 @@ public readonly record struct DrawCommand
     /// edges by construction.</summary>
     public RRect? Clip { get; init; }
 
+    /// <summary>Whether a <see cref="DrawCommandKind.Texture"/>'s A8 coverage is text's glyphs, whose edges take
+    /// <see cref="GlyphCoverage"/> so text keeps its weight (#1953); an icon's or an artwork's coverage does not.</summary>
+    public bool Glyphs { get; init; }
+
     /// <summary>How a <see cref="DrawCommandKind.TiledTexture"/> repeats its texture, read from the slots
     /// its kind reuses; <c>default</c> for every other kind.</summary>
     public Tiling Tiling => Kind == DrawCommandKind.TiledTexture
@@ -264,6 +268,25 @@ public sealed class DisplayListBuilder
         Transform = _current,
         Clip = _clip,
     });
+
+    /// <summary>
+    /// Text: <paramref name="texture"/>, the A8 coverage of its glyphs, drawn into <paramref name="rect"/> with
+    /// <paramref name="tint"/> as <see cref="Texture(in Rect, in Paint, TextureData)"/> draws, its edges corrected
+    /// so text keeps its weight while every other paint blends as the web blends (<see cref="GlyphCoverage"/>, #1953).
+    /// </summary>
+    public void Glyphs(in Rect rect, in Paint tint, TextureData texture) => _commands.Add(new DrawCommand
+    {
+        Kind = DrawCommandKind.Texture,
+        Shape = new RRect(rect, default),
+        Paint = tint,
+        TextureId = RegisterTexture(texture),
+        Transform = _current,
+        Clip = _clip,
+        Glyphs = true,
+    });
+
+    /// <summary>Text in a flat <paramref name="tint"/> (<see cref="Glyphs(in Rect, in Paint, TextureData)"/>).</summary>
+    public void Glyphs(in Rect rect, Color tint, TextureData texture) => Glyphs(rect, Paint.Solid(tint), texture);
 
     /// <summary>
     /// A tile layer (#1937): <paramref name="texture"/>, an Rgba8 tile, repeated over

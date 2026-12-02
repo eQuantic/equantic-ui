@@ -221,6 +221,8 @@ public sealed class ReferenceBackend : IRenderBackend
                 {
                     coverage = texture.Alpha[ty * texture.Width + tx] / 255f;
                     if (coverage <= 0) continue;
+                    // Text keeps its weight: its glyph's edge takes the correction, before the clip (#1953).
+                    if (command.Glyphs) coverage = GlyphCoverage.Correct(coverage, texel);
                 }
 
                 if (command.Clip is { } clip)

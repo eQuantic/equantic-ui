@@ -57,6 +57,13 @@ public static class ColorSpace
 
     public static float SrgbToLinear(byte value) => SrgbToLinearLut[value];
 
+    /// <summary>An encoded sRGB fraction, decoded to linear light.</summary>
+    public static float EncodedToLinear(float value)
+    {
+        value = Math.Clamp(value, 0f, 1f);
+        return value <= 0.04045f ? value / 12.92f : MathF.Pow((value + 0.055f) / 1.055f, 2.4f);
+    }
+
     /// <summary>A linear-light fraction, encoded to an sRGB fraction.</summary>
     public static float LinearToEncoded(float value)
     {

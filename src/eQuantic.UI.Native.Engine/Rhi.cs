@@ -619,7 +619,8 @@ public sealed class RhiRenderer : IDisposable
                         command.Paint.GradientEnd.X, command.Paint.GradientEnd.Y);
                 }
                 textured.Gradient = new Float4(data.Width, data.Height, 0, 0);
-                textured.Flags = new Float4(0, gradientTint, command.Clip is null ? 0 : 1,
+                // flags.x: 1 where the coverage is text's glyphs, whose edges take GlyphCoverage (#1953).
+                textured.Flags = new Float4(command.Glyphs ? 1 : 0, gradientTint, command.Clip is null ? 0 : 1,
                     command.Paint.Interpolation == GradientInterpolation.Premultiplied ? 1 : 0);
 
                 var kind = data.Format == TextureFormat.Rgba8 ? RhiPipelineKind.TexturedRgba : RhiPipelineKind.TexturedA8;

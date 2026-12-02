@@ -49,6 +49,28 @@ float3 linearToSrgb3(float3 c)
     return float3(linearToSrgb(c.r), linearToSrgb(c.g), linearToSrgb(c.b));
 }
 
+// ColorSpace.EncodedToLinear — the exact IEC 61966-2-1 piecewise curve.
+float srgbToLinear(float c)
+{
+    c = clamp(c, 0.0, 1.0);
+    return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
+}
+
+// GlyphCoverage.Correct (the normative C#): a glyph's edge keeps the weight it had when the engine blended in linear
+// light (#1953). Skia's mask gamma (SkTMaskGamma_build_correcting_lut) with the contrast at zero: the background
+// guessed as the perceptual inverse of the text's luminance, and the coverage that, blended over it in encoded
+// values, lands where a linear blend lands. Left as it is within 1/256 of that background, Skia's guard. The
+// luminance weighs the decoded channels by ITU-R BT.709.
+float glyphCoverage(float coverage, float3 srgb)
+{
+    float src = linearToSrgb(
+        srgbToLinear(srgb.r) * 0.2126 + srgbToLinear(srgb.g) * 0.7152 + srgbToLinear(srgb.b) * 0.0722);
+    float dst = 1.0 - src;
+    if (abs(src - dst) < 1.0 / 256.0) return coverage;
+    float lin = srgbToLinear(src) * coverage + srgbToLinear(dst) * (1.0 - coverage);
+    return clamp((linearToSrgb(lin) - dst) / (src - dst), 0.0, 1.0);
+}
+
 // Paint.ColorAt's mix of two stops, in sRGB space (#1956). Straight mixes each channel on its own,
 // as an SVG paint server does; premultiplied weighs each colour by its alpha and divides by the
 // mixed alpha, as a CSS gradient does, so a colour fading into transparent keeps its own colour.
@@ -219,13 +241,6 @@ float4 textured_fragment(float4 position: SV_Position) : SV_Target
     float coverage = coverageTexture.Load(int3(tx, ty, 0));
     if (coverage <= 0.0) discard;
 
-    if (u.flags.z > 0.5)
-    {
-        float cd = sdRoundedRect(pixel - u.clipRect.xy, u.clipRect.zw, u.clipRadii);
-        coverage *= clamp(0.5 - cd, 0.0, 1.0);
-        if (coverage <= 0.0) discard;
-    }
-
     // GRADIENT TINT (gradient text, and artwork's own runs): the geometry rides `radii` and the
     // second stop `colorB` — both slots the textured path never used, so this needed no uniform
     // re-layout. `flags.y` says WHICH run: 1 linear, 2 elliptical radial, the same two the SDF
@@ -246,6 +261,17 @@ float4 textured_fragment(float4 position: SV_Position) : SV_Target
         float len2 = dot(axis, axis);
         float t = len2 <= 0.0 ? 0.0 : clamp(dot(local - u.radii.xy, axis) / len2, 0.0, 1.0);
         srgb = gradientColor(u.colorA, u.colorB, t, u.flags.w);
+    }
+
+    // flags.x: text's glyphs keep their weight (GlyphCoverage), corrected for the colour they are drawn in, before
+    // the clip, as the Reference does.
+    if (u.flags.x > 0.5) coverage = glyphCoverage(coverage, srgb.rgb);
+
+    if (u.flags.z > 0.5)
+    {
+        float cd = sdRoundedRect(pixel - u.clipRect.xy, u.clipRect.zw, u.clipRadii);
+        coverage *= clamp(0.5 - cd, 0.0, 1.0);
+        if (coverage <= 0.0) discard;
     }
 
     float a = srgb.a * coverage;
