@@ -443,7 +443,9 @@ public class ElementEngineTwinTests
     /// key, and each new member is compared with at most the one old member its key names (#1505). Counted, not
     /// timed: the engine's comparisons are counted through <c>Element.canUpdate</c>, which every match goes through,
     /// so the answer is the same on a quiet machine and a loaded one (#2050). Before #1505's fix, a key the old list
-    /// did not hold walked the whole old list, a comparison per old member for each new one: n² for n members.
+    /// did not hold walked the whole old list, a comparison per old member for each new one: n² for n members. The
+    /// count has a floor as well as a ceiling, so a replacement whose comparisons stopped being counted fails rather
+    /// than reading 0.
     /// </summary>
     [SkippableTheory]
     [InlineData(false)]
@@ -467,6 +469,11 @@ public class ElementEngineTwinTests
             """);
         trace.Should().HaveCount(1, "the script counts the comparisons of the replacement");
         var compared = int.Parse(trace[0]["compared:".Length..], System.Globalization.CultureInfo.InvariantCulture);
+        // The count is the guard's only evidence, so it must have been taken: a replacement compares the list with
+        // the list it replaces, and every kept key's member with its old one. A count the engine no longer reports
+        // (a match that stops going through Element.canUpdate) would read 0 and pass any ceiling.
+        compared.Should().BeGreaterThanOrEqualTo(keysKept ? members : 1,
+            "the replacement's comparisons go through Element.canUpdate, where they are counted");
         // The list itself is compared with the list it replaces, and each new member with the old member its key
         // names, if any: never a pass over the old list.
         compared.Should().BeLessThanOrEqualTo(members + 1,
