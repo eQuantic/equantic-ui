@@ -255,9 +255,12 @@ public class CodeDiffComponentTests
         try
         {
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("pt-BR");
-            var frame = Settle(Host(new CodeDiff("a", "b", "plaintext")));
+            var host = Host(new CodeDiff("a", "b", "plaintext"));
+            Settle(host);
 
-            frame.HitRegions.Select(region => region.Node.Label).Should().Contain(["Próxima alteração", "Alteração anterior", "Mostrar em linha"]);
+            // Read as a screen reader reads them: the text button is named by its words, which a pressable
+            // that states no label carries only in the semantics (#1607).
+            host.Semantics().Select(stop => stop.Label).Should().Contain(["Próxima alteração", "Alteração anterior", "Mostrar em linha"]);
         }
         finally
         {

@@ -385,7 +385,7 @@ the pill's 40 down.
   ```
   Chip.cs  ? new Pressable(box, OnPressed)
   Chip.cs    {
-  Chip.cs        Label = Label,
+  Chip.cs                // No Label: the chip is named by the words of its child, as both targets name a control that
   Chip.cs  Pressed = pressedFill is null ? null : new StyleDiff { Background = pressedFill },   // the pressed fill is the box's own Pressed diff since #616
   WebLoweringVisitor.Interaction.cs  AriaPressed = pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
   ```
@@ -1370,11 +1370,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Button.cs`
 - **Handoff**: new Button("Continue", variant: Variant.Primary, size: SizeVariant.Medium, icon: Icons.ArrowRight?, loading: false, onPressed: fn)
-- **Code**: The constructor takes only (label, variant, size, onPressed) and the mandated factory surface mirrors it exactly (UI.cs UI.Button), so the handoff's call does not compile. `icon` and `loading` exist only as init-only properties reachable through `new Button(…) { Leading = …, Loading = true }` — i.e. unreachable from the `using static UI` factory form the SDK prescribes. The icon slot is also typed IconGlyph, not Icons: callers must write `CuratedIcons.Resolve(Icons.Plus)` (samples/WalletMobile/WalletApp.cs:617).
+- **Code**: The constructor takes only (child, variant, size, onPressed, style) and the mandated factory surface mirrors it exactly (UI.cs UI.Button), so the handoff's call does not compile. `icon` and `loading` exist only as init-only properties reachable through `new Button(…) { Leading = …, Loading = true }` — i.e. unreachable from the `using static UI` factory form the SDK prescribes. The icon slot is also typed IconGlyph, not Icons: callers must write `CuratedIcons.Resolve(Icons.Plus)` (samples/WalletMobile/WalletApp.cs:617).
 - **Evidence**:
 
   ```
-  Button.cs  public Button(string label, Variant variant = Variant.Primary, SizeVariant size = SizeVariant.Medium,\n        Action? onPressed = null)   /  UI.cs  public static Button Button(string label, Variant variant = Variant.Primary,\n        SizeVariant size = SizeVariant.Medium, Action? onPressed = null) =>\n        new Button(label, variant, size, onPressed);
+  Button.cs  public Button(VisualNode child, Variant variant = Variant.Primary, SizeVariant size = SizeVariant.Medium,\n        Action? onPressed = null, ButtonTheme? style = null)   /  UI.cs  public static Button Button(VisualNode child, Variant variant = Variant.Primary,\n        SizeVariant size = SizeVariant.Medium, Action? onPressed = null, ButtonTheme? style = null) =>\n        new Button(child, variant, size, onPressed, style);
   ```
 
 ### A13 IconButton · missing-feature · **CONFIRMED**
@@ -2170,12 +2170,12 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Dialog.cs`
 - **Handoff**: Destructive announced "…, destructive"
-- **Code**: No action label is ever suffixed. Dialog.cs:60 builds a plain Button with action.Label verbatim, and Button.cs:132 passes that same string as the Pressable's accessible name — Button.cs contains no occurrence of "destructive" at all. The only destructive signal is the layer's role escalation to alertdialog; the button itself sounds identical to a safe one.
+- **Code**: No action label is ever suffixed. Dialog.cs:60 builds a plain Button with action.Label verbatim, and Button.cs names its Pressable by the words of that same child (#1607) — Button.cs contains no occurrence of "destructive" at all. The only destructive signal is the layer's role escalation to alertdialog; the button itself sounds identical to a safe one.
 - **Evidence**:
 
   ```
   Dialog.cs            actions.Add(new Button(action.Label, action.Variant, SizeVariant.Medium, action.OnPressed)
-  Button.cs            Label = Label,
+  Button.cs            // No Label: the button is named by the words of its child, as both targets name a control
   ```
 
 ### C4 Toast · metric · **unverified**
@@ -3153,12 +3153,12 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Chip.cs`
 - **Handoff**: "selection change animates check-in Fast 100ms"
-- **Code**: The check glyph is added to / removed from the Row unconditionally on rebuild with no motion wrapper (Chip.cs:69-72), so it pops in and out. Only the background transitions (the generated .eq-pressable rule animates background-color alone, src/eQuantic.UI.Web/ThemeStylesheet.cs:92).
+- **Code**: The check glyph is added to / removed from the Row unconditionally on rebuild with no motion wrapper (Chip.cs:69-72; in the avatar's place since #1607), so it pops in and out. Only the background transitions (the generated .eq-pressable rule animates background-color alone, src/eQuantic.UI.Web/ThemeStylesheet.cs:92).
 - **Evidence**:
 
   ```
   Chip.cs  if (Kind == ChipKind.Filter && Selected)
-  Chip.cs      content.Add(new Icon(Icons.Check, slot?.IconSize ?? IconSize.Sm, textColor));
+  Chip.cs      content.Add(new Icon(Icons.Check, iconSize, textColor));
   ```
 
 ### B8 Chip · missing-feature · **CONFIRMED**

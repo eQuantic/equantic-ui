@@ -35,12 +35,14 @@ public class RadioGroupRealizerTests
     public void RadioGroup_IsOneTabStop_WithRadioItemsOutsideTheTabOrder()
     {
         var node = Render(new RadioGroup(["Standard", "Express", "Overnight"], selected: 1,
-            onChanged: _ => { }, label: "Shipping"));
+            onChanged: _ => { }, title: "Shipping"));
 
         var group = All(node, n => n.Attributes.GetValueOrDefault("role") == "radiogroup").Single();
         group.Attributes["tabindex"].Should().Be("0");
-        group.Attributes["aria-label"].Should().Be("Shipping",
-            "the group announces its name — the visible caption is a sibling it restates");
+        // The visible heading names the group through its part, so the words are read once, where they are (#1607).
+        group.Attributes.Should().NotContainKey("aria-label");
+        var heading = All(node, n => n.Attributes.GetValueOrDefault("id") == group.Attributes["aria-labelledby"]).Single();
+        string.Concat(All(heading, n => n.Tag == "#text").Select(n => n.TextContent)).Should().Be("Shipping");
 
         var radios = All(node, n => n.Attributes.GetValueOrDefault("role") == "radio");
         radios.Should().HaveCount(3);

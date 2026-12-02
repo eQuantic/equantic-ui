@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, BuildContext, Button, Column, CornerRadii, EdgeInsets, Link, NoticeTheme, Row, SdkStrings, SizeValue, Spacer, StatefulComponent, Text, UiComponent } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Button, Column, CornerRadii, EdgeInsets, Link, NoticeTheme, Row, SdkStrings, SizeValue, Spacer, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
 
 export class CookieConsent extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CookieConsent';
@@ -28,8 +28,8 @@ export class CookieConsent extends StatefulComponent {
         let config = this._config;
         let slot = NoticeTheme.merge(theme.notice, config.style);
         let actions = new Row(8, 'start', 'center', false, null, null, { cross: 'center', wrap: true, runGap: 8 });
-        actions.add(new Button(config.acceptLabel ?? SdkStrings.acceptCookies, 'primary', 'small', () => this.answer($eq.delegates.bound(consent, consent.grant))));
-        actions.add(new Button(config.rejectLabel ?? SdkStrings.rejectCookies, 'secondary', 'small', () => this.answer($eq.delegates.bound(consent, consent.deny))));
+        actions.add(new Button(VisualNode.fromString(config.acceptLabel ?? SdkStrings.acceptCookies), 'primary', 'small', () => this.answer($eq.delegates.bound(consent, consent.grant))));
+        actions.add(new Button(VisualNode.fromString(config.rejectLabel ?? SdkStrings.rejectCookies), 'secondary', 'small', () => this.answer($eq.delegates.bound(consent, consent.deny))));
         let href: any; 
         if ((($0) => (($0 != null && $0.length > 0) && (href = $0, true)))(config.policyHref)) {
             actions.add(new Link(href, new Text(config.policyLabel ?? SdkStrings.privacyPolicy, 'labelSmall', theme.colors('primary').base, 1)));

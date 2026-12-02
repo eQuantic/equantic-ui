@@ -86,7 +86,7 @@ public class WikiClaimsCompile
     {
         public override VisualNode Build(ComponentContext context) =>
             photos.IsAvailable
-                ? Button(label: "Choose a picture", onPressed: () => { })
+                ? Button(child: "Choose a picture", onPressed: () => { })
                 : Text("No library here", TypeRole.BodyM);
     }
 
@@ -847,6 +847,20 @@ public class WikiClaimsCompile
             Menu(trigger, items, onSelect,
                 itemBuilder: i => Row(gap: Space.S2, children: [Text(items[i].Label), Text(shortcuts[i], TypeRole.Caption)])),
             ContextMenu(child, items, onSelect, enabled: false),
+        ]);
+
+    /// <summary>Components' "A button, a chip or a check shows the app's own content", and Upgrading's calls that name
+    /// what moved (#1607).</summary>
+    private static VisualNode TheDevelopersOwnContent(bool on, Action onChanged, IReadOnlyList<string> plans,
+        int selected, Action<int> onPicked, Action create, Action toggle) =>
+        Column(children: [
+            Button(Row(gap: Space.S2, children: [Icon(Icons.Plus), Text("New invoice")]), onPressed: create),
+            Chip("Ana", onPressed: toggle, avatar: Icon(Icons.Person)),
+            RadioGroup(plans, selected, onPicked, title: Row(gap: Space.S1, children: [Icon(Icons.Info), Text("Plan")])),
+            Button(child: "Pay"),
+            Chip(child: "Income"),
+            Checkbox(on, onChanged, title: "Remember me"),
+            RadioGroup(plans, selected, onPicked, title: "Plan"),
         ]);
 
     /// <summary>Localization's right-to-left section (#1568, #1569): a subtree that reads the other way, a
