@@ -45,7 +45,7 @@ export class FileUpload extends StatefulComponent {
         let invitation = new Column(8, 'start', 'center');
         invitation.add(FileUpload.part(config.title ?? new Text(config.multiple ? SdkStrings.uploadDropHere : SdkStrings.uploadDropOneHere), 'label', theme.textPrimary));
         invitation.add(FileUpload.part(config.hint ?? new Text(FileUpload.accepted(config.policy)), 'caption', theme.textSecondary));
-        invitation.add(new Button(config.multiple ? SdkStrings.uploadChooseFiles : SdkStrings.uploadChooseFile, 'secondary', 'small', () => this.choose(picker, uploads), null, { disabled: !enabled }));
+        invitation.add(new Button(VisualNode.fromString(config.multiple ? SdkStrings.uploadChooseFiles : SdkStrings.uploadChooseFile), 'secondary', 'small', () => this.choose(picker, uploads), null, { disabled: !enabled }));
         let area = new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.all(24), background: this._over && enabled ? theme.colors('primary').subtle : slot?.fill ?? theme.surfaceSubtle, borderWidth: this._over && enabled ? 2 : slot?.borderWidth ?? 1, borderColor: this._over && enabled ? theme.colors('primary').base : slot?.borderColor ?? theme.borderStrong, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('large')), opacity: enabled ? null : Math.fround(0.6) }), invitation);
         let column = new Column(12, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         column.add(new DropTarget(area, (files) => this.send(uploads, files), { onDragOverChanged: (over: boolean) => this.setState(() => this._over = over), enabled: enabled }));
@@ -85,9 +85,9 @@ export class FileUpload extends StatefulComponent {
         let error: any; 
         if (failed && (($0) => (($0 != null && $0.length > 0) && (error = $0, true)))(upload.error)) row.add(new Text(error, 'caption', theme.colors('destructive').base, 3));
         let actions = new Row(8);
-        if (state === 'waiting' || state === 'sending') actions.add(new Button(SdkStrings.uploadPause, 'ghost', 'small', $eq.delegates.bound(upload, upload.pause)));
-        if (state === 'paused') actions.add(new Button(SdkStrings.uploadResume, 'ghost', 'small', $eq.delegates.bound(upload, upload.resume)));
-        if (state === 'waiting' || state === 'sending' || state === 'paused') actions.add(new Button(SdkStrings.uploadCancel, 'ghost', 'small', $eq.delegates.bound(upload, upload.cancel)));
+        if (state === 'waiting' || state === 'sending') actions.add(new Button(VisualNode.fromString(SdkStrings.uploadPause), 'ghost', 'small', $eq.delegates.bound(upload, upload.pause)));
+        if (state === 'paused') actions.add(new Button(VisualNode.fromString(SdkStrings.uploadResume), 'ghost', 'small', $eq.delegates.bound(upload, upload.resume)));
+        if (state === 'waiting' || state === 'sending' || state === 'paused') actions.add(new Button(VisualNode.fromString(SdkStrings.uploadCancel), 'ghost', 'small', $eq.delegates.bound(upload, upload.cancel)));
         row.add(actions);
         return new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.all(12), background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('medium')) }), row);
     }

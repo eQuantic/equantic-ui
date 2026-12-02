@@ -47,10 +47,12 @@ public class MergeAndExcludeSemanticsTests
     public void OnTheWeb_TheControlNamesItselfByThePartsItHides_InReadingOrder()
     {
         using var web = Web(new MergeSemantics(Line(
-            new Checkbox(true, label: "Agree"), new Text("to the terms", TypeRole.BodyM))));
+            new Checkbox(true, title: "Agree"), new Text("to the terms", TypeRole.BodyM))));
 
-        web.Html.Should().MatchRegex("aria-labelledby=\"(eq-merge-[a-z0-9]+-c) (eq-merge-[a-z0-9]+-0)\"",
-            "the checkbox lists itself first, where it stands, then the text after it");
+        // A titled checkbox is named by its title's part (#1607), so the merge lists that part first, where the checkbox
+        // stands, then the text after it, as the browser's own lowering does.
+        web.Html.Should().MatchRegex("aria-labelledby=\"(eq-label-[a-z0-9]+) (eq-merge-[a-z0-9]+-0)\"",
+            "the checkbox lists its title first, where it stands, then the text after it");
         web.Html.Should().MatchRegex("id=\"eq-merge-[a-z0-9]+-0\"[^>]*aria-hidden=\"true\"|aria-hidden=\"true\"[^>]*id=\"eq-merge-[a-z0-9]+-0\"",
             "the text is hidden as a stop and read as part of the name");
         var heard = web.Semantics.Should().ContainSingle().Subject;
