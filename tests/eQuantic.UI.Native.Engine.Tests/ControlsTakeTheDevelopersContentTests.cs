@@ -77,6 +77,35 @@ public class ControlsTakeTheDevelopersContentTests
         inChild.Should().NotBe(alone, "an icon outside the button keeps its own default, or the case proves nothing");
     }
 
+    /// <summary>The width the server writes on the one icon of a tree: the atomic class's rule its svg carries.</summary>
+    private static string IconWidthOnTheWeb(VisualNode root)
+    {
+        static IEnumerable<eQuantic.UI.Web.HtmlNode> All(eQuantic.UI.Web.HtmlNode node) =>
+            node.Children.SelectMany(All).Prepend(node);
+        using var tester = new ComponentTester(PhotonTheme.Instance);
+        tester.Pump(root);
+        var svg = All(tester.Root).Single(node => node.Tag == "svg");
+        var css = tester.Css;
+        return (svg.Attributes["class"] ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(name => System.Text.RegularExpressions.Regex.Match(css,
+                $@"\.{System.Text.RegularExpressions.Regex.Escape(name)}\{{width:([^;}}]+)"))
+            .Single(rule => rule.Success).Groups[1].Value;
+    }
+
+    [Fact]
+    public void AnIconInAButtonsChild_IsDrawnAtTheSizeItsLeadingIconTakes_OnTheWeb()
+    {
+        var row = new Row(gap: Space.S2);
+        row.Add(new Icon(Icons.Plus));
+        row.Add(new Text("New"));
+        var inChild = IconWidthOnTheWeb(new Button(row, size: SizeVariant.Small));
+        var leading = IconWidthOnTheWeb(new Button("New", size: SizeVariant.Small) { Leading = Icons.Plus });
+        var alone = IconWidthOnTheWeb(new Icon(Icons.Plus));
+
+        inChild.Should().Be(leading);
+        inChild.Should().NotBe(alone, "an icon outside the button keeps its own default, or the case proves nothing");
+    }
+
     [Fact]
     public void ACheckboxWhoseTitleIsAComponent_IsNamedByItsWords_OnBothTargets()
     {
