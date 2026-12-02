@@ -86,6 +86,9 @@ internal sealed class PhotonAccessibility
             {
                 AccessibilityLabel = node.Label,
                 AccessibilityValue = ValueOf(node),
+                // What it does or how to use it, which VoiceOver reads after a pause: a sortable item's stop says how
+                // to sort it (#1596).
+                AccessibilityHint = node.Hint,
                 // The binding types this as the raw NSUInteger the selector takes; the enum is
                 // still where the meaning is written.
                 AccessibilityTraits = (ulong)TraitsOf(node),

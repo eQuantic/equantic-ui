@@ -50,6 +50,20 @@ internal sealed partial class SemanticsVisitor(List<SemanticNode> nodes,
     /// (<c>Visit(Box)</c>) and around an overlay layer's root (<see cref="WalkUnder"/>).</summary>
     private ContentStyle? _content;
 
+    /// <summary>The words of the sortable list whose children are being read (#1596): set around a list's children
+    /// (<c>Visit(Sortable)</c>), so an item reads its own list's, and an item of a list nested in it reads the nested
+    /// one's.</summary>
+    private SortAnnouncements? _sortWords;
+
+    /// <summary>What every keyboard stop inside the sortable item being read says after its name: its list's
+    /// instructions, set around an enabled item's children (<c>Visit(SortableItem)</c>), and null elsewhere.</summary>
+    private string? _hint;
+
+    /// <summary>A keyboard stop as it is read here: with the hint of the sortable item it stands in, when there is
+    /// one (#1596). The web describes the focused control of an item the same way; a field takes none, there as
+    /// here, because Space types into it.</summary>
+    private SemanticNode Stop(SemanticNode node) => _hint is { } hint ? node with { Hint = hint } : node;
+
     /// <summary>Walks a root laid out on its own, an overlay layer's, under <paramref name="around"/>,
     /// the look where the layer was queued.</summary>
     internal void WalkUnder(LayoutNode root, ContentStyle? around)

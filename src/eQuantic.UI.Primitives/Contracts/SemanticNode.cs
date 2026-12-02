@@ -310,6 +310,12 @@ public enum SemanticCheck : byte
 /// their count, all from one, as <see cref="Pressable.TreePlace"/> declares them. Null for everything
 /// else. AppKit takes the level as an outline row's disclosure level, from zero (#1529).
 /// </param>
+/// <param name="Hint">
+/// What the control does when it is used, or how to use it, read after its name and its value: Flutter's
+/// <c>SemanticsProperties.hint</c>, UIKit's <c>accessibilityHint</c>, AppKit's <c>accessibilityHelp</c> and
+/// Android's tooltip text. Null for a node that says nothing more. A sortable item's keyboard stops carry their
+/// list's instructions here (#1596), as the web describes the focused control with them.
+/// </param>
 [ServerOnly]
 public readonly record struct SemanticNode(
     SemanticRole Role,
@@ -327,4 +333,5 @@ public readonly record struct SemanticNode(
     RangeValue? Range = null,
     TableRange? Place = null,
     TableRange? Extent = null,
-    TreePlace? TreePlace = null);
+    TreePlace? TreePlace = null,
+    string? Hint = null);

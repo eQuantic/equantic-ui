@@ -38,9 +38,9 @@ internal sealed partial class SemanticsVisitor
         if (ListboxAnchoredBy(laidOut) is not null)
         {
             var shown = TextWithin(laidOut);
-            return Announce(new(SemanticRole.ComboBox, IdOf(laidOut), laidOut.Bounds,
+            return Announce(Stop(new(SemanticRole.ComboBox, IdOf(laidOut), laidOut.Bounds,
                 node.Label ?? "", shown.Length == 0 ? null : shown,
-                node.Disabled, Expanded: node.Expanded));
+                node.Disabled, Expanded: node.Expanded)));
         }
 
         // A check states its state beside the name, never inside it — the exact mirror of the web's
@@ -84,12 +84,12 @@ internal sealed partial class SemanticsVisitor
             // aria-selected only then: a tree with no selection announces none.
             : node.Role == PressableRole.TreeItem ? node.Selected
             : null;
-        return Announce(new(role, IdOf(laidOut), laidOut.Bounds,
+        return Announce(Stop(new(role, IdOf(laidOut), laidOut.Bounds,
             node.Label ?? TextWithin(laidOut), null, node.Disabled, check,
             node.Expanded,
             node.Role == PressableRole.Destination && node.Selected == true,
             selected,
-            TreePlace: node.Role == PressableRole.TreeItem ? node.TreePlace : null));
+            TreePlace: node.Role == PressableRole.TreeItem ? node.TreePlace : null)));
     }
 
     /// <summary>
@@ -122,8 +122,8 @@ internal sealed partial class SemanticsVisitor
     /// <summary>One stop, named by the author or derived from the words inside it — the same rule
     /// the Pressable arm follows, and the reason both consume their subtree.</summary>
     public bool Visit(Link node, LayoutNode laidOut) =>
-        Announce(new(SemanticRole.Link, IdOf(laidOut), laidOut.Bounds,
-            node.Label ?? TextWithin(laidOut), null, false, Current: node.Current));
+        Announce(Stop(new(SemanticRole.Link, IdOf(laidOut), laidOut.Bounds,
+            node.Label ?? TextWithin(laidOut), null, false, Current: node.Current)));
 
     /// <summary>
     /// ONE KEYBOARD STOP for the whole control, inner pressables stay pointer-only — the rule the
@@ -158,19 +158,19 @@ internal sealed partial class SemanticsVisitor
 #pragma warning disable CS8524
     public bool Visit(Adjustable node, LayoutNode laidOut) => node.Role switch
     {
-        AdjustableRole.Slider => Announce(new(SemanticRole.Slider, IdOf(laidOut), laidOut.Bounds,
+        AdjustableRole.Slider => Announce(Stop(new(SemanticRole.Slider, IdOf(laidOut), laidOut.Bounds,
             node.Label, node.Spoken, false,
             // The NUMBERS travel beside the words, so a bridge can offer its platform's own range — a
             // `RangeInfo` on Android, `AXMinValue`/`AXMaxValue` on macOS (#243).
-            Range: node.Value)),
+            Range: node.Value))),
         AdjustableRole.Tablist => AnnounceGroup(new(SemanticRole.TabBar, IdOf(laidOut),
             laidOut.Bounds, node.Label, null, false)),
         AdjustableRole.Radiogroup => AnnounceGroup(new(SemanticRole.RadioGroup, IdOf(laidOut),
             laidOut.Bounds, node.Label, null, false)),
         // A separator a reader moves is a splitter, one stop whose value and range ride beside its
         // words as a slider's do (#1538).
-        AdjustableRole.Separator => Announce(new(SemanticRole.Splitter, IdOf(laidOut), laidOut.Bounds,
-            node.Label, node.Spoken, false, Range: node.Value)),
+        AdjustableRole.Separator => Announce(Stop(new(SemanticRole.Splitter, IdOf(laidOut), laidOut.Bounds,
+            node.Label, node.Spoken, false, Range: node.Value))),
     };
 #pragma warning restore CS8524
 
@@ -336,17 +336,44 @@ internal sealed partial class SemanticsVisitor
     /// <summary>A named list is a labelled GROUP, read and then walked into, as the web's role=group says it
     /// (#1536); an unnamed one wraps its child and says nothing of its own. Once the keyboard's carry has
     /// spoken in it (#1564), the list is the polite live region a shell marks, a group with no name when it has
-    /// none, so Android has the node TalkBack reads the step from.</summary>
+    /// none, so Android has the node TalkBack reads the step from. Its children are read with its words in scope,
+    /// which its items' stops say how to sort them with (#1596).</summary>
     public bool Visit(Sortable node, LayoutNode laidOut)
     {
         var speaks = NodeStates.Find<LiveRegionState>(laidOut.Element) is { Words: not null };
-        return node.Label.Length == 0 && !speaks
-            ? Wraps
-            : AnnounceGroup(new(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds, node.Label, null, false,
+        if (node.Label.Length > 0 || speaks)
+            _nodes.Add(new(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds, node.Label, null, false,
                 Live: speaks ? LiveRegionUrgency.Polite : null));
+        var around = _sortWords;
+        _sortWords = node.Announcements;
+        try
+        {
+            foreach (var child in laidOut) SemanticsTree.Walk(child, this);
+        }
+        finally
+        {
+            _sortWords = around;
+        }
+        return Consumed;
     }
-    /// <inheritdoc cref="Wraps"/>
-    public bool Visit(SortableItem node, LayoutNode laidOut) => Wraps;
+
+    /// <summary>An item says nothing of its own: the controls inside it are the stops a reader lands on. Each of them
+    /// says, after its name, how to sort the item, in its list's words (#1596), as the web describes the focused
+    /// control with them; a disabled item, which no key picks up, and a list with no words say nothing more.</summary>
+    public bool Visit(SortableItem node, LayoutNode laidOut)
+    {
+        var around = _hint;
+        _hint = node.Enabled && _sortWords?.Instructions is { Length: > 0 } instructions ? instructions : null;
+        try
+        {
+            foreach (var child in laidOut) SemanticsTree.Walk(child, this);
+        }
+        finally
+        {
+            _hint = around;
+        }
+        return Consumed;
+    }
 
     /// <inheritdoc cref="Wraps"/>
     public bool Visit(InFlow node, LayoutNode laidOut) => Wraps;

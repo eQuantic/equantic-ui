@@ -256,6 +256,9 @@ internal static class PhotonAccessibility
         // What it says now, and nothing it said before: a value it no longer has is taken away (nil),
         // as are bounds a range no longer gives.
         SendVoid(element, Sel("setAccessibilityValue:"), node.Value is { } value ? NSString(value) : IntPtr.Zero);
+        // What it does or how to use it, which VoiceOver reads after a pause (AXHelp): a sortable item's stop says
+        // how to sort it (#1596). A node with none takes away what it said before.
+        SendVoid(element, Sel("setAccessibilityHelp:"), node.Hint is { } hint ? NSString(hint) : IntPtr.Zero);
         if (node.Range is null && said?.Range is not null)
         {
             SendVoid(element, Sel("setAccessibilityMinValue:"), IntPtr.Zero);

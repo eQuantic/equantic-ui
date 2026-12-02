@@ -390,6 +390,31 @@ public class AppKitAccessibilityTests
         }
     }
 
+    /// <summary>A node's hint reaches its element as AppKit's help, which VoiceOver reads after a pause, and goes when
+    /// the node no longer has one (#1596): a sortable item's stop says how to sort it.</summary>
+    [MacFact]
+    public void ANodesHintReachesAppKitAsItsHelp_AndGoesWithIt()
+    {
+        List<SemanticNode> tree =
+            [new(SemanticRole.Button, 1, new Rect(0, 0, 120, 24), "Card", null, false, Hint: "Press Space to pick it up.")];
+        var previous = PhotonAccessibility.Source;
+        PhotonAccessibility.Source = () => tree;
+        try
+        {
+            var view = Send(Send(AppKit.Class("NSView"), Sel("alloc")), Sel("init"));
+            var element = ElementsOf(PhotonAccessibility.BuildChildren(view))["1"];
+            FromNSString(Send(element, Sel("accessibilityHelp"))).Should().Be("Press Space to pick it up.");
+
+            tree[0] = tree[0] with { Hint = null };
+            ElementsOf(PhotonAccessibility.BuildChildren(view))["1"].Should().Be(element);
+            Send(element, Sel("accessibilityHelp")).Should().Be(IntPtr.Zero, "the help it no longer has is gone");
+        }
+        finally
+        {
+            PhotonAccessibility.Source = previous;
+        }
+    }
+
     /// <summary>
     /// The window's content is a group AppKit lists, and its focused element is the element of the node with
     /// the keyboard (#1111). The view was no element, so the window listed the elements while each named a

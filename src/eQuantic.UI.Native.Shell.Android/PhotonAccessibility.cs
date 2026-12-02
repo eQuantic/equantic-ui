@@ -141,6 +141,12 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
             info.ContentDescription = node.Label;
         }
 
+        // What it does or how to use it, which TalkBack reads after the node: a sortable item's stop says how to sort
+        // it (#1596). The tooltip is Android's word for it from API 28; HintText is a field's, where it already is the
+        // label. Below 28 the node carries none, as before.
+        if (OperatingSystem.IsAndroidVersionAtLeast(28))
+            info.TooltipText = node.Hint;
+
         // A LIVE REGION is read when its content changes, wherever the user is (#1081): marked live with its
         // urgency, and carrying the words it holds NOW, which is what TalkBack reads when the change is
         // reported, and what it reads exploring it: a region that empties reads empty, not what it said.
