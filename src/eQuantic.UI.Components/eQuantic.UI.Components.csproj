@@ -15,13 +15,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The vocabulary, the engine the code editor is a view of, and the mask engine the masked field is
-         one of (#1966) — nothing platform-specific: a shared component that needed anything of a host would
-         be a bug. The spreadsheet, the view of the other engine, is a family of its own
-         (eQuantic.UI.Spreadsheets). -->
+    <!-- The vocabulary, and the engine the code editor is a view of — nothing platform-specific: a
+         shared component that needed anything of a host would be a bug. The spreadsheet, the view of
+         the other engine, is a family of its own (eQuantic.UI.Spreadsheets). -->
     <ProjectReference Include="..\eQuantic.UI.Primitives\eQuantic.UI.Primitives.csproj" />
     <ProjectReference Include="..\eQuantic.UI.Code\eQuantic.UI.Code.csproj" />
-    <ProjectReference Include="..\eQuantic.UI.Masking\eQuantic.UI.Masking.csproj" />
   </ItemGroup>
 
   <ItemGroup>
