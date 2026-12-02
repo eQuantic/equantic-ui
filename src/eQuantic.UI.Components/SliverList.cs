@@ -48,10 +48,11 @@ public sealed class SliverList : Sliver
         var extent = StartOf(Count);
         var paint = Math.Clamp(extent - constraints.ScrollOffset, 0, constraints.RemainingPaintExtent);
         if (Count == 0) return new SliverGeometry(0, 0);
-        // What is in view, widened by the overscan on each side, and nothing when that lies wholly outside.
+        // What is in view, widened by the cache before it and by the cache that remains after it, and nothing when the
+        // list starts past the cache or ended before it.
         var from = constraints.ScrollOffset - constraints.CacheExtent;
-        var to = constraints.ScrollOffset + constraints.RemainingPaintExtent + constraints.CacheExtent;
-        if (to <= 0 || from >= extent || constraints.RemainingPaintExtent + constraints.CacheExtent <= 0)
+        var to = constraints.ScrollOffset + constraints.RemainingCacheExtent;
+        if (constraints.RemainingCacheExtent <= 0 || from >= extent)
             return new SliverGeometry(extent, paint);
         return new SliverGeometry(extent, paint, IndexAt(Math.Max(0, from)), IndexAt(Math.Min(extent, to) - 0.001f));
     }

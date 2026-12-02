@@ -27,9 +27,12 @@ is Flutter's, and windowing happens in the build, not in layout.
 
 ### 2. The protocol's types
 
-- `SliverConstraints(scrollOffset, remainingPaintExtent, viewportExtent, cacheExtent)`: how far the view has
-  scrolled past the sliver's start (zero while the sliver starts below the top), how much viewport remains from
-  where the sliver appears, the viewport's whole extent, and how far beyond each edge the view keeps content built.
+- `SliverConstraints(scrollOffset, remainingPaintExtent, remainingCacheExtent, viewportExtent, cacheExtent)`: how
+  far the view has scrolled past the sliver's start (zero while the sliver starts below the top), how much viewport
+  remains from where the sliver appears, how much of the viewport and of the cache beyond its far edge remains from
+  there, the viewport's whole extent, and how far beyond each edge the view keeps content built. The remaining cache
+  is Flutter's `remainingCacheExtent`, measured from the scroll offset: without it, a sliver that starts below the
+  viewport could not tell 100 points past the edge from 10,000, and would build into a cache it lies beyond.
 - `SliverGeometry(scrollExtent, paintExtent, firstBuilt, lastBuilt)`: the extent the sliver occupies, the part of it
   in view, and the range of its children it builds (empty for a sliver that builds none). The built range is ours:
   it is how the scroll view knows a scroll moved no window, and builds nothing, as `ListView` does today.

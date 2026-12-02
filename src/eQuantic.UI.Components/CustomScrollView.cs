@@ -68,9 +68,13 @@ public sealed class CustomScrollView : StatefulComponent
         var start = 0f;
         foreach (var sliver in Slivers)
         {
+            // How far below the viewport's top the sliver starts: what it has left of the viewport, and of the cache
+            // beyond the viewport's far edge, is what remains past that gap.
+            var gap = Math.Max(0, start - offset);
             var constraints = new SliverConstraints(
                 ScrollOffset: Math.Max(0, offset - start),
-                RemainingPaintExtent: Math.Max(0, viewport - Math.Max(0, start - offset)),
+                RemainingPaintExtent: Math.Max(0, viewport - gap),
+                RemainingCacheExtent: Math.Max(0, viewport + CacheExtent - gap),
                 ViewportExtent: viewport,
                 CacheExtent: CacheExtent);
             var geometry = sliver.Layout(constraints);

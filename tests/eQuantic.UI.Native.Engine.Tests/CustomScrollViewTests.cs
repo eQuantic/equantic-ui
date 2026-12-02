@@ -90,6 +90,21 @@ public class CustomScrollViewTests
     }
 
     [Fact]
+    public void AListBelowTheView_BuildsOnlyWhatTheCacheBeyondItReaches()
+    {
+        var host = Open(
+            new SliverList(10, i => Item("First", i, 50), itemExtent: 50),
+            new SliverList(100, i => Item("Second", i, 20), itemExtent: 20),
+            new SliverList(100, i => Item("Third", i, 20), itemExtent: 20));
+
+        // The view of 400 points keeps 250 more built below its edge: content to 650 points. The second list starts at
+        // 500, so 150 points of it are reached, items 0 to 7. The third starts at 2500, past the cache.
+        Built(host, "First").Should().Equal(Enumerable.Range(0, 10));
+        Built(host, "Second").Should().Equal(Enumerable.Range(0, 8));
+        Built(host, "Third").Should().BeEmpty("a list that starts beyond the cache builds nothing");
+    }
+
+    [Fact]
     public void AScrollThatMovesNoBuiltRange_BuildsNothing()
     {
         var host = Open(new SliverList(1000, i => Item("Item", i, 40), itemExtent: 40));
@@ -110,11 +125,22 @@ public class CustomScrollViewTests
     {
         var list = new SliverList(1000, _ => new Text("item"), itemExtentBuilder: Extent);
 
-        var geometry = list.Layout(new SliverConstraints(4000, 400, 400, 0));
+        var geometry = list.Layout(new SliverConstraints(4000, 400, 400, 400, 0));
 
         geometry.Should().Be(new SliverGeometry(40_000, 400, 100, 109));
-        list.Layout(new SliverConstraints(50_000, 400, 400, 0)).Should().Be(new SliverGeometry(40_000, 0),
+        list.Layout(new SliverConstraints(50_000, 400, 400, 400, 0)).Should().Be(new SliverGeometry(40_000, 0),
             "a list scrolled past builds nothing and shows nothing");
+    }
+
+    [Fact]
+    public void AListBelowTheView_BuildsWhatItsRemainingCacheReaches_ByArithmetic()
+    {
+        var list = new SliverList(100, _ => new Text("item"), itemExtent: 20);
+
+        // 150 points of cache remain where the list starts: items 0 to 7. None remain: nothing, whatever the cache.
+        list.Layout(new SliverConstraints(0, 0, 150, 400, 250)).Should().Be(new SliverGeometry(2000, 0, 0, 7));
+        list.Layout(new SliverConstraints(0, 0, 0, 400, 250)).Should().Be(new SliverGeometry(2000, 0),
+            "a list that starts beyond the cache builds nothing");
     }
 
     [Fact]

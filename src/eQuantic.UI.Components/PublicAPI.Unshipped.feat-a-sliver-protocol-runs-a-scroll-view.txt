@@ -19,9 +19,7 @@ eQuantic.UI.Components.SliverConstraints.CacheExtent.get -> float
 eQuantic.UI.Components.SliverConstraints.CacheExtent.init -> void
 eQuantic.UI.Components.SliverConstraints
 eQuantic.UI.Components.SliverConstraints.<Clone>$() -> eQuantic.UI.Components.SliverConstraints!
-eQuantic.UI.Components.SliverConstraints.Deconstruct(out float ScrollOffset, out float RemainingPaintExtent, out float ViewportExtent, out float CacheExtent) -> void
 eQuantic.UI.Components.SliverConstraints.Equals(eQuantic.UI.Components.SliverConstraints? other) -> bool
-eQuantic.UI.Components.SliverConstraints.SliverConstraints(float ScrollOffset, float RemainingPaintExtent, float ViewportExtent, float CacheExtent) -> void
 override eQuantic.UI.Components.SliverConstraints.Equals(object? obj) -> bool
 override eQuantic.UI.Components.SliverConstraints.GetHashCode() -> int
 override eQuantic.UI.Components.SliverConstraints.ToString() -> string!
@@ -60,3 +58,7 @@ eQuantic.UI.Components.SliverList.ItemExtentBuilder.get -> System.Func<int, floa
 override eQuantic.UI.Components.SliverList.Layout(eQuantic.UI.Components.SliverConstraints! constraints) -> eQuantic.UI.Components.SliverGeometry!
 override eQuantic.UI.Components.SliverList.Build(eQuantic.UI.Components.SliverConstraints! constraints) -> eQuantic.UI.Primitives.VisualNode!
 static eQuantic.UI.Components.UI.CustomScrollView(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.Sliver!>! slivers, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), float cacheExtent = 250) -> eQuantic.UI.Components.CustomScrollView!
+eQuantic.UI.Components.SliverConstraints.Deconstruct(out float ScrollOffset, out float RemainingPaintExtent, out float RemainingCacheExtent, out float ViewportExtent, out float CacheExtent) -> void
+eQuantic.UI.Components.SliverConstraints.SliverConstraints(float ScrollOffset, float RemainingPaintExtent, float RemainingCacheExtent, float ViewportExtent, float CacheExtent) -> void
+eQuantic.UI.Components.SliverConstraints.RemainingCacheExtent.get -> float
+eQuantic.UI.Components.SliverConstraints.RemainingCacheExtent.init -> void

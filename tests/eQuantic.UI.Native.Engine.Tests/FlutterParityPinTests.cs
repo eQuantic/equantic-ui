@@ -233,7 +233,8 @@ public class FlutterParityPinTests
         ["parentData"] = () => !HasMember("LayoutNode", "ParentData") && HasMember("LayoutNode", "Bounds"),
         // The contract is Flutter's, run in the scroll view's build: the geometry names what a sliver builds (#2065).
         ["RenderSliver"] = () => HasMember("Sliver", "Layout") && HasMember("Sliver", "Build")
-            && HasMember("SliverConstraints", "ScrollOffset") && HasMember("SliverConstraints", "CacheExtent")
+            && HasMember("SliverConstraints", "ScrollOffset") && HasMember("SliverConstraints", "RemainingCacheExtent")
+            && HasMember("SliverConstraints", "CacheExtent")
             && HasMember("SliverGeometry", "ScrollExtent") && HasMember("SliverGeometry", "FirstBuilt"),
         ["CustomScrollView"] = () => HasMember("CustomScrollView", "Slivers") && HasMember("CustomScrollView", "CacheExtent"),
         // PARTIAL: an extent the app states, never one a child measures.

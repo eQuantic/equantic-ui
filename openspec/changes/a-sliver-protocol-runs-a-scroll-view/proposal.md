@@ -10,8 +10,8 @@ floats or collapses) is one more.
 ## What Changes
 
 - **The sliver protocol, written once in C#.** `SliverConstraints` say what a sliver receives from its scroll view:
-  how far the view has scrolled into it, and how much of the viewport remains to paint, with the overscan the view
-  keeps built beyond each edge. `SliverGeometry` says what it answers: the extent it occupies along the scroll axis,
+  how far the view has scrolled into it, how much of the viewport remains to paint and how much of the cache beyond
+  it, with the overscan the view keeps built beyond each edge. `SliverGeometry` says what it answers: the extent it occupies along the scroll axis,
   how much of it is in view, and the range of children it builds. An abstract `Sliver` lays itself out for its
   constraints and builds what they show, and an app writes its own by deriving from it.
 - **`CustomScrollView(slivers)`** runs the protocol in its build: from the `ScrollView`'s offset and viewport, it

@@ -101,16 +101,43 @@ describe('a CustomScrollView in the browser', () => {
     expect(built(container, 'First')).toEqual([98, 99]);
     expect(built(container, 'Second')).toEqual(range(0, 43));
   });
+
+  it('builds a list below the view only as far as the cache beyond it reaches', async () => {
+    const container = await mount(
+      () =>
+        new CustomScrollView([
+          new SliverList(10, (i) => item('First', i, 50), 50),
+          new SliverList(100, (i) => item('Second', i, 20), 20),
+          new SliverList(100, (i) => item('Third', i, 20), 20),
+        ]),
+    );
+
+    // Content to 650 points is kept built: the second list, from 500, reaches items 0 to 7, and the third, from
+    // 2500, nothing, as the C# side builds.
+    expect(built(container, 'First')).toEqual(range(0, 10));
+    expect(built(container, 'Second')).toEqual(range(0, 8));
+    expect(built(container, 'Third')).toEqual([]);
+  });
 });
 
 describe('the sliver protocol, transpiled', () => {
   it("answers a list's geometry by arithmetic over its items' extents", () => {
     const list = new SliverList(1000, () => new Text('item', 'bodyM') as never, 0, extent);
 
-    const geometry = list.layout(new SliverConstraints(4000, 400, 400, 0));
+    const geometry = list.layout(new SliverConstraints(4000, 400, 400, 400, 0));
 
     expect([geometry.scrollExtent, geometry.paintExtent, geometry.firstBuilt, geometry.lastBuilt]).toEqual([
       40000, 400, 100, 109,
     ]);
+  });
+
+  it('builds what a list below the view has left of the cache', () => {
+    const list = new SliverList(100, () => new Text('item', 'bodyM') as never, 20);
+
+    const reached = list.layout(new SliverConstraints(0, 0, 150, 400, 250));
+    const beyond = list.layout(new SliverConstraints(0, 0, 0, 400, 250));
+
+    expect([reached.firstBuilt, reached.lastBuilt]).toEqual([0, 7]);
+    expect(beyond.lastBuilt < beyond.firstBuilt).toBe(true);
   });
 });
