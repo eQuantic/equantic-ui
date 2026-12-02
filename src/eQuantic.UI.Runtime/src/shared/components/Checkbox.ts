@@ -1,20 +1,20 @@
-import { Box, BoxStyle, BuildContext, ControlMetrics, CornerRadii, Icon, IconGlyph, Pressable, Row, SelectionControlsTheme, Sizing, StatelessComponent, Text, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, ContentStyle, ControlMetrics, CornerRadii, Icon, IconGlyph, LabelPart, Pressable, Row, SelectionControlsTheme, Sizing, StatelessComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 
 export class Checkbox extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Checkbox';
     declare checked: boolean;
     declare onChanged: (() => void) | null;
-    declare label: any;
+    declare title: any;
     declare disabled: boolean;
     declare error: boolean;
     declare indeterminate: boolean;
     declare style: any;
 
-    constructor(checked?: any, onChanged: any = null, label: any = null, style: any = null, props?: any) {
+    constructor(checked?: any, onChanged: any = null, title: any = null, style: any = null, props?: any) {
         super();
         if (checked !== undefined) this.checked = checked;
         if (onChanged !== undefined) this.onChanged = onChanged;
-        if (label !== undefined) this.label = label;
+        if (title !== undefined) this.title = title;
         if (style !== undefined) this.style = style;
         if (this.checked === undefined) this.checked = false;
         if (this.disabled === undefined) this.disabled = false;
@@ -22,7 +22,7 @@ export class Checkbox extends StatelessComponent {
         if (this.indeterminate === undefined) this.indeterminate = false;
         this.checked = checked;
         this.onChanged = onChanged;
-        this.label = label;
+        this.title = title;
         this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
@@ -39,9 +39,13 @@ export class Checkbox extends StatelessComponent {
         let box = new Box(new BoxStyle({ width: side, height: side, background: filled ? primary.base : null, cornerRadius: new CornerRadii(slot?.checkboxRadius ?? theme.shape('extraSmall')), borderWidth: filled ? 0 : slot?.borderWidth ?? 2, borderColor: borderColor }), boxContent);
         let row = new Row(slot?.labelGap ?? 12, 'start', 'center', false, null, null, { cross: 'center' });
         row.add(box);
-        let label: any; 
-        if ((label = this.label) != null) row.add(new Text(label, 'bodyM', this.disabled ? theme.textMuted : theme.textPrimary, 2));
-        return new Pressable(row, this.disabled ? null : this.onChanged, { disabled: this.disabled, role: 'checkbox', selected: this.checked, mixed: this.indeterminate, label: this.label });
+        let content: VisualNode = row;
+        let title: any; 
+        if ((title = this.title) != null) {
+            row.add(new LabelPart(title));
+            content = new Box(new BoxStyle({ foreground: this.disabled ? theme.textMuted : theme.textPrimary, content: new ContentStyle({ role: 'bodyM', maxLines: 2 }) }), row);
+        }
+        return new Pressable(content, this.disabled ? null : this.onChanged, { disabled: this.disabled, role: 'checkbox', selected: this.checked, mixed: this.indeterminate });
     }
 }
 

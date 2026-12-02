@@ -59,9 +59,10 @@ public class FactoryAuthoringTests
 
         Assert.True(result.Success, string.Join("\n", result.Errors.Select(e => e.Message)));
         // The named `gap:` argument lands in slot 0, the children collection in slot 1 — and the
-        // Button named argument fills the skipped variant/size slots from their defaults.
+        // Button named argument fills the skipped variant/size slots from their defaults. The button's
+        // words cross as the node its child is (#1607).
         System.Console.WriteLine(result.TypeScript);
-        Assert.Contains("UI.button('Up', 'primary', 'medium', () =>", result.TypeScript);
+        Assert.Contains("UI.button(VisualNode.fromString('Up'), 'primary', 'medium', () =>", result.TypeScript);
         Assert.DoesNotContain("new Column", result.TypeScript);
         Assert.DoesNotContain("new Text", result.TypeScript);
         Assert.DoesNotContain("new Button", result.TypeScript);

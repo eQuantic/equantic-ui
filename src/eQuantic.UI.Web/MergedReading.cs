@@ -71,8 +71,10 @@ internal static class MergedReading
         if (node is not RealizedElement element || Hidden(element)) return;
         if (ReferenceEquals(element, control))
         {
-            // A control an inner merge already named keeps the parts it was named by, its own id among them.
-            if (Attribute(element, "aria-labelledby") is { Length: > 0 } inner) ids.AddRange(Ids(inner));
+            // A control an inner merge already named keeps the parts it was named by, its own id among them, and so
+            // does one a part names, whose ids the part wrote on the element's own member rather than as a raw
+            // attribute (a titled checkbox, named by its title's part, #1607). The TS twin reads both alike.
+            if ((Attribute(element, "aria-labelledby") ?? element.AriaLabelledBy) is { Length: > 0 } inner) ids.AddRange(Ids(inner));
             else ids.Add(IdOf(element, $"{prefix}-c"));
             return;
         }

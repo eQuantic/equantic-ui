@@ -186,6 +186,10 @@ internal sealed partial class WebLoweringVisitor(
             case Pressable { Role: PressableRole.Checkbox or PressableRole.Radio or PressableRole.Switch } pressable:
                 _naming.Control(mark, lowered, named: pressable.Label is { Length: > 0 });
                 break;
+            case Adjustable { Role: AdjustableRole.Radiogroup } group:
+                // A radio group is named as a field is, by the one part beside it, its heading (#1607).
+                _naming.Control(mark, lowered, named: group.Label is { Length: > 0 });
+                break;
             // A combobox: the trigger a listbox hangs from, whose element took the role when the anchored node was
             // lowered (#2061). A text entry at the anchor is named through the entry, and is a control already.
             case Anchored { PanelRole: AnchorPanelRole.Listbox, Anchor: Pressable trigger }
