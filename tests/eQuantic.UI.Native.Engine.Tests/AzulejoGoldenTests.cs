@@ -264,7 +264,7 @@ public class AzulejoGoldenTests(ITestOutputHelper output)
         using var backend = new MetalBackend();
         using var drawable = backend.CreateSurface(w, h);
         var texture = ((MetalRenderTarget)((RhiSurface)drawable).Target).Texture;
-        backend.RenderToDrawable(frame, texture, MetalDevice.PixelFormatRgba8UnormSrgb, drawable: IntPtr.Zero);
+        backend.RenderToDrawable(frame, texture, MetalDevice.PixelFormatRgba8Unorm, drawable: IntPtr.Zero);
         // Waits, and the queue runs in order: the window's frame, committed unwaited, is drawn too.
         using var offscreen = backend.CreateSurface(w, h);
         backend.Render(frame, offscreen);
