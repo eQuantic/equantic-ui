@@ -68,7 +68,8 @@ public class AGlyphKeepsItsWeightTests(ITestOutputHelper output)
     /// <summary>
     /// Gradient text takes the correction at each pixel's own colour, alike on every backend: the shader corrects
     /// against its float mix of the stops, the Reference backend against the paint's byte colour. A ramp of coverage
-    /// under a black-to-white run, over a grey, is held to the Reference within 1 at every level.
+    /// under a black-to-white run, over white, is held to the Reference within 1 at every level, and the Reference's
+    /// text is not the same run drawn as an icon: the correction moves it by about 17/255 near coverage 59.
     /// </summary>
     [SkippableTheory]
     [InlineData(Target.Metal)]
@@ -77,9 +78,12 @@ public class AGlyphKeepsItsWeightTests(ITestOutputHelper output)
     {
         var run = Paint.Linear(new Point(0, 0), new Point(Levels, 0), Color.Black, Color.White,
             GradientInterpolation.Premultiplied);
-        var ground = new Color(0x80, 0x80, 0x80, 255);
+        var ground = Color.White;
         var gpu = Draw(target, run, ground, glyphs: true);
         var reference = Draw(Target.Reference, run, ground, glyphs: true);
+        var icon = Draw(Target.Reference, run, ground, glyphs: false);
+        var moved = Enumerable.Range(0, Levels).Max(level => Math.Abs(reference[level].R - icon[level].R));
+        moved.Should().BeGreaterThan(10, "gradient text takes the correction, and the same run as an icon does not");
         var worst = 0;
         var at = 0;
         for (var level = 0; level < Levels; level++)
