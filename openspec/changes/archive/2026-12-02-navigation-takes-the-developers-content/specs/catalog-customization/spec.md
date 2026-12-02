@@ -72,8 +72,9 @@ SHALL stay its `Label`. `NavigationRail` SHALL take `leading` as a constructor p
 
 #### Scenario: One list in both arms of an adaptive shell
 
-- **WHEN** one static `NavItem` list is handed to a `BottomNavigation` and a `NavigationRail` inside an
-  `AdaptiveNode`, as the `equantic-native` template's tabs shell does, and the selection changes in one arm
+- **WHEN** one `NavItem` list, written once and built for each arm, is handed to a `BottomNavigation` and a
+  `NavigationRail` inside an `AdaptiveNode`, as the `equantic-native` template's tabs shell does, and the
+  selection changes in one arm
 - **THEN** both arms draw every glyph on the web, each in the tint of its own arm's selection, Photon draws the arm
   its window selects, and every destination is pressable and named by its label
 
