@@ -24,7 +24,8 @@ public class UiDispatcherTests : IDisposable
     }
 
     // The dispatcher is a PROCESS seam (one UI thread per process), so a test that binds it has to
-    // put back what it found — xUnit runs classes in parallel.
+    // put back what it found: the tests after it run in the same process. They run one at a time
+    // (AssemblyInfo.cs turns parallelization off for this assembly), never beside this one.
     private readonly IUiDispatcher? _outer = UiDispatcher.Current;
 
     public void Dispose() => UiDispatcher.Current = _outer;
