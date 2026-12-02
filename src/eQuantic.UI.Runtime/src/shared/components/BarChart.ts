@@ -275,7 +275,7 @@ export class BarChart extends StatefulComponent {
 
     footer() {
         let row = new Row(0, 'end');
-        row.add(new Button(this._table ? SdkStrings.showAsChart : SdkStrings.showAsTable, 'ghost', 'small', () => this.setState(() => this._table = !this._table)));
+        row.add(new Button(VisualNode.fromString(this._table ? SdkStrings.showAsChart : SdkStrings.showAsTable), 'ghost', 'small', () => this.setState(() => this._table = !this._table)));
         return row;
     }
 }

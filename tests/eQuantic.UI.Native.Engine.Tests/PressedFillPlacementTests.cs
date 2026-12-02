@@ -174,17 +174,20 @@ public class PressedFillPlacementTests
     }
 
     /// <summary>The ink of every text and glyph Photon laid out, in order. Read from the layout tree:
-    /// a glyph's raster needs the platform's rasterizer, which only the Mac's suite has.</summary>
-    private static List<ColorToken?> Inks(LayoutNode node, List<ColorToken?>? found = null)
+    /// a glyph's raster needs the platform's rasterizer, which only the Mac's suite has. A text or a glyph
+    /// that names no colour takes the nearest box's foreground at rest, else TextPrimary, as the emitter
+    /// inks it (<c>EmitState.Ink</c>): a control states its label's colour on its box (#1607).</summary>
+    private static List<ColorToken?> Inks(LayoutNode node, ColorToken? foreground = null, List<ColorToken?>? found = null)
     {
         found ??= [];
         switch (node.Source)
         {
-            case Text text: found.Add(text.Color); break;
-            case Icon icon: found.Add(icon.Color); break;
-            case Vector vector: found.Add(vector.Color); break;
+            case Box { Style.Foreground: { } stated }: foreground = stated; break;
+            case Text text: found.Add(text.Color ?? foreground ?? Theme.TextPrimary); break;
+            case Icon icon: found.Add(icon.Color ?? foreground ?? Theme.TextPrimary); break;
+            case Vector vector: found.Add(vector.Color ?? foreground ?? Theme.TextPrimary); break;
         }
-        foreach (var child in node.Children) Inks(child, found);
+        foreach (var child in node.Children) Inks(child, foreground, found);
         return found;
     }
 

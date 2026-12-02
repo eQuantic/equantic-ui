@@ -36,7 +36,7 @@ public class Wave2ComponentTests
     {
         var isChecked = Render(new Checkbox(true, () => { }, "Agree"));
         isChecked.Tag.Should().Be("button", "the whole row is the target");
-        var box = isChecked.Children[0].Children[0];
+        var box = isChecked.Children[0].Children[0].Children[0]; // button → the title's look → row → box
         box.Attributes["style"].Should().Contain("width: 22px");
         box.Attributes["style"].Should().Contain($"background-color: {TokenCss.Value(Theme.Colors(Variant.Primary).Base)}");
 

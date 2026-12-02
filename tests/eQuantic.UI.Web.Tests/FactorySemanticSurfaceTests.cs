@@ -209,7 +209,7 @@ public class SettingsControlTailTests
     [Fact]
     public void CheckboxGoesInert()
     {
-        Checkbox(true, label: "Include system files", disabled: true).Disabled.Should().BeTrue();
+        Checkbox(true, title: "Include system files", disabled: true).Disabled.Should().BeTrue();
     }
 
     [Fact]

@@ -6,6 +6,7 @@ import { Badge } from './components/Badge';
 import { Chip } from './components/Chip';
 import { Divider } from './components/Divider';
 import { ProgressBar } from './components/ProgressBar';
+import { VisualNode } from './vocabulary';
 
 describe('wave-1 transpiled components (real eqc output)', () => {
   it('Badge clamps past max and uses the Destructive pair', () => {
@@ -52,7 +53,7 @@ describe('wave-1 transpiled components (real eqc output)', () => {
 
   it('Filter chip toggles through a lowered button and fires onPressed', () => {
     let toggled = false;
-    const node = new Chip('Income', 'filter', false, () => {
+    const node = new Chip(VisualNode.fromString('Income'), 'filter', false, () => {
       toggled = true;
     }).render();
     expect(node.tag).toBe('button');
