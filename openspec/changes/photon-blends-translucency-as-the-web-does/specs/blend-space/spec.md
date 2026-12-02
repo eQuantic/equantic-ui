@@ -26,3 +26,28 @@ before, and encoded before it blends.
 
 - **WHEN** an opaque image is drawn
 - **THEN** each of its pixels reads the byte the image holds, as before
+
+### Requirement: Text keeps the weight a blend in linear light gave it
+
+A glyph's coverage SHALL be corrected before it blends, so text keeps the weight a blend in linear light gave it, on
+the Reference backend, Metal and Vulkan with the same values. The correction SHALL be Skia's mask gamma with the
+contrast at zero: the ground guessed as the perceptual inverse of the text's luminance, its luminance weighed by ITU-R
+BT.709, and the coverage left as it is where the two are within 1/256. Only text SHALL take it: an icon's or an
+artwork's coverage SHALL blend as the browser blends an SVG.
+
+#### Scenario: Dark text on a light ground, and light on dark
+
+- **WHEN** every level of glyph coverage is drawn as black text on white, and as white text on black
+- **THEN** each pixel is the linear blend of that coverage, within 1, where a blend without the correction misses by
+  up to 73/255
+
+#### Scenario: A theme's text on its own ground
+
+- **WHEN** every level of glyph coverage is drawn as Material's on-surface grey over its light surface, and its light
+  grey over its dark surface
+- **THEN** each pixel is the linear blend of that coverage within 2/255 on the light surface and 1/255 on the dark one
+
+#### Scenario: An icon is not text
+
+- **WHEN** an icon's coverage of one half is drawn black over white
+- **THEN** it reads 128 within 2, as the browser blends an SVG, where the same coverage as text reads 188 within 1

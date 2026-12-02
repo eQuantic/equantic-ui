@@ -883,7 +883,7 @@ jobs:
       # One golden, two targets (#1938): the Reference backend draws Cura's azulejo from the same C# the
       # dashboard transpiles (AzulejoGoldenTests), and a headless Chrome opens the dashboard's /azulejo at
       # a device scale of 2 and is held to the same PNGs: the masks themselves within 2/255, the hero's
-      # field within 4/255 at 99% of pixels. The slabs are fenced until both targets blend alike (#1953).
+      # field and the three dark slabs within 4/255 at 99% of pixels, both targets blending alike (#1953).
       # It serves the Debug build above, as it was built.
       - name: The browser draws the azulejo as Photon's goldens do
         shell: bash
