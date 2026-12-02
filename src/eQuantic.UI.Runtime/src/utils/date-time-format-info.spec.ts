@@ -26,6 +26,16 @@ describe('dateTimeFormatInfo', () => {
     expect(dateTimeFormatInfo(false).timeSeparator).toBe('.');
   });
 
+  it("keeps the space .NET keeps in a separator, for a culture whose data did not travel", () => {
+    // Measured on .NET 10.0.9: hu-HU's and ko-KR's DateSeparator is ". ", a point and a space, and their
+    // TimeSeparator ":".
+    for (const culture of ['hu-HU', 'ko-KR']) {
+      installCulture(culture, culture, {});
+      expect(dateTimeFormatInfo(false).dateSeparator).toBe('. ');
+      expect(dateTimeFormatInfo(false).timeSeparator).toBe(':');
+    }
+  });
+
   it('asks Intl for the separators of a culture whose data did not travel', () => {
     installCulture('de-DE', 'de-DE', {});
     expect(dateTimeFormatInfo(false).dateSeparator).toBe('.');

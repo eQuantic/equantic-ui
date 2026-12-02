@@ -565,7 +565,8 @@ function separatorIntlWrites(locale: string, options: Intl.DateTimeFormatOptions
   const parts = new Intl.DateTimeFormat(locale, options).formatToParts(new Date(2026, 10, 28, 13, 45));
   const first = parts.findIndex((part) => part.type !== 'literal');
   const literal = parts.slice(first + 1).find((part) => part.type === 'literal');
-  return literal?.value.trim() || literal?.value || '';
+  // As it is, spaces included: hu-HU's and ko-KR's is ". " in .NET too.
+  return literal?.value ?? '';
 }
 
 /**
