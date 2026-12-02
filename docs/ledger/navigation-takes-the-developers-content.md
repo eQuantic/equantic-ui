@@ -1,4 +1,4 @@
-- **2026-11-30 · Navigation takes the developer's own content**: an `AppBar` took a string as its title and at most
+- **2026-12-02 · Navigation takes the developer's own content**: an `AppBar` took a string as its title and at most
   three `IconButton`s as its actions, and a `NavItem` took one of the twenty-five curated `Icons`, so no icon pack's
   glyph, avatar or logo could sit in a bar or a destination. `AppBar`'s title, leading and actions are now nodes, with
   no cap on the actions, and `NavItem`'s `Icon` and `SelectedIcon` are nodes; the bar and the rail hand the content the
