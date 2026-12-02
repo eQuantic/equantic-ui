@@ -88,12 +88,16 @@ public class TilingTests
         var tiling = new Tiling(new Point(0, 0), new Size(2, 1), new Size(2, 1), true, true);
 
         var red = tiling.Sample(texture, 0.5f, 0.5f);
-        red.Should().Be(ColorSpace.ToPremultipliedLinear(new Color(255, 0, 0, 255)));
+        red.R.Should().BeApproximately(1f, 1e-4f);
+        red.G.Should().Be(0f);
+        red.B.Should().Be(0f);
+        red.A.Should().BeApproximately(1f, 1e-4f);
 
-        // At the very end of the tile, half of its last texel (blue) and half of the next tile's first (red).
+        // At the very end of the tile, half of its last texel (blue) and half of the next tile's first (red), mixed
+        // in linear light, where an image is filtered, and encoded to blend (#1953): half the light is 0.7354 encoded.
         var seam = tiling.Sample(texture, 2f, 0.5f);
-        seam.R.Should().BeApproximately(0.5f, 1e-4f);
-        seam.B.Should().BeApproximately(0.5f, 1e-4f);
+        seam.R.Should().BeApproximately(0.7354f, 1e-4f);
+        seam.B.Should().BeApproximately(0.7354f, 1e-4f);
 
         // Held, not wrapped, where the tiles do not touch.
         var held = (tiling with { RepeatX = false }).Sample(texture, 2f, 0.5f);
