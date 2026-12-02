@@ -1,8 +1,8 @@
 ## Primary · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -40,9 +40,9 @@ Chip 0 0 480x32
 
 ## Primary · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -80,9 +80,9 @@ Chip 0 0 480x26
 
 ## Secondary · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -120,9 +120,9 @@ Chip 0 0 480x32
 
 ## Secondary · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -160,9 +160,9 @@ Chip 0 0 480x26
 
 ## Destructive · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -200,9 +200,9 @@ Chip 0 0 480x32
 
 ## Destructive · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -240,9 +240,9 @@ Chip 0 0 480x26
 
 ## Outline · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -280,9 +280,9 @@ Chip 0 0 480x32
 
 ## Outline · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -320,9 +320,9 @@ Chip 0 0 480x26
 
 ## Ghost · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -360,9 +360,9 @@ Chip 0 0 480x32
 
 ## Ghost · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -400,9 +400,9 @@ Chip 0 0 480x26
 
 ## Link · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -440,9 +440,9 @@ Chip 0 0 480x32
 
 ## Link · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -480,9 +480,9 @@ Chip 0 0 480x26
 
 ## Success · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -520,9 +520,9 @@ Chip 0 0 480x32
 
 ## Success · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -560,9 +560,9 @@ Chip 0 0 480x26
 
 ## Warning · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -600,9 +600,9 @@ Chip 0 0 480x32
 
 ## Warning · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -640,9 +640,9 @@ Chip 0 0 480x26
 
 ## Info · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -680,9 +680,9 @@ Chip 0 0 480x32
 
 ## Info · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -720,9 +720,9 @@ Chip 0 0 480x26
 
 ## Tertiary · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
@@ -760,9 +760,9 @@ Chip 0 0 480x32
 
 ## Tertiary · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-hw1jqi">
+<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 ### css
