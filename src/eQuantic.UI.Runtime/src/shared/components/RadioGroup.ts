@@ -49,15 +49,19 @@ export class RadioGroup extends StatelessComponent {
             options.add(new Pressable(row, this.disabled || this.onChanged == null || isSelected ? null : () => this.onChanged!(index), { disabled: this.disabled, label: $eq.collections.item(this.options, i), role: 'radio', selected: isSelected }));
         }
         let group: VisualNode = options;
-        if (!this.disabled && !(this.onChanged == null) && $eq.collections.count(this.options) > 0) {
+        let isGroup = false;
+        let changed: any; 
+        if (!this.disabled && (changed = this.onChanged) != null && $eq.collections.count(this.options) > 0) {
+            isGroup = true;
             let count = $eq.collections.count(this.options);
-            group = new Adjustable(options, (direction: number) => this.onChanged!($eq.num.intRem((this.selected + direction | 0) + count | 0, count)), { role: 'radiogroup' });
+            group = new Adjustable(options, (direction: number) => changed($eq.num.intRem((this.selected + direction | 0) + count | 0, count)), { role: 'radiogroup' });
         }
         let column = new Column(4, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         let title: any; 
         if ((title = this.title) != null) {
             let look = new BoxStyle({ foreground: theme.textMuted, content: new ContentStyle({ role: 'caption', maxLines: 1 }) });
-            column.add(new LabelPart(new Box(look, title)));
+            let heading = new Box(look, title);
+            column.add(isGroup ? new LabelPart(heading) : heading);
         }
         column.add(group);
         return column;

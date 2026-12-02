@@ -1,4 +1,4 @@
-import { Box, BoxStyle, BuildContext, ContentStyle, ControlMetrics, CornerRadii, Icon, IconGlyph, Pressable, Row, SelectionControlsTheme, Sizing, StatelessComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, ContentStyle, ControlMetrics, CornerRadii, Icon, IconGlyph, LabelPart, Pressable, Row, SelectionControlsTheme, Sizing, StatelessComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 
 export class Checkbox extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Checkbox';
@@ -42,7 +42,7 @@ export class Checkbox extends StatelessComponent {
         let content: VisualNode = row;
         let title: any; 
         if ((title = this.title) != null) {
-            row.add(title);
+            row.add(new LabelPart(title));
             content = new Box(new BoxStyle({ foreground: this.disabled ? theme.textMuted : theme.textPrimary, content: new ContentStyle({ role: 'bodyM', maxLines: 2 }) }), row);
         }
         return new Pressable(content, this.disabled ? null : this.onChanged, { disabled: this.disabled, role: 'checkbox', selected: this.checked, mixed: this.indeterminate });

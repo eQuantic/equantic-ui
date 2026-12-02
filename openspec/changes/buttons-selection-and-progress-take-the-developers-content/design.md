@@ -48,12 +48,25 @@ component stops handing the `Pressable` its words as `Label`, and both targets a
 So a child that is a component of the developer's own still names the button, with nothing gathered at the
 component's build, where a component's words do not exist yet.
 
+A checkbox is one of #1916's nameable controls, and one with no label of its own is a candidate a part beside it may
+name. So a titled checkbox marks its title with the naming part, inside the `Pressable`: the title names the checkbox
+on both targets, and a heading beside it, or beside two of them, is no label they could take, and names the group
+around them as it did when the checkbox carried its words in a string. The part adds no geometry, so the title still
+shrinks and wraps in the row. Found by the review: without it, a heading beside two titled checkboxes was refused,
+and one beside a single checkbox took the checkbox's name. The server's merged reading then lists the title's part on
+a checkbox inside a `MergeSemantics`, as the browser's lowering already did: it read a control's own ids only from the
+raw attribute an inner merge writes, and missed those a part writes on the element's member.
+
 The radio group's heading is beside its options, not around them, and the group's name is the `Adjustable`'s
 `Label` today. The heading is marked with #1916's naming part, and a radio group joins that rule's nameable
 controls: an `Adjustable` with the radiogroup role is named as a field is, by the one part beside it, on the server's
 lowering, the browser's and Photon alike. Its options name themselves, so the group is the one control the heading
 can be meant for, and the `Adjustable` takes no string. The heading stays where it is drawn, outside the group's
 focus, and a reader hears the group by the heading's words on both targets.
+
+The heading is a part only where the radio group stands. A disabled group, one nothing changes and one with no
+options build no `Adjustable`, so a part there would reach the group around it as a second heading: the heading is
+then drawn and read where it stands, as the text it was before.
 
 Rejected: putting the heading inside the group and making the radio group a container. It would move the focus ring
 around the heading and change the group's markup for nothing a reader hears.

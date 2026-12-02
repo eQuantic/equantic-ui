@@ -80,10 +80,13 @@ public sealed class Checkbox : StatelessComponent
         VisualNode content = row;
         if (Title is { } title)
         {
-            row.Add(title);
+            // The title is the checkbox's label part, inside it, so it names the checkbox on both targets and a
+            // heading beside the checkbox is no label it could take: that heading names the group around it, as it
+            // did when the checkbox carried its words in a string. The part adds no geometry, so a long title still
+            // shrinks and wraps inside the row.
+            row.Add(new LabelPart(title));
             // The title's look, stated around the row for whatever the title is (#1607): a string or a bare Text
-            // is drawn as the label always was. The row stays the title's parent, so a long title still shrinks
-            // and wraps inside it. A checkbox with no title states no look, having no words to draw.
+            // is drawn as the label always was. A checkbox with no title states no look, having no words to draw.
             content = new Box(new BoxStyle
             {
                 Foreground = Disabled ? theme.TextMuted : theme.TextPrimary,
@@ -100,8 +103,7 @@ public sealed class Checkbox : StatelessComponent
             Role = PressableRole.Checkbox,
             Selected = Checked,
             Mixed = Indeterminate,
-            // No Label: the checkbox is named by the words of its title, as both targets name a control that
-            // states none (#1607).
+            // No Label: the checkbox is named by its title, through the part around it (#1607).
         };
     }
 }

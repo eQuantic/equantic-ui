@@ -643,6 +643,25 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'number-input': still(new NumberInput(3, null, new Text('Lead time'), 'days', 1, 30, null, new Text('Working days'))),
     'radio-group': still(new RadioGroup(['a', 'b'], 0)),
     'radio-group-named-by-its-title': still(new RadioGroup(['a', 'b'], 0, () => {}, VisualNode.fromString('Plan'))),
+    'titled-checkboxes-beside-a-heading': still(
+      new Group(
+        column(
+          8,
+          new LabelPart(new Text('Notifications', 'label', photonTheme.textPrimary)),
+          new Checkbox(false, () => {}, VisualNode.fromString('Email')),
+          new Checkbox(true, () => {}, VisualNode.fromString('SMS')),
+        ),
+      ),
+    ),
+    'disabled-radio-group-beside-a-heading': still(
+      new Group(
+        column(
+          8,
+          new LabelPart(new Text('Delivery', 'label', photonTheme.textPrimary)),
+          Object.assign(new RadioGroup(['a', 'b'], 0, () => {}, VisualNode.fromString('Shipping')), { disabled: true }),
+        ),
+      ),
+    ),
     'empty-state': still(new EmptyState(new Icon(IconGlyph.fromIcons('search')), 'Nothing here', 'Try another term')),
     'icon-even-odd': still(new Icon(new IconGlyph('ring', 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10z', 'fill', '0 0 24 24', 2, true))),
     'menu-closed': still(new Menu(new Button(VisualNode.fromString('Open')), [new MenuItem('One'), new MenuItem('Two')])),

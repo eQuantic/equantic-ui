@@ -122,11 +122,13 @@ public sealed class RadioGroup : StatelessComponent
         // The group is ONE Tab stop and the arrows move the choice, wrapping at the ends — the
         // native radio group contract, and the same mechanism the SegmentedControl rides.
         VisualNode group = options;
-        if (!Disabled && OnChanged is not null && Options.Count > 0)
+        var isGroup = false;
+        if (!Disabled && OnChanged is { } changed && Options.Count > 0)
         {
+            isGroup = true;
             var count = Options.Count;
             group = new Adjustable(options,
-                direction => OnChanged((Selected + direction + count) % count))
+                direction => changed((Selected + direction + count) % count))
             {
                 Role = AdjustableRole.Radiogroup,
                 // No Label: the heading beside the group names it, through its part, on both targets (#1607).
@@ -143,7 +145,11 @@ public sealed class RadioGroup : StatelessComponent
                 Foreground = theme.TextMuted,
                 Content = new ContentStyle { Role = TypeRole.Caption, MaxLines = 1 },
             };
-            column.Add(new LabelPart(new Box(look, title)));
+            // The heading names the radio group through its part, and only a radio group: a disabled one, one nothing
+            // changes or one with no options is none, and the part would reach the group around it as a second
+            // heading. It is then drawn and read where it stands, as the text it always was.
+            var heading = new Box(look, title);
+            column.Add(isGroup ? new LabelPart(heading) : heading);
         }
         column.Add(group);
         return column;

@@ -120,6 +120,68 @@ public class ControlsTakeTheDevelopersContentTests
         photon.Where(stop => stop.Role == SemanticRole.Radio).Select(stop => stop.Label).Should().Equal("Standard", "Express");
     }
 
+    /// <summary>A section of the developer's own: a heading part, and the controls below it, inside a group.</summary>
+    private static VisualNode Section(string heading, params VisualNode[] controls)
+    {
+        var column = new Column(gap: Space.S2);
+        column.Add(new LabelPart(new Text(heading, TypeRole.Label)));
+        foreach (var control in controls) column.Add(control);
+        return new Group(column);
+    }
+
+    private static Checkbox Titled(string title) => new(false, onChanged: () => { }, title: title);
+
+    [Fact]
+    public void TitledCheckboxesNameThemselves_SoAHeadingBesideThemNamesTheirGroup_OnBothTargets()
+    {
+        // A titled checkbox is named by its title, so the heading beside two of them is no label either could take:
+        // it names the group around them, as it did when the checkbox carried its words in a string.
+        var section = () => Section("Notifications", Titled("Email"), Titled("SMS"));
+        var web = OnTheWeb(section());
+        web.Where(stop => stop.Role == SemanticRole.Checkbox).Select(stop => stop.Name).Should().Equal("Email", "SMS");
+        web.Where(stop => stop.Role == SemanticRole.Group).Select(stop => stop.Name).Should().Equal("Notifications");
+        var photon = OnPhoton(section());
+        photon.Where(stop => stop.Role == SemanticRole.Checkbox).Select(stop => stop.Label).Should().Equal("Email", "SMS");
+        photon.Where(stop => stop.Role == SemanticRole.Group).Select(stop => stop.Label).Should().Equal("Notifications");
+    }
+
+    [Fact]
+    public void ATitledCheckbox_KeepsItsTitlesName_BesideAHeading_OnBothTargets()
+    {
+        var section = () => Section("Terms", Titled("I agree"));
+        OnTheWeb(section()).Where(stop => stop.Role == SemanticRole.Checkbox).Select(stop => stop.Name)
+            .Should().Equal("I agree");
+        OnPhoton(section()).Where(stop => stop.Role == SemanticRole.Checkbox).Select(stop => stop.Label)
+            .Should().Equal("I agree");
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void ARadioGroupThatIsNoGroup_LeavesTheGroupAroundItItsOwnName_OnBothTargets(bool disabled, bool changes)
+    {
+        // A disabled group, or one nothing changes, is no radio group, so its heading names nothing: it does not leak
+        // up to the group around it.
+        var section = () => Section("Delivery", new RadioGroup(["Standard", "Express"], 0,
+            changes ? _ => { } : null, title: "Shipping") { Disabled = disabled });
+        OnTheWeb(section()).Where(stop => stop.Role == SemanticRole.Group).Select(stop => stop.Name)
+            .Should().Equal("Delivery");
+        OnPhoton(section()).Where(stop => stop.Role == SemanticRole.Group).Select(stop => stop.Label)
+            .Should().Equal("Delivery");
+    }
+
+    [Fact]
+    public void ARadioGroupWithNoOptions_LeavesTheGroupAroundItItsOwnName_OnBothTargets()
+    {
+        // With no options there is no radio group either, and no control beside the heading to stop it: it would
+        // reach the group around it as a second heading.
+        var section = () => Section("Delivery", new RadioGroup([], 0, _ => { }, title: "Shipping"));
+        OnTheWeb(section()).Where(stop => stop.Role == SemanticRole.Group).Select(stop => stop.Name)
+            .Should().Equal("Delivery");
+        OnPhoton(section()).Where(stop => stop.Role == SemanticRole.Group).Select(stop => stop.Label)
+            .Should().Equal("Delivery");
+    }
+
     [Fact]
     public void AFilterChipWithAnAvatar_KeepsItsWidth_WhenItToggles()
     {
@@ -130,21 +192,37 @@ public class ControlsTakeTheDevelopersContentTests
             .Single(stop => stop.Label == "Income").Bounds.Width;
 
         WidthOf(selected: true).Should().Be(WidthOf(selected: false));
+
+        // And the glyph laid out is the check once it is picked, so a chip that kept its avatar and dropped the check
+        // (one glyph of one width either way) does not pass for one that swaps them.
+        static IEnumerable<LayoutNode> Walk(LayoutNode node) => node.Children.SelectMany(Walk).Prepend(node);
+        string[] GlyphsOf(bool selected) => Walk(LayoutEngine.Layout(new Chip("Income", ChipKind.Filter, selected,
+                onPressed: () => { }, avatar: new Icon(Icons.Person)), 800, 600,
+                new LayoutContext(PhotonTheme.Instance, ApproximateTextMeasurer.Instance)))
+            .Select(node => node.Source).OfType<Icon>().Select(icon => icon.Glyph.Name).ToArray();
+        GlyphsOf(selected: false).Should().Equal(((IconGlyph)Icons.Person).Name);
+        GlyphsOf(selected: true).Should().Equal(((IconGlyph)Icons.Check).Name);
     }
 
     [Fact]
     public void AFilterChipWithAnAvatar_HoldsOneGlyph_WhenItToggles_OnTheWeb()
     {
         // The browser lays the chip out, so what keeps its width there is the markup a browser receives: the
-        // check replaces the avatar rather than joining it.
-        int GlyphsOf(bool selected)
+        // check replaces the avatar rather than joining it, and it is the check that is drawn once picked.
+        string HtmlOf(bool selected)
         {
             using var tester = new ComponentTester(PhotonTheme.Instance);
             tester.Pump(new Chip("Income", ChipKind.Filter, selected, onPressed: () => { }, avatar: new Icon(Icons.Person)));
-            return tester.Html.Split("<svg").Length - 1;
+            return tester.Html;
         }
 
-        GlyphsOf(selected: false).Should().Be(1, "the avatar alone");
-        GlyphsOf(selected: true).Should().Be(1, "the check, in the avatar's place");
+        var person = ((IconGlyph)Icons.Person).Path;
+        var check = ((IconGlyph)Icons.Check).Path;
+        var unpicked = HtmlOf(selected: false);
+        var picked = HtmlOf(selected: true);
+        (unpicked.Split("<svg").Length - 1).Should().Be(1, "the avatar alone");
+        unpicked.Should().Contain(person).And.NotContain(check);
+        (picked.Split("<svg").Length - 1).Should().Be(1, "the check, in the avatar's place");
+        picked.Should().Contain(check).And.NotContain(person);
     }
 }

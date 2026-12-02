@@ -30,7 +30,10 @@ SHALL keep it.
 
 A `Button`, a `FormSubmit`, a pressable `Chip` and a `Checkbox` SHALL be named by the words of their content, as
 both targets name a control that states no label, so a child that is a component of the developer's own SHALL still
-name the control. A `RadioGroup`'s title SHALL name the group through the part that names the nearest nameable.
+name the control. A `Checkbox`'s title SHALL name it through a naming part inside it, so a part beside it SHALL NOT
+take its name. A `RadioGroup`'s title SHALL name the group through the part that names the nearest nameable, and only
+where the group stands: a disabled group, one with no handler and one with no options SHALL leave their heading as
+text.
 
 #### Scenario: A child that is a component
 
@@ -41,3 +44,14 @@ name the control. A `RadioGroup`'s title SHALL name the group through the part t
 
 - **WHEN** a `RadioGroup` is given `title: "Shipping"`
 - **THEN** a screen reader on the group hears "Shipping", on the web and on Photon
+
+#### Scenario: A heading beside titled checkboxes
+
+- **WHEN** a `Group` holds a heading part "Notifications" and two checkboxes titled "Email" and "SMS"
+- **THEN** the checkboxes are named "Email" and "SMS" and the group "Notifications", on the web and on Photon, with
+  nothing refused
+
+#### Scenario: A radio group that is no group
+
+- **WHEN** a `Group` holds a heading part "Delivery" and a disabled `RadioGroup` titled "Shipping"
+- **THEN** the group is named "Delivery" alone, on the web and on Photon
