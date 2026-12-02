@@ -215,7 +215,7 @@ public interface IRhiTexture : IDisposable
     int Height { get; }
 }
 
-/// <summary>An offscreen render target (<c>RGBA8Unorm_sRGB</c>) the harness can read back.</summary>
+/// <summary>An offscreen render target (<c>RGBA8Unorm</c>, encoded values, #1953) the harness can read back.</summary>
 public interface IRhiRenderTarget : IRhiTexture
 {
     /// <summary>

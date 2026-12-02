@@ -65,6 +65,33 @@ public class AGlyphKeepsItsWeightTests(ITestOutputHelper output)
         ((int)text[128].R).Should().BeInRange(187, 189, "half of a glyph's coverage keeps the linear blend's weight");
     }
 
+    /// <summary>
+    /// Gradient text takes the correction at each pixel's own colour, alike on every backend: the shader corrects
+    /// against its float mix of the stops, the Reference backend against the paint's byte colour. A ramp of coverage
+    /// under a black-to-white run, over a grey, is held to the Reference within 1 at every level.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData(Target.Metal)]
+    [InlineData(Target.Vulkan)]
+    public void GradientText_IsCorrectedAlike_OnEveryBackend(Target target)
+    {
+        var run = Paint.Linear(new Point(0, 0), new Point(Levels, 0), Color.Black, Color.White,
+            GradientInterpolation.Premultiplied);
+        var ground = new Color(0x80, 0x80, 0x80, 255);
+        var gpu = Draw(target, run, ground, glyphs: true);
+        var reference = Draw(Target.Reference, run, ground, glyphs: true);
+        var worst = 0;
+        var at = 0;
+        for (var level = 0; level < Levels; level++)
+        {
+            var miss = Math.Max(Math.Abs(gpu[level].R - reference[level].R),
+                Math.Max(Math.Abs(gpu[level].G - reference[level].G), Math.Abs(gpu[level].B - reference[level].B)));
+            if (miss > worst) (worst, at) = (miss, level);
+        }
+        output.WriteLine($"{target}: gradient text, worst {worst}/255 from the Reference at coverage {at}/255");
+        worst.Should().BeLessThanOrEqualTo(1, $"gradient text is corrected alike on {target} (worst at coverage {at}/255)");
+    }
+
     private void HeldToTheLinearBlend(Target target, Color ink, Color ground, int bound, string what)
     {
         var pixels = Draw(target, ink, ground, glyphs: true);
@@ -89,9 +116,12 @@ public class AGlyphKeepsItsWeightTests(ITestOutputHelper output)
         return new Color(Channel(ink.R, ground.R), Channel(ink.G, ground.G), Channel(ink.B, ground.B), 255);
     }
 
-    /// <summary>A one-row ramp of coverage, a level a pixel, drawn in <paramref name="ink"/> over
-    /// <paramref name="ground"/>, as text or as an icon; the row read back, one colour a level.</summary>
-    private static Color[] Draw(Target target, Color ink, Color ground, bool glyphs)
+    /// <summary>A one-row ramp of coverage, a level a pixel, drawn in an ink over
+    /// a ground, as text or as an icon; the row read back, one colour a level.</summary>
+    private static Color[] Draw(Target target, Color ink, Color ground, bool glyphs) =>
+        Draw(target, Paint.Solid(ink), ground, glyphs);
+
+    private static Color[] Draw(Target target, Paint ink, Color ground, bool glyphs)
     {
         switch (target)
         {
