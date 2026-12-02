@@ -78,7 +78,8 @@ export class CustomScrollView extends StatefulComponent {
         let laid: [SliverConstraints, SliverGeometry][] = [];
         let start = 0;
         for (const sliver of $eq.collections.sequenceWalk(this.slivers)) {
-            let constraints = new SliverConstraints(Math.max(0, Math.fround(offset - start)), Math.max(0, Math.fround(viewport - Math.max(0, Math.fround(start - offset)))), viewport, this.cacheExtent);
+            let gap = Math.max(0, Math.fround(start - offset));
+            let constraints = new SliverConstraints(Math.max(0, Math.fround(offset - start)), Math.max(0, Math.fround(viewport - gap)), Math.max(0, Math.fround(Math.fround(viewport + this.cacheExtent) - gap)), viewport, this.cacheExtent);
             let geometry = sliver.layout(constraints);
             $eq.collections.listAdd(laid, [constraints, geometry]);
             start = Math.fround(start + geometry.scrollExtent);

@@ -28,8 +28,8 @@ export class SliverList extends Sliver {
         let paint = $eq.num.clamp(Math.fround(extent - constraints.scrollOffset), 0, constraints.remainingPaintExtent, 'single');
         if (this.count === 0) return new SliverGeometry(0, 0);
         let from = Math.fround(constraints.scrollOffset - constraints.cacheExtent);
-        let to = Math.fround(Math.fround(constraints.scrollOffset + constraints.remainingPaintExtent) + constraints.cacheExtent);
-        if (to <= 0 || from >= extent || Math.fround(constraints.remainingPaintExtent + constraints.cacheExtent) <= 0) return new SliverGeometry(extent, paint);
+        let to = Math.fround(constraints.scrollOffset + constraints.remainingCacheExtent);
+        if (constraints.remainingCacheExtent <= 0 || from >= extent) return new SliverGeometry(extent, paint);
         return new SliverGeometry(extent, paint, this.indexAt(Math.max(0, from)), this.indexAt(Math.fround(Math.min(extent, to) - Math.fround(0.001))));
     }
 
