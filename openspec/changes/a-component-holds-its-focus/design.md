@@ -200,7 +200,10 @@ The engineer may refine a realizer-facing name; the public vocabulary of decisio
   AFTER the write that follows it: Photon in the frame's adoption (where `AdoptCompositeFocus` ran), the web
   in the `afterWrite` pass where `commitFocusTraps` runs (#1829), so a field the same `SetState` removes
   is gone before the focus moves (the reason `focusCompositeAfterRender` waited). Of two requests before one
-  apply, the last wins, as Flutter's `_applyFocusChange` takes the last. `Unfocus()` on a node that has the
+  apply, the last wins, as Flutter's `_applyFocusChange` takes the last; a `NextFocus` or `PreviousFocus` asked
+  while an earlier request has not landed walks on from where that one lands, since Flutter applies a request in a
+  microtask and its `primaryFocus` already holds the requested node by the next key, where here it waits for the
+  write (three arrows before one write move three stops, as three Tabs do). `Unfocus()` on a node that has the
   focus clears it (Photon `ClearFocus`/`EndEditing`, the web `blur`), Flutter's default
   `UnfocusDisposition.scope` with nothing left focused.
 - **Autofocus.** `Focus(autofocus: true)` asks once per position, at its first attach, unless the focus is

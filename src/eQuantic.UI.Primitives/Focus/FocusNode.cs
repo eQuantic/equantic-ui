@@ -58,8 +58,9 @@ public class FocusNode
     }
 
     /// <summary>Moves the keyboard to the stop after the one that has it, as Tab does, after the next write:
-    /// Flutter's <c>nextFocus</c>. The walk is the manager's, from where the keyboard is, so inside a modal layer it
-    /// stays in the layer.</summary>
+    /// Flutter's <c>nextFocus</c>. The walk is the manager's, from where the keyboard is, or from where an earlier ask
+    /// that has not landed yet lands, so three calls before one write move three stops, as three Tabs do; inside a
+    /// modal layer it stays in the layer.</summary>
     /// <returns>Whether the keyboard has somewhere to go: false when the node is not shown, when the walk leaves the
     /// page (the browser's own Tab does that), and when it ends where it began.</returns>
     public bool NextFocus() => Manager is { } manager && manager.AskToMove(this, true);

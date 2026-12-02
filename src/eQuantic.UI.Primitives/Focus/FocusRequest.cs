@@ -5,11 +5,19 @@ namespace eQuantic.UI.Primitives;
 [TwinIsTranspiled]
 internal sealed class FocusRequest
 {
-    public FocusRequest(FocusRequestKind kind, FocusNode node, int ticket)
+    /// <param name="kind">What the node asks for.</param>
+    /// <param name="node">The node that asks.</param>
+    /// <param name="ticket">The order of the ask among every ask.</param>
+    /// <param name="chained">Whether a walk was asked while an earlier ask had not landed yet, and so goes on from
+    /// <paramref name="from"/>, where that one lands, instead of from the focus as the write finds it.</param>
+    /// <param name="from">The position a chained walk goes on from, or null for none.</param>
+    public FocusRequest(FocusRequestKind kind, FocusNode node, int ticket, bool chained = false, object? from = null)
     {
         Kind = kind;
         Node = node;
         Ticket = ticket;
+        Chained = chained;
+        From = from;
     }
 
     public FocusRequestKind Kind { get; }
@@ -18,4 +26,10 @@ internal sealed class FocusRequest
 
     /// <summary>The order of the ask among every ask of every node: a bigger one is later.</summary>
     public int Ticket { get; }
+
+    /// <summary>Whether this walk goes on from <see cref="From"/>, where the ask before it lands.</summary>
+    public bool Chained { get; }
+
+    /// <summary>Where a chained walk goes on from: the position the ask before it lands on, or null for none.</summary>
+    public object? From { get; }
 }

@@ -179,9 +179,12 @@ public sealed class FocusManager
     /// moves nothing: the realizer lands on the answer and reports it with <see cref="Focused"/>. When the answer
     /// leaves the page the browser's own Tab does it, and nothing is landed on.
     /// </summary>
-    public FocusMove Traverse(bool forward)
+    public FocusMove Traverse(bool forward) => TraverseFrom(_primary, forward);
+
+    /// <summary>The walk of <see cref="Traverse"/> from <paramref name="from"/> instead of the focus.</summary>
+    private FocusMove TraverseFrom(object? from, bool forward)
     {
-        var at = IndexOfStop(_primary);
+        var at = IndexOfStop(from);
         FocusScopeNode? scope = at >= 0 ? InnermostScope(_stops[at].Chain) : null;
         var entering = at < 0;
         if (_modal != null && (at < 0 || !Under(at, _modal)))
@@ -212,7 +215,12 @@ public sealed class FocusManager
     {
         var request = _request;
         _request = null;
-        if (request == null) return null;
+        return request == null ? null : MoveOf(request);
+    }
+
+    /// <summary>The move <paramref name="request"/> comes to on the frame as it stands, or null for none.</summary>
+    private FocusMove? MoveOf(FocusRequest request)
+    {
         if (request.Kind == FocusRequestKind.Unfocus)
             return request.Node.HasFocus ? new FocusMove(null, false) : null;
         if (request.Kind == FocusRequestKind.Focus)
@@ -222,7 +230,7 @@ public sealed class FocusManager
             var position = _stops[at].Position;
             return ReferenceEquals(position, _primary) ? null : new FocusMove(position, false);
         }
-        var move = Traverse(request.Kind == FocusRequestKind.Next);
+        var move = TraverseFrom(request.Chained ? request.From : _primary, request.Kind == FocusRequestKind.Next);
         if (move.LeavesView) return null;
         if (move.To == null) return _primary == null ? null : move;
         return ReferenceEquals(move.To, _primary) ? null : move;
@@ -235,14 +243,26 @@ public sealed class FocusManager
         RequestAsked?.Invoke();
     }
 
-    /// <summary><see cref="FocusNode.NextFocus"/> and <see cref="FocusNode.PreviousFocus"/>: the walk is asked now for
-    /// its answer and again after the write that follows, for its move.</summary>
+    /// <summary>
+    /// <see cref="FocusNode.NextFocus"/> and <see cref="FocusNode.PreviousFocus"/>: the walk is asked now for its answer
+    /// and again after the write that follows, for its move. A walk asked while an earlier ask has not landed goes on
+    /// from where that one lands, as Flutter's does: Flutter applies an ask in a microtask, so by the next key its
+    /// <c>primaryFocus</c> is already the node asked for, where an ask here waits for the write. Four arrows pressed
+    /// before one write move four stops, as four Tabs do.
+    /// </summary>
     internal bool AskToMove(FocusNode node, bool forward)
     {
-        var move = Traverse(forward);
-        Ask(new FocusRequest(forward ? FocusRequestKind.Next : FocusRequestKind.Previous, node, FocusNode.NextAsk()));
-        return !move.LeavesView && move.To != null && !ReferenceEquals(move.To, _primary);
+        var chained = _request != null;
+        var from = chained ? Lands(_request!) : _primary;
+        var move = TraverseFrom(from, forward);
+        Ask(new FocusRequest(forward ? FocusRequestKind.Next : FocusRequestKind.Previous, node, FocusNode.NextAsk(),
+            chained, from));
+        return !move.LeavesView && move.To != null && !ReferenceEquals(move.To, from);
     }
+
+    /// <summary>Where the focus is once <paramref name="request"/> lands: where its move goes, or where the focus is
+    /// when it comes to no move.</summary>
+    private object? Lands(FocusRequest request) => MoveOf(request) is { } move ? move.To : _primary;
 
     /// <summary>Puts <paramref name="node"/> in the frame's tree, under <paramref name="parent"/>.</summary>
     private void Show(FocusNode node, FocusNode? parent, FocusScopeNode? scope, List<FocusNode> shown)

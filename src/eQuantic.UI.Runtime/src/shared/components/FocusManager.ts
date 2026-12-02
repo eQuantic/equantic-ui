@@ -98,7 +98,11 @@ export class FocusManager {
     }
 
     traverse(forward: boolean) {
-        let at = this.indexOfStop(this._primary);
+        return this.traverseFrom(this._primary, forward);
+    }
+
+    traverseFrom(from: any, forward: boolean) {
+        let at = this.indexOfStop(from);
         let scope: FocusScopeNode | null = at >= 0 ? FocusManager.innermostScope($eq.collections.item(this._stops, at).chain) : null;
         let entering = at < 0;
         if (this._modal != null && (at < 0 || !this.under(at, this._modal))) {
@@ -118,7 +122,10 @@ export class FocusManager {
     takeRequest() {
         let request = this._request;
         this._request = null;
-        if (request == null) return null;
+        return request == null ? null : this.moveOf(request);
+    }
+
+    moveOf(request: FocusRequest) {
         if (request.kind === 'unfocus') return request.node.hasFocus ? new FocusMove(null, false) : null;
         if (request.kind === 'focus') {
             let at = this.landing(request.node);
@@ -126,7 +133,7 @@ export class FocusManager {
             let position = $eq.collections.item(this._stops, at).position;
             return (position === this._primary) ? null : new FocusMove(position, false);
         }
-        let move = this.traverse(request.kind === 'next');
+        let move = this.traverseFrom(request.chained ? request.from : this._primary, request.kind === 'next');
         if (move.leavesView) return null;
         if (move.to == null) return this._primary == null ? null : move;
         return (move.to === this._primary) ? null : move;
@@ -138,9 +145,16 @@ export class FocusManager {
     }
 
     askToMove(node: FocusNode, forward: boolean) {
-        let move = this.traverse(forward);
-        this.ask(new FocusRequest(forward ? 'next' : 'previous', node, FocusNode.nextAsk()));
-        return !move.leavesView && move.to != null && !(move.to === this._primary);
+        let chained = this._request != null;
+        let from = chained ? this.lands(this._request!) : this._primary;
+        let move = this.traverseFrom(from, forward);
+        this.ask(new FocusRequest(forward ? 'next' : 'previous', node, FocusNode.nextAsk(), chained, from));
+        return !move.leavesView && move.to != null && !(move.to === from);
+    }
+
+    lands(request: FocusRequest) {
+        let move: any; 
+        return (move = this.moveOf(request)) != null ? move.to : this._primary;
     }
 
     show(node: FocusNode, parent: FocusNode | null, scope: FocusScopeNode | null, shown: FocusNode[]) {

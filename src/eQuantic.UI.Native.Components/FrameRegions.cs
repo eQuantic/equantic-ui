@@ -71,6 +71,9 @@ internal sealed class FrameRegions
         _sorts?.Clear();
         _transformed?.Clear();
         _notes?.Clear();
+        // The chains too (#1897): kept, they grew by every chain of every recycled frame, a table that doubled as it went
+        // and that no frame ever let go of; a layer's chain was charged to every frame with that layer open.
+        _chains?.Clear();
         return this;
     }
 

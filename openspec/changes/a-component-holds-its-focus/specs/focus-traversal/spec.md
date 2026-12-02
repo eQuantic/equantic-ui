@@ -73,6 +73,14 @@ focusables, an `iframe`, a native form control) SHALL stay reachable by Tab in t
 - **WHEN** a page holds buttons A, B and C, A has the keyboard, and a handler calls `NextFocus()` on A's node
 - **THEN** B has the keyboard, the stop a Tab from A reaches, on the web as on Photon
 
+#### Scenario: A walk asked before the one before it lands
+
+- **WHEN** a page holds buttons A, B, C and D, A has the keyboard, and `NextFocus()` is called three times before
+  the write that follows the first (three arrows pressed faster than the page draws)
+- **THEN** D has the keyboard, where three Tabs from A land: each walk goes on from where the one before it lands,
+  as Flutter's does, whose `primaryFocus` already holds the requested node by the next key; and the same backwards
+  for `PreviousFocus()`
+
 #### Scenario: A closed-loop scope
 
 - **WHEN** a `FocusScope` (by default `ClosedLoop`) holds buttons B and C between buttons A and D, and Tab is

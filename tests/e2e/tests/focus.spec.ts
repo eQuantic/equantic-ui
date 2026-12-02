@@ -64,23 +64,30 @@ test.describe('The dashboard\'s Focus screen', () => {
     await expect(keyboardLine(page)).toHaveText('The keyboard is on the search field.');
   });
 
-  test('an arrow past the last result lands where Tab lands', async ({ page }) => {
-    const landed: string[] = [];
+  test('arrows pressed without waiting land where as many Tabs land, and past the last result too', async ({ page }) => {
+    const landed: Record<string, string> = {};
     for (const key of ['ArrowDown', 'Tab']) {
       await open(page, '/focus');
       await field(page).click();
       await page.keyboard.press('Enter');
       await expect(result(page, 'Lisbon'), 'with nothing typed the first city takes the keyboard').toBeFocused();
-      for (const city of ['Madrid', 'Paris', 'Rome', 'Vienna']) {
-        await page.keyboard.press('ArrowDown');
-        await expect(result(page, city)).toBeFocused();
-      }
+      // Four keys before one write: an arrow asks the node that has the keyboard, and a request lands after the next
+      // write, so the second arrow is asked before the first one landed. Sent in one task, so no write falls between
+      // them whatever the machine's load: pressed one by one from here, a write slipped between them under load and
+      // the old rule passed one run in three.
+      await page.evaluate((name) => {
+        for (let press = 0; press < 4; press++) {
+          (document.activeElement ?? document.body).dispatchEvent(
+            new KeyboardEvent('keydown', { key: name, code: name, bubbles: true, cancelable: true }),
+          );
+        }
+      }, key);
+      await expect(result(page, 'Vienna'), `four ${key}s from Lisbon`).toBeFocused();
       await page.keyboard.press(key);
-      // An arrow asks the node, whose request lands after the next write; Tab moves the focus in the key itself.
       await expect(result(page, 'Vienna')).not.toBeFocused();
-      landed.push(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? ''));
+      landed[key] = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
     }
-    expect(landed).toEqual(['Start over', 'Start over']);
+    expect(landed).toEqual({ ArrowDown: 'Start over', Tab: 'Start over' });
   });
 });
 

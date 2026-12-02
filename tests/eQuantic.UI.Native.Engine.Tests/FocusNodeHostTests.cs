@@ -562,6 +562,28 @@ public class FocusNodeHostTests
     }
 
     [Fact]
+    public void ARecycledFrame_KeepsTheChainsItsOwnStopsStandUnder_AndNoneOfTheFramesBefore()
+    {
+        var page = new Stack();
+        page.Add(new Focus(Button("Behind")));
+        page.Add(Dialog(new Focus(Button("First")), Button("Second")));
+        var host = Settle(new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 600, 400)
+        {
+            TextRasterizer = new FixedWidthRasterizer(),
+            Density = Density.Compact,
+            SmoothScroll = false,
+            RecycleFrames = true,
+        });
+        var chains = host.LastFrame!.FocusChains.Count;
+
+        for (var frame = 0; frame < 6; frame++) Frame(host);
+
+        host.LastFrame!.FocusChains.Count.Should().Be(chains,
+            "a frame that reuses the lists of the frame before last empties its table of chains too");
+        Tab(host, 3).Should().Equal(["Second", "First", "Second"], "and the dialog still walks its own loop");
+    }
+
+    [Fact]
     public void AMenuOpenInADialog_IsPartOfTheDialogsWalk_ThroughItsChain()
     {
         var menu = new Anchored(Button("Pick"), Controls(Button("Option"))) { Open = true };
@@ -629,6 +651,31 @@ public class FocusNodeHostTests
         Press(host, "Escape");
         Held(host).Should().BeNull("the field edits, and no button holds the keyboard");
         KeyboardLine(host).Should().Be("The keyboard is on the search field.");
+    }
+
+    [Fact]
+    public void TheDashboardsFocusScreen_FourArrowsBeforeOneFrame_LandWhereFourTabsDo()
+    {
+        var byArrow = FocusScreenHost();
+        var byTab = FocusScreenHost();
+        foreach (var host in new[] { byArrow, byTab })
+        {
+            Press(host, "Tab");
+            Press(host, "Enter");
+            Held(host).Should().Be("Lisbon");
+        }
+
+        // Four keys in one frame: each arrow asks the node that has the keyboard, which is still Lisbon's until the frame.
+        for (var key = 0; key < 4; key++)
+        {
+            byArrow.KeyDown("ArrowDown");
+            byTab.KeyDown("Tab");
+        }
+        Frame(byArrow);
+        Frame(byTab);
+
+        Held(byTab).Should().Be("Vienna");
+        Held(byArrow).Should().Be("Vienna", "a walk asked before the one before it landed goes on from where that one lands");
     }
 
     [Fact]

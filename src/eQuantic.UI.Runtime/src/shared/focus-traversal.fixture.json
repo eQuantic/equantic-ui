@@ -430,6 +430,16 @@
       ]
     },
     {
+      "name": "a request for a scope behind the modal scope moves nothing",
+      "nodes": { "s": { "scope": true }, "a": { }, "d": { "scope": true }, "d1": { } },
+      "frame": { "stops": [["A", "s", "a"], ["D1", "d", "d1"]], "modal": "d" },
+      "steps": [
+        { "focused": "D1", "heard": ["d.changed", "d.onFocusChange true", "d1.changed", "d1.onFocusChange true"], "focus": "D1", "hasFocus": ["d", "d1"], "primary": "d1" },
+        { "request": "s", "heard": ["asked"] },
+        { "apply": true, "move": "none" }
+      ]
+    },
+    {
       "name": "NextFocus and PreviousFocus move the focus as Tab does, after the write",
       "nodes": { "a": { }, "b": { }, "c": { } },
       "frame": { "stops": [["A", "a"], ["B", "b"], ["C", "c"]] },
@@ -441,6 +451,32 @@
         { "apply": true, "move": "to A", "heard": ["b.changed", "b.onFocusChange false", "a.changed", "a.onFocusChange true"], "focus": "A", "hasFocus": ["a"], "primary": "a" },
         { "previous": "a", "returns": true, "heard": ["asked"] },
         { "apply": true, "move": "to C", "heard": ["a.changed", "a.onFocusChange false", "c.changed", "c.onFocusChange true"], "focus": "C", "hasFocus": ["c"], "primary": "c" }
+      ]
+    },
+    {
+      "name": "a next asked before the previous request lands moves on from the requested node",
+      "nodes": { "a": { }, "b": { }, "c": { }, "d": { } },
+      "frame": { "stops": [["A", "a"], ["B", "b"], ["C", "c"], ["D", "d"]] },
+      "steps": [
+        { "focused": "A", "heard": ["a.changed", "a.onFocusChange true"], "focus": "A", "hasFocus": ["a"], "primary": "a" },
+        { "next": "a", "returns": true, "heard": ["asked"] },
+        { "next": "a", "returns": true, "heard": ["asked"] },
+        { "next": "a", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to D", "heard": ["a.changed", "a.onFocusChange false", "d.changed", "d.onFocusChange true"], "focus": "D", "hasFocus": ["d"], "primary": "d" },
+        { "apply": true, "move": "none" }
+      ]
+    },
+    {
+      "name": "a previous asked before the previous request lands moves back from the requested node",
+      "nodes": { "a": { }, "b": { }, "c": { }, "d": { } },
+      "frame": { "stops": [["A", "a"], ["B", "b"], ["C", "c"], ["D", "d"]] },
+      "steps": [
+        { "focused": "D", "heard": ["d.changed", "d.onFocusChange true"], "focus": "D", "hasFocus": ["d"], "primary": "d" },
+        { "previous": "d", "returns": true, "heard": ["asked"] },
+        { "previous": "d", "returns": true, "heard": ["asked"] },
+        { "previous": "d", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to A", "heard": ["d.changed", "d.onFocusChange false", "a.changed", "a.onFocusChange true"], "focus": "A", "hasFocus": ["a"], "primary": "a" },
+        { "apply": true, "move": "none" }
       ]
     },
     {
