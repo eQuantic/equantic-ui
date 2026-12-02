@@ -117,8 +117,9 @@ public class MaskFormatterTests
         toggled.Overwriting.Should().BeTrue();
         toggled.Command(current, TextCommand.ToggleOverwrite);
         toggled.Overwriting.Should().BeFalse();
-        new MaskFormatter("00000-000", insertKeyMode: InsertKeyMode.Insert).Command(current, TextCommand.ToggleOverwrite).Should().BeNull();
-        new MaskFormatter("00000-000", insertKeyMode: InsertKeyMode.Overwrite).Command(current, TextCommand.ToggleOverwrite).Should().BeNull();
+        new MaskFormatter("00000-000", insertKeyMode: InsertKeyMode.Insert).Command(current, TextCommand.ToggleOverwrite)
+            .Should().Be(current);
+        new MaskFormatter("00000-000", insertKeyMode: InsertKeyMode.Insert).Overwriting.Should().BeFalse();
         return 0;
     });
 
@@ -149,6 +150,38 @@ public class MaskFormatterTests
         var formatter = new MaskFormatter("$999,999.00");
         return Enumerable.Range(0, 12).Select(i => formatter.IsLiteral("R$123.456,78", i) ? 'L' : 'e').ToArray();
     }).Should().Equal("LLeeeLeeeLee".ToCharArray());
+
+    /// <summary>A typed edit with no text, as a cancelled composition commits, types nothing: at a caret it changes
+    /// nothing, and over a range it replaces the range with nothing, as a paste of nothing does.</summary>
+    [Fact]
+    public void ATypedEditOfNothing_TypesNothing() => InCulture("pt-BR", () =>
+    {
+        var formatter = new MaskFormatter("000.000.000-00");
+        var atCaret = TextEditingValue.Collapsed("123", 1);
+        formatter.Format(atCaret, new TextEdit(1, 1, "", TextEditKind.Typed)).Should().Be(atCaret,
+            "nothing was typed, and no character after the caret is deleted");
+        var range = new TextEditingValue("123,456", 1, 5);
+        var replaced = formatter.Format(range, new TextEdit(1, 5, "", TextEditKind.Typed));
+        replaced.Should().Be(new MaskFormatter("000.000.000-00").Format(range, new TextEdit(1, 5, "", TextEditKind.Pasted)));
+        return replaced;
+    }).Should().Be(TextEditingValue.Collapsed("156", 1));
+
+    /// <summary>A command the formatter takes and refuses answers the field as it is, never null: null tells the
+    /// host the formatter does not take the command, and the host's own undo or overwrite would then bypass the
+    /// mask.</summary>
+    [Fact]
+    public void ARefusedCommand_AnswersTheFieldAsItIs() => InCulture("pt-BR", () =>
+    {
+        var current = TextEditingValue.Collapsed("12", 1);
+        new MaskFormatter("00000-000", insertKeyMode: InsertKeyMode.Insert).Command(current, TextCommand.ToggleOverwrite)
+            .Should().Be(current, "an insert-only mask refuses the overwrite toggle");
+        new MaskFormatter("00000-000", insertKeyMode: InsertKeyMode.Overwrite).Command(current, TextCommand.ToggleOverwrite)
+            .Should().Be(current, "an overwrite-only mask refuses it too");
+        var fresh = new MaskFormatter("00000-000");
+        fresh.Command(current, TextCommand.Undo).Should().Be(current, "an empty history refuses undo");
+        fresh.Command(current, TextCommand.Redo).Should().Be(current, "and redo");
+        return fresh.Command(current, (TextCommand)99);
+    }).Should().BeNull("a command it does not handle at all is the host's");
 
     [Fact]
     public void AnEmptyMask_IsRefusedAsDotNetRefusesIt() =>

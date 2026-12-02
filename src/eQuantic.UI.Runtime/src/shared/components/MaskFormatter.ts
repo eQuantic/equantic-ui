@@ -1,9 +1,11 @@
-import { $InsertKeyModeValue, $TextCommandValue, MaskEditor, MaskedText, MaskEngine, MaskHistory, TextEdit, TextEditingValue } from "../runtime-exports";
+import { $eq, $InsertKeyModeValue, $TextCommandValue, MaskEditor, MaskedText, MaskEngine, MaskHistory, TextEdit, TextEditingValue } from "../runtime-exports";
 
 export class MaskFormatter {
     constructor(mask: string, asciiOnly: boolean = false, insertKeyMode: $InsertKeyModeValue = 'default') {
         this._history = new MaskHistory();
         this._overwriteToggled = false;
+        this._literals = null;
+        this._literalsSymbols = null;
         this.mask = null!;
         this.asciiOnly = false;
         this.insertKeyMode = 'default';
@@ -15,6 +17,8 @@ export class MaskFormatter {
 
     _history!: MaskHistory;
     _overwriteToggled!: boolean;
+    _literals!: MaskEngine | null;
+    _literalsSymbols!: string | null;
     mask!: string;
     asciiOnly!: boolean;
     insertKeyMode!: $InsertKeyModeValue;
@@ -42,18 +46,33 @@ export class MaskFormatter {
     }
 
     isLiteral(_text: string, index: number) {
-        return this.newEngine().isLiteralPosition(index);
+        let symbols = MaskFormatter.symbols();
+        if (this._literals == null || this._literalsSymbols !== symbols) {
+            this._literals = this.newEngine();
+            this._literalsSymbols = symbols;
+        }
+        return this._literals.isLiteralPosition(index);
+    }
+
+    static symbols() {
+        let number = $eq.text.numberFormat(false);
+        let date = $eq.text.dateTimeFormat(false);
+        return number.numberDecimalSeparator + '\n' + number.numberGroupSeparator + '\n' + date.timeSeparator + '\n' + date.dateSeparator + '\n' + number.currencySymbol;
     }
 
     format(current: TextEditingValue, edit: TextEdit) {
         this._history.meet(current);
+        if (edit.kind === 'typed' && edit.text.length === 0 && edit.start === edit.end) {
+            this._history.record(current, current, edit.kind);
+            return current;
+        }
         let editor = new MaskEditor(this.load(current.text));
         {
             const $s = edit.kind;
             if (($s === 'typed' && (edit.text.length > 0))) {
                 MaskFormatter.select(editor, edit.start, edit.end - edit.start | 0);
                 for (const ch of edit.text.split('')) editor.type(ch, this.isOverwriteMode);
-            } else if ($s === 'pasted') {
+            } else if ($s === 'typed' || $s === 'pasted') {
                 MaskFormatter.select(editor, edit.start, edit.end - edit.start | 0);
                 editor.paste(edit.text);
             } else if ($s === 'deletedBackward') {
@@ -75,14 +94,15 @@ export class MaskFormatter {
     command(current: TextEditingValue, command: $TextCommandValue) {
         switch (command) {
             case 'undo':
-                return this._history.undo(current);
+                return this._history.undo(current) ?? current;
             case 'redo':
-                return this._history.redo(current);
-            default:
-                if (this.insertKeyMode !== 'default') return null;
-                this._overwriteToggled = !this._overwriteToggled;
+                return this._history.redo(current) ?? current;
+            case 'toggleOverwrite':
+                if (this.insertKeyMode === 'default') this._overwriteToggled = !this._overwriteToggled;
                 this._history.break();
                 return current;
+            default:
+                return null;
         }
     }
 

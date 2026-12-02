@@ -1,3 +1,4 @@
+using System.Globalization;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Masking;
@@ -24,6 +25,11 @@ public sealed class MaskFormatter : ITextInputFormatter
 {
     private readonly MaskHistory _history = new();
     private bool _overwriteToggled;
+
+    /// <summary>The mask parsed for <see cref="IsLiteral"/>, which an obscured field asks of every character it draws,
+    /// and the culture's symbols it was parsed with: a page that switches culture parses it again.</summary>
+    private MaskEngine? _literals;
+    private string? _literalsSymbols;
 
     /// <param name="mask">The mask, in <c>MaskedTextBox</c>'s syntax; an empty one is refused, as .NET refuses it.</param>
     /// <param name="asciiOnly">Whether a letter or any character must be ASCII (<c>MaskedTextBox.AsciiOnly</c>).</param>
@@ -65,11 +71,35 @@ public sealed class MaskFormatter : ITextInputFormatter
 
     /// <summary>Whether the character at <paramref name="index"/> of a text this formatter wrote is one of the mask's
     /// literals.</summary>
-    public bool IsLiteral(string text, int index) => NewEngine().IsLiteralPosition(index);
+    public bool IsLiteral(string text, int index)
+    {
+        var symbols = Symbols();
+        if (_literals is null || _literalsSymbols != symbols)
+        {
+            _literals = NewEngine();
+            _literalsSymbols = symbols;
+        }
+        return _literals.IsLiteralPosition(index);
+    }
+
+    /// <summary>What a mask's <c>.</c>, <c>,</c>, <c>:</c>, <c>/</c> and <c>$</c> stand for in the page's culture now.</summary>
+    private static string Symbols()
+    {
+        var number = CultureInfo.CurrentCulture.NumberFormat;
+        var date = CultureInfo.CurrentCulture.DateTimeFormat;
+        return number.NumberDecimalSeparator + "\n" + number.NumberGroupSeparator + "\n" + date.TimeSeparator + "\n"
+            + date.DateSeparator + "\n" + number.CurrencySymbol;
+    }
 
     public TextEditingValue Format(TextEditingValue current, TextEdit edit)
     {
         _history.Meet(current);
+        // Nothing typed at a caret, as a cancelled composition commits, types nothing.
+        if (edit.Kind == TextEditKind.Typed && edit.Text.Length == 0 && edit.Start == edit.End)
+        {
+            _history.Record(current, current, edit.Kind);
+            return current;
+        }
         var editor = new MaskEditor(Load(current.Text));
         switch (edit.Kind)
         {
@@ -77,6 +107,8 @@ public sealed class MaskFormatter : ITextInputFormatter
                 Select(editor, edit.Start, edit.End - edit.Start);
                 foreach (var ch in edit.Text) editor.Type(ch, IsOverwriteMode);
                 break;
+            // Nothing typed over a range replaces it with nothing, as a paste of nothing does.
+            case TextEditKind.Typed:
             case TextEditKind.Pasted:
                 Select(editor, edit.Start, edit.End - edit.Start);
                 editor.Paste(edit.Text);
@@ -101,19 +133,25 @@ public sealed class MaskFormatter : ITextInputFormatter
         return answer;
     }
 
+    /// <summary>
+    /// Undo, redo and the overwrite toggle are the formatter's: one it refuses (an empty history, the toggle in the
+    /// fixed <see cref="InsertKeyMode.Insert"/> and <see cref="InsertKeyMode.Overwrite"/> modes) answers the field as it
+    /// is, so no host's own undo or overwrite bypasses the mask. Null is a command it does not handle at all.
+    /// </summary>
     public TextEditingValue? Command(TextEditingValue current, TextCommand command)
     {
         switch (command)
         {
             case TextCommand.Undo:
-                return _history.Undo(current);
+                return _history.Undo(current) ?? current;
             case TextCommand.Redo:
-                return _history.Redo(current);
-            default:
-                if (InsertKeyMode != InsertKeyMode.Default) return null;
-                _overwriteToggled = !_overwriteToggled;
+                return _history.Redo(current) ?? current;
+            case TextCommand.ToggleOverwrite:
+                if (InsertKeyMode == InsertKeyMode.Default) _overwriteToggled = !_overwriteToggled;
                 _history.Break();
                 return current;
+            default:
+                return null;
         }
     }
 

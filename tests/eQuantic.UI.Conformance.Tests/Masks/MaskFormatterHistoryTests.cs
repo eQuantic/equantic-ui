@@ -48,7 +48,7 @@ public class MaskFormatterHistoryTests
         first.Should().Be(TextEditingValue.Collapsed("123", 3), "the paste is one step");
         var second = formatter.Command(first!.Value, TextCommand.Undo);
         second.Should().Be(new TextEditingValue("", 0, 0), "and the three digits typed one after another are one more");
-        formatter.Command(second!.Value, TextCommand.Undo).Should().BeNull("nothing is left to undo");
+        formatter.Command(second!.Value, TextCommand.Undo).Should().Be(second.Value, "nothing is left to undo");
 
         formatter.Command(second.Value, TextCommand.Redo).Should().Be(TextEditingValue.Collapsed("123", 3));
         return 0;
@@ -62,7 +62,7 @@ public class MaskFormatterHistoryTests
         var reset = new TextEditingValue("", 0, 0);
         formatter.Format(reset, new TextEdit(0, 0, "", TextEditKind.DeletedBackward)).Should().Be(reset);
         return formatter.Command(reset, TextCommand.Undo);
-    }).Should().BeNull("the page took the text away, and undo never brings it back");
+    }).Should().Be(new TextEditingValue("", 0, 0), "the page took the text away, and undo never brings it back");
 
     [Fact]
     public void AReset_IsNotUndone_EvenAfterTheFieldIsTypedInAgain() => InBrazil(() =>
@@ -73,7 +73,7 @@ public class MaskFormatterHistoryTests
         var back = formatter.Command(four, TextCommand.Undo);
         back.Should().Be(new TextEditingValue("", 0, 0), "what was typed after the reset is undone");
         return formatter.Command(back!.Value, TextCommand.Undo);
-    }).Should().BeNull("and nothing from before it");
+    }).Should().Be(new TextEditingValue("", 0, 0), "and nothing from before it");
 
     [Fact]
     public void ANewStep_DropsTheRedoBranch() => InBrazil(() =>
@@ -84,7 +84,7 @@ public class MaskFormatterHistoryTests
         var other = Type(formatter, undone, "9");
         other.Text.Should().Be("9");
         return formatter.Command(other, TextCommand.Redo);
-    }).Should().BeNull("the future not taken stops existing once something else is typed");
+    }).Should().Be(TextEditingValue.Collapsed("9", 1), "the future not taken stops existing once something else is typed");
 
     [Fact]
     public void ACaretMovedElsewhere_EndsTheRunOfTyping() => InBrazil(() =>
@@ -107,7 +107,7 @@ public class MaskFormatterHistoryTests
                 new TextEdit(0, value.Text.Length, (i % 10).ToString(CultureInfo.InvariantCulture), TextEditKind.Pasted));
         }
         var undone = 0;
-        while (formatter.Command(value, TextCommand.Undo) is { } previous)
+        while (formatter.Command(value, TextCommand.Undo) is { } previous && previous != value)
         {
             value = previous;
             undone++;

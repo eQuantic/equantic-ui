@@ -14,8 +14,12 @@ public interface ITextInputFormatter
     /// refused.</summary>
     TextEditingValue Format(TextEditingValue current, TextEdit edit);
 
-    /// <summary>The field's state after <paramref name="command"/>, or null when the formatter does not take it: the
-    /// host then does what it does without a formatter.</summary>
+    /// <summary>
+    /// The field's state after <paramref name="command"/>, or null when the formatter does not handle the command at
+    /// all: the host then does what it does without a formatter. A command the formatter handles and refuses (an undo
+    /// with nothing to undo, a mode it holds) answers <paramref name="current"/>, never null, so the host's own
+    /// behaviour never runs past the formatter.
+    /// </summary>
     TextEditingValue? Command(TextEditingValue current, TextCommand command);
 
     /// <summary>Whether what the field takes is prose, which a target spell-checks, autocorrects and capitalizes.</summary>

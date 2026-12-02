@@ -140,6 +140,9 @@ A `MaskFormatter` SHALL take an `InsertKeyMode` with .NET's three members:
 - `Insert` always inserts, and refuses the command;
 - `Overwrite` always overwrites, and refuses the command.
 
+A refused command SHALL answer the field as it is, never null: null tells a host the formatter does not take the
+command, and the host's own behaviour would run past the mask.
+
 In overwrite mode a typed character SHALL replace the edit position at or after the caret without shifting what
 follows, as `MaskedTextBox`'s `PlaceChar` with `overwrite` does, and `Overwriting` SHALL say so.
 
@@ -162,7 +165,8 @@ A `MaskFormatter` SHALL keep a history of the values it answered.
 - The history holds at most 100 steps.
 - A `current` value it did not answer clears the history.
 
-`TextCommand.Undo` and `Redo` SHALL answer the text and the selection of the step, and null when there is none.
+`TextCommand.Undo` and `Redo` SHALL answer the text and the selection of the step, and the field as it is when there
+is none.
 
 #### Scenario: Undo a paste
 
@@ -172,7 +176,7 @@ A `MaskFormatter` SHALL keep a history of the values it answered.
 #### Scenario: A value from outside is not undone
 
 - **WHEN** `123` is typed, the next edit is handed a `current` of `""`, and `Undo` is handed
-- **THEN** the answer is null
+- **THEN** the answer is the field as it is, empty
 
 ### Requirement: A mask reads the values its text holds
 
