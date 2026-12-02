@@ -371,3 +371,44 @@ email realizer SHALL draw its child as it stands.
 
 - **WHEN** a `Column` holds `LabelPart(Text("When"))`, an unlabelled combobox and a `TextEntry` with no label
 - **THEN** each producer refuses the part in the words it refuses two fields with
+
+### Requirement: A merged subtree can be one heading
+
+A `MergeSemantics` node SHALL take `headingLevel` as a constructor parameter (`int?`, default null), which its factory
+mirrors; null is the merge as it is today, and a level outside 1 to 6 SHALL be refused by the constructor. With a level above 0 the merged stop SHALL be ONE heading of that level, named as every merged stop is named
+(the joined names of what its subtree says, an image's label included), and never a control: a control inside it
+SHALL stay a stop of its own, after the heading, and be no part of the heading's name. On Photon the stop SHALL be a
+`StaticText` carrying the level, which every bridge reports as the platform's heading. On the web the merge's host
+SHALL be the heading, named by the parts it hides: an `h{level}` when every element its child lowered to is phrasing
+content (a `span`, an `a`, a `br`, an `img`, an `svg` with its descendants), and a `div` with `role="heading"` and
+`aria-level` otherwise, decided from the realizer's own output, and the same on the server and in the browser.
+No `Text` inside SHALL be a heading of its own unless it names a level itself.
+
+#### Scenario: Two texts are one heading
+
+- **WHEN** `MergeSemantics(Row[Text("Acme"), Text("beta", TypeRole.Caption)], headingLevel: 1)` is read on
+  Photon through `PhotonHost.Semantics()` and on the web through `ComponentTester`
+- **THEN** both readings are exactly one heading, `StaticText "Acme beta" (level 1)`, and the web has one element with
+  `role="heading"` and `aria-level="1"` and no `h1`, since the row lowered to a `div`
+
+#### Scenario: A text is an h1
+
+- **WHEN** `MergeSemantics(Text("Inbox"), headingLevel: 1)` is lowered on the server and in the browser
+- **THEN** both write one `h1` named "Inbox" around the text's `span`, and Photon reads `StaticText "Inbox" (level 1)`
+
+#### Scenario: An image alone is a heading named by its label
+
+- **WHEN** `MergeSemantics(Image(logo, label: "Acme"), headingLevel: 1)` is read on both targets
+- **THEN** both readings are one level-1 heading named "Acme", an `h1` on the web
+
+#### Scenario: A control inside a heading stays a control
+
+- **WHEN** `MergeSemantics(Row[Text("Inbox"), IconButton(Icon(Icons.Close), "Close")], headingLevel: 2)` is
+  read on both targets
+- **THEN** the readings are `StaticText "Inbox" (level 2)` and then `Button "Close"`, and pressing the button calls
+  its handler
+
+#### Scenario: A level outside the six is refused
+
+- **WHEN** C# writes `MergeSemantics(child, headingLevel: 7)` or `headingLevel: 0`, or the twin is handed either
+- **THEN** both throw, naming the range 1 to 6

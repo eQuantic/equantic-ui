@@ -39,8 +39,8 @@
 - [x] 5.3 The wiki's `Components` page in all five languages (English, `locale/pt-BR`, `locale/es`, `locale/fr`, `locale/de`): the app bar's `leading`, `title` and `actions` as nodes and the title as one heading, a destination's `icon` and `selectedIcon` as nodes written `Icon(...)` with a pack glyph shown, one commit on a wiki branch named like the pull request's
 - [x] 5.4 The wiki's `Upgrading` page in English and Portuguese: the `*REMOVED*` lines and the seven migration lines of design.md
 - [x] 5.5 `docs/ledger/navigation-takes-the-developers-content.md`, one dated entry citing #1611 and #1549
-- [ ] 5.6 Check: the wiki guards against the wiki branch (`EQ_WIKI_DIR` at a worktree of it), `LedgerTests`, `DocsIndexTests`, `./scripts/check-openspec.sh`
+- [x] 5.6 Check: the wiki guards against the wiki branch (`EQ_WIKI_DIR` at a worktree of it), `LedgerTests`, `DocsIndexTests`, `./scripts/check-openspec.sh`
 
 ## 6. Archive
 
-- [ ] 6.1 `./scripts/openspec.sh archive navigation-takes-the-developers-content --yes` inside the pull request, before it merges, so `openspec/specs/catalog-customization` and `openspec/specs/screen-reader-parity` match the code; `./scripts/check-openspec.sh` passes after it
+- [x] 6.1 `./scripts/openspec.sh archive navigation-takes-the-developers-content --yes` inside the pull request, before it merges, so `openspec/specs/catalog-customization` and `openspec/specs/screen-reader-parity` match the code; `./scripts/check-openspec.sh` passes after it
