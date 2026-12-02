@@ -58,6 +58,7 @@ import {
   OpacityStop,
   MergeSemantics,
   ExcludeSemantics,
+  VisualNode,
   Overlay,
   LabelPart,
   DescriptionPart,
@@ -375,8 +376,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     );
   return {
     text: still(new Text('hello', 'bodyM', photonTheme.textPrimary)),
-    'button-primary': still(new Button('Save')),
-    'button-ghost-small': still(new Button('Cancel', 'ghost', 'small')),
+    'button-primary': still(new Button(VisualNode.fromString('Save'))),
+    'button-ghost-small': still(new Button(VisualNode.fromString('Cancel'), 'ghost', 'small')),
     'switch-on': still(new Switch(true)),
     'switch-off': still(new Switch(false)),
     'progress-determinate': still(new ProgressBar(0.42)),
@@ -389,7 +390,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new Text('two', 'label', photonTheme.textPrimary),
       ),
     ),
-    'button-in-column': still(column(8, new Button('A'), new Button('B', 'outline'))),
+    'button-in-column': still(column(8, new Button(VisualNode.fromString('A')), new Button(VisualNode.fromString('B'), 'outline'))),
     'capped-scroller': still(
       new Box(
         new BoxStyle({ width: SizeValue.fill, maxHeight: 120 }),
@@ -623,10 +624,10 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     badge: still(new Badge(7)),
     'badge-overflow': still(new Badge(140, 99, 'primary')),
     card: still(new Card(new Text('body', 'bodyM', photonTheme.textPrimary))),
-    'checkbox-on': still(new Checkbox(true, null, 'Accept')),
+    'checkbox-on': still(new Checkbox(true, null, VisualNode.fromString('Accept'))),
     'checkbox-off': still(new Checkbox(false)),
-    chip: still(new Chip('Filter')),
-    'chip-selected': still(new Chip('Chosen', 'filter', true)),
+    chip: still(new Chip(VisualNode.fromString('Filter'))),
+    'chip-selected': still(new Chip(VisualNode.fromString('Chosen'), 'filter', true)),
     divider: still(new Divider()),
     'divider-vertical': still(new Divider('none', 'vertical')),
     banner: still(new Banner('destructive', 'Careful', 'Something needs attention')),
@@ -646,9 +647,29 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'money-input': still(new MoneyInput(123450n, null, new Text('Price'), Currency.euro, null, null, null, new Text('VAT included'))),
     'number-input': still(new NumberInput(3, null, new Text('Lead time'), 'days', 1, 30, null, new Text('Working days'))),
     'radio-group': still(new RadioGroup(['a', 'b'], 0)),
+    'radio-group-named-by-its-title': still(new RadioGroup(['a', 'b'], 0, () => {}, VisualNode.fromString('Plan'))),
+    'titled-checkboxes-beside-a-heading': still(
+      new Group(
+        column(
+          8,
+          new LabelPart(new Text('Notifications', 'label', photonTheme.textPrimary)),
+          new Checkbox(false, () => {}, VisualNode.fromString('Email')),
+          new Checkbox(true, () => {}, VisualNode.fromString('SMS')),
+        ),
+      ),
+    ),
+    'disabled-radio-group-beside-a-heading': still(
+      new Group(
+        column(
+          8,
+          new LabelPart(new Text('Delivery', 'label', photonTheme.textPrimary)),
+          Object.assign(new RadioGroup(['a', 'b'], 0, () => {}, VisualNode.fromString('Shipping')), { disabled: true }),
+        ),
+      ),
+    ),
     'empty-state': still(new EmptyState(new Icon(IconGlyph.fromIcons('search')), 'Nothing here', 'Try another term')),
     'icon-even-odd': still(new Icon(new IconGlyph('ring', 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10z', 'fill', '0 0 24 24', 2, true))),
-    'menu-closed': still(new Menu(new Button('Open'), [new MenuItem('One'), new MenuItem('Two')])),
+    'menu-closed': still(new Menu(new Button(VisualNode.fromString('Open')), [new MenuItem('One'), new MenuItem('Two')])),
     'context-menu-closed': still(
       new ContextMenu(new Text('row', 'bodyM', photonTheme.textPrimary), [
         new MenuItem('Rename'),
@@ -750,7 +771,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'status-bar-small': still(new StatusBar(summing('0.0000000001', '-0.0000000003', 'text'))),
     'popover-closed': still(
       new Popover(
-        new Button('Info'),
+        new Button(VisualNode.fromString('Info')),
         new Text('the content', 'bodyM', photonTheme.textPrimary),
         false,
       ),
@@ -769,7 +790,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     },
     'merge-a-checkbox-and-its-description': still(
       new MergeSemantics(
-        line(false, new Checkbox(true, null, 'Agree'), new Text('to the terms', 'bodyM', photonTheme.textPrimary)),
+        line(false, new Checkbox(true, null, VisualNode.fromString('Agree')), new Text('to the terms', 'bodyM', photonTheme.textPrimary)),
       ),
     ),
     'merge-read-content': still(

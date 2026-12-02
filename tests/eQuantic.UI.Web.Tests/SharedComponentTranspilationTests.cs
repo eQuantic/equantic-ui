@@ -826,7 +826,7 @@ public class SharedComponentTranspilationTests
         result.TypeScript.Should().Contain("VisualNodeComponent");
         result.TypeScript.Should().Contain("from \"@equantic/runtime\"");
         result.TypeScript.Should().NotContain("from \"./VisualNodeComponent\"");
-        result.TypeScript.Should().Contain("new VisualNodeComponent(new Card(new Button('Ok'), 'outlined'))");
+        result.TypeScript.Should().Contain("new VisualNodeComponent(new Card(new Button(VisualNode.fromString('Ok')), 'outlined'))");
     }
 
     /// <summary>Compiles a single page source against the full reference set (helper for routing tests).</summary>
@@ -891,8 +891,9 @@ public class SharedComponentTranspilationTests
         counter.Should().Contain("_count: number = 0;");
 
         // The NAMED argument lands at the constructor's real position, with the skipped parameters
-        // filled from their C# defaults — JS has no named arguments.
-        counter.Should().Contain("new Button('Increment', 'primary', 'medium', () => this.setState(() => this._count = this._count + 1 | 0))");
+        // filled from their C# defaults — JS has no named arguments. The words cross as the node C# converts
+        // them to, through the conversion's twin (#1607).
+        counter.Should().Contain("new Button(VisualNode.fromString('Increment'), 'primary', 'medium', () => this.setState(() => this._count = this._count + 1 | 0))");
 
         // async void — the modifier drives the emission, not the return type (the site's
         // hover-intent grace timer found this: awaits inside a non-async function don't parse).

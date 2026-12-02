@@ -714,6 +714,13 @@ function settleParts(node: VisualNodeValue, lowered: HtmlNode, mark: PartsMark, 
       else otherLowered(mark, node.nodeKind);
       return;
     }
+    case 'adjustable': {
+      // A radio group is named as a field is, by the one part beside it, its heading (#1607).
+      const adjustable = node as AdjustableNode;
+      if (adjustable.role === 'radiogroup') controlLowered(mark, lowered, !!adjustable.label);
+      else otherLowered(mark, node.nodeKind);
+      return;
+    }
     case 'anchored': {
       // A combobox: the trigger a listbox hangs from, whose element took the role when the node was lowered (C# twin,
       // #2061). A text entry at the anchor is named through the entry, and is a control already.

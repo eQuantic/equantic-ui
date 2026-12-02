@@ -16,7 +16,7 @@ describe('UI factories (no-new authoring twin)', () => {
     // so it is named the moment a container takes more than a gap.
     const tree = UI.column(12, 'start', 'stretch', false, null, null, undefined, undefined, [
       UI.text('Count: 0', 'display'),
-      UI.button('Up', 'primary', 'medium', () => {}) as unknown as VisualNode,
+      UI.button(VisualNode.fromString('Up'), 'primary', 'medium', () => {}) as unknown as VisualNode,
     ]);
 
     expect(tree).toBeInstanceOf(Column);

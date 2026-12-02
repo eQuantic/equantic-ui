@@ -28,6 +28,9 @@ public class ToggleHandoffFidelityTests
                 yield return descendant;
     }
 
+    private static string TextOf(HtmlNode node) =>
+        node.TextContent is { Length: > 0 } own ? own : string.Concat(node.Children.Select(TextOf));
+
     private static HtmlNode Control(VisualNode node) =>
         Walk(WebRealizer.Lower(node, Theme).Render())
             .First(candidate => candidate.Attributes.ContainsKey("aria-label"));
@@ -67,10 +70,14 @@ public class ToggleHandoffFidelityTests
     [InlineData(false, "false")]
     public void AFilterChipStatesItsState(bool selected, string pressed)
     {
-        var control = Control(new Chip("Income", ChipKind.Filter, selected, () => { }));
+        var control = Walk(WebRealizer.Lower(new Chip("Income", ChipKind.Filter, selected, () => { }), Theme).Render())
+            .First(candidate => candidate.Attributes.ContainsKey("aria-pressed"));
 
         control.Attributes["aria-pressed"].Should().Be(pressed);
-        control.Attributes.GetValueOrDefault("aria-label", "").Should().Be("Income");
+        // Named by its words, which the element holds, so it states no label of its own (#1607), and the name
+        // does not change with the state.
+        control.Attributes.Should().NotContainKey("aria-label");
+        TextOf(control).Should().Be("Income");
     }
 
     /// <summary>A Tag is an annotation, not a control: it is not pressable at all, so there is no

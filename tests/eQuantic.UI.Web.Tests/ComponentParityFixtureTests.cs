@@ -264,6 +264,18 @@ public class ComponentParityFixtureTests
         ("money-input", new MoneyInput(123450, null, "Price", Currency.Euro, helper: "VAT included"), NoPresses),
         ("number-input", new NumberInput(3, null, "Lead time", "days", 1, 30, helper: "Working days"), NoPresses),
         ("radio-group", new RadioGroup(["a", "b"], 0), NoPresses),
+        // A group named by its title (#1607): the title is a part beside the group, which both producers take as a
+        // nameable control, so the group's aria-labelledby names the part's id.
+        ("radio-group-named-by-its-title", new RadioGroup(["a", "b"], 0, _ => { }, "Plan"), NoPresses),
+        // A titled checkbox is named by its title's part inside it, so a heading beside two of them names the group
+        // around them; and a disabled radio group is no group, so its heading is no part and leaves the group's name
+        // alone (#1607).
+        ("titled-checkboxes-beside-a-heading", new Group(Stack(8,
+            new LabelPart(new Text("Notifications", TypeRole.Label, Theme.TextPrimary)),
+            new Checkbox(false, () => { }, "Email"), new Checkbox(true, () => { }, "SMS"))), NoPresses),
+        ("disabled-radio-group-beside-a-heading", new Group(Stack(8,
+            new LabelPart(new Text("Delivery", TypeRole.Label, Theme.TextPrimary)),
+            new RadioGroup(["a", "b"], 0, _ => { }, "Shipping") { Disabled = true })), NoPresses),
         ("empty-state", new EmptyState(new Icon(Icons.Search), "Nothing here", "Try another term"), NoPresses),
         // A glyph that fills by the even-odd rule says so on its path, on both sides (#1210).
         ("icon-even-odd", new Icon(new IconGlyph("ring", "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10z", EvenOdd: true)), NoPresses),
@@ -349,7 +361,7 @@ public class ComponentParityFixtureTests
         // A subtree heard as one stop, or passed over (#1567): the parts a merge hides and the ids its stop is
         // named by, and the host an exclusion marks, written alike by both producers.
         ("merge-a-checkbox-and-its-description", new MergeSemantics(Line(false,
-            new Checkbox(true, label: "Agree"), new Text("to the terms", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+            new Checkbox(true, title: "Agree"), new Text("to the terms", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         ("merge-read-content", new MergeSemantics(Line(false,
             new Text("Total", TypeRole.BodyM, Theme.TextPrimary),
             new ExcludeSemantics(new Text("JD", TypeRole.BodyM, Theme.TextPrimary)),
