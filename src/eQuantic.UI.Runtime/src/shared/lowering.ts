@@ -3810,6 +3810,8 @@ function layerCore(node: VisualNodeValue): VisualNodeValue {
     case 'pinned':
     case 'presence':
     case 'shortcut':
+    case 'focus':
+    case 'focusScope':
     case 'codeSurface':
     case 'sheetSurface': {
       const child = (node as unknown as { child?: VisualNodeValue | null }).child;

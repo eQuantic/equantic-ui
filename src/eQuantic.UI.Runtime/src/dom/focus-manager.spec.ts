@@ -499,6 +499,35 @@ describe('content the manager does not own', () => {
     expect(focusedName(), 'and back').toBe('Unfold');
   });
 
+  it('stops at a scroller that holds nothing focusable, as Chromium’s own Tab does, and only there', () => {
+    // Measured in Chromium (#1897): a box that scrolls and holds no control is a stop of the browser's walk.
+    document.body.innerHTML = `
+      <button aria-label="A">A</button>
+      <div aria-label="Rows" style="overflow-y: auto">rows</div>
+      <div aria-label="Controls" style="overflow-y: auto"><button aria-label="Inside">Inside</button></div>
+      <div aria-label="Short" style="overflow-y: auto">short</div>
+      <button aria-label="B">B</button>`;
+    // happy-dom lays nothing out: the boxes say how much they hold, and how much they show.
+    const sized = (name: string, content: number) => {
+      Object.defineProperty(named(name), 'scrollHeight', { configurable: true, get: () => content });
+      Object.defineProperty(named(name), 'clientHeight', { configurable: true, get: () => 100 });
+    };
+    sized('Rows', 4000);
+    sized('Controls', 4000);
+    sized('Short', 100);
+    named('A').focus();
+    const walked: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      expect(tab().defaultPrevented).toBe(true);
+      walked.push(focusedName() ?? 'nothing');
+    }
+    // A scroller holding a control is no stop (the control is), and one with nothing to scroll is no scroller.
+    expect(walked).toEqual(['Rows', 'Inside', 'B']);
+    tab(true);
+    tab(true);
+    expect(focusedName(), 'and back').toBe('Rows');
+  });
+
   it('focuses a frame reached by a closed loop as an element', () => {
     document.body.innerHTML = `
       <button aria-label="Before">Before</button>

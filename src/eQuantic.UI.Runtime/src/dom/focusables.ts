@@ -80,3 +80,30 @@ export function focusablesUnder(scope: ParentNode, seen: Map<Element, boolean> =
 export function browserFocusablesUnder(scope: ParentNode): HTMLElement[] {
   return Array.from(scope.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((element) => !outOfTheWalk(element));
 }
+
+/** The overflow that makes a box a scroller a person scrolls. */
+const SCROLLS = new Set(['auto', 'scroll']);
+
+/**
+ * The scrollers the browser's own Tab stops at: a box that scrolls and holds nothing focusable is a stop of Chromium's
+ * walk (its keyboard-focusable scrollers), so the keyboard can scroll it. Measured on the dashboard (#1897): `/rows`'s
+ * list, `/i18n`'s strip and the content of five screens with no control of their own were stops the browser walked
+ * and the driver did not. Whether a box scrolls is a question of its styles and its layout, so this is asked only when
+ * a Tab arrives, never for a report or a write, and only of a box the selector does not already name.
+ */
+export function scrollersUnder(scope: ParentNode, seen: Map<Element, boolean> = new Map()): HTMLElement[] {
+  if (typeof getComputedStyle !== 'function') return [];
+  const found: HTMLElement[] = [];
+  for (const element of Array.from(scope.querySelectorAll<HTMLElement>('*'))) {
+    if (element === document.documentElement || element === document.body || element.matches(FOCUSABLE)) continue;
+    const style = getComputedStyle(element);
+    const across = SCROLLS.has(style.overflowX) && element.scrollWidth > element.clientWidth;
+    const down = SCROLLS.has(style.overflowY) && element.scrollHeight > element.clientHeight;
+    if (!across && !down) continue;
+    // Anything focusable inside, a roving cell's `tabindex="-1"` included, takes the keyboard instead.
+    if (element.querySelector(FOCUSABLE) !== null) continue;
+    if (element.closest(LEFT_OUT) !== null || !onScreen(element, seen)) continue;
+    found.push(element);
+  }
+  return found;
+}

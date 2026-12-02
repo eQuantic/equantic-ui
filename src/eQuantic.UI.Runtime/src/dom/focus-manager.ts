@@ -42,7 +42,7 @@ import type { FocusMove } from '../shared/components/FocusMove';
 import { DISPOSABLE, type NodeState } from '../shared/node-states';
 import { afterWrite, cancelAfterWrite } from '../shared/after-write';
 import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
-import { browserFocusablesUnder, focusablesUnder, onScreen } from './focusables';
+import { browserFocusablesUnder, focusablesUnder, onScreen, scrollersUnder } from './focusables';
 import { commitFocus, setFocusCommit } from './focus-commit';
 
 /** What marks a stop's chain: a `Focus` or `FocusScope` host, or a modal, open layer. */
@@ -179,9 +179,11 @@ function askedForFocus(): void {
 }
 
 /** Reads the stops and hands them to the manager, leaving out the ones the browser refused this key. */
-function attach(refused?: ReadonlySet<Element>): Snapshot {
+function attach(refused?: ReadonlySet<Element>, scrollers = false): Snapshot {
   const seen = new Map<Element, boolean>();
   const elements: Element[] = focusablesUnder(document, seen).filter((element) => !refused?.has(element));
+  // A Tab walks the scrollers the browser's own Tab stops at; a report or a write never needs them.
+  if (scrollers) for (const scroller of scrollersUnder(document, seen)) if (!refused?.has(scroller)) insertInOrder(elements, scroller);
   const active = focusedElement();
   if (active !== null && !active.matches(LAYER) && !elements.includes(active)) insertInOrder(elements, active);
 
@@ -265,7 +267,7 @@ function onKeyDown(event: KeyboardEvent): void {
   const forward = !event.shiftKey;
   const refused = new Set<Element>();
   for (;;) {
-    const snapshot = attach(refused);
+    const snapshot = attach(refused, true);
     report(snapshot);
     const move = theManager().traverse(forward);
     if (move.leavesView) {

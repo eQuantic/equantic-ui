@@ -240,22 +240,34 @@ the walk A, the raw input, the raw link, the frame, the select, B, with the fram
 browser puts it.** `tests/e2e/tests/focus.spec.ts` switches the driver's Tab off by stopping the key at the
 document, before the window where the driver listens, without preventing it, so the browser's own Tab runs; the
 same walk with the driver on is the order `Traverse` answers. Every route the dashboard's navigation links (23
-screens, reached by client navigation from `/focus`, whose focus nodes install the driver) was walked from its
-own link forward and back to where the walk started, and the two orders compared step by step. One difference
-was found, and it widened the snapshot, not the comparison: the browser's Tab walks into an `aria-hidden`
-subtree (a code surface draws its lines, and the buttons that unfold its unchanged runs, under `aria-hidden`,
-since its text is the door's, so `/diff` showed four buttons the driver skipped), so `aria-hidden` left the
-filters. With it gone every screen walks the same order both ways. A page holding what the SDK never lowers
-(raw markup with an `input` and a link before the app; after it an `iframe` with two controls of its own, a
-native `select`, a `contenteditable` region and a `summary`) walks the same order both ways too, the frame's two
+screens, reached by client navigation from `/focus`, whose focus nodes install the driver) is walked from its own
+link forward and back until the walk comes back to it, and the two orders are compared step by step. Two
+differences were found, and each widened the snapshot, never the comparison:
+
+- The browser's Tab walks into an `aria-hidden` subtree. A code surface draws its lines, and the buttons that
+  unfold its unchanged runs, under `aria-hidden`, since its text is the door's, and `/diff` showed four buttons
+  the driver skipped. `aria-hidden` left the snapshot's filters: hiding a subtree from a reader leaves its
+  controls where Tab reaches them.
+- Chromium's Tab stops at a box that scrolls and holds nothing focusable (its keyboard-focusable scrollers), so
+  the keyboard can scroll it: `/rows`'s list, `/i18n`'s strip and the content of `/clock`, `/live`, `/ticker`,
+  `/server-data` and `/layout`, which have no control of their own. The driver's walk skipped them (seen going
+  back into the page, where the browser lands on the scroller before the toolbar). The snapshot a TAB builds now
+  adds every such scroller (`scrollersUnder`, `dom/focusables.ts`): a box whose overflow is `auto` or `scroll`,
+  whose content is larger than it, and that holds nothing the selector names, a roving cell's `tabindex="-1"`
+  included. That reads styles and the layout, so it is asked only when a Tab arrives, never for a report or a
+  write; the rest of the snapshot still reads none.
+
+With both, every screen walks the same order both ways. A page holding what the SDK never lowers (raw markup
+with an `input` and a link before the app; after it an `iframe` with two controls of its own, a native
+`select`, a `contenteditable` region and a `summary`) walks the same order both ways too, the frame's two
 controls included: the browser enters the frame from the stop beside it and gives the focus back past it. So
 the decision above holds as measured: foreign content is read as stops, the frame's document is the browser's.
 
-What the measurement had to hold still is the browser's own answer at the page's edge, which the driver hands
-over in both walks: from the first control Chrome's Shift+Tab takes the focus out of the page, and the next
-crossing, in either direction, wraps to the other end instead (out, wrap, out, from the same control, across
-loads and clicks). Each walk starts with the browser in the same state, so that toggle is no difference of the
-manager's.
+What the measurement holds still is the browser's own answer at the page's edge, which the driver hands over in
+both walks and which can depend on the last crossing: Google Chrome's alternates (from the first control
+Shift+Tab takes the focus out of the page, and the next crossing, in either direction, wraps to the other end:
+out, wrap, out, across loads and clicks), while Playwright's Chromium goes out every time. Each walk starts with
+the browser in the state where the next crossing goes out, so that toggle is no difference of the manager's.
 
 What the implementation adds to the rule above, each held by `focus-manager.spec.ts` or `focus-trap.spec.ts`:
 
@@ -268,11 +280,11 @@ What the implementation adds to the rule above, each held by `focus-manager.spec
 - The element that holds the focus is a stop of the snapshot wherever it stands (a roving composite's cell with
   `tabindex="-1"`), so a Tab from it goes on from its place, as the browser's would.
 - At the root's edge, whatever the browser's Tab could still land on in that direction (a control that skips
-  traversal, one under `aria-hidden`) is held out of its walk with `tabindex="-1"` for that one key, and given
+  traversal, one in a layer leaving) is held out of its walk with `tabindex="-1"` for that one key, and given
   back in the next task.
 - The browser decides what it can focus: a stop that refuses `focus()` (hidden by a stylesheet, a closed layer
   fading out under `visibility: hidden`) is left out of the walk for that key, and the walk asks again. The
-  snapshot still reads no geometry.
+  snapshot reads no geometry but for a Tab's scrollers (above).
 - A modal layer in an arm the window hides is no scope at all (#1185): a control the focus was left on in it
   walks on in the page.
 - The commit after a write reaches the driver through a registry (`dom/focus-commit.ts`): the pass's end is
@@ -331,7 +343,7 @@ lines; Components' gains `UI.Focus` and `UI.FocusScope`. `developer-surface.base
   (task 2.3) confirms it on the language itself.
 - **The web's Tab order equals the manager's, MEASURED** in Chromium (task 4.5, decision 6): every dashboard
   screen and a page of content the SDK does not own, forward and back, the same order once `aria-hidden` left
-  the snapshot's filters.
+  the snapshot's filters and a Tab's snapshot took the scrollers Chromium stops at.
 
 ## Decided Questions
 

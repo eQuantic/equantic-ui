@@ -76,6 +76,8 @@ test.describe('The dashboard\'s Focus screen', () => {
         await expect(result(page, city)).toBeFocused();
       }
       await page.keyboard.press(key);
+      // An arrow asks the node, whose request lands after the next write; Tab moves the focus in the key itself.
+      await expect(result(page, 'Vienna')).not.toBeFocused();
       landed.push(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? ''));
     }
     expect(landed).toEqual(['Start over', 'Start over']);
@@ -151,10 +153,12 @@ async function walk(page: Page, start: () => Promise<void>, key: 'Tab' | 'Shift+
 }
 
 /**
- * Chrome's own answer at the page's edge alternates: from the first control, Shift+Tab takes the focus out of the page
- * (the document loses it), and the next crossing, in either direction, wraps to the other end instead (measured: out,
- * wrap, out, from the same control, across loads and clicks). The driver hands that step to the browser in both walks,
- * so each walk starts with the browser in the same state: the next crossing goes out. `first` is the page's first stop.
+ * The browser's own answer at the page's edge, which the driver hands over in both walks, may depend on what it did
+ * the last time: Google Chrome's alternates (from the first control, Shift+Tab takes the focus out of the page, and the
+ * next crossing, in either direction, wraps to the other end instead: out, wrap, out, across loads and clicks), while
+ * Playwright's Chromium goes out every time. So each walk starts with the browser in the state where the next crossing
+ * goes out: a crossing that wrapped leaves it there, and of two crossings in a row one did. `first` is the page's
+ * first stop.
  */
 async function nextCrossingLeaves(page: Page, first: () => Promise<void>): Promise<void> {
   await tabBy(page, true);
@@ -164,7 +168,6 @@ async function nextCrossingLeaves(page: Page, first: () => Promise<void>): Promi
     // It wrapped: the next crossing goes out.
     if (await page.evaluate(() => document.hasFocus())) return;
   }
-  throw new Error('Shift+Tab from the first stop went out of the page twice in a row');
 }
 
 /** The dashboard's own routes, read from the navigation the home page draws, as `content-security.spec.ts` reads them. */
