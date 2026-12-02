@@ -8078,6 +8078,195 @@
     },
     {
       "kind": "provider",
+      "name": "casing in Turkish",
+      "mask": ">LL<LL",
+      "culture": "tr-TR",
+      "options": {},
+      "initial": {
+        "display": "____",
+        "toString": "",
+        "promptLiterals": "____",
+        "literalsOnly": "",
+        "promptOnly": "____",
+        "raw": "",
+        "ignorePassword": "____",
+        "password": "____",
+        "maskCompleted": false,
+        "maskFull": false,
+        "assigned": 0,
+        "available": 4,
+        "lastAssigned": -1
+      },
+      "positions": {
+        "isEdit": [
+          true,
+          true,
+          true,
+          true,
+          false
+        ],
+        "editFwd": [
+          0,
+          1,
+          2,
+          3,
+          -1
+        ],
+        "editBack": [
+          0,
+          1,
+          2,
+          3,
+          3
+        ],
+        "assignedFwd": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "assignedBack": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "unassignedFwd": [
+          0,
+          1,
+          2,
+          3,
+          -1
+        ],
+        "unassignedBack": [
+          0,
+          1,
+          2,
+          3,
+          3
+        ]
+      },
+      "steps": [
+        {
+          "op": "addS:iI",
+          "ok": true,
+          "testPosition": 1,
+          "hint": "Success",
+          "state": {
+            "display": "İI__",
+            "toString": "İI",
+            "promptLiterals": "İI__",
+            "literalsOnly": "İI",
+            "promptOnly": "İI__",
+            "raw": "İI",
+            "ignorePassword": "İI__",
+            "password": "İI__",
+            "maskCompleted": false,
+            "maskFull": false,
+            "assigned": 2,
+            "available": 2,
+            "lastAssigned": 1
+          }
+        },
+        {
+          "op": "addS:iI",
+          "ok": true,
+          "testPosition": 3,
+          "hint": "Success",
+          "state": {
+            "display": "İIiı",
+            "toString": "İIiı",
+            "promptLiterals": "İIiı",
+            "literalsOnly": "İIiı",
+            "promptOnly": "İIiı",
+            "raw": "İIiı",
+            "ignorePassword": "İIiı",
+            "password": "İIiı",
+            "maskCompleted": true,
+            "maskFull": true,
+            "assigned": 4,
+            "available": 0,
+            "lastAssigned": 3
+          }
+        },
+        {
+          "op": "set:ıİiI",
+          "ok": true,
+          "testPosition": 3,
+          "hint": "Success",
+          "state": {
+            "display": "Iİiı",
+            "toString": "Iİiı",
+            "promptLiterals": "Iİiı",
+            "literalsOnly": "Iİiı",
+            "promptOnly": "Iİiı",
+            "raw": "Iİiı",
+            "ignorePassword": "Iİiı",
+            "password": "Iİiı",
+            "maskCompleted": true,
+            "maskFull": true,
+            "assigned": 4,
+            "available": 0,
+            "lastAssigned": 3
+          }
+        }
+      ],
+      "positionsAfter": {
+        "isEdit": [
+          true,
+          true,
+          true,
+          true,
+          false
+        ],
+        "editFwd": [
+          0,
+          1,
+          2,
+          3,
+          -1
+        ],
+        "editBack": [
+          0,
+          1,
+          2,
+          3,
+          3
+        ],
+        "assignedFwd": [
+          0,
+          1,
+          2,
+          3,
+          -1
+        ],
+        "assignedBack": [
+          0,
+          1,
+          2,
+          3,
+          3
+        ],
+        "unassignedFwd": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "unassignedBack": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    },
+    {
+      "kind": "provider",
       "name": "letters accept é without ascii",
       "mask": "LLLL",
       "culture": "pt-BR",

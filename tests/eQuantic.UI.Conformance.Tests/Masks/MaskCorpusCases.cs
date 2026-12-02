@@ -50,6 +50,8 @@ public static class MaskCorpusCases
         P("signed digits", "####", "en-US", ["add:+", "add:-", "add:1", "add:a", "set:+1 -", "set:1a"]),
         P("ascii only refuses \u00E9", "LLLL", "en-US", ["add:\u00E9", "add:a", "add:\u00E7"], new MaskOptions(AsciiOnly: true)),
         P("ascii only in every class", "L?&CAa", "en-US", ["set:aB1\u00E9", "set:ab~!c1", "set:ab\u00E7d\u00E91"], new MaskOptions(AsciiOnly: true)),
+        // Casing is the culture's: in tr-TR an i upper-cases to a dotted capital and an I lower-cases to a dotless i.
+        P("casing in Turkish", ">LL<LL", "tr-TR", ["addS:iI", "addS:iI", "set:\u0131\u0130iI"]),
         P("letters accept \u00E9 without ascii", "LLLL", "pt-BR", ["add:\u00E9", "add:\u00E7", "add:a", "add:1"]),
         // A position is a UTF-16 unit, so a letter outside the plane is two halves, each refused. Written as pairs
         // only: JSON cannot carry a lone half through the pinned file.
