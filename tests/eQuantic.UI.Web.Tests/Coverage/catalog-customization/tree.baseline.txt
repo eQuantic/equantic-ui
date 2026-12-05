@@ -1,6 +1,8 @@
 # The tree. Its row builder and its style came with #1532 (#1545). The format is README.md's.
 # owns: TreeView TreeNode TreeEditRequest TreeReloadRequest
+TreeEditRequest.Icon  glyph  kept: the new item's glyph beside its name field, which the tree draws itself whatever a row builder draws (#1532)
 TreeEditRequest.Key  text  kept: the key of the node to rename or to create a child under, never drawn
+TreeNode.Icon  glyph  kept: a node's glyph, drawn when no row builder draws the row and beside its name field when renamed (#1532)
 TreeNode.Key  text  kept: the node's identity, never drawn
 TreeNode.Label  text  kept: a node's name, its accessible name and typeahead key; the row builder draws it (#1532)
 TreeReloadRequest.Keys  text  kept: the keys of the nodes whose children are read again, never drawn
