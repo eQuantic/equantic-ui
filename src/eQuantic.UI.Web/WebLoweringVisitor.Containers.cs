@@ -447,6 +447,7 @@ internal sealed partial class WebLoweringVisitor
         Group group => TextContentOf(group.Child),
         MergeSemantics merge => TextContentOf(merge.Child),
         ExcludeSemantics exclude => TextContentOf(exclude.Child),
+        Semantics part => TextContentOf(part.Child),
         _ => "",
     };
 

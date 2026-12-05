@@ -420,6 +420,14 @@ public static class UI
     public static DescriptionPart DescriptionPart(VisualNode child) => new DescriptionPart(child);
 
     /// <summary>
+    /// A part named by its author, on every target: <paramref name="child"/> is heard as one stop, a picture named
+    /// <paramref name="label"/>, and nothing it draws is heard besides. For a composite with no words of its own, a
+    /// glyph and a decoration a builder draws, standing outside any control; wrap no control in it. An empty label names
+    /// nothing and the part reads as its child. It draws nothing and adds no geometry.
+    /// </summary>
+    public static Semantics Semantics(VisualNode child, string label) => new Semantics(child) { Label = label };
+
+    /// <summary>
     /// Arrow-key adjustment semantics: one Tab stop, arrows call back with ±1.
     /// <para>
     /// <paramref name="value"/> is what the control HOLDS, and a slider needs it —

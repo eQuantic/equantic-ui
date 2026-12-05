@@ -146,6 +146,10 @@ public interface IVisualNodeVisitor<in TState, out TResult>
 
     TResult Visit(DescriptionPart node, TState state);
 
+    /// <summary>A part named by its author (#1935): one stop, a picture named by its label, and nothing it holds
+    /// heard besides. Layout-transparent, and it changes no hit test.</summary>
+    TResult Visit(Semantics node, TState state);
+
     TResult Visit(Positioned node, TState state);
 
     TResult Visit(Presence node, TState state);

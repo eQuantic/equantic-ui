@@ -497,6 +497,7 @@ internal sealed partial class WebLoweringVisitor
         Group group => CapsAt(group.Child),
         MergeSemantics merge => CapsAt(merge.Child),
         ExcludeSemantics exclude => CapsAt(exclude.Child),
+        Semantics part => CapsAt(part.Child),
         Flexible flexible => CapsAt(flexible.Child),
         LoopMotion motion => CapsAt(motion.Child),
         Link link => CapsAt(link.Child),

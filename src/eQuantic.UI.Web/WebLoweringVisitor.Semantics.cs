@@ -37,6 +37,22 @@ internal sealed partial class WebLoweringVisitor
     }
 
     /// <summary>
+    /// A PART NAMED BY ITS AUTHOR (TS twin: lowerSemantics, #1935): a host whose role takes the name its author
+    /// writes, <c>role="img"</c>, which makes what it holds presentational, so the part is one stop named
+    /// <see cref="Semantics.Label"/> and nothing it draws is heard besides, as Photon's semantics walk says it. A
+    /// generic host with an <c>aria-label</c> would be read by no one: the role is what makes the name heard. With
+    /// no label the host bears no role and what it holds speaks for itself, so the shape is the same either way.
+    /// </summary>
+    private HtmlElement LowerSemantics(Semantics part)
+    {
+        var named = part.Label is { Length: > 0 };
+        var attributes = named ? new Dictionary<string, string> { ["role"] = "img" } : new Dictionary<string, string>();
+        var host = SemanticsHost(part.Child, attributes, named ? part.Label : null, takesPointer: false);
+        if (Lower(part.Child, null, LoweringPath.Child) is { } child) host.Children.Add(child);
+        return host;
+    }
+
+    /// <summary>
     /// A PART THAT NAMES OR DESCRIBES ITS NEAREST NAMEABLE (TS twin: lowerPart, #1916): a host with no role, and the child
     /// lowered inside it. Which nameable it reaches, and the id it then takes, the funnel settles as the walk unwinds
     /// (<see cref="NamingParts"/>).
@@ -49,19 +65,21 @@ internal sealed partial class WebLoweringVisitor
     }
 
     /// <summary>
-    /// THE ONE HOST of the eight wrappers that put an element between a parent and its child to carry
+    /// THE ONE HOST of the nine wrappers that put an element between a parent and its child to carry
     /// semantics (TS twin: semanticsHost): <c>Progress</c>, <c>Adjustable</c>, <c>LiveRegion</c>,
-    /// <c>Group</c>, <c>MergeSemantics</c>, <c>ExcludeSemantics</c>, <c>LabelPart</c> and <c>DescriptionPart</c>. It is the web's stand-in for
+    /// <c>Group</c>, <c>MergeSemantics</c>, <c>ExcludeSemantics</c>, <c>LabelPart</c>, <c>DescriptionPart</c> and
+    /// <c>Semantics</c>. It is the web's stand-in for
     /// Flutter's <c>Semantics</c> proxy box, which takes exactly its child's size, and it writes the
     /// rule once: the box a reader outlines is the box it names, so the host takes the child's width
     /// contract (<c>fit-content</c>, or <c>100%</c> when the child fills), the child's cap as
     /// <c>max-width</c>, and <c>100%</c> height when the child fills down. A wrapper that took the
     /// width and dropped the rest is the half-contract that made the Link diverge, and that
-    /// <c>RoleBearingHostBoundsTests</c> keeps from coming back (#239, #241); a ninth wrapper comes
+    /// <c>RoleBearingHostBoundsTests</c> keeps from coming back (#239, #241); a tenth wrapper comes
     /// through here rather than writing the lines by hand.
     /// <para>
-    /// What differs is the role's <paramref name="attributes"/> (none for the four that bear no role),
-    /// the accessible <paramref name="label"/>, written right after them when it is not empty, and
+    /// What differs is the role's <paramref name="attributes"/> (none for the four that bear no role, nor for a
+    /// <c>Semantics</c> with no label), the accessible <paramref name="label"/>, written right after them when it is
+    /// not empty, and
     /// whether the host <paramref name="takesPointer"/> (<c>pointer-events: auto</c>), which the one wrapper
     /// that is a tab stop and operated says. The helper takes the caller's map OVER: it stores it as the
     /// host's attributes and writes the accessible name into it, and <c>Progress</c> and

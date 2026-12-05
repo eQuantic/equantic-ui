@@ -78,6 +78,7 @@ public class LayoutTransparencyTests
         new ExcludeSemantics(c),
         new LabelPart(c),
         new DescriptionPart(c),
+        new Semantics(c) { Label = "x" },
         new LoopMotion(c, LoopEffect.SlideX, 0, 1, 100),
         new OpacityMask(new LinearOpacityGradient(90, [new(0, 1), new(1, 0)]), c),
         new Overlay(c),
@@ -214,7 +215,7 @@ public class LayoutTransparencyTests
     /// transparent wrappers all answer 600 here, and that is not the same defect. They emit no host
     /// of their own — the child's element is what reaches the parent, so the child IS the box and
     /// the stretch is its to take — or they have geometry of their own on purpose (`SafeArea` pads,
-    /// `Pinned` sticks, `Flexible` is a flex item). The ten below put an ELEMENT between parent and
+    /// `Pinned` sticks, `Flexible` is a flex item). The eleven below put an ELEMENT between parent and
     /// child and give it a width, so what crosses them is theirs to answer for.
     /// </para>
     /// <para>
@@ -223,8 +224,8 @@ public class LayoutTransparencyTests
     /// the node, so removing its `Constraints.Inline()` left 63 tests green. A comment naming its
     /// own guard is worth nothing until the guard is asked. <see cref="Group"/> is the sixth, added
     /// with the node, <see cref="MergeSemantics"/> and <see cref="ExcludeSemantics"/> the seventh and the
-    /// eighth, added with theirs, and <see cref="LabelPart"/> and <see cref="DescriptionPart"/> the ninth and the tenth
-    /// (#1916).
+    /// eighth, added with theirs, <see cref="LabelPart"/> and <see cref="DescriptionPart"/> the ninth and the tenth
+    /// (#1916), and <see cref="Semantics"/> the eleventh (#1935).
     /// </para>
     /// </summary>
     [Fact]
@@ -249,6 +250,7 @@ public class LayoutTransparencyTests
             new ExcludeSemantics(HuggingRow()),
             new LabelPart(HuggingRow()),
             new DescriptionPart(HuggingRow()),
+            new Semantics(HuggingRow()) { Label = "x" },
         ];
 
         var crossed = new List<string>();

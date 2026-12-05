@@ -2422,6 +2422,22 @@ export class DescriptionPart extends VisualNode {
   }
 }
 
+/**
+ * Mirror of the C# `Semantics` node (#1935): a part named by its author, heard as one stop, a picture named by its
+ * label, with nothing it holds heard besides. It draws nothing and adds no geometry.
+ */
+export class Semantics extends VisualNode {
+  readonly nodeKind = 'semantics';
+  child: VisualNode;
+  label = '';
+
+  constructor(child: VisualNode, config?: SingleChildNodeConfig & { label?: string }) {
+    super();
+    this.child = child;
+    if (config) Object.assign(this, config);
+  }
+}
+
 /** Mirror of the C# `Adjustable` node: the child answers to the arrow keys as ONE Tab stop. */
 export class Adjustable extends VisualNode {
   readonly nodeKind = 'adjustable';

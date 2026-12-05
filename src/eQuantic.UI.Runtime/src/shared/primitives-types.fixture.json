@@ -223,6 +223,7 @@
   "ScrollView",
   "SegmentedTheme",
   "SelectionControlsTheme",
+  "Semantics",
   "ServerConnection",
   "ServerTopicRefusal",
   "ServerValidationException",

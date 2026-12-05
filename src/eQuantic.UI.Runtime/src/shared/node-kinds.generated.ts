@@ -16,6 +16,6 @@ export type NodeKind =
   | 'labelPart' | 'layoutBuilder' | 'layoutId' | 'link' | 'listener' | 'liveRegion' | 'loopMotion'
   | 'mergeSemantics' | 'navigable' | 'opacityMask' | 'overlay' | 'pinned' | 'positioned'
   | 'presence' | 'pressable' | 'progress' | 'rawGestureDetector' | 'row' | 'safeArea' | 'scrollView'
-  | 'sheetSurface' | 'shortcut' | 'simulated' | 'sortable' | 'sortableItem' | 'spacer' | 'spinner'
-  | 'stack' | 'tableViewCell' | 'tableViewport' | 'text' | 'textEntry' | 'vector' | 'webFrame'
-  | 'component' | 'inherited';
+  | 'semantics' | 'sheetSurface' | 'shortcut' | 'simulated' | 'sortable' | 'sortableItem' | 'spacer'
+  | 'spinner' | 'stack' | 'tableViewCell' | 'tableViewport' | 'text' | 'textEntry' | 'vector'
+  | 'webFrame' | 'component' | 'inherited';

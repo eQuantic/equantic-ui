@@ -115,6 +115,7 @@ import type {
   GroupNode,
   MergeSemanticsNode,
   ExcludeSemanticsNode,
+  SemanticsNode,
   LabelPartNode,
   DescriptionPartNode,
   NavigableNode,
@@ -975,6 +976,8 @@ function lowerNodeKind(
       return lowerPart(node as unknown as LabelPartNode, context, path);
     case 'descriptionPart':
       return lowerPart(node as unknown as DescriptionPartNode, context, path);
+    case 'semantics':
+      return lowerSemantics(node as unknown as SemanticsNode, context, path);
     case 'navigable':
       return lowerNavigable(node as unknown as NavigableNode, context, path);
     case 'hoverable':
@@ -3830,6 +3833,7 @@ function layerCore(node: VisualNodeValue): VisualNodeValue {
     case 'excludeSemantics':
     case 'labelPart':
     case 'descriptionPart':
+    case 'semantics':
     case 'hoverable':
     case 'dropTarget':
     case 'contextTarget':
@@ -4903,6 +4907,7 @@ function capsAt(node: unknown): SizeValueValue | undefined {
     case 'excludeSemantics':
     case 'labelPart':
     case 'descriptionPart':
+    case 'semantics':
     case 'flexible':
     case 'loopMotion':
     case 'link':
@@ -4974,6 +4979,7 @@ function fills(node: VisualNodeValue): { width: boolean; height: boolean } {
       return fills((node as unknown as ExcludeSemanticsNode).child as VisualNodeValue);
     case 'labelPart':
     case 'descriptionPart':
+    case 'semantics':
       return fills((node as unknown as LabelPartNode).child as VisualNodeValue);
     case 'navigable':
       // A grid host has ROWS, not one child: nothing to inherit a fill from.
@@ -5297,6 +5303,7 @@ function visualTextOf(node: VisualNodeValue): string {
       return visualTextOf((node as unknown as ExcludeSemanticsNode).child as VisualNodeValue);
     case 'labelPart':
     case 'descriptionPart':
+    case 'semantics':
       return visualTextOf((node as unknown as LabelPartNode).child as VisualNodeValue);
     default:
       return '';
@@ -5624,17 +5631,30 @@ function lowerPart(node: LabelPartNode | DescriptionPartNode, context: LoweringC
 }
 
 /**
- * THE ONE HOST of the eight wrappers that put an element between a parent and its child to carry semantics
+ * A PART NAMED BY ITS AUTHOR (C# twin: LowerSemantics, #1935): a host whose role takes the name its author writes,
+ * `role="img"`, which makes what it holds presentational, so the part is one stop named by its label and nothing it
+ * draws is heard besides. With no label the host bears no role and what it holds speaks for itself.
+ */
+function lowerSemantics(node: SemanticsNode, context: LoweringContext, path: string): HtmlNode {
+  const named = !!node.label;
+  const host = semanticsHost(node.child, named ? { role: 'img' } : {}, named ? node.label : undefined, false);
+  const child = lowerNode(node.child, context, null, path + '/0');
+  if (child) host.children.push(child);
+  return host;
+}
+
+/**
+ * THE ONE HOST of the nine wrappers that put an element between a parent and its child to carry semantics
  * (C# twin: SemanticsHost): progress, adjustable, liveRegion, group, mergeSemantics, excludeSemantics,
- * labelPart and descriptionPart. It is the web's stand-in for Flutter's `Semantics` proxy box, which takes exactly its child's size, and it
+ * labelPart, descriptionPart and semantics. It is the web's stand-in for Flutter's `Semantics` proxy box, which takes exactly its child's size, and it
  * writes the rule once: the box a reader outlines is the box it names, so the host takes the child's width
  * contract (`fit-content`, or `100%` when the child fills), the child's cap as `max-width` and `100%` height
  * when the child fills down. A wrapper that took the width and dropped the rest is the half-contract that
  * made the Link diverge (#239, #241, held by role-host-bounds.spec.ts).
  *
- * What differs is the role's `attributes` (none for the four that bear no role), the accessible `label`,
- * written right after them when it is not empty, and whether the host `takesPointer` (`pointer-events:
- * auto`, the adjustable's). The child is not lowered here. The style's keys are written in the
+ * What differs is the role's `attributes` (none for the four that bear no role, nor for an unnamed semantics), the
+ * accessible `label`, written right after them when it is not empty, and whether the host `takesPointer`
+ * (`pointer-events: auto`, the adjustable's). The child is not lowered here. The style's keys are written in the
  * order the adjustable's host always had (width, max-width, pointer-events, height), so the order
  * the atomic rules are first registered in does not move.
  */
