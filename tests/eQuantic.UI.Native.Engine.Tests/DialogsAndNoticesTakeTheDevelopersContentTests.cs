@@ -440,6 +440,11 @@ public class DialogsAndNoticesTakeTheDevelopersContentTests
         glyph.Commands.Should().Contain(c => c.Kind == DrawCommandKind.FillRRect
             && c.Paint.Color == Theme.SurfaceSubtle.Resolve(ThemeMode.Light, ContrastLevel.Standard));
 
+        // A person whose initials are missing: the empty string falls back to the person glyph on the neutral fill.
+        LaidGlyphs(new Avatar("", SizeVariant.Large)).Should().Equal([(IconGlyph)Icons.Person]);
+        Draw(new Avatar("", SizeVariant.Large)).Commands.Should().Contain(c => c.Kind == DrawCommandKind.FillRRect
+            && c.Paint.Color == Theme.SurfaceSubtle.Resolve(ThemeMode.Light, ContrastLevel.Standard));
+
         // Two avatars named alike, given "A" and "ABC", share a tint: the name seeds it ahead of the child's words.
         Tint(target, new Avatar("A", name: "Ana")).Should().Be(Tint(target, new Avatar("ABC", name: "Ana")));
     }

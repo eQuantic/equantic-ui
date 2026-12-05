@@ -36,7 +36,8 @@ public sealed class Avatar : StatelessComponent
     /// What the circle shows: the initials as words, or a node of the developer's own (#1613), Flutter's
     /// <c>CircleAvatar.child</c>. A <c>string</c> converts to a node, and a <see cref="Text"/> that names nothing is
     /// drawn in the avatar's label style, in the tint's colour, on ONE line inside the circle: it is drawn whole, never
-    /// clipped to two characters, and a longer text is cut by the line's ellipsis. No child draws the person glyph
+    /// clipped to two characters, and a longer text is cut by the line's ellipsis. No child, or a string with no
+    /// initials in it, draws the person glyph
     /// on the neutral fill. A photo goes in <see cref="ImageSource"/>.
     /// </summary>
     public VisualNode? Child { get; init; }
@@ -85,8 +86,11 @@ public sealed class Avatar : StatelessComponent
         var seed = Name ?? (Child is Text text ? text.PlainContent : "");
         var tint = theme.Colors(TintPalette[seed.Length % TintPalette.Length]);
 
-        // Spec B6 fallback chain (v1, no Image yet): the child → person glyph on SurfaceSubtle.
-        var hasInitials = Child is not null;
+        // Spec B6 fallback chain (v1, no Image yet): the child → person glyph on SurfaceSubtle. A string with no
+        // initials in it (a person whose initials are missing) converts to an empty Text, and falls back as it
+        // always did, rather than drawing an empty circle in a tint.
+        var drawn = Child is Text { PlainContent.Length: 0 } ? null : Child;
+        var hasInitials = drawn is not null;
         var glyphSize = ControlMetrics.AtSize(slot?.AvatarGlyphSize, Size) ?? Size switch
         {
             SizeVariant.Small => IconSize.Sm,
@@ -96,7 +100,7 @@ public sealed class Avatar : StatelessComponent
         };
         // The child's look is stated on the box around it, for whatever the developer handed: a string or a bare
         // Text is drawn as the initials always were, in one line.
-        VisualNode face = Child is { } child
+        VisualNode face = drawn is { } child
             ? new Box(new BoxStyle
             {
                 Foreground = tint.OnSubtle,

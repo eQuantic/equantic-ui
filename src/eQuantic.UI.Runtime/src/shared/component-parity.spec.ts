@@ -382,6 +382,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'progress-determinate': still(new ProgressBar(0.42)),
     'progress-indeterminate': still(new ProgressBar()),
     avatar: still(new Avatar(VisualNode.fromString('EM'), 'large', 'Edgar')),
+    'avatar-empty-initials': still(new Avatar(VisualNode.fromString(''), 'large')),
     'column-of-text': still(
       column(
         12,

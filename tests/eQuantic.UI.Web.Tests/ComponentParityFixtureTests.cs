@@ -47,6 +47,8 @@ public class ComponentParityFixtureTests
         ("progress-determinate", new ProgressBar(0.42f), NoPresses),
         ("progress-indeterminate", new ProgressBar(), NoPresses),
         ("avatar", new Avatar("EM", SizeVariant.Large, "Edgar"), NoPresses),
+        // Empty initials fall back to the person glyph on both sides (#1613).
+        ("avatar-empty-initials", new Avatar("", SizeVariant.Large), NoPresses),
         ("column-of-text", Stack(Space.S3, new Text("one", TypeRole.BodyM, Theme.TextPrimary),
                                            new Text("two", TypeRole.Label, Theme.TextPrimary)), NoPresses),
         ("button-in-column", Stack(Space.S2, new Button("A"), new Button("B", Variant.Outline)), NoPresses),

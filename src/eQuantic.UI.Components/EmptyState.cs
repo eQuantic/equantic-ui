@@ -18,7 +18,7 @@ public sealed class EmptyState : StatelessComponent
         Style = style;
     }
 
-    /// <summary>The picture in the well, as a NODE of the developer's own (#1613) — <c>Icon(Icons.Inbox)</c>,
+    /// <summary>The picture in the well, as a NODE of the developer's own (#1613) — <c>Icon(Icons.Search)</c>,
     /// <c>Icon(MaterialSymbolsIcons.FolderOffRounded)</c> so a pack's 16,284 glyphs are reachable, or an
     /// <see cref="Image"/>. It is centred in the well, and an <see cref="Icon"/> that names no size or colour is
     /// drawn at the well's (a muted <see cref="IconSize.Lg"/>); one that names its own keeps them.</summary>

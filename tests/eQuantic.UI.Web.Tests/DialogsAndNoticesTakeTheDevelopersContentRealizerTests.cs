@@ -229,6 +229,16 @@ public class DialogsAndNoticesTakeTheDevelopersContentRealizerTests
     }
 
     [Fact]
+    public void AnAvatarHandedEmptyInitials_DrawsThePersonGlyph()
+    {
+        // A person whose initials are missing: the empty string converts to an empty Text, which falls back to the
+        // glyph as the avatar always did, rather than drawing an empty tinted circle.
+        var empty = Lowered(new Avatar("", SizeVariant.Large));
+        All(empty).Count(node => node.Tag == "svg").Should().Be(1, "the person glyph");
+        TextOf(empty).Should().BeEmpty();
+    }
+
+    [Fact]
     public void ATooltipsMessage_ThatIsAComponent_IsWrittenInThePanel()
     {
         var tree = Lowered(new Tooltip(new Text("Save"), new Words("Saves the draft", TypeRole.Label)));
