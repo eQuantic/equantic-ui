@@ -141,13 +141,25 @@ public class DialogsMenusAndNoticesStyleRealizerTests
         }
     }
 
-    /// <summary>The thirteen components whose constructors take their family's style.</summary>
-    public static TheoryData<Type> Styled => new()
+    /// <summary>The slot records of the four families: badge, notice, modal and menu.</summary>
+    private static readonly Type[] FamilySlots = [typeof(BadgeTheme), typeof(NoticeTheme), typeof(ModalTheme), typeof(MenuTheme)];
+
+    /// <summary>Every component whose constructor takes one of the families' slot records as its style, read from the
+    /// assembly, so a component that joins a family is held to the same factory.</summary>
+    public static TheoryData<Type> Styled
     {
-        typeof(Avatar), typeof(Badge), typeof(EmptyState), typeof(Banner), typeof(Toast), typeof(CookieConsent),
-        typeof(Dialog), typeof(BottomSheet), typeof(Drawer), typeof(Menu), typeof(ContextMenu), typeof(Popover),
-        typeof(Tooltip),
-    };
+        get
+        {
+            var styled = new TheoryData<Type>();
+            foreach (var type in typeof(Components.UI).Assembly.GetExportedTypes()
+                         .Where(type => !type.IsAbstract && typeof(VisualNode).IsAssignableFrom(type)
+                             && type.GetConstructors().Any(ctor => ctor.GetParameters()
+                                 .Any(parameter => parameter.Name == "style" && FamilySlots.Contains(parameter.ParameterType))))
+                         .OrderBy(type => type.Name, StringComparer.Ordinal))
+                styled.Add(type);
+            return styled;
+        }
+    }
 
     /// <summary>
     /// A screen is written with factories, never <c>new</c>, so a style that a constructor takes and no factory hands
