@@ -49,6 +49,22 @@ public class WebFrameRealizerTests
         style.Should().Contain("border: 0");
     }
 
+    /// <summary>
+    /// A frame inside a column is pressed (#2078). The realizer writes <c>pointer-events: none</c> on a
+    /// row or a column that paints nothing, so a press passes through it to what is behind, and the
+    /// iframe inherited it: every press inside the document went to the page behind the frame, and a
+    /// framed page's button could never be pressed. Measured in Chromium on the sample's frames screen.
+    /// </summary>
+    [Fact]
+    public void AFrameInsideAColumn_TakesThePointer()
+    {
+        var column = Render(new Column { new WebFrame(WebContent.Url("https://example.com/embed"), "Embed") });
+
+        column.Attributes["style"]!.Should().Contain("pointer-events: none", "a column that paints nothing lets a press through");
+        var frame = column.Children.Single(child => child.Tag == "iframe");
+        frame.Attributes["style"]!.Should().Contain("pointer-events: auto", "the document in the frame is what a press inside it is for");
+    }
+
     [Fact]
     public void LockedFrame_EmitsTheEmptySandbox()
     {

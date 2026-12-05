@@ -1255,6 +1255,17 @@ export interface WebFrameNode extends VisualNodeValue {
   width?: SizeValueValue;
   height?: SizeValueValue;
   cornerRadius?: CornerRadiiValue | null;
+  /** What the framed document posts, from the frame's own origin only (C# `FrameMessage`, #2078). */
+  onMessage?: ((message: FrameMessageValue) => void) | null;
+  /** A message for the framed document, posted once per version (C# `FramePost`, #2078). */
+  post?: { readonly version: number; readonly kind: string; readonly data: string } | null;
+}
+
+/** One message between a page and the page it frames (C# `FrameMessage`, #2078). */
+export interface FrameMessageValue {
+  readonly kind: string;
+  readonly data: string;
+  readonly origin: string;
 }
 
 export interface ImageNode extends VisualNodeValue {

@@ -56,6 +56,20 @@ public static class UIExtensions
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
 
     /// <summary>
+    /// The origins of the pages allowed to frame this one and talk to it, as the browser writes an
+    /// origin (<c>scheme://host[:port]</c>, the default port left out), so the runtime compares each
+    /// message's origin with them exactly; null when there are none, and nothing is written (#2078).
+    /// </summary>
+    private static IReadOnlyList<string>? FrameHostOrigins(IServiceProvider services)
+    {
+        var allowed = services.GetService<IOptions<FrameHostOptions>>()?.Value.AllowedOrigins;
+        if (allowed is not { Count: > 0 }) return null;
+        return allowed.Select(origin => ServerActionOrigins.Normalize(origin) ?? origin)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>
     /// The id every served bundle carries in its URL, so a browser may cache it forever and still
     /// pick up a new one the moment it exists.
     /// <para>
@@ -122,6 +136,26 @@ public static class UIExtensions
             ServiceDescriptor.Singleton<IValidateOptions<ServerActionsOptions>, ServerActionsOptionsValidator>());
         // The same origins, for every other endpoint a page sends to: the uploads ask it (#1214).
         services.TryAddSingleton<AllowedRequestOrigins>();
+        // The pages that may frame the app's pages and talk to them (#2078): read from configuration,
+        // added to in Program.cs, checked at start, and handed to the browser in the page's
+        // configuration, where IFrameHost compares every message's origin with them.
+        services.AddOptions<FrameHostOptions>()
+            .BindConfiguration(FrameHostOptions.SectionName)
+            .Configure(hosts =>
+            {
+                foreach (var origin in options.FrameHostOrigins) hosts.AllowedOrigins.Add(origin);
+            })
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<FrameHostOptions>, FrameHostOptionsValidator>());
+        // A page that may talk to the app's pages has to be able to frame them: each one joins the
+        // policy's frame-ancestors, which is read only when the app turned the policy on.
+        services.AddOptions<ContentSecurityPolicyOptions>()
+            .Configure<IOptions<FrameHostOptions>>((policy, hosts) =>
+            {
+                foreach (var origin in hosts.Value.AllowedOrigins)
+                    policy.FrameAncestors.Add(ServerActionOrigins.Normalize(origin) ?? origin);
+            });
         services.AddSingleton<IServerActionRegistry>(sp =>
         {
             var registry = new ServerActionRegistry();
@@ -194,6 +228,7 @@ public static class UIExtensions
         services.TryAddSingleton<eQuantic.UI.Primitives.IServerEvents, AbsentCapabilities.ServerEvents>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IAnalytics, AbsentCapabilities.Analytics>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IClock, AbsentCapabilities.Clock>();
+        services.TryAddSingleton<eQuantic.UI.Primitives.IFrameHost, AbsentCapabilities.FrameHost>();
         // What ends hot reload with the host's services, for a host disposed without being stopped (#1375).
         services.TryAddSingleton<HotReload.HotReloadLifetime>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IFrameTicker, AbsentCapabilities.FrameTicker>();
@@ -1198,6 +1233,10 @@ public static class UIExtensions
             // page whose app never called UseServerEvents opened a stream the app's fallback
             // answered, and retried it forever while no subscription heard why.
             ServerEvents: options.ServerEvents is not null,
+            // The pages allowed to frame this one and talk to it (#2078): the browser checks every
+            // message's origin against them, and only the server reads the configuration that names
+            // them. Written when there are any.
+            FrameHosts: FrameHostOrigins(context.RequestServices),
             // What a developer reports an error raised inside the SDK against, read where it is
             // decided, the Server's own assembly. Development alone: a version is nothing a visitor needs.
             SdkVersion: isDevelopment ? SdkVersion : null), ClientConfig.Json);

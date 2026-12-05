@@ -132,6 +132,8 @@
   "FontFile",
   "FormController",
   "FormField",
+  "FrameMessage",
+  "FramePost",
   "FrameTick",
   "GeoLocation",
   "GestureArena",

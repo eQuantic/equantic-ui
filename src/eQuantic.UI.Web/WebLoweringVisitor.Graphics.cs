@@ -443,6 +443,10 @@ internal sealed partial class WebLoweringVisitor
         {
             Style = new HtmlStyle
             {
+                // A document takes the pointer, as a scroller does, so the frame declares itself a
+                // target: `none` inherits from any transparent row or column above it, and a frame
+                // that is not a target passed every press to the page behind it (#2078).
+                PointerEvents = "auto",
                 Width = SizeCss(frame.Width),
                 Height = SizeCss(frame.Height),
                 Border = "0",

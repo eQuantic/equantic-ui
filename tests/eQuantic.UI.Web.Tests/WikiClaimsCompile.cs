@@ -121,6 +121,62 @@ public class WikiClaimsCompile
                 | WebSandbox.Payment);
     }
 
+    // Components, "Talking to the framed page" (#2078): an editor that frames the site it edits hears
+    // which text was tapped there, and tells the frame to read its texts again after a save.
+    private sealed class SiteEditor : Primitives.StatefulComponent
+    {
+        private FramePost? _refresh;
+        private string _editing = "";
+
+        private void Selected(FrameMessage message)
+        {
+            if (message.Kind == "select") SetState(() => _editing = message.Data);   // "text:Home_Title"
+        }
+
+        private void Saved() => SetState(() =>
+            _refresh = new FramePost((_refresh?.Version ?? 0) + 1, "refresh", _editing));
+
+        public override VisualNode Build(ComponentContext context) =>
+            WebFrame(WebContent.Url("https://site.example.com/?preview=ticket"), "The site",
+                sandbox: WebSandbox.Scripts | WebSandbox.SameOrigin,
+                onMessage: Selected, post: _refresh);
+    }
+
+    // The framed page's side: the same channel through the capability, read in OnMount.
+    private sealed class EditableHome(IFrameHost host) : Primitives.StatefulComponent
+    {
+        private IDisposable? _messages;
+        private bool _editing;
+        private int _reads;
+
+        protected override void OnMount()
+        {
+            _messages = host.Subscribe(message =>
+            {
+                if (message.Kind == "refresh") SetState(() => _reads++);
+            });
+            SetState(() => _editing = host.IsFramed);
+        }
+
+        protected override void OnUnmount() => _messages?.Dispose();
+
+        private void Tapped(string key) => host.Post("select", $"text:{key}");
+
+        public override VisualNode Build(ComponentContext context) =>
+            _editing ? Button("Edit the title", onPressed: () => Tapped("Home_Title")) : Text("Home", TypeRole.Heading);
+    }
+
+    /// <summary>Components, "Talking to the framed page" (#2078): both sides, and the origins the app
+    /// allows in Program.cs.</summary>
+    [Fact]
+    public void TheFrameChannel_Compiles()
+    {
+        _ = new SiteEditor();
+        _ = new EditableHome(null!);
+        _ = (Func<eQuantic.UI.Server.UIOptions, eQuantic.UI.Server.UIOptions>)(ui =>
+            ui.AllowFrameHostOrigins("https://backoffice.example.com"));
+    }
+
     /// <summary>TableView (#982): Excel's sheet behind a pinned header row and column, a mark, and a
     /// request that reveals the last row.</summary>
     [Fact]
