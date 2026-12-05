@@ -25,8 +25,10 @@ DialogAction.Label  text  #1550: a dialog's actions are nodes (Flutter's AlertDi
 Drawer  style  #1550: ModalTheme
 EmptyState  style  #1550: BadgeTheme
 EmptyState.Body  text  #1550: the empty state's content, a node
+EmptyState.Icon  glyph  #1613: the empty state's illustration, a node
 EmptyState.Title  text  #1550: the empty state's title, a node
 Menu  style  #1550: MenuTheme
+MenuItem.Icon  glyph  kept: an item's glyph, drawn when no item builder draws the item (#1550)
 MenuItem.Label  text  kept: an item's name, its accessible name and typeahead key; the item builder draws it (#1550)
 Popover  style  #1550: MenuTheme
 Toast  style  #1550: NoticeTheme
