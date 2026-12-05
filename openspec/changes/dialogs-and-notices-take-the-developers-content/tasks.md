@@ -64,10 +64,10 @@ draws words only once built is the content of every naming case.
 
 ## 6. Documentation
 
-- [ ] 6.0 `docs/FLUTTER-PARITY.md`'s `LabelPart` row: `NamesContainer` is `Semantics(namesRoute: true)`
-- [ ] 6.1 The wiki's Components and Analytics pages in the five languages (the consent card's texts as constructor nodes, a dialog's title naming it, a tooltip's message as a node), on the wiki branch named like this one
-- [ ] 6.2 The Upgrading page's "To 0.2.0-preview.77" migration lines, one per renamed parameter or member, in English and pt-BR
-- [ ] 6.3 One ledger entry under `docs/ledger/`, citing #1613
+- [x] 6.0 `docs/FLUTTER-PARITY.md`'s `LabelPart` row: `NamesContainer` is `Semantics(namesRoute: true)`
+- [x] 6.1 The wiki's Components and Analytics pages in the five languages (the consent card's texts as constructor nodes, a dialog's title naming it, a tooltip's message as a node), on the wiki branch named like this one
+- [x] 6.2 The Upgrading page's "To 0.2.0-preview.77" migration lines, one per renamed parameter or member, in English and pt-BR
+- [x] 6.3 One ledger entry under `docs/ledger/`, citing #1613
 
 ## 7. Proof against the real thing
 

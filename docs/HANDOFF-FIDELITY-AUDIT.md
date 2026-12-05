@@ -1658,7 +1658,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Avatar.cs`
 - **Handoff**: "initials (2 chars, tinted 2-stop gradient hashed from the name)"
-- **Code**: The tint is picked by the LENGTH of the name, not by a hash of the name: src/eQuantic.UI.Components/Avatar.cs:71 indexes a 5-entry palette with seed.Length % 5. Every name of the same length gets the same tint ("Ana Beatriz" and "Carlos Mesqu" both land on index 1), and renaming a person without changing the character count never changes the colour.
+- **Code**: The tint is picked by the LENGTH of the name, not by a hash of the name: src/eQuantic.UI.Components/Avatar.cs indexes a 5-entry palette with seed.Length % 5, the seed being the `name`, else the words of a string `child`, else empty. Every name of the same length gets the same tint ("Ana Beatriz" and "Carlos Mesqu" both land on index 1), and renaming a person without changing the character count never changes the colour.
 - **Evidence**:
 
   ```
@@ -1670,7 +1670,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Avatar.cs`
 - **Handoff**: "Semantics — Image role named by the person or entity; the initials fallback keeps the same name." / "Non-interactive by default (image role, name as label)"
-- **Code**: Only the IMAGE tier carries the name (passed as Image alt, Avatar.cs:63). The initials tier renders a bare Text of the 2 clipped characters with no accessible name (Avatar.cs:83-84), and the person-glyph tier renders an Icon with no Label, which Icon documents as decorative/aria-hidden (src/eQuantic.UI.Primitives/Nodes/Icon.cs "Accessibility label; null = decorative (aria-hidden on web)"). A screen reader gets "AB" — or nothing at all on the glyph tier — instead of "Ana Beatriz".
+- **Code**: Only the IMAGE tier carries the name (passed as the Image's alt). The child tier draws the developer's node, whole, inside a box that states the initials' look, and that box carries no accessible name, and the person-glyph tier renders an Icon with no Label, which Icon documents as decorative/aria-hidden (src/eQuantic.UI.Primitives/Nodes/Icon.cs "Accessibility label; null = decorative (aria-hidden on web)"). A screen reader gets the child's words ("AB") — or nothing at all on the glyph tier — instead of "Ana Beatriz".
 - **Evidence**:
 
   ```
@@ -1683,7 +1683,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Avatar.cs`
 - **Handoff**: "new Avatar(image?, initials: \"AB\", size: SizeVariant.Medium, status: Status.Online?)" — image and status are constructor slots
-- **Code**: The constructor takes only (initials, size, name) (Avatar.cs:26); ImageSource and Status are init-only PROPERTIES (Avatar.cs:37, Avatar.cs:46), and the generated declarative factory mirrors the constructor (src/eQuantic.UI.Components/UI.cs UI.Avatar). Under the repo's own authoring rule (factories mirror the ctor, no `new`), the photo tier and the presence dot are unreachable from the declarative surface — a caller must fall back to `new Avatar(...) { ImageSource = …, Status = … }`.
+- **Code**: The constructor takes only (child, size, name, style) (Avatar.cs); ImageSource and Status are init-only PROPERTIES (Avatar.cs), and the generated declarative factory mirrors the constructor (src/eQuantic.UI.Components/UI.cs UI.Avatar). Under the repo's own authoring rule (factories mirror the ctor, no `new`), the photo tier and the presence dot are unreachable from the declarative surface — a caller must fall back to `new Avatar(...) { ImageSource = …, Status = … }`.
 - **Evidence**:
 
   ```
@@ -1986,11 +1986,11 @@ the pill's 40 down.
   EmptyState.cs  public float Width { get; init; }
   ```
 
-### B17 EmptyState · missing-feature · **CONFIRMED**
+### B17 EmptyState · missing-feature · **REFUTED**
 
 - **Component**: `src/eQuantic.UI.Components/EmptyState.cs`
 - **Handoff**: illustration slot is an Image (bitmap atlas), optional.
-- **Code**: There is no illustration slot. The only visual input is `Icons icon`, always rendered as a 32dp glyph inside the 64dp well; the class exposes Icon/Title/Body/Action/SecondaryAction and nothing that accepts an Image. The UI factory (UI.cs UI.EmptyState) mirrors the same three parameters.
+- **Code**: Refuted since #1613: the `icon` slot takes any node, so an `Image`, an `Icon` of a pack or a component of the developer's own is accepted and centred in the well, and the well states the glyph size and colour for an `Icon` that names none (a muted 32dp glyph), which an `Icon` that names its own keeps. The slot is still called `icon` and its picture sits in the well (`WellSize`, 64dp by default), not at an illustration's own size. The UI factory (UI.cs UI.EmptyState) mirrors the same parameters.
 - **Evidence**:
 
   ```
@@ -2157,15 +2157,12 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Dialog.cs`
 - **Handoff**: A11y: alertdialog role — name = title, description = body
-- **Code**: The title becomes the accessible NAME (Overlay.Label → aria-label, WebLoweringVisitor.Containers.cs LowerOverlay), but nothing wires the body as the accessible DESCRIPTION: Overlay has no Description property, and LowerOverlay emits no aria-describedby (WebLoweringVisitor.Containers.cs LowerOverlay). A reader announces the dialog's name and then must reach the body as ordinary content.
+- **Code**: The title becomes the accessible NAME through a `LabelPart` that names only the dialog (since #1613: `aria-labelledby` on the web, the text under the part on Photon, and a title that is a component of the developer's own names it too), but nothing wires the body as the accessible DESCRIPTION: Overlay has no Description property, and LowerOverlay emits no aria-describedby (WebLoweringVisitor.Containers.cs LowerOverlay). A reader announces the dialog's name and then must reach the body as ordinary content.
 - **Evidence**:
 
   ```
+  Dialog.cs        if (!context.InFlow) title = new LabelPart(title) { NamesContainer = true };
   Dialog.cs        var layer = new Overlay(new Presence(layers))
-          {
-              Label = Title,
-              Alert = Actions.Any(action => action.Variant == Variant.Destructive),
-          };
   ```
 
 ### C2 Modal · semantics · **unverified**
@@ -3129,7 +3126,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Avatar.cs`
 - **Handoff**: initials "tinted 2-stop gradient hashed from the name"
-- **Code**: A single flat Subtle fill, not a 2-stop gradient (src/eQuantic.UI.Components/Avatar.cs:95). The class doc names the deviation and gives the reason — "the spec's 2-stop gradient hash upgrades this when gradient tokens land" (Avatar.cs:16-17). Worth reviewing because that reason is now stale: BoxStyle already carries a token-based 2-stop gradient (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs and the LinearGradient(ColorToken From, ColorToken To) record at src/eQuantic.UI.Primitives/Nodes/LinearGradient.cs).
+- **Code**: A single flat Subtle fill, not a 2-stop gradient (src/eQuantic.UI.Components/Avatar.cs). The class doc names the deviation and gives the reason — "the spec's 2-stop gradient hash upgrades this when gradient tokens land" (Avatar.cs). Worth reviewing because that reason is now stale: BoxStyle already carries a token-based 2-stop gradient (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs and the LinearGradient(ColorToken From, ColorToken To) record at src/eQuantic.UI.Primitives/Nodes/LinearGradient.cs).
 - **Evidence**:
 
   ```
@@ -3419,7 +3416,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Dialog.cs`
 - **Handoff**: body 15 TextSecondary, gap 8  (no line limit stated)
-- **Code**: The body is clamped to 6 lines (maxLines: 6, Dialog.cs:52) — a limit the block does not specify. Size (BodyM = 15, PhotonTheme.cs:118), colour and the 8dp gap all match; only the undeclared truncation is extra, and on a long destructive-confirm explanation it silently drops text.
+- **Code**: The content is clamped to 6 lines (the content box's `MaxLines = 6` in Dialog.cs) — a limit the block does not specify. Size (BodyM = 15, PhotonTheme.cs:118), colour and the 8dp gap all match; only the undeclared truncation is extra, and on a long destructive-confirm explanation it silently drops text.
 - **Evidence**:
 
   ```
