@@ -56,7 +56,8 @@ public abstract class Upload
     /// <summary>
     /// Why the upload <see cref="UploadState.Failed"/>, when its policy did not refuse the file: the server's
     /// reason as it gave it, or the connection's. Null while it has not failed, and when the policy refused
-    /// the file before it was sent, which <see cref="Refusal"/> names.
+    /// the file before it was sent, which <see cref="Refusal"/> names; a target with nothing to send through
+    /// (server rendering) says so here whatever the policy answers.
     /// </summary>
     public abstract string? Error { get; }
 
