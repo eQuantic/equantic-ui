@@ -9,7 +9,8 @@ namespace eQuantic.UI.Server.Client;
 /// rendered on the server, whether the server streams rebuilds (<see cref="UIOptions.HotReloads(Microsoft.Extensions.Hosting.IHostEnvironment)"/>),
 /// the density it was rendered at (which hydration lowers at before it switches to the browser's own,
 /// #623), the theme cookie, the language-prefix policy, the route table, whether the server serves
-/// events and, in Development alone, the SDK's version, which the error overlay's report names (#1108).
+/// events, the origins of the pages allowed to frame this one and talk to it (#2078) and, in
+/// Development alone, the SDK's version, which the error overlay's report names (#1108).
 /// Written by System.Text.Json alone (<see cref="Json"/>), so no string in it is quoted by hand.
 /// </summary>
 internal sealed record ClientConfig(
@@ -25,6 +26,10 @@ internal sealed record ClientConfig(
     ClientCultureRoutes? CultureRoutes,
     IReadOnlyList<ClientRoute> Routes,
     bool ServerEvents,
+    // The origins of the pages allowed to frame this one and talk to it (IFrameHost, #2078). Written when
+    // the app allowed any: a page of an app that allowed none carries no member for it.
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<string>? FrameHosts,
     // Written in Development alone: a page anywhere else carries no member for it.
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     string? SdkVersion)

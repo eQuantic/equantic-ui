@@ -49,8 +49,10 @@ public sealed class ReferenceBackend : IRenderBackend
         // surface; EndLayer composites it over the one below at the layer's alpha — one blend for
         // the whole group, so overlapping children never double-blend.
         Stack<(ReferenceSurface Below, DrawCommand Begin)>? layers = null;
-        foreach (ref readonly var command in displayList.Commands)
+        var commands = displayList.Commands;
+        for (var i = 0; i < commands.Length; i++)
         {
+            ref readonly var command = ref commands[i];
             switch (command.Kind)
             {
                 case DrawCommandKind.Clear:
@@ -69,6 +71,13 @@ public sealed class ReferenceBackend : IRenderBackend
                     RasterizeTiled(target, command, displayList.Textures);
                     break;
                 case DrawCommandKind.BeginLayer:
+                    // A scope nothing of which reaches the surface takes no surface of its own and composites nothing
+                    // (#2038), as the GPU's phase one skips it: every pixel stays as it was.
+                    if (!displayList.LayerMeetsSurface(i, target.Width, target.Height))
+                    {
+                        i = EndOf(commands, i);
+                        break;
+                    }
                     (layers ??= new()).Push((target, command));
                     target = new ReferenceSurface(target.Width, target.Height);
                     break;
@@ -100,6 +109,19 @@ public sealed class ReferenceBackend : IRenderBackend
                     break;
             }
         }
+    }
+
+    /// <summary>The index of the EndLayer that closes the scope beginning at <paramref name="begin"/>, or the last
+    /// command's for a scope that never closes, which then ends the loop as an unclosed one always did.</summary>
+    private static int EndOf(ReadOnlySpan<DrawCommand> commands, int begin)
+    {
+        var depth = 0;
+        for (var j = begin; j < commands.Length; j++)
+        {
+            if (commands[j].Kind == DrawCommandKind.BeginLayer) depth++;
+            else if (commands[j].Kind == DrawCommandKind.EndLayer && --depth == 0) return j;
+        }
+        return commands.Length - 1;
     }
 
     /// <summary>The stop texture a masked layer's begin names, or null where the list has none to give: no texture,

@@ -110,6 +110,7 @@ import { MenuItem } from './components/MenuItem';
 import { Dialog } from './components/Dialog';
 import { DialogAction } from './components/DialogAction';
 import { ListItem } from './components/ListItem';
+import { List } from './components/List';
 import { ListView } from './components/ListView';
 import { Table } from './components/Table';
 import { DataTable } from './components/DataTable';
@@ -140,7 +141,7 @@ import { dateOnly } from '../utils/datetime';
 import { installCulture } from '../utils/culture';
 import { calendarFormat } from './__fixtures__/calendar-format';
 import calendarNames from './calendar-names.fixture.json';
-import { SortableTheme } from './theme-slots';
+import { ListTheme, SortableTheme, TableTheme } from './theme-slots';
 
 setPhotonTheme(photonTheme);
 
@@ -677,7 +678,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new DialogAction('Delete'),
       ]),
     ),
-    'list-item': still(new ListItem('Title', 'and a subtitle')),
+    'list-item': still(new ListItem(VisualNode.fromString('Title'), VisualNode.fromString('and a subtitle'))),
     'list-view': still(
       new ListView(
         3,
@@ -708,6 +709,43 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ],
       ),
     ),
+    'list-with-a-style': still(
+      new List(
+        [
+          new ListItem(VisualNode.fromString('Inbox')),
+          new ListItem(VisualNode.fromString('Sent'), null, null, new ListTheme({ itemHeight: 71 })),
+        ],
+        true,
+        new ListTheme({ itemHeight: 61 }),
+      ),
+    ),
+    'table-with-builders': still(
+      new Table(
+        ['Name', 'Size'],
+        [['a', '1']],
+        (i: number) => new Text(i === 0 ? 'Who' : 'How much', 'bodyM', photonTheme.textPrimary),
+        (_row: number, column: number) =>
+          column === 1 ? new Icon(IconGlyph.fromIcons('check')) : new Text('alpha', 'bodyM', photonTheme.textPrimary),
+        new TableTheme({ rowMinHeight: 53 }),
+      ),
+    ),
+    'data-table-header-builder': still(
+      new DataTable(
+        [
+          new DataColumn('Name', GridTrack.flex(), 'start', true),
+          new DataColumn('Size', GridTrack.fixed(80), 'end', true),
+        ],
+        [
+          new DataRow('a', [
+            new Text('alpha', 'bodyM', photonTheme.textPrimary),
+            new Text('1', 'bodyM', photonTheme.textPrimary),
+          ]),
+        ],
+        (i: number) => new Text(i === 0 ? 'Who' : 'How much'),
+        new TableTheme({ dataRowHeight: 59 }),
+        { sortColumn: 1, sortDirection: 'ascending', onSort: () => undefined },
+      ),
+    ),
     'data-table-columns': still(
       new DataTable(
         [
@@ -720,6 +758,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
             new Text('1', 'bodyM', photonTheme.textPrimary),
           ]),
         ],
+        null,
+        null,
         { columnOrder: [1, 0], onColumnsReordered: () => undefined, onColumnResized: () => undefined },
       ),
     ),
@@ -774,8 +814,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'drawer-open': still(new Drawer(new Text('side', 'bodyM', photonTheme.textPrimary), true)),
     accordion: still(
       new Accordion([
-        Object.assign(new AccordionItem('First'), { content: new Text('one', 'bodyM', photonTheme.textPrimary) }),
-        Object.assign(new AccordionItem('Second'), { content: new Text('two', 'bodyM', photonTheme.textPrimary) }),
+        Object.assign(new AccordionItem(VisualNode.fromString('First')), { content: new Text('one', 'bodyM', photonTheme.textPrimary) }),
+        Object.assign(new AccordionItem(VisualNode.fromString('Second')), { content: new Text('two', 'bodyM', photonTheme.textPrimary) }),
       ]),
     ),
     'select-opens': { node: new Select(['alpha', 'beta', 'gamma'], 0), presses: [0] },
@@ -920,8 +960,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'accordion-switches': {
       node: new Accordion(
         [
-          Object.assign(new AccordionItem('One'), { content: new Text('body one', 'bodyM', photonTheme.textPrimary) }),
-          Object.assign(new AccordionItem('Two'), { content: new Text('body two', 'bodyM', photonTheme.textPrimary) }),
+          Object.assign(new AccordionItem(VisualNode.fromString('One')), { content: new Text('body one', 'bodyM', photonTheme.textPrimary) }),
+          Object.assign(new AccordionItem(VisualNode.fromString('Two')), { content: new Text('body two', 'bodyM', photonTheme.textPrimary) }),
         ],
         0,
       ),

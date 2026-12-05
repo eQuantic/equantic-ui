@@ -6,9 +6,10 @@ namespace eQuantic.UI.Primitives;
 /// node's <see cref="Value"/>, and builds again when a new one replaces it; a component with none above
 /// it reads the theme of its frame, which the host hands (#1395).
 /// <para>
-/// Nothing in the SDK places one yet: a host's frame is the app's theme, so every slot, key and
-/// server-data name stays where it was. A part of the screen that draws in another theme (an inverse
-/// panel, a branded section) wraps itself in one (#1387).
+/// A host's frame is the app's theme, so every slot, key and server-data name stays where it was. A part
+/// of the screen that draws in another theme (an inverse panel, a branded section) wraps itself in one
+/// (#1387), and a component that holds what the developer built and has a style of its own lays it over
+/// its family's slot with one, as a <c>List</c> does for its rows (#1614).
 /// </para>
 /// </summary>
 public sealed class Theme : InheritedComponent

@@ -5,6 +5,7 @@ const eQuantic.UI.Server.ConsentCookie.Name = "eq-consent" -> string!
 const eQuantic.UI.Server.ConsentCookie.SecureName = "__Host-eq-consent" -> string!
 const eQuantic.UI.Server.ContentSecurityPolicyOptions.SectionName = "EQuantic:ContentSecurityPolicy" -> string!
 const eQuantic.UI.Server.CultureRouteConstraint.Name = "culture" -> string!
+const eQuantic.UI.Server.FrameHostOptions.SectionName = "EQuantic:FrameHost" -> string!
 const eQuantic.UI.Server.ServerActionsOptions.SectionName = "EQuantic:ServerActions" -> string!
 const eQuantic.UI.Server.ServerEventsOptions.SectionName = "EQuantic:ServerEvents" -> string!
 const eQuantic.UI.Server.ThemeCookie.Name = "eq-theme" -> string!
@@ -126,6 +127,9 @@ eQuantic.UI.Server.CultureRouteMap.Prefixed.get -> System.Collections.Generic.IR
 eQuantic.UI.Server.CultureRouteMap.Prefixed.init -> void
 eQuantic.UI.Server.CultureRouteMap.SegmentFor(string! culture) -> string!
 eQuantic.UI.Server.CultureRouteMap.Split(string! path) -> (string! Culture, string! Path)
+eQuantic.UI.Server.FrameHostOptions
+eQuantic.UI.Server.FrameHostOptions.AllowedOrigins.get -> System.Collections.Generic.IList<string!>!
+eQuantic.UI.Server.FrameHostOptions.FrameHostOptions() -> void
 eQuantic.UI.Server.HotReload.HotReloadService
 eQuantic.UI.Server.HotReload.HotReloadService.Dispose() -> void
 eQuantic.UI.Server.HotReload.HotReloadService.HandleClient(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task!
@@ -409,6 +413,7 @@ eQuantic.UI.Server.ThemeCookieOptions.Name.init -> void
 eQuantic.UI.Server.ThemeCookieOptions.ThemeCookieOptions() -> void
 eQuantic.UI.Server.UIExtensions
 eQuantic.UI.Server.UIOptions
+eQuantic.UI.Server.UIOptions.AllowFrameHostOrigins(params string![]! origins) -> eQuantic.UI.Server.UIOptions!
 eQuantic.UI.Server.UIOptions.AllowServerActionOrigins(params string![]! origins) -> eQuantic.UI.Server.UIOptions!
 eQuantic.UI.Server.UIOptions.AllowedDeserializationAssemblies.get -> System.Collections.Generic.HashSet<System.Reflection.Assembly!>!
 eQuantic.UI.Server.UIOptions.AlternateCultures.get -> System.Collections.Generic.IReadOnlyList<string!>?
