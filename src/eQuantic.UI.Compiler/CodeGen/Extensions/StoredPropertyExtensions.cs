@@ -10,19 +10,29 @@ namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 internal static class StoredPropertyExtensions
 {
     /// <summary>
-    /// Whether a get-only property holds what its value was built with. Either the compiler stores it (an
-    /// auto-property: in source its backing field is a member of the type, and from metadata, where a private field
-    /// is not imported, its getter carries <c>[CompilerGenerated]</c>), or the type's widest constructor is handed it
-    /// by name and type, the match System.Text.Json makes to build an immutable value. <c>OpacityGradient.Stops</c> is
-    /// the second (<c>=&gt; _stops</c>, from its constructor's <c>stops</c>), <c>RadialExtent.Kind</c> the first (its
-    /// constructor is private), and <c>OpacityGradient.Resolved</c> neither: it is computed from the stops. The WIDEST
-    /// constructor, the one that builds the whole value, as a positional record's primary one does: a convenience
-    /// constructor names what it derives the members from (<c>SheetSelection(SheetRange range)</c>, whose
-    /// <c>Range</c> is computed from <c>Ranges</c>).
+    /// Whether a get-only property holds what a value of <paramref name="builtAs"/> was built with. Either the compiler
+    /// stores it (an auto-property: in source its backing field is a member of the type, and from metadata, where a
+    /// private field is not imported, its getter carries <c>[CompilerGenerated]</c>), or the widest constructor of the
+    /// type being built, or of the type that declares it, is handed it by name and type, the match System.Text.Json
+    /// makes to build an immutable value. <c>RadialOpacityGradient.Stops</c> is the second (<c>=&gt; _stops</c>, from
+    /// its constructor's <c>stops</c>), <c>RadialExtent.Kind</c> the first (its constructor is private), and
+    /// <c>OpacityGradient.Resolved</c> neither: it is computed from the stops. The WIDEST constructor, the one that
+    /// builds the whole value, as a positional record's primary one does: a convenience constructor names what it
+    /// derives the members from (<c>SheetSelection(SheetRange range)</c>, whose <c>Range</c> is computed from
+    /// <c>Ranges</c>).
+    /// <para>
+    /// Only the constructors every build sees count (#2073). An app's build reads the vocabulary from its REFERENCE
+    /// assembly, which keeps what another assembly may reach and nothing else: the stops were matched to
+    /// <c>OpacityGradient</c>'s own constructor, which is <c>private protected</c>, and the tests, compiled against the
+    /// implementation, found it where eqc, handed <c>obj/ref</c>, did not, so a mask's stops crossed as the doubles of
+    /// the wire's text. A type read from metadata is matched to its public constructors, which every image keeps, and
+    /// a type in source to all of its own, since source is the same in every build.
+    /// </para>
     /// </summary>
-    internal static bool HoldsWhatItWasBuiltWith(this IPropertySymbol property) =>
+    internal static bool HoldsWhatItWasBuiltWith(this IPropertySymbol property, INamedTypeSymbol builtAs) =>
         property is { IsStatic: false, IsIndexer: false, GetMethod: not null }
-        && (property.IsAutoProperty() || property.IsHandedToAConstructor());
+        && (property.IsAutoProperty() || property.IsHandedToTheConstructorOf(builtAs)
+            || property.IsHandedToTheConstructorOf(property.ContainingType));
 
     private static bool IsAutoProperty(this IPropertySymbol property) =>
         property.ContainingType.GetMembers().OfType<IFieldSymbol>()
@@ -30,10 +40,12 @@ internal static class StoredPropertyExtensions
         || property.GetMethod!.GetAttributes().Any(attribute =>
             attribute.AttributeClass?.ToDisplayString() == "System.Runtime.CompilerServices.CompilerGeneratedAttribute");
 
-    private static bool IsHandedToAConstructor(this IPropertySymbol property) =>
-        property.ContainingType.InstanceConstructors
-            .Where(constructor => !(constructor.Parameters.Length == 1
-                && SymbolEqualityComparer.Default.Equals(constructor.Parameters[0].Type, property.ContainingType)))
+    private static bool IsHandedToTheConstructorOf(this IPropertySymbol property, INamedTypeSymbol type) =>
+        type.InstanceConstructors
+            .Where(constructor => (constructor.DeclaredAccessibility == Accessibility.Public
+                    || type.Locations.Any(location => location.IsInSource))
+                && !(constructor.Parameters.Length == 1
+                    && SymbolEqualityComparer.Default.Equals(constructor.Parameters[0].Type, type)))
             .OrderByDescending(constructor => constructor.Parameters.Length)
             .FirstOrDefault()?.Parameters.Any(parameter =>
                 string.Equals(parameter.Name, property.Name, System.StringComparison.OrdinalIgnoreCase)

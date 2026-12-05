@@ -189,7 +189,10 @@ public class HydrationSpecEmissionTests
         var page = results.Single(r => r.ComponentName == "Kept");
         Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
 
-        Assert.Contains($"_mask: {{ of: OpacityGradient, members: {{ stops: {Stops} }}, kinds: [{{ of: LinearOpacityGradient, members: "
+        // OpacityGradient is read from metadata, and its constructor is private protected, which a reference
+        // assembly does not keep: its own entry holds only what it stores, and each kind is handed its stops by its
+        // own public constructor (#2073).
+        Assert.Contains($"_mask: {{ of: OpacityGradient, members: {{}}, kinds: [{{ of: LinearOpacityGradient, members: "
             + $"{{ angle: 'single', stops: {Stops} }} }}, {{ of: RadialOpacityGradient, members: {{ center: {PointSpec}, extent: {ExtentSpec}, "
             + $"stops: {Stops} }} }}] }}", page.TypeScript);
         Assert.Contains("_pattern: { of: Pattern, members: { area: 'enum', clipTo: 'enum', attachment: 'enum' }, kinds: [", page.TypeScript);
@@ -315,6 +318,91 @@ public class HydrationSpecEmissionTests
         Assert.Contains("return { _exact: 'declared', _last: Reading, _level: 'single', _target: 'single' };", page.TypeScript);
         var reading = results.Single(r => r.ComponentName == "Reading").TypeScript;
         Assert.Contains("static get $hydration() { return { value: 'single' }; }", reading);
+    }
+
+    /// <summary>
+    /// A record of the app's own source whose widest constructor is private still crosses with what it was built
+    /// with: source is the same source in every build, so every constructor of it counts, and only a type read from
+    /// metadata is matched to its public ones (#2073).
+    /// </summary>
+    [Fact]
+    public void ARecordInSource_BuiltByAPrivateConstructor_CrossesWithWhatItWasBuiltWith()
+    {
+        const string source = """
+            using eQuantic.UI.Primitives;
+
+            public sealed record Gauge
+            {
+                private readonly float _level;
+                private Gauge(float level) => _level = level;
+                public static Gauge At(float level) => new(level);
+                public float Level => _level;
+            }
+
+            [Page("/meter")]
+            public sealed class Meter : StatefulComponent, IServerPrefetch
+            {
+                [ServerOnly]
+                public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
+                    => System.Threading.Tasks.Task.CompletedTask;
+
+                private Gauge _gauge = Gauge.At(0);
+
+                public override VisualNode Build(ComponentContext context)
+                    => new Text("x", TypeRole.BodyM, context.Theme.TextPrimary);
+            }
+            """;
+        var compiler = new ComponentCompiler();
+        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Meter.cs"));
+        var results = compiler.CompileSource(source, "Meter.cs");
+        Assert.True(results.All(r => r.Success), string.Join("\n", results.SelectMany(r => r.Errors).Select(e => e.Message)));
+        var gauge = results.Single(r => r.ComponentName == "Gauge").TypeScript;
+        Assert.Contains("static get $hydration() { return { level: 'single' }; }", gauge);
+    }
+
+    /// <summary>
+    /// An abstract record of the app's own source hands what it stores to its protected constructor, and the value
+    /// crosses with it: the base's own constructor counts, since source is the same source in every build (#2073,
+    /// found in review, where an abstract base was taken for one never built and held nothing as data).
+    /// </summary>
+    [Fact]
+    public void AnAbstractRecordInSource_HandedWhatItStores_CrossesWithIt()
+    {
+        const string source = """
+            using eQuantic.UI.Primitives;
+
+            public abstract record Measure
+            {
+                private readonly float _value;
+                protected Measure(float value) => _value = value;
+                public float Value => _value;
+            }
+
+            public sealed record Length : Measure
+            {
+                public Length(float metres, string unit) : base(metres) => Unit = unit;
+                public string Unit { get; }
+            }
+
+            [Page("/ruler")]
+            public sealed class Ruler : StatefulComponent, IServerPrefetch
+            {
+                [ServerOnly]
+                public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
+                    => System.Threading.Tasks.Task.CompletedTask;
+
+                private Measure _measure = new Length(1, "m");
+
+                public override VisualNode Build(ComponentContext context)
+                    => new Text("x", TypeRole.BodyM, context.Theme.TextPrimary);
+            }
+            """;
+        var compiler = new ComponentCompiler();
+        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Ruler.cs"));
+        var results = compiler.CompileSource(source, "Ruler.cs");
+        Assert.True(results.All(r => r.Success), string.Join("\n", results.SelectMany(r => r.Errors).Select(e => e.Message)));
+        var measure = results.Single(r => r.ComponentName == "Measure").TypeScript;
+        Assert.Contains("static get $hydration() { return { value: 'single' }; }", measure);
     }
 
     /// <summary>

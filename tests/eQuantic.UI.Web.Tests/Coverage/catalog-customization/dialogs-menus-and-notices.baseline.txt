@@ -16,7 +16,9 @@ Dialog.Body  text  #1550: the dialog's content, a node (Flutter's AlertDialog co
 Dialog.Title  text  #1550: the dialog's title, a node
 DialogAction.Label  text  #1550: a dialog's actions are nodes (Flutter's AlertDialog actions)
 EmptyState.Body  text  #1550: the empty state's content, a node
+EmptyState.Icon  glyph  #1613: the empty state's illustration, a node
 EmptyState.Title  text  #1550: the empty state's title, a node
+MenuItem.Icon  glyph  kept: an item's glyph, drawn when no item builder draws the item (#1550)
 MenuItem.Label  text  kept: an item's name, its accessible name and typeahead key; the item builder draws it (#1550)
 Toast.ActionLabel  text  #1550: the toast's action, a node
 Toast.Message  text  #1550: the toast's content, a node

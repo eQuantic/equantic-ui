@@ -85,8 +85,9 @@ its selectors, as Flutter's do:
   can set it for a subtree too, never as a knob of one component.
 - **All of it is a constructor parameter**, so the factory, which mirrors the constructor, reaches it.
 
-`CatalogCustomizationTests` holds it: a member of the catalog that carries text and a component with
-no style of its own fail unless their family's file under
+`CatalogCustomizationTests` holds it: a member of the catalog that carries text, one that takes only a
+glyph (an `Icons`, an `IconGlyph`, an `Icon` node or an `IconButton`, #2001) and a component with no
+style of its own fail unless their family's file under
 `tests/eQuantic.UI.Web.Tests/Coverage/catalog-customization/` lists them with a reason, and that list
 only shrinks. The design, and why each rule beat its alternative, is #1546's OpenSpec change.
 
