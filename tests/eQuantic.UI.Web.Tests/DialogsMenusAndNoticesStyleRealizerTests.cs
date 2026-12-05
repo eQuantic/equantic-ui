@@ -1,3 +1,4 @@
+using System.Reflection;
 using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Web;
@@ -138,6 +139,59 @@ public class DialogsMenusAndNoticesStyleRealizerTests
         {
             CapabilityScope.Current = outer;
         }
+    }
+
+    /// <summary>The thirteen components whose constructors take their family's style.</summary>
+    public static TheoryData<Type> Styled => new()
+    {
+        typeof(Avatar), typeof(Badge), typeof(EmptyState), typeof(Banner), typeof(Toast), typeof(CookieConsent),
+        typeof(Dialog), typeof(BottomSheet), typeof(Drawer), typeof(Menu), typeof(ContextMenu), typeof(Popover),
+        typeof(Tooltip),
+    };
+
+    /// <summary>
+    /// A screen is written with factories, never <c>new</c>, so a style that a constructor takes and no factory hands
+    /// on is out of a developer's reach: <c>Popover</c> and <c>BottomSheet</c> had no factory until #1612's review
+    /// found it. Every component of the family has a factory named like it, whose parameters start with its widest
+    /// constructor's, and the style the factory is handed is the component's own.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Styled))]
+    public void EveryComponent_HasAFactory_ThatHandsItsStyleOn(Type component)
+    {
+        var factory = typeof(Components.UI).GetMethods(BindingFlags.Public | BindingFlags.Static)
+            .SingleOrDefault(method => method.Name == component.Name && method.ReturnType == component);
+        factory.Should().NotBeNull($"a screen reaches {component.Name}'s style only through UI.{component.Name}");
+
+        var widest = component.GetConstructors().OrderByDescending(ctor => ctor.GetParameters().Length).First()
+            .GetParameters();
+        var taken = factory!.GetParameters();
+        taken.Take(widest.Length).Select(parameter => (parameter.Name, parameter.ParameterType))
+            .Should().Equal(widest.Select(parameter => (parameter.Name, parameter.ParameterType)),
+                "a factory mirrors its constructor, parameter for parameter");
+
+        var style = taken.Single(parameter => parameter.Name == "style");
+        var mine = Activator.CreateInstance(style.ParameterType)!;
+        var built = factory.Invoke(null, taken.Select(parameter => parameter == style ? mine : ArgumentFor(parameter))
+            .ToArray());
+        component.GetProperty("Style")!.GetValue(built).Should()
+            .BeSameAs(mine, $"UI.{component.Name} hands the style it takes to the component it builds");
+    }
+
+    /// <summary>A value for a factory's parameter: its default, or a plain one of its type.</summary>
+    private static object? ArgumentFor(ParameterInfo parameter)
+    {
+        var type = parameter.ParameterType;
+        if (parameter.HasDefaultValue)
+            return type.IsEnum ? Enum.ToObject(type, parameter.DefaultValue!) : parameter.DefaultValue;
+        if (type == typeof(string)) return "Saved";
+        if (type == typeof(bool)) return true;
+        if (type == typeof(VisualNode)) return Block();
+        if (type == typeof(Icon)) return new Icon(Icons.Search);
+        if (type == typeof(Variant)) return Variant.Info;
+        if (type == typeof(DialogAction[])) return new[] { new DialogAction("OK") };
+        if (type == typeof(IReadOnlyList<MenuItem>)) return new[] { new MenuItem("Rename") };
+        throw new InvalidOperationException($"No plain value for {type.Name} ({parameter.Name}).");
     }
 
     private static IEnumerable<HtmlNode> Walk(HtmlNode node)
