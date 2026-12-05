@@ -73,12 +73,13 @@ export function beginParts(): PartsMark {
 
 /**
  * A part lowered to `host`: it waits for the nameable it reaches. A part inside it is already among its words, so it
- * waits no more, and a control inside it is no candidate.
+ * waits no more, and a control inside it is no candidate. A part that names a container only (`containerOnly`, the
+ * vocabulary's `namesContainer`) is born in the state a part reaches by passing a node holding a control.
  */
-export function partLowered(at: PartsMark, describes: boolean, host: HtmlNode, id: string): void {
+export function partLowered(at: PartsMark, describes: boolean, host: HtmlNode, id: string, containerOnly: boolean): void {
   pending.length = at.parts;
   controls.length = at.controls;
-  pending.push({ describes, host, id, within: openRecord(), containerOnly: false });
+  pending.push({ describes, host, id, within: openRecord(), containerOnly });
 }
 
 /** A container that names itself: every part past the mark reaches `target`, and what it holds is no candidate outside. */

@@ -13,19 +13,30 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Toast : StatelessComponent
 {
-    public Toast(string message, Variant status = Variant.Info,
-        string? actionLabel = null, Action? onAction = null, NoticeTheme? style = null)
+    public Toast(VisualNode content, Variant status = Variant.Info,
+        VisualNode? action = null, Action? onAction = null, NoticeTheme? style = null)
     {
-        Message = message;
+        Content = content;
         Status = status;
-        ActionLabel = actionLabel;
+        Action = action;
         OnAction = onAction;
         Style = style;
     }
 
-    public string Message { get; init; }
+    /// <summary>
+    /// What the toast says: its words, or a node of the developer's own (#1613), Flutter's
+    /// <c>SnackBar.content</c>. A <c>string</c> converts to a node, and a <see cref="Text"/> that names nothing is
+    /// drawn in <see cref="TypeRole.BodyM"/> on up to two lines, in the pill's text colour.
+    /// </summary>
+    public VisualNode Content { get; init; }
     public Variant Status { get; init; }
-    public string? ActionLabel { get; init; }
+
+    /// <summary>
+    /// What the single action shows, a node of the developer's own or its words (#1613). A <c>string</c> converts to a
+    /// node, and a <see cref="Text"/> that names nothing is drawn in <see cref="TypeRole.Label"/>, in the pill's text
+    /// colour. The action is named by the words inside it, on both targets.
+    /// </summary>
+    public VisualNode? Action { get; init; }
     public Action? OnAction { get; init; }
 
     /// <summary>
@@ -50,16 +61,24 @@ public sealed class Toast : StatelessComponent
             Background = theme.Colors(Status).Base,
             CornerRadius = new CornerRadii(Radius.Full),
         }));
-        row.Add(new Text(Message, TypeRole.BodyM, text, maxLines: 2));
-        if (ActionLabel is { } label)
+        // The content and the action each state the look they were always drawn in, on the box around them, for
+        // whatever the developer handed (#1613): a string or a bare Text is drawn exactly as before, and a node that
+        // names its own look keeps it.
+        row.Add(new Box(new BoxStyle
         {
+            Foreground = text,
+            Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 2 },
+        }, Content));
+        if (Action is { } action)
+        {
+            // No Label: the action is named by the words of its content, as both targets name a control that states
+            // none, so an action that is a component of the developer's own still names its button.
             row.Add(new Pressable(new Box(new BoxStyle
             {
                 Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
-            }, new Text(label, TypeRole.Label, text)), OnAction)
-            {
-                Label = label,
-            });
+                Foreground = text,
+                Content = new ContentStyle { Role = TypeRole.Label },
+            }, action), OnAction));
         }
 
         var pill = new Box(new BoxStyle

@@ -3,8 +3,8 @@
 <div class="eq-anchorhost eq-hoverreveal">
 <span aria-describedby="eq-tip-1y7mkjr" class="eq-type-bodyl eq-16x7aca">x</span>
 <div id="eq-tip-1y7mkjr" role="tooltip" class="eq-anchor-panel eq-anchor-t-center eq-12ue1rl eq-low5pc">
-<div class="eq-18tlusk eq-1eb13m5 eq-60rbl8 eq-71rsfd eq-g7fowl">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-k0ph0b eq-mbtjfn">x</span>
+<div class="eq-18tlusk eq-1eb13m5 eq-60rbl8 eq-71rsfd eq-g7fowl eq-k0ph0b">
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
 </div>
 </div>
@@ -33,8 +33,8 @@ Tooltip 0 0 480x24
 <div class="eq-anchorhost eq-hoverreveal">
 <span aria-describedby="eq-tip-1y7mkjr" class="eq-type-bodyl eq-16x7aca">x</span>
 <div id="eq-tip-1y7mkjr" role="tooltip" class="eq-anchor-panel eq-anchor-t-center eq-12ue1rl eq-low5pc">
-<div class="eq-18tlusk eq-1eb13m5 eq-60rbl8 eq-71rsfd eq-g7fowl">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-k0ph0b eq-mbtjfn">x</span>
+<div class="eq-18tlusk eq-1eb13m5 eq-60rbl8 eq-71rsfd eq-g7fowl eq-k0ph0b">
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
 </div>
 </div>

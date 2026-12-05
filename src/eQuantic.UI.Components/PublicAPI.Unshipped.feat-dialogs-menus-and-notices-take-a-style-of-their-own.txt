@@ -22,13 +22,11 @@
 *REMOVED*eQuantic.UI.Components.Banner.Banner(eQuantic.UI.Primitives.Variant status, string! title, string? body = null) -> void
 *REMOVED*eQuantic.UI.Components.Menu.Menu(eQuantic.UI.Primitives.VisualNode! trigger, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>! items, System.Action<int>? onSelect = null) -> void
 *REMOVED*eQuantic.UI.Components.BottomSheet.BottomSheet(eQuantic.UI.Primitives.VisualNode! content, System.Action? onDismiss = null, bool dismissible = true, string? label = null) -> void
-eQuantic.UI.Components.Avatar.Avatar(string! initials, eQuantic.UI.Primitives.SizeVariant size = eQuantic.UI.Primitives.SizeVariant.Medium, string? name = null, eQuantic.UI.Primitives.BadgeTheme? style = null) -> void
 eQuantic.UI.Components.Avatar.Style.get -> eQuantic.UI.Primitives.BadgeTheme?
 eQuantic.UI.Components.Avatar.Style.init -> void
 eQuantic.UI.Components.Badge.Badge(int count = 0, int max = 99, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Destructive, eQuantic.UI.Primitives.BadgeTheme? style = null) -> void
 eQuantic.UI.Components.Badge.Style.get -> eQuantic.UI.Primitives.BadgeTheme?
 eQuantic.UI.Components.Badge.Style.init -> void
-eQuantic.UI.Components.Banner.Banner(eQuantic.UI.Primitives.Variant status, string! title, string? body = null, eQuantic.UI.Primitives.NoticeTheme? style = null) -> void
 eQuantic.UI.Components.Banner.Style.get -> eQuantic.UI.Primitives.NoticeTheme?
 eQuantic.UI.Components.Banner.Style.init -> void
 eQuantic.UI.Components.BottomSheet.Style.get -> eQuantic.UI.Primitives.ModalTheme?
@@ -36,16 +34,13 @@ eQuantic.UI.Components.BottomSheet.Style.init -> void
 eQuantic.UI.Components.ContextMenu.ContextMenu(eQuantic.UI.Primitives.VisualNode! child, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>! items, System.Action<int>? onSelect = null, eQuantic.UI.Primitives.MenuTheme? style = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? itemBuilder = null) -> void
 eQuantic.UI.Components.ContextMenu.Style.get -> eQuantic.UI.Primitives.MenuTheme?
 eQuantic.UI.Components.ContextMenu.ItemBuilder.get -> System.Func<int, eQuantic.UI.Primitives.VisualNode!>?
-eQuantic.UI.Components.CookieConsent.CookieConsent(string? policyHref = null, eQuantic.UI.Primitives.NoticeTheme? style = null) -> void
 eQuantic.UI.Components.CookieConsent.Style.get -> eQuantic.UI.Primitives.NoticeTheme?
 eQuantic.UI.Components.CookieConsent.Style.init -> void
-eQuantic.UI.Components.Dialog.Dialog(string! title, string! body, eQuantic.UI.Components.DialogAction![]! actions, bool dismissible = false, System.Action? onDismiss = null, eQuantic.UI.Primitives.ModalTheme? style = null) -> void
 eQuantic.UI.Components.Dialog.Style.get -> eQuantic.UI.Primitives.ModalTheme?
 eQuantic.UI.Components.Dialog.Style.init -> void
 eQuantic.UI.Components.Drawer.Drawer(eQuantic.UI.Primitives.VisualNode! content, bool open, System.Action? onDismiss = null, eQuantic.UI.Primitives.ModalTheme? style = null) -> void
 eQuantic.UI.Components.Drawer.Style.get -> eQuantic.UI.Primitives.ModalTheme?
 eQuantic.UI.Components.Drawer.Style.init -> void
-eQuantic.UI.Components.EmptyState.EmptyState(eQuantic.UI.Primitives.Icon! icon, string! title, string? body = null, eQuantic.UI.Primitives.BadgeTheme? style = null) -> void
 eQuantic.UI.Components.EmptyState.Style.get -> eQuantic.UI.Primitives.BadgeTheme?
 eQuantic.UI.Components.EmptyState.Style.init -> void
 eQuantic.UI.Components.Menu.Menu(eQuantic.UI.Primitives.VisualNode! trigger, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>! items, System.Action<int>? onSelect = null, eQuantic.UI.Primitives.MenuTheme? style = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? itemBuilder = null) -> void
@@ -54,21 +49,12 @@ eQuantic.UI.Components.Menu.ItemBuilder.get -> System.Func<int, eQuantic.UI.Prim
 eQuantic.UI.Components.Popover.Popover(eQuantic.UI.Primitives.VisualNode! trigger, eQuantic.UI.Primitives.VisualNode! content, bool open, System.Action? onDismiss = null, eQuantic.UI.Primitives.MenuTheme? style = null) -> void
 eQuantic.UI.Components.Popover.Style.get -> eQuantic.UI.Primitives.MenuTheme?
 eQuantic.UI.Components.Popover.Style.init -> void
-eQuantic.UI.Components.Toast.Toast(string! message, eQuantic.UI.Primitives.Variant status = eQuantic.UI.Primitives.Variant.Info, string? actionLabel = null, System.Action? onAction = null, eQuantic.UI.Primitives.NoticeTheme? style = null) -> void
 eQuantic.UI.Components.Toast.Style.get -> eQuantic.UI.Primitives.NoticeTheme?
 eQuantic.UI.Components.Toast.Style.init -> void
-eQuantic.UI.Components.Tooltip.Tooltip(eQuantic.UI.Primitives.VisualNode! child, string! text, eQuantic.UI.Primitives.MenuTheme? style = null) -> void
 eQuantic.UI.Components.Tooltip.Style.get -> eQuantic.UI.Primitives.MenuTheme?
 eQuantic.UI.Components.Tooltip.Style.init -> void
-static eQuantic.UI.Components.UI.CookieConsent(string? policyHref = null, eQuantic.UI.Primitives.NoticeTheme? style = null) -> eQuantic.UI.Components.CookieConsent!
 static eQuantic.UI.Components.UI.Badge(int count = 0, int max = 99, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Destructive, eQuantic.UI.Primitives.BadgeTheme? style = null) -> eQuantic.UI.Components.Badge!
-static eQuantic.UI.Components.UI.Avatar(string! initials, eQuantic.UI.Primitives.SizeVariant size = eQuantic.UI.Primitives.SizeVariant.Medium, string? name = null, eQuantic.UI.Primitives.BadgeTheme? style = null) -> eQuantic.UI.Components.Avatar!
-static eQuantic.UI.Components.UI.Banner(eQuantic.UI.Primitives.Variant status, string! title, string? body = null, eQuantic.UI.Primitives.NoticeTheme? style = null) -> eQuantic.UI.Components.Banner!
-static eQuantic.UI.Components.UI.EmptyState(eQuantic.UI.Primitives.Icon! icon, string! title, string? body = null, eQuantic.UI.Primitives.BadgeTheme? style = null) -> eQuantic.UI.Components.EmptyState!
 static eQuantic.UI.Components.UI.Drawer(eQuantic.UI.Primitives.VisualNode! content, bool open, System.Action? onDismiss = null, eQuantic.UI.Primitives.ModalTheme? style = null) -> eQuantic.UI.Components.Drawer!
-static eQuantic.UI.Components.UI.Dialog(string! title, string! body, eQuantic.UI.Components.DialogAction![]! actions, bool dismissible = false, System.Action? onDismiss = null, eQuantic.UI.Primitives.ModalTheme? style = null) -> eQuantic.UI.Components.Dialog!
-static eQuantic.UI.Components.UI.Toast(string! message, eQuantic.UI.Primitives.Variant status = eQuantic.UI.Primitives.Variant.Info, string? actionLabel = null, System.Action? onAction = null, eQuantic.UI.Primitives.NoticeTheme? style = null) -> eQuantic.UI.Components.Toast!
-static eQuantic.UI.Components.UI.Tooltip(eQuantic.UI.Primitives.VisualNode! child, string! text, eQuantic.UI.Primitives.MenuTheme? style = null) -> eQuantic.UI.Components.Tooltip!
 static eQuantic.UI.Components.UI.ContextMenu(eQuantic.UI.Primitives.VisualNode! child, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>! items, System.Action<int>? onSelect = null, eQuantic.UI.Primitives.MenuTheme? style = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? itemBuilder = null, bool enabled = true) -> eQuantic.UI.Components.ContextMenu!
 static eQuantic.UI.Components.UI.Menu(eQuantic.UI.Primitives.VisualNode! trigger, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>! items, System.Action<int>? onSelect = null, eQuantic.UI.Primitives.MenuTheme? style = null, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? itemBuilder = null, eQuantic.UI.Primitives.AnchorPlacement placement = eQuantic.UI.Primitives.AnchorPlacement.BottomStart) -> eQuantic.UI.Components.Menu!
 eQuantic.UI.Components.BottomSheet.BottomSheet(eQuantic.UI.Primitives.VisualNode! content, System.Action? onDismiss = null, bool dismissible = true, string? label = null, eQuantic.UI.Primitives.ModalTheme? style = null) -> void

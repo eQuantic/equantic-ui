@@ -47,6 +47,8 @@ public class ComponentParityFixtureTests
         ("progress-determinate", new ProgressBar(0.42f), NoPresses),
         ("progress-indeterminate", new ProgressBar(), NoPresses),
         ("avatar", new Avatar("EM", SizeVariant.Large, "Edgar"), NoPresses),
+        // Empty initials fall back to the person glyph on both sides (#1613).
+        ("avatar-empty-initials", new Avatar("", SizeVariant.Large), NoPresses),
         ("column-of-text", Stack(Space.S3, new Text("one", TypeRole.BodyM, Theme.TextPrimary),
                                            new Text("two", TypeRole.Label, Theme.TextPrimary)), NoPresses),
         ("button-in-column", Stack(Space.S2, new Button("A"), new Button("B", Variant.Outline)), NoPresses),
@@ -246,6 +248,15 @@ public class ComponentParityFixtureTests
         ("pagination", new Pagination(5, 2), NoPresses),
         ("page-indicator", new PageIndicator(4, 1), NoPresses),
         ("tooltip", new Tooltip(new Text("hover", TypeRole.BodyM, Theme.TextPrimary), "the tip"), NoPresses),
+        // Two tooltips whose messages are components (#1613): the id hashes the words of the LOWERED panel, which a
+        // component says only once built, so the server's ids are the ones the client writes and neither shares one.
+        ("tooltips-component-messages", Stack(Space.S2,
+            new Tooltip(new Text("one", TypeRole.BodyM, Theme.TextPrimary), new Button("Save")),
+            new Tooltip(new Text("two", TypeRole.BodyM, Theme.TextPrimary), new Button("Discard"))), NoPresses),
+        // A panel with no words is named by its place in the tree, the same step on both sides.
+        ("tooltip-empty-message", Stack(Space.S2,
+            new Tooltip(new Text("one", TypeRole.BodyM, Theme.TextPrimary), new Box(new BoxStyle { Width = 8 })),
+            new Tooltip(new Text("two", TypeRole.BodyM, Theme.TextPrimary), new Box(new BoxStyle { Width = 8 }))), NoPresses),
         ("tabs", new Tabs(["One", "Two", "Three"], 1), NoPresses),
         ("search-field", new SearchField("term"), NoPresses),
         ("text-input", new TextInput("value", null, "Label"), NoPresses),

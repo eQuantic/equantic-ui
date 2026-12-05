@@ -10,7 +10,7 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class EmptyState : StatelessComponent
 {
-    public EmptyState(Icon icon, string title, string? body = null, BadgeTheme? style = null)
+    public EmptyState(VisualNode icon, VisualNode title, VisualNode? body = null, BadgeTheme? style = null)
     {
         Icon = icon;
         Title = title;
@@ -18,13 +18,20 @@ public sealed class EmptyState : StatelessComponent
         Style = style;
     }
 
-    /// <summary>The icon, as a NODE rather than a curated enum member — <c>Icon(Icons.Inbox)</c> or
-    /// <c>Icon(MaterialSymbolsIcons.FolderOffRounded)</c>, so a pack's 16,284 glyphs are reachable
-    /// here and not only the design system's own set. Its SIZE and COLOR are this component's to
-    /// decide (a 48dp muted well), so only the glyph travels.</summary>
-    public Icon Icon { get; init; }
-    public string Title { get; init; }
-    public string? Body { get; init; }
+    /// <summary>The picture in the well, as a NODE of the developer's own (#1613) — <c>Icon(Icons.Search)</c>,
+    /// <c>Icon(MaterialSymbolsIcons.FolderOffRounded)</c> so a pack's 16,284 glyphs are reachable, or an
+    /// <see cref="Image"/>. It is centred in the well, and an <see cref="Icon"/> that names no size or colour is
+    /// drawn at the well's (a muted <see cref="IconSize.Lg"/>); one that names its own keeps them.</summary>
+    public VisualNode Icon { get; init; }
+
+    /// <summary>The line under the well: its words, or a node of the developer's own (#1613). A <c>string</c>
+    /// converts to a node, and a <see cref="Text"/> that names nothing is drawn at 20/26 semibold on up to two
+    /// lines, in the primary text colour.</summary>
+    public VisualNode Title { get; init; }
+
+    /// <summary>The line under the title: its words, or a node of the developer's own (#1613), drawn in
+    /// <see cref="TypeRole.BodyM"/> on up to two lines, in the secondary colour.</summary>
+    public VisualNode? Body { get; init; }
     public Button? Action { get; init; }
     public Button? SecondaryAction { get; init; }
 
@@ -41,8 +48,13 @@ public sealed class EmptyState : StatelessComponent
         var slot = BadgeTheme.Merge(theme.Badge, Style);
         var wellSize = slot?.WellSize ?? 64;
 
-        var wellContent = new Icon(Icon.Glyph, slot?.WellIconSize ?? IconSize.Lg, slot?.WellIconColor ?? theme.TextMuted)
-            .Centered();
+        // The well states the icon's size and colour for whatever the developer handed (#1613): an Icon that names
+        // none is drawn as the component always drew it, and one that names its own keeps them.
+        var wellContent = new Box(new BoxStyle
+        {
+            Foreground = slot?.WellIconColor ?? theme.TextMuted,
+            Content = new ContentStyle { IconSize = slot?.WellIconSize ?? IconSize.Lg },
+        }, Icon).Centered();
         var well = new Box(new BoxStyle
         {
             Width = wellSize,
@@ -59,15 +71,25 @@ public sealed class EmptyState : StatelessComponent
         };
         column.Add(well);
         column.Add(Spacer.Fixed(slot?.WellGap ?? Space.S4));
-        column.Add(new Text(Title, TypeRole.Title, slot?.EmptyTitleColor ?? theme.TextPrimary, maxLines: 2)
+        column.Add(new Box(new BoxStyle
         {
-            StyleOverride = new TypeStyle(slot?.EmptyTitleSize ?? 20, slot?.EmptyTitleLineHeight ?? 26,
-                slot?.EmptyTitleWeight ?? FontWeight.SemiBold, 0, 1.3f),
-        });
+            Foreground = slot?.EmptyTitleColor ?? theme.TextPrimary,
+            Content = new ContentStyle
+            {
+                Role = TypeRole.Title,
+                Type = new TypeStyle(slot?.EmptyTitleSize ?? 20, slot?.EmptyTitleLineHeight ?? 26,
+                    slot?.EmptyTitleWeight ?? FontWeight.SemiBold, 0, 1.3f),
+                MaxLines = 2,
+            },
+        }, Title));
         if (Body is { } body)
         {
             column.Add(Spacer.Fixed(slot?.BodyGap ?? 6));
-            column.Add(new Text(body, TypeRole.BodyM, slot?.EmptyBodyColor ?? theme.TextSecondary, maxLines: 2));
+            column.Add(new Box(new BoxStyle
+            {
+                Foreground = slot?.EmptyBodyColor ?? theme.TextSecondary,
+                Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 2 },
+            }, body));
         }
         if (Action is not null || SecondaryAction is not null)
         {

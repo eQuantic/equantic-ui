@@ -179,16 +179,20 @@ public class IconSourceTests
     }
 
     [Fact]
-    public void TheComponentImposesItsOwnSize_NotTheCallersIcon()
+    public void TheWellSizesAnIconThatNamesNone_AndAnIconThatNamesItsOwnKeepsIt()
     {
-        // The caller says WHICH glyph; the component says how big it is in its own well, so an icon
-        // built at 16 for a list row does not shrink an EmptyState's 32dp illustration.
-        var rendered = Rendered(EmptyState(Icon(Icons.Info, IconSize.Sm), "Nothing here"));
+        // The well states the size for an icon that names none (#1613): the caller says WHICH glyph, and an icon built
+        // at 16 keeps its 16 where it names one, as an icon does in any box.
+        static bool Is(IEnumerable<HtmlNode> rendered, string width) =>
+            rendered.Any(n => n.Tag == "svg" && n.Attributes.TryGetValue("style", out var style)
+                && style?.Contains($"width: {width}") == true);
 
         // The size rides the inline style on the <svg>, which is where the realizer puts it.
-        rendered.Any(n => n.Tag == "svg" && n.Attributes.TryGetValue("style", out var style)
-                && style?.Contains("width: 32px") == true)
-            .Should().BeTrue("the well is 32dp whatever size the caller's Icon was built at");
+        Is(Rendered(EmptyState(Icon(Icons.Info), "Nothing here")), "32px")
+            .Should().BeTrue("the well is 32dp for a glyph that names no size");
+        var own = Rendered(EmptyState(Icon(Icons.Info, IconSize.Sm), "Nothing here"));
+        Is(own, "16px").Should().BeTrue("an icon that names its own size keeps it");
+        Is(own, "32px").Should().BeFalse("and the well does not redraw it");
     }
 }
 
