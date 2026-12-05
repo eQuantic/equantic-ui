@@ -1,0 +1,60 @@
+#nullable enable
+eQuantic.UI.Primitives.ITextInputFormatter
+eQuantic.UI.Primitives.ITextInputFormatter.Format(eQuantic.UI.Primitives.TextEditingValue current, eQuantic.UI.Primitives.TextEdit edit) -> eQuantic.UI.Primitives.TextEditingValue
+eQuantic.UI.Primitives.ITextInputFormatter.Command(eQuantic.UI.Primitives.TextEditingValue current, eQuantic.UI.Primitives.TextCommand command) -> eQuantic.UI.Primitives.TextEditingValue?
+eQuantic.UI.Primitives.ITextInputFormatter.Prose.get -> bool
+eQuantic.UI.Primitives.ITextInputFormatter.Overwriting.get -> bool
+eQuantic.UI.Primitives.ITextInputFormatter.IsLiteral(string! text, int index) -> bool
+eQuantic.UI.Primitives.TextCommand.Undo = 0 -> eQuantic.UI.Primitives.TextCommand
+eQuantic.UI.Primitives.TextCommand.Redo = 1 -> eQuantic.UI.Primitives.TextCommand
+eQuantic.UI.Primitives.TextCommand.ToggleOverwrite = 2 -> eQuantic.UI.Primitives.TextCommand
+eQuantic.UI.Primitives.TextCommand
+eQuantic.UI.Primitives.TextEdit
+eQuantic.UI.Primitives.TextEdit.Deconstruct(out int Start, out int End, out string! Text, out eQuantic.UI.Primitives.TextEditKind Kind) -> void
+eQuantic.UI.Primitives.TextEdit.Equals(eQuantic.UI.Primitives.TextEdit other) -> bool
+eQuantic.UI.Primitives.TextEdit.TextEdit() -> void
+eQuantic.UI.Primitives.TextEdit.TextEdit(int Start, int End, string! Text, eQuantic.UI.Primitives.TextEditKind Kind) -> void
+override eQuantic.UI.Primitives.TextEdit.GetHashCode() -> int
+static eQuantic.UI.Primitives.TextEdit.operator !=(eQuantic.UI.Primitives.TextEdit left, eQuantic.UI.Primitives.TextEdit right) -> bool
+static eQuantic.UI.Primitives.TextEdit.operator ==(eQuantic.UI.Primitives.TextEdit left, eQuantic.UI.Primitives.TextEdit right) -> bool
+~override eQuantic.UI.Primitives.TextEdit.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.TextEdit.ToString() -> string
+eQuantic.UI.Primitives.TextEdit.Start.get -> int
+eQuantic.UI.Primitives.TextEdit.Start.init -> void
+eQuantic.UI.Primitives.TextEdit.End.get -> int
+eQuantic.UI.Primitives.TextEdit.End.init -> void
+eQuantic.UI.Primitives.TextEdit.Text.get -> string!
+eQuantic.UI.Primitives.TextEdit.Text.init -> void
+eQuantic.UI.Primitives.TextEdit.Kind.get -> eQuantic.UI.Primitives.TextEditKind
+eQuantic.UI.Primitives.TextEdit.Kind.init -> void
+eQuantic.UI.Primitives.TextEditKind.Typed = 0 -> eQuantic.UI.Primitives.TextEditKind
+eQuantic.UI.Primitives.TextEditKind.Pasted = 1 -> eQuantic.UI.Primitives.TextEditKind
+eQuantic.UI.Primitives.TextEditKind.DeletedBackward = 2 -> eQuantic.UI.Primitives.TextEditKind
+eQuantic.UI.Primitives.TextEditKind.DeletedForward = 3 -> eQuantic.UI.Primitives.TextEditKind
+eQuantic.UI.Primitives.TextEditKind
+eQuantic.UI.Primitives.TextEditingValue
+eQuantic.UI.Primitives.TextEditingValue.Deconstruct(out string! Text, out int SelectionBase, out int SelectionExtent, out int ComposingStart, out int ComposingEnd) -> void
+eQuantic.UI.Primitives.TextEditingValue.Equals(eQuantic.UI.Primitives.TextEditingValue other) -> bool
+eQuantic.UI.Primitives.TextEditingValue.TextEditingValue() -> void
+eQuantic.UI.Primitives.TextEditingValue.TextEditingValue(string! Text, int SelectionBase, int SelectionExtent, int ComposingStart = -1, int ComposingEnd = -1) -> void
+override eQuantic.UI.Primitives.TextEditingValue.GetHashCode() -> int
+static eQuantic.UI.Primitives.TextEditingValue.operator !=(eQuantic.UI.Primitives.TextEditingValue left, eQuantic.UI.Primitives.TextEditingValue right) -> bool
+static eQuantic.UI.Primitives.TextEditingValue.operator ==(eQuantic.UI.Primitives.TextEditingValue left, eQuantic.UI.Primitives.TextEditingValue right) -> bool
+~override eQuantic.UI.Primitives.TextEditingValue.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.TextEditingValue.ToString() -> string
+eQuantic.UI.Primitives.TextEditingValue.Text.get -> string!
+eQuantic.UI.Primitives.TextEditingValue.Text.init -> void
+eQuantic.UI.Primitives.TextEditingValue.SelectionBase.get -> int
+eQuantic.UI.Primitives.TextEditingValue.SelectionBase.init -> void
+eQuantic.UI.Primitives.TextEditingValue.SelectionExtent.get -> int
+eQuantic.UI.Primitives.TextEditingValue.SelectionExtent.init -> void
+eQuantic.UI.Primitives.TextEditingValue.ComposingStart.get -> int
+eQuantic.UI.Primitives.TextEditingValue.ComposingStart.init -> void
+eQuantic.UI.Primitives.TextEditingValue.ComposingEnd.get -> int
+eQuantic.UI.Primitives.TextEditingValue.ComposingEnd.init -> void
+eQuantic.UI.Primitives.TextEditingValue.SelectionStart.get -> int
+eQuantic.UI.Primitives.TextEditingValue.SelectionEnd.get -> int
+eQuantic.UI.Primitives.TextEditingValue.HasComposing.get -> bool
+static eQuantic.UI.Primitives.TextEditingValue.Collapsed(string! text, int caret) -> eQuantic.UI.Primitives.TextEditingValue
+eQuantic.UI.Primitives.TextEntry.Formatter.get -> eQuantic.UI.Primitives.ITextInputFormatter?
+eQuantic.UI.Primitives.TextEntry.Formatter.init -> void
