@@ -6,6 +6,7 @@
   component of the SDK to place one, and a row's own style still wins. `Table` takes a header and a cell builder, and
   `DataTable` a header builder, which draw the content while the table keeps its chrome and a column's name stays the
   name its sort press is read by. `TableView` has no look of its own and keeps none. Placing a `Theme` showed two
-  things no component had reached: a tree drawn once on the server built the components under one with the outer
-  theme, and a call to `theme.With(…)` crossed to the browser as a member its theme does not have. The first draws
-  with the subtree's theme now, as a frame does, and `AppThemeExtensions` is the runtime's.
+  bugs no component had reached, fixed in the same pull request: a tree drawn once built the components under one
+  with the outer theme ([#2081](https://github.com/eQuantic/equantic-ui/issues/2081)), and now draws with the
+  subtree's theme, as a frame does; and a call to `theme.With(…)` crossed to the browser as a member its theme does
+  not have ([#2082](https://github.com/eQuantic/equantic-ui/issues/2082)), so `AppThemeExtensions` is the runtime's.
