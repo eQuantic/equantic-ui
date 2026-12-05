@@ -48,6 +48,10 @@ public class AssemblyLayeringTests
         // engine beside it: a cell's entry IS the code engine's document (#983).
         ["eQuantic.UI.Sheet"] = ["eQuantic.UI.Primitives", "eQuantic.UI.Code"],
 
+        // The mask engine — what a text entry's formatter is, on the same terms: it implements the
+        // vocabulary's ITextInputFormatter and knows nothing of a host (#1966).
+        ["eQuantic.UI.Masking"] = ["eQuantic.UI.Primitives"],
+
         // Written once, against the vocabulary and nothing else — plus, for the code editor, the
         // engine it is a view of.
         ["eQuantic.UI.Components"] = ["eQuantic.UI.Primitives", "eQuantic.UI.Code"],

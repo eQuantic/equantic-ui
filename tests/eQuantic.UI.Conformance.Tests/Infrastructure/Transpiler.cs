@@ -61,6 +61,8 @@ public static class Transpiler
         // The vocabulary, as the .NET side references it: a reference brings no name into
         // scope, so only a case that says `using eQuantic.UI.Primitives;` reads it.
         TestReferences.Of(typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location),
+        // The mask engine, which the SDK hands every app and puts in scope: a case reaches it the same way.
+        TestReferences.Of(typeof(eQuantic.UI.Masking.MaskFormatter).Assembly.Location),
     ];
 
     /// <summary>The build's verdict on each prelude, asked once: the cases of a class share a few
