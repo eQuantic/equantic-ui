@@ -1,8 +1,8 @@
-import { $eq, $SizeVariantValue, $VariantValue, BadgeTheme, Box, BoxStyle, BuildContext, ControlMetrics, CornerRadii, Icon, IconGlyph, Image, Positioned, Sizing, Stack, StatelessComponent, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $SizeVariantValue, $VariantValue, BadgeTheme, Box, BoxStyle, BuildContext, ContentStyle, ControlMetrics, CornerRadii, Icon, IconGlyph, Image, Positioned, Sizing, Stack, StatelessComponent, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 
 export class Avatar extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Avatar';
-    declare initials: string;
+    declare child: any;
     declare imageSource: any;
     declare size: $SizeVariantValue;
     declare name: any;
@@ -34,15 +34,15 @@ export class Avatar extends StatelessComponent {
         Avatar.$init().tintPalette = value;
     }
 
-    constructor(initials?: any, size: any = 'medium', name: any = null, style: any = null, props?: any) {
+    constructor(child: any = null, size: any = 'medium', name: any = null, style: any = null, props?: any) {
         super();
-        if (initials !== undefined) this.initials = initials;
+        if (child !== undefined) this.child = child;
         if (size !== undefined) this.size = size;
         if (name !== undefined) this.name = name;
         if (style !== undefined) this.style = style;
         if (this.size === undefined) this.size = 'small';
         if (this.status === undefined) this.status = 'none';
-        this.initials = initials;
+        this.child = child;
         this.size = size;
         this.name = name;
         this.style = style;
@@ -56,15 +56,16 @@ export class Avatar extends StatelessComponent {
         let labelSize = ControlMetrics.atSize((slot?.avatarLabelSize ?? null), this.size) ?? Sizing.avatarInitials(this.size);
         let source: any; 
         if ((source = this.imageSource) != null) {
-            let photo = new Image(source, side, side, 'cover', this.name ?? this.initials, { cornerRadius: new CornerRadii(theme.shape('full')) });
+            let photo = new Image(source, side, side, 'cover', this.name ?? '', { cornerRadius: new CornerRadii(theme.shape('full')) });
             return this.status === 'none' ? photo : this.withStatusDot(photo, side, theme);
         }
-        let seed = this.name ?? this.initials;
+        let text: any; 
+        let seed = this.name ?? ((($0) => ($0 instanceof Text && (text = $0, true)))(this.child) ? text.plainContent : '');
         let tint = theme.colors(Avatar.tintPalette[$eq.num.intRem(seed.length, Avatar.tintPalette.length)]);
-        let clipped = this.initials.length > 2 ? $eq.text.substring(this.initials, 0, 2) : this.initials;
-        let hasInitials = clipped.length > 0;
+        let hasInitials = !(this.child == null);
         let glyphSize = ControlMetrics.atSize((slot?.avatarGlyphSize ?? null), this.size) ?? (() => { const $s = this.size; if ($s === 'small') return 16; if ($s === 'medium') return 20; if ($s === 'large') return 24; return 32; })();
-        let face = hasInitials ? new Text(clipped, 'caption', tint.onSubtle, 1, null, false, false, null, 0, { styleOverride: new TypeStyle(labelSize, labelSize, slot?.avatarLabelWeight ?? 'semiBold', 0, Math.fround(1.3)) }) : new Icon(IconGlyph.fromIcons('person'), glyphSize, slot?.avatarGlyphColor ?? theme.textMuted);
+        let child: any; 
+        let face = (child = this.child) != null ? new Box(new BoxStyle({ foreground: tint.onSubtle, content: new ContentStyle({ role: 'caption', type: new TypeStyle(labelSize, labelSize, slot?.avatarLabelWeight ?? 'semiBold', 0, Math.fround(1.3)), maxLines: 1 }) }), child) : new Icon(IconGlyph.fromIcons('person'), glyphSize, slot?.avatarGlyphColor ?? theme.textMuted);
         let content = VisualNodeExtensions.centered(face);
         let circle = new Box(new BoxStyle({ width: side, height: side, background: hasInitials ? tint.subtle : slot?.avatarFill ?? theme.surfaceSubtle, cornerRadius: new CornerRadii(theme.shape('full')) }), content);
         return this.status === 'none' ? circle : this.withStatusDot(circle, side, theme);

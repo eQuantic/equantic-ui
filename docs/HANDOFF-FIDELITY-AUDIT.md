@@ -371,9 +371,9 @@ the pill's 40 down.
 
   ```
   Avatar.cs  public sealed class Avatar : StatelessComponent
-  Avatar.cs  public Avatar(string initials, SizeVariant size = SizeVariant.Medium, string? name = null, BadgeTheme? style = null)
-  UI.cs  public static Avatar Avatar(string initials, SizeVariant size = SizeVariant.Medium,
-  UI.cs      new Avatar(initials, size, name, style);
+  Avatar.cs  public Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium, string? name = null,
+  UI.cs  public static Avatar Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium,
+  UI.cs      new Avatar(child, size, name, style);
   ```
 
 ### B8 Chip · semantics · **CONFIRMED**
@@ -565,12 +565,12 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Toast.cs`
 - **Handoff**: Toast.Show("Card removed", action: ("Undo", fn)?, duration: Duration.Default) ... Timing: 4s default, 6s with action ... Hover pauses the auto-dismiss timer ... the timer pauses while a reader focuses the toast
-- **Code**: No Show(), no duration parameter and no timer: the only entry point is the instance ctor Toast(message, status, actionLabel, onAction) (Toast.cs:16) and the UI factory UI.cs:474 mirrors it. The doc comment names the deviation and its reason: "the auto-dismiss TIMER is the app's (or the host clock's) concern, not the component's" (Toast.cs:9-10). Consequence worth reviewing: every timer-dependent rule in the block — 4s/6s, hover-pause, reader-focus-pause — has nothing to attach to, and the pause behaviours cannot be implemented by an app that only controls presence.
+- **Code**: No Show(), no duration parameter and no timer: the only entry point is the instance ctor Toast(content, status, action, onAction) (Toast.cs:16) and the UI factory UI.cs:474 mirrors it. The doc comment names the deviation and its reason: "the auto-dismiss TIMER is the app's (or the host clock's) concern, not the component's" (Toast.cs:9-10). Consequence worth reviewing: every timer-dependent rule in the block — 4s/6s, hover-pause, reader-focus-pause — has nothing to attach to, and the pause behaviours cannot be implemented by an app that only controls presence.
 - **Evidence**:
 
   ```
-  Toast.cs    public Toast(string message, Variant status = Variant.Info,
-  Toast.cs        string? actionLabel = null, Action? onAction = null, NoticeTheme? style = null)
+  Toast.cs    public Toast(VisualNode content, Variant status = Variant.Info,
+  Toast.cs        VisualNode? action = null, Action? onAction = null, NoticeTheme? style = null)
   ```
 
 ### C5 Drawer · missing-component · **unverified**
@@ -1662,7 +1662,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Avatar.cs  var seed = Name ?? Initials;
+  Avatar.cs  var seed = Name ?? (Child is Text text ? text.PlainContent : "");
   Avatar.cs  var tint = theme.Colors(TintPalette[seed.Length % TintPalette.Length]);
   ```
 
@@ -1674,8 +1674,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Avatar.cs  var photo = new Image(source, side, side, ImageFit.Cover, Name ?? Initials)
-  Avatar.cs  ? new Text(clipped, TypeRole.Caption, tint.OnSubtle, maxLines: 1)
+  Avatar.cs  var photo = new Image(source, side, side, ImageFit.Cover, Name ?? "")
+  Avatar.cs  VisualNode face = Child is { } child
   Avatar.cs  : new Icon(Icons.Person, glyphSize, slot?.AvatarGlyphColor ?? theme.TextMuted);
   ```
 
@@ -1687,10 +1687,10 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Avatar.cs  public Avatar(string initials, SizeVariant size = SizeVariant.Medium, string? name = null, BadgeTheme? style = null)
+  Avatar.cs  public Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium, string? name = null,
   Avatar.cs  public string? ImageSource { get; init; }
   Avatar.cs  public PresenceStatus Status { get; init; }
-  UI.cs  public static Avatar Avatar(string initials, SizeVariant size = SizeVariant.Medium,
+  UI.cs  public static Avatar Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium,
   ```
 
 ### B7 Badge · metric · **CONFIRMED**
@@ -1994,8 +1994,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  EmptyState.cs  public EmptyState(Icon icon, string title, string? body = null, BadgeTheme? style = null)
-  EmptyState.cs  var wellContent = new Icon(Icon.Glyph, slot?.WellIconSize ?? IconSize.Lg, slot?.WellIconColor ?? theme.TextMuted) .Centered();
+  EmptyState.cs  public EmptyState(VisualNode icon, VisualNode title, VisualNode? body = null, BadgeTheme? style = null)
+  EmptyState.cs  Content = new ContentStyle { IconSize = slot?.WellIconSize ?? IconSize.Lg },
   ```
 
 ### B17 EmptyState · behaviour · **CONFIRMED**
@@ -2017,7 +2017,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  EmptyState.cs  column.Add(new Text(Title, TypeRole.Title, theme.TextPrimary, maxLines: 2)
+  EmptyState.cs  Foreground = slot?.EmptyTitleColor ?? theme.TextPrimary,
   ```
 
 ### B18 Banner · metric · **CONFIRMED**
@@ -2172,11 +2172,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Dialog.cs`
 - **Handoff**: Destructive announced "…, destructive"
-- **Code**: No action label is ever suffixed. Dialog.cs:60 builds a plain Button with action.Label verbatim, and Button.cs names its Pressable by the words of that same child (#1607) — Button.cs contains no occurrence of "destructive" at all. The only destructive signal is the layer's role escalation to alertdialog; the button itself sounds identical to a safe one.
+- **Code**: No action label is ever suffixed. Dialog.cs:60 builds a plain Button with action.Child verbatim, and Button.cs names its Pressable by the words of that same child (#1607) — Button.cs contains no occurrence of "destructive" at all. The only destructive signal is the layer's role escalation to alertdialog; the button itself sounds identical to a safe one.
 - **Evidence**:
 
   ```
-  Dialog.cs            actions.Add(new Button(action.Label, action.Variant, SizeVariant.Medium, action.OnPressed)
+  Dialog.cs            actions.Add(new Button(action.Child, action.Variant, SizeVariant.Medium, action.OnPressed)
   Button.cs            // No Label: the button is named by the words of its child, as both targets name a control
   ```
 
@@ -2594,7 +2594,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Tooltip.cs  }, new Text(Text, TypeRole.Caption, slot?.TooltipText ?? theme.TextInverse, maxLines: 1));
+  Tooltip.cs  Content = new ContentStyle { Role = TypeRole.Caption, MaxLines = 1 },
   ThemeStylesheet.cs  css.AppendLine(".eq-anchor-panel { position: absolute; z-index: 1050; width: max-content; max-width: min(92vw, 420px); }");
   ```
 
@@ -3133,7 +3133,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Avatar.cs  /// from the name (the spec's 2-stop gradient hash upgrades this when gradient tokens land); the
+  Avatar.cs  /// from the name, else from the words of a string child (the spec's 2-stop gradient hash upgrades this when gradient tokens land); the
   Avatar.cs  Background = hasInitials ? tint.Subtle : theme.SurfaceSubtle,
   src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs  public LinearGradient? Gradient { get; init; }
   ```
@@ -3423,7 +3423,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Dialog.cs        content.Add(new Text(Body, TypeRole.BodyM, theme.TextSecondary, maxLines: 6));
+  Dialog.cs            Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 6 },
   ```
 
 ### C4 Toast · documented-deviation · **unverified**
@@ -3445,12 +3445,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Toast.cs        row.Add(new Box(new BoxStyle
-          {
-              Width = 8, Height = 8,
-              Background = theme.Colors(Status).Base,
-              CornerRadius = new CornerRadii(Radius.Full),
-          }));
+  Toast.cs  row.Add(new Box(new BoxStyle\n{\nWidth = slot?.ToastDot ?? 8, Height = slot?.ToastDot ?? 8,
+  Toast.cs  Background = theme.Colors(Status).Base,
   ```
 
 ### C5 Drawer · documented-deviation · **unverified**
