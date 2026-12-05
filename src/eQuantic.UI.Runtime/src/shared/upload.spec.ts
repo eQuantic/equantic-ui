@@ -465,6 +465,14 @@ describe('Upload', () => {
     expect(upload.error).toBe('At most 2 uploads may be kept at a time.');
   });
 
+  it('names no refusal once it failed with a reason of its own, as the C# Refusal does', () => {
+    const wrong = new Upload(file('setup.exe', 4), models, quick).begin();
+    expect(wrong.refusal).toBe('format');
+
+    Object.assign(wrong as unknown as Record<string, unknown>, { _error: 'This page cannot upload a file.' });
+    expect(wrong.refusal).toBeNull();
+  });
+
   it("creates the upload at an address that names the page's culture, the one the server answers in", async () => {
     installCulture('pt-PT', 'pt-PT', {});
     try {

@@ -83,6 +83,19 @@ public sealed class UploadRefusalCultureTests
             .Should().Be("O ficheiro tem mais de 3,2 MB, o máximo aceite aqui.");
     }
 
+    /// <summary>A target that gives a reason of its own failed for that reason: server rendering, with nothing to
+    /// send through, says so whatever the policy answers, and the area shows that, not a refusal (#2026).</summary>
+    [Fact]
+    public void AnUploadThatFailedWithAReason_NamesNoRefusal()
+    {
+        var photograph = new Photograph("IMG_4972.dng", 4096);
+
+        new HeldUpload(photograph, Photos, UploadState.Failed, "This page cannot upload a file until it runs in the browser.")
+            .Refusal.Should().BeNull();
+        new HeldUpload(photograph, Photos, UploadState.Failed).Refusal.Should().Be(UploadRefusal.Format);
+        new HeldUpload(photograph, Photos, UploadState.Waiting).Refusal.Should().BeNull();
+    }
+
     private static T InCulture<T>(string culture, Func<T> read)
     {
         var (ui, format) = (CultureInfo.CurrentUICulture, CultureInfo.CurrentCulture);
@@ -133,13 +146,14 @@ public sealed class UploadRefusalCultureTests
         }
     }
 
-    private sealed class HeldUpload(PickedFile file, UploadPolicy policy, UploadState state) : Upload(file, policy)
+    private sealed class HeldUpload(PickedFile file, UploadPolicy policy, UploadState state, string? error = null)
+        : Upload(file, policy)
     {
         public override UploadState State => state;
 
         public override long Sent => 0;
 
-        public override string? Error => null;
+        public override string? Error => error;
 
         public override UploadedFile? Result => null;
 

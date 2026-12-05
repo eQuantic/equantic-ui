@@ -55,9 +55,9 @@ public abstract class Upload
 
     /// <summary>
     /// Why the upload <see cref="UploadState.Failed"/>, when its policy did not refuse the file: the server's
-    /// reason as it gave it, or the connection's. Null while it has not failed, and when the policy refused
-    /// the file before it was sent, which <see cref="Refusal"/> names; a target with nothing to send through
-    /// (server rendering) says so here whatever the policy answers.
+    /// reason as it gave it, or the connection's, or a target's with nothing to send through (server
+    /// rendering). Null while it has not failed, and when the policy refused the file before it was sent,
+    /// which <see cref="Refusal"/> names.
     /// </summary>
     public abstract string? Error { get; }
 
@@ -67,11 +67,14 @@ public abstract class Upload
     /// than words, so whoever shows it says it in the page's culture: <c>FileUpload</c> with
     /// <c>SdkStrings.UploadRefused(upload.Policy, refusal)</c>, the words the server answers with (#2026).
     /// <para>
-    /// It is the policy's own answer for the file, asked again: every target asks the policy before it sends,
-    /// so a file the policy refuses is one that failed for that reason and no other.
+    /// It is the policy's own answer for the file, asked again once the upload failed with no reason of its
+    /// own: every target asks the policy before it sends, so a file the policy refuses is one that failed for
+    /// that reason and no other, and a target that gives a reason (one with nothing to send through) failed for
+    /// that one.
     /// </para>
     /// </summary>
-    public UploadRefusal? Refusal => State == UploadState.Failed ? Policy.RefusalOf(File.Name, File.Size) : null;
+    public UploadRefusal? Refusal =>
+        State == UploadState.Failed && Error is null ? Policy.RefusalOf(File.Name, File.Size) : null;
 
     /// <summary>The file as a Server Action receives it, once <see cref="UploadState.Completed"/>; null
     /// before.</summary>

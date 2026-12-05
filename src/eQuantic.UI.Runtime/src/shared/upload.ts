@@ -195,10 +195,13 @@ export class Upload {
 
   /**
    * The rule of its policy that refused the file before anything was sent, or null: the policy's own
-   * answer, asked again once the upload failed, since a file it refuses is never sent. The C# `Refusal`.
+   * answer, asked again once the upload failed with no reason of its own, since a file it refuses is never
+   * sent. The C# `Refusal`.
    */
   get refusal(): UploadRefusalValue | null {
-    return this._state === 'failed' ? this.policy.refusalOf(this.file.name, this.file.size) : null;
+    return this._state === 'failed' && this._error === null
+      ? this.policy.refusalOf(this.file.name, this.file.size)
+      : null;
   }
 
   get result(): UploadedFile | null {
