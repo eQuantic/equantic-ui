@@ -64,13 +64,13 @@ public class SharedComponentTranspilationTests
 
 
     /// <summary>
-    /// The two engines' sources, the code editor's and the spreadsheet's: each project directory,
+    /// The three engines' sources, the code editor's, the spreadsheet's and the mask's: each project directory,
     /// recursively, minus what the build writes. Their folders (Document, Languages, Editing…)
     /// organise them for a reader; the transpiler takes all of it, so a type added to any folder
     /// reaches the runtime without a line here.
     /// </summary>
     internal static IEnumerable<string> EngineSources(string root) =>
-        new[] { "eQuantic.UI.Code", "eQuantic.UI.Sheet" }
+        new[] { "eQuantic.UI.Code", "eQuantic.UI.Sheet", "eQuantic.UI.Masking" }
             .SelectMany(project => Directory.GetFiles(Path.Combine(root, "src", project), "*.cs", SearchOption.AllDirectories))
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                 && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));

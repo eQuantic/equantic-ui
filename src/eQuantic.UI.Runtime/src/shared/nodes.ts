@@ -1,5 +1,15 @@
 import type { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';
-import type { BoxConstraints, ContextRequest, FontFamily, Point, PointerEvent, Rect, Size } from './value-types';
+import type {
+  BoxConstraints,
+  ContextRequest,
+  FontFamily,
+  Point,
+  PointerEvent,
+  Rect,
+  Size,
+  TextEdit,
+  TextEditingValue,
+} from './value-types';
 import type { PickedFile } from './picked-file';
 import type { OpacityGradient } from './vocabulary';
 /**
@@ -64,6 +74,7 @@ import type {
   TextAlignmentValue,
   TypeRoleValue,
   TableRoleValue,
+  TextCommandValue,
   TextEntryKindValue,
   TileAttachmentValue,
   TileRepeatValue,
@@ -874,6 +885,24 @@ export interface DragDismissNode extends VisualNodeValue {
   onDismiss?: (() => void) | null;
 }
 
+/**
+ * The C# `ITextInputFormatter` (#1966), member for member: the rule a text entry's edits pass through before they
+ * land, and the door its undo, redo and overwrite commands reach. A transpiled class (a mask's `MaskFormatter`) or an
+ * app's own satisfies it structurally.
+ */
+export interface ITextInputFormatter {
+  /** The field's state after the edit, or `current` itself when the edit is refused. */
+  format(current: TextEditingValue, edit: TextEdit): TextEditingValue;
+  /** The field's state after the command, or null when the formatter does not take it. */
+  command(current: TextEditingValue, command: TextCommandValue): TextEditingValue | null;
+  /** Whether what the field takes is prose. */
+  readonly prose: boolean;
+  /** Whether a typed character replaces the one after the caret. */
+  readonly overwriting: boolean;
+  /** Whether the character at `index` of `text` is the formatter's own rather than one that was entered. */
+  isLiteral(text: string, index: number): boolean;
+}
+
 /** Spec B9/B10 primitive: single-line text entry — a real chrome-less <input> on web. */
 export interface TextEntryNode extends VisualNodeValue {
   nodeKind: 'textEntry';
@@ -893,6 +922,8 @@ export interface TextEntryNode extends VisualNodeValue {
   obscure?: boolean;
   /** What the field takes (C# `TextEntryKind`): its keyboard, its autofill, and that a value is no prose. */
   kind?: TextEntryKindValue;
+  /** The rule every edit passes through before it lands (C# `Formatter`, #1966); null takes edits as made. */
+  formatter?: ITextInputFormatter | null;
   role: string;
   /** Takes focus on MOUNT (the command-palette contract) — the attribute alone only fires on the
    * initial document parse, so the client lowering focuses it too. */

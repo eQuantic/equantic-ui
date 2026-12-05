@@ -113,6 +113,16 @@ public sealed class TextInput : StatefulComponent
     /// <see cref="Prefix"/> is. Flutter's <c>InputDecoration.suffixText</c>.</summary>
     public string? Suffix { get; private set; }
 
+    /// <summary>
+    /// The rule every edit of the field passes through before it lands, handed to its entry (#1974): a mask's
+    /// <c>MaskFormatter</c>, or an app's own. It keeps its own state (a history, an overwrite mode), so a parent keeps
+    /// one instance across its rebuilds. Set by an initializer rather than a constructor parameter: eqc reads an
+    /// interface a component's constructor takes as a dependency the container hands it, and leaves the argument out.
+    /// Backed by a field, so <see cref="AdoptConfig"/> can carry it.
+    /// </summary>
+    public ITextInputFormatter? Formatter { get => _formatter; init => _formatter = value; }
+    private ITextInputFormatter? _formatter;
+
     /// <summary>This field's own look, laid over the theme's <see cref="IAppTheme.Input"/> slot with
     /// <see cref="InputTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
     public InputTheme? Style { get; private set; }
@@ -157,6 +167,7 @@ public sealed class TextInput : StatefulComponent
         Prefix = fresh.Prefix;
         Suffix = fresh.Suffix;
         Style = fresh.Style;
+        _formatter = fresh.Formatter;
         _disabled = fresh.Disabled;
         _autofocus = fresh.Autofocus;
         _obscure = fresh.Obscure;
@@ -224,6 +235,7 @@ public sealed class TextInput : StatefulComponent
             Placeholder = Placeholder,
             Label = named ? AccessibleName(SemanticLabel!) : null,
             Kind = Kind,
+            Formatter = Formatter,
             Invalid = hasError,
             Disabled = Disabled,
             Obscure = Obscure,

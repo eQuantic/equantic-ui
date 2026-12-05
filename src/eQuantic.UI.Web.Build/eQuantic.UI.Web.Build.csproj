@@ -28,6 +28,7 @@
     <!-- The two engines' enums are vocabulary enums too (EnumUnionsTsGenerator reads them). -->
     <ProjectReference Include="..\eQuantic.UI.Code\eQuantic.UI.Code.csproj" />
     <ProjectReference Include="..\eQuantic.UI.Sheet\eQuantic.UI.Sheet.csproj" />
+    <ProjectReference Include="..\eQuantic.UI.Masking\eQuantic.UI.Masking.csproj" />
     <ProjectReference Include="..\eQuantic.UI.Components\eQuantic.UI.Components.csproj" />
     <!-- IconRegistry is the single source the icon twin reads. It belongs to the realizer, which
          resolves glyphs at render time; this only borrows it. -->

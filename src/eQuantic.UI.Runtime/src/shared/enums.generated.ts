@@ -1,6 +1,6 @@
 /**
  * GENERATED — do not edit. One string union per non-flags enum of the C# vocabulary
- * (eQuantic.UI.Primitives, eQuantic.UI.Code and eQuantic.UI.Sheet), spelled as the
+ * (eQuantic.UI.Primitives, eQuantic.UI.Code, eQuantic.UI.Sheet and eQuantic.UI.Masking), spelled as the
  * transpiler emits its members: camelCase strings.
  * Regenerate: EQ_UPDATE_ENUMS_TS=1 dotnet test eQuantic.UI.Web.Tests
  * (EnumUnionsTsGeneratorTests pins this file byte-for-byte against the generator).
@@ -134,6 +134,8 @@ export type IconsValue =
 
 export type ImageFitValue = 'contain' | 'cover' | 'stretch';
 
+export type InsertKeyModeValue = 'default' | 'insert' | 'overwrite';
+
 export type KeyboardConventionValue = 'standard' | 'apple';
 
 export type LiveRegionUrgencyValue = 'polite' | 'assertive';
@@ -141,6 +143,14 @@ export type LiveRegionUrgencyValue = 'polite' | 'assertive';
 export type LoopEffectValue = 'slideX';
 
 export type MainAlignValue = 'start' | 'center' | 'end' | 'spaceBetween';
+
+export type MaskCaseConversionValue = 'none' | 'toLower' | 'toUpper';
+
+export type MaskResultHintValue =
+  'unknown' | 'characterEscaped' | 'noEffect' | 'sideEffect' | 'success' | 'positionOutOfRange'
+  | 'nonEditPosition' | 'unavailableEditPosition' | 'promptCharNotAllowed' | 'invalidInput'
+  | 'signedDigitExpected' | 'letterExpected' | 'digitExpected' | 'alphanumericCharacterExpected'
+  | 'asciiCharacterExpected';
 
 export type NavigableMoveValue =
   'previousItem' | 'nextItem' | 'previousRow' | 'nextRow' | 'previousPage' | 'nextPage'
@@ -218,7 +228,11 @@ export type TableRoleValue = 'group' | 'table' | 'grid';
 
 export type TextAlignmentValue = 'start' | 'center' | 'end';
 
+export type TextCommandValue = 'undo' | 'redo' | 'toggleOverwrite';
+
 export type TextDirectionValue = 'leftToRight' | 'rightToLeft';
+
+export type TextEditKindValue = 'typed' | 'pasted' | 'deletedBackward' | 'deletedForward';
 
 export type TextEntryKindValue = 'text' | 'email' | 'phone' | 'url' | 'number' | 'decimal';
 
@@ -291,10 +305,13 @@ export type {
     IconGlyphStyleValue as $IconGlyphStyleValue,
     IconsValue as $IconsValue,
     ImageFitValue as $ImageFitValue,
+    InsertKeyModeValue as $InsertKeyModeValue,
     KeyboardConventionValue as $KeyboardConventionValue,
     LiveRegionUrgencyValue as $LiveRegionUrgencyValue,
     LoopEffectValue as $LoopEffectValue,
     MainAlignValue as $MainAlignValue,
+    MaskCaseConversionValue as $MaskCaseConversionValue,
+    MaskResultHintValue as $MaskResultHintValue,
     NavigableMoveValue as $NavigableMoveValue,
     NavigableRoleValue as $NavigableRoleValue,
     NetworkKindValue as $NetworkKindValue,
@@ -325,7 +342,9 @@ export type {
     TableCellRoleValue as $TableCellRoleValue,
     TableRoleValue as $TableRoleValue,
     TextAlignmentValue as $TextAlignmentValue,
+    TextCommandValue as $TextCommandValue,
     TextDirectionValue as $TextDirectionValue,
+    TextEditKindValue as $TextEditKindValue,
     TextEntryKindValue as $TextEntryKindValue,
     ThemeModeValue as $ThemeModeValue,
     TileAttachmentValue as $TileAttachmentValue,

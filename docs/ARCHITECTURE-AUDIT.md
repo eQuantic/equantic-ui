@@ -123,6 +123,7 @@ move, its address does not.
 |---|---|---|---|---|
 | `Primitives` — the vocabulary, the tokens, the contracts | 12,547 | 91 | 253 | nothing |
 | `Code` — the code editing engine (moved out of `Primitives`, 2026-09-23) | 2,452 | 36 | 36 | Primitives |
+| `Masking` — the mask engine held to .NET's `MaskedTextProvider` (added 2026-12-01, #1966) | 1,440 | 10 | 3 | Primitives |
 | `Components` — the write-once library | 9,593 | 61 | 99 | Primitives, Code |
 | `Charts` — the write-once charts | 839 | 5 | 12 | Primitives, Components |
 | `Web` — the SSR realizer and the DOM escape hatch | 6,449 | 22 | 39 | Primitives |

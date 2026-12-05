@@ -1,6 +1,7 @@
 using System.Reflection;
 using eQuantic.UI.Code;
 using eQuantic.UI.Codegen;
+using eQuantic.UI.Masking;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Sheet;
 
@@ -9,8 +10,8 @@ namespace eQuantic.UI.Web.Build;
 /// <summary>
 /// Generates the TypeScript module that NAMES every vocabulary enum on the other side
 /// (<c>src/shared/enums.generated.ts</c>): one string union per non-flags enum of
-/// <c>eQuantic.UI.Primitives</c> and of the two engines beside it (<c>eQuantic.UI.Code</c> and
-/// <c>eQuantic.UI.Sheet</c>), with the camelCase member strings the transpiler emits.
+/// <c>eQuantic.UI.Primitives</c> and of the three engines beside it (<c>eQuantic.UI.Code</c>,
+/// <c>eQuantic.UI.Sheet</c> and <c>eQuantic.UI.Masking</c>), with the camelCase member strings the transpiler emits.
 /// <para>
 /// The unions exist so a transpiled component can FORWARD its own enum property into a vocabulary
 /// slot. A property declared <c>string</c> is wider than a slot declared <c>MainAlignValue</c>, so
@@ -31,7 +32,7 @@ public static class EnumUnionsTsGenerator
         var ts = new CodeWriter();
         ts.AppendLine("/**");
         ts.AppendLine(" * GENERATED — do not edit. One string union per non-flags enum of the C# vocabulary");
-        ts.AppendLine(" * (eQuantic.UI.Primitives, eQuantic.UI.Code and eQuantic.UI.Sheet), spelled as the");
+        ts.AppendLine(" * (eQuantic.UI.Primitives, eQuantic.UI.Code, eQuantic.UI.Sheet and eQuantic.UI.Masking), spelled as the");
         ts.AppendLine(" * transpiler emits its members: camelCase strings.");
         ts.AppendLine(" * Regenerate: EQ_UPDATE_ENUMS_TS=1 dotnet test eQuantic.UI.Web.Tests");
         ts.AppendLine(" * (EnumUnionsTsGeneratorTests pins this file byte-for-byte against the generator).");
@@ -80,12 +81,13 @@ public static class EnumUnionsTsGenerator
 
     /// <summary>
     /// Every non-flags enum of the vocabulary assemblies a twin can name (<see cref="UnionsIn"/>), in name order so the
-    /// file is stable whatever order reflection hands them back. The same three the compiler routes as vocabulary
+    /// file is stable whatever order reflection hands them back. The same four the compiler routes as vocabulary
     /// (<c>RuntimeProvidedTypeScanner.VocabularyNamespaces</c>): an enum it annotates with a union this file does not
     /// declare is a transpiled twin that does not compile.
     /// </summary>
     public static IEnumerable<Type> Unions() =>
-        UnionsIn([typeof(VisualNode).Assembly, typeof(CodeEditorController).Assembly, typeof(SheetController).Assembly]);
+        UnionsIn([typeof(VisualNode).Assembly, typeof(CodeEditorController).Assembly, typeof(SheetController).Assembly,
+            typeof(MaskFormatter).Assembly]);
 
     /// <summary>
     /// The enums of <paramref name="assemblies"/> a twin can name, so each needs its union: every top-level non-flags
