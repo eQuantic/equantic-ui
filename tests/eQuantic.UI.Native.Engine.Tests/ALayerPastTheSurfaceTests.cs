@@ -91,4 +91,29 @@ public class ALayerPastTheSurfaceTests
         builder.Build().LayerMeetsSurface(0, Size, Size).Should().BeTrue(
             "a box that is not a number cannot be said to miss the surface, so the layer is drawn as it always was");
     }
+
+    /// <summary>
+    /// A box that is not a number on ONE axis is not a number either. A transform carries a NaN into both axes (a zero
+    /// times NaN is NaN), but a clip is baked in device space and cuts the reach as it is, so a replayed command whose
+    /// clip has no measurable x keeps a finite y: that y, far below the surface, decides nothing.
+    /// </summary>
+    [Fact]
+    public void ACommandWhoseReachIsNotANumberOnOneAxis_ReachesEverything()
+    {
+        var builder = new DisplayListBuilder();
+        builder.PushLayer(0.5f);
+        builder.Replay(new DrawCommand
+        {
+            Kind = DrawCommandKind.FillRRect,
+            Shape = new RRect(new Rect(0, 10_000, 10, 10)),
+            Paint = Ink,
+            Transform = Matrix2D.Identity,
+            TextureId = -1,
+            Clip = new RRect(new Rect(float.NaN, 0, 10, 20_000)),
+        }, Matrix2D.Identity);
+        builder.PopLayer();
+
+        builder.Build().LayerMeetsSurface(0, Size, Size).Should().BeTrue(
+            "its x is not a number, so the y that misses the surface decides nothing");
+    }
 }

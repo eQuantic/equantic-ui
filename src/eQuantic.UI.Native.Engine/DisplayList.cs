@@ -294,13 +294,16 @@ public sealed class DisplayList
     }
 
     /// <summary>
-    /// A device-space box by its edges. Empty only when an edge is a number and the box has none of the area
-    /// between them: a NaN edge compares false both ways, so a box that is not a number is never empty, and a
-    /// command whose transform made one reaches everything rather than nothing.
+    /// A device-space box by its edges. Empty only when all four edges are numbers and the box has none of the area
+    /// between them: a box with a NaN edge, on either axis, is never empty, so a command whose transform or clip
+    /// made one reaches everything rather than nothing. A transform carries a NaN into both axes, but a clip, baked
+    /// in device space, can bring one into a single axis, and the other axis then decides nothing.
     /// </summary>
     private readonly record struct Bounds(float Left, float Top, float Right, float Bottom)
     {
-        public bool IsEmpty => Right <= Left || Bottom <= Top;
+        public bool IsEmpty =>
+            !(float.IsNaN(Left) || float.IsNaN(Top) || float.IsNaN(Right) || float.IsNaN(Bottom))
+            && (Right <= Left || Bottom <= Top);
 
         public Bounds Cut(Bounds other) => new(
             MathF.Max(Left, other.Left), MathF.Max(Top, other.Top),
