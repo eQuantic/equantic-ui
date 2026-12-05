@@ -42,9 +42,11 @@ public class UIOptions
     /// Lets pages served from <paramref name="origins"/> frame the app's pages and talk to them through
     /// <c>IFrameHost</c>: an editor that shows the site to edit it where it is. A message from a page
     /// of any other origin is dropped in the browser, and none is ever posted to one. Each is a bare
-    /// <c>scheme://host[:port]</c>, they add to <c>EQuantic:FrameHost:AllowedOrigins</c> in
-    /// configuration, and they join the Content-Security-Policy's <c>frame-ancestors</c>, since a page
-    /// that may talk to the app's pages has to be able to frame them.
+    /// <c>scheme://host[:port]</c>, and they add to <c>EQuantic:FrameHost:AllowedOrigins</c> in
+    /// configuration. Beside the app's own origin, they are then the only pages that may frame the
+    /// app's pages, with the Content-Security-Policy on (they join its <c>frame-ancestors</c>) or off
+    /// (each page is written <c>frame-ancestors 'self'</c> and these). A plain <c>http</c> one stops the
+    /// app at start outside Development, unless its host is the loopback. See <see cref="FrameHostOptions"/>.
     /// </summary>
     public UIOptions AllowFrameHostOrigins(params string[] origins)
     {

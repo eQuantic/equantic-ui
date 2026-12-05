@@ -56,20 +56,6 @@ public static class UIExtensions
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
 
     /// <summary>
-    /// The origins of the pages allowed to frame this one and talk to it, as the browser writes an
-    /// origin (<c>scheme://host[:port]</c>, the default port left out), so the runtime compares each
-    /// message's origin with them exactly; null when there are none, and nothing is written (#2078).
-    /// </summary>
-    private static IReadOnlyList<string>? FrameHostOrigins(IServiceProvider services)
-    {
-        var allowed = services.GetService<IOptions<FrameHostOptions>>()?.Value.AllowedOrigins;
-        if (allowed is not { Count: > 0 }) return null;
-        return allowed.Select(origin => ServerActionOrigins.Normalize(origin) ?? origin)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-    }
-
-    /// <summary>
     /// The id every served bundle carries in its URL, so a browser may cache it forever and still
     /// pick up a new one the moment it exists.
     /// <para>
@@ -148,8 +134,12 @@ public static class UIExtensions
             .ValidateOnStart();
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidateOptions<FrameHostOptions>, FrameHostOptionsValidator>());
+        // The same origins as the page serves them: in its configuration, and in the header that lets
+        // them alone frame it, with the policy on or off.
+        services.TryAddSingleton<FrameHosts>();
         // A page that may talk to the app's pages has to be able to frame them: each one joins the
-        // policy's frame-ancestors, which is read only when the app turned the policy on.
+        // policy's frame-ancestors when the app turned the policy on, and FrameHosts writes them
+        // alone when it did not.
         services.AddOptions<ContentSecurityPolicyOptions>()
             .Configure<IOptions<FrameHostOptions>>((policy, hosts) =>
             {
@@ -1236,7 +1226,9 @@ public static class UIExtensions
             // The pages allowed to frame this one and talk to it (#2078): the browser checks every
             // message's origin against them, and only the server reads the configuration that names
             // them. Written when there are any.
-            FrameHosts: FrameHostOrigins(context.RequestServices),
+            FrameHosts: context.RequestServices.GetService<FrameHosts>()?.Origins is { Count: > 0 } frameHosts
+                ? frameHosts
+                : null,
             // What a developer reports an error raised inside the SDK against, read where it is
             // decided, the Server's own assembly. Development alone: a version is nothing a visitor needs.
             SdkVersion: isDevelopment ? SdkVersion : null), ClientConfig.Json);
@@ -1287,8 +1279,10 @@ public static class UIExtensions
                ;
         });
 
-        // The page's policy, with the nonce its scripts carry, when the app turned one on (#1267).
+        // The page's policy, with the nonce its scripts carry, when the app turned one on (#1267), and
+        // the frame hosts alone may frame it when that policy does not already say so (#2078).
         context.RequestServices.GetService<ContentSecurityPolicy>()?.WriteTo(context.Response, nonce);
+        context.RequestServices.GetService<FrameHosts>()?.RestrictFraming(context.Response);
         context.Response.ContentType = "text/html";
         await context.Response.WriteAsync(html);
     }
