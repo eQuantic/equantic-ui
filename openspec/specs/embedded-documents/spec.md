@@ -47,7 +47,9 @@ A `WebFrame` loaded by address SHALL hand its `OnMessage` every message the docu
 through the channel, as a `FrameMessage` whose `Origin` is the origin the browser stamped. It SHALL
 drop, before the callback, a message from any window but the frame's, a message from the frame's
 window under any origin but the origin of the address it loaded, and any message that is not the
-channel's. A frame whose document is handed over whole, or whose origin is opaque, SHALL hear nothing.
+channel's. A frame that declares `OnMessage` or `Post` and whose document is handed over whole, or
+whose `Sandbox` lacks `SameOrigin`, has no origin a message could be traced to: both web realizers SHALL
+refuse it with a message naming the fix, and SHALL never add `SameOrigin` for it.
 
 #### Scenario: The framed page selects a text
 
@@ -58,6 +60,11 @@ channel's. A frame whose document is handed over whole, or whose origin is opaqu
 
 - **WHEN** the framing page posts to its own window, or the frame's window speaks under another origin
 - **THEN** `OnMessage` is not called
+
+#### Scenario: A frame that talks without its origin
+
+- **WHEN** a page frames an address with `OnMessage` and the default sandbox, `Scripts` alone
+- **THEN** the server and the browser refuse the frame, naming `WebSandbox.SameOrigin`
 
 ### Requirement: A framing page posts to the document in its frame once per version
 
@@ -75,8 +82,11 @@ nothing, and a new version SHALL send again.
 `IFrameHost` SHALL post to the page that frames it only when that page's origin is one the app allows
 with `AllowFrameHostOrigins` or `EQuantic:FrameHost:AllowedOrigins`, and SHALL hand its subscribers only
 messages from the parent window under one of those origins. The allowed origins SHALL come from the
-server, checked at start, and never from a message. Each allowed origin SHALL also join the
-Content-Security-Policy's `frame-ancestors`.
+server, checked at start, and never from a message. Beside the app's own origin, the allowed origins
+SHALL be the only pages that may frame the app's pages, with the Content-Security-Policy on or off: they
+SHALL join an enforcing policy's `frame-ancestors`, and without one every page SHALL carry
+`Content-Security-Policy: frame-ancestors 'self'` and those origins. A plain `http` origin whose host is
+not the loopback SHALL stop the app at start outside Development.
 
 #### Scenario: A framing page the app does not allow
 
@@ -87,6 +97,16 @@ Content-Security-Policy's `frame-ancestors`.
 
 - **WHEN** `EQuantic:FrameHost:AllowedOrigins` holds `https://editor.example.com/edit`
 - **THEN** the app stops at start, naming the value
+
+#### Scenario: Frame hosts with the policy off
+
+- **WHEN** the app allows `https://editor.example.com` as a frame host and turned no policy on
+- **THEN** each page carries `Content-Security-Policy: frame-ancestors 'self' https://editor.example.com`
+
+#### Scenario: A plain http frame host
+
+- **WHEN** `EQuantic:FrameHost:AllowedOrigins` holds `http://editor.example.com` outside Development
+- **THEN** the app stops at start, naming the value, while `http://localhost:5001` starts
 
 ### Requirement: The framed page's capability is inert where there is nobody to talk to
 

@@ -14,3 +14,8 @@
 
 - [x] 3.1 Document the channel in the `WebFrame` section of the wiki's Components page and `IFrameHost` on the Capabilities page, in all five languages, and compile the snippets in `WikiClaimsCompile`.
 - [x] 3.2 Write the ledger entry under `docs/ledger/`, citing #2078.
+
+## 4. Hardening
+
+- [x] 4.1 Write `frame-ancestors 'self'` and the frame hosts on every page when no enforcing policy carries them (`FrameHosts`), and refuse a plain `http` frame host off the loopback outside Development. Verify `FrameHostTests`.
+- [x] 4.2 Refuse a `WebFrame` that talks without `SameOrigin` or to a document handed over whole, in `WebLoweringVisitor` and `lowering.ts`, pinned against `web-frame-channel.fixture.json`. Verify `WebFrameRealizerTests` and `frame-channel.spec.ts`.

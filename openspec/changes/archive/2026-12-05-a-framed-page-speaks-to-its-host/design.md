@@ -39,6 +39,19 @@ The same list joins the policy's `frame-ancestors`, because a page that may talk
 has to be able to frame them; the other way does not hold, and `AllowFramingBy` lets a page frame
 without being heard.
 
+The list also restricts who may frame the pages when the app turned no policy on. A page that shows
+editing controls when framed, which is what the channel is for, could otherwise be framed by any site
+and pressed under a page that hides it. The SDK knows the list, so it applies it: without an enforcing
+policy every page carries `Content-Security-Policy: frame-ancestors 'self'` and the list, and nothing
+else, since a browser enforces no `frame-ancestors` from a report-only policy either. A plain `http`
+origin outside Development is refused at start unless it is the loopback, since anyone on the network
+between the browser and it could pose as it.
+
+A frame that talks needs its document's origin. Without `SameOrigin` the browser gives the document an
+opaque one, and a document handed over whole has none of its own, so the channel could hear and send
+nothing. Both realizers refuse such a frame with one message naming the fix rather than leave it silent,
+and neither adds `SameOrigin` itself, which would loosen the isolation the developer chose.
+
 ## The message is two strings
 
 A browser clones whatever object it is handed, so the shape of a message would be what the sender's
