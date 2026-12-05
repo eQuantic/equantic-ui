@@ -23,7 +23,8 @@ internal static class ComponentCatalog
     /// The components plausible arguments cannot read, and how each is built instead: a navigation refuses
     /// an empty list of destinations, a dialog an empty row of actions, a list beside a detail a list that
     /// builds nothing; and a calendar left without a date shows the month the clock says, so what it reads
-    /// would name another month every month.
+    /// would name another month every month; an avatar draws its initials only when it is given a child, and an
+    /// empty state's picture is a node (#1613), so each is built with what the pins always showed.
     /// </summary>
     public static IReadOnlyDictionary<Type, Func<VisualNode>> Overrides { get; } = new Dictionary<Type, Func<VisualNode>>
     {
@@ -32,6 +33,8 @@ internal static class ComponentCatalog
         [typeof(ListDetail)] = () => new ListDetail(() => new Text("Inbox"), () => new Text("Message")),
         [typeof(Dialog)] = () => Page(new Dialog("Sign out?", "You can sign back in anytime.",
             [new DialogAction("Stay", null, Variant.Ghost), new DialogAction("Sign out")])),
+        [typeof(Avatar)] = () => new Avatar("x"),
+        [typeof(EmptyState)] = () => new EmptyState(new Icon(default(IconGlyph)), "x"),
         [typeof(eQuantic.UI.Components.Calendar)] = () => new eQuantic.UI.Components.Calendar(new DateOnly(2026, 7, 17), _ => { }),
         // An empty tree draws nothing to compare: an open folder, a picked file and a closed one.
         [typeof(TreeView)] = () => new TreeView(

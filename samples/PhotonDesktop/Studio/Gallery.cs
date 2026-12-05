@@ -660,7 +660,7 @@ public static partial class Gallery
         layers.Add(section);
         layers.Add(new Toast(state.Toast)
         {
-            ActionLabel = "Undo",
+            Action = "Undo",
             OnAction = () => mutate(() => state.Toast = null),
         });
         return layers;
