@@ -416,6 +416,17 @@ public class WikiClaimsCompile
         ]);
     }
 
+    /// <summary>Components, "A part takes a name of its own" (preview.77, #1935): a rating drawn as glyphs, and an
+    /// avatar with its status, each one picture named by its author.</summary>
+    private sealed class NamedPartPage : Primitives.StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => Column(children:
+        [
+            Semantics(Row(children: [Icon(Icons.Heart), Icon(Icons.Heart), Icon(Icons.Heart)]), "Rated 3 of 5"),
+            Semantics(Row(children: [Avatar("JD"), Icon(Icons.CheckCircle)]), "Jane Doe, online"),
+        ]);
+    }
+
     /// <summary>Components, "ContextTarget and ContextMenu: a menu asked for anywhere" (preview.69, #1531): a
     /// file's card with its menu, and the blocks it is made of for a panel of another look.</summary>
     private sealed class FileMenuPage : Primitives.StatefulComponent
