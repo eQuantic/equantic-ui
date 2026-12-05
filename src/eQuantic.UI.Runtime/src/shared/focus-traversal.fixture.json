@@ -504,6 +504,29 @@
       ]
     },
     {
+      "name": "a walk that would leave the page asks nothing, and the request before it still lands",
+      "view": "leaves",
+      "nodes": { "a": { }, "b": { } },
+      "frame": { "stops": [["A", "a"], ["B", "b"]] },
+      "steps": [
+        { "request": "b", "heard": ["asked"] },
+        { "next": "b", "returns": false, "heard": [] },
+        { "apply": true, "move": "to B", "heard": ["b.changed", "b.onFocusChange true"], "focus": "B", "hasFocus": ["b"], "primary": "b" }
+      ]
+    },
+    {
+      "name": "a node moved into another scope is no longer the child its old scope gives the focus back to",
+      "nodes": { "s1": { "scope": true }, "s2": { "scope": true }, "a": { }, "b": { }, "c": { } },
+      "frame": { "stops": [["A", "s1", "a"], ["B", "s2", "b"], ["C", "s1", "c"]] },
+      "steps": [
+        { "focused": "A", "heard": ["s1.changed", "s1.onFocusChange true", "a.changed", "a.onFocusChange true"], "focus": "A", "hasFocus": ["s1", "a"], "primary": "a" },
+        { "attach": { "stops": [["A", "s2", "a"], ["B", "s2", "b"], ["C", "s1", "c"]] }, "heard": ["s1.changed", "s1.onFocusChange false", "s2.changed", "s2.onFocusChange true"], "focus": "A", "hasFocus": ["s2", "a"], "primary": "a" },
+        { "focused": "B", "heard": ["a.changed", "a.onFocusChange false", "b.changed", "b.onFocusChange true"], "focus": "B", "hasFocus": ["s2", "b"], "primary": "b" },
+        { "request": "s1", "heard": ["asked"] },
+        { "apply": true, "move": "to C", "heard": ["s2.changed", "s2.onFocusChange false", "s1.changed", "s1.onFocusChange true", "b.changed", "b.onFocusChange false", "c.changed", "c.onFocusChange true"], "focus": "C", "hasFocus": ["s1", "c"], "primary": "c" }
+      ]
+    },
+    {
       "name": "NextFocus from a node of a dialog stays inside the dialog",
       "nodes": { "a": { }, "d": { "scope": true }, "d1": { }, "d2": { } },
       "frame": { "stops": [["A", "a"], ["D1", "d", "d1"], ["D2", "d", "d2"]], "modal": "d" },
@@ -520,7 +543,7 @@
       "frame": { "stops": [["B", "b"], ["C", "c"]] },
       "steps": [
         { "focused": "C", "heard": ["c.changed", "c.onFocusChange true"], "focus": "C", "hasFocus": ["c"], "primary": "c" },
-        { "next": "c", "returns": false, "heard": ["asked"] },
+        { "next": "c", "returns": false, "heard": [] },
         { "apply": true, "move": "none" },
         { "previous": "c", "returns": true, "heard": ["asked"] },
         { "apply": true, "move": "to B", "heard": ["c.changed", "c.onFocusChange false", "b.changed", "b.onFocusChange true"], "focus": "B", "hasFocus": ["b"], "primary": "b" }

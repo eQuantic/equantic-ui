@@ -62,7 +62,7 @@ public class FocusNode
     /// that has not landed yet lands, so three calls before one write move three stops, as three Tabs do; inside a
     /// modal layer it stays in the layer.</summary>
     /// <returns>Whether the keyboard has somewhere to go: false when the node is not shown, when the walk leaves the
-    /// page (the browser's own Tab does that), and when it ends where it began.</returns>
+    /// page (the browser's own Tab does that, and the call asks nothing), and when it ends where it began.</returns>
     public bool NextFocus() => Manager is { } manager && manager.AskToMove(this, true);
 
     /// <summary>Moves the keyboard to the stop before the one that has it, as Shift+Tab does, after the next write:

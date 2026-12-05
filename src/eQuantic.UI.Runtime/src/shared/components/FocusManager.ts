@@ -78,7 +78,7 @@ export class FocusManager {
         }
         this._spare = this._nodes;
         this._nodes = shown;
-        for (const node of $eq.collections.listWalk(shown)) { let scope: any; let child: any; if ((node instanceof FocusScopeNode && (scope = node, true)) && (child = scope.focusedChild) != null && !(child.manager === this)) scope.focusedChild = null; }
+        for (const node of $eq.collections.listWalk(shown)) { let scope: any; let child: any; if ((node instanceof FocusScopeNode && (scope = node, true)) && (child = scope.focusedChild) != null && !(child.enclosingScope === scope)) scope.focusedChild = null; }
         if (this._primary != null && this.indexOfStop(this._primary) < 0 && !this.isModalPosition(this._primary)) this._primary = null;
         this.settle(this.chainOf(this._primary));
         let pending: FocusRequest | null = null;
@@ -148,8 +148,9 @@ export class FocusManager {
         let chained = this._request != null;
         let from = chained ? this.lands(this._request!) : this._primary;
         let move = this.traverseFrom(from, forward);
+        if (move.leavesView) return false;
         this.ask(new FocusRequest(forward ? 'next' : 'previous', node, FocusNode.nextAsk(), chained, from));
-        return !move.leavesView && move.to != null && !(move.to === from);
+        return move.to != null && !(move.to === from);
     }
 
     lands(request: FocusRequest) {

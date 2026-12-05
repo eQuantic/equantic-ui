@@ -137,8 +137,11 @@ public sealed class FocusManager
         }
         _spare = _nodes;
         _nodes = shown;
+        // A scope forgets the child it gives the focus back to once that child is no longer in it: gone from the frame,
+        // or moved under another scope. Flutter's reparenting does the same: a node that changes scope leaves its old
+        // scope's focused children, and one that moves inside the same scope stays among them.
         foreach (var node in shown)
-            if (node is FocusScopeNode scope && scope.FocusedChild is { } child && !ReferenceEquals(child.Manager, this))
+            if (node is FocusScopeNode scope && scope.FocusedChild is { } child && !ReferenceEquals(child.EnclosingScope, scope))
                 scope.FocusedChild = null;
 
         // A stop that held the focus and is gone leaves nothing focused.
@@ -256,9 +259,12 @@ public sealed class FocusManager
         var chained = _request != null;
         var from = chained ? Lands(_request!) : _primary;
         var move = TraverseFrom(from, forward);
+        // A walk that would leave the page moves nothing and asks nothing, as Flutter's nextFocus that finds no node
+        // changes nothing: an ask still waiting for the write keeps its place.
+        if (move.LeavesView) return false;
         Ask(new FocusRequest(forward ? FocusRequestKind.Next : FocusRequestKind.Previous, node, FocusNode.NextAsk(),
             chained, from));
-        return !move.LeavesView && move.To != null && !ReferenceEquals(move.To, from);
+        return move.To != null && !ReferenceEquals(move.To, from);
     }
 
     /// <summary>Where the focus is once <paramref name="request"/> lands: where its move goes, or where the focus is
