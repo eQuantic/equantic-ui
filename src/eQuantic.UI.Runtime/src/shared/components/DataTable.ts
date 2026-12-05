@@ -1,4 +1,4 @@
-import { $eq, $TextAlignmentValue, Adjustable, Box, BoxStyle, BuildContext, Checkbox, Column, DataColumn, DataRow, Draggable, EdgeInsets, Grid, GridTrack, Icon, IconGlyph, Motion, Positioned, Pressable, RangeValue, Row, SdkStrings, SizeValue, Skeleton, Sortable, SortableItem, SortDrop, Stack, StatefulComponent, StyleDiff, Text, TransitionSpec, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $TextAlignmentValue, Adjustable, Box, BoxStyle, BuildContext, Checkbox, Column, ContentStyle, DataColumn, DataRow, Draggable, EdgeInsets, Grid, GridTrack, Icon, IconGlyph, Motion, Positioned, Pressable, RangeValue, Row, SdkStrings, SizeValue, Skeleton, Sortable, SortableItem, SortDrop, Stack, StatefulComponent, StyleDiff, TableTheme, Text, TransitionSpec, UiComponent, VisualNode } from "../runtime-exports";
 
 export class DataTable extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.DataTable';
@@ -11,6 +11,8 @@ export class DataTable extends StatefulComponent {
     _landing: number = -1;
     declare columns: DataColumn[];
     declare rows: DataRow[];
+    declare headerBuilder: ((value: number) => VisualNode) | null;
+    declare style: any;
     declare sortColumn: number;
     declare sortDirection: string;
     declare onSort: ((int: number) => void) | null;
@@ -32,15 +34,19 @@ export class DataTable extends StatefulComponent {
         return !(this._config.onColumnsReordered == null);
     }
 
-    constructor(columns?: any, rows?: any, props?: any) {
+    constructor(columns?: any, rows?: any, headerBuilder: any = null, style: any = null, props?: any) {
         super();
         if (columns !== undefined) this.columns = columns;
         if (rows !== undefined) this.rows = rows;
+        if (headerBuilder !== undefined) this.headerBuilder = headerBuilder;
+        if (style !== undefined) this.style = style;
         if (this.sortColumn === undefined) this.sortColumn = -1;
         if (this.sortDirection === undefined) this.sortDirection = 'none';
         if (this.pendingRows === undefined) this.pendingRows = 0;
         this.columns = columns;
         this.rows = rows;
+        this.headerBuilder = headerBuilder;
+        this.style = style;
         this._config = this;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
@@ -48,7 +54,7 @@ export class DataTable extends StatefulComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let order = this.drawnOrder();
-        let tracks = this.tracks(theme.table, order);
+        let tracks = this.tracks(this.slot(theme), order);
         let table = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         table.add(this.header(theme, tracks, order));
         let empty: any; 
@@ -64,6 +70,10 @@ export class DataTable extends StatefulComponent {
     adoptConfig(next: UiComponent) {
         let fresh: any; 
         if ((next instanceof DataTable && (fresh = next, true))) this._config = fresh;
+    }
+
+    slot(theme: any) {
+        return TableTheme.merge(theme.table, this._config.style);
     }
 
     drawnOrder() {
@@ -89,7 +99,7 @@ export class DataTable extends StatefulComponent {
     }
 
     header(theme: any, tracks: GridTrack[], order: number[]) {
-        let slot = theme.table;
+        let slot = this.slot(theme);
         let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
         if (this.selectable) {
             let anySelected = $eq.collections.count(this._config.selection!) > 0;
@@ -122,7 +132,9 @@ export class DataTable extends StatefulComponent {
         let sorted = index === this._config.sortColumn && this._config.sortDirection !== 'none';
         let label = new Row(slot?.headerIconGap ?? 4, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'center', main: column.align === 'start' ? 'start' : 'end' });
         let sortedColor = slot?.sortedHeaderColor ?? theme.textPrimary;
-        label.add(new Text(slot?.headerUppercase ?? true ? $eq.text.toUpper(column.header, true) : column.header, 'caption', sorted ? sortedColor : slot?.dataHeaderColor ?? theme.textMuted, 1));
+        let headerColor = sorted ? sortedColor : slot?.dataHeaderColor ?? theme.textMuted;
+        let build: any; 
+        label.add((build = this._config.headerBuilder) != null ? new Box(new BoxStyle({ foreground: headerColor, content: new ContentStyle({ role: 'caption', maxLines: 1 }) }), build(index)) : new Text(slot?.headerUppercase ?? true ? $eq.text.toUpper(column.header, true) : column.header, 'caption', headerColor, 1));
         if (sorted) {
             label.add(new Icon(IconGlyph.fromIcons(this._config.sortDirection === 'ascending' ? 'chevronUp' : 'chevronDown'), slot?.sortIconSize ?? 16, sortedColor));
         }
@@ -212,7 +224,7 @@ export class DataTable extends StatefulComponent {
     body(theme: any, tracks: GridTrack[], order: number[], row: DataRow) {
         let $n1: any; 
         let selected = (($n1 = this._config.selection) == null ? null : $eq.collections.contains($n1, row.key)) === true;
-        let slot = theme.table;
+        let slot = this.slot(theme);
         let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
         if (this.selectable) {
             let toggle = this._config.onToggleRow;
@@ -227,7 +239,7 @@ export class DataTable extends StatefulComponent {
     }
 
     pending(theme: any, tracks: GridTrack[], order: number[], index: number) {
-        let slot = theme.table;
+        let slot = this.slot(theme);
         let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
         if (this.selectable) grid.add(DataTable.cell(new Box(new BoxStyle(), new Skeleton('block', 16, 16)), 'center', slot));
         for (let i = 0; i < order.length; i = i + 1 | 0) {
