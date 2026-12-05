@@ -3,7 +3,10 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Components;
 
 /// <summary>One <see cref="Accordion"/> section: a title row and the content it expands to.</summary>
-public sealed record AccordionItem(string Title)
+/// <param name="Title">What the section's header shows: its words, or a node of the developer's own (#1615), Flutter's
+/// <c>ExpansionTile.title</c>. A <c>string</c> converts to a node, and a <see cref="Text"/> that names nothing is drawn
+/// in the label role. The header is named by the words inside it, on both targets.</param>
+public sealed record AccordionItem(VisualNode Title)
 {
     public VisualNode? Content { get; init; }
 }
@@ -81,7 +84,8 @@ public sealed class Accordion : StatefulComponent
             var open = IsOpen(i);
 
             var header = new Row(gap: slot?.HeaderGap ?? Space.S2) { Cross = CrossAlign.Center, Width = SizeValue.Fill, Height = SizeValue.Fill };
-            header.Add(new Text(item.Title, TypeRole.Label));
+            // The header's look, stated on the box around the title for whatever it is (#1615).
+            header.Add(new Box(new BoxStyle { Content = new ContentStyle { Role = TypeRole.Label } }, item.Title));
             header.Add(new Flexible(new Spacer()));
             header.Add(new Icon(open ? Icons.ChevronUp : Icons.ChevronDown, slot?.ChevronSize ?? IconSize.Sm,
                 slot?.ChevronColor ?? theme.TextSecondary));

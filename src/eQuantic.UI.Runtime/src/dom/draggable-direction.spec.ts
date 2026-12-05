@@ -16,7 +16,7 @@ import { setPhotonTheme } from '../shared/photon-context';
 import { Slider } from '../shared/components/Slider';
 import { SwipeableRow } from '../shared/components/SwipeableRow';
 import { Switch } from '../shared/components/Switch';
-import { Directionality, Text } from '../shared/vocabulary';
+import { Directionality, Text, VisualNode } from '../shared/vocabulary';
 import type { TextDirectionValue } from '../shared/enums.generated';
 import { resetDraggableController } from './draggable';
 
@@ -144,7 +144,7 @@ describe('a horizontal drag is measured toward the end (#1569)', () => {
       mount(
         direction,
         () =>
-          new SwipeableRow(new Text('row') as never, 'Delete', 'search', null, null, {
+          new SwipeableRow(new Text('row') as never, VisualNode.fromString('Delete'), 'search', null, null, {
             onOpenChanged: (open: boolean) => opened.push(open),
           }),
       );

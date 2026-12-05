@@ -840,7 +840,7 @@ public static class UI
         new PageIndicator(count, currentIndex, onSelected, style);
 
     /// <summary>One row of a list (spec B7) — the slots (Leading, Trailing) are init properties.</summary>
-    public static ListItem ListItem(string title, string? subtitle = null, Action? onPressed = null,
+    public static ListItem ListItem(VisualNode title, VisualNode? subtitle = null, Action? onPressed = null,
         ListTheme? style = null) =>
         new ListItem(title, subtitle, onPressed, style);
 

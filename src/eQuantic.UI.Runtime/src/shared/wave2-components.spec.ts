@@ -43,7 +43,7 @@ describe('wave-2 transpiled components (real eqc output)', () => {
   });
 
   it('List owns its dividers between items', () => {
-    const node = new List([new ListItem('A'), new ListItem('B')]).render();
+    const node = new List([new ListItem(VisualNode.fromString('A')), new ListItem(VisualNode.fromString('B'))]).render();
     expect(node.children).toHaveLength(3);
   });
 
