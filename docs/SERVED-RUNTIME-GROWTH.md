@@ -315,3 +315,11 @@ The base went from 421,453 to 421,473 bytes gzipped, every delta recorded since 
 | Delta | Pull request | Gzip | What it bought |
 |---|---|---:|---|
 | `feat-lists-and-tables-take-the-developers-content` | #2089 | +20 | lists take the developer's own content (#1615): a row's title and subtitle, an accordion's header and a revealed action are nodes drawn in the look their component states |
+
+## The deltas 0.2.0-preview.77 folded
+
+The base went from 421,473 to 421,762 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-dialogs-menus-and-notices-take-a-style-of-their-own` | #2071 | +289 | thirteen components of the dialogs, menus and notices family take a style of their own, and a menu takes an item builder |
