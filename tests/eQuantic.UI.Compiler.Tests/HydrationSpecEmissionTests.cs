@@ -189,7 +189,9 @@ public class HydrationSpecEmissionTests
         var page = results.Single(r => r.ComponentName == "Kept");
         Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
 
-        Assert.Contains($"_mask: {{ of: OpacityGradient, members: {{ stops: {Stops} }}, kinds: [{{ of: LinearOpacityGradient, members: "
+        // The abstract base is never built, so it holds as data only what it stores; each kind is handed its stops
+        // by its own public constructor (#2073).
+        Assert.Contains($"_mask: {{ of: OpacityGradient, members: {{}}, kinds: [{{ of: LinearOpacityGradient, members: "
             + $"{{ angle: 'single', stops: {Stops} }} }}, {{ of: RadialOpacityGradient, members: {{ center: {PointSpec}, extent: {ExtentSpec}, "
             + $"stops: {Stops} }} }}] }}", page.TypeScript);
         Assert.Contains("_pattern: { of: Pattern, members: { area: 'enum', clipTo: 'enum', attachment: 'enum' }, kinds: [", page.TypeScript);
