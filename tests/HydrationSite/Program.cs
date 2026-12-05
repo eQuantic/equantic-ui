@@ -4,6 +4,8 @@ using eQuantic.UI.Server;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddUI(options => options.ScanAssembly(typeof(Program).Assembly).UseTheme(PhotonTheme.Instance));
+// CookiePage reads the request's cookies, in its prefetch and in its server action.
+builder.Services.AddHttpContextAccessor();
 
 var app = builder.Build();
 
@@ -40,6 +42,15 @@ app.MapGet("/framed", () =>
 {
     Interlocked.Increment(ref Program.FramedAsked);
     return Results.Content("<!doctype html><title>Framed</title><p>Framed</p>", "text/html");
+});
+
+// A redirect that sets a cookie on the way, as a site's preview link does (#2102): HttpOnly, so no script of the page
+// reads it, and the page it leads to is drawn for a browser that holds it.
+app.MapGet("/cookie/set", (HttpContext context, string word, string to, bool secure = false) =>
+{
+    context.Response.Cookies.Append(HydrationSite.Pages.CookiePage.CookieName, word,
+        new CookieOptions { HttpOnly = true, Path = "/", Secure = secure });
+    return Results.Redirect(to);
 });
 
 app.UseStaticFiles();

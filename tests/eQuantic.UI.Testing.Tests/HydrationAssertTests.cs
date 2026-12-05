@@ -150,6 +150,73 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
         failure.Message.Should().Contain("was '/framed?drawn=server' on the server and '/framed' in the browser");
     }
 
+    /// <summary>
+    /// A page is drawn for the cookies the test gives (#2102): they reach its prefetch, and its server action carries
+    /// them once it is mounted. The harness asked for the page with none, so a page drawn for a cookie could only be
+    /// hydrated in its anonymous form, and whatever the cookie turned on was never hydrated.
+    /// </summary>
+    [Fact]
+    public async Task APageDrawnForTheCookiesTheTestGives_Hydrates_AndItsServerActionCarriesThem()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/cookie",
+            new HydrationOptions { Cookies = new Dictionary<string, string> { ["hydration-word"] = "Given" } });
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Page.Should().Be("CookiePage");
+        report.Errors.Should().BeEmpty("the page was drawn with the word, and its server action heard the same");
+    }
+
+    /// <summary>
+    /// A cookie a redirect sets reaches the page it leads to, HttpOnly as it was set, as a site's preview link turns its
+    /// ticket into a cookie before it sends the browser to the page.
+    /// </summary>
+    [Fact]
+    public async Task ACookieARedirectSets_ReachesThePageItLeadsTo()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/cookie/set?word=Redirected&to=%2Fcookie");
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Address.Should().EndWith("/cookie");
+        report.Errors.Should().BeEmpty("the cookie the redirect set reached the page and its server action");
+    }
+
+    /// <summary>
+    /// A Secure cookie a redirect sets reaches the page and its server action on the loopback, where the test serves the
+    /// app and a browser sends it, though the address is plain http.
+    /// </summary>
+    [Fact]
+    public async Task ASecureCookie_ReachesThePageAndItsServerAction_OnTheLoopback()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/cookie/set?word=Secured&secure=true&to=%2Fcookie");
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Errors.Should().BeEmpty("a browser sends a Secure cookie to the loopback, to its server actions too");
+    }
+
+    /// <summary>The same page without its cookie fails, so a row of a page drawn for a cookie cannot pass vacuously.</summary>
+    [Fact]
+    public async Task APageDrawnForACookie_FailsWithout()
+    {
+        var failure = await Fails(() => HydrationAssert.PageAsync(site, "/cookie"));
+
+        failure.Report.Errors.Should().ContainSingle(error => error.Contains("The page was drawn with no cookie.", StringComparison.Ordinal));
+    }
+
+    /// <summary>A cookie no browser could hold is refused before anything is served, naming it.</summary>
+    [Theory]
+    [InlineData("bad;name", "value", "'bad;name' is not a cookie name")]
+    [InlineData("", "value", "'' is not a cookie name")]
+    [InlineData("word", "two words", "The cookie 'word' has a value no browser would send")]
+    [InlineData("word", "a;b", "The cookie 'word' has a value no browser would send")]
+    public async Task ACookieNoBrowserCouldHold_IsRefused(string name, string value, string said)
+    {
+        var refused = await FluentActions.Awaiting(() => HydrationAssert.PageAsync(site, "/",
+                new HydrationOptions { Cookies = new Dictionary<string, string> { [name] = value } }))
+            .Should().ThrowAsync<ArgumentException>();
+
+        refused.Which.Message.Should().Contain(said);
+    }
+
     /// <summary>In development the browser itself says it, naming both pages and the docs (#1778).</summary>
     [Fact]
     public async Task InDevelopment_TheBrowserSaysTheRouterChoseAnotherPage()
