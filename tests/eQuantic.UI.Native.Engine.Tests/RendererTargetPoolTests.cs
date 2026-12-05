@@ -337,6 +337,8 @@ public class RendererTargetPoolTests
             case "an empty group":
                 Group(b, _ => { });
                 break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(name), name, "No scene of that name: it would test an empty frame.");
         }
     });
 
@@ -383,7 +385,7 @@ public class RendererTargetPoolTests
                 Group(b, g => g.ShadowRRect(new RRect(new Rect(70, 0, 20, 20), new CornerRadii(0)), 0, 16, 0, Color.Black));
                 break;
             case "a group past the edge but for part of the last column":
-                // Column 63's centre is 0.1 inside the fill: it paints that column at 40%.
+                // Column 63's centre, 63.5, is 0.1 outside the fill, inside its half-pixel ramp: it paints that column at 40%.
                 Group(b, g => g.FillRect(new Rect(63.6f, 0, 20, 20), Ink));
                 break;
             case "a group past the edge whose rotation brings it in":
@@ -406,6 +408,8 @@ public class RendererTargetPoolTests
                     Group(g, inner => inner.FillRect(new Rect(0, 100, 64, 40), Ink));
                 });
                 break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(name), name, "No scene of that name: it would test an empty frame.");
         }
     });
 
