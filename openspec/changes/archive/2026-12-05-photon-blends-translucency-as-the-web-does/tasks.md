@@ -23,4 +23,4 @@
 - [x] 4.2 Every moved golden regenerated, the largest looked at before and after
 - [x] 4.3 #1938's dark slabs join its cross-target golden
 - [x] 4.4 A ledger entry under `docs/ledger/`
-- [ ] 4.5 Every test project of the solution with the Conformance suite in full, each read by its exit code
+- [x] 4.5 Every test project of the solution with the Conformance suite in full, each read by its exit code
