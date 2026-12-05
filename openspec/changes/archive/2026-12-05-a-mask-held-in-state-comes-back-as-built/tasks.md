@@ -13,4 +13,4 @@
 
 - [x] 3.1 The kept-mask e2e in Chromium, passing
 - [x] 3.2 A ledger entry under `docs/ledger/`
-- [ ] 3.3 Every test project of the solution with the Conformance suite in full, each read by its exit code
+- [x] 3.3 Every test project of the solution with the Conformance suite in full, each read by its exit code
