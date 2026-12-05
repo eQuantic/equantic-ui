@@ -12,4 +12,4 @@
 ## 3. The docs
 
 - [x] 3.1 A ledger entry citing #2001, as a file of its own under `docs/ledger/`
-- [ ] 3.2 The full local suites, then validate with `openspec validate --all --strict` and archive the change into `openspec/specs/catalog-customization`
+- [x] 3.2 The full local suites, then validate with `openspec validate --all --strict` and archive the change into `openspec/specs/catalog-customization`
