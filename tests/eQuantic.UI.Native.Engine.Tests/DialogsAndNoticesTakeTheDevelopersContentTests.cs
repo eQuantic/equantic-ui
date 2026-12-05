@@ -236,8 +236,8 @@ public class DialogsAndNoticesTakeTheDevelopersContentTests
         foreach (var node in texts.Values)
             commands.Where(c => c.Kind == DrawCommandKind.FillRRect && node.Bounds.Contains(c.Shape.Rect.Center)
                     && c.Shape.Rect.Width <= node.Bounds.Width + 0.5f && c.Shape.Rect.Height <= node.Bounds.Height + 0.5f)
-                .Select(c => c.Paint.Color).Should().OnlyContain(ink => ink == Faded(Theme.TextInverse),
-                    "both are in the pill's inverse colour");
+                .Select(c => c.Paint.Color).Should().NotBeEmpty($"\"{((Text)node.Node).PlainContent}\" is drawn inside its bounds")
+                .And.OnlyContain(ink => ink == Faded(Theme.TextInverse), "both are in the pill's inverse colour");
         commands.Should().Contain(c => c.Kind == DrawCommandKind.FillRRect && c.Paint.Color == Faded(Theme.TextInverse));
     }
 
@@ -433,6 +433,15 @@ public class DialogsAndNoticesTakeTheDevelopersContentTests
     {
         // Drawn whole, on one line: the component no longer cuts a node to its first two characters.
         WordsDrawnIn(target, new Avatar("ABC", SizeVariant.Large)).Should().Equal("ABC");
+
+        // The fallbacks below read Photon's frame. The web's are the server's lowering cases
+        // (AnAvatarsChild_IsWrittenWhole_AndNoChildIsThePersonGlyph, AnAvatarHandedEmptyInitials_DrawsThePersonGlyph) and the
+        // browser twin's parity case avatar-empty-initials.
+        if (target != Target.Photon)
+        {
+            Tint(target, new Avatar("A", name: "Ana")).Should().Be(Tint(target, new Avatar("ABC", name: "Ana")));
+            return;
+        }
 
         // No child draws the person glyph on the neutral fill.
         var glyph = Draw(new Avatar(size: SizeVariant.Large));

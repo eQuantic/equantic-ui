@@ -248,6 +248,8 @@ public class ComponentParityFixtureTests
         ("pagination", new Pagination(5, 2), NoPresses),
         ("page-indicator", new PageIndicator(4, 1), NoPresses),
         ("tooltip", new Tooltip(new Text("hover", TypeRole.BodyM, Theme.TextPrimary), "the tip"), NoPresses),
+        // A message the markup escapes (#1613): the server hashes the words as they are, never as escaped, so its id is the browser's.
+        ("tooltip-escaped-message", new Tooltip(new Text("save", TypeRole.BodyM, Theme.TextPrimary), "Save & close <now>"), NoPresses),
         // Two tooltips whose messages are components (#1613): the id hashes the words of the LOWERED panel, which a
         // component says only once built, so the server's ids are the ones the client writes and neither shares one.
         ("tooltips-component-messages", Stack(Space.S2,

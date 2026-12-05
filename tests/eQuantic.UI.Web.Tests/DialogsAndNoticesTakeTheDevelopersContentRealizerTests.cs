@@ -118,12 +118,16 @@ public class DialogsAndNoticesTakeTheDevelopersContentRealizerTests
     [Fact]
     public void AToastsAction_IsWrittenInTheLabelRole_AndNamedByItsWords()
     {
-        var tree = Lowered(new Toast("Card removed", Variant.Info, new Words("Undo", TypeRole.Label), () => { }));
+        // Words that name no role of their own, a string, are written in the role the toast states for its action.
+        var plain = Lowered(new Toast("Card removed", Variant.Info, "Undo", () => { }));
+        RoleOf(plain, "Undo").Should().Be("eq-type-label", "the toast states the label role for its action's words");
+        ColourOf(plain, "Undo").Should().Be(TokenCss.Value(Theme.TextInverse));
 
+        // An action that is a component of the app's own still names its button by its words.
+        var tree = Lowered(new Toast("Card removed", Variant.Info, new Words("Undo", TypeRole.Label), () => { }));
         var button = All(tree).Single(node => node.Tag == "button");
         button.Attributes.ContainsKey("aria-label").Should().BeFalse("the button is named by the words inside it");
         TextOf(button).Should().Be("Undo");
-        ColourOf(tree, "Undo").Should().Be(TokenCss.Value(Theme.TextInverse));
     }
 
     [Fact]

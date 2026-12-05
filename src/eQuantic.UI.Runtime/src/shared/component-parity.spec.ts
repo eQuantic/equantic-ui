@@ -634,6 +634,9 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     pagination: still(new Pagination(5, 2)),
     'page-indicator': still(new PageIndicator(4, 1)),
     tooltip: still(new Tooltip(new Text('hover', 'bodyM', photonTheme.textPrimary), VisualNode.fromString('the tip'))),
+    'tooltip-escaped-message': still(
+      new Tooltip(new Text('save', 'bodyM', photonTheme.textPrimary), VisualNode.fromString('Save & close <now>')),
+    ),
     'tooltips-component-messages': still(
       column(
         8,
