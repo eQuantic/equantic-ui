@@ -196,7 +196,7 @@
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.CursorAt(float x, float y) -> eQuantic.UI.Native.Components.CursorShape
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.Density.get -> eQuantic.UI.Primitives.Density
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.Density.set -> void
-[EQX0001]eQuantic.UI.Native.Components.PhotonHost.EditingValue.get -> eQuantic.UI.Native.Components.TextEditingValue?
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.EditingValue.get -> eQuantic.UI.Primitives.TextEditingValue?
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.EndEditing() -> void
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.Focus(eQuantic.UI.Primitives.Pressable! node, eQuantic.UI.Primitives.Element? at = null, bool visible = true, int? id = null) -> void
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.FocusNext() -> bool
@@ -266,7 +266,7 @@
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.TextRasterizer.set -> void
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.TextTarget.get -> eQuantic.UI.Primitives.TextEntry?
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.Unmount() -> void
-[EQX0001]eQuantic.UI.Native.Components.PhotonHost.UpdateEditingValue(eQuantic.UI.Native.Components.TextEditingValue value) -> bool
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.UpdateEditingValue(eQuantic.UI.Primitives.TextEditingValue value) -> bool
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.ViewInsets.get -> eQuantic.UI.Primitives.EdgeInsets
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.ViewInsets.set -> void
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.WantsFrame(float nowMs) -> bool
@@ -352,24 +352,6 @@
 [EQX0001]eQuantic.UI.Native.Components.TextAutofill.None = 0 -> eQuantic.UI.Native.Components.TextAutofill
 [EQX0001]eQuantic.UI.Native.Components.TextAutofill.Phone = 2 -> eQuantic.UI.Native.Components.TextAutofill
 [EQX0001]eQuantic.UI.Native.Components.TextAutofill.Url = 3 -> eQuantic.UI.Native.Components.TextAutofill
-[EQX0001]eQuantic.UI.Native.Components.TextEditingValue
-[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.ComposingEnd.get -> int
-[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.ComposingEnd.init -> void
-[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.ComposingStart.get -> int
-[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.ComposingStart.init -> void
-[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.Deconstruct(out string! Text, out int SelectionBase, out int SelectionExtent, out int ComposingStart, out int ComposingEnd) -> void
-[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.Equals(eQuantic.UI.Native.Components.TextEditingValue other) -> bool
-[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.HasComposing.get -> bool
-[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.SelectionBase.get -> int
-[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.SelectionBase.init -> void
-[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.SelectionEnd.get -> int
-[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.SelectionExtent.get -> int
-[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.SelectionExtent.init -> void
-[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.SelectionStart.get -> int
-[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.Text.get -> string!
-[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.Text.init -> void
-[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.TextEditingValue() -> void
-[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.TextEditingValue(string! Text, int SelectionBase, int SelectionExtent, int ComposingStart = -1, int ComposingEnd = -1) -> void
 [EQX0001]eQuantic.UI.Native.Components.TextInputChange
 [EQX0001]eQuantic.UI.Native.Components.TextInputChange.Began = 1 -> eQuantic.UI.Native.Components.TextInputChange
 [EQX0001]eQuantic.UI.Native.Components.TextInputChange.Ended = 3 -> eQuantic.UI.Native.Components.TextInputChange
@@ -384,8 +366,8 @@
 [EQX0001]eQuantic.UI.Native.Components.TextInputSession.Submit() -> bool
 [EQX0001]eQuantic.UI.Native.Components.TextInputSession.Target.get -> eQuantic.UI.Native.Components.TextInputTarget
 [EQX0001]eQuantic.UI.Native.Components.TextInputSession.TextInputSession(eQuantic.UI.Native.Components.PhotonHost! host) -> void
-[EQX0001]eQuantic.UI.Native.Components.TextInputSession.Update(eQuantic.UI.Native.Components.TextEditingValue value) -> bool
-[EQX0001]eQuantic.UI.Native.Components.TextInputSession.Value.get -> eQuantic.UI.Native.Components.TextEditingValue
+[EQX0001]eQuantic.UI.Native.Components.TextInputSession.Update(eQuantic.UI.Primitives.TextEditingValue value) -> bool
+[EQX0001]eQuantic.UI.Native.Components.TextInputSession.Value.get -> eQuantic.UI.Primitives.TextEditingValue
 [EQX0001]eQuantic.UI.Native.Components.TextInputTarget
 [EQX0001]eQuantic.UI.Native.Components.TextInputTarget.Keys = 2 -> eQuantic.UI.Native.Components.TextInputTarget
 [EQX0001]eQuantic.UI.Native.Components.TextInputTarget.None = 0 -> eQuantic.UI.Native.Components.TextInputTarget
@@ -439,7 +421,6 @@
 [EQX0001]override eQuantic.UI.Native.Components.SheetRegion.GetHashCode() -> int
 [EQX0001]override eQuantic.UI.Native.Components.ShortcutBinding.GetHashCode() -> int
 [EQX0001]override eQuantic.UI.Native.Components.TableRegion.GetHashCode() -> int
-[EQX0001]override eQuantic.UI.Native.Components.TextEditingValue.GetHashCode() -> int
 [EQX0001]override eQuantic.UI.Native.Components.TextRasterCache.Entry.Equals(object? obj) -> bool
 [EQX0001]override eQuantic.UI.Native.Components.TextRasterCache.Entry.GetHashCode() -> int
 [EQX0001]override eQuantic.UI.Native.Components.TextRasterCache.Entry.ToString() -> string!
@@ -480,9 +461,6 @@
 [EQX0001]static eQuantic.UI.Native.Components.ShortcutBinding.operator ==(eQuantic.UI.Native.Components.ShortcutBinding left, eQuantic.UI.Native.Components.ShortcutBinding right) -> bool
 [EQX0001]static eQuantic.UI.Native.Components.TableRegion.operator !=(eQuantic.UI.Native.Components.TableRegion left, eQuantic.UI.Native.Components.TableRegion right) -> bool
 [EQX0001]static eQuantic.UI.Native.Components.TableRegion.operator ==(eQuantic.UI.Native.Components.TableRegion left, eQuantic.UI.Native.Components.TableRegion right) -> bool
-[EQX0001]static eQuantic.UI.Native.Components.TextEditingValue.Collapsed(string! text, int caret) -> eQuantic.UI.Native.Components.TextEditingValue
-[EQX0001]static eQuantic.UI.Native.Components.TextEditingValue.operator !=(eQuantic.UI.Native.Components.TextEditingValue left, eQuantic.UI.Native.Components.TextEditingValue right) -> bool
-[EQX0001]static eQuantic.UI.Native.Components.TextEditingValue.operator ==(eQuantic.UI.Native.Components.TextEditingValue left, eQuantic.UI.Native.Components.TextEditingValue right) -> bool
 [EQX0001]static eQuantic.UI.Native.Components.TextRasterCache.Entry.operator !=(eQuantic.UI.Native.Components.TextRasterCache.Entry? left, eQuantic.UI.Native.Components.TextRasterCache.Entry? right) -> bool
 [EQX0001]static eQuantic.UI.Native.Components.TextRasterCache.Entry.operator ==(eQuantic.UI.Native.Components.TextRasterCache.Entry? left, eQuantic.UI.Native.Components.TextRasterCache.Entry? right) -> bool
 [EQX0001]static eQuantic.UI.Native.Components.TextRegion.operator !=(eQuantic.UI.Native.Components.TextRegion left, eQuantic.UI.Native.Components.TextRegion right) -> bool
@@ -521,7 +499,5 @@
 ~[EQX0001]override eQuantic.UI.Native.Components.ShortcutBinding.ToString() -> string
 ~[EQX0001]override eQuantic.UI.Native.Components.TableRegion.Equals(object obj) -> bool
 ~[EQX0001]override eQuantic.UI.Native.Components.TableRegion.ToString() -> string
-~[EQX0001]override eQuantic.UI.Native.Components.TextEditingValue.Equals(object obj) -> bool
-~[EQX0001]override eQuantic.UI.Native.Components.TextEditingValue.ToString() -> string
 ~[EQX0001]override eQuantic.UI.Native.Components.TextRegion.Equals(object obj) -> bool
 ~[EQX0001]override eQuantic.UI.Native.Components.TextRegion.ToString() -> string
