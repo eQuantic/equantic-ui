@@ -415,10 +415,33 @@ internal sealed partial class WebLoweringVisitor(
     public HtmlElement? Visit(InheritedComponent inherited, bool? horizontalAxis)
     {
         using var reading = ReadAs(inherited is Directionality own ? own.Direction : _direction);
-        var child = Lower(inherited.Child, horizontalAxis, LoweringPath.Child);
+        var child = inherited is Theme theme && _frame is null
+            ? LowerUnder(theme, horizontalAxis)
+            : Lower(inherited.Child, horizontalAxis, LoweringPath.Child);
         if (inherited is Directionality directionality && child is { Dir: null })
             child.Dir = directionality.Direction == TextDirection.RightToLeft ? "rtl" : "ltr";
         return child;
+    }
+
+    /// <summary>
+    /// A <see cref="Theme"/>'s subtree in a tree drawn without positions, as <see cref="LowerInFlow"/> draws its
+    /// own: a position answers its theme from the tree, so a frame's components already read it, and a tree drawn
+    /// once builds the components below with a context that holds it (#1614). A list with a style of its own
+    /// lays it over its rows this way, and the markup drawn once is the frame's.
+    /// </summary>
+    private HtmlElement? LowerUnder(Theme theme, bool? horizontalAxis)
+    {
+        var outer = _context;
+        _context = new ComponentContext(theme.Value, outer.TypeScale, outer.Density, _measurer.Measure, outer.Route,
+            outer.InFlow);
+        try
+        {
+            return Lower(theme.Child, horizontalAxis, LoweringPath.Child);
+        }
+        finally
+        {
+            _context = outer;
+        }
     }
 
     public HtmlElement? Visit(Simulated simulated, bool? horizontalAxis) =>

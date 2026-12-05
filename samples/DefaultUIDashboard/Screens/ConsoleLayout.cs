@@ -75,6 +75,8 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
         new(Icons.Heart, "Gestures", "/gestures"),
         // A search whose results the keyboard walks from code, through the focus nodes the screen holds.
         new(Icons.ChevronDown, "Focus", "/focus"),
+        // A page that frames this app under another origin, and talks to it both ways.
+        new(Icons.Copy, "Frames", "/frames"),
     ];
 
     /// <summary>Whether the compact drawer is up. The layout's, so a navigation keeps it.</summary>
@@ -134,7 +136,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
     /// What the breadcrumb calls the page at <paramref name="location"/>, and the destination it
     /// lights. A destination of the sidebar is its own. The screens the sidebar does not list are
     /// reached from another one, and the passkeys and the recovery codes light the identity they
-    /// belong to, as the desk and the azulejo light the colours that lead to them; the scrolled header is the browser suite's page, which no destination leads to. A path no screen declares is the not-found page's, so a screen added to the app is
+    /// belong to, as the desk and the azulejo light the colours that lead to them, and the framed page lights the frames that show it; the scrolled header is the browser suite's page, which no destination leads to. A path no screen declares is the not-found page's, so a screen added to the app is
     /// added to the sidebar or here.
     /// </summary>
     private static (string Title, string Lit) Destination(string location)
@@ -152,6 +154,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             "/desk" => ("Desk", "/colors"),
             "/azulejo" => ("Azulejo", "/colors"),
             "/header" => ("Scrolled header", ""),
+            "/frames/inside" => ("Framed", "/frames"),
             _ => ("Not found", ""),
         };
     }

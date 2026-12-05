@@ -187,6 +187,7 @@ import { readsRightToLeft } from '../dom/reading-direction';
 import { declareShortcut, shortcutMark, TAKES_KEY_FIRST } from '../dom/shortcuts';
 import { installScrolledController } from './scrolled-pinned';
 import { declareScrollViewport, scrollOffsetOf } from './scroll-viewports';
+import { declareFrameChannel, releaseFrameChannel } from './frame-channels';
 import { declareTableViewport, tableCellPlace } from './table-viewports';
 import { Curve, Motion } from './design-system.generated';
 import { StyleChannels } from './value-types';
@@ -901,7 +902,7 @@ function lowerNodeKind(
     case 'cameraPreview':
       return lowerCameraPreview(node as unknown as CameraPreviewNode);
     case 'webFrame':
-      return lowerWebFrame(node as unknown as WebFrameNode);
+      return lowerWebFrame(node as unknown as WebFrameNode, context);
     case 'codeSurface':
       return lowerCodeSurface(node as unknown as CodeSurfaceNode, context, path);
     case 'image':
@@ -3061,9 +3062,12 @@ function lowerCameraPreview(node: CameraPreviewNode): HtmlNode {
 }
 
 /** What a WebSandbox flag loosens of the frame's isolation: its `sandbox` token, in declaration order. */
+/** WebSandbox.SameOrigin: the flag a frame that talks needs, so its document keeps its origin. */
+const SAME_ORIGIN = 2;
+
 const SANDBOX_TOKENS: ReadonlyArray<readonly [number, string]> = [
   [1, 'allow-scripts'],
-  [2, 'allow-same-origin'],
+  [SAME_ORIGIN, 'allow-same-origin'],
   [4, 'allow-forms'],
   [8, 'allow-popups'],
 ];
@@ -3094,7 +3098,27 @@ const DELEGATED_FEATURES: ReadonlyArray<readonly [number, string]> = [
  * both. This doc used to say "inline document wins over source", which is what the node's two
  * nullable strings needed and what the type now makes unrepresentable.
  */
-function lowerWebFrame(node: WebFrameNode): HtmlNode {
+function lowerWebFrame(node: WebFrameNode, context: LoweringContext): HtmlNode {
+  // A frame that talks to a document without an origin of its own is refused, naming the fix, in the
+  // words the server's half uses (C# twin, pinned by web-frame-channel.fixture.json, #2078): no
+  // message could be traced to it or addressed to it, and the channel would be silent.
+  if (node.onMessage || node.post) {
+    if (node.content?.isInline) {
+      throw new Error(
+        `The WebFrame "${node.title ?? ''}" talks (OnMessage or Post) to a document handed over whole, which has no ` +
+          'origin of its own a message could be traced to or addressed to, so the channel would hear and send ' +
+          'nothing. Load the document by address, with WebContent.Url, or drop OnMessage and Post (#2078).',
+      );
+    }
+    if (!(node.sandbox & SAME_ORIGIN)) {
+      throw new Error(
+        `The WebFrame "${node.title ?? ''}" talks (OnMessage or Post), and its Sandbox lacks WebSandbox.SameOrigin: ` +
+          'the browser gives its document an opaque origin, so no message could be traced to it or addressed to ' +
+          'it, and the channel would hear and send nothing. Add WebSandbox.SameOrigin to its Sandbox, or drop ' +
+          'OnMessage and Post (#2078).',
+      );
+    }
+  }
   const tokens = SANDBOX_TOKENS.filter(([flag]) => node.sandbox & flag).map(([, token]) => token);
   const features = DELEGATED_FEATURES.filter(([flag]) => node.sandbox & flag).map(([, feature]) => feature);
 
@@ -3105,6 +3129,10 @@ function lowerWebFrame(node: WebFrameNode): HtmlNode {
 
   const attributes: Record<string, string> = {
     ...atomicAttrs({
+      // A document takes the pointer, as a scroller does (C# twin): `none` inherits from any
+      // transparent row or column above, and a frame that is not a target passed every press to the
+      // page behind it (#2078).
+      'pointer-events': 'auto',
       width: sizeValue(node.width),
       height: sizeValue(node.height, true),
       'flex-shrink': rigid(node.width, node.height),
@@ -3118,6 +3146,23 @@ function lowerWebFrame(node: WebFrameNode): HtmlNode {
   if (features.length > 0) attributes['allow'] = features.join('; ');
   // ONE attribute, no precedence: WebContent is an address or a document and never both.
   if (node.content?.value) attributes[node.content.isInline ? 'srcdoc' : 'src'] = node.content.value;
+
+  // The channel to the document (#2078): declared on the position's state and stamped on the iframe,
+  // which the after-pass commit finds once the pass is written. A frame that talks to a document
+  // without its own origin was refused above, so what is left without an address here is a frame
+  // given none yet. A frame that stops asking lets go of what its position kept, so a dropped
+  // callback is never called.
+  const address = node.content && !node.content.isInline ? node.content.value : '';
+  if (address && (node.onMessage || node.post)) {
+    attributes['data-eq-frame'] = declareFrameChannel(positionOf(context.frame, node), {
+      address,
+      onMessage: node.onMessage ?? undefined,
+      post: node.post ?? undefined,
+    });
+  } else {
+    const position = context.frame?.elementAt(node);
+    if (position) releaseFrameChannel(position);
+  }
 
   return { tag: 'iframe', attributes, events: {}, children: [] };
 }

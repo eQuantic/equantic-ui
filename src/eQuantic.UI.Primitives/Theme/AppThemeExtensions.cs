@@ -1,6 +1,11 @@
 namespace eQuantic.UI.Primitives;
 
-/// <summary>What the SDK offers on any <see cref="IAppTheme"/>, the two it ships and an app's own alike.</summary>
+/// <summary>
+/// What the SDK offers on any <see cref="IAppTheme"/>, the two it ships and an app's own alike. The runtime provides
+/// its twin (<c>AppThemeExtensions</c> in <c>theme-slots.ts</c>), so a call in code that crosses to the browser goes
+/// to that static home with the theme first, and not to a member the browser's theme does not have (#1614).
+/// </summary>
+[RuntimeProvided]
 public static class AppThemeExtensions
 {
     /// <summary>

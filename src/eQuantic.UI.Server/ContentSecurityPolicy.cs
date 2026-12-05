@@ -46,6 +46,7 @@ internal sealed class ContentSecurityPolicy
         _logger = logger;
         var underWatch = dotnetWatch == "1";
         _header = options.ReportOnly || underWatch ? Reporting : Enforcing;
+        FrameAncestors = options.FrameAncestors.ToList();
         _template = Compose(options);
         logger?.LogInformation(
             "{Header}: {Policy}{Why}", _header, _template.Replace(NoncePlaceholder, "<nonce>"),
@@ -53,6 +54,15 @@ internal sealed class ContentSecurityPolicy
     }
 
     private const string NoncePlaceholder = "{nonce}";
+
+    /// <summary>
+    /// Whether the browser enforces this policy. One that only reports enforces no
+    /// <c>frame-ancestors</c> either, so <see cref="FrameHosts"/> writes the framing beside it (#2078).
+    /// </summary>
+    internal bool Enforces => _header == Enforcing;
+
+    /// <summary>The pages this policy lets frame the app's pages besides its own origin.</summary>
+    internal IReadOnlyList<string> FrameAncestors { get; }
 
     /// <summary>The header's name and value for a page whose scripts carry <paramref name="nonce"/>.</summary>
     internal (string Name, string Value) For(string nonce) => (_header, _template.Replace(NoncePlaceholder, nonce));

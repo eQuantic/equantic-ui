@@ -34,7 +34,18 @@ if (animation) {
  * set before it, and is then handed to happy-dom's own, which draws it with its time. The timer is
  * the one taken when this file loads, so a spec that fakes the timers still has its frames drawn,
  * and one that fakes the frames as well replaces this pair while it does.
+ *
+ * The moment between the two, when the timer has run and happy-dom has not drawn, is announced to
+ * `globalThis.__eqFrameHandedOver` when a spec sets it, with the frame's id. Nothing else orders a
+ * spec's code into that moment: a 0 ms timer set after the frame lands in the same turn as the
+ * frame's only while no millisecond passes between them, so a spec that cancelled from one failed on
+ * a loaded machine (#2050).
  */
+/** The hook a spec sets to act between a frame's timer turn and its drawing. */
+interface FrameHandOver {
+  __eqFrameHandedOver?: (id: number) => void;
+}
+
 const drawFrame = globalThis.requestAnimationFrame?.bind(globalThis);
 const dropFrame = globalThis.cancelAnimationFrame?.bind(globalThis);
 if (drawFrame && dropFrame) {
@@ -52,6 +63,7 @@ if (drawFrame && dropFrame) {
         asked.delete(id);
         callback(time);
       });
+      (globalThis as FrameHandOver).__eqFrameHandedOver?.(id);
     }, 0);
     asked.set(id, frame);
     return id;

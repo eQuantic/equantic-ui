@@ -156,6 +156,9 @@ export {
   ContextRequest,
   PointerEvent,
   FaceName,
+  // A page hearing a frame, or posting to one, names these (#2078).
+  FrameMessage,
+  FramePost,
   Point,
   Rect,
   ScrollRequest,

@@ -233,6 +233,8 @@ export {
   FluidSize,
   FontFamily,
   FontFile,
+  FrameMessage,
+  FramePost,
   Point,
   Rect,
   ScrollRequest,
@@ -408,6 +410,12 @@ export interface EqConfig {
    * with an error that says so, rather than opening a stream nothing answers.
    */
   serverEvents?: boolean;
+  /**
+   * The origins of the pages allowed to frame this one and talk to it (`AllowFrameHostOrigins`,
+   * #2078): `IFrameHost` hears a message from one of them alone, and posts to them alone. Absent when
+   * the app allowed none.
+   */
+  frameHosts?: string[];
 }
 
 declare global {
