@@ -1445,7 +1445,7 @@ the pill's 40 down.
 
   ```
   ListItem.cs  var column = new Column(gap: 0) { Width = SizeValue.Fill };
-  ListItem.cs  return column;
+  ListItem.cs  return Style is null ? column : new Theme(theme, column);
   ```
 
 ### B2 List · ListItem · behaviour · **CONFIRMED**

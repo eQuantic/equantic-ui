@@ -37,6 +37,10 @@ export default defineConfig({
     env: {
       // Hot reload's SSE stream keeps the network busy forever — e2e pins PRODUCTION behavior.
       ASPNETCORE_ENVIRONMENT: 'Production',
+      // frame-messages.spec.ts (#2078): the frames screen at localhost frames the app at 127.0.0.1, which
+      // talks only to the frame host this allows; 127.0.0.1 may frame the pages without being one.
+      EQuantic__FrameHost__AllowedOrigins__0: `http://localhost:${port}`,
+      EQuantic__ContentSecurityPolicy__FrameAncestors__0: `http://127.0.0.1:${port}`,
     },
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,

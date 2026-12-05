@@ -290,6 +290,29 @@ public class ComponentParityFixtureTests
             [new DataColumn("Name", GridTrack.Flex()), new DataColumn("Size", GridTrack.Fixed(80), TextAlignment.End)],
             [new DataRow("a", [new Text("alpha", TypeRole.BodyM, Theme.TextPrimary),
                                new Text("1", TypeRole.BodyM, Theme.TextPrimary)])]), NoPresses),
+        // A list and tables with a style of their own and builders (#1614): the list lays its style over its rows
+        // through a theme for the subtree and a row's own wins, the builders draw the headings and the cells, and a
+        // builder's heading with no colour takes the heading's, the sorted one for the sorted column.
+        ("list-with-a-style", new List([new ListItem("Inbox"), new ListItem("Sent", style: new ListTheme { ItemHeight = 71 })],
+            style: new ListTheme { ItemHeight = 61 }), NoPresses),
+        ("table-with-builders", new Table(["Name", "Size"], [["a", "1"]],
+            headerBuilder: i => new Text(i == 0 ? "Who" : "How much", TypeRole.BodyM, Theme.TextPrimary),
+            cellBuilder: (_, column) => column == 1
+                ? new Icon(Icons.Check)
+                : new Text("alpha", TypeRole.BodyM, Theme.TextPrimary),
+            style: new TableTheme { RowMinHeight = 53 }), NoPresses),
+        ("data-table-header-builder", new DataTable(
+            [new DataColumn("Name", GridTrack.Flex(), Sortable: true),
+             new DataColumn("Size", GridTrack.Fixed(80), TextAlignment.End, Sortable: true)],
+            [new DataRow("a", [new Text("alpha", TypeRole.BodyM, Theme.TextPrimary),
+                               new Text("1", TypeRole.BodyM, Theme.TextPrimary)])],
+            headerBuilder: i => new Text(i == 0 ? "Who" : "How much"),
+            style: new TableTheme { DataRowHeight = 59 })
+        {
+            SortColumn = 1,
+            SortDirection = SortDirection.Ascending,
+            OnSort = _ => { },
+        }, NoPresses),
         // A table whose app keeps its columns' order and widths (#1538): the columns drawn in the app's order and
         // the cells under them, the header a horizontal sortable of its headings in the SDK's words, and a
         // separator around a draggable edge at the fixed column's heading, beside its item.

@@ -1184,6 +1184,34 @@ export class ScrollRequest {
   }
 }
 
+/** Mirror of the C# `FrameMessage` (#2078): one message between a page and the page it frames, what it
+ * is about, what it carries, and the origin the browser stamped on it. */
+export class FrameMessage {
+  readonly kind: string;
+  readonly data: string;
+  readonly origin: string;
+
+  constructor(kind = '', data = '', origin = '') {
+    this.kind = kind;
+    this.data = data;
+    this.origin = origin;
+  }
+}
+
+/** Mirror of the C# `FramePost` (#2078): a message a page posts to the document in a frame, sent once
+ * per version. */
+export class FramePost {
+  readonly version: number;
+  readonly kind: string;
+  readonly data: string;
+
+  constructor(version = 0, kind = '', data = '') {
+    this.version = version;
+    this.kind = kind;
+    this.data = data;
+  }
+}
+
 /** The twins of the vocabulary's records and structs: each hashes by its members, as `equals`
  * compares it (`ValueTwinHashTests` holds this list to the C#). */
 hashesByValue(
@@ -1200,6 +1228,8 @@ hashesByValue(
   TextEdit,
   TreePlace,
   ScrollRequest,
+  FrameMessage,
+  FramePost,
   SizeValue,
   WebContent,
   EdgeInsets,

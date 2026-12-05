@@ -114,6 +114,7 @@ import { MenuItem } from './components/MenuItem';
 import { Dialog } from './components/Dialog';
 import { DialogAction } from './components/DialogAction';
 import { ListItem } from './components/ListItem';
+import { List } from './components/List';
 import { ListView } from './components/ListView';
 import { Table } from './components/Table';
 import { DataTable } from './components/DataTable';
@@ -144,7 +145,7 @@ import { dateOnly } from '../utils/datetime';
 import { installCulture } from '../utils/culture';
 import { calendarFormat } from './__fixtures__/calendar-format';
 import calendarNames from './calendar-names.fixture.json';
-import { SortableTheme } from './theme-slots';
+import { ListTheme, SortableTheme, TableTheme } from './theme-slots';
 
 setPhotonTheme(photonTheme);
 
@@ -712,6 +713,40 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ],
       ),
     ),
+    'list-with-a-style': still(
+      new List(
+        [new ListItem('Inbox'), new ListItem('Sent', null, null, new ListTheme({ itemHeight: 71 }))],
+        true,
+        new ListTheme({ itemHeight: 61 }),
+      ),
+    ),
+    'table-with-builders': still(
+      new Table(
+        ['Name', 'Size'],
+        [['a', '1']],
+        (i: number) => new Text(i === 0 ? 'Who' : 'How much', 'bodyM', photonTheme.textPrimary),
+        (_row: number, column: number) =>
+          column === 1 ? new Icon(IconGlyph.fromIcons('check')) : new Text('alpha', 'bodyM', photonTheme.textPrimary),
+        new TableTheme({ rowMinHeight: 53 }),
+      ),
+    ),
+    'data-table-header-builder': still(
+      new DataTable(
+        [
+          new DataColumn('Name', GridTrack.flex(), 'start', true),
+          new DataColumn('Size', GridTrack.fixed(80), 'end', true),
+        ],
+        [
+          new DataRow('a', [
+            new Text('alpha', 'bodyM', photonTheme.textPrimary),
+            new Text('1', 'bodyM', photonTheme.textPrimary),
+          ]),
+        ],
+        (i: number) => new Text(i === 0 ? 'Who' : 'How much'),
+        new TableTheme({ dataRowHeight: 59 }),
+        { sortColumn: 1, sortDirection: 'ascending', onSort: () => undefined },
+      ),
+    ),
     'data-table-columns': still(
       new DataTable(
         [
@@ -724,6 +759,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
             new Text('1', 'bodyM', photonTheme.textPrimary),
           ]),
         ],
+        null,
+        null,
         { columnOrder: [1, 0], onColumnsReordered: () => undefined, onColumnResized: () => undefined },
       ),
     ),

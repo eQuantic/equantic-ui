@@ -1,4 +1,4 @@
-import { AdaptiveNode, AppBar, Box, BoxStyle, BuildContext, Column, Divider, EmptyState, Flexible, Icon, IconButton, IconGlyph, KeyChord, Row, SdkStrings, Shortcut, SizeValue, StatelessComponent, VisualNode } from "../runtime-exports";
+import { AdaptiveNode, AppBar, AppThemeExtensions, Box, BoxStyle, BuildContext, Column, Divider, EmptyState, Flexible, Icon, IconButton, IconGlyph, KeyChord, ListTheme, Row, SdkStrings, Shortcut, SizeValue, StatelessComponent, Theme, VisualNode } from "../runtime-exports";
 
 export class ListDetail extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.ListDetail';
@@ -10,21 +10,24 @@ export class ListDetail extends StatelessComponent {
     declare listWidth: number;
     declare placeholder: any;
     declare twoPaneFrom: number;
+    declare style: any;
 
-    constructor(list?: any, detail: any = null, onBack: any = null, props?: any) {
+    constructor(list?: any, detail: any = null, onBack: any = null, style: any = null, props?: any) {
         super();
         if (list !== undefined) this.list = list;
         if (detail !== undefined) this.detail = detail;
         if (onBack !== undefined) this.onBack = onBack;
+        if (style !== undefined) this.style = style;
         if (this.listWidth === undefined) this.listWidth = 360;
         if (this.twoPaneFrom === undefined) this.twoPaneFrom = 840;
         this.list = list;
         this.detail = detail;
         this.onBack = onBack;
+        this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
-    build(_context: BuildContext) {
+    build(context: BuildContext) {
         const pane = (title: string | null, body: VisualNode, leading?: IconButton | null): VisualNode => {
             let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fill });
             if (!(title == null)) column.add(new AppBar(VisualNode.fromString(title), leading));
@@ -45,7 +48,8 @@ export class ListDetail extends StatelessComponent {
         wide.add(new Divider('none', 'vertical'));
         let open: any; 
         wide.add(new Flexible(pane(this.title, (open = this.detail) != null ? open() : this.placeholder ?? ListDetail.nothing())));
-        return new AdaptiveNode(compact, null, wide, { expandedFrom: this.twoPaneFrom });
+        let adaptive: VisualNode = new AdaptiveNode(compact, null, wide, { expandedFrom: this.twoPaneFrom });
+        return this.style == null ? adaptive : new Theme(AppThemeExtensions.with(context.theme, null, null, null, null, null, null, null, null, null, null, null, null, null, ListTheme.merge(context.theme.list, this.style)), adaptive);
     }
 
     static nothing() {

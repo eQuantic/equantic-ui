@@ -24,10 +24,12 @@ public enum DividerAxis : byte
 /// </summary>
 public sealed class Divider : StatelessComponent
 {
-    public Divider(DividerInset inset = DividerInset.None, DividerAxis axis = DividerAxis.Horizontal)
+    public Divider(DividerInset inset = DividerInset.None, DividerAxis axis = DividerAxis.Horizontal,
+        ListTheme? style = null)
     {
         Inset = inset;
         Axis = axis;
+        Style = style;
     }
 
     public DividerInset Inset { get; init; }
@@ -43,10 +45,16 @@ public sealed class Divider : StatelessComponent
     /// </summary>
     public float? LeadingInset { get; init; }
 
+    /// <summary>
+    /// This divider's own style, member by member ahead of the theme's <see cref="IAppTheme.List"/> slot: a member
+    /// left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public ListTheme? Style { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
-        // The theme's List slot, then the component's own (§3.10).
-        var slot = context.Theme.List;
+        // The divider's own style over the theme's List slot (§3.10).
+        var slot = ListTheme.Merge(context.Theme.List, Style);
         var thickness = slot?.DividerThickness ?? 1;
         var line = new Box(new BoxStyle
         {

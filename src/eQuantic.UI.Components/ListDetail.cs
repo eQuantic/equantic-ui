@@ -47,11 +47,13 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class ListDetail : StatelessComponent
 {
-    public ListDetail(Func<VisualNode> list, Func<VisualNode>? detail = null, Action? onBack = null)
+    public ListDetail(Func<VisualNode> list, Func<VisualNode>? detail = null, Action? onBack = null,
+        ListTheme? style = null)
     {
         List = list;
         Detail = detail;
         OnBack = onBack;
+        Style = style;
     }
 
     /// <summary>Builds the list pane — usually a <see cref="ScrollView"/> of <see cref="ListItem"/>s,
@@ -95,6 +97,13 @@ public sealed class ListDetail : StatelessComponent
     /// disagrees, exactly as on <see cref="AdaptiveNode.ExpandedFrom"/>.</summary>
     public float TwoPaneFrom { get; init; } = WindowSizeClasses.ExpandedMinDp;
 
+    /// <summary>
+    /// This list-detail's own style, member by member ahead of the theme's <see cref="IAppTheme.List"/> slot, for
+    /// the hairline between its panes and every list the panes hold, as a <see cref="Components.List"/> lays its
+    /// style over its rows: a list's or a row's own style is laid over it in turn.
+    /// </summary>
+    public ListTheme? Style { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
         // Built per variant, never shared — the app's panes included, which is why they arrive as
@@ -129,10 +138,15 @@ public sealed class ListDetail : StatelessComponent
         // returns you to something you can see is how an adaptive layout reads as broken.
         wide.Add(new Flexible(Pane(Title, Detail is { } open ? open() : Placeholder ?? Nothing())));
 
-        return new AdaptiveNode(compact, medium: null, expanded: wide)
+        VisualNode adaptive = new AdaptiveNode(compact, medium: null, expanded: wide)
         {
             ExpandedFrom = TwoPaneFrom,
         };
+        // The panes are the app's, each reading the List slot where it stands, so the style reaches them as a
+        // theme for the subtree (docs/ELEMENT-TREE-PLAN.md §3.10). With none, the tree is the plain one.
+        return Style is null
+            ? adaptive
+            : new Theme(context.Theme.With(list: ListTheme.Merge(context.Theme.List, Style)), adaptive);
     }
 
     /// <summary>The last resort when an app gave no <see cref="Placeholder"/>: still a designed

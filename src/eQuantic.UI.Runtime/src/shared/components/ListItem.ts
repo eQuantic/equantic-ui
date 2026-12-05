@@ -1,4 +1,4 @@
-import { Avatar, Box, BoxStyle, BuildContext, Column, EdgeInsets, Flexible, Icon, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, Text, TypeStyle, VisualNode } from "../runtime-exports";
+import { Avatar, Box, BoxStyle, BuildContext, Column, EdgeInsets, Flexible, Icon, ListTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, Text, TypeStyle, VisualNode } from "../runtime-exports";
 
 export class ListItem extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.ListItem';
@@ -11,12 +11,14 @@ export class ListItem extends StatelessComponent {
     declare trailing: any;
     declare selected: boolean;
     declare subtitleLines: number;
+    declare style: any;
 
-    constructor(title?: any, subtitle: any = null, onPressed: any = null, props?: any) {
+    constructor(title?: any, subtitle: any = null, onPressed: any = null, style: any = null, props?: any) {
         super();
         if (title !== undefined) this.title = title;
         if (subtitle !== undefined) this.subtitle = subtitle;
         if (onPressed !== undefined) this.onPressed = onPressed;
+        if (style !== undefined) this.style = style;
         if (this.disabled === undefined) this.disabled = false;
         if (this.leadingWidth === undefined) this.leadingWidth = 24;
         if (this.selected === undefined) this.selected = false;
@@ -24,12 +26,13 @@ export class ListItem extends StatelessComponent {
         this.title = title;
         this.subtitle = subtitle;
         this.onPressed = onPressed;
+        this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let slot = theme.list;
+        let slot = ListTheme.merge(theme.list, this.style);
         let quietFill = slot?.quietFill ?? theme.surfaceSubtle;
         let content = new Column(slot?.textGap ?? 2);
         content.add(new Text(this.title, 'bodyM', slot?.titleColor ?? theme.textPrimary, 1, null, false, false, null, 0, { styleOverride: new TypeStyle(slot?.titleSize ?? 15, slot?.titleLineHeight ?? 20, slot?.titleWeight ?? 'medium', 0, Math.fround(1.3)) }));
@@ -50,7 +53,7 @@ export class ListItem extends StatelessComponent {
     }
 
     contentInset(theme: any) {
-        let slot = theme.list;
+        let slot = ListTheme.merge(theme.list, this.style);
         let padding = slot?.itemPaddingX ?? 16;
         return this.leading == null ? padding : Math.fround(Math.fround(padding + ListItem.slotWidth(this.leading, this.leadingWidth, theme)) + (slot?.itemGap ?? 12));
     }
