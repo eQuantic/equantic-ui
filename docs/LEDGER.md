@@ -6989,6 +6989,92 @@ record of a release, the wiki's Upgrading page is the distillate.
   which `TheBrowsersLayerCore_SeesThroughEveryTransparentWrapper_AndNothingElse` compares
   ([#2056](https://github.com/eQuantic/equantic-ui/issues/2056), under
   [#191](https://github.com/eQuantic/equantic-ui/issues/191)).
+- **2026-11-30 · Buttons, chips, checkboxes and radio groups take the developer's own content**: a Task under #1547
+  ([#1607](https://github.com/eQuantic/equantic-ui/issues/1607)). A button, a submit, a chip, a checkbox and a radio
+  group took what they show as a string. `Button`, `FormSubmit` and `Chip` now take a `child` node, `Checkbox` a
+  `title` node and `RadioGroup` a `title` node, each drawn in the look the control's box states (#1577), so a string
+  or a bare `Text` looks as it always did and a node of the app's own keeps its own look. A chip takes an `avatar`,
+  in whose place a selected filter chip draws its check, so it keeps its width when it toggles. A control is named by
+  the words of its content on both targets, so a child that is a component of the app's own still names it. A titled
+  checkbox is named by its title, a part inside it, so a heading beside a list of checkboxes names the group around
+  them, and a radio group is named by its heading through #1916's part, a radio group now being a nameable control in
+  that rule; a disabled one, one with no handler and one with no options are no group, and their heading stays text.
+  The `label` parameters and members of those five controls are gone, a preview break with one migration line each.
+- **2026-11-30 · Inputs and pickers take the developer's own content**: a field's title, helper and error are nodes
+  of the app's own, drawn in the look the field states for each, and the title names the entry while the helper or
+  the error describes it through #1916's parts, so a title that is a component of the app's own names the field by
+  the words it draws, on the web and on Photon. A field named in a cell of its own takes `semanticLabel`, a string
+  never drawn, and a hidden title with none is refused. A select's hint and an upload area's title and hint are
+  nodes, and `MoneyInput` and `NumberInput` take a style. The naming parts' claim is narrower on the three
+  producers: a control that names itself is claimed against the parts that name, and the description beside it
+  still describes it. A picker's drawn title does not name it yet
+  ([#2061](https://github.com/eQuantic/equantic-ui/issues/2061))
+  ([#1609](https://github.com/eQuantic/equantic-ui/issues/1609), under
+  [#1548](https://github.com/eQuantic/equantic-ui/issues/1548)).
+- **2026-12-01 · 0.2.0-preview.75 released** from `8aff86574`. It ships a subtree that fades along a gradient of
+  opacities, on the web and on Photon (#1938), the SDK's own code written in C# 15 on .NET 10 while its public
+  surface stays C# 14 (#2018), a calendar that heads its columns with the culture's short day names and starts its
+  week where the app says (#2019), buttons, selection controls and progress with a style of their own (#1606), Server
+  Actions that validate their arguments (#1984), parts that name what they stand beside (#1916), a component that
+  lays out its children in C# (#1556), and an iOS field that no longer closes the app when it takes focus (#2047).
+  The release folded 18 API files, twenty-four ledger entries and eleven runtime deltas, for a base of 410,386
+  bytes, and its contract breaks are on the Upgrading page. The tag's first run failed one guard on its three web
+  jobs: two wiki version marks still named an earlier release, and were corrected on the wiki. Its failed jobs were
+  run again and published 54 packages at 01:33Z. An app restores at 0.2.0-preview.75 from nuget.org
+  ([#2057](https://github.com/eQuantic/equantic-ui/issues/2057),
+  *[v0.2.0-preview.75](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.75)*).
+- **2026-12-01 · A mask engine answers what .NET's MaskedTextProvider answers**: the first of the five pull requests of
+  the masked field. `eQuantic.UI.Masking`, an assembly both SDKs deliver with its namespace in scope, holds the mask
+  engine, held to a corpus of 86 cases measured from .NET 10's real `MaskedTextProvider` and from winforms'
+  `MaskedTextBox` composites transcribed over it, pinned and regenerated only under `EQ_UPDATE_MASK_CORPUS=1`, and run
+  again under .NET and by its twin in the served bundle. `MaskFormatter` edits as `MaskedTextBox` edits, insert and
+  overwrite, Backspace and Delete over a literal, a paste fitted character by character, held to the real composites
+  over 2,000 seeded edits per corpus mask, and keeps an undo history `MaskedTextBox` does not have, cut when the page
+  writes the field. The vocabulary gains the hook: `ITextInputFormatter`, `TextEdit`, `TextEditKind`, `TextCommand`
+  and `TextEntry.Formatter`, which `TextInput` and `FormInput` hand on, and `TextEditingValue` moves to
+  `eQuantic.UI.Primitives`. eqc carries a culture's `DateSeparator` and `TimeSeparator`, which were EQ2004. No host
+  asks the formatter yet: the web's and Photon's halves follow
+  ([#1966](https://github.com/eQuantic/equantic-ui/issues/1966), #1968 to #1974). Proposed and archived through
+  OpenSpec (`openspec/specs/mask-engine`).
+- **2026-12-01 · A picker is named by its drawn title**: a combobox, the trigger a listbox hangs from, joins #1916's
+  nameable controls on the server's lowering, the browser's and Photon's semantics, so a `TimePicker`'s title, and a
+  `DateTimePicker`'s time title, name the picker by the words they draw, an app's own component included, where the
+  SDK's "Choose a time" named it and an app had to repeat the title in `semanticLabel`. `Select` takes `title:` and
+  `semanticLabel:` where it took `label:`, and `TitleHidden` where it took `LabelHidden`, refused with no name, and
+  its title is read where it stands as a field's is
+  ([#2061](https://github.com/eQuantic/equantic-ui/issues/2061), under
+  [#1548](https://github.com/eQuantic/equantic-ui/issues/1548)).
+- **2026-12-02 · Lists and tables take a style of their own, and a table builders for its headings and cells**: a Task
+  under #1551 ([#1614](https://github.com/eQuantic/equantic-ui/issues/1614)). `Accordion`, `Divider`, `List`,
+  `ListDetail`, `ListItem` and `SwipeableRow` take a `ListTheme`, `Card` a `CardTheme`, and `Table` and `DataTable` a
+  `TableTheme`, each laid over the theme's slot with the record's `Merge`. A `List` and a `ListDetail` hold what the
+  developer built, so they lay their style over the theme's list slot for their subtree through a `Theme`, the first
+  component of the SDK to place one, and a row's own style still wins. `Table` takes a header and a cell builder, and
+  `DataTable` a header builder, which draw the content while the table keeps its chrome and a column's name stays the
+  name its sort press is read by. `TableView` has no look of its own and keeps none. Placing a `Theme` showed two
+  bugs no component had reached, fixed in the same pull request: a tree drawn once built the components under one
+  with the outer theme ([#2081](https://github.com/eQuantic/equantic-ui/issues/2081)), and now draws with the
+  subtree's theme, as a frame does; and a call to `theme.With(…)` crossed to the browser as a member its theme does
+  not have ([#2082](https://github.com/eQuantic/equantic-ui/issues/2082)), so `AppThemeExtensions` is the runtime's.
+- **2026-12-04 · A framed page and the page that frames it speak to each other**: `WebFrame` was isolated with
+  no way back, so an editor framing the site it edits could not hear which text was tapped nor tell the frame to
+  read its texts again. The frame gains `OnMessage`, which hears the document it loaded from that address's
+  origin alone, and `Post`, a `FramePost` it sends once per version to that origin; the framed page takes
+  `IFrameHost` (`IsFramed`, `Post`, `Subscribe`), which talks only to the origins the app allows with
+  `AllowFrameHostOrigins` or `EQuantic:FrameHost:AllowedOrigins`, and is inert outside a frame and on the server.
+  Those origins alone may frame the app's pages, besides its own, with the Content-Security-Policy on (its
+  `frame-ancestors`) or off (`frame-ancestors 'self'` and the frame hosts on every page), so a page that shows
+  editing controls when framed cannot be framed by another site. A value that is not an origin stops the app at
+  start, the wildcard, `null` and a second directive among them, and so does a plain `http` one outside
+  Development unless its host is the loopback. A frame that talks without `SameOrigin`, or to a document handed
+  over whole, has no origin a message could be traced to, and both realizers refuse it, naming the fix, rather
+  than give it a channel that hears nothing. A message is two strings in one tagged JSON
+  string. A frame now takes the pointer, as a scroll view does: it inherited the `pointer-events: none` of
+  the column around it, and a press inside a framed page went to the page behind it. Measured in Chromium with
+  the sample framing itself under the machine's other name, both ways and with every other origin dropped
+  ([#2078](https://github.com/eQuantic/equantic-ui/issues/2078), under
+  [#898](https://github.com/eQuantic/equantic-ui/issues/898)). Proposed and archived through OpenSpec
+  (`openspec/specs/embedded-documents`).
 
 ## Retired documents
 
