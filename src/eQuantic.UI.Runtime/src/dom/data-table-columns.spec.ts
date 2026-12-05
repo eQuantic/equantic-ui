@@ -36,6 +36,8 @@ class Page extends StatefulComponent {
     return new DataTable(
       this.columns,
       [new DataRow('a', [new Text('alpha'), new Text('1'), new Text('doc')])],
+      null,
+      null,
       {
         columnOrder: this.order,
         onColumnsReordered: (order: number[]) => {

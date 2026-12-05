@@ -20,12 +20,13 @@ namespace eQuantic.UI.Components;
 public sealed class SwipeableRow : StatelessComponent
 {
     public SwipeableRow(VisualNode child, string actionLabel, Icons actionIcon,
-        Action? onAction = null)
+        Action? onAction = null, ListTheme? style = null)
     {
         Child = child;
         ActionLabel = actionLabel;
         ActionIcon = actionIcon;
         OnAction = onAction;
+        Style = style;
     }
 
     public VisualNode Child { get; init; }
@@ -38,13 +39,19 @@ public sealed class SwipeableRow : StatelessComponent
     public bool Open { get; init; }
     public Action<bool>? OnOpenChanged { get; init; }
 
+    /// <summary>
+    /// This row's own style, member by member ahead of the theme's <see cref="IAppTheme.List"/> slot: a member left
+    /// null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public ListTheme? Style { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
         var colors = theme.Colors(ActionVariant);
-        // The theme's List slot, then the component's own (§3.10). The action's width is a comfortable
-        // thumb target, not a whole screen, and it is also how far the row slides open.
-        var slot = theme.List;
+        // The row's own style over the theme's List slot (§3.10). The action's width is a comfortable thumb
+        // target, not a whole screen, and it is also how far the row slides open.
+        var slot = ListTheme.Merge(theme.List, Style);
         var actionWidth = slot?.SwipeActionWidth ?? 96;
 
         var actionContent = new Column(gap: slot?.SwipeActionGap ?? 3)
