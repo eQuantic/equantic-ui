@@ -7075,6 +7075,29 @@ record of a release, the wiki's Upgrading page is the distillate.
   ([#2078](https://github.com/eQuantic/equantic-ui/issues/2078), under
   [#898](https://github.com/eQuantic/equantic-ui/issues/898)). Proposed and archived through OpenSpec
   (`openspec/specs/embedded-documents`).
+- **2026-11-30 · A primary constructor's parameter a method reads in a local's initializer is held**: eqc reads
+  which parameters a class's instances hold from the members that read them outside an initializer, and it skipped
+  every initializer under a member, a method's locals included. A parameter read only there was taken for the
+  constructor's, the twin never stored it, and #1556's masonry sample laid out every column at a width of `NaN` in the
+  browser. Only a property's own initializer is skipped now. Three conformance cases diverge from .NET on main and
+  answer as .NET does with the fix ([#2033](https://github.com/eQuantic/equantic-ui/issues/2033)).
+- **2026-12-01 · A test that waits decides on an event, never on the clock**: three tests that failed under load
+  now decide on something the code under test does. The transpiled engine's keyed-list guard counts the comparisons
+  a replacement makes, where it timed it against the build (#1505's guard). The case that cancels a frame between
+  its timer turn and its drawing cancels at the moment the test environment announces, where it relied on two 0 ms
+  timers falling in the same turn (#1800's guard). The dispatcher's wake test reads its own work and what its host
+  owes, where it asked whether the process's queue was empty, which an earlier test's late work can refill at any
+  moment: it held the 0.2.0-preview.74 tag's publish back once
+  ([#2050](https://github.com/eQuantic/equantic-ui/issues/2050),
+  [#2016](https://github.com/eQuantic/equantic-ui/issues/2016), under
+  [#1587](https://github.com/eQuantic/equantic-ui/issues/1587)).
+- **2026-12-05 · A list row, an accordion section and a revealed action take the developer's own content**: a Task under
+  #1551 ([#1615](https://github.com/eQuantic/equantic-ui/issues/1615)). `ListItem`'s title and subtitle, `AccordionItem`'s
+  title and `SwipeableRow`'s revealed action are nodes, each drawn in the look its component states on the box around
+  it, so a string or a bare `Text` draws as it did. The action's `actionLabel` is `actionTitle`, since a label is the
+  accessible name in this vocabulary. The row, the header and the action state no `Label`, so both targets name each
+  by the words of its content, and a pressable row is read by its title and its subtitle together, as Flutter's
+  `ListTile` merges them.
 
 ## Retired documents
 

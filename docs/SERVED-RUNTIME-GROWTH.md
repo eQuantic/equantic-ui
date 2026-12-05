@@ -307,3 +307,11 @@ The base went from 410,386 to 421,453 bytes gzipped, every delta recorded since 
 | `feat-buttons-selection-and-progress-take-the-developers-content` | #2076 | +202 | buttons, chips, checkboxes and radio groups take the developer's own content (#1607): the content look of five controls, a chip's avatar and the words crossing as nodes |
 | `feat-inputs-and-pickers-take-the-developers-content` | #2063 | +820 | the fields name and describe their entry through the title and caption parts, take a semantic label, refuse a hidden title without one, and read a text through its plain content; the naming parts claim a self-named control against the naming parts alone (#1609) |
 | `feat-lists-and-tables-take-a-style-of-their-own` | #2084 | +296 | lists and tables take a style of their own (#1614): nine components read their family's slot under their own, a list lays its style over its rows, and a table's headings and cells take builders |
+
+## The deltas 0.2.0-preview.76 folded
+
+The base went from 421,453 to 421,473 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-lists-and-tables-take-the-developers-content` | #2089 | +20 | lists take the developer's own content (#1615): a row's title and subtitle, an accordion's header and a revealed action are nodes drawn in the look their component states |

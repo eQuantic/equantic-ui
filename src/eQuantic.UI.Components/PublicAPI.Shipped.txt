@@ -14,12 +14,12 @@ eQuantic.UI.Components.Accordion.Multiple.init -> void
 eQuantic.UI.Components.Accordion.Style.get -> eQuantic.UI.Primitives.ListTheme?
 eQuantic.UI.Components.AccordionItem
 eQuantic.UI.Components.AccordionItem.<Clone>$() -> eQuantic.UI.Components.AccordionItem!
-eQuantic.UI.Components.AccordionItem.AccordionItem(string! Title) -> void
+eQuantic.UI.Components.AccordionItem.AccordionItem(eQuantic.UI.Primitives.VisualNode! Title) -> void
 eQuantic.UI.Components.AccordionItem.Content.get -> eQuantic.UI.Primitives.VisualNode?
 eQuantic.UI.Components.AccordionItem.Content.init -> void
-eQuantic.UI.Components.AccordionItem.Deconstruct(out string! Title) -> void
+eQuantic.UI.Components.AccordionItem.Deconstruct(out eQuantic.UI.Primitives.VisualNode! Title) -> void
 eQuantic.UI.Components.AccordionItem.Equals(eQuantic.UI.Components.AccordionItem? other) -> bool
-eQuantic.UI.Components.AccordionItem.Title.get -> string!
+eQuantic.UI.Components.AccordionItem.Title.get -> eQuantic.UI.Primitives.VisualNode!
 eQuantic.UI.Components.AccordionItem.Title.init -> void
 eQuantic.UI.Components.AppBar
 eQuantic.UI.Components.AppBar.Actions.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.IconButton!>?
@@ -732,18 +732,18 @@ eQuantic.UI.Components.ListItem.Leading.get -> eQuantic.UI.Primitives.VisualNode
 eQuantic.UI.Components.ListItem.Leading.init -> void
 eQuantic.UI.Components.ListItem.LeadingWidth.get -> float
 eQuantic.UI.Components.ListItem.LeadingWidth.init -> void
-eQuantic.UI.Components.ListItem.ListItem(string! title, string? subtitle = null, System.Action? onPressed = null, eQuantic.UI.Primitives.ListTheme? style = null) -> void
+eQuantic.UI.Components.ListItem.ListItem(eQuantic.UI.Primitives.VisualNode! title, eQuantic.UI.Primitives.VisualNode? subtitle = null, System.Action? onPressed = null, eQuantic.UI.Primitives.ListTheme? style = null) -> void
 eQuantic.UI.Components.ListItem.OnPressed.get -> System.Action?
 eQuantic.UI.Components.ListItem.OnPressed.init -> void
 eQuantic.UI.Components.ListItem.Selected.get -> bool
 eQuantic.UI.Components.ListItem.Selected.init -> void
 eQuantic.UI.Components.ListItem.Style.get -> eQuantic.UI.Primitives.ListTheme?
 eQuantic.UI.Components.ListItem.Style.init -> void
-eQuantic.UI.Components.ListItem.Subtitle.get -> string?
+eQuantic.UI.Components.ListItem.Subtitle.get -> eQuantic.UI.Primitives.VisualNode?
 eQuantic.UI.Components.ListItem.Subtitle.init -> void
 eQuantic.UI.Components.ListItem.SubtitleLines.get -> int
 eQuantic.UI.Components.ListItem.SubtitleLines.init -> void
-eQuantic.UI.Components.ListItem.Title.get -> string!
+eQuantic.UI.Components.ListItem.Title.get -> eQuantic.UI.Primitives.VisualNode!
 eQuantic.UI.Components.ListItem.Title.init -> void
 eQuantic.UI.Components.ListItem.Trailing.get -> eQuantic.UI.Primitives.VisualNode?
 eQuantic.UI.Components.ListItem.Trailing.init -> void
@@ -1225,8 +1225,8 @@ eQuantic.UI.Components.Stepper.Value.init -> void
 eQuantic.UI.Components.SwipeableRow
 eQuantic.UI.Components.SwipeableRow.ActionIcon.get -> eQuantic.UI.Primitives.Icons
 eQuantic.UI.Components.SwipeableRow.ActionIcon.init -> void
-eQuantic.UI.Components.SwipeableRow.ActionLabel.get -> string!
-eQuantic.UI.Components.SwipeableRow.ActionLabel.init -> void
+eQuantic.UI.Components.SwipeableRow.ActionTitle.get -> eQuantic.UI.Primitives.VisualNode!
+eQuantic.UI.Components.SwipeableRow.ActionTitle.init -> void
 eQuantic.UI.Components.SwipeableRow.ActionVariant.get -> eQuantic.UI.Primitives.Variant
 eQuantic.UI.Components.SwipeableRow.ActionVariant.init -> void
 eQuantic.UI.Components.SwipeableRow.Child.get -> eQuantic.UI.Primitives.VisualNode!
@@ -1239,7 +1239,7 @@ eQuantic.UI.Components.SwipeableRow.Open.get -> bool
 eQuantic.UI.Components.SwipeableRow.Open.init -> void
 eQuantic.UI.Components.SwipeableRow.Style.get -> eQuantic.UI.Primitives.ListTheme?
 eQuantic.UI.Components.SwipeableRow.Style.init -> void
-eQuantic.UI.Components.SwipeableRow.SwipeableRow(eQuantic.UI.Primitives.VisualNode! child, string! actionLabel, eQuantic.UI.Primitives.Icons actionIcon, System.Action? onAction = null, eQuantic.UI.Primitives.ListTheme? style = null) -> void
+eQuantic.UI.Components.SwipeableRow.SwipeableRow(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.VisualNode! actionTitle, eQuantic.UI.Primitives.Icons actionIcon, System.Action? onAction = null, eQuantic.UI.Primitives.ListTheme? style = null) -> void
 eQuantic.UI.Components.Switch
 eQuantic.UI.Components.Switch.Disabled.get -> bool
 eQuantic.UI.Components.Switch.Disabled.init -> void
@@ -1844,7 +1844,7 @@ static eQuantic.UI.Components.UI.LayoutBuilder(System.Func<eQuantic.UI.Primitive
 static eQuantic.UI.Components.UI.LayoutId(object! id, eQuantic.UI.Primitives.VisualNode! child) -> eQuantic.UI.Primitives.LayoutId!
 static eQuantic.UI.Components.UI.Link(string! destination, eQuantic.UI.Primitives.VisualNode! child, string? label = null, bool current = false, bool opensBeside = false) -> eQuantic.UI.Primitives.Link!
 static eQuantic.UI.Components.UI.ListDetail(System.Func<eQuantic.UI.Primitives.VisualNode!>! list, System.Func<eQuantic.UI.Primitives.VisualNode!>? detail = null, System.Action? onBack = null, eQuantic.UI.Primitives.ListTheme? style = null) -> eQuantic.UI.Components.ListDetail!
-static eQuantic.UI.Components.UI.ListItem(string! title, string? subtitle = null, System.Action? onPressed = null, eQuantic.UI.Primitives.ListTheme? style = null) -> eQuantic.UI.Components.ListItem!
+static eQuantic.UI.Components.UI.ListItem(eQuantic.UI.Primitives.VisualNode! title, eQuantic.UI.Primitives.VisualNode? subtitle = null, System.Action? onPressed = null, eQuantic.UI.Primitives.ListTheme? style = null) -> eQuantic.UI.Components.ListItem!
 static eQuantic.UI.Components.UI.ListView(int count, float itemExtent, System.Func<int, eQuantic.UI.Primitives.VisualNode!>! itemBuilder, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue)) -> eQuantic.UI.Components.ListView!
 static eQuantic.UI.Components.UI.Listener(eQuantic.UI.Primitives.VisualNode! child, System.Action<eQuantic.UI.Primitives.PointerEvent!>? onPointerDown = null, System.Action<eQuantic.UI.Primitives.PointerEvent!>? onPointerMove = null, System.Action<eQuantic.UI.Primitives.PointerEvent!>? onPointerUp = null, System.Action<eQuantic.UI.Primitives.PointerEvent!>? onPointerCancel = null, System.Action<eQuantic.UI.Primitives.PointerEvent!>? onPointerHover = null, System.Action<eQuantic.UI.Primitives.PointerEvent!>? onPointerScroll = null, eQuantic.UI.Primitives.HitTestBehavior behavior = eQuantic.UI.Primitives.HitTestBehavior.DeferToChild) -> eQuantic.UI.Primitives.Listener!
 static eQuantic.UI.Components.UI.LiveRegion(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.LiveRegionUrgency urgency = eQuantic.UI.Primitives.LiveRegionUrgency.Polite, string! label = "") -> eQuantic.UI.Primitives.LiveRegion!
