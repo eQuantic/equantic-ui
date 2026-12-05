@@ -18,4 +18,4 @@
 
 - [x] 4.1 `docs/FLUTTER-PARITY.md`: the `RenderSliver` row to SAME with its difference, rows for `CustomScrollView` and `SliverList`, and `FlutterParityPinTests` following
 - [x] 4.2 The wiki's Components page in every language it is written in, on the wiki branch named like this one; a ledger entry citing #2065
-- [ ] 4.3 Archive with `openspec archive a-sliver-protocol-runs-a-scroll-view --yes` before the merge
+- [x] 4.3 Archive with `openspec archive a-sliver-protocol-runs-a-scroll-view --yes` before the merge
