@@ -1,10 +1,11 @@
-namespace eQuantic.UI.Native.Components;
+namespace eQuantic.UI.Primitives;
 
 /// <summary>
-/// A field as a phone's keyboard edits it: its text, its selection and the composition in it,
-/// Flutter's <c>TextEditingValue</c>. A phone keyboard does not send keys; it reads the text around
-/// the caret and hands back a new state of the whole field (a word autocorrected, a suggestion
-/// picked, a swipe, dictation), so the host takes the state and works out the edit itself.
+/// A text field's state: its text, its selection and the composition in it, Flutter's
+/// <c>TextEditingValue</c>. A phone keyboard hands it whole: it does not send keys, it reads the text
+/// around the caret and hands back a new state of the whole field (a word autocorrected, a suggestion
+/// picked, a swipe, dictation), so the host takes the state and works out the edit itself. And a text
+/// entry's <see cref="ITextInputFormatter"/> answers one on every target, after each edit it decides.
 /// <para>
 /// The composition is IN the text, as on the web and in Flutter: the word a keyboard is still
 /// suggesting for is part of the value the app is handed, and <see cref="ComposingStart"/> and

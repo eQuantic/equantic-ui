@@ -14,6 +14,7 @@ export class FormInput extends StatelessComponent {
     declare prefix: any;
     declare suffix: any;
     declare style: any;
+    declare formatter: any;
     declare obscure: boolean;
     declare autofocus: boolean;
     declare disabled: boolean;
@@ -55,7 +56,7 @@ export class FormInput extends StatelessComponent {
     build(_context: BuildContext) {
         let field = this.form.field(this.name);
         if (field == null) return new Box();
-        return new TextInput(field.value, (value: string) => this.form.set(this.name, value), this.title, this.placeholder, this.helper, VisualNode.fromString(field.visibleError), this.leading, this.size, null, this.kind, this.prefix, this.suffix, this.style, this.semanticLabel, { obscure: this.obscure, autofocus: this.autofocus, disabled: this.disabled || this.form.submitting, onFocusChanged: (focused: boolean) => {
+        return new TextInput(field.value, (value: string) => this.form.set(this.name, value), this.title, this.placeholder, this.helper, VisualNode.fromString(field.visibleError), this.leading, this.size, null, this.kind, this.prefix, this.suffix, this.style, this.semanticLabel, { formatter: this.formatter, obscure: this.obscure, autofocus: this.autofocus, disabled: this.disabled || this.form.submitting, onFocusChanged: (focused: boolean) => {
             if (!focused) this.form.touch(this.name);
         } });
     }

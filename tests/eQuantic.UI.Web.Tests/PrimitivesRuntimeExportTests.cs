@@ -83,13 +83,13 @@ public class PrimitivesRuntimeExportTests
     [Fact]
     public void ThePrimitivesTypeList_IsPinnedForTheRuntimeToCheck()
     {
-        // The two engines left this namespace for assemblies of their own and are routed to the
-        // runtime exactly the same way (the compiler's VocabularyNamespaces), so the promise — and
-        // the question — covers all three.
+        // The two engines left this namespace for assemblies of their own, and the mask engine has one
+        // too, routed to the runtime exactly the same way (the compiler's VocabularyNamespaces), so the
+        // promise — and the question — covers all four.
         var names = new[]
             {
                 typeof(VisualNode).Assembly, typeof(eQuantic.UI.Code.CodeEditorController).Assembly,
-                typeof(eQuantic.UI.Sheet.SheetController).Assembly,
+                typeof(eQuantic.UI.Sheet.SheetController).Assembly, typeof(eQuantic.UI.Masking.MaskFormatter).Assembly,
             }
             .SelectMany(assembly => assembly.GetTypes())
             .Where(t => RuntimeProvidedTypeScanner.IsVocabularyNamespace(t.Namespace ?? ""))

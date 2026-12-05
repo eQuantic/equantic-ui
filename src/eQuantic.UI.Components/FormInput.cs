@@ -71,6 +71,9 @@ public sealed class FormInput : StatelessComponent
     /// <summary>The field's own look, handed to the <see cref="TextInput"/> it draws.</summary>
     public InputTheme? Style { get; init; }
 
+    /// <summary>The rule every edit passes through, handed to the <see cref="TextInput"/> it draws: <see cref="TextInput.Formatter"/>.</summary>
+    public ITextInputFormatter? Formatter { get; init; }
+
     public bool Obscure { get; init; }
     public bool Autofocus { get; init; }
     public bool Disabled { get; init; }
@@ -87,6 +90,7 @@ public sealed class FormInput : StatelessComponent
             Placeholder, Helper, field.VisibleError, Leading, Size, kind: Kind, prefix: Prefix, suffix: Suffix,
             style: Style, semanticLabel: SemanticLabel)
         {
+            Formatter = Formatter,
             Obscure = Obscure,
             Autofocus = Autofocus,
             Disabled = Disabled || Form.Submitting,

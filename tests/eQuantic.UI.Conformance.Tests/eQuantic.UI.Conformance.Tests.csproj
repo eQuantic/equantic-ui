@@ -29,6 +29,9 @@
     <!-- The spreadsheet engine, which the module graph hands every app it compiles: a case builds its
          types as an app does (TranspiledVocabularyConformanceTests). -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Sheet\eQuantic.UI.Sheet.csproj" />
+    <!-- The mask engine, held to the corpus measured from .NET on its C# side (Masks/), whose internals it
+         reaches, and handed to every app the module graph compiles. -->
+    <ProjectReference Include="..\..\src\eQuantic.UI.Masking\eQuantic.UI.Masking.csproj" />
     <!-- The harness imports the runtime helpers from the bundle the Server serves
          (src/eQuantic.UI.Server/wwwroot/runtime.js), and that bundle is a build output of the Server
          now (#273). Building the Server first means every conformance case runs against the runtime of
