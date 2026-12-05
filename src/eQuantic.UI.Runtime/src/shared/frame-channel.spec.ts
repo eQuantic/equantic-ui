@@ -180,6 +180,7 @@ describe('WebFrame channel', () => {
     'refuses as the server does: sandbox $sandbox, inline $inline, talks $talks',
     ({ sandbox, inline, talks, refusal }) => {
       const node = frameNode({
+        title: 'Frame',
         sandbox,
         content: inline ? { value: '<p>hi</p>', isInline: true } : { value: `${SITE}/edit`, isInline: false },
         onMessage: talks === 'onMessage' ? () => {} : undefined,
