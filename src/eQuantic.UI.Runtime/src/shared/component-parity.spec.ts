@@ -633,6 +633,20 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     pagination: still(new Pagination(5, 2)),
     'page-indicator': still(new PageIndicator(4, 1)),
     tooltip: still(new Tooltip(new Text('hover', 'bodyM', photonTheme.textPrimary), VisualNode.fromString('the tip'))),
+    'tooltips-component-messages': still(
+      column(
+        8,
+        new Tooltip(new Text('one', 'bodyM', photonTheme.textPrimary), new Button(VisualNode.fromString('Save'))),
+        new Tooltip(new Text('two', 'bodyM', photonTheme.textPrimary), new Button(VisualNode.fromString('Discard'))),
+      ),
+    ),
+    'tooltip-empty-message': still(
+      column(
+        8,
+        new Tooltip(new Text('one', 'bodyM', photonTheme.textPrimary), new Box(new BoxStyle({ width: 8 }))),
+        new Tooltip(new Text('two', 'bodyM', photonTheme.textPrimary), new Box(new BoxStyle({ width: 8 }))),
+      ),
+    ),
     tabs: still(new Tabs(['One', 'Two', 'Three'], 1)),
     'search-field': still(new SearchField('term')),
     'text-input': still(new TextInput('value', null, new Text('Label'))),

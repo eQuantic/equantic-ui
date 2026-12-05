@@ -140,6 +140,20 @@ public class DialogsAndNoticesTakeTheDevelopersContentRealizerTests
         RoleOf(tree, "Terms").Should().Be("eq-type-label", "and its own role");
     }
 
+    [Fact]
+    public void ABannersTitleThatIsANodeWithAStyledPart_KeepsThePartsLook_AndTheRestTakesTheTitles()
+    {
+        var title = new Row(gap: 0);
+        title.Add(new Text("Heads up: "));
+        title.Add(new Text("scheduled", TypeRole.Label, Theme.Colors(Variant.Primary).Base));
+        var tree = Lowered(new Banner(Variant.Info, title, "Something needs attention"));
+
+        ColourOf(tree, "Heads up: ").Should().Be(TokenCss.Value(Theme.Colors(Variant.Info).OnSubtle), "the banner's colour on the title");
+        RoleOf(tree, "Heads up: ").Should().Be("eq-type-caption", "and its type style, which the text names not");
+        ColourOf(tree, "scheduled").Should().Be(TokenCss.Value(Theme.Colors(Variant.Primary).Base), "the part's own colour");
+        RoleOf(tree, "scheduled").Should().Be("eq-type-label", "and its own role");
+    }
+
     private sealed class FakeConsent : IConsent
     {
         public ConsentState State => ConsentState.Unknown;
@@ -163,6 +177,24 @@ public class DialogsAndNoticesTakeTheDevelopersContentRealizerTests
         RoleOf(tree, "We use cookies. ").Should().Be("eq-type-bodym");
         ColourOf(tree, "Terms").Should().Be(TokenCss.Value(Theme.Colors(Variant.Primary).Base), "the link's own colour");
         RoleOf(tree, "Terms").Should().Be("eq-type-label", "and its own role");
+    }
+
+    [Fact]
+    public void AConsentCardsTitleThatIsANodeWithAStyledPart_KeepsThePartsLook_AndTheRestTakesTheTitles()
+    {
+        var title = new Row(gap: 0);
+        title.Add(new Text("Your "));
+        title.Add(new Text("choices", TypeRole.Caption, Theme.Colors(Variant.Primary).Base));
+        var outer = CapabilityScope.Current;
+        CapabilityScope.Current = type => type == typeof(IConsent) ? new FakeConsent() : null;
+        HtmlNode tree;
+        try { tree = Lowered(new CookieConsent(title: title)); }
+        finally { CapabilityScope.Current = outer; }
+
+        ColourOf(tree, "Your ").Should().Be(TokenCss.Value(Theme.TextPrimary), "the card's colour on the title");
+        RoleOf(tree, "Your ").Should().Be("eq-type-label", "and its role, which the text names not");
+        RoleOf(tree, "choices").Should().Be("eq-type-caption", "the part keeps its own role");
+        ColourOf(tree, "choices").Should().Be(TokenCss.Value(Theme.Colors(Variant.Primary).Base), "and its own colour");
     }
 
     [Fact]
@@ -204,5 +236,67 @@ public class DialogsAndNoticesTakeTheDevelopersContentRealizerTests
         var panel = All(tree).Single(node => node.Attributes.GetValueOrDefault("role") == "tooltip");
         TextOf(panel).Should().Be("Saves the draft");
         ColourOf(panel, "Saves the draft").Should().Be(TokenCss.Value(Theme.TextInverse), "on the inverse pill");
+    }
+
+    private static Row Together(params VisualNode[] children)
+    {
+        var row = new Row(gap: 0);
+        foreach (var child in children) row.Add(child);
+        return row;
+    }
+
+    /// <summary>The anchor a tooltip describes and the panel it points at, from a tree of tooltips, in order.</summary>
+    private static IEnumerable<(HtmlNode Anchor, HtmlNode Panel)> Tooltips(HtmlNode tree)
+    {
+        var panels = All(tree).Where(node => node.Attributes.GetValueOrDefault("role") == "tooltip").ToList();
+        foreach (var panel in panels)
+        {
+            var anchor = All(tree).Single(node => node.Attributes.GetValueOrDefault("aria-describedby") == panel.Attributes["id"]);
+            yield return (anchor, panel);
+        }
+    }
+
+    [Fact]
+    public void TwoTooltipsWhoseMessagesAreComponentsDescribeTheirOwnAnchors()
+    {
+        // The id hashed the node tree before it was lowered, which sees no words inside a component: both panels hashed
+        // "" and shared one id, and the second anchor was described by the first panel's words.
+        var tree = Lowered(Together(
+            new Tooltip(new Text("Save"), new Words("Saves the draft", TypeRole.Label)),
+            new Tooltip(new Text("Discard"), new Words("Discards the draft", TypeRole.Label))));
+
+        var tooltips = Tooltips(tree).ToList();
+        tooltips.Should().HaveCount(2);
+        tooltips[0].Panel.Attributes["id"].Should().NotBe(tooltips[1].Panel.Attributes["id"]);
+        TextOf(tooltips[0].Panel).Should().Be("Saves the draft");
+        TextOf(tooltips[1].Panel).Should().Be("Discards the draft");
+        TextOf(tooltips[0].Anchor).Should().Be("Save", "the first anchor is described by the first panel");
+        TextOf(tooltips[1].Anchor).Should().Be("Discard", "and the second by the second");
+    }
+
+    [Fact]
+    public void ATooltipsMessage_OfPlainText_KeepsTheIdItAlwaysHad()
+    {
+        // The words are the ones hashed before the panel was lowered, so a string message and a component that says the
+        // same words answer alike, and no pin that holds an id moves. TS twin: tooltip-description.spec.ts, the same
+        // literal.
+        string IdOf(VisualNode message) =>
+            Tooltips(Lowered(new Tooltip(new Text("hover", TypeRole.BodyM, Theme.TextPrimary), message))).Single().Panel.Attributes["id"]!;
+
+        IdOf("the tip").Should().Be("eq-tip-1xtgw69");
+        IdOf(new Words("the tip", TypeRole.Caption)).Should().Be("eq-tip-1xtgw69");
+    }
+
+    [Fact]
+    public void ATooltipsPanelWithNoWords_IsNamedByItsPlaceInTheTree()
+    {
+        var tree = Lowered(Together(
+            new Tooltip(new Text("One"), new Text("")),
+            new Tooltip(new Text("Two"), new Text(""))));
+
+        var tooltips = Tooltips(tree).ToList();
+        tooltips.Should().HaveCount(2);
+        tooltips[0].Panel.Attributes["id"].Should().StartWith("eq-tip-at-");
+        tooltips[0].Panel.Attributes["id"].Should().NotBe(tooltips[1].Panel.Attributes["id"], "two panels that say nothing are still two panels");
     }
 }
