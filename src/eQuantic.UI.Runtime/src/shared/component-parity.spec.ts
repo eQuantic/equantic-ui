@@ -55,6 +55,7 @@ import {
   OpacityMask,
   OpacityStop,
   MergeSemantics,
+  Semantics,
   ExcludeSemantics,
   VisualNode,
   Overlay,
@@ -892,6 +893,29 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         false,
         new Pressable(new Box(new BoxStyle({ width: 22, height: 22 })), () => {}, { role: 'checkbox', selected: true }),
         new LabelPart(new Text('I accept', 'bodyM', photonTheme.textPrimary)),
+      ),
+    ),
+    'part-named-by-its-author': still(
+      line(
+        false,
+        new Semantics(
+          line(false, new Icon(IconGlyph.fromIcons('mail')), new Box(new BoxStyle({ width: 8, height: 8 }))),
+          { label: 'Inbox' },
+        ),
+        new Text('Shown', 'bodyM', photonTheme.textPrimary),
+      ),
+    ),
+    'part-with-no-name': still(new Semantics(new Text('Draft', 'bodyM', photonTheme.textPrimary))),
+    'merge-a-named-part': still(
+      new MergeSemantics(
+        line(
+          false,
+          new Semantics(
+            line(false, new Icon(IconGlyph.fromIcons('warning')), new Box(new BoxStyle({ width: 8, height: 8 }))),
+            { label: 'Warning' },
+          ),
+          new Text('Disk almost full', 'bodyM', photonTheme.textPrimary),
+        ),
       ),
     ),
     'sortable-column': still(

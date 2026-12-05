@@ -415,6 +415,16 @@ public class ComponentParityFixtureTests
                 Selected = true,
             },
             new LabelPart(new Text("I accept", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        // A part named by its author (#1935): a host with role="img" and its label over a glyph and a dot, written alike
+        // by both producers; with no label, a host with no role; inside a merge, one part the stop is named by, its
+        // hidden glyph notwithstanding.
+        ("part-named-by-its-author", Line(false,
+            new Semantics(Line(false, new Icon(Icons.Mail), new Box(new BoxStyle { Width = 8, Height = 8 }))) { Label = "Inbox" },
+            new Text("Shown", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
+        ("part-with-no-name", new Semantics(new Text("Draft", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
+        ("merge-a-named-part", new MergeSemantics(Line(false,
+            new Semantics(Line(false, new Icon(Icons.Warning), new Box(new BoxStyle { Width = 8, Height = 8 }))) { Label = "Warning" },
+            new Text("Disk almost full", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         // A LIST A POINTER SORTS (#1535): no element of its own, its column marked, and the reports the
         // browser's controller dispatches declared by the server. Its words (#1564) are attributes both sides
         // write, escaped alike.

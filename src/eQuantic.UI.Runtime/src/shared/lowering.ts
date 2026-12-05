@@ -5719,7 +5719,7 @@ function mergeReading(host: HtmlNode, child: HtmlNode, prefix: string): void {
       delete node.attributes['role'];
       return;
     }
-    if (mergeHolds(node, control) || !readsAsOne(node)) {
+    if (mergeHolds(node, control, namedByAuthor(node)) || !readsAsOne(node)) {
       for (const inner of node.children) collect(inner);
       return;
     }
@@ -5770,13 +5770,21 @@ function firstMergeControl(node: HtmlNode): HtmlNode | null {
 }
 
 /** Whether an element must be walked into rather than be a part: it holds a control, which a hidden part
- *  would hide with it, or something a reader already passes over (C# twin: Holds). */
-function mergeHolds(node: HtmlNode, control: HtmlNode | null): boolean {
+ *  would hide with it, or something a reader already passes over (C# twin: Holds). An element named by its
+ *  author is read by that name, so what it holds hidden cannot reach it and only a control counts (#1935). */
+function mergeHolds(node: HtmlNode, control: HtmlNode | null, byAuthor = false): boolean {
   return node.children.some(
     (inner) =>
       inner.tag !== '#text' &&
-      (inner === control || isMergeControl(inner) || mergeHidden(inner) || mergeHolds(inner, control)),
+      (inner === control || isMergeControl(inner) || (!byAuthor && mergeHidden(inner)) ||
+        mergeHolds(inner, control, byAuthor)),
   );
+}
+
+/** Whether an element is named by its author, an `aria-label` or an `alt`, rather than by what it holds (C# twin:
+ *  NamedByAuthor). */
+function namedByAuthor(node: HtmlNode): boolean {
+  return !!node.attributes['aria-label'] || !!node.attributes['alt'];
 }
 
 /** The roles that group what they hold, walked into like a layout element (C# twin: ContainerRoles). */

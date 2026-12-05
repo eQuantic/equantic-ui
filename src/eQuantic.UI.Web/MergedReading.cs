@@ -88,7 +88,7 @@ internal static class MergedReading
             element.RawAttributes?.Remove("role");
             return;
         }
-        if (Holds(element, control) || !ReadsAsOne(element))
+        if (Holds(element, control, NamedByAuthor(element)) || !ReadsAsOne(element))
         {
             foreach (var child in element.Children) Collect(child, control, ids, prefix, ref next);
             return;
@@ -100,16 +100,25 @@ internal static class MergedReading
 
     /// <summary>Whether an element must be walked into rather than be a part: it holds a control, the merge's
     /// or another, which a hidden part would hide with it, or something a reader already passes over, which a
-    /// name read through a hidden part would take in.</summary>
-    private static bool Holds(RealizedElement element, RealizedElement? control)
+    /// name read through a hidden part would take in. An element <paramref name="namedByAuthor"/> is read by that
+    /// name and never by what it holds, so what it holds hidden cannot reach the name, and only a control inside it
+    /// makes it walked into: a part named by its author over a decorative glyph is one part (#1935).</summary>
+    private static bool Holds(RealizedElement element, RealizedElement? control, bool namedByAuthor = false)
     {
         foreach (var child in element.Children)
         {
             if (child is not RealizedElement inner) continue;
-            if (ReferenceEquals(inner, control) || IsControl(inner) || Hidden(inner) || Holds(inner, control)) return true;
+            if (ReferenceEquals(inner, control) || IsControl(inner) || (!namedByAuthor && Hidden(inner))
+                || Holds(inner, control, namedByAuthor))
+                return true;
         }
         return false;
     }
+
+    /// <summary>Whether an element is named by its author, an <c>aria-label</c> or an <c>alt</c>, rather than by
+    /// what it holds.</summary>
+    private static bool NamedByAuthor(RealizedElement element) =>
+        Attribute(element, "aria-label") is { Length: > 0 } || Attribute(element, "alt") is { Length: > 0 };
 
     private static string[] Ids(string list) => list.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
