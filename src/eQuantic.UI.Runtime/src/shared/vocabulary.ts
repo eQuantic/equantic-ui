@@ -8,7 +8,7 @@
  * `render()` like on any other component; the reconciler never learns about abstract nodes).
  */
 
-import type { AnchorPlacementValue, ICanvasPainter, NavigableMoveValue } from './nodes';
+import type { AnchorPlacementValue, ICanvasPainter, ITextInputFormatter, NavigableMoveValue } from './nodes';
 import type { NodeKind } from './node-kinds.generated';
 import type {
   BoxAreaValue,
@@ -1478,6 +1478,8 @@ interface TextEntryConfig extends VisualNodeConfig {
   obscure?: boolean;
   /** What the field takes (C# `Kind`). */
   kind?: TextEntryKindValue;
+  /** The rule every edit passes through (C# `Formatter`). */
+  formatter?: ITextInputFormatter | null;
   role?: string;
   /** Takes focus on mount (the command-palette contract). */
   autofocus?: boolean;
@@ -1505,6 +1507,8 @@ export class TextEntry extends VisualNode {
   obscure = false;
   /** What the field takes: its keyboard, its autofill, and that a value is no prose. */
   kind: TextEntryKindValue = 'text';
+  /** The rule every edit passes through before it lands (#1966); null takes edits as made. */
+  formatter: ITextInputFormatter | null = null;
   role = 'bodyL';
   autofocus = false;
   selectOnFocus = false;

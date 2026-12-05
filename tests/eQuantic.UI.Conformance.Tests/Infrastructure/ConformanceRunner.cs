@@ -344,9 +344,10 @@ public static class ConformanceRunner
     /// as <c>Color</c>), the way a page imports them from <c>@equantic/runtime</c>. A
     /// <paramref name="culture"/> puts both sides in it, as <see cref="AssertStatementsSameAsDotNet"/> does.
     /// </summary>
-    public static void AssertVocabularyStatementsSameAsDotNet(string csharpStatements, string? culture = null)
+    public static void AssertVocabularyStatementsSameAsDotNet(string csharpStatements, string? culture = null,
+        string prelude = VocabularyPrelude)
     {
-        var (jsBlock, actual, expected) = RunVocabularyStatements(csharpStatements, culture);
+        var (jsBlock, actual, expected) = RunVocabularyStatements(csharpStatements, culture, prelude);
 
         actual.Should().Be(
             expected,
@@ -371,10 +372,12 @@ public static class ConformanceRunner
             + $"host's newline, which is the only difference this overload excuses: {why}");
     }
 
+    /// <summary>What a vocabulary case is in scope of: the vocabulary, as a page that names it.</summary>
+    public const string VocabularyPrelude = "using eQuantic.UI.Primitives;";
+
     private static (string JsBlock, string Actual, string Expected) RunVocabularyStatements(string csharpStatements,
-        string? culture = null)
+        string? culture = null, string prelude = VocabularyPrelude)
     {
-        const string prelude = "using eQuantic.UI.Primitives;";
         var jsBlock = Transpiler.TranspileStatements(csharpStatements, prelude);
         var install = culture is null ? "" : CultureInstall(culture);
         var program = ImportOfWhatItNames(jsBlock) + install + Log(jsBlock);

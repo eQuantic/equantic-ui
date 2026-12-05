@@ -557,6 +557,39 @@ export function numberFormatInfo(invariant: boolean): NumberFormatData {
   return found;
 }
 
+/** What `DateTimeFormatInfo` reads for a culture whose data did not travel, by locale. */
+const dateTimeFormatsByLocale = new Map<string, DateTimeFormatData>();
+
+/** The literal `Intl` writes between the first two numeric parts of `options` in `locale`. */
+function separatorIntlWrites(locale: string, options: Intl.DateTimeFormatOptions): string {
+  const parts = new Intl.DateTimeFormat(locale, options).formatToParts(new Date(2026, 10, 28, 13, 45));
+  const first = parts.findIndex((part) => part.type !== 'literal');
+  const literal = parts.slice(first + 1).find((part) => part.type === 'literal');
+  // As it is, spaces included: hu-HU's and ko-KR's is ". " in .NET too.
+  return literal?.value ?? '';
+}
+
+/**
+ * `DateTimeFormatInfo.CurrentInfo` and `CultureInfo.CurrentCulture.DateTimeFormat` (`invariant` false), and the
+ * invariant culture's (`invariant` true): the object the culture travels as, read by .NET's own names (#1969). For a
+ * culture whose data did not travel, the separators `Intl` writes in its locale and the invariant culture's patterns.
+ */
+export function dateTimeFormatInfo(invariant: boolean): DateTimeFormatData {
+  if (invariant) return INVARIANT_FORMAT.dateTimeFormat;
+  const data = cultureFormat();
+  if (data !== null) return data.dateTimeFormat;
+  const locale = activeFormatLocale();
+  const known = dateTimeFormatsByLocale.get(locale);
+  if (known !== undefined) return known;
+  const found: DateTimeFormatData = {
+    ...INVARIANT_FORMAT.dateTimeFormat,
+    dateSeparator: separatorIntlWrites(locale, { year: 'numeric', month: '2-digit', day: '2-digit' }),
+    timeSeparator: separatorIntlWrites(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
+  };
+  dateTimeFormatsByLocale.set(locale, found);
+  return found;
+}
+
 /** The sign a rounded number is written with: a zero keeps one only where its type does. */
 function signOf(number: Numeric, minus: string): string {
   return number.exact.negative && (number.signedZero || !isZero(number.exact)) ? minus : '';
