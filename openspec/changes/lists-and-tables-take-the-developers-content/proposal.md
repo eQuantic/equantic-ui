@@ -8,7 +8,9 @@ resolved. #1607 took it for buttons, chips and selection controls.
 
 Measured on main by the guard #1580 put on the tree: a list row's title and subtitle, an accordion section's header,
 a swipeable row's revealed action and a list-detail's two titles are text (six `text` entries in
-`lists-and-tables.baseline.txt` that name #1551). A developer who wants a row whose title carries a badge, an
+`lists-and-tables.baseline.txt` that name #1551). This change takes the first four. A list-detail draws its titles
+through an `AppBar`, whose title is a string until #1611 makes it a node, so its two move with #2086, which starts once
+#1611 is on `main`. A developer who wants a row whose title carries a badge, an
 accordion header with an icon, or a revealed action drawn as their own has no way to say it.
 
 ## What Changes
@@ -19,8 +21,6 @@ accordion header with an icon, or a revealed action drawn as their own has no wa
   - `AccordionItem`'s `Title` is a node (Flutter's `ExpansionTile.title`).
   - `SwipeableRow`'s `actionLabel` becomes `actionTitle`, a node: `label` is the accessible name in this vocabulary
     and never content (#1580's decision 1).
-  - `ListDetail`'s `Title` and `ListTitle` are nodes, drawn by the `AppBar` of each pane, once #1611 makes the bar's
-    title a node.
 - **The content takes the component's look.** Each component states the look it hands its content
   (`BoxStyle.Content` and `Foreground`): a row's title takes its title style on one line in the title colour, its
   subtitle the caption on the lines `SubtitleLines` allows in the subtitle colour, an accordion's header the label
@@ -30,8 +30,7 @@ accordion header with an icon, or a revealed action drawn as their own has no wa
   `Label` of their own, so both targets name each by the words of its content, as they name a button (#1607): a
   child that is a component of the app's own still names it. A pressable row is then read by its title and its
   subtitle together, as Flutter's `ListTile` merges them.
-- **The guard shrinks.** The content entries leave the family's file, which keeps only the entries kept with a
-  reason.
+- **The guard shrinks.** The four content entries leave the family's file. `ListDetail`'s two stay, naming #2086.
 
 What a developer writes:
 

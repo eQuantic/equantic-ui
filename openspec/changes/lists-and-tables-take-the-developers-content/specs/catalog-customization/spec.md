@@ -2,9 +2,8 @@
 
 ### Requirement: Lists take the developer's content as nodes
 
-`ListItem` SHALL take its `title` and `subtitle` as nodes, `AccordionItem` its `Title`, `SwipeableRow` its
-`actionTitle` (in place of `actionLabel`) and `ListDetail` its `Title` and `ListTitle`, and the factories that mirror
-their constructors SHALL take them too. Each component SHALL state the look it hands that content on the box around
+`ListItem` SHALL take its `title` and `subtitle` as nodes, `AccordionItem` its `Title` and `SwipeableRow` its
+`actionTitle` (in place of `actionLabel`), and the factories that mirror their constructors SHALL take them too. Each component SHALL state the look it hands that content on the box around
 it, so a string or a `Text` that names no look SHALL be drawn as it was drawn when the content was a string, and a
 node of the developer's own SHALL keep its own look.
 

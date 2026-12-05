@@ -32,8 +32,8 @@ boxes and the parity fixture hold.
 name here. Flutter's `SlidableAction` (a package) calls them `label`, and #1580 renames that word everywhere it meant
 content, so the parameter is `actionTitle`. The icon stays an `Icons`, as a destination's glyph does.
 
-### 4. `ListDetail` waits for the bar
+### 4. `ListDetail` moves to its own task
 
 `ListDetail` draws its titles through an `AppBar` in each pane, and the bar takes its title as a string until #1611
-makes it a node. `ListDetail`'s two titles become nodes in this change once #1611 is on `main`, passed straight to the
-bar's title, with nothing drawn here that the bar does not draw.
+makes it a node. Drawing a node title here around the bar would draw what the bar should, so the two titles move to
+#2086, which starts once #1611 is on `main` and hands them straight to the bar's title.
