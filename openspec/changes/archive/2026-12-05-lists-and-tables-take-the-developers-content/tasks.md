@@ -15,4 +15,4 @@
 - [x] 3.2 The four content entries leave `lists-and-tables.baseline.txt`, and `ListDetail`'s two name #2086
 - [x] 3.3 The change's PublicAPI file (the positional `AccordionItem` with its constructor and `Deconstruct`), the transpiled twins, the parity fixture and the variant matrix regenerated, and the served runtime's budget
 - [x] 3.4 A ledger entry citing #1615, and the wiki's pages in every language they are written in, with the Upgrading page's migration lines
-- [ ] 3.5 The full local suites, `TestRuntime` and the samples, then validate and archive
+- [x] 3.5 The full local suites, `TestRuntime` and the samples, then validate and archive
