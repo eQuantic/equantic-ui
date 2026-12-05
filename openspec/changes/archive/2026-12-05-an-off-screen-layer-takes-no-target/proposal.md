@@ -15,7 +15,8 @@ surface the size of the frame for each as well. Found by #1938's security review
 
 - **A display list answers whether a layer reaches a surface** (`DisplayList.LayerMeetsSurface`). The answer is
   conservative and read from the commands as recorded: each command reaches its shape's device bounds under its
-  transform, widened by its stroke's half, its shadow's blur and a pixel of anti-aliasing, and cut by its clip. A
+  transform, widened by its stroke's half, its shadow's blur and its edge's anti-aliasing (half a pixel at the transform's
+  average scale, and one device pixel), and cut by its clip. A
   masked layer reaches no further than its own rect. A box that is not a number reaches everything.
 - **Every renderer skips a layer that does not.** The GPU renderer's phase one takes no target for it nor for the
   layers inside it, and the encoder composites nothing of it. The Reference takes no surface for it. No pixel changes,

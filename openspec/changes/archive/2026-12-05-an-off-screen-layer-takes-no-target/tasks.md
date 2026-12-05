@@ -2,8 +2,8 @@
 
 ## 1. The rule
 
-- [x] 1.1 `DisplayList.LayerMeetsSurface` answers from the commands: shape under transform, stroke, blur, a pixel of
-  anti-aliasing, clip, and a masked layer's own rect
+- [x] 1.1 `DisplayList.LayerMeetsSurface` answers from the commands: shape under transform, stroke, blur, the edge's
+  anti-aliasing (half a pixel at the average scale, and one device pixel), clip, and a masked layer's own rect
 - [x] 1.2 A box that is not a number, and a scope that never ends, reach everything
 
 ## 2. The renderers

@@ -225,8 +225,10 @@ public sealed class DisplayList
     /// The answer is CONSERVATIVE, read from the commands as recorded, so a replayed scope answers with the offset
     /// its commands carry. Each command reaches the device bounds of its shape under its transform, widened by its
     /// stroke's half, its shadow's blur (whose falloff ends at three quarters of it) and its edge's anti-aliasing, as
-    /// each renderer ramps it, and cut by its clip; a masked layer reaches no further than its own rect does. A command whose reach is not
-    /// a number reaches everything, and so does a scope with no end, which the renderers refuse on their own.
+    /// each renderer ramps it, and cut by its clip; a masked layer reaches no further than its own rect does, so one
+    /// whose rect misses the surface reaches nothing, whatever it holds. A command whose reach is not a number
+    /// reaches everything, and so does any other scope with no end, which no builder makes and the renderers refuse
+    /// on their own.
     /// </para>
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="begin"/> is not the index of a
