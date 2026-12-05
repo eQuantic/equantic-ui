@@ -268,6 +268,22 @@ public class DialogsAndNoticesTakeTheDevelopersContentTests
         termsInk.Should().Be(Faded(Theme.Colors(Variant.Primary).Base), "and its own colour");
     }
 
+    [Fact]
+    public void ABannersTitleThatIsANodeWithAStyledPart_KeepsThePartsLook_AndTheRestTakesTheTitles_OnPhoton()
+    {
+        var title = new Row(gap: 0);
+        title.Add(new Text("Heads up: "));
+        title.Add(new Text("scheduled", TypeRole.Label, Theme.Colors(Variant.Primary).Base));
+        var (root, commands) = Draw(new Banner(Variant.Info, title, "Something needs attention"));
+
+        var (rest, restInk) = Painted(root, commands, "Heads up: ");
+        var (part, partInk) = Painted(root, commands, "scheduled");
+        rest.Text!.LineHeight.Should().Be(18f, "the banner's own type style on the title, which the text names not");
+        restInk.Should().Be(Faded(Theme.Colors(Variant.Info).OnSubtle), "and its colour");
+        part.Text!.LineHeight.Should().Be(Theme.Type(TypeRole.Label).LineHeight, "the part keeps its own role");
+        partInk.Should().Be(Faded(Theme.Colors(Variant.Primary).Base), "and its own colour");
+    }
+
     /// <summary>A consent card answers only while a consent capability stands in the scope the page is built in.</summary>
     private sealed class FakeConsent : IConsent
     {
@@ -318,6 +334,22 @@ public class DialogsAndNoticesTakeTheDevelopersContentTests
         restInk.Should().Be(Faded(Theme.TextSecondary));
         terms.Text!.LineHeight.Should().Be(Theme.Type(TypeRole.Label).LineHeight, "the link keeps its own role");
         termsInk.Should().Be(Faded(Theme.Colors(Variant.Primary).Base), "and its own colour");
+    }
+
+    [Fact]
+    public void AConsentCardsTitleThatIsANodeWithAStyledPart_KeepsThePartsLook_AndTheRestTakesTheTitles_OnPhoton()
+    {
+        var title = new Row(gap: 0);
+        title.Add(new Text("Your "));
+        title.Add(new Text("choices", TypeRole.Caption, Theme.Colors(Variant.Primary).Base));
+        var (root, commands) = InTheScope(CultureInfo.GetCultureInfo("en"), () => Draw(new CookieConsent(title: title)));
+
+        var (rest, restInk) = Painted(root, commands, "Your ");
+        var (part, partInk) = Painted(root, commands, "choices");
+        rest.Text!.LineHeight.Should().Be(Theme.Type(TypeRole.Label).LineHeight, "the card's title role, which the text names not");
+        restInk.Should().Be(Faded(Theme.TextPrimary));
+        part.Text!.LineHeight.Should().Be(Theme.Type(TypeRole.Caption).LineHeight, "the part keeps its own role");
+        partInk.Should().Be(Faded(Theme.Colors(Variant.Primary).Base), "and its own colour");
     }
 
     [Theory]
