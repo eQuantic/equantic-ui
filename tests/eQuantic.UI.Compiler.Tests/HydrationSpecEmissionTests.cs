@@ -320,6 +320,46 @@ public class HydrationSpecEmissionTests
     }
 
     /// <summary>
+    /// A record of the app's own source whose widest constructor is private still crosses with what it was built
+    /// with: source is the same source in every build, so every constructor of it counts, and only a type read from
+    /// metadata is matched to its public ones (#2073).
+    /// </summary>
+    [Fact]
+    public void ARecordInSource_BuiltByAPrivateConstructor_CrossesWithWhatItWasBuiltWith()
+    {
+        const string source = """
+            using eQuantic.UI.Primitives;
+
+            public sealed record Gauge
+            {
+                private readonly float _level;
+                private Gauge(float level) => _level = level;
+                public static Gauge At(float level) => new(level);
+                public float Level => _level;
+            }
+
+            [Page("/meter")]
+            public sealed class Meter : StatefulComponent, IServerPrefetch
+            {
+                [ServerOnly]
+                public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
+                    => System.Threading.Tasks.Task.CompletedTask;
+
+                private Gauge _gauge = Gauge.At(0);
+
+                public override VisualNode Build(ComponentContext context)
+                    => new Text("x", TypeRole.BodyM, context.Theme.TextPrimary);
+            }
+            """;
+        var compiler = new ComponentCompiler();
+        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Meter.cs"));
+        var results = compiler.CompileSource(source, "Meter.cs");
+        Assert.True(results.All(r => r.Success), string.Join("\n", results.SelectMany(r => r.Errors).Select(e => e.Message)));
+        var gauge = results.Single(r => r.ComponentName == "Gauge").TypeScript;
+        Assert.Contains("static get $hydration() { return { level: 'single' }; }", gauge);
+    }
+
+    /// <summary>
     /// A dictionary field hydrates into the runtime's dictionary class only where the lowering reads
     /// it as one: the five dictionaries of System.Collections.Generic. Another shape that implements
     /// IDictionary (a ReadOnlyDictionary here) is read by a plain index, which a Dictionary instance
