@@ -44,16 +44,16 @@ draws words only once built is the content of every naming case.
 - [x] 3.1 `EmptyState(VisualNode icon, VisualNode title, VisualNode? body, BadgeTheme? style)`; the icon centred in the well under a box stating `IconSize` and `Foreground` from the slot; the title and the body in boxes stating their look
 - [x] 3.2 `Avatar(VisualNode? child = null, SizeVariant size, string? name, BadgeTheme? style)`, replacing `initials:`; the member `Child`; no two-character clip; the tint seeded by `Name`, then by a `Text` child's `PlainContent`, then `""`; the photo named by `Name ?? ""`; no child draws the person glyph
 - [x] 3.3 `Tooltip(VisualNode child, VisualNode message, MenuTheme? style)`, replacing `text:`; the member `Message`; the pill states `Caption`, one line, `TooltipText ?? TextInverse`
-- [x] 3.4 Prove `AnEmptyStatesIconTakesTheWellsLook` (`Icon(Icons.Inbox)` at the well's size and colour, as pinned; `Icon(Icons.Inbox, IconSize.Sm)` at `Sm`) on Photon (the laid glyph's size) and on the web (the icon's classes), failing with the component re-creating the `Icon` from its glyph
+- [x] 3.4 Prove `AnEmptyStatesIconTakesTheWellsLook` (`Icon(Icons.Search)` at the well's size and colour, as pinned; `Icon(Icons.Search, IconSize.Sm)` at `Sm`) on Photon (the laid glyph's size) and on the web (the icon's classes), failing with the component re-creating the `Icon` from its glyph
 - [x] 3.5 Prove `AnAvatarDrawsItsChildWhole` ("ABC" drawn as one line, not "AB"; no child: the person glyph on the neutral fill; two avatars named alike and given "A" and "ABC" share a tint) on both targets, failing with the clip put back and with the child's words seeding ahead of the name; and `AnAvatarKeepsTodaysTint` (unnamed `"AB"` takes today's tint, pinned from the current `TintPalette[2 % 5]`; an unnamed component child takes the first), failing with the seed from `Name` alone
 - [x] 3.6 Prove a tooltip whose message is a component draws its words in the pill when hovered on Photon and in the hover panel's markup on the web
 
 ## 4. The tooltip's description (C# with its TypeScript twin)
 
-- [ ] 4.1 `WebLoweringVisitor.LowerAnchored`: lower the panel before the anchor and hash the lowered panel's words for `eq-tip-…`, retiring `TextContentOf`'s use for the tooltip (the menu's panel id keeps its own rule)
-- [ ] 4.2 Its twin in `src/eQuantic.UI.Runtime/src/shared/lowering.ts`: the same order, the id from the built panel's words instead of `visualTextOf(node.panel)`
-- [ ] 4.3 Prove `TwoTooltipsWhoseMessagesAreComponentsDescribeTheirOwnAnchors` in C# (`DialogsAndNoticesTakeTheDevelopersContentRealizerTests`: two distinct ids, each `aria-describedby` naming the panel holding its own words) and in TypeScript (`src/eQuantic.UI.Runtime/src/shared/tooltip-description.spec.ts`), each failing with the id hashed from the node tree as today
-- [ ] 4.4 Prove the ids agree across the seam: a hydration case where the server's id is the one the client writes, and the existing `RichTextPlainContentTests` and `AnchoredRealizerTests` cases unchanged (a plain, rich or grouped message keeps today's id)
+- [x] 4.1 `WebLoweringVisitor.LowerAnchored`: lower the panel before the anchor and hash the lowered panel's words for `eq-tip-…`, retiring `TextContentOf`'s use for the tooltip (the menu's panel id keeps its own rule)
+- [x] 4.2 Its twin in `src/eQuantic.UI.Runtime/src/shared/lowering.ts`: the same order, the id from the built panel's words instead of `visualTextOf(node.panel)`
+- [x] 4.3 Prove `TwoTooltipsWhoseMessagesAreComponentsDescribeTheirOwnAnchors` in C# (`DialogsAndNoticesTakeTheDevelopersContentRealizerTests`: two distinct ids, each `aria-describedby` naming the panel holding its own words) and in TypeScript (`src/eQuantic.UI.Runtime/src/shared/tooltip-description.spec.ts`), each failing with the id hashed from the node tree as today
+- [x] 4.4 Prove the ids agree across the seam: a hydration case where the server's id is the one the client writes, and the existing `RichTextPlainContentTests` and `AnchoredRealizerTests` cases unchanged (a plain, rich or grouped message keeps today's id)
 
 ## 5. The tree follows
 

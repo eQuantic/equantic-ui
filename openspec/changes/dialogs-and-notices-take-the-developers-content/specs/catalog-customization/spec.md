@@ -25,7 +25,7 @@ component's own text was, and a node that names its own look SHALL keep it.
 
 #### Scenario: An empty state's icon takes the well's look
 
-- **WHEN** an `EmptyState` is given `Icon(Icons.Inbox)`, and another is given `Icon(Icons.Inbox, IconSize.Sm)`
+- **WHEN** an `EmptyState` is given `Icon(Icons.Search)`, and another is given `Icon(Icons.Search, IconSize.Sm)`
 - **THEN** the first glyph is drawn at the well's icon size in its muted colour, as today, and the second at `Sm`
 
 #### Scenario: The consent card keeps its localized defaults

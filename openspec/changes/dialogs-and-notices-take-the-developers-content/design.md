@@ -105,7 +105,7 @@ plain string do not move:
 | consent policy | `Role = LabelSmall, MaxLines = 1`, inside the `Link` | the primary variant's base |
 
 The consent card's accept and reject are buttons, which state their own look since #1607. The empty state's icon is
-the developer's node centred in the well: an `Icon(Icons.Inbox)` that names no size or colour is drawn at the well's,
+the developer's node centred in the well: an `Icon(Icons.Search)` that names no size or colour is drawn at the well's,
 as today, and one that names its own keeps them (today the component re-created the `Icon` from its glyph and dropped
 both, which `FactorySemanticSurfaceTests`' `Icon(Icons.Info, IconSize.Sm)` call shows). A picture larger than the well
 is the developer's to size, or the well's to grow through #2071's `BadgeTheme.WellSize`.
