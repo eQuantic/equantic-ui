@@ -80,7 +80,7 @@ public sealed class AmountDriver
     public HtmlNode Render() => Under(_culture, () => WebRealizer.Lower(Component, Theme).Render());
 
     /// <summary>What the page shows: the text, the entry's name, whether it is invalid, the line under it,
-    /// and the text drawn before and after the entry.</summary>
+    /// the text drawn before and after the entry, and the keyboard a phone opens for it.</summary>
     public Observation Observe()
     {
         var tree = Render();
@@ -94,7 +94,8 @@ public sealed class AmountDriver
             input.Attributes.GetValueOrDefault("aria-invalid") == "true",
             TextOf(caption) ?? "",
             Beside(at - 1),
-            Beside(at + 1));
+            Beside(at + 1),
+            input.Attributes.GetValueOrDefault("inputmode"));
     }
 
     /// <summary>The row the entry sits in, and which of its children holds the entry: the nearest ancestor
@@ -169,6 +170,7 @@ public sealed class AmountDriver
                 yield return descendant;
     }
 
-    /// <summary>What a page shows of the field.</summary>
-    public sealed record Observation(string Value, string? Name, bool Invalid, string Caption, string? Prefix, string? Suffix);
+    /// <summary>What a page shows of the field, and the keyboard (<c>inputmode</c>) a phone opens for it.</summary>
+    public sealed record Observation(string Value, string? Name, bool Invalid, string Caption, string? Prefix, string? Suffix,
+        string? Keyboard);
 }

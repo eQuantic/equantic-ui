@@ -6,7 +6,9 @@ namespace eQuantic.UI.Components;
 /// <summary>
 /// A whole number, typed, with its unit beside it: a lead time in days, a duration in minutes, a weight in
 /// grams. A <see cref="TextInput"/> of kind <see cref="TextEntryKind.Number"/>, so a phone opens the digits,
-/// and the unit is its suffix, part of the field's accessible name.
+/// and the unit is its suffix, part of the field's accessible name. A field whose <see cref="Min"/> is below
+/// zero, a temperature or an offset, is of kind <see cref="TextEntryKind.SignedNumber"/>, so a phone opens a
+/// keyboard that has the minus.
 /// <para>
 /// Where <see cref="Stepper"/> steps a small count with two buttons, this takes a number typed whole: 250 g
 /// is one word here and fifty presses there. The number is written as the culture writes it, read in the
@@ -60,7 +62,11 @@ public sealed class NumberInput : StatefulComponent
     /// <c>min</c>, <c>g</c>. The app's own word, in its own language.</summary>
     public string Unit { get; private set; }
 
+    /// <summary>The least number the field hands on. Below zero, the field takes a sign
+    /// (<see cref="TextEntryKind.SignedNumber"/>), and a phone opens a keyboard that has the minus.</summary>
     public int? Min { get; private set; }
+
+    /// <summary>The greatest number the field hands on.</summary>
     public int? Max { get; private set; }
     public string? Placeholder { get; private set; }
     public VisualNode? Helper { get; private set; }
@@ -107,7 +113,7 @@ public sealed class NumberInput : StatefulComponent
         // The app's error first: it knows what the field is for.
         var error = Error ?? (_typing is { } typed ? (VisualNode?)Complaint(typed) : null);
         return new TextInput(shown, OnChanged is null ? null : Type, Title, Placeholder, Helper, error,
-            size: Size, kind: TextEntryKind.Number, suffix: Unit.Length > 0 ? Unit : null, style: Style, semanticLabel: SemanticLabel)
+            size: Size, kind: Min is < 0 ? TextEntryKind.SignedNumber : TextEntryKind.Number, suffix: Unit.Length > 0 ? Unit : null, style: Style, semanticLabel: SemanticLabel)
         {
             Disabled = Disabled,
             OnFocusChanged = Focus,

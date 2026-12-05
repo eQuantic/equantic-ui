@@ -35,7 +35,19 @@ public class TextEntryKindRealizerTests
         { TextEntryKind.Url, "text", "url", "url" },
         { TextEntryKind.Number, "text", "numeric", null },
         { TextEntryKind.Decimal, "text", "decimal", null },
+        // No inputmode opens a pad with a minus on an iPhone: a signed number asks for the text keyboard (#2077).
+        { TextEntryKind.SignedNumber, "text", "text", null },
+        { TextEntryKind.SignedDecimal, "text", "text", null },
     };
+
+    /// <summary>Derived, never listed: every kind but prose says its keyboard, so a kind added to the vocabulary
+    /// without an arm here does not fall through to the text field's silence.</summary>
+    [Fact]
+    public void EveryKindButText_SaysItsKeyboard()
+    {
+        foreach (var kind in Enum.GetValues<TextEntryKind>().Where(kind => kind != TextEntryKind.Text))
+            Input(new TextEntry("") { Kind = kind }).Attributes.Should().ContainKey("inputmode", "{0} is a kind", kind);
+    }
 
     [Theory]
     [MemberData(nameof(Kinds))]
@@ -75,6 +87,10 @@ public class TextEntryKindRealizerTests
         var input = Input(new TextEntry("") { Kind = TextEntryKind.Number, Obscure = true });
         input.Attributes["type"].Should().Be("password");
         input.Attributes["inputmode"].Should().Be("numeric");
+
+        var signed = Input(new TextEntry("") { Kind = TextEntryKind.SignedNumber, Obscure = true });
+        signed.Attributes["type"].Should().Be("password");
+        signed.Attributes["inputmode"].Should().Be("text");
 
         var phone = Input(new TextEntry("") { Kind = TextEntryKind.Phone, Obscure = true });
         phone.Attributes["type"].Should().Be("password");
