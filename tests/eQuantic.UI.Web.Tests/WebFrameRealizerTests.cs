@@ -90,6 +90,25 @@ public class WebFrameRealizerTests
     }
 
     /// <summary>
+    /// A frame of a fixed size is not squeezed by a flex row, and a frame as tall as the window less a bar is
+    /// that tall, as the browser's twin writes them. The server wrote neither, so a page that framed the site it
+    /// edits at a phone's width, as tall as the window allowed, did not hydrate as it was served.
+    /// </summary>
+    [Fact]
+    public void AFixedFrame_DoesNotShrink_AndAFrameTheWindowsHeightLessABar_IsThatTall()
+    {
+        var phone = Render(new WebFrame(WebContent.Url("/x"), "Phone")
+        {
+            Width = SizeValue.Fixed(390),
+            Height = SizeValue.WindowMinus(120),
+        }).Attributes["style"]!;
+        var filling = Render(new WebFrame(WebContent.Url("/x"), "Filling")).Attributes["style"]!;
+
+        phone.Should().Contain("width: 390px").And.Contain("height: calc(100vh - 120px)").And.Contain("flex-shrink: 0");
+        filling.Should().NotContain("flex-shrink", "a frame that fills what it is offered shrinks with it");
+    }
+
+    /// <summary>
     /// The exclusion, asserted where it now lives. Each form carries its own string and sets its
     /// own attribute, and NEITHER leaves the other reachable — so the realizer's one line has no
     /// second case to get wrong, and there is no "both" for a caller to build.

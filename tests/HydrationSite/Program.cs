@@ -35,6 +35,13 @@ app.Use(async (context, next) =>
 // After the rewrite, as a rewrite has to be: the routing a minimal host adds by itself runs first otherwise.
 app.UseRouting();
 
+// The page FramePage frames, counted: a frame the harness keeps empty never asks for it.
+app.MapGet("/framed", () =>
+{
+    Interlocked.Increment(ref Program.FramedAsked);
+    return Results.Content("<!doctype html><title>Framed</title><p>Framed</p>", "text/html");
+});
+
 app.UseStaticFiles();
 app.UseServerActions();
 app.MapUI();
@@ -42,4 +49,10 @@ app.MapUI();
 app.Run();
 
 /// <summary>The site's entry point, which the tests' WebApplicationFactory starts.</summary>
-public partial class Program;
+public partial class Program
+{
+    /// <summary>How many times a frame asked for the page FramePage frames, since the process started.</summary>
+    public static int FramedRequests => Volatile.Read(ref FramedAsked);
+
+    private static int FramedAsked;
+}
