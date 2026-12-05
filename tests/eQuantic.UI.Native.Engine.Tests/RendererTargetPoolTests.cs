@@ -362,6 +362,7 @@ public class RendererTargetPoolTests
         "a group past the edge whose shadow's blur reaches in",
         "a group past the edge but for part of the last column",
         "a group past the edge whose rotation brings it in",
+        "a group past the edge whose stretched edge's ramp reaches in",
         "a group on screen holding one below the window",
     };
 
@@ -388,6 +389,14 @@ public class RendererTargetPoolTests
             case "a group past the edge whose rotation brings it in":
                 b.PushTransform(Matrix2D.Rotation(MathF.PI / 4));
                 Group(b, g => g.FillRect(new Rect(70, -20, 20, 20), Ink));
+                b.Pop();
+                break;
+            case "a group past the edge whose stretched edge's ramp reaches in":
+                // Stretched 16 times along x, the fill starts at device x 65. The Reference ramps an edge over half a
+                // pixel at the AVERAGE scale, 4, which is two device pixels along x: column 63 is 0.094 local units
+                // in, 0.375 at that scale, and paints at 12%.
+                b.PushTransform(new Matrix2D(16, 0, 0, 1, 0, 0));
+                Group(b, g => g.FillRect(new Rect(65f / 16, 0, 2, 20), Ink));
                 b.Pop();
                 break;
             case "a group on screen holding one below the window":

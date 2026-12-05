@@ -224,8 +224,8 @@ public sealed class DisplayList
     /// <para>
     /// The answer is CONSERVATIVE, read from the commands as recorded, so a replayed scope answers with the offset
     /// its commands carry. Each command reaches the device bounds of its shape under its transform, widened by its
-    /// stroke's half, its shadow's blur (whose falloff ends at three quarters of it) and a pixel of anti-aliasing,
-    /// and cut by its clip; a masked layer reaches no further than its own rect does. A command whose reach is not
+    /// stroke's half, its shadow's blur (whose falloff ends at three quarters of it) and its edge's anti-aliasing, as
+    /// each renderer ramps it, and cut by its clip; a masked layer reaches no further than its own rect does. A command whose reach is not
     /// a number reaches everything, and so does a scope with no end, which the renderers refuse on their own.
     /// </para>
     /// </summary>
@@ -271,7 +271,11 @@ public sealed class DisplayList
     }
 
     /// <summary>The device pixels <paramref name="command"/> can paint, at most: its shape's bounds under its
-    /// transform, widened by what it paints beyond the shape and a pixel of anti-aliasing, and cut by its clip.</summary>
+    /// transform, widened by what it paints beyond the shape and by its edge's anti-aliasing, and cut by its clip.
+    /// The anti-aliasing is counted twice over, as each renderer ramps an edge: the Reference over half a pixel at the
+    /// transform's AVERAGE scale, which is a local half-pixel and reaches further than a device pixel along an axis
+    /// stretched past the average, and the GPU over half a device pixel, which the device pixel added after the
+    /// transform covers.</summary>
     private static Bounds Reach(in DrawCommand command)
     {
         var beyond = command.Kind switch
@@ -280,7 +284,9 @@ public sealed class DisplayList
             DrawCommandKind.ShadowRRect => MathF.Max(0, command.StrokeWidth),
             _ => 0f,
         };
-        var device = command.Transform.TransformBounds(command.Shape.Rect.Inflate(beyond));
+        var scale = command.Transform.AverageScale();
+        var ramp = scale > 0 ? 0.5f / scale : 0f;
+        var device = command.Transform.TransformBounds(command.Shape.Rect.Inflate(beyond + ramp));
         var reach = new Bounds(device.Left - 1, device.Top - 1, device.Right + 1, device.Bottom + 1);
         if (command.Clip is { } clip)
             reach = reach.Cut(new Bounds(clip.Rect.Left - 1, clip.Rect.Top - 1, clip.Rect.Right + 1, clip.Rect.Bottom + 1));

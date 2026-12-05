@@ -5,7 +5,8 @@
 A renderer SHALL draw nothing of a layer scope when nothing the scope holds can reach a pixel of the surface: it SHALL
 take no target or surface for it, nor for the layers inside it, and SHALL composite nothing of it. What a command can
 reach SHALL be read conservatively from the command as recorded: its shape's bounds under its transform, widened by
-its stroke's half, its shadow's blur and one device pixel, and cut by its clip; a masked layer SHALL reach no further
+its stroke's half, its shadow's blur and its edge's anti-aliasing (half a pixel at the transform's
+average scale, and one device pixel), and cut by its clip; a masked layer SHALL reach no further
 than its own rect. A layer part of which can reach the surface SHALL composite as before, and no pixel of any frame
 SHALL change.
 
