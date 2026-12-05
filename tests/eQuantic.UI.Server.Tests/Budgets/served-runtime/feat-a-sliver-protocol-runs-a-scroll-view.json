@@ -1,4 +1,4 @@
 {
-  "deltaBytes": 1323,
+  "deltaBytes": 1283,
   "bought": "a scroll view composed of slivers: the sliver protocol, CustomScrollView and SliverList, on which ListView is rebuilt (#2065)"
 }
