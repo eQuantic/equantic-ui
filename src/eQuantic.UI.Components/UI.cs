@@ -796,9 +796,9 @@ public static class UI
         new IconButton(glyph, label, kind, size, onPressed, style);
 
     /// <summary>The nothing-here state (spec B12).</summary>
-    public static EmptyState EmptyState(VisualNode icon, VisualNode title, VisualNode? body = null,
+    public static EmptyState EmptyState(VisualNode icon, VisualNode title, VisualNode? content = null,
         BadgeTheme? style = null) =>
-        new EmptyState(icon, title, body, style);
+        new EmptyState(icon, title, content, style);
 
     /// <summary>The segmented picker (spec B7) — one row of mutually exclusive choices.
     /// <paramref name="stretch"/> is the tail: true fills the width evenly (the default a settings

@@ -349,8 +349,8 @@ export class UI {
         return new IconButton(glyph, label, kind, size, onPressed, style);
     }
 
-    static emptyState(icon: VisualNode, title: VisualNode, body: VisualNode | null = null, style: BadgeTheme | null = null) {
-        return new EmptyState(icon, title, body, style);
+    static emptyState(icon: VisualNode, title: VisualNode, content: VisualNode | null = null, style: BadgeTheme | null = null) {
+        return new EmptyState(icon, title, content, style);
     }
 
     static segmentedControl(segments: string[], selectedIndex: number, onChanged: ((int: number) => void) | null = null, style: SegmentedTheme | null = null, segmentBuilder: ((value: number) => VisualNode) | null = null, stretch: boolean = true) {

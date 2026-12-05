@@ -10,11 +10,11 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class EmptyState : StatelessComponent
 {
-    public EmptyState(VisualNode icon, VisualNode title, VisualNode? body = null, BadgeTheme? style = null)
+    public EmptyState(VisualNode icon, VisualNode title, VisualNode? content = null, BadgeTheme? style = null)
     {
         Icon = icon;
         Title = title;
-        Body = body;
+        Content = content;
         Style = style;
     }
 
@@ -29,9 +29,9 @@ public sealed class EmptyState : StatelessComponent
     /// lines, in the primary text colour.</summary>
     public VisualNode Title { get; init; }
 
-    /// <summary>The line under the title: its words, or a node of the developer's own (#1613), drawn in
-    /// <see cref="TypeRole.BodyM"/> on up to two lines, in the secondary colour.</summary>
-    public VisualNode? Body { get; init; }
+    /// <summary>The line under the title, the content Flutter names <c>content</c>: its words, or a node of the developer's
+    /// own (#1613), drawn in <see cref="TypeRole.BodyM"/> on up to two lines, in the secondary colour.</summary>
+    public VisualNode? Content { get; init; }
     public Button? Action { get; init; }
     public Button? SecondaryAction { get; init; }
 
@@ -82,14 +82,14 @@ public sealed class EmptyState : StatelessComponent
                 MaxLines = 2,
             },
         }, Title));
-        if (Body is { } body)
+        if (Content is { } content)
         {
             column.Add(Spacer.Fixed(slot?.BodyGap ?? 6));
             column.Add(new Box(new BoxStyle
             {
                 Foreground = slot?.EmptyBodyColor ?? theme.TextSecondary,
                 Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 2 },
-            }, body));
+            }, content));
         }
         if (Action is not null || SecondaryAction is not null)
         {

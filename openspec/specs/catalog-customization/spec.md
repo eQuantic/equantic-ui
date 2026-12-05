@@ -590,7 +590,7 @@ family's file it belongs in. A member that takes a `VisualNode`, or a builder th
 
 `Dialog` SHALL take its `title` and its `content` as `VisualNode`s, and each `DialogAction` SHALL take its button's
 content as a `VisualNode` named `Child`. `Toast` SHALL take its `content` and its `action` as nodes, `Banner` its
-`title` and `content`, `EmptyState` its `icon`, `title` and `body`, `Tooltip` its `message`, and `Avatar` an optional
+`title` and `content`, `EmptyState` its `icon`, `title` and `content`, `Tooltip` its `message`, and `Avatar` an optional
 `child`. `CookieConsent` SHALL take its `title`, `content`, `accept`, `reject` and `policy` as optional constructor
 parameters of type `VisualNode`, and SHALL draw the SDK's localized string for each one left null. Each component
 SHALL hand its content the look it drew its text or its icon in (the role or type style, the line limit, the colour,

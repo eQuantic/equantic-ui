@@ -1994,7 +1994,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  EmptyState.cs  public EmptyState(VisualNode icon, VisualNode title, VisualNode? body = null, BadgeTheme? style = null)
+  EmptyState.cs  public EmptyState(VisualNode icon, VisualNode title, VisualNode? content = null, BadgeTheme? style = null)
   EmptyState.cs  Content = new ContentStyle { IconSize = slot?.WellIconSize ?? IconSize.Lg },
   ```
 

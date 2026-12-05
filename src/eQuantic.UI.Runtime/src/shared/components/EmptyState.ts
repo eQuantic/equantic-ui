@@ -4,20 +4,20 @@ export class EmptyState extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.EmptyState';
     declare icon: VisualNode;
     declare title: VisualNode;
-    declare body: any;
+    declare content: any;
     declare action: any;
     declare secondaryAction: any;
     declare style: any;
 
-    constructor(icon?: any, title?: any, body: any = null, style: any = null, props?: any) {
+    constructor(icon?: any, title?: any, content: any = null, style: any = null, props?: any) {
         super();
         if (icon !== undefined) this.icon = icon;
         if (title !== undefined) this.title = title;
-        if (body !== undefined) this.body = body;
+        if (content !== undefined) this.content = content;
         if (style !== undefined) this.style = style;
         this.icon = icon;
         this.title = title;
-        this.body = body;
+        this.content = content;
         this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
@@ -32,10 +32,10 @@ export class EmptyState extends StatelessComponent {
         column.add(well);
         column.add(Spacer.fixed(slot?.wellGap ?? 16));
         column.add(new Box(new BoxStyle({ foreground: slot?.emptyTitleColor ?? theme.textPrimary, content: new ContentStyle({ role: 'title', type: new TypeStyle(slot?.emptyTitleSize ?? 20, slot?.emptyTitleLineHeight ?? 26, slot?.emptyTitleWeight ?? 'semiBold', 0, Math.fround(1.3)), maxLines: 2 }) }), this.title));
-        let body: any; 
-        if ((body = this.body) != null) {
+        let content: any; 
+        if ((content = this.content) != null) {
             column.add(Spacer.fixed(slot?.bodyGap ?? 6));
-            column.add(new Box(new BoxStyle({ foreground: slot?.emptyBodyColor ?? theme.textSecondary, content: new ContentStyle({ role: 'bodyM', maxLines: 2 }) }), body));
+            column.add(new Box(new BoxStyle({ foreground: slot?.emptyBodyColor ?? theme.textSecondary, content: new ContentStyle({ role: 'bodyM', maxLines: 2 }) }), content));
         }
         if (!(this.action == null) || !(this.secondaryAction == null)) {
             column.add(Spacer.fixed(slot?.actionsGap ?? 20));

@@ -54,8 +54,8 @@ eQuantic.UI.Components.DialogAction.Child.get -> eQuantic.UI.Primitives.VisualNo
 eQuantic.UI.Components.DialogAction.Child.init -> void
 eQuantic.UI.Components.DialogAction.Deconstruct(out eQuantic.UI.Primitives.VisualNode! Child, out System.Action? OnPressed, out eQuantic.UI.Primitives.Variant Variant) -> void
 eQuantic.UI.Components.DialogAction.DialogAction(eQuantic.UI.Primitives.VisualNode! Child, System.Action? OnPressed = null, eQuantic.UI.Primitives.Variant Variant = eQuantic.UI.Primitives.Variant.Primary) -> void
-eQuantic.UI.Components.EmptyState.Body.get -> eQuantic.UI.Primitives.VisualNode?
-eQuantic.UI.Components.EmptyState.EmptyState(eQuantic.UI.Primitives.VisualNode! icon, eQuantic.UI.Primitives.VisualNode! title, eQuantic.UI.Primitives.VisualNode? body = null, eQuantic.UI.Primitives.BadgeTheme? style = null) -> void
+eQuantic.UI.Components.EmptyState.Content.get -> eQuantic.UI.Primitives.VisualNode?
+eQuantic.UI.Components.EmptyState.EmptyState(eQuantic.UI.Primitives.VisualNode! icon, eQuantic.UI.Primitives.VisualNode! title, eQuantic.UI.Primitives.VisualNode? content = null, eQuantic.UI.Primitives.BadgeTheme? style = null) -> void
 eQuantic.UI.Components.EmptyState.Icon.get -> eQuantic.UI.Primitives.VisualNode!
 eQuantic.UI.Components.EmptyState.Title.get -> eQuantic.UI.Primitives.VisualNode!
 eQuantic.UI.Components.Toast.Action.get -> eQuantic.UI.Primitives.VisualNode?
@@ -70,6 +70,8 @@ static eQuantic.UI.Components.UI.Avatar(eQuantic.UI.Primitives.VisualNode? child
 static eQuantic.UI.Components.UI.Banner(eQuantic.UI.Primitives.Variant status, eQuantic.UI.Primitives.VisualNode! title, eQuantic.UI.Primitives.VisualNode? content = null, eQuantic.UI.Primitives.NoticeTheme? style = null) -> eQuantic.UI.Components.Banner!
 static eQuantic.UI.Components.UI.CookieConsent(string? policyHref = null, eQuantic.UI.Primitives.VisualNode? title = null, eQuantic.UI.Primitives.VisualNode? content = null, eQuantic.UI.Primitives.VisualNode? accept = null, eQuantic.UI.Primitives.VisualNode? reject = null, eQuantic.UI.Primitives.VisualNode? policy = null, eQuantic.UI.Primitives.NoticeTheme? style = null) -> eQuantic.UI.Components.CookieConsent!
 static eQuantic.UI.Components.UI.Dialog(eQuantic.UI.Primitives.VisualNode! title, eQuantic.UI.Primitives.VisualNode! content, eQuantic.UI.Components.DialogAction![]! actions, bool dismissible = false, System.Action? onDismiss = null, eQuantic.UI.Primitives.ModalTheme? style = null) -> eQuantic.UI.Components.Dialog!
-static eQuantic.UI.Components.UI.EmptyState(eQuantic.UI.Primitives.VisualNode! icon, eQuantic.UI.Primitives.VisualNode! title, eQuantic.UI.Primitives.VisualNode? body = null, eQuantic.UI.Primitives.BadgeTheme? style = null) -> eQuantic.UI.Components.EmptyState!
+static eQuantic.UI.Components.UI.EmptyState(eQuantic.UI.Primitives.VisualNode! icon, eQuantic.UI.Primitives.VisualNode! title, eQuantic.UI.Primitives.VisualNode? content = null, eQuantic.UI.Primitives.BadgeTheme? style = null) -> eQuantic.UI.Components.EmptyState!
 static eQuantic.UI.Components.UI.Toast(eQuantic.UI.Primitives.VisualNode! content, eQuantic.UI.Primitives.Variant status = eQuantic.UI.Primitives.Variant.Info, eQuantic.UI.Primitives.VisualNode? action = null, System.Action? onAction = null, eQuantic.UI.Primitives.NoticeTheme? style = null) -> eQuantic.UI.Components.Toast!
 static eQuantic.UI.Components.UI.Tooltip(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.VisualNode! message, eQuantic.UI.Primitives.MenuTheme? style = null) -> eQuantic.UI.Components.Tooltip!
+*REMOVED*eQuantic.UI.Components.EmptyState.Body.init -> void
+eQuantic.UI.Components.EmptyState.Content.init -> void
