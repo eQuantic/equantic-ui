@@ -16,6 +16,7 @@ import { effectiveStyle } from './style-atomizer';
 import type { HtmlNode } from '../core/types';
 import { rendersOfOnePage } from './test-positions';
 import { FrameMessage, FramePost } from './value-types';
+import webFrameChannel from './web-frame-channel.fixture.json';
 
 function context(): LoweringContext {
   return { textPrimary: photonTheme.textPrimary } as LoweringContext;
@@ -157,15 +158,39 @@ describe('WebFrame channel', () => {
     expect(heard).toEqual([new FrameMessage('select', 'x', own)]);
   });
 
-  it('gives a document handed over whole no channel: its origin is opaque', () => {
-    const lowered = lowerVisualNode(
-      frameNode({ content: { value: '<p>hi</p>', isInline: true }, onMessage: () => {}, post: new FramePost(1, 'x', '') }),
-      context(),
-    ) as { attributes: Record<string, string> };
+  it('refuses a frame that talks without its origin, naming the fix (C# twin)', () => {
+    const lower = () => lowerVisualNode(frameNode({ sandbox: 1, onMessage: () => {} }), context());
 
-    expect(lowered.attributes['data-eq-frame']).toBeUndefined();
-    expect(lowered.attributes['srcdoc']).toBe('<p>hi</p>');
+    expect(lower).toThrow(/WebSandbox\.SameOrigin/);
   });
+
+  it('refuses a document handed over whole that talks: its origin is opaque (C# twin)', () => {
+    const lower = () =>
+      lowerVisualNode(
+        frameNode({ content: { value: '<p>hi</p>', isInline: true }, post: new FramePost(1, 'x', '') }),
+        context(),
+      );
+
+    expect(lower).toThrow(/WebContent\.Url/);
+  });
+
+  // The server's half writes the fixture (WebFrameRealizerTests): a frame it writes and this half
+  // refuses, or the other way round, is a page that renders until it hydrates.
+  it.each(webFrameChannel)(
+    'refuses as the server does: sandbox $sandbox, inline $inline, talks $talks',
+    ({ sandbox, inline, talks, refusal }) => {
+      const node = frameNode({
+        sandbox,
+        content: inline ? { value: '<p>hi</p>', isInline: true } : { value: `${SITE}/edit`, isInline: false },
+        onMessage: talks === 'onMessage' ? () => {} : undefined,
+        post: talks === 'post' ? new FramePost(1, 'refresh', '') : undefined,
+      });
+      const lower = () => lowerVisualNode(node, context());
+
+      if (refusal === null) expect(lower).not.toThrow();
+      else expect(lower).toThrow(new Error(refusal));
+    },
+  );
 
   it('declares the frame a target, so a press inside a column reaches the document (C# twin)', () => {
     const lowered = lowerVisualNode(frameNode({}), context()) as unknown as {

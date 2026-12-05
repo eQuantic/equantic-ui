@@ -425,9 +425,33 @@ internal sealed partial class WebLoweringVisitor
     /// The browser's half writes the same two attributes from the same flags (<c>lowering.ts</c>), and
     /// <c>WebFrameRealizerTests</c> pins both against <c>web-frame-attributes.fixture.json</c>.
     /// </para>
+    /// <para>
+    /// A frame that talks (<see cref="WebFrame.OnMessage"/> or <see cref="WebFrame.Post"/>) to a
+    /// document without an origin of its own is refused, naming the fix (#2078): a document handed over
+    /// whole has none, and one framed without <see cref="WebSandbox.SameOrigin"/> is given an opaque one,
+    /// so no message could be traced to it or addressed to it and the channel would be silent. The
+    /// browser's half refuses the same frames with the same words, pinned against
+    /// <c>web-frame-channel.fixture.json</c>. <see cref="WebSandbox.SameOrigin"/> is never added here:
+    /// that would loosen the isolation the developer chose.
+    /// </para>
     /// </summary>
     private HtmlElement LowerWebFrame(WebFrame frame)
     {
+        if (frame.OnMessage is not null || frame.Post is not null)
+        {
+            if (frame.Content.IsInline)
+                throw new InvalidOperationException(
+                    $"The WebFrame \"{frame.Title}\" talks (OnMessage or Post) to a document handed over whole, which has no "
+                    + "origin of its own a message could be traced to or addressed to, so the channel would hear and send "
+                    + "nothing. Load the document by address, with WebContent.Url, or drop OnMessage and Post (#2078).");
+            if (!frame.Sandbox.HasFlag(WebSandbox.SameOrigin))
+                throw new InvalidOperationException(
+                    $"The WebFrame \"{frame.Title}\" talks (OnMessage or Post), and its Sandbox lacks WebSandbox.SameOrigin: "
+                    + "the browser gives its document an opaque origin, so no message could be traced to it or addressed to "
+                    + "it, and the channel would hear and send nothing. Add WebSandbox.SameOrigin to its Sandbox, or drop "
+                    + "OnMessage and Post (#2078).");
+        }
+
         var attributes = new Dictionary<string, string>
         {
             ["sandbox"] = string.Join(' ', SandboxTokens.Where(entry => frame.Sandbox.HasFlag(entry.Flag)).Select(entry => entry.Token)),

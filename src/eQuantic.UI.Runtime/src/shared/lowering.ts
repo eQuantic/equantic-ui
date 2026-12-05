@@ -3051,9 +3051,12 @@ function lowerCameraPreview(node: CameraPreviewNode): HtmlNode {
 }
 
 /** What a WebSandbox flag loosens of the frame's isolation: its `sandbox` token, in declaration order. */
+/** WebSandbox.SameOrigin: the flag a frame that talks needs, so its document keeps its origin. */
+const SAME_ORIGIN = 2;
+
 const SANDBOX_TOKENS: ReadonlyArray<readonly [number, string]> = [
   [1, 'allow-scripts'],
-  [2, 'allow-same-origin'],
+  [SAME_ORIGIN, 'allow-same-origin'],
   [4, 'allow-forms'],
   [8, 'allow-popups'],
 ];
@@ -3085,6 +3088,26 @@ const DELEGATED_FEATURES: ReadonlyArray<readonly [number, string]> = [
  * nullable strings needed and what the type now makes unrepresentable.
  */
 function lowerWebFrame(node: WebFrameNode, context: LoweringContext): HtmlNode {
+  // A frame that talks to a document without an origin of its own is refused, naming the fix, in the
+  // words the server's half uses (C# twin, pinned by web-frame-channel.fixture.json, #2078): no
+  // message could be traced to it or addressed to it, and the channel would be silent.
+  if (node.onMessage || node.post) {
+    if (node.content?.isInline) {
+      throw new Error(
+        `The WebFrame "${node.title ?? ''}" talks (OnMessage or Post) to a document handed over whole, which has no ` +
+          'origin of its own a message could be traced to or addressed to, so the channel would hear and send ' +
+          'nothing. Load the document by address, with WebContent.Url, or drop OnMessage and Post (#2078).',
+      );
+    }
+    if (!(node.sandbox & SAME_ORIGIN)) {
+      throw new Error(
+        `The WebFrame "${node.title ?? ''}" talks (OnMessage or Post), and its Sandbox lacks WebSandbox.SameOrigin: ` +
+          'the browser gives its document an opaque origin, so no message could be traced to it or addressed to ' +
+          'it, and the channel would hear and send nothing. Add WebSandbox.SameOrigin to its Sandbox, or drop ' +
+          'OnMessage and Post (#2078).',
+      );
+    }
+  }
   const tokens = SANDBOX_TOKENS.filter(([flag]) => node.sandbox & flag).map(([, token]) => token);
   const features = DELEGATED_FEATURES.filter(([flag]) => node.sandbox & flag).map(([, feature]) => feature);
 
@@ -3114,9 +3137,10 @@ function lowerWebFrame(node: WebFrameNode, context: LoweringContext): HtmlNode {
   if (node.content?.value) attributes[node.content.isInline ? 'srcdoc' : 'src'] = node.content.value;
 
   // The channel to the document (#2078): declared on the position's state and stamped on the iframe,
-  // which the after-pass commit finds once the pass is written. Only a frame loaded by ADDRESS has
-  // one, since a document handed over whole has an opaque origin no message can be traced to. A
-  // frame that stops asking lets go of what its position kept, so a dropped callback is never called.
+  // which the after-pass commit finds once the pass is written. A frame that talks to a document
+  // without its own origin was refused above, so what is left without an address here is a frame
+  // given none yet. A frame that stops asking lets go of what its position kept, so a dropped
+  // callback is never called.
   const address = node.content && !node.content.isInline ? node.content.value : '';
   if (address && (node.onMessage || node.post)) {
     attributes['data-eq-frame'] = declareFrameChannel(positionOf(context.frame, node), {

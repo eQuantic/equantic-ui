@@ -70,9 +70,11 @@ public sealed class WebFrame : VisualNode
     /// this is called, so <see cref="FrameMessage.Origin"/> is always that one.
     /// </para>
     /// <para>
-    /// A document handed over whole (<see cref="WebContent.Document"/>), and one framed without
-    /// <see cref="WebSandbox.SameOrigin"/>, has an opaque origin no message can be traced to, so
-    /// nothing is heard from either: a framed page that talks keeps its origin.
+    /// A frame that talks needs <see cref="WebSandbox.SameOrigin"/> and a document loaded by address.
+    /// A document handed over whole (<see cref="WebContent.Document"/>) has no origin of its own, and one
+    /// framed without <see cref="WebSandbox.SameOrigin"/> is given an opaque one, so no message could be
+    /// traced to either: the web realizer refuses such a frame, naming the fix, rather than give it a
+    /// channel that hears nothing. It never adds the flag itself, which would loosen the isolation chosen.
     /// </para>
     /// </summary>
     public Action<FrameMessage>? OnMessage { get; init; }
