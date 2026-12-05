@@ -7,9 +7,9 @@
 ## 2. The baselines
 
 - [x] 2.1 Fourteen `glyph` entries in six families' files, each with its reason: #2091 for seven, created for them under #1545, #1611 for three, #1613 for one, and `kept:` for three
-- [ ] 2.2 Prove the guard on the real catalog: it fails naming each of the fourteen with no entry, and fails on a glyph member added to a component and on one added to an item, then passes
+- [x] 2.2 Prove the guard on the real catalog: it fails naming each of the fourteen with no entry, and fails on a glyph member added to a component and on one added to an item, then passes
 
 ## 3. The docs
 
-- [ ] 3.1 A ledger entry citing #2001, as a file of its own under `docs/ledger/`
+- [x] 3.1 A ledger entry citing #2001, as a file of its own under `docs/ledger/`
 - [ ] 3.2 The full local suites, then validate with `openspec validate --all --strict` and archive the change into `openspec/specs/catalog-customization`

@@ -11,7 +11,8 @@ namespace eQuantic.UI.Web.Tests.Coverage;
 /// component is composed, and takes the developer's content, builders and style"). Measured by this test on
 /// 2026-11-16, when the rule was written: 42 of the catalog's 65 components took text where a developer may
 /// want a node, and none took a style its factory reaches; <c>Markdown</c>'s, set by an initializer, is the
-/// precedent the rule generalises. Flutter takes a widget in each of those places and a <c>ButtonStyle</c> beside it.
+/// precedent the rule generalises. Flutter takes what the developer builds in each of those places, and a
+/// <c>ButtonStyle</c> beside it.
 /// <para>
 /// So this test reads every component of the catalog, and every item type a component takes (an option, a
 /// column, a destination), and names three things: a member that carries text (a <c>string</c>, a list of
