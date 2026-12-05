@@ -40,12 +40,14 @@ internal sealed class NamingParts
     internal Mark Begin() => new(_pending.Count, _controls.Count);
 
     /// <summary>A part lowered to <paramref name="host"/>: it waits for the nameable it reaches. A part inside it is
-    /// already among its words, so it waits no more, and a control inside it is no candidate for anything.</summary>
-    internal void Part(Mark at, bool describes, HtmlElement host, string id)
+    /// already among its words, so it waits no more, and a control inside it is no candidate for anything. A part that
+    /// <paramref name="containerOnly"/> (<see cref="LabelPart.NamesContainer"/>) is born in the state a part reaches by
+    /// passing a node holding a control: it names only a container from then on.</summary>
+    internal void Part(Mark at, bool describes, HtmlElement host, string id, bool containerOnly)
     {
         _pending.RemoveRange(at.Parts, _pending.Count - at.Parts);
         _controls.RemoveRange(at.Controls, _controls.Count - at.Controls);
-        _pending.Add(new Pending(describes, host, id));
+        _pending.Add(new Pending(describes, host, id) { ContainerOnly = containerOnly });
     }
 
     /// <summary>A container that names itself: every part past the mark reaches <paramref name="target"/>, and what it
