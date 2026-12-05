@@ -42,6 +42,10 @@ internal static class PlatformMemberRead
         "PositiveInfinitySymbol", "NegativeInfinitySymbol",
     ];
 
+    /// <summary>The members of <c>DateTimeFormatInfo</c> the culture's data carries by their names, read only, as the
+    /// number format's are. Declared before <see cref="CarriedByName"/>, which reads it as the type is initialized.</summary>
+    private static readonly string[] DateTimeFormatMembers = ["DateSeparator", "TimeSeparator"];
+
     /// <summary>
     /// The members the browser reads by their own name, each by the type that declares it first (an
     /// override is its root's), with what carries it.
@@ -70,6 +74,9 @@ internal static class PlatformMemberRead
         // scalars. Not its group sizes, which .NET hands out as a copy and the browser would hand out as
         // the culture's own array, nor NaNSymbol, whose twin name is not the one the data carries.
         .. NumberFormatMembers.Select(member => ("System.Globalization.NumberFormatInfo", member)),
+        // And its date and time format's separators, which a mask's `/` and `:` stand for (#1969). Its patterns and
+        // names travel too, under other shapes than .NET's (an array where .NET hands out a copy), and are not read.
+        .. DateTimeFormatMembers.Select(member => ("System.Globalization.DateTimeFormatInfo", member)),
     ];
 
 
@@ -96,7 +103,7 @@ internal static class PlatformMemberRead
         {
             context.Report(read, ConversionSeverity.Error, "EQ2004",
                 $"'{symbol!.ContainingType.ToDisplayString()}.{symbol.Name}' is read in the browser and never written: "
-                + "the culture's number format is the object every formatter of the page reads.");
+                + "the culture's format is the object every formatter of the page reads.");
             return true;
         }
         context.Report(read, ConversionSeverity.Error, "EQ2004", symbol!.ContainingType.IsPackages()
@@ -150,9 +157,9 @@ internal static class PlatformMemberRead
     }
 
     /// <summary>Whether a member carried by its name is carried for reading only: a culture's number
-    /// format, whose object every formatter of the page reads.</summary>
+    /// format and its date and time format, whose objects every formatter of the page reads.</summary>
     private static bool IsReadOnlyCarried(ISymbol? symbol) =>
-        symbol is IPropertySymbol && Root(symbol).Type == "System.Globalization.NumberFormatInfo";
+        symbol is IPropertySymbol && Root(symbol).Type is "System.Globalization.NumberFormatInfo" or "System.Globalization.DateTimeFormatInfo";
 
     /// <summary>Whether <paramref name="node"/> is written: the left of an assignment, simple or compound,
     /// the operand of an increment or a decrement, or an argument passed by <c>ref</c> or <c>out</c>, never by

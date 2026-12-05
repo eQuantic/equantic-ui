@@ -1,0 +1,33 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.PhotonHost.EditingValue.get -> eQuantic.UI.Native.Components.TextEditingValue?
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.PhotonHost.UpdateEditingValue(eQuantic.UI.Native.Components.TextEditingValue value) -> bool
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextEditingValue
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.ComposingEnd.get -> int
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.ComposingEnd.init -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.ComposingStart.get -> int
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.ComposingStart.init -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.Deconstruct(out string! Text, out int SelectionBase, out int SelectionExtent, out int ComposingStart, out int ComposingEnd) -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.Equals(eQuantic.UI.Native.Components.TextEditingValue other) -> bool
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.HasComposing.get -> bool
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.SelectionBase.get -> int
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.SelectionBase.init -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.SelectionEnd.get -> int
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.SelectionExtent.get -> int
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.SelectionExtent.init -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.SelectionStart.get -> int
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.Text.get -> string!
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.Text.init -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.TextEditingValue() -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextEditingValue.TextEditingValue(string! Text, int SelectionBase, int SelectionExtent, int ComposingStart = -1, int ComposingEnd = -1) -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextInputSession.Update(eQuantic.UI.Native.Components.TextEditingValue value) -> bool
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextInputSession.Value.get -> eQuantic.UI.Native.Components.TextEditingValue
+*REMOVED*[EQX0001]override eQuantic.UI.Native.Components.TextEditingValue.GetHashCode() -> int
+*REMOVED*[EQX0001]static eQuantic.UI.Native.Components.TextEditingValue.Collapsed(string! text, int caret) -> eQuantic.UI.Native.Components.TextEditingValue
+*REMOVED*[EQX0001]static eQuantic.UI.Native.Components.TextEditingValue.operator !=(eQuantic.UI.Native.Components.TextEditingValue left, eQuantic.UI.Native.Components.TextEditingValue right) -> bool
+*REMOVED*[EQX0001]static eQuantic.UI.Native.Components.TextEditingValue.operator ==(eQuantic.UI.Native.Components.TextEditingValue left, eQuantic.UI.Native.Components.TextEditingValue right) -> bool
+*REMOVED*~[EQX0001]override eQuantic.UI.Native.Components.TextEditingValue.Equals(object obj) -> bool
+*REMOVED*~[EQX0001]override eQuantic.UI.Native.Components.TextEditingValue.ToString() -> string
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.EditingValue.get -> eQuantic.UI.Primitives.TextEditingValue?
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.UpdateEditingValue(eQuantic.UI.Primitives.TextEditingValue value) -> bool
+[EQX0001]eQuantic.UI.Native.Components.TextInputSession.Update(eQuantic.UI.Primitives.TextEditingValue value) -> bool
+[EQX0001]eQuantic.UI.Native.Components.TextInputSession.Value.get -> eQuantic.UI.Primitives.TextEditingValue

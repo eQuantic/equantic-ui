@@ -34,7 +34,9 @@ public class PlatformMemberReadTests
     // A culture's number format crosses, but not the arrays .NET hands out as copies (#1765).
     [InlineData("var s = System.Globalization.NumberFormatInfo.CurrentInfo.NumberGroupSizes", "System.Globalization.NumberFormatInfo.NumberGroupSizes")]
     [InlineData("var s = System.Globalization.NumberFormatInfo.CurrentInfo.NaNSymbol", "System.Globalization.NumberFormatInfo.NaNSymbol")]
-    [InlineData("var p = System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.ShortDatePattern", "System.Globalization.CultureInfo.InvariantCulture")]
+    // Its date and time format crosses for its separators, and no more of it (#1969).
+    [InlineData("var p = System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.ShortDatePattern", "System.Globalization.DateTimeFormatInfo.ShortDatePattern")]
+    [InlineData("var p = System.Globalization.DateTimeFormatInfo.CurrentInfo.AMDesignator", "System.Globalization.DateTimeFormatInfo.AMDesignator")]
     [InlineData("var n = System.Globalization.CultureInfo.CurrentCulture?.Name", "System.Globalization.CultureInfo.CurrentCulture")]
     [InlineData("var line = Environment.NewLine", "System.Environment.NewLine")]
     [InlineData("var zone = TimeZoneInfo.Local", "System.TimeZoneInfo.Local")]
@@ -79,23 +81,29 @@ public class PlatformMemberReadTests
     [InlineData("var s = System.Globalization.NumberFormatInfo.InvariantInfo.CurrencySymbol")]
     [InlineData("var s = System.Globalization.CultureInfo.InvariantCulture.NumberFormat.NegativeSign")]
     [InlineData("var f = System.Globalization.NumberFormatInfo.CurrentInfo; var s = f.PercentSymbol + f.PerMilleSymbol")]
+    // Its date and time separators, by both doors (#1969).
+    [InlineData("var s = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.DateSeparator")]
+    [InlineData("var f = System.Globalization.DateTimeFormatInfo.InvariantInfo; var s = f.DateSeparator + f.TimeSeparator")]
     public void AMemberTheBrowserCarries_Builds(string code)
     {
         TestHelper.DiagnosticsFor(code).Should().BeEmpty();
     }
 
-    /// <summary>A culture's number format is the one every formatter of the page reads: it is read in the
-    /// browser and never written, by an assignment, a compound one or an increment (#1765).</summary>
+    /// <summary>A culture's number format, and its date and time format, are the ones every formatter of the page
+    /// reads: they are read in the browser and never written, by an assignment, a compound one or an increment (#1765,
+    /// #1969).</summary>
     [Theory]
-    [InlineData("System.Globalization.NumberFormatInfo.CurrentInfo.CurrencySymbol = \"x\"", "CurrencySymbol")]
-    [InlineData("System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NegativeSign += \"x\"", "NegativeSign")]
-    [InlineData("System.Globalization.NumberFormatInfo.CurrentInfo.CurrencyDecimalDigits++", "CurrencyDecimalDigits")]
-    public void ANumberFormatsMember_IsNeverWritten(string code, string member)
+    [InlineData("System.Globalization.NumberFormatInfo.CurrentInfo.CurrencySymbol = \"x\"", "NumberFormatInfo.CurrencySymbol")]
+    [InlineData("System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NegativeSign += \"x\"", "NumberFormatInfo.NegativeSign")]
+    [InlineData("System.Globalization.NumberFormatInfo.CurrentInfo.CurrencyDecimalDigits++", "NumberFormatInfo.CurrencyDecimalDigits")]
+    [InlineData("System.Globalization.DateTimeFormatInfo.CurrentInfo.DateSeparator = \"-\"", "DateTimeFormatInfo.DateSeparator")]
+    [InlineData("System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.TimeSeparator += \"h\"", "DateTimeFormatInfo.TimeSeparator")]
+    public void ACultureFormatsMember_IsNeverWritten(string code, string member)
     {
         var refused = TestHelper.DiagnosticsFor(code).Should().ContainSingle().Which;
         refused.Code.Should().Be("EQ2004");
-        refused.Message.Should().Be($"'System.Globalization.NumberFormatInfo.{member}' is read in the browser and never written: "
-            + "the culture's number format is the object every formatter of the page reads.");
+        refused.Message.Should().Be($"'System.Globalization.{member}' is read in the browser and never written: "
+            + "the culture's format is the object every formatter of the page reads.");
     }
 
     /// <summary>The read writes the object the culture travels as, the page's or the invariant one's.</summary>
@@ -103,7 +111,9 @@ public class PlatformMemberReadTests
     [InlineData("var p = System.Globalization.NumberFormatInfo.CurrentInfo.CurrencyPositivePattern", "$eq.text.numberFormat(false).currencyPositivePattern")]
     [InlineData("var p = System.Globalization.CultureInfo.CurrentCulture.NumberFormat.CurrencyPositivePattern", "$eq.text.numberFormat(false).currencyPositivePattern")]
     [InlineData("var p = System.Globalization.CultureInfo.InvariantCulture.NumberFormat.CurrencySymbol", "$eq.text.numberFormat(true).currencySymbol")]
-    public void ANumberFormat_IsTheCulturesObject(string code, string emitted)
+    [InlineData("var p = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.DateSeparator", "$eq.text.dateTimeFormat(false).dateSeparator")]
+    [InlineData("var p = System.Globalization.DateTimeFormatInfo.InvariantInfo.TimeSeparator", "$eq.text.dateTimeFormat(true).timeSeparator")]
+    public void ACultureFormat_IsTheCulturesObject(string code, string emitted)
     {
         TestHelper.ConvertStatement(code + ";").Should().Contain(emitted);
     }

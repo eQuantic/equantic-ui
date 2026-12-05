@@ -39,6 +39,7 @@ import {
   type FontWeightValue,
   type PointerKindValue,
   type PointerPhaseValue,
+  type TextEditKindValue,
 } from './enums.generated';
 
 /**
@@ -1114,6 +1115,64 @@ export class TextReading {
   }
 }
 
+/**
+ * Mirror of the C# `TextEditingValue` (#1966): a text field's state, its text, its selection (the end that stays and
+ * the caret) and the composition in it, Flutter's names. A text entry's formatter answers one after each edit.
+ */
+export class TextEditingValue {
+  readonly text: string;
+  readonly selectionBase: number;
+  readonly selectionExtent: number;
+  readonly composingStart: number;
+  readonly composingEnd: number;
+
+  constructor(text = '', selectionBase = 0, selectionExtent = 0, composingStart = -1, composingEnd = -1) {
+    this.text = text;
+    this.selectionBase = selectionBase;
+    this.selectionExtent = selectionExtent;
+    this.composingStart = composingStart;
+    this.composingEnd = composingEnd;
+  }
+
+  /** The selection's low end. */
+  get selectionStart(): number {
+    return Math.min(this.selectionBase, this.selectionExtent);
+  }
+
+  /** The selection's high end; equal to `selectionStart` for a caret. */
+  get selectionEnd(): number {
+    return Math.max(this.selectionBase, this.selectionExtent);
+  }
+
+  /** Whether a composition is marked: a range with something in it, inside the text. */
+  get hasComposing(): boolean {
+    return this.composingStart >= 0 && this.composingEnd > this.composingStart && this.composingEnd <= this.text.length;
+  }
+
+  /** The text with the caret at `caret` and nothing composed. */
+  static collapsed(text: string, caret: number): TextEditingValue {
+    return new TextEditingValue(text, caret, caret);
+  }
+}
+
+/**
+ * Mirror of the C# `TextEdit` (#1966): an edit a host hands a text entry's formatter before it lands, the range of
+ * the text it replaces, what it puts there, and how it was made (`TextEditKind`).
+ */
+export class TextEdit {
+  readonly start: number;
+  readonly end: number;
+  readonly text: string;
+  readonly kind: TextEditKindValue;
+
+  constructor(start = 0, end = 0, text = '', kind: TextEditKindValue = 'typed') {
+    this.start = start;
+    this.end = end;
+    this.text = text;
+    this.kind = kind;
+  }
+}
+
 /** Mirror of the C# `ScrollRequest`: an offset a scroll view is asked to go to, honoured once per version. */
 export class ScrollRequest {
   readonly version: number;
@@ -1137,6 +1196,8 @@ hashesByValue(
   TableRange,
   TableScrollRequest,
   TextReading,
+  TextEditingValue,
+  TextEdit,
   TreePlace,
   ScrollRequest,
   SizeValue,

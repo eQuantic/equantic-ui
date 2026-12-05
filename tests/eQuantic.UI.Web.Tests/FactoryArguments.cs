@@ -96,6 +96,9 @@ internal static class FactoryArguments
         // engine's controller is the one every such surface is built with.
         if (type == typeof(ICodeSurfaceModel)) { value = new eQuantic.UI.Code.CodeEditorController("x"); return true; }
         if (type == typeof(ISheetSurfaceModel)) { value = new eQuantic.UI.Sheet.SheetController(); return true; }
+        // A text entry's formatter is an interface in the vocabulary and a class in the mask engine; a mask is the one
+        // the SDK ships, and each is a new instance, so a varied argument is told apart from the first (#1974).
+        if (type == typeof(ITextInputFormatter)) { value = new eQuantic.UI.Masking.MaskFormatter("0"); return true; }
         // A table viewport's axes and its scroll are interfaces in the vocabulary and classes in the
         // components: a uniform axis and a fresh scroll are what every TableView builds one with.
         if (type == typeof(TableSpans)) { value = new eQuantic.UI.Components.UniformTableSpans(10, 20); return true; }

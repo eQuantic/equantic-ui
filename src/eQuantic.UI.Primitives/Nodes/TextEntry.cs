@@ -61,6 +61,12 @@ public sealed class TextEntry : VisualNode
     /// </summary>
     public TextEntryKind Kind { get; init; }
 
+    /// <summary>
+    /// The rule every edit of the field passes through before it lands, and the door its undo, redo and overwrite
+    /// commands reach (#1966): a mask's <c>MaskFormatter</c>, or an app's own. Null takes every edit as it is made.
+    /// </summary>
+    public ITextInputFormatter? Formatter { get; init; }
+
     /// <summary>Type role of the entry text (spec: TextInput rides BodyL, SearchField BodyM).</summary>
     public TypeRole Role { get; init; } = TypeRole.BodyL;
 
