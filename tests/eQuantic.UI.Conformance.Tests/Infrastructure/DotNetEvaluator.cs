@@ -31,7 +31,9 @@ public static class DotNetEvaluator
             // The vocabulary a component is written in, so a case can hand the .NET side the SAME
             // component source the emitter compiles (ExpressionVariableEmissionTests). A reference
             // brings no name into scope: a case that wants it says `using eQuantic.UI.Primitives;`.
-            typeof(eQuantic.UI.Primitives.VisualNode).Assembly)
+            typeof(eQuantic.UI.Primitives.VisualNode).Assembly,
+            // And the mask engine the SDK hands every app, on the same terms.
+            typeof(eQuantic.UI.Masking.MaskFormatter).Assembly)
         // System.Threading.Tasks so an async case can NAME a Task: without it the .NET side fails
         // to compile while the JS side runs fine, which compares a compiler error to a value.
         .AddImports("System", "System.Linq", "System.Collections.Generic", "System.Text",

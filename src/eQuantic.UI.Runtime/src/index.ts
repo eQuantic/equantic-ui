@@ -240,6 +240,8 @@ export {
   TableOffset,
   TableRange,
   TableScrollRequest,
+  TextEdit,
+  TextEditingValue,
   TextReading,
   Transform2D,
   TreePlace,
