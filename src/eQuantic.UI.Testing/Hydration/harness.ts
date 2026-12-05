@@ -97,6 +97,11 @@ const html = await (served as Response).text();
 
 // ---- the window, as this process's globals -------------------------------------------------------
 
+// A frame the page draws is a frame with a window, as a browser's is, standing at its address with an empty
+// document: happy-dom gives a frame its window only once it is allowed to load the frame's page, and then, since a
+// child frame may not navigate, sets the window's address and fetches nothing (`disableFallbackToSetURL` left
+// off). What the page posts to it as soon as it is drawn reaches a document that hears nothing. Refusing the load
+// instead wrote an error into the page's own console, so every page that framed another failed (#2097).
 const window = new GlobalWindow({
   url: page,
   width: Number(widthText),
@@ -105,9 +110,9 @@ const window = new GlobalWindow({
   settings: {
     disableJavaScriptFileLoading: true,
     disableCSSFileLoading: true,
-    disableIframePageLoading: true,
+    enableIframePageLoading: true,
     suppressInsecureJavaScriptEnvironmentWarning: true,
-    navigation: { disableChildFrameNavigation: true, disableChildPageNavigation: true },
+    navigation: { disableChildFrameNavigation: true, disableChildPageNavigation: true, disableFallbackToSetURL: false },
   },
 });
 
