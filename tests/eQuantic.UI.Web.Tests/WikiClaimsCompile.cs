@@ -844,7 +844,9 @@ public class WikiClaimsCompile
         public override VisualNode Build(ComponentContext context) => _upload switch
         {
             null => Button("Send a model", onPressed: () => _ = Choose()),
-            { State: UploadState.Failed } failed => Text(failed.Error ?? "", TypeRole.BodyM),
+            { State: UploadState.Failed } failed => Text(failed.Refusal is { } refusal
+                ? SdkStrings.UploadRefused(failed.Policy, refusal)
+                : failed.Error ?? "", TypeRole.BodyM),
             { State: UploadState.Completed } => Text("Sent", TypeRole.BodyM),
             var sending => ProgressBar((float)sending.Sent / sending.Size, label: "Sending the model"),
         };

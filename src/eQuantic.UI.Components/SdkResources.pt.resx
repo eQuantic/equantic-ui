@@ -309,6 +309,12 @@
   <data name="UploadAnnounceFailed" xml:space="preserve">
     <value>{0} não foi enviado: {1}</value>
   </data>
+  <data name="UploadRefusedFormat" xml:space="preserve">
+    <value>Aqui só se aceitam ficheiros {0}.</value>
+  </data>
+  <data name="UploadRefusedSize" xml:space="preserve">
+    <value>O ficheiro tem mais de {0}, o máximo aceite aqui.</value>
+  </data>
   <data name="SortInstructions" xml:space="preserve">
     <value>Prima Espaço para o apanhar, as setas para o mover e Espaço outra vez para o largar.</value>
   </data>

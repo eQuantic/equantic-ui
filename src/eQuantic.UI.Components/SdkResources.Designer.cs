@@ -592,6 +592,16 @@ namespace eQuantic.UI.Components
             get { return ResourceManager.GetString("UploadAnnounceFailed", Culture)!; }
         }
 
+        internal static string UploadRefusedFormat
+        {
+            get { return ResourceManager.GetString("UploadRefusedFormat", Culture)!; }
+        }
+
+        internal static string UploadRefusedSize
+        {
+            get { return ResourceManager.GetString("UploadRefusedSize", Culture)!; }
+        }
+
         internal static string SortByColumn
         {
             get { return ResourceManager.GetString("SortByColumn", Culture)!; }

@@ -123,6 +123,8 @@ export const sdkNeutralStrings: Record<string, string> = {
   'UploadPause': "Pause",
   'UploadPaused': "Paused",
   'UploadProgress': "Uploading {0}",
+  'UploadRefusedFormat': "Only {0} files are accepted here.",
+  'UploadRefusedSize': "The file is larger than the {0} accepted here.",
   'UploadResume': "Resume",
   'UploadSending': "{0} of {1}",
   'UploadWaiting': "Waiting",

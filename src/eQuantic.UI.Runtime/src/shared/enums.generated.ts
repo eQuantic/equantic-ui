@@ -244,6 +244,8 @@ export type TypeRoleValue =
   'display' | 'heading' | 'title' | 'bodyL' | 'bodyM' | 'label' | 'caption' | 'titleSmall'
   | 'labelSmall' | 'overline';
 
+export type UploadRefusalValue = 'format' | 'size';
+
 export type UploadStateValue =
   'waiting' | 'sending' | 'paused' | 'completed' | 'failed' | 'cancelled';
 
@@ -345,6 +347,7 @@ export type {
     TileAttachmentValue as $TileAttachmentValue,
     TileRepeatValue as $TileRepeatValue,
     TypeRoleValue as $TypeRoleValue,
+    UploadRefusalValue as $UploadRefusalValue,
     UploadStateValue as $UploadStateValue,
     VariantValue as $VariantValue,
     VectorPaintKindValue as $VectorPaintKindValue,

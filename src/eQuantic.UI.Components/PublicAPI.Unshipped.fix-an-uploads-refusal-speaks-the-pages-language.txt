@@ -1,0 +1,4 @@
+#nullable enable
+static eQuantic.UI.Components.SdkStrings.UploadRefused(eQuantic.UI.Primitives.UploadPolicy! policy, eQuantic.UI.Primitives.UploadRefusal refusal) -> string!
+static eQuantic.UI.Components.SdkStrings.UploadRefusedFormat(string! formats) -> string!
+static eQuantic.UI.Components.SdkStrings.UploadRefusedSize(string! size) -> string!

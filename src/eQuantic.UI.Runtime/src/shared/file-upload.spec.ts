@@ -12,6 +12,7 @@ import { FileUpload } from './components/FileUpload';
 import { PickedFile } from './picked-file';
 import { FileFilter, UploadedFile, UploadPolicy } from './primitive-values';
 import { Upload } from './upload';
+import { installCulture } from '../utils/culture';
 
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -49,10 +50,10 @@ class HeldUploads {
   constructor(readonly isAvailable = true) {}
 
   start(picked: PickedFile, policy: UploadPolicy): Upload {
-    const refusal = policy.refusalOf(picked.name, picked.size);
     const upload = new HeldUpload(picked, policy);
-    if (refusal === null) this.started.push(upload);
-    else Object.assign(upload as unknown as Record<string, unknown>, { _state: 'failed', _error: refusal });
+    // As the browser's Upload does: a file the policy refuses fails before it is sent, with no words of its own.
+    if (policy.refusalOf(picked.name, picked.size) === null) this.started.push(upload);
+    else Object.assign(upload as unknown as Record<string, unknown>, { _state: 'failed' });
     return upload;
   }
 }
@@ -141,7 +142,7 @@ describe('FileUpload', () => {
     expect(container.querySelector('[aria-live]')?.textContent).toContain('bracket.stl uploaded.');
   });
 
-  it('refuses in the row, in the policy words, a file it does not accept', async () => {
+  it('refuses in the row, in the SDK words, a file it does not accept', async () => {
     const uploads = new HeldUploads();
     const container = await mount(new FileUpload(models, () => {}), new Picker([file('setup.exe', 4)]), uploads);
 
@@ -149,10 +150,47 @@ describe('FileUpload', () => {
     await nextFrame();
 
     expect(uploads.started).toHaveLength(0);
-    expect(container.textContent).toContain('Only .stl, .obj files are accepted here.');
+    expect(container.textContent).toContain('Only STL, OBJ files are accepted here.');
     expect(container.querySelector('[aria-live]')?.textContent).toContain(
-      'setup.exe was not uploaded: Only .stl, .obj files are accepted here.',
+      'setup.exe was not uploaded: Only STL, OBJ files are accepted here.',
     );
+  });
+
+  it('names a size refused in the unit its hint uses', async () => {
+    const small = new UploadPolicy('small', [new FileFilter('3D models', 'stl')], 25n * 1024n * 1024n);
+    const container = await mount(
+      new FileUpload(small, () => {}),
+      new Picker([file('bracket.stl', 25 * 1024 * 1024 + 1)]),
+      new HeldUploads(),
+    );
+
+    choose(container).click();
+    await nextFrame();
+
+    expect(container.textContent).toContain('STL, up to 25 MB');
+    expect(container.textContent).toContain('The file is larger than the 25 MB accepted here.');
+  });
+
+  it("refuses in the page's culture, from the SDK's catalogue the page holds (#2026)", async () => {
+    installCulture('pt-PT', 'pt-PT', {
+      'SdkResources/UploadChooseFiles': 'Escolher ficheiros',
+      'SdkResources/UploadRefusedFormat': 'Aqui só se aceitam ficheiros {0}.',
+      'SdkResources/UploadAnnounceFailed': '{0} não foi enviado: {1}',
+    });
+    try {
+      const container = await mount(new FileUpload(models, () => {}), new Picker([file('setup.exe', 4)]), new HeldUploads());
+
+      [...container.querySelectorAll('button')].find((button) => button.textContent === 'Escolher ficheiros')!.click();
+      await nextFrame();
+
+      expect(container.textContent).toContain('Aqui só se aceitam ficheiros STL, OBJ.');
+      expect(container.textContent).not.toContain('accepted here');
+      expect(container.querySelector('[aria-live]')?.textContent).toContain(
+        'setup.exe não foi enviado: Aqui só se aceitam ficheiros STL, OBJ.',
+      );
+    } finally {
+      installCulture('', '', {});
+    }
   });
 
   it('takes one file when it is not multiple', async () => {

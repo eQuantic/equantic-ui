@@ -3,6 +3,7 @@ import { PickedFile } from './picked-file';
 import { FileFilter, UploadPolicy, UploadedFile } from './primitive-values';
 import { Upload, UploadSlots, type UploadOptions } from './upload';
 import { WebUploads } from './devices/uploads';
+import { installCulture } from '../utils/culture';
 
 /**
  * The browser's `Upload`, against a tus server of its own in memory. What a page relies on is the
@@ -439,14 +440,43 @@ describe('Upload', () => {
     expect(server.received.filter((request) => request.method === 'POST')).toHaveLength(3);
   });
 
-  it('refuses before sending what the policy does not accept, in the words the server would use', () => {
+  it('refuses before sending what the policy does not accept, naming the rule for the page to say', () => {
     const wrong = new Upload(file('setup.exe', 4), models, quick).begin();
     const large = new Upload(file('bracket.STL', 1001), models, quick).begin();
 
     expect(wrong.state).toBe('failed');
-    expect(wrong.error).toBe('Only .stl, .obj files are accepted here.');
-    expect(large.error).toBe('The file is larger than the 1000 bytes accepted here.');
+    expect(wrong.refusal).toBe('format');
+    expect(large.refusal).toBe('size');
+    // No words of its own: the page says the refusal in its culture, as the server would (#2026).
+    expect(wrong.error).toBeNull();
+    expect(large.error).toBeNull();
     expect(server.received).toHaveLength(0);
+  });
+
+  it('names no refusal while it goes, nor when the server refused what the policy accepts', async () => {
+    server.planned.push({ method: 'POST', status: 429, body: 'At most 2 uploads may be kept at a time.' });
+    const upload = new Upload(file('bracket.stl', 20), models, quick).begin();
+    expect(upload.refusal).toBeNull();
+
+    await settled(upload, 'completed', 'failed');
+
+    expect(upload.state).toBe('failed');
+    expect(upload.refusal).toBeNull();
+    expect(upload.error).toBe('At most 2 uploads may be kept at a time.');
+  });
+
+  it("creates the upload at an address that names the page's culture, the one the server answers in", async () => {
+    installCulture('pt-PT', 'pt-PT', {});
+    try {
+      await settled(new Upload(file('bracket.stl', 20), models, quick).begin(), 'completed', 'failed');
+    } finally {
+      installCulture('', '', {});
+    }
+
+    expect(server.received[0].method).toBe('POST');
+    expect(server.received[0].url).toBe('/api/_equantic/uploads?culture=pt-PT&ui-culture=pt-PT');
+    // The parts go where the server's Location says, which names no culture.
+    expect(patches().every((request) => /\/uploads\/[0-9a-f]{32}$/.test(request.url))).toBe(true);
   });
 
   it('is what the browser IUploads starts', async () => {
@@ -468,7 +498,8 @@ describe('UploadPolicy', () => {
     expect(archives.accepts('backup.gz')).toBe(false);
     expect(archives.accepts('photos.zip')).toBe(true);
     expect(new UploadPolicy('any', [], 1n).accepts('anything')).toBe(true);
-    expect(archives.refusalOf('a.rar', 1n)).toBe('Only .tar.gz, .ZIP files are accepted here.');
+    expect(archives.refusalOf('a.rar', 1n)).toBe('format');
+    expect(archives.refusalOf('a.zip', 11n)).toBe('size');
     expect(archives.refusalOf('a.zip', 10n)).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { $eq, CalendarNames, SortAnnouncements } from "../runtime-exports";
+import { $eq, $UploadRefusalValue, CalendarNames, SortAnnouncements, UploadPolicy } from "../runtime-exports";
 
 export class SdkStrings {
     static get dismiss(): string {
@@ -465,6 +465,44 @@ export class SdkStrings {
 
     static uploadAnnounceFailed(fileName: string, reason: string) {
         return $eq.text.stringFormat($eq.str('SdkResources', 'UploadAnnounceFailed'), fileName, reason);
+    }
+
+    static uploadRefused(policy: UploadPolicy, refusal: $UploadRefusalValue) {
+        return refusal === 'size' ? SdkStrings.uploadRefusedSize(SdkStrings.uploadSize(policy.maxSize)) : SdkStrings.uploadRefusedFormat(SdkStrings.uploadFormats(policy));
+    }
+
+    static uploadRefusedFormat(formats: string) {
+        return $eq.text.stringFormat($eq.str('SdkResources', 'UploadRefusedFormat'), formats);
+    }
+
+    static uploadRefusedSize(size: string) {
+        return $eq.text.stringFormat($eq.str('SdkResources', 'UploadRefusedSize'), size);
+    }
+
+    static uploadFormats(policy: UploadPolicy) {
+        let formats: string[] = [];
+        for (const filter of $eq.collections.sequenceWalk(policy.filters)) {
+            for (const extension of filter.extensions) {
+                let format = $eq.text.toUpper($eq.text.trimStart(extension, '.'), true);
+                if (format.length > 0 && !formats.includes(format)) $eq.collections.listAdd(formats, format);
+            }
+        }
+        return $eq.text.join(', ', formats);
+    }
+
+    static uploadSize(bytes: bigint) {
+        if (bytes < 1024n) return $eq.text.format(bytes, null) + ' B';
+        let value = Number(bytes) / 1024.0;
+        let unit = 'KB';
+        if (value >= 1024) {
+            value /= 1024;
+            unit = 'MB';
+        }
+        if (value >= 1024) {
+            value /= 1024;
+            unit = 'GB';
+        }
+        return $eq.text.format(value, '0.#', undefined, undefined, 'double') + ' ' + unit;
     }
 }
 
