@@ -371,7 +371,7 @@ export class CardTheme {
   }
 
   /** C# `CardTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: CardTheme | null, over: CardTheme | null): CardTheme | null {
+  static merge(under: CardTheme | null | undefined, over: CardTheme | null | undefined): CardTheme | null {
     return mergeSlot(under, over);
   }
 }

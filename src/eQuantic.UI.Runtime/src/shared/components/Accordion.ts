@@ -1,4 +1,4 @@
-import { $eq, AccordionItem, Box, BoxStyle, BuildContext, Column, Divider, EdgeInsets, Flexible, Icon, IconGlyph, Pressable, Row, SizeValue, Sizing, Spacer, StatefulComponent, StyleDiff, Text, UiComponent } from "../runtime-exports";
+import { $eq, AccordionItem, Box, BoxStyle, BuildContext, Column, ContentStyle, Divider, EdgeInsets, Flexible, Icon, IconGlyph, ListTheme, Pressable, Row, SizeValue, Sizing, Spacer, StatefulComponent, StyleDiff, UiComponent } from "../runtime-exports";
 
 export class Accordion extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.Accordion';
@@ -15,17 +15,21 @@ export class Accordion extends StatefulComponent {
         this._multiple = value;
     }
 
-    constructor(items?: any, openIndex: any = -1, props?: any) {
+    declare style: any;
+
+    constructor(items?: any, openIndex: any = -1, style: any = null, props?: any) {
         super();
         if (items !== undefined) this.items = items;
+        if (style !== undefined) this.style = style;
         this.items = items;
         this._openSingle = openIndex;
+        this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let slot = theme.list;
+        let slot = ListTheme.merge(theme.list, this.style);
         let paddingX = slot?.sectionPaddingX ?? 12;
         let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         for (let i = 0; i < $eq.collections.count(this.items); i = i + 1 | 0) {
@@ -33,7 +37,7 @@ export class Accordion extends StatefulComponent {
             let index = i;
             let open = this.isOpen(i);
             let header = new Row(slot?.headerGap ?? 8, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: SizeValue.fill });
-            header.add(new Text(item.title, 'label'));
+            header.add(new Box(new BoxStyle({ content: new ContentStyle({ role: 'label' }) }), item.title));
             header.add(new Flexible(new Spacer()));
             header.add(new Icon(IconGlyph.fromIcons(open ? 'chevronUp' : 'chevronDown'), slot?.chevronSize ?? 16, slot?.chevronColor ?? theme.textSecondary));
             column.add(new Pressable(new Box(new BoxStyle({ height: slot?.headerHeight ?? Sizing.height('large'), width: SizeValue.fill, padding: EdgeInsets.symmetric(paddingX, 0), hover: new StyleDiff({ background: slot?.quietFill ?? theme.surfaceSubtle }) }), header), () => this.toggle(index), { expanded: open }));
@@ -41,7 +45,7 @@ export class Accordion extends StatefulComponent {
             if (open && (content = item.content) != null) {
                 column.add(new Box(new BoxStyle({ width: SizeValue.fill, padding: new EdgeInsets(paddingX, 0, paddingX, slot?.sectionPaddingBottom ?? 12) }), content));
             }
-            if (i < ($eq.collections.count(this.items) - 1 | 0)) column.add(new Divider());
+            if (i < ($eq.collections.count(this.items) - 1 | 0)) column.add(new Divider('none', 'horizontal', this.style));
         }
         return column;
     }
@@ -51,6 +55,7 @@ export class Accordion extends StatefulComponent {
         if (!((next instanceof Accordion && (fresh = next, true)))) return;
         this.items = fresh.items;
         this._multiple = fresh.multiple;
+        this.style = fresh.style;
     }
 
     isOpen(index: number) {

@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*static eQuantic.UI.Components.UI.WebFrame(eQuantic.UI.Primitives.WebContent content, string! title, eQuantic.UI.Primitives.WebSandbox sandbox = eQuantic.UI.Primitives.WebSandbox.Scripts, eQuantic.UI.Primitives.CornerRadii cornerRadius = default(eQuantic.UI.Primitives.CornerRadii)) -> eQuantic.UI.Primitives.WebFrame!
+static eQuantic.UI.Components.UI.WebFrame(eQuantic.UI.Primitives.WebContent content, string! title, eQuantic.UI.Primitives.WebSandbox sandbox = eQuantic.UI.Primitives.WebSandbox.Scripts, eQuantic.UI.Primitives.CornerRadii cornerRadius = default(eQuantic.UI.Primitives.CornerRadii), System.Action<eQuantic.UI.Primitives.FrameMessage!>? onMessage = null, eQuantic.UI.Primitives.FramePost? post = null) -> eQuantic.UI.Primitives.WebFrame!
