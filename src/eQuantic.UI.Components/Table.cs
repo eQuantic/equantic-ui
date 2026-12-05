@@ -7,7 +7,8 @@ namespace eQuantic.UI.Components;
 /// row on a BorderStrong hairline, 44dp body rows separated by hairlines, equal flex columns.
 /// Write-once by construction: the SAME Grid lowers to CSS Grid on web and the track-sizing pass
 /// on Photon. Data changes are the caller's re-render (controlled, like everything).
-/// v1 fences: column widths/alignment, sorting, row selection, rich cells (VisualNode), pinned
+/// A heading and a cell take the developer's content through <see cref="HeaderBuilder"/> and
+/// <see cref="CellBuilder"/> (#1614). v1 fences: column widths/alignment, sorting, row selection, pinned
 /// header (compose with Pinned yourself), virtualization (the List recycling fence).
 /// </summary>
 public sealed class Table : StatelessComponent
