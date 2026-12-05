@@ -360,6 +360,51 @@ public class HydrationSpecEmissionTests
     }
 
     /// <summary>
+    /// An abstract record of the app's own source hands what it stores to its protected constructor, and the value
+    /// crosses with it: the base's own constructor counts, since source is the same source in every build (#2073,
+    /// found in review, where an abstract base was taken for one never built and held nothing as data).
+    /// </summary>
+    [Fact]
+    public void AnAbstractRecordInSource_HandedWhatItStores_CrossesWithIt()
+    {
+        const string source = """
+            using eQuantic.UI.Primitives;
+
+            public abstract record Measure
+            {
+                private readonly float _value;
+                protected Measure(float value) => _value = value;
+                public float Value => _value;
+            }
+
+            public sealed record Length : Measure
+            {
+                public Length(float metres, string unit) : base(metres) => Unit = unit;
+                public string Unit { get; }
+            }
+
+            [Page("/ruler")]
+            public sealed class Ruler : StatefulComponent, IServerPrefetch
+            {
+                [ServerOnly]
+                public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
+                    => System.Threading.Tasks.Task.CompletedTask;
+
+                private Measure _measure = new Length(1, "m");
+
+                public override VisualNode Build(ComponentContext context)
+                    => new Text("x", TypeRole.BodyM, context.Theme.TextPrimary);
+            }
+            """;
+        var compiler = new ComponentCompiler();
+        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Ruler.cs"));
+        var results = compiler.CompileSource(source, "Ruler.cs");
+        Assert.True(results.All(r => r.Success), string.Join("\n", results.SelectMany(r => r.Errors).Select(e => e.Message)));
+        var measure = results.Single(r => r.ComponentName == "Measure").TypeScript;
+        Assert.Contains("static get $hydration() { return { value: 'single' }; }", measure);
+    }
+
+    /// <summary>
     /// A dictionary field hydrates into the runtime's dictionary class only where the lowering reads
     /// it as one: the five dictionaries of System.Collections.Generic. Another shape that implements
     /// IDictionary (a ReadOnlyDictionary here) is read by a plain index, which a Dictionary instance
