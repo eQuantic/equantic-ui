@@ -1,15 +1,11 @@
 # Lists and tables. Their slice is #1551. The format is README.md's.
-# owns: Accordion Card DataTable Divider List ListDetail ListItem ListView SwipeableRow Table TableView AccordionItem DataColumn DataRow
-AccordionItem.Title  text  #1551: a section's header, a node
+# owns: Accordion Card DataTable Divider List ListDetail ListItem ListView SwipeableRow Table TableView DataColumn DataRow
 DataColumn.Header  text  kept: a column's name, the name its sort press and its moved column are read by; the header builder draws the heading (#1614)
 DataRow.Key  text  kept: the row's identity for selection, never drawn
 DataTable.Selection  text  kept: the selected rows' keys, never drawn
-ListDetail.ListTitle  text  #1551: the list pane's title, a node
-ListDetail.Title  text  #1551: the detail pane's title, a node
-ListItem.Subtitle  text  #1551: the row's subtitle, a node (Flutter's ListTile)
-ListItem.Title  text  #1551: the row's title, a node (Flutter's ListTile)
+ListDetail.ListTitle  text  #2086: the list pane's title, a node, once #1611 makes the bar's title one
+ListDetail.Title  text  #2086: the detail pane's title, a node, once #1611 makes the bar's title one
 ListView  style  kept: a virtualised list draws what its builder returns and has no look of its own
-SwipeableRow.ActionLabel  text  #1551: the revealed action, a node
 Table.Columns  text  kept: a column's name, drawn as its heading when no header builder draws it (#1614)
 Table.Rows  text  kept: a cell's words, drawn when no cell builder draws the cell (#1614)
 TableView  style  kept: a virtualised table draws what its cell builder returns and has no look of its own

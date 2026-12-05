@@ -175,6 +175,51 @@ public static class GoldenScenes
             b.PopClip();
         },
 
+        // #2038 — layers ACROSS the surface's edge and PAST it. Those across it composite as before, only their
+        // visible part showing: a group over the right edge, a masked box over the bottom, a group whose only fill is
+        // past the edge but whose shadow's blur reaches in, and a group on screen holding one past the edge. Those
+        // past it, a group below the surface, a masked box beyond the right edge and a group whose fill the clip cuts
+        // away, draw nothing and take no target: the picture is the one they would have left, which is none of them.
+        ["layers-across-and-past-the-edge"] = b =>
+        {
+            b.PushLayer(0.6f);
+            b.FillRRect(new RRect(new Rect(124, 8, 60, 36), new CornerRadii(10)), Paint.Solid(Accent));
+            b.FillRRect(new RRect(new Rect(140, 20, 60, 36), new CornerRadii(10)), Paint.Solid(Accent));
+            b.PopLayer();
+
+            OpacityMaskLayerTests.PushMask(b, new LinearOpacityGradient(180, [new(0, 1), new(1, 0.2f)]), new Rect(8, 96, 72, 48));
+            b.FillRect(new Rect(8, 96, 72, 48), Paint.Solid(Warm));
+            b.FillRRect(new RRect(new Rect(24, 104, 32, 32), new CornerRadii(16)), Paint.Solid(Accent));
+            b.PopLayer();
+
+            b.PushLayer(0.8f);
+            var past = new RRect(new Rect(96, 124, 48, 24), new CornerRadii(8));
+            b.ShadowRRect(past, offsetY: -2, blur: 16, spread: 0, Color.FromRgb(0, 0, 0).WithOpacity(0.6f));
+            b.FillRRect(past, Paint.Solid(Mint));
+            b.PopLayer();
+
+            b.PushLayer(0.7f);
+            b.FillRect(new Rect(8, 8, 56, 40), Paint.Solid(Mint));
+            b.PushLayer(0.5f);
+            b.FillRect(new Rect(8, 140, 56, 40), Paint.Solid(Warm));
+            b.PopLayer();
+            b.PopLayer();
+
+            b.PushLayer(0.5f);
+            b.FillRect(new Rect(0, 160, 160, 120), Paint.Solid(Warm));
+            b.PopLayer();
+
+            OpacityMaskLayerTests.PushMask(b, new LinearOpacityGradient(90, [new(0, 1), new(1, 0)]), new Rect(200, 40, 72, 48));
+            b.FillRect(new Rect(200, 40, 72, 48), Paint.Solid(Accent));
+            b.PopLayer();
+
+            b.PushClip(new RRect(new Rect(120, 60, 30, 20), new CornerRadii(4)));
+            b.PushLayer(0.9f);
+            b.FillRect(new Rect(70, 60, 40, 30), Paint.Solid(Warm));
+            b.PopLayer();
+            b.PopClip();
+        },
+
         // RADIAL gradients (the hero "spotlight"): a circular glow, an ELLIPTICAL one (the shape the
         // design actually uses — 800×500 at 20% 0%), and one fading to TRANSPARENT over a solid so
         // the alpha ramp is exercised, not just the hue ramp. Radii reuse the linear slots, so this

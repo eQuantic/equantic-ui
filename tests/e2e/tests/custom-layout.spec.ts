@@ -39,10 +39,10 @@ test('the server writes every child of a custom layout into the page', async ({ 
   for (const text of ['tile 1', 'tile 7', 'copy', 'drop']) expect(html).toContain(`>${text}<`);
 });
 
-// #2033: the twin of `MasonryLayout(int columns, float gap)` never stores `columns`, which the delegate reads only in
-// its locals' initializers, so every width is NaN in the browser and the delegate's own constraints refuse it. The
-// fix of #2033 turns this case on, and it is that fix's proof in a browser.
-test.fixme('a masonry grid places each tile under the shortest column, and is as tall as its tallest', async ({ page }) => {
+// The delegate of `MasonryLayout(int columns, float gap)` reads `columns` only in its locals' initializers, and the
+// twin holds it all the same (#2033): before, it never stored it, every width was NaN in the browser and the
+// delegate's own constraints refused it.
+test('a masonry grid places each tile under the shortest column, and is as tall as its tallest', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/layout');
   await expect(page.getByText('tile 7', { exact: true })).toBeVisible();

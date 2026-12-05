@@ -214,6 +214,103 @@ public sealed class DisplayList
 
     /// <summary>The frame's texture table (<see cref="DrawCommand.TextureId"/> indexes here).</summary>
     public IReadOnlyList<TextureData> Textures => _textures;
+
+    /// <summary>
+    /// Whether anything the layer that begins at command <paramref name="begin"/> draws can reach a pixel of a
+    /// surface <paramref name="width"/> by <paramref name="height"/> (#2038). A layer that cannot is drawn by no
+    /// renderer: it takes no target and composites nothing, and no pixel changes, because everything it holds
+    /// lands outside the surface. A group-opacity layer, a backdrop's and a masked one alike, scrolled below the
+    /// fold, costs nothing.
+    /// <para>
+    /// The answer is CONSERVATIVE, read from the commands as recorded, so a replayed scope answers with the offset
+    /// its commands carry. Each command reaches the device bounds of its shape under its transform, widened by its
+    /// stroke's half, its shadow's blur (whose falloff ends at three quarters of it) and its edge's anti-aliasing, as
+    /// each renderer ramps it, and cut by its clip; a masked layer reaches no further than its own rect does, so one
+    /// whose rect misses the surface reaches nothing, whatever it holds. A command whose reach is not a number
+    /// reaches everything, and so does any other scope with no end, which no builder makes and the renderers refuse
+    /// on their own.
+    /// </para>
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="begin"/> is not the index of a
+    /// <see cref="DrawCommandKind.BeginLayer"/> of this list.</exception>
+    public bool LayerMeetsSurface(int begin, int width, int height)
+    {
+        var commands = Commands;
+        if ((uint)begin >= (uint)commands.Length || commands[begin].Kind != DrawCommandKind.BeginLayer)
+            throw new ArgumentOutOfRangeException(nameof(begin), begin, "Not the index of a BeginLayer of this list.");
+
+        var limit = new Bounds(0, 0, width, height);
+        if (commands[begin].OpacityMask is not null)
+        {
+            limit = limit.Cut(Reach(in commands[begin]));
+            if (limit.IsEmpty) return false;
+        }
+
+        var depth = 0;
+        for (var i = begin; i < commands.Length; i++)
+        {
+            ref readonly var command = ref commands[i];
+            switch (command.Kind)
+            {
+                case DrawCommandKind.BeginLayer:
+                    depth++;
+                    continue;
+                case DrawCommandKind.EndLayer:
+                    if (--depth == 0) return false;
+                    continue;
+                // Inside a layer both renderers skip a backdrop: it is fenced, and draws nothing there.
+                case DrawCommandKind.BackdropBlur:
+                    continue;
+                case DrawCommandKind.Clear:
+                    return true;
+                default:
+                    if (!limit.Cut(Reach(in command)).IsEmpty) return true;
+                    continue;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>The device pixels <paramref name="command"/> can paint, at most: its shape's bounds under its
+    /// transform, widened by what it paints beyond the shape and by its edge's anti-aliasing, and cut by its clip.
+    /// The anti-aliasing is counted twice over, as each renderer ramps an edge: the Reference over half a pixel at the
+    /// transform's AVERAGE scale, which is a local half-pixel and reaches further than a device pixel along an axis
+    /// stretched past the average, and the GPU over half a device pixel, which the device pixel added after the
+    /// transform covers.</summary>
+    private static Bounds Reach(in DrawCommand command)
+    {
+        var beyond = command.Kind switch
+        {
+            DrawCommandKind.StrokeRRect => MathF.Max(0, command.StrokeWidth) / 2,
+            DrawCommandKind.ShadowRRect => MathF.Max(0, command.StrokeWidth),
+            _ => 0f,
+        };
+        var scale = command.Transform.AverageScale();
+        var ramp = scale > 0 ? 0.5f / scale : 0f;
+        var device = command.Transform.TransformBounds(command.Shape.Rect.Inflate(beyond + ramp));
+        var reach = new Bounds(device.Left - 1, device.Top - 1, device.Right + 1, device.Bottom + 1);
+        if (command.Clip is { } clip)
+            reach = reach.Cut(new Bounds(clip.Rect.Left - 1, clip.Rect.Top - 1, clip.Rect.Right + 1, clip.Rect.Bottom + 1));
+        return reach;
+    }
+
+    /// <summary>
+    /// A device-space box by its edges. Empty only when all four edges are numbers and the box has none of the area
+    /// between them: a box with a NaN edge, on either axis, is never empty, so a command whose transform or clip
+    /// made one reaches everything rather than nothing. A transform carries a NaN into both axes, but a clip, baked
+    /// in device space, can bring one into a single axis, and the other axis then decides nothing.
+    /// </summary>
+    private readonly record struct Bounds(float Left, float Top, float Right, float Bottom)
+    {
+        public bool IsEmpty =>
+            !(float.IsNaN(Left) || float.IsNaN(Top) || float.IsNaN(Right) || float.IsNaN(Bottom))
+            && (Right <= Left || Bottom <= Top);
+
+        public Bounds Cut(Bounds other) => new(
+            MathF.Max(Left, other.Left), MathF.Max(Top, other.Top),
+            MathF.Min(Right, other.Right), MathF.Min(Bottom, other.Bottom));
+    }
 }
 
 /// <summary>

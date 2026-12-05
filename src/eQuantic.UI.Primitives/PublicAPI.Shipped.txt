@@ -1051,6 +1051,28 @@ eQuantic.UI.Primitives.FormModelAttribute
 eQuantic.UI.Primitives.FormModelAttribute.FormModelAttribute() -> void
 eQuantic.UI.Primitives.FormModelAttribute.Name.get -> string?
 eQuantic.UI.Primitives.FormModelAttribute.Name.set -> void
+eQuantic.UI.Primitives.FrameMessage
+eQuantic.UI.Primitives.FrameMessage.<Clone>$() -> eQuantic.UI.Primitives.FrameMessage!
+eQuantic.UI.Primitives.FrameMessage.Data.get -> string!
+eQuantic.UI.Primitives.FrameMessage.Data.init -> void
+eQuantic.UI.Primitives.FrameMessage.Deconstruct(out string! Kind, out string! Data, out string! Origin) -> void
+eQuantic.UI.Primitives.FrameMessage.Equals(eQuantic.UI.Primitives.FrameMessage? other) -> bool
+eQuantic.UI.Primitives.FrameMessage.FrameMessage(string! Kind, string! Data, string! Origin) -> void
+eQuantic.UI.Primitives.FrameMessage.Kind.get -> string!
+eQuantic.UI.Primitives.FrameMessage.Kind.init -> void
+eQuantic.UI.Primitives.FrameMessage.Origin.get -> string!
+eQuantic.UI.Primitives.FrameMessage.Origin.init -> void
+eQuantic.UI.Primitives.FramePost
+eQuantic.UI.Primitives.FramePost.<Clone>$() -> eQuantic.UI.Primitives.FramePost!
+eQuantic.UI.Primitives.FramePost.Data.get -> string!
+eQuantic.UI.Primitives.FramePost.Data.init -> void
+eQuantic.UI.Primitives.FramePost.Deconstruct(out int Version, out string! Kind, out string! Data) -> void
+eQuantic.UI.Primitives.FramePost.Equals(eQuantic.UI.Primitives.FramePost? other) -> bool
+eQuantic.UI.Primitives.FramePost.FramePost(int Version, string! Kind, string! Data) -> void
+eQuantic.UI.Primitives.FramePost.Kind.get -> string!
+eQuantic.UI.Primitives.FramePost.Kind.init -> void
+eQuantic.UI.Primitives.FramePost.Version.get -> int
+eQuantic.UI.Primitives.FramePost.Version.init -> void
 eQuantic.UI.Primitives.FrameTick
 eQuantic.UI.Primitives.FrameTick.Deconstruct(out float TimeMs, out float DeltaMs) -> void
 eQuantic.UI.Primitives.FrameTick.DeltaMs.get -> float
@@ -1303,6 +1325,10 @@ eQuantic.UI.Primitives.IFileSaver
 eQuantic.UI.Primitives.IFileSaver.IsAvailable.get -> bool
 eQuantic.UI.Primitives.IFileSaver.SaveBytesAsync(string! name, byte[]! content, string? mimeType = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<eQuantic.UI.Primitives.FileSaveOutcome>
 eQuantic.UI.Primitives.IFileSaver.SaveTextAsync(string! name, string! text, string? mimeType = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<eQuantic.UI.Primitives.FileSaveOutcome>
+eQuantic.UI.Primitives.IFrameHost
+eQuantic.UI.Primitives.IFrameHost.IsFramed.get -> bool
+eQuantic.UI.Primitives.IFrameHost.Post(string! kind, string! data) -> void
+eQuantic.UI.Primitives.IFrameHost.Subscribe(System.Action<eQuantic.UI.Primitives.FrameMessage!>! onMessage) -> System.IDisposable!
 eQuantic.UI.Primitives.IFrameTicker
 eQuantic.UI.Primitives.IFrameTicker.OnFrame(System.Action<eQuantic.UI.Primitives.FrameTick>! onFrame) -> System.IDisposable!
 eQuantic.UI.Primitives.IGestureArenaMember
@@ -1381,6 +1407,12 @@ eQuantic.UI.Primitives.ITableScrollModel.Wheel(double across, double down, bool 
 eQuantic.UI.Primitives.ITextClipboard
 eQuantic.UI.Primitives.ITextClipboard.ReadAsync() -> System.Threading.Tasks.Task<string?>!
 eQuantic.UI.Primitives.ITextClipboard.Write(string! text) -> void
+eQuantic.UI.Primitives.ITextInputFormatter
+eQuantic.UI.Primitives.ITextInputFormatter.Command(eQuantic.UI.Primitives.TextEditingValue current, eQuantic.UI.Primitives.TextCommand command) -> eQuantic.UI.Primitives.TextEditingValue?
+eQuantic.UI.Primitives.ITextInputFormatter.Format(eQuantic.UI.Primitives.TextEditingValue current, eQuantic.UI.Primitives.TextEdit edit) -> eQuantic.UI.Primitives.TextEditingValue
+eQuantic.UI.Primitives.ITextInputFormatter.IsLiteral(string! text, int index) -> bool
+eQuantic.UI.Primitives.ITextInputFormatter.Overwriting.get -> bool
+eQuantic.UI.Primitives.ITextInputFormatter.Prose.get -> bool
 eQuantic.UI.Primitives.IThemeController
 eQuantic.UI.Primitives.IThemeController.Apply(eQuantic.UI.Primitives.ThemeMode mode) -> void
 eQuantic.UI.Primitives.IThemeController.Mode.get -> eQuantic.UI.Primitives.ThemeMode
@@ -3346,9 +3378,49 @@ eQuantic.UI.Primitives.TextAlignment
 eQuantic.UI.Primitives.TextAlignment.Center = 1 -> eQuantic.UI.Primitives.TextAlignment
 eQuantic.UI.Primitives.TextAlignment.End = 2 -> eQuantic.UI.Primitives.TextAlignment
 eQuantic.UI.Primitives.TextAlignment.Start = 0 -> eQuantic.UI.Primitives.TextAlignment
+eQuantic.UI.Primitives.TextCommand
+eQuantic.UI.Primitives.TextCommand.Redo = 1 -> eQuantic.UI.Primitives.TextCommand
+eQuantic.UI.Primitives.TextCommand.ToggleOverwrite = 2 -> eQuantic.UI.Primitives.TextCommand
+eQuantic.UI.Primitives.TextCommand.Undo = 0 -> eQuantic.UI.Primitives.TextCommand
 eQuantic.UI.Primitives.TextDirection
 eQuantic.UI.Primitives.TextDirection.LeftToRight = 0 -> eQuantic.UI.Primitives.TextDirection
 eQuantic.UI.Primitives.TextDirection.RightToLeft = 1 -> eQuantic.UI.Primitives.TextDirection
+eQuantic.UI.Primitives.TextEdit
+eQuantic.UI.Primitives.TextEdit.Deconstruct(out int Start, out int End, out string! Text, out eQuantic.UI.Primitives.TextEditKind Kind) -> void
+eQuantic.UI.Primitives.TextEdit.End.get -> int
+eQuantic.UI.Primitives.TextEdit.End.init -> void
+eQuantic.UI.Primitives.TextEdit.Equals(eQuantic.UI.Primitives.TextEdit other) -> bool
+eQuantic.UI.Primitives.TextEdit.Kind.get -> eQuantic.UI.Primitives.TextEditKind
+eQuantic.UI.Primitives.TextEdit.Kind.init -> void
+eQuantic.UI.Primitives.TextEdit.Start.get -> int
+eQuantic.UI.Primitives.TextEdit.Start.init -> void
+eQuantic.UI.Primitives.TextEdit.Text.get -> string!
+eQuantic.UI.Primitives.TextEdit.Text.init -> void
+eQuantic.UI.Primitives.TextEdit.TextEdit() -> void
+eQuantic.UI.Primitives.TextEdit.TextEdit(int Start, int End, string! Text, eQuantic.UI.Primitives.TextEditKind Kind) -> void
+eQuantic.UI.Primitives.TextEditKind
+eQuantic.UI.Primitives.TextEditKind.DeletedBackward = 2 -> eQuantic.UI.Primitives.TextEditKind
+eQuantic.UI.Primitives.TextEditKind.DeletedForward = 3 -> eQuantic.UI.Primitives.TextEditKind
+eQuantic.UI.Primitives.TextEditKind.Pasted = 1 -> eQuantic.UI.Primitives.TextEditKind
+eQuantic.UI.Primitives.TextEditKind.Typed = 0 -> eQuantic.UI.Primitives.TextEditKind
+eQuantic.UI.Primitives.TextEditingValue
+eQuantic.UI.Primitives.TextEditingValue.ComposingEnd.get -> int
+eQuantic.UI.Primitives.TextEditingValue.ComposingEnd.init -> void
+eQuantic.UI.Primitives.TextEditingValue.ComposingStart.get -> int
+eQuantic.UI.Primitives.TextEditingValue.ComposingStart.init -> void
+eQuantic.UI.Primitives.TextEditingValue.Deconstruct(out string! Text, out int SelectionBase, out int SelectionExtent, out int ComposingStart, out int ComposingEnd) -> void
+eQuantic.UI.Primitives.TextEditingValue.Equals(eQuantic.UI.Primitives.TextEditingValue other) -> bool
+eQuantic.UI.Primitives.TextEditingValue.HasComposing.get -> bool
+eQuantic.UI.Primitives.TextEditingValue.SelectionBase.get -> int
+eQuantic.UI.Primitives.TextEditingValue.SelectionBase.init -> void
+eQuantic.UI.Primitives.TextEditingValue.SelectionEnd.get -> int
+eQuantic.UI.Primitives.TextEditingValue.SelectionExtent.get -> int
+eQuantic.UI.Primitives.TextEditingValue.SelectionExtent.init -> void
+eQuantic.UI.Primitives.TextEditingValue.SelectionStart.get -> int
+eQuantic.UI.Primitives.TextEditingValue.Text.get -> string!
+eQuantic.UI.Primitives.TextEditingValue.Text.init -> void
+eQuantic.UI.Primitives.TextEditingValue.TextEditingValue() -> void
+eQuantic.UI.Primitives.TextEditingValue.TextEditingValue(string! Text, int SelectionBase, int SelectionExtent, int ComposingStart = -1, int ComposingEnd = -1) -> void
 eQuantic.UI.Primitives.TextEntry
 eQuantic.UI.Primitives.TextEntry.Autofocus.get -> bool
 eQuantic.UI.Primitives.TextEntry.Autofocus.init -> void
@@ -3356,6 +3428,8 @@ eQuantic.UI.Primitives.TextEntry.Description.get -> string?
 eQuantic.UI.Primitives.TextEntry.Description.init -> void
 eQuantic.UI.Primitives.TextEntry.Disabled.get -> bool
 eQuantic.UI.Primitives.TextEntry.Disabled.init -> void
+eQuantic.UI.Primitives.TextEntry.Formatter.get -> eQuantic.UI.Primitives.ITextInputFormatter?
+eQuantic.UI.Primitives.TextEntry.Formatter.init -> void
 eQuantic.UI.Primitives.TextEntry.Invalid.get -> bool
 eQuantic.UI.Primitives.TextEntry.Invalid.init -> void
 eQuantic.UI.Primitives.TextEntry.Kind.get -> eQuantic.UI.Primitives.TextEntryKind
@@ -3754,6 +3828,10 @@ eQuantic.UI.Primitives.WebFrame.CornerRadius.get -> eQuantic.UI.Primitives.Corne
 eQuantic.UI.Primitives.WebFrame.CornerRadius.init -> void
 eQuantic.UI.Primitives.WebFrame.Height.get -> eQuantic.UI.Primitives.SizeValue
 eQuantic.UI.Primitives.WebFrame.Height.init -> void
+eQuantic.UI.Primitives.WebFrame.OnMessage.get -> System.Action<eQuantic.UI.Primitives.FrameMessage!>?
+eQuantic.UI.Primitives.WebFrame.OnMessage.init -> void
+eQuantic.UI.Primitives.WebFrame.Post.get -> eQuantic.UI.Primitives.FramePost?
+eQuantic.UI.Primitives.WebFrame.Post.init -> void
 eQuantic.UI.Primitives.WebFrame.Sandbox.get -> eQuantic.UI.Primitives.WebSandbox
 eQuantic.UI.Primitives.WebFrame.Sandbox.init -> void
 eQuantic.UI.Primitives.WebFrame.Title.get -> string!
@@ -3872,6 +3950,12 @@ override eQuantic.UI.Primitives.FontFamily.ToString() -> string!
 override eQuantic.UI.Primitives.FontFile.Equals(object? obj) -> bool
 override eQuantic.UI.Primitives.FontFile.GetHashCode() -> int
 override eQuantic.UI.Primitives.FontFile.ToString() -> string!
+override eQuantic.UI.Primitives.FrameMessage.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.FrameMessage.GetHashCode() -> int
+override eQuantic.UI.Primitives.FrameMessage.ToString() -> string!
+override eQuantic.UI.Primitives.FramePost.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.FramePost.GetHashCode() -> int
+override eQuantic.UI.Primitives.FramePost.ToString() -> string!
 override eQuantic.UI.Primitives.FrameTick.GetHashCode() -> int
 override eQuantic.UI.Primitives.GeoLocation.GetHashCode() -> int
 override eQuantic.UI.Primitives.GlobalKey.ToString() -> string!
@@ -4033,6 +4117,8 @@ override eQuantic.UI.Primitives.TableTheme.GetHashCode() -> int
 override eQuantic.UI.Primitives.TableTheme.ToString() -> string!
 override eQuantic.UI.Primitives.TableViewCell.NodeKind.get -> string!
 override eQuantic.UI.Primitives.Text.NodeKind.get -> string!
+override eQuantic.UI.Primitives.TextEdit.GetHashCode() -> int
+override eQuantic.UI.Primitives.TextEditingValue.GetHashCode() -> int
 override eQuantic.UI.Primitives.TextEntry.NodeKind.get -> string!
 override eQuantic.UI.Primitives.TextLook.GetHashCode() -> int
 override eQuantic.UI.Primitives.TextReading.GetHashCode() -> int
@@ -4248,6 +4334,10 @@ static eQuantic.UI.Primitives.FontFamily.operator !=(eQuantic.UI.Primitives.Font
 static eQuantic.UI.Primitives.FontFamily.operator ==(eQuantic.UI.Primitives.FontFamily? left, eQuantic.UI.Primitives.FontFamily? right) -> bool
 static eQuantic.UI.Primitives.FontFile.operator !=(eQuantic.UI.Primitives.FontFile? left, eQuantic.UI.Primitives.FontFile? right) -> bool
 static eQuantic.UI.Primitives.FontFile.operator ==(eQuantic.UI.Primitives.FontFile? left, eQuantic.UI.Primitives.FontFile? right) -> bool
+static eQuantic.UI.Primitives.FrameMessage.operator !=(eQuantic.UI.Primitives.FrameMessage? left, eQuantic.UI.Primitives.FrameMessage? right) -> bool
+static eQuantic.UI.Primitives.FrameMessage.operator ==(eQuantic.UI.Primitives.FrameMessage? left, eQuantic.UI.Primitives.FrameMessage? right) -> bool
+static eQuantic.UI.Primitives.FramePost.operator !=(eQuantic.UI.Primitives.FramePost? left, eQuantic.UI.Primitives.FramePost? right) -> bool
+static eQuantic.UI.Primitives.FramePost.operator ==(eQuantic.UI.Primitives.FramePost? left, eQuantic.UI.Primitives.FramePost? right) -> bool
 static eQuantic.UI.Primitives.FrameTick.operator !=(eQuantic.UI.Primitives.FrameTick left, eQuantic.UI.Primitives.FrameTick right) -> bool
 static eQuantic.UI.Primitives.FrameTick.operator ==(eQuantic.UI.Primitives.FrameTick left, eQuantic.UI.Primitives.FrameTick right) -> bool
 static eQuantic.UI.Primitives.GeoLocation.operator !=(eQuantic.UI.Primitives.GeoLocation left, eQuantic.UI.Primitives.GeoLocation right) -> bool
@@ -4450,6 +4540,11 @@ static eQuantic.UI.Primitives.TableScrollRequest.operator ==(eQuantic.UI.Primiti
 static eQuantic.UI.Primitives.TableTheme.Merge(eQuantic.UI.Primitives.TableTheme? under, eQuantic.UI.Primitives.TableTheme? over) -> eQuantic.UI.Primitives.TableTheme?
 static eQuantic.UI.Primitives.TableTheme.operator !=(eQuantic.UI.Primitives.TableTheme? left, eQuantic.UI.Primitives.TableTheme? right) -> bool
 static eQuantic.UI.Primitives.TableTheme.operator ==(eQuantic.UI.Primitives.TableTheme? left, eQuantic.UI.Primitives.TableTheme? right) -> bool
+static eQuantic.UI.Primitives.TextEdit.operator !=(eQuantic.UI.Primitives.TextEdit left, eQuantic.UI.Primitives.TextEdit right) -> bool
+static eQuantic.UI.Primitives.TextEdit.operator ==(eQuantic.UI.Primitives.TextEdit left, eQuantic.UI.Primitives.TextEdit right) -> bool
+static eQuantic.UI.Primitives.TextEditingValue.Collapsed(string! text, int caret) -> eQuantic.UI.Primitives.TextEditingValue
+static eQuantic.UI.Primitives.TextEditingValue.operator !=(eQuantic.UI.Primitives.TextEditingValue left, eQuantic.UI.Primitives.TextEditingValue right) -> bool
+static eQuantic.UI.Primitives.TextEditingValue.operator ==(eQuantic.UI.Primitives.TextEditingValue left, eQuantic.UI.Primitives.TextEditingValue right) -> bool
 static eQuantic.UI.Primitives.TextLook.operator !=(eQuantic.UI.Primitives.TextLook left, eQuantic.UI.Primitives.TextLook right) -> bool
 static eQuantic.UI.Primitives.TextLook.operator ==(eQuantic.UI.Primitives.TextLook left, eQuantic.UI.Primitives.TextLook right) -> bool
 static eQuantic.UI.Primitives.TextReading.operator !=(eQuantic.UI.Primitives.TextReading left, eQuantic.UI.Primitives.TextReading right) -> bool
@@ -4644,6 +4739,10 @@ virtual eQuantic.UI.Primitives.UploadedFile.OpenRead(System.Threading.Cancellati
 ~override eQuantic.UI.Primitives.TableOffset.ToString() -> string
 ~override eQuantic.UI.Primitives.TableRange.Equals(object obj) -> bool
 ~override eQuantic.UI.Primitives.TableRange.ToString() -> string
+~override eQuantic.UI.Primitives.TextEdit.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.TextEdit.ToString() -> string
+~override eQuantic.UI.Primitives.TextEditingValue.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.TextEditingValue.ToString() -> string
 ~override eQuantic.UI.Primitives.TextLook.Equals(object obj) -> bool
 ~override eQuantic.UI.Primitives.TextLook.ToString() -> string
 ~override eQuantic.UI.Primitives.TextReading.Equals(object obj) -> bool

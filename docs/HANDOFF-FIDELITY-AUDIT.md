@@ -63,6 +63,7 @@ Each of these has a test that names its handoff block, so the figure cannot drif
 | C7 Slider | `role="slider"` with no `aria-valuenow` — invalid ARIA, the value never announced | `AdjustableValueTests` |
 | A11 Image | no `case Image` in the native semantics walk — alt text was silent on Photon | `GraphicSemanticsTests` |
 | B14 ProgressBar | no `role="progressbar"` and no value on either realizer — the bar painted a fact and never stated it | `ProgressSemanticsTests` |
+| B2 ListItem | a pressable row was named by its title alone, so its subtitle was never announced, where the frames merge them | `ListsTakeTheDevelopersContentTests` |
 | B18 Banner · C4 Toast (web) | neither could be announced: a banner was an unannotated Box, a toast a non-modal layer both realizers strip every semantic from. Photon carries the region and its urgency and does not POST yet — the semantics tree is a per-frame snapshot with no diff (#247) | `LiveRegionSemanticsTests` |
 
 ### Found while fixing, not by the audit
@@ -1419,20 +1420,21 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ListItem.cs  content.Add(new Text(subtitle, TypeRole.Caption, theme.TextSecondary,
+  ListItem.cs  Foreground = slot?.SubtitleColor ?? theme.TextSecondary,   (and the caption role the box states)
   PhotonTheme.cs  TypeRole.Caption => new TypeStyle(12, 16, FontWeight.Medium, 0.2f, 1.3f),
-  ListItem.cs  StyleOverride = new TypeStyle(slot?.TitleSize ?? 15, slot?.TitleLineHeight ?? 20, slot?.TitleWeight ?? FontWeight.Medium, 0, 1.3f),   (cf. the title's own)
+  ListItem.cs  Type = new TypeStyle(slot?.TitleSize ?? 15, slot?.TitleLineHeight ?? 20,   (cf. the title's own)
   ```
 
 ### B2 List · ListItem · semantics · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/ListItem.cs`
 - **Handoff**: "A11y: one merged node per row — \"Wi-Fi, Photon-5G, button\""
-- **Code**: The Pressable's Label is set to the Title alone, and the realizer emits it as aria-label on the row element (WebLoweringVisitor.Interaction.cs LowerPressable). aria-label REPLACES the element's text content as the accessible name, so the subtitle inside the row is never announced: the row reads "Wi-Fi, button", not "Wi-Fi, Photon-5G, button".
+- **Code**: The Pressable's Label is set to the Title alone, and the realizer emits it as aria-label on the row element (WebLoweringVisitor.Interaction.cs LowerPressable). aria-label REPLACES the element's text content as the accessible name, so the subtitle inside the row is never announced: the row reads "Wi-Fi, button", not "Wi-Fi, Photon-5G, button". FIXED by #1615: the row's title and subtitle became nodes, and its Pressable states no Label, so both targets name the row by the words inside it, its title's and then its subtitle's, as Flutter's ListTile merges them.
+- **Guard**: `ListsTakeTheDevelopersContentTests` — a pressable row whose title is a component and whose subtitle is "3 new" is named "Inbox 3 new" on the web and on Photon.
 - **Evidence**:
 
   ```
-  ListItem.cs  Label = Title,
+  ListItem.cs  // No Label: the row is named by the words of its title and its subtitle, as both targets name a
   WebLoweringVisitor.Interaction.cs  AriaLabel = pressable.Label,
   ```
 
@@ -1472,7 +1474,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  src/eQuantic.UI.Components/SwipeableRow.cs  public SwipeableRow(VisualNode child, string actionLabel, Icons actionIcon, Action? onAction = null)  — no context-menu hook on this or any node type
+  src/eQuantic.UI.Components/SwipeableRow.cs  public SwipeableRow(VisualNode child, VisualNode actionTitle, Icons actionIcon,  — no context-menu hook on this or any node type
   ```
 
 ### B3 AppBar · documented-deviation · **unverified**

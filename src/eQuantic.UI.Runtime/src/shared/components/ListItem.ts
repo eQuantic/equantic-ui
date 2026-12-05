@@ -1,8 +1,8 @@
-import { Avatar, Box, BoxStyle, BuildContext, Column, EdgeInsets, Flexible, Icon, ListTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, Text, TypeStyle, VisualNode } from "../runtime-exports";
+import { Avatar, Box, BoxStyle, BuildContext, Column, ContentStyle, EdgeInsets, Flexible, Icon, ListTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, TypeStyle, VisualNode } from "../runtime-exports";
 
 export class ListItem extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.ListItem';
-    declare title: string;
+    declare title: VisualNode;
     declare subtitle: any;
     declare onPressed: (() => void) | null;
     declare disabled: boolean;
@@ -35,9 +35,11 @@ export class ListItem extends StatelessComponent {
         let slot = ListTheme.merge(theme.list, this.style);
         let quietFill = slot?.quietFill ?? theme.surfaceSubtle;
         let content = new Column(slot?.textGap ?? 2);
-        content.add(new Text(this.title, 'bodyM', slot?.titleColor ?? theme.textPrimary, 1, null, false, false, null, 0, { styleOverride: new TypeStyle(slot?.titleSize ?? 15, slot?.titleLineHeight ?? 20, slot?.titleWeight ?? 'medium', 0, Math.fround(1.3)) }));
+        content.add(new Box(new BoxStyle({ foreground: slot?.titleColor ?? theme.textPrimary, content: new ContentStyle({ role: 'bodyM', type: new TypeStyle(slot?.titleSize ?? 15, slot?.titleLineHeight ?? 20, slot?.titleWeight ?? 'medium', 0, Math.fround(1.3)), maxLines: 1 }) }), this.title));
         let subtitle: any; 
-        if ((subtitle = this.subtitle) != null) content.add(new Text(subtitle, 'caption', slot?.subtitleColor ?? theme.textSecondary, this.subtitleLines >= 2 ? 2 : 1));
+        if ((subtitle = this.subtitle) != null) {
+            content.add(new Box(new BoxStyle({ foreground: slot?.subtitleColor ?? theme.textSecondary, content: new ContentStyle({ role: 'caption', maxLines: this.subtitleLines >= 2 ? 2 : 1 }) }), subtitle));
+        }
         let row = new Row(slot?.itemGap ?? 12, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'center', padding: EdgeInsets.symmetric(slot?.itemPaddingX ?? 16, slot?.itemPaddingY ?? 8) });
         let leading: any; 
         if ((leading = this.leading) != null) row.add(leading);
@@ -45,7 +47,7 @@ export class ListItem extends StatelessComponent {
         let trailing: any; 
         if ((trailing = this.trailing) != null) row.add(trailing);
         let body = new Box(new BoxStyle({ width: SizeValue.fill, minHeight: this.minHeight(slot), background: this.selected ? theme.colors('primary').subtle : null, hover: this.onPressed == null || this.selected ? null : new StyleDiff({ background: quietFill }), pressed: this.onPressed == null || this.selected ? null : new StyleDiff({ background: quietFill }) }), row);
-        return this.onPressed == null ? body : new Pressable(body, this.disabled ? null : this.onPressed, { disabled: this.disabled, label: this.title, role: this.selected ? 'destination' : 'button', selected: this.selected ? true : null });
+        return this.onPressed == null ? body : new Pressable(body, this.disabled ? null : this.onPressed, { disabled: this.disabled, role: this.selected ? 'destination' : 'button', selected: this.selected ? true : null });
     }
 
     minHeight(slot: any) {
