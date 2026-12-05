@@ -4,6 +4,7 @@ export class TextInput extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TextInput';
     _focused: boolean = false;
     _titleHidden: boolean = false;
+    _formatter: any = null;
     _disabled: boolean = false;
     _autofocus: boolean = false;
     _obscure: boolean = false;
@@ -30,6 +31,15 @@ export class TextInput extends StatefulComponent {
     declare kind: $TextEntryKindValue;
     declare prefix: any;
     declare suffix: any;
+
+    get formatter() {
+        return this._formatter;
+    }
+
+    set formatter(value) {
+        this._formatter = value;
+    }
+
     declare style: any;
 
     get disabled() {
@@ -126,7 +136,7 @@ export class TextInput extends StatefulComponent {
         row.add(new Flexible(new TextEntry(this.value, this.onChanged == null ? null : (value: string) => {
             this.value = value;
             this.onChanged?.(value);
-        }, { placeholder: this.placeholder, label: named ? this.accessibleName(this.semanticLabel!) : null, kind: this.kind, invalid: hasError, disabled: this.disabled, obscure: this.obscure, autofocus: this.autofocus, onFocusChanged: (focused: boolean) => {
+        }, { placeholder: this.placeholder, label: named ? this.accessibleName(this.semanticLabel!) : null, kind: this.kind, formatter: this.formatter, invalid: hasError, disabled: this.disabled, obscure: this.obscure, autofocus: this.autofocus, onFocusChanged: (focused: boolean) => {
             this.setState(() => this._focused = focused);
             this.onFocusChanged?.(focused);
         } }), 1));
@@ -166,6 +176,7 @@ export class TextInput extends StatefulComponent {
         this.prefix = fresh.prefix;
         this.suffix = fresh.suffix;
         this.style = fresh.style;
+        this._formatter = fresh.formatter;
         this._disabled = fresh.disabled;
         this._autofocus = fresh.autofocus;
         this._obscure = fresh.obscure;

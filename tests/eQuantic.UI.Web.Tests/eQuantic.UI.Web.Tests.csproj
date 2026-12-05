@@ -36,6 +36,9 @@
     <ProjectReference Include="..\..\src\eQuantic.UI.Components\eQuantic.UI.Components.csproj" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Charts\eQuantic.UI.Charts.csproj" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Spreadsheets\eQuantic.UI.Spreadsheets.csproj" />
+    <!-- The mask engine, which the vocabulary's pins read beside the other engines, and whose formatter the
+         factory arguments hand a text input (#1966). No component references it yet. -->
+    <ProjectReference Include="..\..\src\eQuantic.UI.Masking\eQuantic.UI.Masking.csproj" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Primitives\eQuantic.UI.Primitives.csproj" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Compiler\eQuantic.UI.Compiler.csproj" />
     <!-- Referenced as a LIBRARY, not an analyzer: these tests RUN the generator through a driver
