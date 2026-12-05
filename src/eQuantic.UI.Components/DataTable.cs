@@ -75,10 +75,13 @@ public sealed class DataTable : StatefulComponent
     /// <summary>The header row's name among the sortables, and the group it is alone in.</summary>
     private const string HeaderListId = "columns";
 
-    public DataTable(IReadOnlyList<DataColumn> columns, IReadOnlyList<DataRow> rows)
+    public DataTable(IReadOnlyList<DataColumn> columns, IReadOnlyList<DataRow> rows,
+        Func<int, VisualNode>? headerBuilder = null, TableTheme? style = null)
     {
         Columns = columns;
         Rows = rows;
+        HeaderBuilder = headerBuilder;
+        Style = style;
         _config = this;
     }
 
@@ -94,6 +97,21 @@ public sealed class DataTable : StatefulComponent
 
     public IReadOnlyList<DataColumn> Columns { get; init; }
     public IReadOnlyList<DataRow> Rows { get; init; }
+
+    /// <summary>
+    /// Draws what a column's heading shows, by its index in <see cref="Columns"/>. The table keeps the heading: its
+    /// cell, its sort press and chevron, its move and its resize handle, and the column's
+    /// <see cref="DataColumn.Header"/> stays the name they are read by ("Sort by Amount"). The content takes the
+    /// heading's colour, the sorted one for the sorted column, and its type where it names none. Null draws the
+    /// column's header.
+    /// </summary>
+    public Func<int, VisualNode>? HeaderBuilder { get; init; }
+
+    /// <summary>
+    /// This table's own style, member by member ahead of the theme's <see cref="IAppTheme.Table"/> slot: a member
+    /// left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public TableTheme? Style { get; init; }
 
     /// <summary>Index into <see cref="Columns"/>; -1 = unsorted.</summary>
     public int SortColumn { get; init; } = -1;
@@ -151,11 +169,14 @@ public sealed class DataTable : StatefulComponent
 
     private bool Reorders => _config.OnColumnsReordered is not null;
 
+    /// <summary>The table's own style over the theme's Table slot (§3.10), read from the configuration it draws.</summary>
+    private TableTheme? Slot(IAppTheme theme) => TableTheme.Merge(theme.Table, _config.Style);
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
         var order = DrawnOrder();
-        var tracks = Tracks(theme.Table, order);
+        var tracks = Tracks(Slot(theme), order);
 
         var table = new Column(gap: 0) { Width = SizeValue.Fill };
         table.Add(Header(theme, tracks, order));
@@ -207,8 +228,7 @@ public sealed class DataTable : StatefulComponent
 
     private VisualNode Header(IAppTheme theme, GridTrack[] tracks, List<int> order)
     {
-        // The theme's Table slot, then the component's own (§3.10).
-        var slot = theme.Table;
+        var slot = Slot(theme);
         var grid = new Grid(tracks, gap: 0) { Width = SizeValue.Fill };
 
         if (Selectable)
@@ -280,8 +300,17 @@ public sealed class DataTable : StatefulComponent
             Main = column.Align == TextAlignment.Start ? MainAlign.Start : MainAlign.End,
         };
         var sortedColor = slot?.SortedHeaderColor ?? theme.TextPrimary;
-        label.Add(new Text(slot?.HeaderUppercase ?? true ? column.Header.ToUpperInvariant() : column.Header,
-            TypeRole.Caption, sorted ? sortedColor : slot?.DataHeaderColor ?? theme.TextMuted, maxLines: 1));
+        var headerColor = sorted ? sortedColor : slot?.DataHeaderColor ?? theme.TextMuted;
+        // A builder's heading is drawn in the heading's look, which the box states for whatever it holds; the
+        // upper case is the column's string's, and a builder's content is drawn as the builder wrote it.
+        label.Add(_config.HeaderBuilder is { } build
+            ? new Box(new BoxStyle
+            {
+                Foreground = headerColor,
+                Content = new ContentStyle { Role = TypeRole.Caption, MaxLines = 1 },
+            }, build(index))
+            : new Text(slot?.HeaderUppercase ?? true ? column.Header.ToUpperInvariant() : column.Header,
+                TypeRole.Caption, headerColor, maxLines: 1));
         if (sorted)
         {
             label.Add(new Icon(
@@ -443,7 +472,7 @@ public sealed class DataTable : StatefulComponent
     private VisualNode Body(IAppTheme theme, GridTrack[] tracks, List<int> order, DataRow row)
     {
         var selected = _config.Selection?.Contains(row.Key) == true;
-        var slot = theme.Table;
+        var slot = Slot(theme);
         var grid = new Grid(tracks, gap: 0) { Width = SizeValue.Fill };
 
         if (Selectable)
@@ -492,7 +521,7 @@ public sealed class DataTable : StatefulComponent
     /// </summary>
     private VisualNode Pending(IAppTheme theme, GridTrack[] tracks, List<int> order, int index)
     {
-        var slot = theme.Table;
+        var slot = Slot(theme);
         var grid = new Grid(tracks, gap: 0) { Width = SizeValue.Fill };
         if (Selectable)
             grid.Add(Cell(new Box(new BoxStyle(), new Skeleton(SkeletonShape.Block, 16, 16)),

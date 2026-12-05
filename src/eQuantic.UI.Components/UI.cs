@@ -586,8 +586,8 @@ public static class UI
         new CookieConsent(policyHref);
 
     /// <summary>The surface container (spec A13).</summary>
-    public static Card Card(VisualNode child, CardKind kind = CardKind.Elevated) =>
-        new Card(child, kind);
+    public static Card Card(VisualNode child, CardKind kind = CardKind.Elevated, CardTheme? style = null) =>
+        new Card(child, kind, style);
 
     /// <summary>Compact tag/filter control.</summary>
     public static Chip Chip(VisualNode child, ChipKind kind = ChipKind.Filter, bool selected = false,
@@ -759,8 +759,8 @@ public static class UI
 
     /// <summary>Hairline separator.</summary>
     public static Divider Divider(DividerInset inset = DividerInset.None,
-        DividerAxis axis = DividerAxis.Horizontal) =>
-        new Divider(inset, axis);
+        DividerAxis axis = DividerAxis.Horizontal, ListTheme? style = null) =>
+        new Divider(inset, axis, style);
 
     /// <summary>A markdown document, rendered as the design system — themed by the app's own
     /// <c>IAppTheme</c> like every other component on the page.</summary>
@@ -846,8 +846,9 @@ public static class UI
         new PageIndicator(count, currentIndex, onSelected, style);
 
     /// <summary>One row of a list (spec B7) — the slots (Leading, Trailing) are init properties.</summary>
-    public static ListItem ListItem(string title, string? subtitle = null, Action? onPressed = null) =>
-        new ListItem(title, subtitle, onPressed);
+    public static ListItem ListItem(string title, string? subtitle = null, Action? onPressed = null,
+        ListTheme? style = null) =>
+        new ListItem(title, subtitle, onPressed, style);
 
     /// <summary>A list built ON DEMAND from an index, for a collection too long to materialize.</summary>
     public static ListView ListView(int count, float itemExtent, Func<int, VisualNode> itemBuilder,
@@ -893,8 +894,8 @@ public static class UI
     /// The panes arrive as BUILDERS, one call per shape that shows them; the titles, the wide
     /// placeholder and the threshold are init slots.</summary>
     public static ListDetail ListDetail(Func<VisualNode> list, Func<VisualNode>? detail = null,
-        Action? onBack = null) =>
-        new ListDetail(list, detail, onBack);
+        Action? onBack = null, ListTheme? style = null) =>
+        new ListDetail(list, detail, onBack, style);
 
     /// <summary>Modal dialog with its action row.</summary>
     public static Dialog Dialog(string title, string body, DialogAction[] actions,
