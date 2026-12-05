@@ -8,7 +8,7 @@
  * nothing here may reach the runtime's export barrel.
  */
 
-import { adaptiveGateOpen, isAdaptiveGate } from '../shared/style-atomizer';
+import { adaptiveGateOpen, declarationFor, hashDeclaration, isAdaptiveGate } from '../shared/style-atomizer';
 
 /**
  * The HTML standard's focusable areas the SDK writes or an escape hatch can hold: a link, a form control, an
@@ -82,28 +82,46 @@ export function browserFocusablesUnder(scope: ParentNode): HTMLElement[] {
 }
 
 /** The overflow that makes a box a scroller a person scrolls. */
-const SCROLLS = new Set(['auto', 'scroll']);
+const SCROLLS = ['auto', 'scroll'];
+
+/** The atomic classes a lowering writes for a box that scrolls on an axis (a `ScrollView`): the markup names its
+ * scrollers by class, so finding them reads no style. */
+function scrollingClasses(axis: 'overflow-x' | 'overflow-y'): string {
+  return [axis, 'overflow']
+    .flatMap((name) => SCROLLS.map((value) => `.eq-${hashDeclaration(declarationFor(name, value))}`))
+    .join(', ');
+}
+
+const SCROLLS_ACROSS = scrollingClasses('overflow-x');
+const SCROLLS_DOWN = scrollingClasses('overflow-y');
+
+/** A box that may scroll: one the lowering wrote as a scroller, or an escape hatch's with its overflow inline. */
+const MAY_SCROLL = `${SCROLLS_ACROSS}, ${SCROLLS_DOWN}, [style*="overflow"]`;
 
 /**
  * The scrollers the browser's own Tab stops at: a box that scrolls and holds nothing focusable is a stop of Chromium's
  * walk (its keyboard-focusable scrollers), so the keyboard can scroll it. Measured on the dashboard (#1897): `/rows`'s
  * list, `/i18n`'s strip and the content of five screens with no control of their own were stops the browser walked
- * and the driver did not. Whether a box scrolls is a question of its styles and its layout, so this is asked only when
- * a Tab arrives, never for a report or a write, and only of a box the selector does not already name.
+ * and the driver did not.
+ *
+ * A box is a candidate only when its markup says it may scroll: the atomic class of a scrolling overflow, which the
+ * lowering writes for a `ScrollView`, or an overflow in its inline style, which is how an escape hatch writes one. That
+ * reads no style at all, and only a candidate's scroll sizes are read, to know whether it has anything to scroll; a
+ * scroller an app's own stylesheet makes is not seen. Asked only when a Tab arrives, never for a report or a write.
  */
 export function scrollersUnder(scope: ParentNode, seen: Map<Element, boolean> = new Map()): HTMLElement[] {
-  if (typeof getComputedStyle !== 'function') return [];
   const found: HTMLElement[] = [];
-  for (const element of Array.from(scope.querySelectorAll<HTMLElement>('*'))) {
-    if (element === document.documentElement || element === document.body || element.matches(FOCUSABLE)) continue;
-    const style = getComputedStyle(element);
-    const across = SCROLLS.has(style.overflowX) && element.scrollWidth > element.clientWidth;
-    const down = SCROLLS.has(style.overflowY) && element.scrollHeight > element.clientHeight;
-    if (!across && !down) continue;
+  for (const element of Array.from(scope.querySelectorAll<HTMLElement>(MAY_SCROLL))) {
+    if (element.matches(FOCUSABLE)) continue;
     // Anything focusable inside, a roving cell's `tabindex="-1"` included, takes the keyboard instead.
     if (element.querySelector(FOCUSABLE) !== null) continue;
     if (element.closest(LEFT_OUT) !== null || !onScreen(element, seen)) continue;
-    found.push(element);
+    const inline = element.style;
+    const across =
+      (element.matches(SCROLLS_ACROSS) || SCROLLS.includes(inline.overflowX)) && element.scrollWidth > element.clientWidth;
+    const down =
+      (element.matches(SCROLLS_DOWN) || SCROLLS.includes(inline.overflowY)) && element.scrollHeight > element.clientHeight;
+    if (across || down) found.push(element);
   }
   return found;
 }

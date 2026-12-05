@@ -149,11 +149,20 @@ export function resetFocusManager(): void {
  */
 export function commitFocusNodes(): void {
   if (!installed || typeof document === 'undefined') return;
-  if (!asked && !holdsNodes && document.querySelector('[data-eq-focus]') === null) return;
+  if (!asked && !watching()) return;
   asked = false;
   const snapshot = attach();
   report(snapshot);
   apply(theManager().takeRequest());
+}
+
+/**
+ * Whether a report could tell anyone anything: the last snapshot held a focus node, or the document holds a `Focus` or
+ * `FocusScope` host now. Once installed the driver stays for the document's life, so a page without either (a sheet
+ * whose roving cells take the focus on every arrow) must not pay a snapshot for every focus change.
+ */
+function watching(): boolean {
+  return holdsNodes || document.querySelector('[data-eq-focus]') !== null;
 }
 
 /** A node asked for the focus between writes: the pass after the next write applies it, or one of its own. */
@@ -335,6 +344,8 @@ function holdOutOfTheWalk(forward: boolean): void {
   for (const { element } of held) element.setAttribute('tabindex', '-1');
   setTimeout(() => {
     for (const { element, tabIndex } of held) {
+      // A write since (a render, the app) set the tabindex it wants: that one stands.
+      if (element.getAttribute('tabindex') !== '-1') continue;
       if (tabIndex === null) element.removeAttribute('tabindex');
       else element.setAttribute('tabindex', tabIndex);
     }
@@ -365,7 +376,7 @@ function refresh(): void {
 }
 
 function onFocusIn(): void {
-  if (moving) return;
+  if (moving || !watching()) return;
   refresh();
 }
 
@@ -374,6 +385,6 @@ function onFocusOut(event: FocusEvent): void {
   if (moving || event.relatedTarget !== null) return;
   // Going nowhere (a blur) or out of the window, which keeps its focused element: read once the move is made.
   queueMicrotask(() => {
-    if (installed && focusedElement() === null) refresh();
+    if (installed && focusedElement() === null && watching()) refresh();
   });
 }

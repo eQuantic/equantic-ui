@@ -110,7 +110,7 @@ public sealed class FocusManager
             foreach (var attachment in stop.Chain)
             {
                 var node = attachment.Node;
-                if (node.Frame != _frame)
+                if (!ShownThisFrame(node))
                 {
                     var first = !ReferenceEquals(node.Manager, this);
                     Show(node, parent, scope, shown);
@@ -125,10 +125,11 @@ public sealed class FocusManager
                 if (node is FocusScopeNode own) scope = own;
             }
         }
-        if (modal != null && modal.Frame != _frame) Show(modal, null, null, shown);
+        if (modal != null && !ShownThisFrame(modal)) Show(modal, null, null, shown);
         foreach (var node in _nodes)
         {
-            if (node.Frame == _frame) continue;
+            // Shown again, or shown since by another manager, whose node it is now.
+            if (ShownThisFrame(node) || !ReferenceEquals(node.Manager, this)) continue;
             node.Manager = null;
             node.Parent = null;
             node.EnclosingScope = null;
@@ -201,7 +202,7 @@ public sealed class FocusManager
         }
         var next = forward ? NextTraversable(scope, at) : PreviousTraversable(scope, at);
         if (next >= 0) return new FocusMove(_stops[next].Position, false);
-        return PastEdge(scope, forward ? LastUnder(scope) : FirstUnder(scope), forward);
+        return PastEdge(scope, forward ? LastUnder(scope) : FirstUnder(scope), forward, from, at);
     }
 
     /// <summary>
@@ -263,6 +264,10 @@ public sealed class FocusManager
     /// <summary>Where the focus is once <paramref name="request"/> lands: where its move goes, or where the focus is
     /// when it comes to no move.</summary>
     private object? Lands(FocusRequest request) => MoveOf(request) is { } move ? move.To : _primary;
+
+    /// <summary>Whether this manager's frame has put <paramref name="node"/> in its tree: a frame number alone is
+    /// another manager's too.</summary>
+    private bool ShownThisFrame(FocusNode node) => node.Frame == _frame && ReferenceEquals(node.Manager, this);
 
     /// <summary>Puts <paramref name="node"/> in the frame's tree, under <paramref name="parent"/>.</summary>
     private void Show(FocusNode node, FocusNode? parent, FocusScopeNode? scope, List<FocusNode> shown)
@@ -355,31 +360,33 @@ public sealed class FocusManager
 
     /// <summary>Past the edge of <paramref name="scope"/> going <paramref name="forward"/> or back, from
     /// <paramref name="edge"/>, the last (or first) stop under it: what its behaviour makes of it. The root wraps, or
-    /// leaves the page.</summary>
-    private FocusMove PastEdge(FocusScopeNode? scope, int edge, bool forward)
+    /// leaves the page. <paramref name="from"/> is where the walk started, the stop at <paramref name="at"/>: the
+    /// focus, or where an ask that has not landed lands, which a stop edge keeps and whose chain says the scopes
+    /// around.</summary>
+    private FocusMove PastEdge(FocusScopeNode? scope, int edge, bool forward, object? from, int at)
     {
         if (scope == null)
         {
             if (_leavesViewAtRoot) return new FocusMove(null, true);
-            return Wrapped(null, forward);
+            return Wrapped(null, forward, from);
         }
         var behavior = scope.TraversalEdgeBehavior;
         // A modal scope is the end of the walk: nothing beyond it, so it wraps whatever it says.
         if (ReferenceEquals(scope, _modal) && behavior == TraversalEdgeBehavior.ParentScope) behavior = TraversalEdgeBehavior.ClosedLoop;
-        if (behavior == TraversalEdgeBehavior.Stop) return new FocusMove(_primary, false);
-        if (behavior == TraversalEdgeBehavior.ClosedLoop) return Wrapped(scope, forward);
-        var outer = ScopeOutside(_stops[IndexOfStop(_primary)].Chain, scope);
+        if (behavior == TraversalEdgeBehavior.Stop) return new FocusMove(from, false);
+        if (behavior == TraversalEdgeBehavior.ClosedLoop) return Wrapped(scope, forward, from);
+        var outer = ScopeOutside(_stops[at].Chain, scope);
         var next = forward ? NextTraversable(outer, edge) : PreviousTraversable(outer, edge);
         if (next >= 0) return new FocusMove(_stops[next].Position, false);
-        return PastEdge(outer, forward ? LastUnder(outer) : FirstUnder(outer), forward);
+        return PastEdge(outer, forward ? LastUnder(outer) : FirstUnder(outer), forward, from, at);
     }
 
     /// <summary>The first (going forward) or last traversable stop under <paramref name="scope"/>, where a walk that
-    /// went past its edge lands when it wraps; where it is, when there is none.</summary>
-    private FocusMove Wrapped(FocusScopeNode? scope, bool forward)
+    /// went past its edge lands when it wraps; where it started (<paramref name="from"/>), when there is none.</summary>
+    private FocusMove Wrapped(FocusScopeNode? scope, bool forward, object? from)
     {
         var at = forward ? NextTraversable(scope, -1) : PreviousTraversable(scope, _stops.Count);
-        return at >= 0 ? new FocusMove(_stops[at].Position, false) : new FocusMove(_primary, false);
+        return at >= 0 ? new FocusMove(_stops[at].Position, false) : new FocusMove(from, false);
     }
 
     /// <summary>The chain the focus stands under at <paramref name="position"/>: a stop's, the modal scope's when the

@@ -187,12 +187,26 @@ async function routesOf(page: Page): Promise<string[]> {
 
 /** A client navigation to `route` through its link in the sidebar, so the driver the first screen installed stays. */
 async function navigate(page: Page, route: string): Promise<void> {
+  // The screen a walk passes through on its way, by something only it draws: the walk must not start while it is still
+  // on the page, as it was once in three on a loaded machine, when a fixed wait let the walk read the screen before.
+  const from = new URL(page.url()).pathname;
+  const leaving = from === route ? undefined : PASSED_THROUGH[from];
   await page.locator(`nav a[href="${route}"], a[href="${route}"]`).first().click();
   await page.waitForFunction((path) => location.pathname === path, route);
   await page.waitForLoadState('load');
+  if (route in PASSED_THROUGH) await expect(page.locator(PASSED_THROUGH[route])).toHaveCount(1);
+  if (leaving !== undefined) {
+    await expect(page.locator(leaving), 'the screen the walk came through has left').toHaveCount(0);
+  }
   // The screen's module is loaded and built after the address changes: let its first frames land.
   await page.waitForTimeout(400);
 }
+
+/** What only the screens a walk passes through draw: the focus screen's field, the gestures screen's cards. */
+const PASSED_THROUGH: Record<string, string> = {
+  '/focus': 'input[aria-label="Search a city"]',
+  '/gestures': '[role="group"][aria-label="Cards"]',
+};
 
 /** The controls Tab lands on, `presses` times, each with whether it stands inside `dialog`. */
 async function tabsIn(page: Page, dialog: string, key: 'Tab' | 'Shift+Tab', presses: number): Promise<string[]> {

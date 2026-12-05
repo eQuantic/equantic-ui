@@ -480,6 +480,30 @@
       ]
     },
     {
+      "name": "a walk asked before the one before it lands stops at a stop edge where that one landed",
+      "nodes": { "s": { "scope": true, "edge": "stop" }, "a": { }, "b": { }, "c": { } },
+      "frame": { "stops": [["A", "s", "a"], ["B", "s", "b"], ["C", "s", "c"]] },
+      "steps": [
+        { "focused": "A", "heard": ["s.changed", "s.onFocusChange true", "a.changed", "a.onFocusChange true"], "focus": "A", "hasFocus": ["s", "a"], "primary": "a" },
+        { "next": "a", "returns": true, "heard": ["asked"] },
+        { "next": "a", "returns": true, "heard": ["asked"] },
+        { "next": "a", "returns": false, "heard": ["asked"] },
+        { "apply": true, "move": "to C", "heard": ["a.changed", "a.onFocusChange false", "c.changed", "c.onFocusChange true"], "focus": "C", "hasFocus": ["s", "c"], "primary": "c" },
+        { "apply": true, "move": "none" }
+      ]
+    },
+    {
+      "name": "a walk asked before a request lands goes past a parent-scope edge from the requested node, with nothing focused",
+      "nodes": { "s": { "scope": true, "edge": "parentScope" }, "a": { }, "b": { } },
+      "frame": { "stops": [["A", "s", "a"], ["B", "b"]] },
+      "steps": [
+        { "request": "a", "heard": ["asked"] },
+        { "next": "a", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to B", "heard": ["b.changed", "b.onFocusChange true"], "focus": "B", "hasFocus": ["b"], "primary": "b" },
+        { "apply": true, "move": "none" }
+      ]
+    },
+    {
       "name": "NextFocus from a node of a dialog stays inside the dialog",
       "nodes": { "a": { }, "d": { "scope": true }, "d1": { }, "d2": { } },
       "frame": { "stops": [["A", "a"], ["D1", "d", "d1"], ["D2", "d", "d2"]], "modal": "d" },

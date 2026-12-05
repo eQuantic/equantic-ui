@@ -7,7 +7,7 @@
  * happy-dom performs no default action for a key, so a Tab the driver lets through is the BROWSER's: the specs that
  * read it say what the browser does then, from the page's order as the browser walks it.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { FocusNode } from '../shared/components/FocusNode';
 import { FocusScopeNode } from '../shared/components/FocusScopeNode';
@@ -16,6 +16,7 @@ import { setPhotonTheme } from '../shared/photon-context';
 import type { TraversalEdgeBehaviorValue } from '../shared/enums.generated';
 import { Box, BoxStyle, Column, Focus, FocusScope, Overlay, Pressable, Stack, Text } from '../shared/vocabulary';
 import { installFocusManager, resetFocusManager } from './focus-manager';
+import { declarationFor, hashDeclaration } from '../shared/style-atomizer';
 import { resetFocusTraps } from './focus-trap';
 import { resetShortcuts } from './shortcuts';
 
@@ -37,6 +38,9 @@ function control(name: string, onPressed: () => void = () => {}): Pressable {
     { label: name },
   );
 }
+
+/** The atomic class a ScrollView's lowering writes for a box that scrolls down. */
+const SCROLLS_DOWN = `eq-${hashDeclaration(declarationFor('overflow-y', 'auto'))}`;
 
 const named = (name: string) => document.querySelector(`[aria-label="${name}"]`) as HTMLElement;
 const focusedName = () => document.activeElement?.getAttribute('aria-label') ?? null;
@@ -172,6 +176,27 @@ describe('the focus manager on the web', () => {
     expect(named('Skipped').getAttribute('tabindex'), 'the browser’s Tab cannot land on it').toBe('-1');
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(named('Skipped').hasAttribute('tabindex'), 'and it is given back once the key is done').toBe(false);
+  });
+
+  it('gives a held control back only the tabindex it held, never over one written since', async () => {
+    class Trailing extends StatefulComponent {
+      build(): never {
+        const page = new Column(4);
+        page.add(control('A') as never);
+        page.add(new Focus(control('Skipped'), null, false, null, null, true) as never);
+        return page as never;
+      }
+    }
+    mount(new Trailing());
+    await nextFrame();
+    named('A').focus();
+
+    expect(tab().defaultPrevented).toBe(false);
+    expect(named('Skipped').getAttribute('tabindex')).toBe('-1');
+    // A write lands before the key is done, and says the control is a stop of its own.
+    named('Skipped').setAttribute('tabindex', '0');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(named('Skipped').getAttribute('tabindex'), 'the write stands').toBe('0');
   });
 
   it('leaves a Tab the focused control consumed alone', async () => {
@@ -409,6 +434,42 @@ describe('the focus manager on the web', () => {
   });
 });
 
+describe('a page with no focus node', () => {
+  beforeEach(() => {
+    resetFocusManager();
+    installFocusManager();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    resetFocusManager();
+    document.body.innerHTML = '';
+  });
+
+  it('reads nothing when the focus moves, as a sheet’s roving cells move it on every arrow', async () => {
+    document.body.innerHTML = '<button aria-label="A">A</button><div tabindex="-1" aria-label="Cell">1</div>';
+    named('A').focus();
+    const reads = vi.spyOn(document, 'querySelectorAll');
+
+    named('Cell').focus();
+    named('A').blur();
+    named('A').focus();
+    (document.activeElement as HTMLElement).blur();
+    await Promise.resolve();
+
+    expect(reads, 'no snapshot is built for a focus no node hears').not.toHaveBeenCalled();
+  });
+
+  it('still reports a focus change once a Focus host is in the page', async () => {
+    document.body.innerHTML = '<button aria-label="A">A</button><div data-eq-focus="node"><button aria-label="B">B</button></div>';
+    const reads = vi.spyOn(document, 'querySelectorAll');
+
+    named('B').focus();
+
+    expect(reads, 'the snapshot is read for the host').toHaveBeenCalled();
+  });
+});
+
 describe('content the manager does not own', () => {
   /** A page as an escape hatch writes it: raw markup with an input and a link, a frame, a native select. */
   function page(): Record<string, HTMLElement> {
@@ -453,6 +514,7 @@ describe('content the manager does not own', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     resetFocusManager();
     document.body.innerHTML = '';
   });
@@ -501,11 +563,13 @@ describe('content the manager does not own', () => {
 
   it('stops at a scroller that holds nothing focusable, as Chromium’s own Tab does, and only there', () => {
     // Measured in Chromium (#1897): a box that scrolls and holds no control is a stop of the browser's walk.
+    // Rows is lowered as a ScrollView writes it, by atomic class; Notes as an escape hatch writes one, inline.
     document.body.innerHTML = `
       <button aria-label="A">A</button>
-      <div aria-label="Rows" style="overflow-y: auto">rows</div>
-      <div aria-label="Controls" style="overflow-y: auto"><button aria-label="Inside">Inside</button></div>
-      <div aria-label="Short" style="overflow-y: auto">short</div>
+      <div aria-label="Rows" class="${SCROLLS_DOWN}">rows</div>
+      <div aria-label="Notes" style="overflow-x: scroll">notes</div>
+      <div aria-label="Controls" class="${SCROLLS_DOWN}"><button aria-label="Inside">Inside</button></div>
+      <div aria-label="Short" class="${SCROLLS_DOWN}">short</div>
       <button aria-label="B">B</button>`;
     // happy-dom lays nothing out: the boxes say how much they hold, and how much they show.
     const sized = (name: string, content: number) => {
@@ -515,17 +579,45 @@ describe('content the manager does not own', () => {
     sized('Rows', 4000);
     sized('Controls', 4000);
     sized('Short', 100);
+    Object.defineProperty(named('Notes'), 'scrollWidth', { configurable: true, get: () => 900 });
+    Object.defineProperty(named('Notes'), 'clientWidth', { configurable: true, get: () => 300 });
     named('A').focus();
     const walked: string[] = [];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       expect(tab().defaultPrevented).toBe(true);
       walked.push(focusedName() ?? 'nothing');
     }
     // A scroller holding a control is no stop (the control is), and one with nothing to scroll is no scroller.
-    expect(walked).toEqual(['Rows', 'Inside', 'B']);
+    expect(walked).toEqual(['Rows', 'Notes', 'Inside', 'B']);
+    tab(true);
     tab(true);
     tab(true);
     expect(focusedName(), 'and back').toBe('Rows');
+  });
+
+  it('finds the scrollers from the markup: no style is read, and only a box that may scroll is measured', () => {
+    const plain = Array.from({ length: 500 }, (_, i) => `<div><span>${i}</span></div>`).join('');
+    document.body.innerHTML = `<button aria-label="A">A</button>${plain}
+      <div aria-label="Rows" class="${SCROLLS_DOWN}">rows</div><button aria-label="B">B</button>`;
+    const measured: Element[] = [];
+    for (const element of Array.from(document.querySelectorAll('div'))) {
+      Object.defineProperty(element, 'scrollHeight', {
+        configurable: true,
+        get: () => {
+          measured.push(element);
+          return element === named('Rows') ? 4000 : 0;
+        },
+      });
+    }
+    Object.defineProperty(named('Rows'), 'clientHeight', { configurable: true, get: () => 100 });
+    const styles = vi.spyOn(window, 'getComputedStyle');
+    named('A').focus();
+
+    tab();
+
+    expect(focusedName()).toBe('Rows');
+    expect(styles, 'a Tab reads no element’s style').not.toHaveBeenCalled();
+    expect(new Set(measured), 'of 501 boxes, the one that may scroll is the one measured').toEqual(new Set([named('Rows')]));
   });
 
   it('focuses a frame reached by a closed loop as an element', () => {
