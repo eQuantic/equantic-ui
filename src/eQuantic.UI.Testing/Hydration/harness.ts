@@ -8,6 +8,7 @@
  * the runtime, the boot and the page's module, loaded by bun's own ES modules from the same server through
  * a plugin, with the import map applied as a browser applies it. Hydration then adopts the server's markup.
  * happy-dom's own module loader is not used: it parses modules itself, and the runtime's bundle is beyond it.
+ * A frame the page draws gets a window at its address with an empty document, and nothing is fetched for it.
  *
  * Once the boot has written what hydration did (`window.__EQ_HYDRATION__`) and what runs right after it has
  * run, this prints one JSON object: the address, that record (null when the boot never wrote one), and

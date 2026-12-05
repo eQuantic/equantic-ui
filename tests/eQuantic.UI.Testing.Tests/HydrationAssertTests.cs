@@ -130,11 +130,11 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
 
         var report = await HydrationAssert.PageAsync(site, "/frame");
 
+        Program.FramedRequests.Should().Be(asked, "a frame stays empty: nothing is fetched from its address");
         report.Passed.Should().BeTrue(report.ToString());
         report.Page.Should().Be("FramePage");
         report.Hydrated.Should().BeTrue();
         report.Differences.Should().BeEmpty();
-        Program.FramedRequests.Should().Be(asked, "a frame stays empty: nothing is fetched from its address");
     }
 
     /// <summary>A frame the browser draws otherwise than the server is named, as any other element is.</summary>
