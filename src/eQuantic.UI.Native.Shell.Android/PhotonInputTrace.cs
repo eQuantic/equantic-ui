@@ -1,6 +1,6 @@
 using Android.Util;
 using Android.Views;
-using eQuantic.UI.Native.Components;
+using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Native.Shell.Android;
 
