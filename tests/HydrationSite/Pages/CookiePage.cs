@@ -15,6 +15,10 @@ public sealed class CookiePage : StatefulComponent, IServerPrefetch
     /// <summary>The cookie the page is drawn for.</summary>
     public const string CookieName = "hydration-word";
 
+    /// <summary>The same cookie under the `__Host-` prefix, which a browser keeps only when it is Secure, on the root
+    /// path and bound to its host, as a site names a cookie it binds to its host.</summary>
+    public const string HostCookieName = "__Host-" + CookieName;
+
     /// <summary>The word the cookie held when the server drew the page.</summary>
     public string Word { get; private set; } = "";
 
@@ -30,8 +34,11 @@ public sealed class CookiePage : StatefulComponent, IServerPrefetch
     public Task<string> WordTheServerHears() => Task.FromResult(Heard(GetService<IServiceProvider>()!));
 
     [ServerOnly]
-    private static string Heard(IServiceProvider services) =>
-        ((IHttpContextAccessor?)services.GetService(typeof(IHttpContextAccessor)))?.HttpContext?.Request.Cookies[CookieName] ?? "";
+    private static string Heard(IServiceProvider services)
+    {
+        var cookies = ((IHttpContextAccessor?)services.GetService(typeof(IHttpContextAccessor)))?.HttpContext?.Request.Cookies;
+        return cookies?[CookieName] ?? cookies?[HostCookieName] ?? "";
+    }
 
     protected override void OnMount() => _ = AskTheServer();
 

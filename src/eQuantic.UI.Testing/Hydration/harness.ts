@@ -21,7 +21,8 @@
  * Arguments: the page's address, the time to wait for the boot in milliseconds, the window's width, and the
  * cookies the browser holds for the page's origin as one JSON object of names and values.
  */
-import { GlobalWindow } from 'happy-dom';
+import { CookieSameSiteEnum, GlobalWindow } from 'happy-dom';
+import WindowBrowserContext from 'happy-dom/lib/window/WindowBrowserContext.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { unlink } from 'node:fs/promises';
@@ -252,17 +253,29 @@ const window = new GlobalWindow({
 // (its server actions) carry them, and `document.cookie` reads only those a browser lets a script read. Each is written
 // as its Set-Cookie said it, HttpOnly kept, which happy-dom's jar honours when a script asks. Secure is kept only off the
 // loopback: happy-dom sends a Secure cookie to https and to `localhost` alone, while a browser sends it to every name of
-// the loopback, 127.0.0.1 included, where a test serves the app.
+// the loopback, 127.0.0.1 included, where a test serves the app. They go into the jar itself, not through
+// `document.cookie`: happy-dom refuses there a `__Secure-` or `__Host-` cookie that is not Secure, so on the loopback a
+// cookie of either prefix was dropped, and the page's server actions went without it.
 const pageUrl = new URL(page);
 const onLoopback = pageUrl.protocol !== 'https:' && trustworthy(pageUrl);
-for (const cookie of jar.get(origin)?.values() ?? []) {
-  const attributes = [`${cookie.name}=${cookie.value}`, `Path=${cookie.path}`];
-  if (cookie.expires !== null) attributes.push(`Expires=${new Date(cookie.expires).toUTCString()}`);
-  if (cookie.httpOnly) attributes.push('HttpOnly');
-  if (cookie.secure && !onLoopback) attributes.push('Secure');
-  if (cookie.sameSite) attributes.push(`SameSite=${cookie.sameSite}`);
-  window.document.cookie = attributes.join('; ');
-}
+const sameSites: Record<string, CookieSameSiteEnum> = {
+  strict: CookieSameSiteEnum.strict,
+  lax: CookieSameSiteEnum.lax,
+  none: CookieSameSiteEnum.none,
+};
+const windowJar = new WindowBrowserContext(window).getBrowserContext()?.cookieContainer;
+if (!windowJar) throw new Error("The window has no cookie jar to hold the browser's cookies.");
+windowJar.addCookies([...(jar.get(origin)?.values() ?? [])].map(cookie => ({
+  key: cookie.name,
+  value: cookie.value,
+  originURL: pageUrl,
+  path: cookie.path,
+  expires: cookie.expires === null ? null : new Date(cookie.expires),
+  httpOnly: cookie.httpOnly,
+  secure: cookie.secure && !onLoopback,
+  // A browser reads a SameSite it does not know, or none, as Lax.
+  sameSite: sameSites[cookie.sameSite?.toLowerCase() ?? ''] ?? CookieSameSiteEnum.lax,
+})));
 
 /** The web's classes that bun has its own of: the page's are the DOM's, as a browser's are. */
 const DOM_OWNED = new Set([

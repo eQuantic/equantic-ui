@@ -286,7 +286,7 @@ be compared as any other element is. The page SHALL be asked for with the cookie
 each redirect on the way SHALL be followed as a browser follows it, sending the cookies held for its address and
 keeping each cookie its answer sets, and every request the page makes once it is drawn, its server actions included,
 SHALL carry the cookies the browser then holds, a cookie set `HttpOnly` kept from the page's scripts, and a cookie set
-`Secure` sent on the loopback as a browser sends it there. A cookie name that is not a token, or a value with a character
+`Secure` sent on the loopback as a browser sends it there, one named with the `__Host-` or `__Secure-` prefix too. A cookie name that is not a token, or a value with a character
 outside a cookie's octets, bare or between double quotes, SHALL be refused with an
 `ArgumentException` before anything is served. It SHALL run under the embedded bun the app was built with, which the
 package's build targets find from the app the test project references, so a test project installs nothing
@@ -356,6 +356,12 @@ else.
 #### Scenario: A Secure cookie on the loopback
 
 - **WHEN** the address sets the cookie `Secure` and `HttpOnly`, and the app is served on `127.0.0.1` over plain http
+- **THEN** the page and its server action both carry it, and the page hydrates and passes
+
+#### Scenario: A `__Host-` cookie on the loopback
+
+- **WHEN** the address sets the cookie `Secure`, on the root path, under a name with the `__Host-` prefix, and the app is
+  served on `127.0.0.1` over plain http
 - **THEN** the page and its server action both carry it, and the page hydrates and passes
 
 #### Scenario: A page drawn for a cookie, without it

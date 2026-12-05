@@ -193,6 +193,20 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
         report.Errors.Should().BeEmpty("a browser sends a Secure cookie to the loopback, to its server actions too");
     }
 
+    /// <summary>
+    /// A `__Host-` cookie reaches the page's server action on the loopback too. happy-dom refuses a cookie of that prefix
+    /// without Secure, and the window's jar cannot keep Secure there, where happy-dom would then send it nowhere, so a
+    /// cookie written to it as a script writes one was dropped and the server action heard nothing.
+    /// </summary>
+    [Fact]
+    public async Task AHostPrefixedCookie_ReachesThePageAndItsServerAction_OnTheLoopback()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/cookie/set?word=Hosted&secure=true&host=true&to=%2Fcookie");
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Errors.Should().BeEmpty("a browser keeps a Secure __Host- cookie on the loopback and sends it to the server actions");
+    }
+
     /// <summary>The same page without its cookie fails, so a row of a page drawn for a cookie cannot pass vacuously.</summary>
     [Fact]
     public async Task APageDrawnForACookie_FailsWithout()

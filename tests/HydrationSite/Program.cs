@@ -46,9 +46,9 @@ app.MapGet("/framed", () =>
 
 // A redirect that sets a cookie on the way, as a site's preview link does (#2102): HttpOnly, so no script of the page
 // reads it, and the page it leads to is drawn for a browser that holds it.
-app.MapGet("/cookie/set", (HttpContext context, string word, string to, bool secure = false) =>
+app.MapGet("/cookie/set", (HttpContext context, string word, string to, bool secure = false, bool host = false) =>
 {
-    context.Response.Cookies.Append(HydrationSite.Pages.CookiePage.CookieName, word,
+    context.Response.Cookies.Append(host ? HydrationSite.Pages.CookiePage.HostCookieName : HydrationSite.Pages.CookiePage.CookieName, word,
         new CookieOptions { HttpOnly = true, Path = "/", Secure = secure });
     return Results.Redirect(to);
 });
