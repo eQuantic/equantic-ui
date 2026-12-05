@@ -543,6 +543,15 @@ public sealed class RhiRenderer : IDisposable
             }
             if (close < 0) return; // unbalanced: the builder refuses it, and the encoder fails on it
 
+            // A scope nothing of which reaches the surface takes no target, nor do the layers inside it, and the
+            // encoder composites nothing for it (#2038): a page's layers below the fold cost nothing.
+            if (!displayList.LayerMeetsSurface(i, width, height))
+            {
+                layers.Skip(i);
+                i = close;
+                continue;
+            }
+
             // Nested layers inside this scope render FIRST, so this scope's own pass can composite
             // them while it draws.
             RenderLayerRange(displayList, i + 1, close, width, height, layers);
@@ -558,12 +567,20 @@ public sealed class RhiRenderer : IDisposable
     }
 
     /// <summary>The pooled targets a frame's layer scopes rendered into, keyed by the index of their
-    /// BeginLayer command, given back to the pool when the frame is done.</summary>
+    /// BeginLayer command, given back to the pool when the frame is done, and the scopes phase one
+    /// skipped because nothing of them reaches the surface.</summary>
     private sealed class LayerTargets
     {
         private readonly Dictionary<int, IRhiRenderTarget> _targets = new();
+        private readonly HashSet<int> _skipped = new();
 
         public void Add(int beginIndex, IRhiRenderTarget target) => _targets[beginIndex] = target;
+
+        /// <summary>The scope that begins at <paramref name="beginIndex"/> reaches no pixel of the surface: it has
+        /// no target, and the encoder draws nothing of it.</summary>
+        public void Skip(int beginIndex) => _skipped.Add(beginIndex);
+
+        public bool Skipped(int beginIndex) => _skipped.Contains(beginIndex);
 
         public IRhiRenderTarget? Get(int beginIndex) => _targets.GetValueOrDefault(beginIndex);
 
@@ -571,6 +588,7 @@ public sealed class RhiRenderer : IDisposable
         {
             foreach (var target in _targets.Values) pool.Return(target);
             _targets.Clear();
+            _skipped.Clear();
         }
     }
 
@@ -653,6 +671,13 @@ public sealed class RhiRenderer : IDisposable
             }
             if (command.Kind == DrawCommandKind.BeginLayer)
             {
+                // Phase one skipped a scope nothing of which reaches the surface (#2038): compositing it would change
+                // no pixel, so nothing of it is drawn.
+                if (layers is not null && layers.Skipped(i))
+                {
+                    i = MatchingEnd(cmds, i, end);
+                    continue;
+                }
                 // Phase one rendered this scope into its own target, so the whole group composites
                 // with ONE blend and overlapping children never double-blend. Skip to the matching
                 // EndLayer — its contents are already drawn. Every way into the encoder runs phase

@@ -1,1 +1,2 @@
 #nullable enable
+[EQX0001]eQuantic.UI.Native.Engine.DisplayList.LayerMeetsSurface(int begin, int width, int height) -> bool
