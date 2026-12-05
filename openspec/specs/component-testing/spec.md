@@ -279,7 +279,10 @@ update drops the entries that no longer occur.
 `HydrationException` whose message names, the most telling first, each thing that went wrong: an error the page
 reported, the browser's router choosing another page than the server drew, a page the browser drew over, a
 missing string, and each text, attribute or element the browser drew differently from the server. A page that
-hydrates as the server drew it SHALL pass. It SHALL run under the embedded bun the app was built with, which the
+hydrates as the server drew it SHALL pass. A frame the page draws SHALL have a window at its address with an empty
+document, as a browser's frame has before its page loads: nothing SHALL be fetched from that address, and neither
+the load it is not given nor what the page posts to it SHALL be reported as the page's error. The frame itself SHALL
+be compared as any other element is. It SHALL run under the embedded bun the app was built with, which the
 package's build targets find from the app the test project references, so a test project installs nothing
 else.
 
@@ -318,3 +321,16 @@ else.
 - **WHEN** a page reaches a component only through another component in a chunk of its own, so its module
   imports the first component's chunk for its side effects alone, as `import"./CataloguePage-….js"`
 - **THEN** the chunk is fetched from the server like any other import, and the page hydrates and passes
+
+#### Scenario: A page that draws frames
+
+- **WHEN** a page draws two frames as it hydrates, one framing a page of its own site and one another site, each
+  talking through `OnMessage` and posting to its document through `Post`
+- **THEN** the page hydrates and passes, the report names no error, and the page of its own site was never asked for
+
+#### Scenario: A frame the browser draws otherwise
+
+- **WHEN** a page's prefetch keeps a frame's address in a static field, which does not cross, so the server frames
+  `/framed?drawn=server` and the browser `/framed`
+- **THEN** the test fails, saying the attribute src was '/framed?drawn=server' on the server and '/framed' in the
+  browser, and names no error

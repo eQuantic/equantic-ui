@@ -117,6 +117,39 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
         report.Differences.Should().BeEmpty();
     }
 
+    /// <summary>
+    /// A page that draws frames while it hydrates hydrates, and each frame stays empty: nothing is fetched from its
+    /// address, and the posts the page sends it as soon as it is drawn reach a document that hears nothing. The
+    /// harness refused every frame's page with an error the page's own console received, so a back office that
+    /// frames the site it edits failed on every width, whatever its hydration did.
+    /// </summary>
+    [Fact]
+    public async Task APageThatDrawsFrames_Hydrates_AndItsFramesFetchNothing()
+    {
+        var asked = Program.FramedRequests;
+
+        var report = await HydrationAssert.PageAsync(site, "/frame");
+
+        Program.FramedRequests.Should().Be(asked, "a frame stays empty: nothing is fetched from its address");
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Page.Should().Be("FramePage");
+        report.Hydrated.Should().BeTrue();
+        report.Differences.Should().BeEmpty();
+    }
+
+    /// <summary>A frame the browser draws otherwise than the server is named, as any other element is.</summary>
+    [Fact]
+    public async Task AFrameTheBrowserDrawsOtherwise_IsNamedWithBothAddresses()
+    {
+        var failure = await Fails(() => HydrationAssert.PageAsync(site, "/frame/drifted"));
+
+        failure.Report.Errors.Should().BeEmpty();
+        failure.Report.Differences.Should().ContainSingle()
+            .Which.Should().Match<HydrationDifference>(difference => difference.Kind == "attribute" && difference.Name == "src"
+                && difference.Server == "/framed?drawn=server" && difference.Client == "/framed");
+        failure.Message.Should().Contain("was '/framed?drawn=server' on the server and '/framed' in the browser");
+    }
+
     /// <summary>In development the browser itself says it, naming both pages and the docs (#1778).</summary>
     [Fact]
     public async Task InDevelopment_TheBrowserSaysTheRouterChoseAnotherPage()
