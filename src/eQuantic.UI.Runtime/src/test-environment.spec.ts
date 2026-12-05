@@ -35,11 +35,23 @@ describe('the test environment draws a frame after the timers already due, as a 
     const early = requestAnimationFrame(() => drawn.push('early'));
     cancelAnimationFrame(early);
     const late = requestAnimationFrame(() => drawn.push('late'));
-    // This timer is set after the frame's own, so it runs once the frame has been handed to the DOM
-    // and before the DOM draws it.
-    setTimeout(() => cancelAnimationFrame(late), 0);
-    await frame();
-    await frame();
+    // Cancelled at the moment the environment announces, once the frame's timer has run and handed it
+    // to the DOM, and before the DOM draws it. A 0 ms timer set here reached that moment only when it
+    // fell in the same turn as the frame's own, which a loaded machine does not promise (#2050).
+    const handedOver: number[] = [];
+    const hook = globalThis as { __eqFrameHandedOver?: (id: number) => void };
+    hook.__eqFrameHandedOver = (id) => {
+      handedOver.push(id);
+      if (id === late) cancelAnimationFrame(late);
+    };
+    try {
+      await frame();
+      await frame();
+    } finally {
+      delete hook.__eqFrameHandedOver;
+    }
+    expect(handedOver, 'the late frame was handed to the DOM before it was cancelled').toContain(late);
+    expect(handedOver, 'the early frame never reached its timer turn').not.toContain(early);
     expect(drawn).toEqual([]);
   });
 });
