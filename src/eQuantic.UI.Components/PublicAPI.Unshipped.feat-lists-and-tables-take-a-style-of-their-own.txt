@@ -28,13 +28,11 @@ eQuantic.UI.Components.Divider.Style.init -> void
 eQuantic.UI.Components.ListDetail.Style.get -> eQuantic.UI.Primitives.ListTheme?
 eQuantic.UI.Components.ListDetail.Style.init -> void
 eQuantic.UI.Components.ListDetail.ListDetail(System.Func<eQuantic.UI.Primitives.VisualNode!>! list, System.Func<eQuantic.UI.Primitives.VisualNode!>? detail = null, System.Action? onBack = null, eQuantic.UI.Primitives.ListTheme? style = null) -> void
-eQuantic.UI.Components.ListItem.ListItem(string! title, string? subtitle = null, System.Action? onPressed = null, eQuantic.UI.Primitives.ListTheme? style = null) -> void
 eQuantic.UI.Components.List.List(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.ListItem!>! items, bool dividers = true, eQuantic.UI.Primitives.ListTheme? style = null) -> void
 eQuantic.UI.Components.List.Style.get -> eQuantic.UI.Primitives.ListTheme?
 eQuantic.UI.Components.List.Style.init -> void
 eQuantic.UI.Components.ListItem.Style.get -> eQuantic.UI.Primitives.ListTheme?
 eQuantic.UI.Components.ListItem.Style.init -> void
-eQuantic.UI.Components.SwipeableRow.SwipeableRow(eQuantic.UI.Primitives.VisualNode! child, string! actionLabel, eQuantic.UI.Primitives.Icons actionIcon, System.Action? onAction = null, eQuantic.UI.Primitives.ListTheme? style = null) -> void
 eQuantic.UI.Components.SwipeableRow.Style.get -> eQuantic.UI.Primitives.ListTheme?
 eQuantic.UI.Components.SwipeableRow.Style.init -> void
 eQuantic.UI.Components.Table.Table(System.Collections.Generic.IReadOnlyList<string!>! columns, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>! rows, System.Func<int, eQuantic.UI.Primitives.VisualNode!>? headerBuilder = null, System.Func<int, int, eQuantic.UI.Primitives.VisualNode!>? cellBuilder = null, eQuantic.UI.Primitives.TableTheme? style = null) -> void
@@ -46,5 +44,4 @@ eQuantic.UI.Components.Table.Style.get -> eQuantic.UI.Primitives.TableTheme?
 eQuantic.UI.Components.Table.Style.init -> void
 static eQuantic.UI.Components.UI.Card(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Components.CardKind kind = eQuantic.UI.Components.CardKind.Elevated, eQuantic.UI.Primitives.CardTheme? style = null) -> eQuantic.UI.Components.Card!
 static eQuantic.UI.Components.UI.Divider(eQuantic.UI.Components.DividerInset inset = eQuantic.UI.Components.DividerInset.None, eQuantic.UI.Components.DividerAxis axis = eQuantic.UI.Components.DividerAxis.Horizontal, eQuantic.UI.Primitives.ListTheme? style = null) -> eQuantic.UI.Components.Divider!
-static eQuantic.UI.Components.UI.ListItem(string! title, string? subtitle = null, System.Action? onPressed = null, eQuantic.UI.Primitives.ListTheme? style = null) -> eQuantic.UI.Components.ListItem!
 static eQuantic.UI.Components.UI.ListDetail(System.Func<eQuantic.UI.Primitives.VisualNode!>! list, System.Func<eQuantic.UI.Primitives.VisualNode!>? detail = null, System.Action? onBack = null, eQuantic.UI.Primitives.ListTheme? style = null) -> eQuantic.UI.Components.ListDetail!

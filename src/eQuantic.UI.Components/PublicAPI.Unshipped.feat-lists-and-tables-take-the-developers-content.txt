@@ -1,0 +1,18 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Components.SwipeableRow.ActionLabel.get -> string!
+*REMOVED*eQuantic.UI.Components.SwipeableRow.ActionLabel.init -> void
+*REMOVED*eQuantic.UI.Components.AccordionItem.AccordionItem(string! Title) -> void
+*REMOVED*eQuantic.UI.Components.AccordionItem.Deconstruct(out string! Title) -> void
+*REMOVED*eQuantic.UI.Components.AccordionItem.Title.get -> string!
+*REMOVED*eQuantic.UI.Components.ListItem.Subtitle.get -> string?
+*REMOVED*eQuantic.UI.Components.ListItem.Title.get -> string!
+eQuantic.UI.Components.AccordionItem.AccordionItem(eQuantic.UI.Primitives.VisualNode! Title) -> void
+eQuantic.UI.Components.AccordionItem.Deconstruct(out eQuantic.UI.Primitives.VisualNode! Title) -> void
+eQuantic.UI.Components.AccordionItem.Title.get -> eQuantic.UI.Primitives.VisualNode!
+eQuantic.UI.Components.ListItem.ListItem(eQuantic.UI.Primitives.VisualNode! title, eQuantic.UI.Primitives.VisualNode? subtitle = null, System.Action? onPressed = null, eQuantic.UI.Primitives.ListTheme? style = null) -> void
+eQuantic.UI.Components.ListItem.Title.get -> eQuantic.UI.Primitives.VisualNode!
+eQuantic.UI.Components.ListItem.Subtitle.get -> eQuantic.UI.Primitives.VisualNode?
+eQuantic.UI.Components.SwipeableRow.SwipeableRow(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.VisualNode! actionTitle, eQuantic.UI.Primitives.Icons actionIcon, System.Action? onAction = null, eQuantic.UI.Primitives.ListTheme? style = null) -> void
+eQuantic.UI.Components.SwipeableRow.ActionTitle.get -> eQuantic.UI.Primitives.VisualNode!
+eQuantic.UI.Components.SwipeableRow.ActionTitle.init -> void
+static eQuantic.UI.Components.UI.ListItem(eQuantic.UI.Primitives.VisualNode! title, eQuantic.UI.Primitives.VisualNode? subtitle = null, System.Action? onPressed = null, eQuantic.UI.Primitives.ListTheme? style = null) -> eQuantic.UI.Components.ListItem!

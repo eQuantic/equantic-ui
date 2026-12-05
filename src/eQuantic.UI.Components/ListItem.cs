@@ -11,7 +11,7 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class ListItem : StatelessComponent
 {
-    public ListItem(string title, string? subtitle = null, Action? onPressed = null, ListTheme? style = null)
+    public ListItem(VisualNode title, VisualNode? subtitle = null, Action? onPressed = null, ListTheme? style = null)
     {
         Title = title;
         Subtitle = subtitle;
@@ -19,8 +19,18 @@ public sealed class ListItem : StatelessComponent
         Style = style;
     }
 
-    public string Title { get; init; }
-    public string? Subtitle { get; init; }
+    /// <summary>
+    /// What the row shows as its title: its words, or a node of the developer's own (#1615), Flutter's
+    /// <c>ListTile.title</c>. A <c>string</c> converts to a node, and a <see cref="Text"/> that names nothing is drawn in
+    /// the row's title style, on one line, in the title colour.
+    /// </summary>
+    public VisualNode Title { get; init; }
+
+    /// <summary>
+    /// What the row shows under its title (#1615), Flutter's <c>ListTile.subtitle</c>: a <see cref="Text"/> that names
+    /// nothing is drawn as a caption on the lines <see cref="SubtitleLines"/> allows, in the subtitle colour.
+    /// </summary>
+    public VisualNode? Subtitle { get; init; }
     public Action? OnPressed { get; init; }
     public bool Disabled { get; init; }
 
@@ -111,14 +121,27 @@ public sealed class ListItem : StatelessComponent
         var quietFill = slot?.QuietFill ?? theme.SurfaceSubtle;
 
         var content = new Column(gap: slot?.TextGap ?? 2);
-        content.Add(new Text(Title, TypeRole.BodyM, slot?.TitleColor ?? theme.TextPrimary, maxLines: 1)
+        // The title's and the subtitle's looks, each stated on the box around it for whatever it is (#1615): a
+        // string or a bare Text is drawn as it always was, and a node of the developer's own keeps its own.
+        content.Add(new Box(new BoxStyle
         {
-            StyleOverride = new TypeStyle(slot?.TitleSize ?? 15, slot?.TitleLineHeight ?? 20,
-                slot?.TitleWeight ?? FontWeight.Medium, 0, 1.3f),
-        });
+            Foreground = slot?.TitleColor ?? theme.TextPrimary,
+            Content = new ContentStyle
+            {
+                Role = TypeRole.BodyM,
+                Type = new TypeStyle(slot?.TitleSize ?? 15, slot?.TitleLineHeight ?? 20,
+                    slot?.TitleWeight ?? FontWeight.Medium, 0, 1.3f),
+                MaxLines = 1,
+            },
+        }, Title));
         if (Subtitle is { } subtitle)
-            content.Add(new Text(subtitle, TypeRole.Caption, slot?.SubtitleColor ?? theme.TextSecondary,
-                maxLines: SubtitleLines >= 2 ? 2 : 1));
+        {
+            content.Add(new Box(new BoxStyle
+            {
+                Foreground = slot?.SubtitleColor ?? theme.TextSecondary,
+                Content = new ContentStyle { Role = TypeRole.Caption, MaxLines = SubtitleLines >= 2 ? 2 : 1 },
+            }, subtitle));
+        }
 
         var row = new Row(gap: slot?.ItemGap ?? Space.S3)
         {
@@ -157,7 +180,8 @@ public sealed class ListItem : StatelessComponent
             : new Pressable(body, Disabled ? null : OnPressed)
             {
                 Disabled = Disabled,
-                Label = Title,
+                // No Label: the row is named by the words of its title and its subtitle, as both targets name a
+                // control that states none, and as Flutter's ListTile merges them (#1615).
                 // Stated only when the row IS one: a plain list row that announced "not current"
                 // for every entry would be noise on every list in the app.
                 Role = Selected ? PressableRole.Destination : PressableRole.Button,
