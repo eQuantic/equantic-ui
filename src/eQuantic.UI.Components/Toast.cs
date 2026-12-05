@@ -14,12 +14,13 @@ namespace eQuantic.UI.Components;
 public sealed class Toast : StatelessComponent
 {
     public Toast(string message, Variant status = Variant.Info,
-        string? actionLabel = null, Action? onAction = null)
+        string? actionLabel = null, Action? onAction = null, NoticeTheme? style = null)
     {
         Message = message;
         Status = status;
         ActionLabel = actionLabel;
         OnAction = onAction;
+        Style = style;
     }
 
     public string Message { get; init; }
@@ -27,11 +28,18 @@ public sealed class Toast : StatelessComponent
     public string? ActionLabel { get; init; }
     public Action? OnAction { get; init; }
 
+    /// <summary>
+    /// This toast's own style, member by member ahead of the theme's <see cref="IAppTheme.Notice"/> slot: a
+    /// member left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public NoticeTheme? Style { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        // The notices' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value the theme names, or today's.
-        var slot = theme.Notice;
+        // The toast's own style over the notices' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value either
+        // names, or today's.
+        var slot = NoticeTheme.Merge(theme.Notice, Style);
         var text = slot?.ToastText ?? theme.TextInverse;
 
         var row = new Row(gap: slot?.ToastGap ?? Space.S3) { Cross = CrossAlign.Center };

@@ -109,7 +109,7 @@ public sealed class ListItem : StatelessComponent
     private static float SlotWidth(VisualNode leading, float declared, IAppTheme theme) => leading switch
     {
         Icon icon => icon.Size ?? 24,
-        Avatar avatar => Avatar.SideOf(theme, avatar.Size),
+        Avatar avatar => avatar.SideIn(theme),
         _ => declared,
     };
 
