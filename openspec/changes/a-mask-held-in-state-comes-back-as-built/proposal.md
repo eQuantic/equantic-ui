@@ -13,11 +13,14 @@ compiler's tests compiled against the implementation assembly, where the constru
 
 ## What Changes
 
-- A get-only member is matched to the widest PUBLIC constructor of the type being BUILT, inherited members
-  included, as System.Text.Json matches it: `RadialOpacityGradient`'s and `LinearOpacityGradient`'s own constructors
-  are handed the stops. What eqc reads from a reference assembly and from an implementation is then the same.
-- An abstract base is never built, so the entry of a closed hierarchy's base (`OpacityGradient`) holds only what it
-  stores; each kind's entry carries its stops, and the browser rebuilds a mask as its kind.
+- A get-only member is matched to the widest constructor of the type being BUILT, inherited members included, as
+  System.Text.Json matches it, or of the type that declares it, counting only the constructors every build sees: all
+  of a type in source, the public ones of a type read from metadata. `RadialOpacityGradient`'s and
+  `LinearOpacityGradient`'s own constructors are handed the stops, and what eqc reads from a reference assembly and
+  from an implementation is the same.
+- `OpacityGradient`'s own constructor is `private protected`, so the entry of the closed hierarchy's base holds only
+  what it stores; each kind's entry carries its stops, and the browser rebuilds a mask as its kind. An abstract record
+  of the app's own source still crosses with what it hands its protected constructor.
 
 Nothing an app writes changes.
 

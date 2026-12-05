@@ -189,8 +189,9 @@ public class HydrationSpecEmissionTests
         var page = results.Single(r => r.ComponentName == "Kept");
         Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
 
-        // The abstract base is never built, so it holds as data only what it stores; each kind is handed its stops
-        // by its own public constructor (#2073).
+        // OpacityGradient is read from metadata, and its constructor is private protected, which a reference
+        // assembly does not keep: its own entry holds only what it stores, and each kind is handed its stops by its
+        // own public constructor (#2073).
         Assert.Contains($"_mask: {{ of: OpacityGradient, members: {{}}, kinds: [{{ of: LinearOpacityGradient, members: "
             + $"{{ angle: 'single', stops: {Stops} }} }}, {{ of: RadialOpacityGradient, members: {{ center: {PointSpec}, extent: {ExtentSpec}, "
             + $"stops: {Stops} }} }}] }}", page.TypeScript);

@@ -6,11 +6,11 @@
 
 ## 2. Match a member to the built type's public constructor
 
-- [x] 2.1 `HoldsWhatItWasBuiltWith` takes the type being built and its widest public constructor
+- [x] 2.1 `HoldsWhatItWasBuiltWith` takes the type being built, and counts only the constructors every build sees
 - [x] 2.2 `AValueCrossesAsItsReferenceAssemblyDescribesItTests`, failing on main
 
 ## 3. Proof, documentation and the suites
 
 - [x] 3.1 The kept-mask e2e in Chromium, passing
-- [ ] 3.2 A ledger entry under `docs/ledger/`
+- [x] 3.2 A ledger entry under `docs/ledger/`
 - [ ] 3.3 Every test project of the solution with the Conformance suite in full, each read by its exit code
