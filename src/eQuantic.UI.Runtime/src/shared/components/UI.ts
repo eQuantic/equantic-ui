@@ -389,7 +389,7 @@ export class UI {
         return new PageIndicator(count, currentIndex, onSelected, style);
     }
 
-    static listItem(title: string, subtitle: string | null = null, onPressed: (() => void) | null = null, style: ListTheme | null = null) {
+    static listItem(title: VisualNode, subtitle: VisualNode | null = null, onPressed: (() => void) | null = null, style: ListTheme | null = null) {
         return new ListItem(title, subtitle, onPressed, style);
     }
 
