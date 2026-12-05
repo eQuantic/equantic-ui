@@ -7098,6 +7098,60 @@ record of a release, the wiki's Upgrading page is the distillate.
   accessible name in this vocabulary. The row, the header and the action state no `Label`, so both targets name each
   by the words of its content, and a pressable row is read by its title and its subtitle together, as Flutter's
   `ListTile` merges them.
+- **2026-11-29 · Dialogs, menus and notices take a style of their own**: `Avatar`, `Badge`, `EmptyState`, `Banner`,
+  `Toast`, `CookieConsent`, `Dialog`, `BottomSheet`, `Drawer`, `Menu`, `ContextMenu`, `Popover` and `Tooltip` take
+  their family's slot record as `style:`, laid over the theme's slot member by member, on the web, in the browser's
+  twin and on Photon, and a `Menu` or a `ContextMenu` draws its items with an `itemBuilder` while each item's label
+  stays its accessible name. `UI.Menu`, `UI.Popover` and `UI.BottomSheet` are new. Thirteen `style` entries leave
+  the catalog's guard
+  ([#1612](https://github.com/eQuantic/equantic-ui/issues/1612), the style and builders of
+  [#1550](https://github.com/eQuantic/equantic-ui/issues/1550)). Proposed and archived through OpenSpec
+  (`openspec/specs/catalog-customization`).
+- **2026-12-05 · 0.2.0-preview.76 released** from `76a0a653f`. It ships a field's title, helper and error as content (#1609),
+  a picker named by its drawn title (#2061), buttons, chips, checkboxes and radio groups that take the developer's
+  own content (#1607), a mask engine that answers what .NET's MaskedTextProvider answers and a text entry's
+  formatter (#1966), lists and tables with a style of their own (#1614) and with the developer's own content
+  (#1615), a framed page and the page that frames it speaking to each other, with a frame now pressed inside a row
+  or a column (#2078), and two fixes (#2088, #2090). The release folded the per-change API files, ten ledger entries
+  and seven runtime deltas, for a base of 421,473 bytes, and its contract breaks are on the Upgrading page. Its first
+  turn in the merge queue ended in a conflict with #2089, which merged meanwhile, so the release merged main and
+  folded #2089 too. The tag's run was green on its first attempt and published 55 packages at 16:22Z. An app
+  restores at 0.2.0-preview.76 from nuget.org, measured on a fresh app and an empty package cache
+  ([#2080](https://github.com/eQuantic/equantic-ui/issues/2080),
+  *[v0.2.0-preview.76](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.76)*).
+- **2026-12-05 · A mask held in a page's state comes back as it was built**: the dashboard's kept mask read "Changed
+  on the way" in Chromium, on main too. A get-only member crosses as data when the widest constructor is handed it,
+  and `OpacityGradient.Stops` was matched to its own `private protected` constructor, which the reference assembly an
+  app's build hands eqc does not keep, so a mask's stops crossed as the doubles of the wire's text. A member is now
+  matched to the widest public constructor of the type being built, as System.Text.Json matches it, and a test holds
+  every vocabulary type described alike from its reference assembly and its implementation
+  ([#2073](https://github.com/eQuantic/equantic-ui/issues/2073)). Proposed and archived through OpenSpec
+  (`openspec/specs/hydration-contract`).
+- **2026-12-05 · A page that frames another hydrates in a test, and the server draws a sized frame as the browser
+  does**: `HydrationAssert` failed every page that drew a `WebFrame`, because happy-dom wrote its refusal to load the
+  frame's page into the page's own console. The harness now lets it load, and since a child frame may not navigate,
+  the frame gets a window at its address with an empty document and nothing is fetched. The same page then showed
+  that the server wrote a frame's size as a fixed or filling one only, without the `flex-shrink: 0` and the
+  `calc(100vh - …)` the browser writes: the server now writes them too
+  ([#2097](https://github.com/eQuantic/equantic-ui/issues/2097), under
+  [#898](https://github.com/eQuantic/equantic-ui/issues/898)).
+- **2026-12-05 · An off-screen layer takes no target**: on Photon a group layer nothing of which reaches the surface,
+  a group opacity, a backdrop's or an opacity mask below the fold, takes no target and composites nothing, on the GPU
+  renderer and on the Reference alike. A display list answers whether a layer reaches a surface
+  (`DisplayList.LayerMeetsSurface`), conservatively, from each command's shape under its transform, its stroke, its
+  shadow's blur and its clip. A layer across the edge composites as before, and no pixel changes: a golden scene of
+  layers across and past the edge, drawn with none skipped, is reproduced exactly on all three backends
+  ([#2038](https://github.com/eQuantic/equantic-ui/issues/2038), under
+  [#1587](https://github.com/eQuantic/equantic-ui/issues/1587)).
+- **2026-12-05 · The catalog guard sees a member that takes only a glyph where content belongs**: a Task under #1545
+  ([#2001](https://github.com/eQuantic/equantic-ui/issues/2001)). `CatalogCustomizationTests` named text and missing
+  styles, and a member typed as a glyph, where Flutter takes whatever the developer builds, passed it unseen:
+  `AppBar.Actions` and `NavItem.Icon` were two. It now measures a `glyph` kind beside `text`, an `Icons`, an
+  `IconGlyph`, an `Icon` node or an `IconButton` in any shape a member can take, by the same walk text is measured
+  by. It found fourteen on main, each listed with its reason: seven name a new Task,
+  [#2091](https://github.com/eQuantic/equantic-ui/issues/2091), four the family slices that already promise them
+  (#1611, #1613), and three are kept, the defaults an item's or a row's builder replaces and the glyph a tree draws
+  beside a new item's name field.
 
 ## Retired documents
 
