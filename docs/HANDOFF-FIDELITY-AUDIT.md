@@ -1675,7 +1675,7 @@ the pill's 40 down.
 
   ```
   Avatar.cs  var photo = new Image(source, side, side, ImageFit.Cover, Name ?? "")
-  Avatar.cs  VisualNode face = Child is { } child
+  Avatar.cs  VisualNode face = drawn is { } child
   Avatar.cs  : new Icon(Icons.Person, glyphSize, slot?.AvatarGlyphColor ?? theme.TextMuted);
   ```
 
