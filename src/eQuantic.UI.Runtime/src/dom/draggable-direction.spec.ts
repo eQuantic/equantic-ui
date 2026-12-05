@@ -144,7 +144,7 @@ describe('a horizontal drag is measured toward the end (#1569)', () => {
       mount(
         direction,
         () =>
-          new SwipeableRow(new Text('row') as never, 'Delete', 'search', null, {
+          new SwipeableRow(new Text('row') as never, 'Delete', 'search', null, null, {
             onOpenChanged: (open: boolean) => opened.push(open),
           }),
       );

@@ -21,10 +21,11 @@ public sealed class Accordion : StatefulComponent
     private int _openSingle = -1;
     private readonly HashSet<int> _openMulti = new();
 
-    public Accordion(IReadOnlyList<AccordionItem> items, int openIndex = -1)
+    public Accordion(IReadOnlyList<AccordionItem> items, int openIndex = -1, ListTheme? style = null)
     {
         Items = items;
         _openSingle = openIndex;
+        Style = style;
     }
 
     public IReadOnlyList<AccordionItem> Items { get; private set; }
@@ -33,11 +34,19 @@ public sealed class Accordion : StatefulComponent
     public bool Multiple { get => _multiple; init => _multiple = value; }
     private bool _multiple;
 
+    /// <summary>
+    /// This accordion's own style, member by member ahead of the theme's <see cref="IAppTheme.List"/> slot: a member
+    /// left null is the slot's, and one the slot leaves null is the default. The dividers between its sections
+    /// take it too.
+    /// </summary>
+    public ListTheme? Style { get; private set; }
+
     public override void AdoptConfig(UiComponent next)
     {
         if (next is not Accordion fresh) return;
         Items = fresh.Items;
         _multiple = fresh.Multiple;
+        Style = fresh.Style;
     }
 
     private bool IsOpen(int index) => Multiple ? _openMulti.Contains(index) : _openSingle == index;
@@ -60,8 +69,8 @@ public sealed class Accordion : StatefulComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        // The theme's List slot, then the component's own (§3.10).
-        var slot = theme.List;
+        // The accordion's own style over the theme's List slot (§3.10).
+        var slot = ListTheme.Merge(theme.List, Style);
         var paddingX = slot?.SectionPaddingX ?? Space.S3;
         var column = new Column(gap: 0) { Width = SizeValue.Fill };
 
@@ -98,7 +107,7 @@ public sealed class Accordion : StatefulComponent
                 }, content));
             }
 
-            if (i < Items.Count - 1) column.Add(new Divider());
+            if (i < Items.Count - 1) column.Add(new Divider(style: Style));
         }
 
         return column;
