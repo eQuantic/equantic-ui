@@ -114,7 +114,7 @@ export class DatePicker extends StatefulComponent {
         if (!this._open || this.disabled) return opener;
         let centred = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, main: 'center' });
         centred.add(new Calendar(this.selected, $eq.delegates.bound(this, this.pick), this.min, this.max, this.calendarStyle, this.firstDayOfWeek));
-        opener.add(new BottomSheet(centred, $eq.delegates.bound(this, this.close), true, SdkStrings.chooseDate, { fill: (slot?.panelFill ?? null) }));
+        opener.add(new BottomSheet(centred, $eq.delegates.bound(this, this.close), true, SdkStrings.chooseDate, null, { fill: (slot?.panelFill ?? null) }));
         return opener;
     }
 

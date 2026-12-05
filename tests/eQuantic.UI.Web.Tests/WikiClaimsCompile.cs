@@ -894,6 +894,17 @@ public class WikiClaimsCompile
             Checkbox(on, onChanged, "Remember me", disabled: true),
         ]);
 
+    /// <summary>DesignSystem's "A component's own style" for dialogs, Components' "A menu's items take a builder",
+    /// and Upgrading's call that names what moved (#1612).</summary>
+    private static VisualNode DialogStyleAndItemBuilder(DialogAction[] actions, VisualNode trigger, VisualNode child,
+        IReadOnlyList<MenuItem> items, IReadOnlyList<string> shortcuts, Action<int> onSelect) =>
+        Column(children: [
+            Dialog("Delete the report?", "It goes for good.", actions, style: new ModalTheme { DialogMaxWidth = 480 }),
+            Menu(trigger, items, onSelect,
+                itemBuilder: i => Row(gap: Space.S2, children: [Text(items[i].Label), Text(shortcuts[i], TypeRole.Caption)])),
+            ContextMenu(child, items, onSelect, enabled: false),
+        ]);
+
     /// <summary>Components' "A list row, a section or an action shows the app's own content", and Upgrading's call that
     /// names what moved (#1615).</summary>
     private static VisualNode ListsShowTheAppsOwnContent(Action open, VisualNode details, VisualNode row, Action archive) =>

@@ -21,7 +21,7 @@ public sealed record DialogAction(string Label, Action? OnPressed = null, Varian
 public sealed class Dialog : StatelessComponent
 {
     public Dialog(string title, string body, DialogAction[] actions,
-        bool dismissible = false, Action? onDismiss = null)
+        bool dismissible = false, Action? onDismiss = null, ModalTheme? style = null)
     {
         if (actions.Length is 0 or > 2)
             throw new ArgumentOutOfRangeException(nameof(actions),
@@ -31,6 +31,7 @@ public sealed class Dialog : StatelessComponent
         Actions = actions;
         Dismissible = dismissible;
         OnDismiss = onDismiss;
+        Style = style;
     }
 
     public string Title { get; init; }
@@ -43,11 +44,18 @@ public sealed class Dialog : StatelessComponent
 
     public Action? OnDismiss { get; init; }
 
+    /// <summary>
+    /// This dialog's own style, member by member ahead of the theme's <see cref="IAppTheme.Modal"/> slot: a
+    /// member left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public ModalTheme? Style { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        // The surfaces' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value the theme names, or today's.
-        var slot = theme.Modal;
+        // This surface's own style over the surfaces' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value either
+        // names, or today's.
+        var slot = ModalTheme.Merge(theme.Modal, Style);
 
         var content = new Column(gap: slot?.DialogTextGap ?? 8);
         content.Add(new Text(Title, TypeRole.Title));
