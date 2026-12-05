@@ -47,7 +47,21 @@ public class FocusNodeHostTests
         return column;
     }
 
-    private static string? Held(PhotonHost host) => host.Focused?.Label;
+    /// <summary>
+    /// The name of what holds the keyboard: the pressable's own label, or else the words drawn inside it, which is how a
+    /// <c>Button</c> is named since it takes the developer's own content (#2076).
+    /// </summary>
+    private static string? Held(PhotonHost host) => host.Focused is { } held ? held.Label ?? Words(held.Child) : null;
+
+    /// <summary>The first words drawn in <paramref name="node"/>, in tree order.</summary>
+    private static string? Words(VisualNode? node) => node switch
+    {
+        Text text => text.Content,
+        SingleChildNode wrapper => Words(wrapper.Child),
+        Box box => Words(box.Child),
+        FlexNode flex => flex.Children.Select(Words).FirstOrDefault(words => words is not null),
+        _ => null,
+    };
 
     /// <summary>A component the cases rebuild by hand, which builds what <paramref name="build"/> says.</summary>
     private sealed class Screen(Func<Screen, VisualNode> build) : StatefulComponent

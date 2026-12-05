@@ -1,4 +1,4 @@
-import { $eq, BuildContext, FocusNode, FocusScopeNode, StatefulComponent, UI } from "@equantic/runtime";
+import { $eq, BuildContext, FocusNode, FocusScopeNode, StatefulComponent, UI, VisualNode } from "@equantic/runtime";
 
 export class FocusSearch extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Web.Tests.Fixtures.FocusSearch';
@@ -23,7 +23,7 @@ export class FocusSearch extends StatefulComponent {
 
     build(_context: BuildContext) {
         let $n1: any; let $n2: any; let $n3: any; let $n4: any; 
-        return UI.column(0, 'start', 'stretch', false, null, null, undefined, undefined, [UI.focus(($n1 = this._field, $n2 = UI.button('Search', 'primary', 'medium', $eq.delegates.bound(this, this.openResults)), $n2), $n1, true), UI.focusScope(($n3 = this._results, $n4 = UI.column(0, 'start', 'stretch', false, null, null, undefined, undefined, [UI.focus(UI.text(this._status), null, false, null, null, true)]), $n4), $n3, false, (_hasFocus: boolean) => this._heard = this._heard + 1 | 0, 'parentScope')]);
+        return UI.column(0, 'start', 'stretch', false, null, null, undefined, undefined, [UI.focus(($n1 = this._field, $n2 = UI.button(VisualNode.fromString('Search'), 'primary', 'medium', $eq.delegates.bound(this, this.openResults)), $n2), $n1, true), UI.focusScope(($n3 = this._results, $n4 = UI.column(0, 'start', 'stretch', false, null, null, undefined, undefined, [UI.focus(UI.text(this._status), null, false, null, null, true)]), $n4), $n3, false, (_hasFocus: boolean) => this._heard = this._heard + 1 | 0, 'parentScope')]);
     }
 
     openResults() {
