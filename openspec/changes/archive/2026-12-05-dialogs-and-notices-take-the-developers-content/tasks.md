@@ -71,6 +71,6 @@ draws words only once built is the content of every naming case.
 
 ## 7. Proof against the real thing
 
-- [ ] 7.1 The full local suites through the build lock (Web, Server, Native.Engine, Email, Compiler, Conformance), the runtime's `TestRuntime`, and the `DefaultUIDashboard`, `WalletMobile` and `PhotonDesktop` samples built
-- [ ] 7.2 In a browser, `DefaultUIDashboard`'s dialog with a component title and a tooltip with a component message read by the accessibility tree (the dialog's name, the anchor's description); on Photon, `PhotonDesktop`'s gallery dialog announced by its title
-- [ ] 7.3 Archive with `openspec archive dialogs-and-notices-take-the-developers-content --yes` before the merge
+- [x] 7.1 The full local suites through the build lock (Web, Server, Native.Engine, Email, Compiler, Conformance), the runtime's `TestRuntime`, and the `DefaultUIDashboard`, `WalletMobile` and `PhotonDesktop` samples built
+- [x] 7.2 In a browser, `DefaultUIDashboard`'s dialog with a component title and a tooltip with a component message read by the accessibility tree (the dialog's name, the anchor's description); on Photon, `PhotonDesktop`'s gallery dialog announced by its title
+- [x] 7.3 Archive with `openspec archive dialogs-and-notices-take-the-developers-content --yes` before the merge
