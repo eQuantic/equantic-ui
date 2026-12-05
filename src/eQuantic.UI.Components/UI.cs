@@ -562,10 +562,16 @@ public static class UI
     /// <c>= default</c> here would hand back a HUG frame where <c>new</c> gives a filling one —
     /// the one promise this surface makes that a tail cannot keep. They stay on the initializer.
     /// </para>
+    /// <para>
+    /// <paramref name="onMessage"/> hears what the framed document posts from the frame's own origin,
+    /// and <paramref name="post"/> sends it a message once per version: the framed page's side of both
+    /// is <see cref="IFrameHost"/>.
+    /// </para>
     /// </summary>
     public static WebFrame WebFrame(WebContent content, string title,
-        WebSandbox sandbox = WebSandbox.Scripts, CornerRadii cornerRadius = default) =>
-        new WebFrame(content, title) { Sandbox = sandbox, CornerRadius = cornerRadius };
+        WebSandbox sandbox = WebSandbox.Scripts, CornerRadii cornerRadius = default,
+        Action<FrameMessage>? onMessage = null, FramePost? post = null) =>
+        new WebFrame(content, title) { Sandbox = sandbox, CornerRadius = cornerRadius, OnMessage = onMessage, Post = post };
 
     // ---- Shared component library ------------------------------------------------------------
 

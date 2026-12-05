@@ -49,6 +49,22 @@ public class WebFrameRealizerTests
         style.Should().Contain("border: 0");
     }
 
+    /// <summary>
+    /// A frame inside a column is pressed (#2078). The realizer writes <c>pointer-events: none</c> on a
+    /// row or a column that paints nothing, so a press passes through it to what is behind, and the
+    /// iframe inherited it: every press inside the document went to the page behind the frame, and a
+    /// framed page's button could never be pressed. Measured in Chromium on the sample's frames screen.
+    /// </summary>
+    [Fact]
+    public void AFrameInsideAColumn_TakesThePointer()
+    {
+        var column = Render(new Column { new WebFrame(WebContent.Url("https://example.com/embed"), "Embed") });
+
+        column.Attributes["style"]!.Should().Contain("pointer-events: none", "a column that paints nothing lets a press through");
+        var frame = column.Children.Single(child => child.Tag == "iframe");
+        frame.Attributes["style"]!.Should().Contain("pointer-events: auto", "the document in the frame is what a press inside it is for");
+    }
+
     [Fact]
     public void LockedFrame_EmitsTheEmptySandbox()
     {
@@ -184,16 +200,120 @@ public class WebFrameRealizerTests
             "the frame's attributes changed; regenerate with EQ_UPDATE_WEB_FRAME_ATTRIBUTES=1 and change lowering.ts too");
     }
 
+    /// <summary>
+    /// A frame that talks (<see cref="WebFrame.OnMessage"/> or <see cref="WebFrame.Post"/>) and whose
+    /// document has no origin of its own is refused, naming the fix (#2078). Without
+    /// <see cref="WebSandbox.SameOrigin"/> the browser gives the document an opaque origin, so no
+    /// message it posts can be traced to the frame's address and none can be addressed to it: the
+    /// channel used to hear and send nothing, in silence, under the factory's default sandbox.
+    /// </summary>
+    [Fact]
+    public void AFrameThatTalks_WithoutItsOrigin_IsRefused_NamingTheFix()
+    {
+        var talking = new WebFrame(WebContent.Url("https://site.example/edit"), "Site") { OnMessage = _ => { } };
+
+        var render = () => Render(talking);
+
+        render.Should().Throw<InvalidOperationException>()
+            .WithMessage("*WebSandbox.SameOrigin*")
+            .WithMessage("*OnMessage*Post*");
+    }
+
+    /// <summary>
+    /// A document handed over whole has no origin of its own a message could be traced to, whatever its
+    /// sandbox: a frame that talks to one is refused too, rather than given no channel in silence.
+    /// </summary>
+    [Fact]
+    public void AnInlineDocumentThatTalks_IsRefused_NamingTheFix()
+    {
+        var talking = new WebFrame(WebContent.Document("<p>hi</p>"), "Preview")
+        {
+            Sandbox = WebSandbox.Scripts | WebSandbox.SameOrigin,
+            Post = new FramePost(1, "refresh", ""),
+        };
+
+        var render = () => Render(talking);
+
+        render.Should().Throw<InvalidOperationException>().WithMessage("*WebContent.Url*");
+    }
+
+    [Fact]
+    public void AFrameThatTalks_WithItsOrigin_IsWritten()
+    {
+        var node = Render(new WebFrame(WebContent.Url("https://site.example/edit"), "Site")
+        {
+            Sandbox = WebSandbox.Scripts | WebSandbox.SameOrigin,
+            OnMessage = _ => { },
+            Post = new FramePost(1, "refresh", ""),
+        });
+
+        node.Attributes["src"].Should().Be("https://site.example/edit");
+    }
+
+    /// <summary>
+    /// The refusals, pinned for the browser's half: the server refuses a frame before hydration and
+    /// <c>lowering.ts</c> after it, and a frame one half writes and the other refuses is a page that
+    /// renders until it hydrates. Every sandbox the channel's rule reads, by address and inline, quiet,
+    /// hearing and posting. Regenerate with <c>EQ_UPDATE_WEB_FRAME_ATTRIBUTES=1</c>;
+    /// <c>frame-channel.spec.ts</c> reads the file.
+    /// </summary>
+    [Fact]
+    public void TheChannelRefusalsArePinnedForTheBrowsersHalf()
+    {
+        var cases = new List<FrameChannelCase>();
+        foreach (var sandbox in new[] { WebSandbox.None, WebSandbox.Scripts, WebSandbox.SameOrigin, WebSandbox.Scripts | WebSandbox.SameOrigin })
+        foreach (var inline in new[] { false, true })
+        foreach (var talks in new[] { "none", "onMessage", "post" })
+        {
+            var frame = new WebFrame(inline ? WebContent.Document("<p>hi</p>") : WebContent.Url("https://site.example/edit"), "Frame")
+            {
+                Sandbox = sandbox,
+                OnMessage = talks == "onMessage" ? _ => { } : null,
+                Post = talks == "post" ? new FramePost(1, "refresh", "") : null,
+            };
+            string? refusal = null;
+            try
+            {
+                Render(frame);
+            }
+            catch (InvalidOperationException refused)
+            {
+                refusal = refused.Message;
+            }
+            cases.Add(new FrameChannelCase((int)sandbox, inline, talks, refusal));
+        }
+
+        var json = FixtureJson.Write(cases);
+        var path = FixturePath("web-frame-channel.fixture.json");
+        if (Environment.GetEnvironmentVariable("EQ_UPDATE_WEB_FRAME_ATTRIBUTES") == "1")
+        {
+            File.WriteAllText(path, json);
+            return;
+        }
+
+        File.Exists(path).Should().BeTrue(
+            "the browser's half asserts against this; generate it with EQ_UPDATE_WEB_FRAME_ATTRIBUTES=1");
+        File.ReadAllText(path).Should().Be(json,
+            "the frame's channel refusals changed; regenerate with EQ_UPDATE_WEB_FRAME_ATTRIBUTES=1 and change lowering.ts too");
+    }
+
+    /// <summary>One frame of the channel's fixture, under the names the browser's half reads.</summary>
+    private sealed record FrameChannelCase(
+        [property: System.Text.Json.Serialization.JsonPropertyName("sandbox")] int Sandbox,
+        [property: System.Text.Json.Serialization.JsonPropertyName("inline")] bool Inline,
+        [property: System.Text.Json.Serialization.JsonPropertyName("talks")] string Talks,
+        [property: System.Text.Json.Serialization.JsonPropertyName("refusal")] string? Refusal);
+
     /// <summary>A frame's two attributes as the fixture holds them, under the names the browser's half
     /// reads.</summary>
     private sealed record FrameAttributes(
         [property: System.Text.Json.Serialization.JsonPropertyName("sandbox")] string Sandbox,
         [property: System.Text.Json.Serialization.JsonPropertyName("allow")] string? Allow);
 
-    private static string FixturePath([CallerFilePath] string sourcePath = "")
+    private static string FixturePath(string file = "web-frame-attributes.fixture.json", [CallerFilePath] string sourcePath = "")
     {
         var repoRoot = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourcePath)!, "..", ".."));
-        return Path.Combine(repoRoot, "src", "eQuantic.UI.Runtime", "src", "shared", "web-frame-attributes.fixture.json");
+        return Path.Combine(repoRoot, "src", "eQuantic.UI.Runtime", "src", "shared", file);
     }
 
     /// <summary>
