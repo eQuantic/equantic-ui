@@ -356,6 +356,7 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<UnicodeCategoryStrategy>(); // a character's general category, from the platform
         _strategyRegistry.Register<CollectionIsReadOnlyStrategy>(); // ICollection<T>.IsReadOnly, of what it holds
         _strategyRegistry.Register<NumberFormatInfoStrategy>(); // a culture's NumberFormatInfo, the object it travels as
+        _strategyRegistry.Register<DateTimeFormatInfoStrategy>(); // a culture's DateTimeFormatInfo, read for its separators
         _strategyRegistry.Register<PrimitiveEqualsStrategy>(); // a primitive's Equals, by the other value's type
         _strategyRegistry.Register<BclSurfaceTailStrategy>();  // instance tail: Equals/String/Dictionary/List QoL
         _strategyRegistry.Register<ReverseStrategy>();
