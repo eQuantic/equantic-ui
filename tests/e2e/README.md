@@ -146,6 +146,24 @@ strip and a folded code block, with no test of the direction anywhere in its sou
 Served with `?culture=en`, the same screen reads as it always did: nothing turns, a rightward drag turns the
 switch on, ArrowRight is the next tab, and a `scrollLeft` of 120 reads as 120.
 
+### `frame-messages.spec.ts`
+
+The sample's `/frames` page, at `localhost`, frames the same app at `127.0.0.1`, which the browser treats as
+another site (#2078). The framed page talks through `IFrameHost` to the origins the app allows
+(`EQuantic:FrameHost:AllowedOrigins`, set by the config to the server's own port at `localhost`), and the
+frame hears only the origin it framed:
+
+1. **The framed page posts select, the frame hears it with its origin, and refresh goes back**: a press in
+   the frame reaches the page's `OnMessage` with `http://127.0.0.1:<port>`, and the page's `Post` reaches
+   the framed page's subscription, once per version.
+2. **A message from any other window or origin is dropped on both sides**: what each page posts to its own
+   window is heard by neither, while a real message each way still is.
+3. **A framing page of an origin the app does not allow is neither heard nor heard from**: served at
+   `127.0.0.1`, which may frame the pages (`EQuantic:ContentSecurityPolicy:FrameAncestors`) and is no frame
+   host, the page hears nothing, and the framed page hears nothing from it.
+4. **Outside a frame the framed page says so, and its post goes nowhere**: the server renders it unframed,
+   and a press sends nothing.
+
 `E2E_PORT` runs the server on another port, beside another checkout's.
 
 ## Estrutura
@@ -156,6 +174,7 @@ tests/e2e/
 ├── tests/
 │   ├── app-layout.spec.ts     # The app's layout stays mounted (#1129)
 │   ├── contrast.spec.ts       # Contrast levels in a real browser (#340)
+│   ├── frame-messages.spec.ts # A page and the page it frames talk (#2078)
 │   ├── listener.spec.ts       # A listener in a real browser (#1562)
 │   ├── content-security.spec.ts # The strict policy in a real browser (#1270)
 │   ├── passkeys.spec.ts       # Passkeys through IPasskeys (#1017)

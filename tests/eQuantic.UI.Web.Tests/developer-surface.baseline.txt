@@ -35,6 +35,7 @@ msbuild eQuantic.UI.Sdk.Native EQuanticVectorsFile
 msbuild eQuantic.UI.Sdk.Native EQuanticVectorsNamespace
 msbuild eQuantic.UI.Sdk.Native IsEQuanticDevMode
 config EQuantic:ContentSecurityPolicy
+config EQuantic:FrameHost
 config EQuantic:ServerActions
 config EQuantic:ServerEvents
 config EQuantic:Uploads
