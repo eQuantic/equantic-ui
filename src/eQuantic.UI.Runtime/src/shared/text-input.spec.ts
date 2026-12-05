@@ -137,6 +137,9 @@ describe('text entry primitive (C# cross-pin)', () => {
     ['url', 'text', 'url', 'url'],
     ['number', 'text', 'numeric', undefined],
     ['decimal', 'text', 'decimal', undefined],
+    // No inputmode opens a pad with a minus on an iPhone: a signed number asks for the text keyboard (#2077).
+    ['signedNumber', 'text', 'text', undefined],
+    ['signedDecimal', 'text', 'text', undefined],
   ] as const)('a %s entry opens its keyboard and offers its autofill', (kind, type, mode, autofill) => {
     const { input } = entryParts(lower(new TextEntry('', null, { kind })) as HtmlNode);
     expect(input.attributes['type']).toBe(type);

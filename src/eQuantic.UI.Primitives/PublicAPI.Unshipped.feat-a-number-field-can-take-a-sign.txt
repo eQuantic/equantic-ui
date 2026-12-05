@@ -1,0 +1,3 @@
+#nullable enable
+eQuantic.UI.Primitives.TextEntryKind.SignedNumber = 6 -> eQuantic.UI.Primitives.TextEntryKind
+eQuantic.UI.Primitives.TextEntryKind.SignedDecimal = 7 -> eQuantic.UI.Primitives.TextEntryKind

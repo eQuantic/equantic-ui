@@ -232,7 +232,8 @@ export type TextDirectionValue = 'leftToRight' | 'rightToLeft';
 
 export type TextEditKindValue = 'typed' | 'pasted' | 'deletedBackward' | 'deletedForward';
 
-export type TextEntryKindValue = 'text' | 'email' | 'phone' | 'url' | 'number' | 'decimal';
+export type TextEntryKindValue =
+  'text' | 'email' | 'phone' | 'url' | 'number' | 'decimal' | 'signedNumber' | 'signedDecimal';
 
 export type ThemeModeValue = 'light' | 'dark';
 

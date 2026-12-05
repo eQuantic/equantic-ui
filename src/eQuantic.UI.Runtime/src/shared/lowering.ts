@@ -2030,7 +2030,9 @@ function lowerOverlay(node: OverlayNode, context: LoweringContext, path: string)
   return layer;
 }
 
-/** Each kind's keyboard (`inputmode`) and autofill (`autocomplete`), `text` having neither (C# twin). */
+/** Each kind's keyboard (`inputmode`) and autofill (`autocomplete`), `text` having neither (C# twin). A signed
+ * number asks for the text keyboard: no `inputmode` opens a pad with a minus on an iPhone, and the text
+ * keyboard's numbers page has it on iOS and Android alike. */
 const ENTRY_KINDS: Readonly<Record<TextEntryKindValue, readonly [string | null, string | null]>> = {
   text: [null, null],
   email: ['email', 'email'],
@@ -2038,6 +2040,8 @@ const ENTRY_KINDS: Readonly<Record<TextEntryKindValue, readonly [string | null, 
   url: ['url', 'url'],
   number: ['numeric', null],
   decimal: ['decimal', null],
+  signedNumber: ['text', null],
+  signedDecimal: ['text', null],
 };
 
 /** C# twin (`WriteKind`): what a single-line entry's kind says to the browser, in the server's order.

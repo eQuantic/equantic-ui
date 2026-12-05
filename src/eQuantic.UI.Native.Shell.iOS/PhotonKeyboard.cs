@@ -110,7 +110,9 @@ internal sealed class PhotonKeyboard : IDisposable
         if (_proxy.IsFirstResponder) _proxy.ReloadInputViews();
     }
 
-    /// <summary>The keyboard each kind opens.</summary>
+    /// <summary>The keyboard each kind opens. Neither of iOS's number pads has a minus, so a signed number
+    /// opens the numbers and punctuation, which has the digits, the minus and both decimal separators, as
+    /// Flutter's iOS embedder does for <c>numberWithOptions(signed: true)</c>.</summary>
     private static UIKeyboardType Keyboard(TextEntryKind kind) => kind switch
     {
         TextEntryKind.Email => UIKeyboardType.EmailAddress,
@@ -118,6 +120,7 @@ internal sealed class PhotonKeyboard : IDisposable
         TextEntryKind.Url => UIKeyboardType.Url,
         TextEntryKind.Number => UIKeyboardType.NumberPad,
         TextEntryKind.Decimal => UIKeyboardType.DecimalPad,
+        TextEntryKind.SignedNumber or TextEntryKind.SignedDecimal => UIKeyboardType.NumbersAndPunctuation,
         _ => UIKeyboardType.Default,
     };
 

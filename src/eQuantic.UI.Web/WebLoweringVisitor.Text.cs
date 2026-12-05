@@ -96,8 +96,11 @@ internal sealed partial class WebLoweringVisitor
     /// opens (<c>inputmode</c>), the autofill offered (<c>autocomplete</c>) and that a value is not prose.
     /// <c>inputmode</c> and not <c>type</c>, but for the telephone: <c>type="email"</c> and
     /// <c>type="number"</c> refuse the selection API the client calls to place an autofocused entry's caret,
-    /// and a number input writes only the invariant decimal point. An obscured entry keeps its keyboard and
-    /// offers no autofill of the kind. Written in the order the client twin writes it (lowering.ts).
+    /// and a number input writes only the invariant decimal point. A signed number asks for the text keyboard,
+    /// <c>inputmode="text"</c>: no <c>inputmode</c> opens a pad with a minus on an iPhone (the digits and the
+    /// decimal pads have none, and a phone's pad would offer the telephone's autofill), and the text keyboard's
+    /// numbers page has the minus on iOS and Android alike. An obscured entry keeps its keyboard and offers no
+    /// autofill of the kind. Written in the order the client twin writes it (lowering.ts).
     /// </summary>
     private static void WriteKind(Dictionary<string, string> attributes, TextEntry entry)
     {
@@ -108,6 +111,7 @@ internal sealed partial class WebLoweringVisitor
             TextEntryKind.Url => ("url", "url"),
             TextEntryKind.Number => ("numeric", null),
             TextEntryKind.Decimal => ("decimal", null),
+            TextEntryKind.SignedNumber or TextEntryKind.SignedDecimal => ("text", null),
             _ => (null, null),
         };
         if (mode is null) return;

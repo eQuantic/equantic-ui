@@ -932,4 +932,84 @@ public class PhoneKeyboardTests
             System.Globalization.CultureInfo.CurrentCulture = previous;
         }
     }
+
+    // ---- a signed number (#2077) -------------------------------------------------------------------
+
+    /// <summary>A price that is never below zero, an adjustment and a temperature that may be, and a count of
+    /// days with no minimum: what francinebolos-web's forms hold.</summary>
+    private sealed class SignedForm : Primitives.StatefulComponent
+    {
+        public long? Adjustment;
+        public int? Offset;
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            column.Add(new MoneyInput(null, _ => { }, null, Currency.Euro, min: 0, semanticLabel: "Price"));
+            column.Add(new MoneyInput(Adjustment, value => SetState(() => Adjustment = value), null, Currency.Euro,
+                min: -100000, max: 100000, semanticLabel: "Adjustment"));
+            column.Add(new NumberInput(Offset, value => SetState(() => Offset = value), null, "°C", min: -10, max: 40,
+                semanticLabel: "Offset"));
+            column.Add(new NumberInput(null, _ => { }, null, "dias", semanticLabel: "Days"));
+            return column;
+        }
+    }
+
+    /// <summary>
+    /// A field whose minimum is below zero tells the shell a signed kind, which opens a keyboard with the minus
+    /// (iOS's numbers and punctuation, Android's digits with the sign): neither of iOS's number pads has one.
+    /// The keyboard starts over between a signed field and an unsigned one, since each is another keyboard, and
+    /// the minus typed on it reaches the app as a negative value. A minimum of zero and no minimum keep the pads.
+    /// </summary>
+    [Fact]
+    public void AMinimumBelowZero_TellsTheShellASignedKind_AndTheMinusReachesTheApp()
+    {
+        var previous = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("pt-PT");
+        try
+        {
+            var form = new SignedForm();
+            var host = new PhotonHost(form, PhotonTheme.Instance, ThemeMode.Light, 400, 600);
+            var frame = host.RenderFrame(new DisplayListBuilder());
+            Tap(host, frame.TextRegions[0].Bounds.Center);
+            host.RenderFrame(new DisplayListBuilder(), 16);
+            var session = new TextInputSession(host);
+
+            var seen = new List<(TextInputChange, string, TextEntryKind)>();
+            seen.Add((session.Poll(), host.TextTarget!.Label!, session.Kind));
+            for (var i = 1; i < 4; i++)
+            {
+                host.KeyDown("Tab");
+                host.RenderFrame(new DisplayListBuilder(), 32 + i);
+                seen.Add((session.Poll(), host.TextTarget!.Label!, session.Kind));
+            }
+
+            seen.Should().Equal(
+                (TextInputChange.Began, "Price (€)", TextEntryKind.Decimal),
+                (TextInputChange.Retargeted, "Adjustment (€)", TextEntryKind.SignedDecimal),
+                (TextInputChange.Retargeted, "Offset (°C)", TextEntryKind.SignedNumber),
+                (TextInputChange.Retargeted, "Days (dias)", TextEntryKind.Number));
+
+            // Back to the adjustment, and the minus typed on its keyboard: the Euribor of 2020.
+            host.KeyDown("Tab", KeyModifiers.Shift);
+            host.KeyDown("Tab", KeyModifiers.Shift);
+            host.RenderFrame(new DisplayListBuilder(), 48);
+            session.Poll().Should().Be(TextInputChange.Retargeted);
+            session.Kind.Should().Be(TextEntryKind.SignedDecimal);
+            session.Update(TextEditingValue.Collapsed("-0,5", 4)).Should().BeTrue();
+            host.RenderFrame(new DisplayListBuilder(), 64);
+            form.Adjustment.Should().Be(-50);
+
+            host.KeyDown("Tab");
+            host.RenderFrame(new DisplayListBuilder(), 80);
+            session.Poll().Should().Be(TextInputChange.Retargeted);
+            session.Update(TextEditingValue.Collapsed("-5", 2)).Should().BeTrue();
+            host.RenderFrame(new DisplayListBuilder(), 96);
+            form.Offset.Should().Be(-5);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previous;
+        }
+    }
 }

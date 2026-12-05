@@ -253,4 +253,42 @@ public class AmountInputsTests
         grams.Handed.Should().Equal([1500]);
         grams.Observe().Invalid.Should().BeTrue();
     }
+
+    // ---- A sign below zero (#2077) ----------------------------------------------------------------------
+
+    /// <summary>
+    /// A field whose minimum is below zero takes a sign, so a phone opens a keyboard with the minus: an iPhone's
+    /// digits and decimal pads have none. A minimum of zero and no minimum keep the pad, so <c>Min &lt;= 0</c> and
+    /// <c>Min is not null</c>, the two readings a hurried fix would take, both fail here.
+    /// </summary>
+    [Fact]
+    public void AMinimumBelowZero_TakesASign_AndZeroOrNoneKeepsThePad()
+    {
+        AmountDriver.Money("pt-PT", null, Currency.Euro, min: -100000).Entry().Kind.Should().Be(TextEntryKind.SignedDecimal);
+        AmountDriver.Money("pt-PT", null, Currency.Euro, min: -1).Observe().Keyboard.Should().Be("text");
+        AmountDriver.Money("pt-PT", null, Currency.Euro, min: 0).Observe().Keyboard.Should().Be("decimal");
+        AmountDriver.Money("pt-PT", null, Currency.Euro).Observe().Keyboard.Should().Be("decimal");
+
+        AmountDriver.Number("pt-PT", null, "°C", min: -10).Entry().Kind.Should().Be(TextEntryKind.SignedNumber);
+        AmountDriver.Number("pt-PT", null, "°C", min: -1).Observe().Keyboard.Should().Be("text");
+        AmountDriver.Number("pt-PT", null, "dias", min: 0).Observe().Keyboard.Should().Be("numeric");
+        AmountDriver.Number("pt-PT", null, "dias").Observe().Keyboard.Should().Be("numeric");
+    }
+
+    /// <summary>The Euribor of 2020 and an adjustment in Portugal: what the issue could not type on an iPhone.</summary>
+    [Fact]
+    public void ANegativeAmountAndANegativeNumber_AreTypedAndHandedOn()
+    {
+        var adjustment = AmountDriver.Money("pt-PT", null, Currency.Euro, min: -100000, max: 100000);
+        adjustment.Type("-0,5");
+        adjustment.Handed.Should().Equal([-50L]);
+        adjustment.Observe().Invalid.Should().BeFalse();
+
+        var offset = AmountDriver.Number("pt-PT", null, "°C", min: -10, max: 40);
+        offset.Type("-5");
+        offset.Handed.Should().Equal([-5L]);
+        offset.Type("-15");
+        offset.Handed.Should().Equal([-5L]);
+        offset.Observe().Invalid.Should().BeTrue();
+    }
 }

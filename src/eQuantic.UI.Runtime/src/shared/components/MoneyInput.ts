@@ -62,7 +62,7 @@ export class MoneyInput extends StatefulComponent {
         let leads = (($0) => ($0 === 0 || $0 === 2))($eq.text.numberFormat(false).currencyPositivePattern);
         let typed: any; 
         let error = this.error ?? ((typed = this._typing) != null ? VisualNode.fromString(this.complaint(typed)) : null);
-        return new TextInput(shown, this.onChanged == null ? null : $eq.delegates.bound(this, this.type), this.title, this.placeholder, this.helper, error, null, this.size, null, 'decimal', leads ? this.currency.symbol : null, leads ? null : this.currency.symbol, this.style, this.semanticLabel, { disabled: this.disabled, onFocusChanged: $eq.delegates.bound(this, this.focus).bind(this) });
+        return new TextInput(shown, this.onChanged == null ? null : $eq.delegates.bound(this, this.type), this.title, this.placeholder, this.helper, error, null, this.size, null, (($0) => ($0 != null && $0 < 0n))(this.min) ? 'signedDecimal' : 'decimal', leads ? this.currency.symbol : null, leads ? null : this.currency.symbol, this.style, this.semanticLabel, { disabled: this.disabled, onFocusChanged: $eq.delegates.bound(this, this.focus).bind(this) });
     }
 
     adoptConfig(next: UiComponent) {

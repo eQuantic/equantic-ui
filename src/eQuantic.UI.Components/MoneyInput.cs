@@ -5,7 +5,9 @@ namespace eQuantic.UI.Components;
 
 /// <summary>
 /// An amount of money, typed: a <see cref="TextInput"/> of kind <see cref="TextEntryKind.Decimal"/>, so a
-/// phone opens the decimal keypad, holding an amount in the currency's minor units (cents for the euro).
+/// phone opens the decimal keypad, holding an amount in the currency's minor units (cents for the euro). A
+/// field whose <see cref="Min"/> is below zero, an adjustment or a balance, is of kind
+/// <see cref="TextEntryKind.SignedDecimal"/>, so a phone opens a keyboard that has the minus.
 /// <para>
 /// The field writes the amount as the culture writes a number with the currency's digits (<c>1 234,50</c>),
 /// and what is typed stays as it was typed until the field is left: taking the focus rewrites nothing, since a
@@ -67,7 +69,8 @@ public sealed class MoneyInput : StatefulComponent
     public string? SemanticLabel { get; private set; }
     public Currency Currency { get; private set; }
 
-    /// <summary>The least amount the field hands on, in minor units.</summary>
+    /// <summary>The least amount the field hands on, in minor units. Below zero, the field takes a sign
+    /// (<see cref="TextEntryKind.SignedDecimal"/>), and a phone opens a keyboard that has the minus.</summary>
     public long? Min { get; private set; }
 
     /// <summary>The greatest amount the field hands on, in minor units.</summary>
@@ -125,7 +128,7 @@ public sealed class MoneyInput : StatefulComponent
         // The app's error first: it knows what the field is for.
         var error = Error ?? (_typing is { } typed ? (VisualNode?)Complaint(typed) : null);
         return new TextInput(shown, OnChanged is null ? null : Type, Title, Placeholder, Helper, error,
-            size: Size, kind: TextEntryKind.Decimal,
+            size: Size, kind: Min is < 0 ? TextEntryKind.SignedDecimal : TextEntryKind.Decimal,
             prefix: leads ? Currency.Symbol : null, suffix: leads ? null : Currency.Symbol, style: Style, semanticLabel: SemanticLabel)
         {
             Disabled = Disabled,
