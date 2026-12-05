@@ -685,10 +685,10 @@ function lowerNode(
 function settleParts(node: VisualNodeValue, lowered: HtmlNode, mark: PartsMark, path: string): void {
   switch (node.nodeKind) {
     case 'labelPart':
-      partLowered(mark, false, lowered, `eq-label-${pathScope(path)}`);
+      partLowered(mark, false, lowered, `eq-label-${pathScope(path)}`, (node as unknown as LabelPartNode).namesContainer === true);
       return;
     case 'descriptionPart':
-      partLowered(mark, true, lowered, `eq-desc-${pathScope(path)}`);
+      partLowered(mark, true, lowered, `eq-desc-${pathScope(path)}`, false);
       return;
     case 'group':
     case 'liveRegion':

@@ -14,10 +14,10 @@ draws words only once built is the content of every naming case.
 
 ## 0. A part that names only its container (the vocabulary, then the realizers with their twins)
 
-- [ ] 0.1 `LabelPart.NamesContainer` (`bool`, `init`, default `false`) in `src/eQuantic.UI.Primitives/Nodes/LabelPart.cs`, documented with Flutter's `namesRoute`; Primitives' `PublicAPI.Unshipped`; `namesContainer` on `LabelPart` in `vocabulary.ts` and on `LabelPartNode` in `nodes.ts`, and the vocabulary twin's coverage test updated
-- [ ] 0.2 The web: `NamingParts.Part(…, containerOnly)` births the pending part container-only, passed from `WebLoweringVisitor.cs` where a `LabelPart` is lowered; its twin `partLowered(…, containerOnly)` in `naming-parts.ts`, from `lowering.ts`
-- [ ] 0.3 Photon: `NamedByParts.Part(…, containerOnly)`, from `Settle`'s `LabelPart` case
-- [ ] 0.4 Prove the flag in each funnel, a case per target and the TS twin (`naming-parts.spec.ts`): a modal overlay holding a column with a flagged part "Rename file" and an unlabelled entry is named "Rename file" and the entry takes nothing, failing with the flag ignored; the same with two unlabelled entries names the overlay and refuses nothing, failing with the flag ignored (the refusal is thrown); and the same tree with the part unflagged names the entry as today. Every existing naming case runs unchanged
+- [x] 0.1 `LabelPart.NamesContainer` (`bool`, `init`, default `false`) in `src/eQuantic.UI.Primitives/Nodes/LabelPart.cs`, documented with Flutter's `namesRoute`; Primitives' `PublicAPI.Unshipped`; `namesContainer` on `LabelPart` in `vocabulary.ts` and on `LabelPartNode` in `nodes.ts`, and the vocabulary twin's coverage test updated
+- [x] 0.2 The web: `NamingParts.Part(…, containerOnly)` births the pending part container-only, passed from `WebLoweringVisitor.cs` where a `LabelPart` is lowered; its twin `partLowered(…, containerOnly)` in `naming-parts.ts`, from `lowering.ts`
+- [x] 0.3 Photon: `NamedByParts.Part(…, containerOnly)`, from `Settle`'s `LabelPart` case
+- [x] 0.4 Prove the flag in each funnel, a case per target and the TS twin (`naming-parts.spec.ts`): a modal overlay holding a column with a flagged part "Rename file" and an unlabelled entry is named "Rename file" and the entry takes nothing, failing with the flag ignored; the same with two unlabelled entries names the overlay and refuses nothing, failing with the flag ignored (the refusal is thrown); and the same tree with the part unflagged names the entry as today. Every existing naming case runs unchanged
 
 ## 1. The dialog and its actions
 
