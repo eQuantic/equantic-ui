@@ -678,7 +678,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new DialogAction('Delete'),
       ]),
     ),
-    'list-item': still(new ListItem('Title', 'and a subtitle')),
+    'list-item': still(new ListItem(VisualNode.fromString('Title'), VisualNode.fromString('and a subtitle'))),
     'list-view': still(
       new ListView(
         3,
@@ -711,7 +711,10 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     ),
     'list-with-a-style': still(
       new List(
-        [new ListItem('Inbox'), new ListItem('Sent', null, null, new ListTheme({ itemHeight: 71 }))],
+        [
+          new ListItem(VisualNode.fromString('Inbox')),
+          new ListItem(VisualNode.fromString('Sent'), null, null, new ListTheme({ itemHeight: 71 })),
+        ],
         true,
         new ListTheme({ itemHeight: 61 }),
       ),
@@ -811,8 +814,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'drawer-open': still(new Drawer(new Text('side', 'bodyM', photonTheme.textPrimary), true)),
     accordion: still(
       new Accordion([
-        Object.assign(new AccordionItem('First'), { content: new Text('one', 'bodyM', photonTheme.textPrimary) }),
-        Object.assign(new AccordionItem('Second'), { content: new Text('two', 'bodyM', photonTheme.textPrimary) }),
+        Object.assign(new AccordionItem(VisualNode.fromString('First')), { content: new Text('one', 'bodyM', photonTheme.textPrimary) }),
+        Object.assign(new AccordionItem(VisualNode.fromString('Second')), { content: new Text('two', 'bodyM', photonTheme.textPrimary) }),
       ]),
     ),
     'select-opens': { node: new Select(['alpha', 'beta', 'gamma'], 0), presses: [0] },
@@ -957,8 +960,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'accordion-switches': {
       node: new Accordion(
         [
-          Object.assign(new AccordionItem('One'), { content: new Text('body one', 'bodyM', photonTheme.textPrimary) }),
-          Object.assign(new AccordionItem('Two'), { content: new Text('body two', 'bodyM', photonTheme.textPrimary) }),
+          Object.assign(new AccordionItem(VisualNode.fromString('One')), { content: new Text('body one', 'bodyM', photonTheme.textPrimary) }),
+          Object.assign(new AccordionItem(VisualNode.fromString('Two')), { content: new Text('body two', 'bodyM', photonTheme.textPrimary) }),
         ],
         0,
       ),

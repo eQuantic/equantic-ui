@@ -262,4 +262,207 @@ public class RendererTargetPoolTests
         pop.Should().Throw<InvalidOperationException>(
             "a scope that ends before it begins has no target to composite from");
     }
+
+    // ---- #2038: a layer nothing of which reaches the surface takes no target -------------------------------------
+
+    private static readonly Paint Ink = Paint.Solid(Color.Black);
+
+    private static DisplayList Scene(Action<DisplayListBuilder> compose)
+    {
+        var builder = new DisplayListBuilder();
+        builder.Clear(Color.White);
+        compose(builder);
+        return builder.Build();
+    }
+
+    private static void Masked(DisplayListBuilder builder, Rect box, Action<DisplayListBuilder> content)
+    {
+        OpacityMaskLayerTests.PushMask(builder, new LinearOpacityGradient(90, [new(0, 1), new(1, 0)]), box);
+        content(builder);
+        builder.PopLayer();
+    }
+
+    private static void Group(DisplayListBuilder builder, Action<DisplayListBuilder> content)
+    {
+        builder.PushLayer(0.5f);
+        content(builder);
+        builder.PopLayer();
+    }
+
+    /// <summary>Each scene's layers are entirely past the 64 by 64 window, by the window's own reckoning of what
+    /// a command paints: its shape under its transform, its stroke, its blur and its clip.</summary>
+    public static TheoryData<string> PastTheSurface => new()
+    {
+        "a group below the window",
+        "a masked box beyond its right edge",
+        "a masked box whose content is on screen",
+        "a group whose fill the clip cuts away",
+        "a group moved off by its transform",
+        "a group inside a group, both below the window",
+        "a group holding only a backdrop",
+        "an empty group",
+    };
+
+    private static DisplayList PastTheSurfaceScene(string name) => Scene(b =>
+    {
+        switch (name)
+        {
+            case "a group below the window":
+                Group(b, g => g.FillRect(new Rect(0, 70, 64, 40), Ink));
+                break;
+            case "a masked box beyond its right edge":
+                Masked(b, new Rect(80, 0, 40, 40), m => m.FillRect(new Rect(80, 0, 40, 40), Ink));
+                break;
+            case "a masked box whose content is on screen":
+                // The mask's rect is past the edge: whatever the content, nothing of the layer shows.
+                Masked(b, new Rect(0, 90, 40, 40), m => m.FillRect(new Rect(0, 0, 64, 64), Ink));
+                break;
+            case "a group whose fill the clip cuts away":
+                b.PushClip(new RRect(new Rect(40, 40, 10, 10), new CornerRadii(0)));
+                Group(b, g => g.FillRect(new Rect(0, 0, 20, 20), Ink));
+                b.PopClip();
+                break;
+            case "a group moved off by its transform":
+                b.PushTransform(Matrix2D.Translation(0, 200));
+                Group(b, g => g.FillRect(new Rect(0, 0, 64, 64), Ink));
+                b.Pop();
+                break;
+            case "a group inside a group, both below the window":
+                Group(b, g => Group(g, inner => inner.FillRect(new Rect(0, 100, 64, 40), Ink)));
+                break;
+            case "a group holding only a backdrop":
+                // Inside a layer a backdrop is fenced and draws nothing, on every renderer.
+                Group(b, g => g.BackdropBlur(new RRect(new Rect(0, 0, 64, 64), new CornerRadii(0)), 8));
+                break;
+            case "an empty group":
+                Group(b, _ => { });
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(name), name, "No scene of that name: it would test an empty frame.");
+        }
+    });
+
+    [Theory]
+    [MemberData(nameof(PastTheSurface))]
+    public void ALayerPastTheSurface_TakesNoTarget_AndDrawsNothingOfIt(string name)
+    {
+        var device = new CountingDevice();
+        using var renderer = new RhiRenderer(device);
+
+        renderer.Render(PastTheSurfaceScene(name), new Window(device));
+
+        device.Created.Should().Be(0, "nothing of the layer reaches the window, so it takes no target");
+        device.Log.Should().Equal(["begin window", "submit window wait=False"], "and no pass of its own");
+    }
+
+    /// <summary>Each scene's layer has one part, sometimes a single pixel, on the 64 by 64 window.</summary>
+    public static TheoryData<string> AcrossTheEdge => new()
+    {
+        "a group over the right edge",
+        "a masked box over the bottom edge",
+        "a group past the edge whose stroke reaches in",
+        "a group past the edge whose shadow's blur reaches in",
+        "a group past the edge but for part of the last column",
+        "a group past the edge whose rotation brings it in",
+        "a group past the edge whose stretched edge's ramp reaches in",
+        "a group on screen holding one below the window",
+    };
+
+    private static DisplayList AcrossTheEdgeScene(string name) => Scene(b =>
+    {
+        switch (name)
+        {
+            case "a group over the right edge":
+                Group(b, g => g.FillRect(new Rect(50, 0, 40, 40), Ink));
+                break;
+            case "a masked box over the bottom edge":
+                Masked(b, new Rect(0, 50, 40, 40), m => m.FillRect(new Rect(0, 50, 40, 40), Ink));
+                break;
+            case "a group past the edge whose stroke reaches in":
+                Group(b, g => g.StrokeRRect(new RRect(new Rect(66, 0, 20, 20), new CornerRadii(0)), 8, Ink));
+                break;
+            case "a group past the edge whose shadow's blur reaches in":
+                Group(b, g => g.ShadowRRect(new RRect(new Rect(70, 0, 20, 20), new CornerRadii(0)), 0, 16, 0, Color.Black));
+                break;
+            case "a group past the edge but for part of the last column":
+                // Column 63's centre, 63.5, is 0.1 outside the fill, inside its half-pixel ramp: it paints that column at 40%.
+                Group(b, g => g.FillRect(new Rect(63.6f, 0, 20, 20), Ink));
+                break;
+            case "a group past the edge whose rotation brings it in":
+                b.PushTransform(Matrix2D.Rotation(MathF.PI / 4));
+                Group(b, g => g.FillRect(new Rect(70, -20, 20, 20), Ink));
+                b.Pop();
+                break;
+            case "a group past the edge whose stretched edge's ramp reaches in":
+                // Stretched 16 times along x, the fill starts at device x 65. The Reference ramps an edge over half a
+                // pixel at the AVERAGE scale, 4, which is two device pixels along x: column 63 is 0.094 local units
+                // in, 0.375 at that scale, and paints at 12%.
+                b.PushTransform(new Matrix2D(16, 0, 0, 1, 0, 0));
+                Group(b, g => g.FillRect(new Rect(65f / 16, 0, 2, 20), Ink));
+                b.Pop();
+                break;
+            case "a group on screen holding one below the window":
+                Group(b, g =>
+                {
+                    g.FillRect(new Rect(0, 0, 10, 10), Ink);
+                    Group(g, inner => inner.FillRect(new Rect(0, 100, 64, 40), Ink));
+                });
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(name), name, "No scene of that name: it would test an empty frame.");
+        }
+    });
+
+    [Theory]
+    [MemberData(nameof(AcrossTheEdge))]
+    public void ALayerAcrossTheEdge_StillTakesItsTarget(string name)
+    {
+        var device = new CountingDevice();
+        using var renderer = new RhiRenderer(device);
+
+        renderer.Render(AcrossTheEdgeScene(name), new Window(device));
+
+        device.Created.Should().Be(1, "part of the layer reaches the window, and only the layer that does takes a target");
+    }
+
+    /// <summary>
+    /// A presence exit replays a layer's recorded commands shifted by an offset (<see cref="DisplayListBuilder.Replay"/>).
+    /// The commands carry the offset, so the layer that slides off the window stops taking a target the frame it is
+    /// gone, and one that slides on takes it again.
+    /// </summary>
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(70, 0)]
+    [InlineData(-70, 0)]
+    [InlineData(60, 1)]
+    public void AReplayedLayer_IsReadWhereItsOffsetPutsIt(float offset, int targets)
+    {
+        var recorded = new DisplayListBuilder();
+        recorded.PushLayer(0.5f);
+        recorded.FillRect(new Rect(0, 0, 10, 10), Ink);
+        recorded.PopLayer();
+        var builder = new DisplayListBuilder();
+        builder.Clear(Color.White);
+        foreach (var command in recorded.CommandsFrom(0)) builder.Replay(command, Matrix2D.Translation(offset, 0));
+
+        var device = new CountingDevice();
+        using var renderer = new RhiRenderer(device);
+        renderer.Render(builder.Build(), new Window(device));
+
+        device.Created.Should().Be(targets);
+    }
+
+    [Fact]
+    public void TheGoldenSceneOfLayersPastTheEdge_TakesATargetForEachLayerThatShows()
+    {
+        var device = new CountingDevice();
+        using var renderer = new RhiRenderer(device);
+
+        renderer.Render(Golden.GoldenScenes.Build("layers-across-and-past-the-edge"),
+            new Window(device, Golden.GoldenScenes.Width, Golden.GoldenScenes.Height));
+
+        device.Created.Should().Be(4,
+            "the group over the right edge, the masked box over the bottom, the group whose shadow reaches in and the "
+            + "group on screen; never the one it holds below the surface, nor the three past it");
+    }
 }

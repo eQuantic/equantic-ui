@@ -1,4 +1,4 @@
-import { $eq, AccordionItem, Box, BoxStyle, BuildContext, Column, Divider, EdgeInsets, Flexible, Icon, IconGlyph, ListTheme, Pressable, Row, SizeValue, Sizing, Spacer, StatefulComponent, StyleDiff, Text, UiComponent } from "../runtime-exports";
+import { $eq, AccordionItem, Box, BoxStyle, BuildContext, Column, ContentStyle, Divider, EdgeInsets, Flexible, Icon, IconGlyph, ListTheme, Pressable, Row, SizeValue, Sizing, Spacer, StatefulComponent, StyleDiff, UiComponent } from "../runtime-exports";
 
 export class Accordion extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.Accordion';
@@ -37,7 +37,7 @@ export class Accordion extends StatefulComponent {
             let index = i;
             let open = this.isOpen(i);
             let header = new Row(slot?.headerGap ?? 8, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: SizeValue.fill });
-            header.add(new Text(item.title, 'label'));
+            header.add(new Box(new BoxStyle({ content: new ContentStyle({ role: 'label' }) }), item.title));
             header.add(new Flexible(new Spacer()));
             header.add(new Icon(IconGlyph.fromIcons(open ? 'chevronUp' : 'chevronDown'), slot?.chevronSize ?? 16, slot?.chevronColor ?? theme.textSecondary));
             column.add(new Pressable(new Box(new BoxStyle({ height: slot?.headerHeight ?? Sizing.height('large'), width: SizeValue.fill, padding: EdgeInsets.symmetric(paddingX, 0), hover: new StyleDiff({ background: slot?.quietFill ?? theme.surfaceSubtle }) }), header), () => this.toggle(index), { expanded: open }));

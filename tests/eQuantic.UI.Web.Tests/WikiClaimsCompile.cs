@@ -894,6 +894,15 @@ public class WikiClaimsCompile
             Checkbox(on, onChanged, "Remember me", disabled: true),
         ]);
 
+    /// <summary>Components' "A list row, a section or an action shows the app's own content", and Upgrading's call that
+    /// names what moved (#1615).</summary>
+    private static VisualNode ListsShowTheAppsOwnContent(Action open, VisualNode details, VisualNode row, Action archive) =>
+        Column(children: [
+            ListItem(Row(gap: Space.S1, children: [Text("Inbox"), Badge(3)]), "3 new", onPressed: open),
+            new Accordion([new AccordionItem(Row(gap: Space.S2, children: [Icon(Icons.Info), Text("Shipping")])) { Content = details }]),
+            new SwipeableRow(row, actionTitle: "Archive", Icons.Check, onAction: archive),
+        ]);
+
     /// <summary>Components' "A style of your own for lists, cards and tables", and Upgrading's calls for it (#1614).</summary>
     private static VisualNode ListsCardsAndTablesOwnStyles(IReadOnlyList<ListItem> rows, ColorToken brand, VisualNode body,
         IReadOnlyList<string> columns, IReadOnlyList<IReadOnlyList<string>> cells, IReadOnlyList<DataColumn> dataColumns,
