@@ -122,6 +122,30 @@ public static class UIExtensions
             ServiceDescriptor.Singleton<IValidateOptions<ServerActionsOptions>, ServerActionsOptionsValidator>());
         // The same origins, for every other endpoint a page sends to: the uploads ask it (#1214).
         services.TryAddSingleton<AllowedRequestOrigins>();
+        // The pages that may frame the app's pages and talk to them (#2078): read from configuration,
+        // added to in Program.cs, checked at start, and handed to the browser in the page's
+        // configuration, where IFrameHost compares every message's origin with them.
+        services.AddOptions<FrameHostOptions>()
+            .BindConfiguration(FrameHostOptions.SectionName)
+            .Configure(hosts =>
+            {
+                foreach (var origin in options.FrameHostOrigins) hosts.AllowedOrigins.Add(origin);
+            })
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<FrameHostOptions>, FrameHostOptionsValidator>());
+        // The same origins as the page serves them: in its configuration, and in the header that lets
+        // them alone frame it, with the policy on or off.
+        services.TryAddSingleton<FrameHosts>();
+        // A page that may talk to the app's pages has to be able to frame them: each one joins the
+        // policy's frame-ancestors when the app turned the policy on, and FrameHosts writes them
+        // alone when it did not.
+        services.AddOptions<ContentSecurityPolicyOptions>()
+            .Configure<IOptions<FrameHostOptions>>((policy, hosts) =>
+            {
+                foreach (var origin in hosts.Value.AllowedOrigins)
+                    policy.FrameAncestors.Add(ServerActionOrigins.Normalize(origin) ?? origin);
+            });
         services.AddSingleton<IServerActionRegistry>(sp =>
         {
             var registry = new ServerActionRegistry();
@@ -194,6 +218,7 @@ public static class UIExtensions
         services.TryAddSingleton<eQuantic.UI.Primitives.IServerEvents, AbsentCapabilities.ServerEvents>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IAnalytics, AbsentCapabilities.Analytics>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IClock, AbsentCapabilities.Clock>();
+        services.TryAddSingleton<eQuantic.UI.Primitives.IFrameHost, AbsentCapabilities.FrameHost>();
         // What ends hot reload with the host's services, for a host disposed without being stopped (#1375).
         services.TryAddSingleton<HotReload.HotReloadLifetime>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IFrameTicker, AbsentCapabilities.FrameTicker>();
@@ -1198,6 +1223,12 @@ public static class UIExtensions
             // page whose app never called UseServerEvents opened a stream the app's fallback
             // answered, and retried it forever while no subscription heard why.
             ServerEvents: options.ServerEvents is not null,
+            // The pages allowed to frame this one and talk to it (#2078): the browser checks every
+            // message's origin against them, and only the server reads the configuration that names
+            // them. Written when there are any.
+            FrameHosts: context.RequestServices.GetService<FrameHosts>()?.Origins is { Count: > 0 } frameHosts
+                ? frameHosts
+                : null,
             // What a developer reports an error raised inside the SDK against, read where it is
             // decided, the Server's own assembly. Development alone: a version is nothing a visitor needs.
             SdkVersion: isDevelopment ? SdkVersion : null), ClientConfig.Json);
@@ -1248,8 +1279,10 @@ public static class UIExtensions
                ;
         });
 
-        // The page's policy, with the nonce its scripts carry, when the app turned one on (#1267).
+        // The page's policy, with the nonce its scripts carry, when the app turned one on (#1267), and
+        // the frame hosts alone may frame it when that policy does not already say so (#2078).
         context.RequestServices.GetService<ContentSecurityPolicy>()?.WriteTo(context.Response, nonce);
+        context.RequestServices.GetService<FrameHosts>()?.RestrictFraming(context.Response);
         context.Response.ContentType = "text/html";
         await context.Response.WriteAsync(html);
     }

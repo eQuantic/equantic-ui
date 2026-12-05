@@ -28,6 +28,7 @@ import { afterWrite } from './after-write';
 import { installHoverRevealSuppression } from '../dom/hover-reveal';
 import { commitAnchoredPanels } from '../dom/anchor-inset';
 import { attachCameraStreams } from './devices/camera';
+import { commitFrameChannels } from './frame-channels';
 import { scheduleScrollViewportCommit } from './scroll-viewports';
 import { scheduleTableViewportCommit } from './table-viewports';
 import { scheduleInViewCommit } from './in-view';
@@ -197,6 +198,9 @@ export function exitPass(shortcutsDeclaredBy?: ShortcutDeclarer): void {
   // A CameraPreview lowered this pass has a fresh <video>, which exists once the pass is written: the
   // stream attaches then, at the moment the traps reconcile (#1830).
   afterWrite(attachCameraStreams);
+  // A WebFrame that talks adopts its iframe once the pass is written, and posts what the app asked it
+  // to post since, to the document in it (#2078).
+  afterWrite(commitFrameChannels);
   // Scroll views measure their viewport (and adopt an initial offset) once the pass is WRITTEN —
   // a windowed list is (offset, viewport), and neither is knowable before the pass has mounted.
   // Measured here, it was the tree before this one (see scroll-viewports.ts).
