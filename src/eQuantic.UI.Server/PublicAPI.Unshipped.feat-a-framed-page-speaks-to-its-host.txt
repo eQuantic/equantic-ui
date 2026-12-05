@@ -1,0 +1,6 @@
+#nullable enable
+eQuantic.UI.Server.FrameHostOptions
+eQuantic.UI.Server.FrameHostOptions.FrameHostOptions() -> void
+const eQuantic.UI.Server.FrameHostOptions.SectionName = "EQuantic:FrameHost" -> string!
+eQuantic.UI.Server.FrameHostOptions.AllowedOrigins.get -> System.Collections.Generic.IList<string!>!
+eQuantic.UI.Server.UIOptions.AllowFrameHostOrigins(params string![]! origins) -> eQuantic.UI.Server.UIOptions!

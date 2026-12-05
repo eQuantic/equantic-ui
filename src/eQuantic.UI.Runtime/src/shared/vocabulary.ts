@@ -51,6 +51,8 @@ import {
   artworkAspect,
   CornerRadii,
   EdgeInsets,
+  FrameMessage,
+  FramePost,
   Point,
   ScrollRequest,
   Size,
@@ -2537,7 +2539,8 @@ export class CameraPreview extends VisualNode {
  * [Flags] NUMBER (1 scripts · 2 same-origin · 4 forms · 8 popups · 16 payment · 32 camera ·
  * 64 microphone · 128 location · 256 fullscreen · 512 copy to clipboard · 1024 passkeys) exactly as
  * the C# enum crosses;
- * scripts-only until told otherwise, filling the parent unless given explicit dp.
+ * scripts-only until told otherwise, filling the parent unless given explicit dp. `onMessage` and
+ * `post` are its channel to the framed document (frame-channels.ts).
  */
 export class WebFrame extends VisualNode {
   readonly nodeKind = 'webFrame';
@@ -2547,6 +2550,10 @@ export class WebFrame extends VisualNode {
   width: SizeValue | number = SizeValue.fill;
   height: SizeValue | number = SizeValue.fill;
   cornerRadius?: CornerRadii;
+  /** What the framed document posts, from the frame's own origin only (C# `WebFrame.OnMessage`, #2078). */
+  onMessage: ((message: FrameMessage) => void) | null = null;
+  /** A message for the framed document, posted once per version (C# `WebFrame.Post`, #2078). */
+  post: FramePost | null = null;
 
   constructor(
     content: WebContent,
@@ -2556,6 +2563,8 @@ export class WebFrame extends VisualNode {
       width?: SizeValue | number;
       height?: SizeValue | number;
       cornerRadius?: CornerRadii;
+      onMessage?: ((message: FrameMessage) => void) | null;
+      post?: FramePost | null;
     },
   ) {
     super();

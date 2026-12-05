@@ -1,4 +1,4 @@
-import { $AdjustableRoleValue, $AlignmentValue, $CrossAlignValue, $DragAxisValue, $eq, $HitTestBehaviorValue, $IconsValue, $ImageFitValue, $LiveRegionUrgencyValue, $LoopEffectValue, $MainAlignValue, $NavigableMoveValue, $NavigableRoleValue, $PresenceMotionValue, $PressableRoleValue, $ScrollAxisValue, $SizeVariantValue, $TableCellRoleValue, $TableRoleValue, $TextAlignmentValue, $TextDirectionValue, $TextEntryKindValue, $TypeRoleValue, $VariantValue, AdaptiveNode, Adjustable, Anchored, AppBar, Avatar, Badge, Banner, BottomNavigation, Box, BoxConstraints, BoxStyle, Breadcrumb, Button, ButtonTheme, Calendar, CalendarTheme, CameraPreview, Canvas, CanvasPointer, Card, Checkbox, Chip, ChipTheme, CodeSurface, ColorToken, Column, ConstrainedBox, ContextMenu, ContextRequest, ContextTarget, CookieConsent, CornerRadii, Crumb, CultureOption, CultureSwitcher, Currency, CustomMultiChildLayout, CustomSingleChildLayout, DateOnly, DatePicker, DateTime, DateTimePicker, DescriptionPart, Dialog, DialogAction, Directionality, Divider, DragDismiss, Draggable, Drawer, Drawing, DropTarget, EdgeInsets, EmptyState, ExcludeSemantics, FileUpload, Flexible, GestureRecognizerFactory, Grid, GridTrack, Group, Hoverable, Icon, IconButton, IconButtonTheme, IconGlyph, Image, InFlow, InputTheme, InView, KeyChord, LabelPart, LayoutBuilder, LayoutId, Link, ListDetail, Listener, ListItem, ListTheme, ListView, LiveRegion, LoopMotion, Markdown, MenuItem, MergeSemantics, Mermaid, MoneyInput, MultiChildLayoutDelegate, Navigable, NavigationRail, NavigationTheme, NavItem, NumberInput, OpacityGradient, OpacityMask, OptionGroup, Overlay, PageIndicator, Pagination, PickedFile, Pinned, PointerEvent, Positioned, Presence, Pressable, Progress, ProgressBar, ProgressTheme, RadioGroup, RangeValue, RawGestureDetector, Row, SafeArea, ScrollView, SdkStrings, SearchField, SegmentedControl, SegmentedTheme, Select, SelectionControlsTheme, SheetSurface, Shortcut, Simulated, SingleChildLayoutDelegate, Size, SizeValue, Skeleton, Slider, Sortable, SortableItem, SortableTheme, SortAnnouncements, SortDrop, Spacer, Spinner, Stack, Stepper, Switch, TableOffset, TableRange, TableScroll, TableScrollRequest, TableSpans, TableView, TableViewCell, TableViewport, Tabs, Text, TextEntry, TextInput, TimeOnly, TimePicker, Toast, Tooltip, TreeEditRequest, TreeMove, TreeNode, TreeReloadRequest, TreeRowState, TreeView, TypeStyle, UploadedFile, UploadPolicy, Vector, VectorDrawing, VisualNode, WebContent, WebFrame } from "../runtime-exports";
+import { $AdjustableRoleValue, $AlignmentValue, $CrossAlignValue, $DragAxisValue, $eq, $HitTestBehaviorValue, $IconsValue, $ImageFitValue, $LiveRegionUrgencyValue, $LoopEffectValue, $MainAlignValue, $NavigableMoveValue, $NavigableRoleValue, $PresenceMotionValue, $PressableRoleValue, $ScrollAxisValue, $SizeVariantValue, $TableCellRoleValue, $TableRoleValue, $TextAlignmentValue, $TextDirectionValue, $TextEntryKindValue, $TypeRoleValue, $VariantValue, AdaptiveNode, Adjustable, Anchored, AppBar, Avatar, Badge, Banner, BottomNavigation, Box, BoxConstraints, BoxStyle, Breadcrumb, Button, ButtonTheme, Calendar, CalendarTheme, CameraPreview, Canvas, CanvasPointer, Card, CardTheme, Checkbox, Chip, ChipTheme, CodeSurface, ColorToken, Column, ConstrainedBox, ContextMenu, ContextRequest, ContextTarget, CookieConsent, CornerRadii, Crumb, CultureOption, CultureSwitcher, Currency, CustomMultiChildLayout, CustomSingleChildLayout, DateOnly, DatePicker, DateTime, DateTimePicker, DescriptionPart, Dialog, DialogAction, Directionality, Divider, DragDismiss, Draggable, Drawer, Drawing, DropTarget, EdgeInsets, EmptyState, ExcludeSemantics, FileUpload, Flexible, FrameMessage, FramePost, GestureRecognizerFactory, Grid, GridTrack, Group, Hoverable, Icon, IconButton, IconButtonTheme, IconGlyph, Image, InFlow, InputTheme, InView, KeyChord, LabelPart, LayoutBuilder, LayoutId, Link, ListDetail, Listener, ListItem, ListTheme, ListView, LiveRegion, LoopMotion, Markdown, MenuItem, MergeSemantics, Mermaid, MoneyInput, MultiChildLayoutDelegate, Navigable, NavigationRail, NavigationTheme, NavItem, NumberInput, OpacityGradient, OpacityMask, OptionGroup, Overlay, PageIndicator, Pagination, PickedFile, Pinned, PointerEvent, Positioned, Presence, Pressable, Progress, ProgressBar, ProgressTheme, RadioGroup, RangeValue, RawGestureDetector, Row, SafeArea, ScrollView, SdkStrings, SearchField, SegmentedControl, SegmentedTheme, Select, SelectionControlsTheme, SheetSurface, Shortcut, Simulated, SingleChildLayoutDelegate, Size, SizeValue, Skeleton, Slider, Sortable, SortableItem, SortableTheme, SortAnnouncements, SortDrop, Spacer, Spinner, Stack, Stepper, Switch, TableOffset, TableRange, TableScroll, TableScrollRequest, TableSpans, TableView, TableViewCell, TableViewport, Tabs, Text, TextEntry, TextInput, TimeOnly, TimePicker, Toast, Tooltip, TreeEditRequest, TreeMove, TreeNode, TreeReloadRequest, TreeRowState, TreeView, TypeStyle, UploadedFile, UploadPolicy, Vector, VectorDrawing, VisualNode, WebContent, WebFrame } from "../runtime-exports";
 
 export class UI {
     static column(gap: number = 0, main: $MainAlignValue = 'start', cross: $CrossAlignValue = 'stretch', wrap: boolean = false, runGap: number | null = null, padding: EdgeInsets | null = null, width?: SizeValue, height?: SizeValue, children: VisualNode[] | null = null) {
@@ -233,8 +233,8 @@ export class UI {
         return new SheetSurface(child, model, { onChanged: onChanged, label: label });
     }
 
-    static webFrame(content: WebContent, title: string, sandbox: number = 1, cornerRadius?: CornerRadii) {
-        return new WebFrame(content, title, { sandbox: sandbox, cornerRadius: cornerRadius });
+    static webFrame(content: WebContent, title: string, sandbox: number = 1, cornerRadius?: CornerRadii, onMessage: ((frameMessage: FrameMessage) => void) | null = null, post: FramePost | null = null) {
+        return new WebFrame(content, title, { sandbox: sandbox, cornerRadius: cornerRadius, onMessage: onMessage, post: post });
     }
 
     static button(child: VisualNode, variant: $VariantValue = 'primary', size: $SizeVariantValue = 'medium', onPressed: (() => void) | null = null, style: ButtonTheme | null = null) {
@@ -245,8 +245,8 @@ export class UI {
         return new CookieConsent(policyHref);
     }
 
-    static card(child: VisualNode, kind: string = 'elevated') {
-        return new Card(child, kind);
+    static card(child: VisualNode, kind: string = 'elevated', style: CardTheme | null = null) {
+        return new Card(child, kind, style);
     }
 
     static chip(child: VisualNode, kind: string = 'filter', selected: boolean = false, onPressed: (() => void) | null = null, onRemove: (() => void) | null = null, avatar: VisualNode | null = null, style: ChipTheme | null = null) {
@@ -329,8 +329,8 @@ export class UI {
         return new ProgressBar(value, variant, style, { label: label, valueText: valueText, prominent: prominent });
     }
 
-    static divider(inset: string = 'none', axis: string = 'horizontal') {
-        return new Divider(inset, axis);
+    static divider(inset: string = 'none', axis: string = 'horizontal', style: ListTheme | null = null) {
+        return new Divider(inset, axis, style);
     }
 
     static markdown(source: string) {
@@ -389,8 +389,8 @@ export class UI {
         return new PageIndicator(count, currentIndex, onSelected, style);
     }
 
-    static listItem(title: string, subtitle: string | null = null, onPressed: (() => void) | null = null) {
-        return new ListItem(title, subtitle, onPressed);
+    static listItem(title: string, subtitle: string | null = null, onPressed: (() => void) | null = null, style: ListTheme | null = null) {
+        return new ListItem(title, subtitle, onPressed, style);
     }
 
     static listView(count: number, itemExtent: number, itemBuilder: (value: number) => VisualNode, width?: SizeValue, height?: SizeValue) {
@@ -401,8 +401,8 @@ export class UI {
         return new TreeView(roots, selectedKey, onPressed, style, { loadChildren: loadChildren, onToggled: onToggled, expandedKeys: expandedKeys, revealPath: revealPath, label: label, height: height, rowBuilder: rowBuilder, onRenamed: onRenamed, onCreated: onCreated, edit: edit, reload: reload, busyKeys: busyKeys, menuBuilder: menuBuilder, onMenuSelect: onMenuSelect, onMoved: onMoved, canMove: canMove });
     }
 
-    static listDetail(list: () => VisualNode, detail: (() => VisualNode) | null = null, onBack: (() => void) | null = null) {
-        return new ListDetail(list, detail, onBack);
+    static listDetail(list: () => VisualNode, detail: (() => VisualNode) | null = null, onBack: (() => void) | null = null, style: ListTheme | null = null) {
+        return new ListDetail(list, detail, onBack, style);
     }
 
     static dialog(title: string, body: string, actions: DialogAction[], dismissible: boolean = false, onDismiss: (() => void) | null = null) {
