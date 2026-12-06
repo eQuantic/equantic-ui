@@ -1,3 +1,0 @@
-#nullable enable
-eQuantic.UI.Testing.HydrationOptions.Cookies.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
-eQuantic.UI.Testing.HydrationOptions.Cookies.init -> void
