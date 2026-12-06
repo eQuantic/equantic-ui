@@ -7152,6 +7152,48 @@ record of a release, the wiki's Upgrading page is the distillate.
   [#2091](https://github.com/eQuantic/equantic-ui/issues/2091), four the family slices that already promise them
   (#1611, #1613), and three are kept, the defaults an item's or a row's builder replaces and the glyph a tree draws
   beside a new item's name field.
+- **2026-12-05 · 0.2.0-preview.77 released** from `028f174cd`. It ships dialogs, menus and notices with a style of their
+  own and a menu's item builder (#1612), a page that frames another hydrated in a test with the server sizing a frame
+  as the browser does (#2097), a mask held in a page's state that comes back as it was built (#2073), and the catalog
+  guard that sees a member taking only a glyph where content belongs (#2001). The release folded two per-change API
+  files, the one #2090 left after the last release included, six ledger entries and one runtime delta, for a base of
+  421,762 bytes, and its contract breaks are on the Upgrading page. Its first turn in the merge queue ended when a
+  macOS runner could not load `actions/checkout`, and its second when the run of the group the first turn discarded
+  was cancelled: both runs share the group's branch name, so the cancel took the release out of the queue too. The
+  third turn merged it. The tag's run was green on its first attempt and published 55 packages at 22:07Z. An app
+  restores at 0.2.0-preview.77 from nuget.org, measured on a fresh app and an empty package cache
+  ([#2101](https://github.com/eQuantic/equantic-ui/issues/2101),
+  *[v0.2.0-preview.77](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.77)*).
+- **2026-12-05 · A number or decimal field can say it takes a sign, so every phone's keyboard offers the minus**: a
+  Task under #190 ([#2077](https://github.com/eQuantic/equantic-ui/issues/2077)). `TextEntryKind` had `Number` and
+  `Decimal`, and every target opened a keyboard with no minus for both, so an iPhone could not type a negative value
+  in a `NumberInput` or a `MoneyInput` whose `min` allowed one: francinebolos-web's loan reviews take a Euribor that
+  stayed below zero from 2015 to 2022. Two kinds join the enum, `SignedNumber` and `SignedDecimal`, Flutter's
+  `numberWithOptions(signed: true)`, and both inputs take them by themselves when their `min` is below zero. iOS opens
+  `NumbersAndPunctuation`, as Flutter's embedder does, Android adds `NumberFlagSigned`, and the web asks for the text
+  keyboard, `inputmode="text"`, since no `inputmode` opens an iPhone pad with a minus. An unsigned field keeps its pad.
+- **2026-12-05 · An upload's refusal says why in the page's language**: a Bug under #206
+  ([#2026](https://github.com/eQuantic/equantic-ui/issues/2026)). A European Portuguese back office read each
+  refused photograph's row say "Only .jpg, .jpeg, .png, .webp files are accepted here.", beside an area the SDK
+  already spoke Portuguese in, and the size in bytes where the area's hint said megabytes: `UploadPolicy.RefusalOf`
+  wrote both refusals as English sentences. It answers the rule now, an `UploadRefusal` (`Format` or `Size`),
+  `Upload.Refusal` names it on a failed upload, and the words are `SdkStrings.UploadRefused` in English, European
+  and Brazilian Portuguese and Spanish, with the formats and the size named as the hint names them. The row says
+  them, and the server answers a refused file with the same words under the request's culture, which the page names
+  in the creation's address as a Server Action's call does: the Server references `Components` for them, an edge
+  `docs/ARCHITECTURE-AUDIT.md` records. The protocol's engine no longer holds the largest policy's size, which
+  refused a file past it in its own English before the policy was asked. A refused upload's `Error` is null, since
+  it has no words of its own.
+- **2026-12-05 · A page is hydrated in a test as a browser holding cookies sees it**: a Task under #898
+  ([#2102](https://github.com/eQuantic/equantic-ui/issues/2102)). `HydrationAssert` asked for the page with no cookie
+  and kept none across a redirect, so a page drawn for a cookie could only be hydrated in its anonymous form: a real
+  site's pages, marked for an editor behind a preview link that turns a ticket into two cookies, passed their rows
+  vacuously. `HydrationOptions.Cookies` now names the cookies the browser holds; the harness follows each redirect
+  itself with a jar that keeps what each answer sets, Path and Max-Age honoured, and gives the window's own jar every
+  cookie before the page's scripts run, `HttpOnly` kept, so the page's server actions carry them; a Secure cookie
+  reaches them on the loopback, as a browser sends it there, one named `__Host-` or `__Secure-` too. Proved both ways: with the harness as it was, and with
+  cookies sent on the page's request alone, the page drawn for a cookie and the one a redirect leads to fail, the
+  second saying its server action heard nothing.
 
 ## Retired documents
 

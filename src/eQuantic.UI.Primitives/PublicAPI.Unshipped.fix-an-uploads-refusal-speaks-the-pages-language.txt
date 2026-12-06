@@ -1,7 +1,0 @@
-#nullable enable
-*REMOVED*eQuantic.UI.Primitives.UploadPolicy.RefusalOf(string! fileName, long size) -> string?
-eQuantic.UI.Primitives.Upload.Refusal.get -> eQuantic.UI.Primitives.UploadRefusal?
-eQuantic.UI.Primitives.UploadPolicy.RefusalOf(string! fileName, long size) -> eQuantic.UI.Primitives.UploadRefusal?
-eQuantic.UI.Primitives.UploadRefusal.Format = 0 -> eQuantic.UI.Primitives.UploadRefusal
-eQuantic.UI.Primitives.UploadRefusal.Size = 1 -> eQuantic.UI.Primitives.UploadRefusal
-eQuantic.UI.Primitives.UploadRefusal

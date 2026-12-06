@@ -1796,6 +1796,9 @@ static eQuantic.UI.Components.SdkStrings.UploadDropOneHere.get -> string!
 static eQuantic.UI.Components.SdkStrings.UploadPause.get -> string!
 static eQuantic.UI.Components.SdkStrings.UploadPaused.get -> string!
 static eQuantic.UI.Components.SdkStrings.UploadProgress(string! fileName) -> string!
+static eQuantic.UI.Components.SdkStrings.UploadRefused(eQuantic.UI.Primitives.UploadPolicy! policy, eQuantic.UI.Primitives.UploadRefusal refusal) -> string!
+static eQuantic.UI.Components.SdkStrings.UploadRefusedFormat(string! formats) -> string!
+static eQuantic.UI.Components.SdkStrings.UploadRefusedSize(string! size) -> string!
 static eQuantic.UI.Components.SdkStrings.UploadResume.get -> string!
 static eQuantic.UI.Components.SdkStrings.UploadSending(string! sent, string! size) -> string!
 static eQuantic.UI.Components.SdkStrings.UploadWaiting.get -> string!
