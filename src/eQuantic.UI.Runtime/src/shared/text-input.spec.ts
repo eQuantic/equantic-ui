@@ -147,12 +147,15 @@ describe('text entry primitive (C# cross-pin)', () => {
     expect(input.attributes['autocomplete']).toBe(autofill);
     expect(input.attributes['spellcheck']).toBe('false');
     expect(input.attributes['autocapitalize']).toBe('none');
+    // Safari autocorrects, and offers words over the keyboard, until it reads off (#2115).
+    expect(input.attributes['autocorrect']).toBe('off');
   });
 
   it('a text entry says nothing of a kind, an obscured number keeps the digits, and a multi-line one is prose', () => {
     const { input: text } = entryParts(lower(new TextEntry('hello')) as HtmlNode);
     expect(Object.keys(text.attributes)).not.toContain('inputmode');
     expect(Object.keys(text.attributes)).not.toContain('spellcheck');
+    expect(Object.keys(text.attributes)).not.toContain('autocorrect');
 
     const { input: pin } = entryParts(lower(new TextEntry('', null, { kind: 'number', obscure: true })) as HtmlNode);
     expect(pin.attributes['type']).toBe('password');

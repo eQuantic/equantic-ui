@@ -6,7 +6,7 @@
 <span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-field">
-<input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="decimal" spellcheck="false" autocapitalize="none" />
+<input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
 </span>
 </div>
@@ -81,7 +81,7 @@ MoneyInput 0 0 480x61
 <span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-field">
-<input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="decimal" spellcheck="false" autocapitalize="none" />
+<input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
 </span>
 </div>
@@ -156,7 +156,7 @@ MoneyInput 0 0 480x53
 <span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-field">
-<input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="decimal" spellcheck="false" autocapitalize="none" />
+<input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
 </span>
 </div>
@@ -231,7 +231,7 @@ MoneyInput 0 0 480x69
 <span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-field">
-<input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="decimal" spellcheck="false" autocapitalize="none" />
+<input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
 </span>
 </div>
@@ -306,7 +306,7 @@ MoneyInput 0 0 480x61
 <span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-field">
-<input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="decimal" spellcheck="false" autocapitalize="none" />
+<input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
 </span>
 </div>
@@ -381,7 +381,7 @@ MoneyInput 0 0 480x77
 <span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-field">
-<input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="decimal" spellcheck="false" autocapitalize="none" />
+<input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
 </span>
 </div>

@@ -912,7 +912,7 @@ public class PhoneKeyboardTests
         try
         {
             var handed = new List<long?>();
-            var field = new MoneyInput(null, handed.Add, null, Currency.Euro, semanticLabel: "Price");
+            var field = new MoneyInput(null, handed.Add, null, Currency.Euro, min: 0, semanticLabel: "Price");
             var host = new PhotonHost(field, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
             var frame = host.RenderFrame(new DisplayListBuilder());
             Tap(host, frame.TextRegions[0].Bounds.Center);
@@ -935,8 +935,8 @@ public class PhoneKeyboardTests
 
     // ---- a signed number (#2077) -------------------------------------------------------------------
 
-    /// <summary>A price that is never below zero, an adjustment and a temperature that may be, and a count of
-    /// days with no minimum: what francinebolos-web's forms hold.</summary>
+    /// <summary>A price and a count of days that are never below zero, an adjustment and a temperature that may
+    /// be, and an outflow with no minimum and a maximum below zero: what francinebolos-web's forms hold.</summary>
     private sealed class SignedForm : Primitives.StatefulComponent
     {
         public long? Adjustment;
@@ -950,16 +950,18 @@ public class PhoneKeyboardTests
                 min: -100000, max: 100000, semanticLabel: "Adjustment"));
             column.Add(new NumberInput(Offset, value => SetState(() => Offset = value), null, "°C", min: -10, max: 40,
                 semanticLabel: "Offset"));
-            column.Add(new NumberInput(null, _ => { }, null, "dias", semanticLabel: "Days"));
+            column.Add(new NumberInput(null, _ => { }, null, "dias", min: 1, max: 30, semanticLabel: "Days"));
+            column.Add(new NumberInput(null, _ => { }, null, "kg", max: -1, semanticLabel: "Outflow"));
             return column;
         }
     }
 
     /// <summary>
-    /// A field whose minimum is below zero tells the shell a signed kind, which opens a keyboard with the minus
+    /// A field that takes a negative value tells the shell a signed kind, which opens a keyboard with the minus
     /// (iOS's numbers and punctuation, Android's digits with the sign): neither of iOS's number pads has one.
-    /// The keyboard starts over between a signed field and an unsigned one, since each is another keyboard, and
-    /// the minus typed on it reaches the app as a negative value. A minimum of zero and no minimum keep the pads.
+    /// Only a minimum of zero or more keeps the pads; a minimum below zero, and none at all, take a sign
+    /// (#2077, #2115). The keyboard starts over between a signed field and an unsigned one, since each is another
+    /// keyboard, and the minus typed on it reaches the app as a negative value.
     /// </summary>
     [Fact]
     public void AMinimumBelowZero_TellsTheShellASignedKind_AndTheMinusReachesTheApp()
@@ -977,7 +979,7 @@ public class PhoneKeyboardTests
 
             var seen = new List<(TextInputChange, string, TextEntryKind)>();
             seen.Add((session.Poll(), host.TextTarget!.Label!, session.Kind));
-            for (var i = 1; i < 4; i++)
+            for (var i = 1; i < 5; i++)
             {
                 host.KeyDown("Tab");
                 host.RenderFrame(new DisplayListBuilder(), 32 + i);
@@ -988,9 +990,11 @@ public class PhoneKeyboardTests
                 (TextInputChange.Began, "Price (€)", TextEntryKind.Decimal),
                 (TextInputChange.Retargeted, "Adjustment (€)", TextEntryKind.SignedDecimal),
                 (TextInputChange.Retargeted, "Offset (°C)", TextEntryKind.SignedNumber),
-                (TextInputChange.Retargeted, "Days (dias)", TextEntryKind.Number));
+                (TextInputChange.Retargeted, "Days (dias)", TextEntryKind.Number),
+                (TextInputChange.Retargeted, "Outflow (kg)", TextEntryKind.SignedNumber));
 
             // Back to the adjustment, and the minus typed on its keyboard: the Euribor of 2020.
+            host.KeyDown("Tab", KeyModifiers.Shift);
             host.KeyDown("Tab", KeyModifiers.Shift);
             host.KeyDown("Tab", KeyModifiers.Shift);
             host.RenderFrame(new DisplayListBuilder(), 48);

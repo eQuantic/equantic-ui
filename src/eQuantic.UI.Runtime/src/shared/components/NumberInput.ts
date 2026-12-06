@@ -61,7 +61,7 @@ export class NumberInput extends StatefulComponent {
         let shown = this._typing ?? ((value = this.value) != null ? NumberInput.write(value) : '');
         let typed: any; 
         let error = this.error ?? ((typed = this._typing) != null ? VisualNode.fromString(this.complaint(typed)) : null);
-        return new TextInput(shown, this.onChanged == null ? null : $eq.delegates.bound(this, this.type), this.title, this.placeholder, this.helper, error, null, this.size, null, (($0) => ($0 != null && $0 < 0))(this.min) ? 'signedNumber' : 'number', null, this.unit.length > 0 ? this.unit : null, this.style, this.semanticLabel, { disabled: this.disabled, onFocusChanged: $eq.delegates.bound(this, this.focus).bind(this) });
+        return new TextInput(shown, this.onChanged == null ? null : $eq.delegates.bound(this, this.type), this.title, this.placeholder, this.helper, error, null, this.size, null, (($0) => ($0 != null && $0 >= 0))(this.min) ? 'number' : 'signedNumber', null, this.unit.length > 0 ? this.unit : null, this.style, this.semanticLabel, { disabled: this.disabled, onFocusChanged: $eq.delegates.bound(this, this.focus).bind(this) });
     }
 
     adoptConfig(next: UiComponent) {
