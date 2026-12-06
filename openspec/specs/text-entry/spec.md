@@ -109,7 +109,8 @@ that opens each kind's keyboard and offers its autofill: `Email` to `type="text"
 `Decimal` to `type="text"` and `inputmode="decimal"`; `SignedNumber` and `SignedDecimal` to `type="text"` and
 `inputmode="text"`, the text keyboard, whose numbers page has the minus, since neither the digits pad nor the
 decimal pad an iPhone opens for `numeric` and `decimal` has one. Every kind but `Text` SHALL say
-`spellcheck="false"` and `autocapitalize="none"`. An obscured entry SHALL stay `type="password"`, with
+`spellcheck="false"`, `autocapitalize="none"` and `autocorrect="off"`, since Safari autocorrects, and offers words
+over the keyboard, until it reads `off`. An obscured entry SHALL stay `type="password"`, with
 its kind's `inputmode` and no `autocomplete`. The server's lowering and the browser's SHALL be the same element. A
 multi-line entry SHALL take no kind's attributes.
 
@@ -117,7 +118,7 @@ multi-line entry SHALL take no kind's attributes.
 
 - **WHEN** an entry of kind `Email` is lowered on the server and in the browser
 - **THEN** both are an `input` with `type="text"`, `inputmode="email"`, `autocomplete="email"`,
-  `spellcheck="false"` and `autocapitalize="none"`
+  `spellcheck="false"`, `autocapitalize="none"` and `autocorrect="off"`
 
 #### Scenario: A PIN
 
@@ -127,8 +128,8 @@ multi-line entry SHALL take no kind's attributes.
 #### Scenario: A signed decimal
 
 - **WHEN** an entry of kind `SignedDecimal` is lowered on the server and in the browser
-- **THEN** both are an `input` with `type="text"`, `inputmode="text"`, no `autocomplete`, `spellcheck="false"` and
-  `autocapitalize="none"`
+- **THEN** both are an `input` with `type="text"`, `inputmode="text"`, no `autocomplete`, `spellcheck="false"`,
+  `autocapitalize="none"` and `autocorrect="off"`
 
 #### Scenario: Every kind says its keyboard
 
@@ -139,6 +140,11 @@ multi-line entry SHALL take no kind's attributes.
 
 - **WHEN** an autofocused entry of kind `Email` holding `a@b` is mounted in a browser
 - **THEN** its caret is at the end of `a@b` and nothing throws
+
+#### Scenario: No word suggestions over a signed field
+
+- **WHEN** a signed field takes the keyboard in Safari on an iPhone
+- **THEN** the text keyboard opens with no word suggestions over it
 
 ### Requirement: A field may leave its label out of the drawing
 
