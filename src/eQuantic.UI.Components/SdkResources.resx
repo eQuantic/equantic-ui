@@ -316,6 +316,12 @@
   <data name="UploadAnnounceFailed" xml:space="preserve">
     <value>{0} was not uploaded: {1}</value>
   </data>
+  <data name="UploadRefusedFormat" xml:space="preserve">
+    <value>Only {0} files are accepted here.</value>
+  </data>
+  <data name="UploadRefusedSize" xml:space="preserve">
+    <value>The file is larger than the {0} accepted here.</value>
+  </data>
   <data name="SortInstructions" xml:space="preserve">
     <value>Press Space to pick it up, the arrow keys to move it, and Space again to drop it.</value>
   </data>

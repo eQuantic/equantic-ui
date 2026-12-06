@@ -81,6 +81,12 @@ internal sealed class UploadsApp : IAsyncDisposable
                 if (shared is not null) uploads.UseStorage<SharedUploadStorage>();
             }));
         var app = builder.Build();
+        // As an app that speaks several languages: the culture a request names in its address, English when it
+        // names none, so the server's own words do not depend on the machine the test runs on (#2026).
+        app.UseRequestLocalization(localization => localization
+            .SetDefaultCulture("en")
+            .AddSupportedCultures("en", "pt-PT", "pt-BR", "es")
+            .AddSupportedUICultures("en", "pt-PT", "pt-BR", "es"));
         app.UseServerActions();
         app.MapUI();
         await app.StartAsync();
