@@ -61,6 +61,8 @@ public class TextEntryKindRealizerTests
         input.Attributes.GetValueOrDefault("autocomplete").Should().Be(autofill);
         input.Attributes["spellcheck"].Should().Be("false");
         input.Attributes["autocapitalize"].Should().Be("none");
+        // Safari autocorrects, and offers words over the keyboard, until it reads off (#2115).
+        input.Attributes["autocorrect"].Should().Be("off");
     }
 
     [Fact]
@@ -69,7 +71,7 @@ public class TextEntryKindRealizerTests
         var input = Input(new TextEntry("hello"));
 
         input.Attributes["type"].Should().Be("text");
-        input.Attributes.Should().NotContainKeys("inputmode", "autocomplete", "spellcheck", "autocapitalize");
+        input.Attributes.Should().NotContainKeys("inputmode", "autocomplete", "spellcheck", "autocapitalize", "autocorrect");
     }
 
     /// <summary>The selection API refuses `type="email"` and `type="number"` (`setSelectionRange` throws), and

@@ -146,7 +146,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -156,7 +156,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -166,7 +166,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -189,7 +189,7 @@
             "caption": "",
             "prefix": "¥",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -212,7 +212,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -246,7 +246,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -258,7 +258,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -271,7 +271,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -285,7 +285,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -299,7 +299,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -313,7 +313,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -327,7 +327,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -342,7 +342,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -357,7 +357,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -373,7 +373,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -390,7 +390,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -408,7 +408,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -642,7 +642,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -652,7 +652,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -662,7 +662,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -672,7 +672,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -682,7 +682,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -976,7 +976,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -986,7 +986,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -996,7 +996,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -1019,7 +1019,7 @@
             "caption": "",
             "prefix": "¥",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -1042,7 +1042,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -1076,7 +1076,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -1088,7 +1088,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -1101,7 +1101,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1115,7 +1115,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1129,7 +1129,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1143,7 +1143,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1157,7 +1157,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1172,7 +1172,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1187,7 +1187,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1203,7 +1203,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1220,7 +1220,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1238,7 +1238,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1472,7 +1472,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -1482,7 +1482,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -1492,7 +1492,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -1502,7 +1502,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -1512,7 +1512,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -1806,7 +1806,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -1816,7 +1816,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -1826,7 +1826,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -1849,7 +1849,7 @@
             "caption": "",
             "prefix": "¥",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -1872,7 +1872,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -1906,7 +1906,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -1918,7 +1918,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -1931,7 +1931,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1945,7 +1945,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1959,7 +1959,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1973,7 +1973,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1987,7 +1987,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2002,7 +2002,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2017,7 +2017,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2033,7 +2033,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2050,7 +2050,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2068,7 +2068,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2302,7 +2302,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -2312,7 +2312,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -2322,7 +2322,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -2332,7 +2332,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -2342,7 +2342,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -2636,7 +2636,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -2646,7 +2646,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -2656,7 +2656,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -2679,7 +2679,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "¥",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -2702,7 +2702,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -2736,7 +2736,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -2748,7 +2748,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -2761,7 +2761,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -2774,7 +2774,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -2787,7 +2787,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2801,7 +2801,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2815,7 +2815,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2829,7 +2829,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2843,7 +2843,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2858,7 +2858,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2874,7 +2874,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2891,7 +2891,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3124,7 +3124,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3134,7 +3134,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3144,7 +3144,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3154,7 +3154,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3164,7 +3164,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -3458,7 +3458,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3468,7 +3468,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3478,7 +3478,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -3501,7 +3501,7 @@
             "caption": "",
             "prefix": "¥",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -3524,7 +3524,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -3558,7 +3558,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -3570,7 +3570,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -3583,7 +3583,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -3596,7 +3596,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3610,7 +3610,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3624,7 +3624,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3639,7 +3639,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3654,7 +3654,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3669,7 +3669,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3685,7 +3685,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3702,7 +3702,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3720,7 +3720,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3954,7 +3954,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3964,7 +3964,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3974,7 +3974,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3984,7 +3984,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3994,7 +3994,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -4288,7 +4288,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -4298,7 +4298,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -4308,7 +4308,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -4331,7 +4331,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "¥",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -4354,7 +4354,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -4388,7 +4388,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -4400,7 +4400,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -4413,7 +4413,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -4426,7 +4426,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4440,7 +4440,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4454,7 +4454,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4469,7 +4469,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4484,7 +4484,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4499,7 +4499,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4515,7 +4515,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4532,7 +4532,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4550,7 +4550,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4784,7 +4784,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -4794,7 +4794,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -4804,7 +4804,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -4814,7 +4814,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -4824,7 +4824,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -5118,7 +5118,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -5128,7 +5128,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -5138,7 +5138,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -5161,7 +5161,7 @@
             "caption": "",
             "prefix": "¥",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -5184,7 +5184,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -5218,7 +5218,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -5230,7 +5230,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -5243,7 +5243,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -5256,7 +5256,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -5269,7 +5269,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -5283,7 +5283,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -5297,7 +5297,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -5311,7 +5311,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -5325,7 +5325,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -5340,7 +5340,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -5356,7 +5356,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -5373,7 +5373,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -5606,7 +5606,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -5616,7 +5616,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -5626,7 +5626,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -5636,7 +5636,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -5646,7 +5646,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -5940,7 +5940,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -5950,7 +5950,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -5960,7 +5960,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -5983,7 +5983,7 @@
             "caption": "",
             "prefix": "¥",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -6006,7 +6006,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -6040,7 +6040,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -6052,7 +6052,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -6065,7 +6065,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -6078,7 +6078,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -6091,7 +6091,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -6104,7 +6104,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -6117,7 +6117,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -6130,7 +6130,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -6143,7 +6143,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6157,7 +6157,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6172,7 +6172,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6188,7 +6188,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6420,7 +6420,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -6430,7 +6430,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -6440,7 +6440,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -6450,7 +6450,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -6460,7 +6460,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -6754,7 +6754,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -6764,7 +6764,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -6774,7 +6774,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -6797,7 +6797,7 @@
             "caption": "",
             "prefix": "¥",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -6820,7 +6820,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -6854,7 +6854,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -6866,7 +6866,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -6879,7 +6879,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -6892,7 +6892,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6906,7 +6906,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6920,7 +6920,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6935,7 +6935,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6950,7 +6950,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6965,7 +6965,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6981,7 +6981,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6998,7 +6998,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -7016,7 +7016,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -7250,7 +7250,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -7260,7 +7260,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -7270,7 +7270,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -7280,7 +7280,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -7290,7 +7290,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -7584,7 +7584,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -7594,7 +7594,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -7604,7 +7604,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -7627,7 +7627,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "¥",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -7650,7 +7650,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -7684,7 +7684,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -7696,7 +7696,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -7709,7 +7709,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -7722,7 +7722,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -7735,7 +7735,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -7749,7 +7749,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -7763,7 +7763,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -7777,7 +7777,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -7791,7 +7791,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -7806,7 +7806,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -7822,7 +7822,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -7839,7 +7839,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -8072,7 +8072,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -8082,7 +8082,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -8092,7 +8092,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -8102,7 +8102,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -8112,7 +8112,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -8406,7 +8406,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -8416,7 +8416,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -8426,7 +8426,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -8449,7 +8449,7 @@
             "caption": "",
             "prefix": "¥",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -8472,7 +8472,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -8506,7 +8506,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -8518,7 +8518,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -8531,7 +8531,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -8545,7 +8545,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -8559,7 +8559,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -8573,7 +8573,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -8587,7 +8587,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -8602,7 +8602,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -8617,7 +8617,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -8633,7 +8633,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -8650,7 +8650,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -8668,7 +8668,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
-            "keyboard": "decimal",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -8902,7 +8902,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -8912,7 +8912,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -8922,7 +8922,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -8932,7 +8932,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -8942,7 +8942,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
-            "keyboard": "numeric",
+            "keyboard": "text",
             "handed": []
           }
         ]
