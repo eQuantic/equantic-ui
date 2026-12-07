@@ -336,6 +336,10 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     // its place under the copy that follows the pointer (#1537).
     public Nothing Visit(Sortable node, EmitState s) { EmitSortable(node, s); return Nothing.Value; }
     public Nothing Visit(SortableItem node, EmitState s) { EmitSortableItem(node, s); return Nothing.Value; }
+    // An area items are carried over and its items register where they were drawn, and a carried item is dimmed in its
+    // place under the copy that follows the pointer (#2117).
+    public Nothing Visit(DropZone node, EmitState s) { EmitDropZone(node, s); return Nothing.Value; }
+    public Nothing Visit(DragItem node, EmitState s) { EmitDragItem(node, s); return Nothing.Value; }
     public Nothing Visit(Shortcut node, EmitState s) { EmitShortcut(node, s); Descend(s); return Nothing.Value; }
 
     // ---- nodes that descend themselves, because HOW they descend is the point -----------------

@@ -16,7 +16,7 @@ import type { DraggableNode, ScrollViewNode } from './nodes';
 import { commitScrollViewports } from './scroll-viewports';
 import { photonTheme } from './design-system.generated';
 import { CanvasPointer } from './canvas-pointer';
-import { Point } from './value-types';
+import { Point, Rect, Size } from './value-types';
 import { SortableTheme } from './theme-slots';
 
 /** A double that is not a single, so a seam that passes it through is visible. */
@@ -108,6 +108,28 @@ describe('the runtime hands C# a single wherever C# says float', () => {
     expect(point.x).toBe(Math.fround(10 + RAW));
     expect(point.y).toBe(Math.fround(6 + RAW));
     expect(point.x).not.toBe(10 + RAW);
+  });
+
+  // The zones a key takes a carried block to (#2117): the controller builds each zone's box from what the browser
+  // measured, and the twin rounds it as the C# `Rect` holds it before `ZonePlacement.Neighbour` reads it.
+  it('Rect', () => {
+    const box = new Rect(RAW, 1 + RAW, 100 + RAW, 480 + RAW);
+
+    expect(box.x).toBe(SINGLE);
+    expect(box.y).toBe(Math.fround(1 + RAW));
+    expect(box.width).toBe(Math.fround(100 + RAW));
+    expect(box.height).toBe(Math.fround(480 + RAW));
+    expect(box.x).not.toBe(RAW);
+  });
+
+  // A carried block and the zone it is over (#2117): the controller builds both sizes from what the browser measured,
+  // and the twin rounds them as the C# `Size` holds them before `ZonePlacement.Place` keeps the block inside the zone.
+  it('Size', () => {
+    const size = new Size(100 + RAW, 48 + RAW);
+
+    expect(size.width).toBe(Math.fround(100 + RAW));
+    expect(size.height).toBe(Math.fround(48 + RAW));
+    expect(size.width).not.toBe(100 + RAW);
   });
 
   // A list's own look of a carried item (#1602): the controller builds it from the numbers the list's element says,

@@ -1,4 +1,3 @@
-using System.Globalization;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -14,7 +13,8 @@ namespace eQuantic.UI.Components;
 /// <para>
 /// The button is the way in for a keyboard and a screen reader, since dropping is a pointer's gesture,
 /// and what arrives or fails is announced. A file the policy does not accept is refused in its row,
-/// before a byte is sent, with the reason the server would give.
+/// before a byte is sent, in the page's culture and with the words the server would answer with
+/// (<see cref="SdkStrings.UploadRefused"/>).
 /// </para>
 /// <para>
 /// It asks its context for <see cref="IFilePicker"/> and <see cref="IUploads"/>. Where either is
@@ -174,8 +174,8 @@ public sealed class FileUpload : StatefulComponent
         {
             Label = SdkStrings.UploadProgress(upload.File.Name),
         });
-        if (failed && upload.Error is { Length: > 0 } error)
-            row.Add(new Text(error, TypeRole.Caption, theme.Colors(Variant.Destructive).Base, maxLines: 3));
+        if (failed && ReasonOf(upload) is { Length: > 0 } reason)
+            row.Add(new Text(reason, TypeRole.Caption, theme.Colors(Variant.Destructive).Base, maxLines: 3));
 
         var actions = new Row(gap: Space.S2);
         if (state == UploadState.Waiting || state == UploadState.Sending)
@@ -253,13 +253,18 @@ public sealed class FileUpload : StatefulComponent
     private static string Announcement(Upload upload) =>
         upload.State == UploadState.Completed
             ? SdkStrings.UploadAnnounceCompleted(upload.File.Name)
-            : SdkStrings.UploadAnnounceFailed(upload.File.Name, upload.Error ?? "");
+            : SdkStrings.UploadAnnounceFailed(upload.File.Name, ReasonOf(upload));
+
+    /// <summary>Why a file did not arrive, in the page's culture when its policy refused it: the words the
+    /// server would have answered with (#2026). Otherwise the server's or the connection's reason.</summary>
+    private static string ReasonOf(Upload upload) =>
+        upload.Refusal is { } refusal ? SdkStrings.UploadRefused(upload.Policy, refusal) : upload.Error ?? "";
 
     private static string StatusOf(Upload upload) =>
         upload.State switch
         {
             UploadState.Waiting => SdkStrings.UploadWaiting,
-            UploadState.Sending => SdkStrings.UploadSending(SizeText(upload.Sent), SizeText(upload.Size)),
+            UploadState.Sending => SdkStrings.UploadSending(SdkStrings.UploadSize(upload.Sent), SdkStrings.UploadSize(upload.Size)),
             UploadState.Paused => SdkStrings.UploadPaused,
             UploadState.Completed => SdkStrings.UploadCompleted,
             UploadState.Cancelled => SdkStrings.UploadCancelled,
@@ -273,38 +278,8 @@ public sealed class FileUpload : StatefulComponent
     /// <summary>What a policy accepts, as the area says it: "STL, OBJ, up to 250 MB".</summary>
     private static string Accepted(UploadPolicy policy)
     {
-        var formats = new List<string>();
-        foreach (var filter in policy.Filters)
-        {
-            foreach (var extension in filter.Extensions)
-            {
-                var format = extension.TrimStart('.').ToUpperInvariant();
-                if (format.Length > 0 && !formats.Contains(format)) formats.Add(format);
-            }
-        }
-
-        var size = SizeText(policy.MaxSize);
-        return formats.Count == 0 ? SdkStrings.UploadAcceptsAny(size) : SdkStrings.UploadAccepts(string.Join(", ", formats), size);
-    }
-
-    /// <summary>A size as a person reads it, in the page's culture: "512 B", "3.2 MB".</summary>
-    private static string SizeText(long bytes)
-    {
-        if (bytes < 1024) return bytes.ToString(CultureInfo.CurrentCulture) + " B";
-        var value = bytes / 1024.0;
-        var unit = "KB";
-        if (value >= 1024)
-        {
-            value /= 1024;
-            unit = "MB";
-        }
-
-        if (value >= 1024)
-        {
-            value /= 1024;
-            unit = "GB";
-        }
-
-        return value.ToString("0.#", CultureInfo.CurrentCulture) + " " + unit;
+        var formats = SdkStrings.UploadFormats(policy);
+        var size = SdkStrings.UploadSize(policy.MaxSize);
+        return formats.Length == 0 ? SdkStrings.UploadAcceptsAny(size) : SdkStrings.UploadAccepts(formats, size);
     }
 }

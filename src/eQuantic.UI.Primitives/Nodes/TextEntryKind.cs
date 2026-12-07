@@ -20,9 +20,27 @@ public enum TextEntryKind : byte
     /// <summary>A web address: the keyboard with <c>/</c> and <c>.</c>, and the URL autofill.</summary>
     Url = 3,
 
-    /// <summary>A whole number: the digits.</summary>
+    /// <summary>A whole number with no sign: the digits. A phone's digits pad has no minus; a field whose
+    /// number may be below zero is a <see cref="SignedNumber"/>.</summary>
     Number = 4,
 
-    /// <summary>A number with a fraction: the digits and the decimal separator.</summary>
+    /// <summary>A number with a fraction and no sign: the digits and the decimal separator. A phone's decimal
+    /// pad has no minus; a field whose number may be below zero is a <see cref="SignedDecimal"/>.</summary>
     Decimal = 5,
+
+    /// <summary>
+    /// A whole number that may be below zero: a keyboard that has the minus. A phone's digits pad has
+    /// none, so iOS opens its numbers and punctuation, Android adds the sign to its digits, and the web
+    /// opens the text keyboard, whose numbers page has it. Flutter's
+    /// <c>TextInputType.numberWithOptions(signed: true)</c>.
+    /// </summary>
+    SignedNumber = 6,
+
+    /// <summary>
+    /// A number with a fraction that may be below zero: a keyboard that has the minus and the decimal
+    /// separator. A phone's decimal pad has no minus, so iOS opens its numbers and punctuation, Android adds
+    /// the sign to its decimal digits, and the web opens the text keyboard, whose numbers page has both.
+    /// Flutter's <c>TextInputType.numberWithOptions(signed: true, decimal: true)</c>.
+    /// </summary>
+    SignedDecimal = 7,
 }

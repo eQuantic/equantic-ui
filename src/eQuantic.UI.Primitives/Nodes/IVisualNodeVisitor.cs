@@ -85,6 +85,8 @@ public interface IVisualNodeVisitor<in TState, out TResult>
     TResult Visit(DropTarget node, TState state);
     TResult Visit(Sortable node, TState state);
     TResult Visit(SortableItem node, TState state);
+    TResult Visit(DropZone node, TState state);
+    TResult Visit(DragItem node, TState state);
 
     TResult Visit(ContextTarget node, TState state);
 

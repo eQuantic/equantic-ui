@@ -371,9 +371,9 @@ the pill's 40 down.
 
   ```
   Avatar.cs  public sealed class Avatar : StatelessComponent
-  Avatar.cs  public Avatar(string initials, SizeVariant size = SizeVariant.Medium, string? name = null)
+  Avatar.cs  public Avatar(string initials, SizeVariant size = SizeVariant.Medium, string? name = null, BadgeTheme? style = null)
   UI.cs  public static Avatar Avatar(string initials, SizeVariant size = SizeVariant.Medium,
-  UI.cs      new Avatar(initials, size, name);
+  UI.cs      new Avatar(initials, size, name, style);
   ```
 
 ### B8 Chip · semantics · **CONFIRMED**
@@ -512,7 +512,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomSheet.cs  public BottomSheet(VisualNode content, Action? onDismiss = null, bool dismissible = true)
+  BottomSheet.cs  public BottomSheet(VisualNode content, Action? onDismiss = null, bool dismissible = true, ModalTheme? style = null)
   BottomSheet.cs  /// drag-to-dismiss (gesture polish), detents.
   ```
 
@@ -570,7 +570,7 @@ the pill's 40 down.
 
   ```
   Toast.cs    public Toast(string message, Variant status = Variant.Info,
-  Toast.cs        string? actionLabel = null, Action? onAction = null)
+  Toast.cs        string? actionLabel = null, Action? onAction = null, NoticeTheme? style = null)
   ```
 
 ### C5 Drawer · missing-component · **unverified**
@@ -581,7 +581,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Drawer.cs  public Drawer(VisualNode content, bool open, Action? onDismiss = null)
+  Drawer.cs  public Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null)
   Drawer.cs  public VisualNode Content { get; init; }
   ```
 
@@ -619,7 +619,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Drawer.cs  Elevation = theme.Modal?.DrawerElevation ?? 3,
+  Drawer.cs  Elevation = slot?.DrawerElevation ?? 3,
   PhotonTheme.cs  3 => new ShadowSpec(6, 16, -2, Shadow(0.16f, 0.52f)),
           4 => new ShadowSpec(12, 28, -4, Shadow(0.20f, 0.56f)),
   ```
@@ -1687,7 +1687,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Avatar.cs  public Avatar(string initials, SizeVariant size = SizeVariant.Medium, string? name = null)
+  Avatar.cs  public Avatar(string initials, SizeVariant size = SizeVariant.Medium, string? name = null, BadgeTheme? style = null)
   Avatar.cs  public string? ImageSource { get; init; }
   Avatar.cs  public PresenceStatus Status { get; init; }
   UI.cs  public static Avatar Avatar(string initials, SizeVariant size = SizeVariant.Medium,
@@ -1994,7 +1994,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  EmptyState.cs  public EmptyState(Icon icon, string title, string? body = null)
+  EmptyState.cs  public EmptyState(Icon icon, string title, string? body = null, BadgeTheme? style = null)
   EmptyState.cs  var wellContent = new Icon(Icon.Glyph, slot?.WellIconSize ?? IconSize.Lg, slot?.WellIconColor ?? theme.TextMuted) .Centered();
   ```
 

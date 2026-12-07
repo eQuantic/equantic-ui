@@ -274,7 +274,7 @@ public static class HydrationSpec
     {
         var members = new List<(string Name, ITypeSymbol Type)>();
         for (var type = named; type is not null && !BoundaryShape.IsPlatform(type); type = type.BaseType)
-            members.AddRange(DataMembers(type).Where(member => !members.Any(known => known.Name == member.Name)));
+            members.AddRange(DataMembers(type, named).Where(member => !members.Any(known => known.Name == member.Name)));
         return members
             .Select(member => (member.Name, Spec: Of(member.Type, referenced, visiting)))
             .Where(member => member.Spec is not null)
@@ -408,13 +408,15 @@ public static class HydrationSpec
     /// (<see cref="StoredPropertyExtensions.HoldsWhatItWasBuiltWith"/>), and fields. A get-only computed property is a
     /// method on the twin, never a payload slot. Left out, a vocabulary value built in its constructor
     /// (<c>RadialOpacityGradient</c>, <c>RadialExtent</c>, <c>DrawingPattern</c>) crossed with every member as the
-    /// plain JSON the wire wrote, and one held as itself, not by its base, named no twin at all (#1938).</summary>
-    private static IEnumerable<(string Name, ITypeSymbol Type)> DataMembers(INamedTypeSymbol named) =>
+    /// plain JSON the wire wrote, and one held as itself, not by its base, named no twin at all (#1938). A get-only
+    /// member is matched to the constructor of <paramref name="builtAs"/>, the type the value is built as, which may
+    /// inherit it from <paramref name="named"/> (#2073).</summary>
+    private static IEnumerable<(string Name, ITypeSymbol Type)> DataMembers(INamedTypeSymbol named, INamedTypeSymbol builtAs) =>
         named.GetMembers().Where(m => m is { DeclaredAccessibility: Accessibility.Public, IsStatic: false })
             .Select(m => m switch
             {
                 IPropertySymbol { IsIndexer: false, SetMethod: not null } property => (property.Name, property.Type),
-                IPropertySymbol { IsIndexer: false } property when property.HoldsWhatItWasBuiltWith() =>
+                IPropertySymbol { IsIndexer: false } property when property.HoldsWhatItWasBuiltWith(builtAs) =>
                     (property.Name, property.Type),
                 IFieldSymbol { IsImplicitlyDeclared: false } field => (field.Name, field.Type),
                 _ => default((string, ITypeSymbol)?),
@@ -426,7 +428,7 @@ public static class HydrationSpec
     /// is told of what it writes, as <see cref="Of(ITypeSymbol?, ISet{string}, ISet{string}, Action{INamedTypeSymbol}?)"/> tells it.</summary>
     public static string? Members(INamedTypeSymbol type, ISet<string> referenced, ISet<string> runtime, Action<INamedTypeSymbol>? wrote = null)
     {
-        var entries = DataMembers(type)
+        var entries = DataMembers(type, type)
             .Select(m => (m.Name, Spec: Of(m.Type, referenced, runtime, wrote)))
             .Where(m => m.Spec is not null)
             .Select(m => $"{m.Name.ToCamelCase()}: {m.Spec}")

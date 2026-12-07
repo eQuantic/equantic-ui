@@ -65,6 +65,8 @@ public class LayoutTransparencyTests
         new RawGestureDetector(c, []),
         new Sortable(c, "list", _ => { }),
         new SortableItem(c, "item"),
+        new DropZone(c, "zone", _ => { }),
+        new DragItem(c, "item"),
         new Flexible(c),
         new Hoverable(c, _ => { }),
         new InFlow(c),

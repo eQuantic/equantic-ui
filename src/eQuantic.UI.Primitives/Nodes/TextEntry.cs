@@ -54,9 +54,9 @@ public sealed class TextEntry : VisualNode
 
     /// <summary>
     /// What the field takes: an e-mail address, a telephone number, a web address, a whole number or
-    /// a number with a fraction, or prose (the default). A phone opens that kind's keyboard, the
-    /// browser and the platform offer its autofill, and a value is not spell-checked or
-    /// autocorrected. Independent of <see cref="Obscure"/>: a PIN is a <see cref="TextEntryKind.Number"/>
+    /// a number with a fraction, each with or without a sign, or prose (the default). A
+    /// phone opens that kind's keyboard, the browser and the platform offer its autofill, and a value is
+    /// not spell-checked or autocorrected. Independent of <see cref="Obscure"/>: a PIN is a <see cref="TextEntryKind.Number"/>
     /// that hides what is typed. A multi-line field is prose whatever its kind.
     /// </summary>
     public TextEntryKind Kind { get; init; }

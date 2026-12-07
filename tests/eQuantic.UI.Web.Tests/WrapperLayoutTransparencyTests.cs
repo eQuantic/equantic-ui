@@ -47,6 +47,8 @@ public class WrapperLayoutTransparencyTests
         { "RawGestureDetector", new RawGestureDetector(CappedCard(), []) },
         { "Sortable", new Sortable(CappedCard(), "list", _ => { }) },
         { "SortableItem", new SortableItem(CappedCard(), "item") },
+        { "DropZone", new DropZone(CappedCard(), "zone", _ => { }) },
+        { "DragItem", new DragItem(CappedCard(), "item") },
         { "Link", new Link("/somewhere", CappedCard()) },
         { "Adjustable", new Adjustable(CappedCard(), _ => { }) },
         { "Progress", new Progress(CappedCard()) },
