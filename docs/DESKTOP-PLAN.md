@@ -238,12 +238,23 @@ put pixels on a window and both were exercised on the first day.
   into a `WinExe` (no console window behind the app; the runner attaches to the parent's so
   `dotnet run` still prints) and embeds `Assets/AppIcon` as the executable's `.ico` (eqicon
   `--windows`).
+- **Accessibility (#310).** UI Automation reads the same semantics tree the Mac, iOS and Android
+  bridges read: the window answers `WM_GETOBJECT` with a fragment root, and every node is an element
+  of its own, a direct child of the root, with its control type pinned beside the other three
+  targets' words in `NativeRole`. Patterns follow Chromium's Windows provider, so a check is Toggle
+  and never Invoke beside it and a reader is never handed two ways to press one thing; focus moves,
+  each pattern's state and the live regions (`UiaRaiseNotificationEvent`, polite or assertive) are
+  raised after the frame that changed them, and only once a reader has asked and still listens. The
+  providers are .NET's own `ComWrappers` over hand-written vtables, as the shell's DirectWrite is,
+  and they answer on the window's thread (`ProviderOptions_UseComThreading`), so a reader never
+  races the frame. `UiaClientTests` asks UI Automation itself, from a second apartment, what it
+  reads in a real window: the names, the control types, the patterns, a toggle that goes through,
+  the element at a point, and a focus that lands.
 
-**Owed:** a UI Automation provider — the semantics tree is there (110 elements on the Studio, the
-count VoiceOver gets) and nothing on Windows reads it yet; the IME verified with a real input
-method rather than by reading; the Vulkan path on a real GPU; and Linux, which stays post-M5 as the
-engine plan decided. This track's rule is unchanged: nothing new re-couples to a platform — every
-OS call behind a capability or a shell seam.
+**Owed:** Narrator heard on the wallet sample's desktop head by a person, beside the test that asks
+UI Automation; the IME verified with a real input method rather than by reading; the Vulkan path on
+a real GPU; and Linux, which stays post-M5 as the engine plan decided. This track's rule is
+unchanged: nothing new re-couples to a platform — every OS call behind a capability or a shell seam.
 
 ## Sequencing
 
