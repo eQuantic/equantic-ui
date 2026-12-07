@@ -251,8 +251,9 @@ public sealed unsafe class PhotonWindow
         //
         // Only on a single-threaded apartment, where UI Automation calls the bridge on this thread between two
         // messages: on a multithreaded one it would call from its own threads while a frame is drawn, and the host
-        // is not thread-safe. Said out loud rather than raced: Run joins an STA itself, so a thread that is not one
-        // was made multithreaded by the app before the window opened.
+        // is not thread-safe. The Main the SDK writes is [STAThread], as every Windows UI thread is, so a thread
+        // that is not one was made multithreaded by whoever opened the window, and it is said out loud rather
+        // than raced.
         if (Com.IsSingleThreadedApartment())
             _accessibility = new UiaBridge(_hwnd, _host, ScreenOfClient, () => _paintRequested = true);
         else

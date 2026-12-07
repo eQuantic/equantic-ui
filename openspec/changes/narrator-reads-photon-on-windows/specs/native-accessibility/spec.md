@@ -70,6 +70,18 @@ and its text, processed as the most recent important one when assertive and as t
 - **WHEN** a client has read the window and the keyboard moves to a text field
 - **THEN** the focused element UI Automation reports is the field's element
 
+### Requirement: UI Automation reads a Photon window on the window's own thread
+
+The Windows bridge SHALL be answered on the window's thread, between two of its messages, and only where that
+thread is a single-threaded apartment; the `Main` the native SDK writes SHALL declare one. A window whose thread
+is not one SHALL keep UI Automation off and say so, rather than be called from UI Automation's threads while a
+frame is drawn.
+
+#### Scenario: The Main the SDK writes
+
+- **WHEN** an app's program declares `CreateApp` and no `Main`
+- **THEN** the `Main` the SDK writes is marked `[STAThread]`
+
 ## MODIFIED Requirements
 
 ### Requirement: A live region is heard on every shell

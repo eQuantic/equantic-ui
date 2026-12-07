@@ -40,9 +40,15 @@ slot, the slot order read from the Win32 metadata (`Windows.Win32.winmd`), one c
 has, done again.
 
 Every provider is created with `ProviderOptions_ServerSideProvider | ProviderOptions_UseComThreading`, so UI
-Automation calls it on the window's thread, the single-threaded apartment `Com.EnsureInitialized` joins.
-The host is not thread-safe, and this is what makes it safe to read: no lock, and no call arrives while a
-frame is being drawn.
+Automation calls it on the window's thread, between two of its messages. The host is not thread-safe, and this
+is what makes it safe to read: no lock, and no call arrives while a frame is being drawn.
+
+That holds only on a single-threaded apartment, and the window's thread was not one: .NET joins a `Main` that
+declares no apartment to the multithreaded one before its first line, so `Com.EnsureInitialized`'s request
+for a single-threaded apartment met `RPC_E_CHANGED_MODE`, which it tolerates, and UI Automation would have
+called the providers from its own threads. The `Main` the SDK writes now says `[STAThread]`, as WinForms' and
+WPF's do; every platform but Windows ignores it. A window whose thread is still multithreaded (a test, a host
+that opened the window itself) keeps UI Automation off and says so, rather than race the frame.
 
 ## The patterns
 
