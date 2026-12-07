@@ -169,7 +169,7 @@ public sealed class UploadsTests : IDisposable
         using var response = await app.Browser().CreateAsync(11, "small", "notes.txt");
 
         response.StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
-        (await response.Content.ReadAsStringAsync()).Should().Be("The file is larger than the 10 bytes accepted here.");
+        (await response.Content.ReadAsStringAsync()).Should().Be("The file is larger than the 10 B accepted here.");
         app.FilesInFolder().Should().BeEmpty();
     }
 
@@ -181,8 +181,50 @@ public sealed class UploadsTests : IDisposable
         using var response = await app.Browser().CreateAsync(10, "models", "setup.exe");
 
         response.StatusCode.Should().Be(HttpStatusCode.UnsupportedMediaType);
-        (await response.Content.ReadAsStringAsync()).Should().Be("Only .stl, .obj, .3mf files are accepted here.");
+        (await response.Content.ReadAsStringAsync()).Should().Be("Only STL, OBJ, 3MF files are accepted here.");
         app.FilesInFolder().Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A refused file is answered in the page's culture, which the page names in the creation's address as it
+    /// names it to a Server Action, with the words its own row says (#2026). They were English on every page.
+    /// </summary>
+    [Theory]
+    [InlineData("pt-PT", 11, "small", "notes.txt", HttpStatusCode.RequestEntityTooLarge, "O ficheiro tem mais de 10 B, o máximo aceite aqui.")]
+    [InlineData("pt-PT", 10, "models", "IMG_4972.dng", HttpStatusCode.UnsupportedMediaType, "Aqui só se aceitam ficheiros STL, OBJ, 3MF.")]
+    // Past the largest of the app's policies too, which the protocol's engine refused first, in its own English.
+    [InlineData("pt-PT", 1024 * 1024 + 1, "models", "b.stl", HttpStatusCode.RequestEntityTooLarge, "O ficheiro tem mais de 1 MB, o máximo aceite aqui.")]
+    [InlineData("pt-BR", 10, "models", "IMG_4972.dng", HttpStatusCode.UnsupportedMediaType, "Aqui só são aceitos arquivos STL, OBJ, 3MF.")]
+    [InlineData("es", 11, "small", "notes.txt", HttpStatusCode.RequestEntityTooLarge, "El archivo supera los 10 B que se aceptan aquí.")]
+    [InlineData("en", 10, "models", "IMG_4972.dng", HttpStatusCode.UnsupportedMediaType, "Only STL, OBJ, 3MF files are accepted here.")]
+    public async Task ARefusedFile_IsAnsweredInThePagesCulture(string culture, long length, string policy, string name,
+        HttpStatusCode status, string reason)
+    {
+        await using var app = await UploadsApp.StartAsync(_folder);
+
+        using var response = await app.Browser().CreateAsync(length, policy, name, culture: culture);
+
+        response.StatusCode.Should().Be(status);
+        (await response.Content.ReadAsStringAsync()).Should().Be(reason);
+        app.FilesInFolder().Should().BeEmpty();
+    }
+
+    /// <summary>The culture in the creation's address goes no further: the upload's own address names none,
+    /// and its parts arrive there as from a page that named no culture (#2026).</summary>
+    [Fact]
+    public async Task ACreationThatNamesItsCulture_IsAnUploadLikeAnother()
+    {
+        await using var app = await UploadsApp.StartAsync(_folder);
+        var browser = app.Browser();
+
+        using var created = await browser.CreateAsync(4, "models", "b.stl", culture: "pt-PT");
+
+        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
+        var location = created.Headers.Location!.ToString();
+        location.Should().MatchRegex("/api/_equantic/uploads/[0-9a-f]{32}$");
+        using (var patch = await browser.PatchAsync(location, 0, [1, 2, 3, 4]))
+            patch.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await browser.OffsetAsync(location)).Should().Be(4);
     }
 
     [Fact]

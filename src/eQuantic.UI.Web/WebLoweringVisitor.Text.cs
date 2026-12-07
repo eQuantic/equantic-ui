@@ -93,11 +93,17 @@ internal sealed partial class WebLoweringVisitor
 
     /// <summary>
     /// What a single-line entry's <see cref="TextEntry.Kind"/> says to the browser: the keyboard a phone
-    /// opens (<c>inputmode</c>), the autofill offered (<c>autocomplete</c>) and that a value is not prose.
+    /// opens (<c>inputmode</c>), the autofill offered (<c>autocomplete</c>) and that a value is not prose: no
+    /// spelling (<c>spellcheck</c>), no capitals (<c>autocapitalize</c>) and no autocorrection
+    /// (<c>autocorrect</c>), which Safari applies, and offers words for in its bar, until it reads
+    /// <c>off</c>, as iOS's <c>UITextAutocorrectionType.No</c> and Android's no-suggestions flag do on Photon.
     /// <c>inputmode</c> and not <c>type</c>, but for the telephone: <c>type="email"</c> and
     /// <c>type="number"</c> refuse the selection API the client calls to place an autofocused entry's caret,
-    /// and a number input writes only the invariant decimal point. An obscured entry keeps its keyboard and
-    /// offers no autofill of the kind. Written in the order the client twin writes it (lowering.ts).
+    /// and a number input writes only the invariant decimal point. A signed number asks for the text keyboard,
+    /// <c>inputmode="text"</c>: no <c>inputmode</c> opens a pad with a minus on an iPhone (the digits and the
+    /// decimal pads have none, and a phone's pad would offer the telephone's autofill), and the text keyboard's
+    /// numbers page has the minus on iOS and Android alike. An obscured entry keeps its keyboard and offers no
+    /// autofill of the kind. Written in the order the client twin writes it (lowering.ts).
     /// </summary>
     private static void WriteKind(Dictionary<string, string> attributes, TextEntry entry)
     {
@@ -108,6 +114,7 @@ internal sealed partial class WebLoweringVisitor
             TextEntryKind.Url => ("url", "url"),
             TextEntryKind.Number => ("numeric", null),
             TextEntryKind.Decimal => ("decimal", null),
+            TextEntryKind.SignedNumber or TextEntryKind.SignedDecimal => ("text", null),
             _ => (null, null),
         };
         if (mode is null) return;
@@ -115,6 +122,7 @@ internal sealed partial class WebLoweringVisitor
         if (autofill is not null && !entry.Obscure) attributes["autocomplete"] = autofill;
         attributes["spellcheck"] = "false";
         attributes["autocapitalize"] = "none";
+        attributes["autocorrect"] = "off";
     }
     /// <summary>
     /// The sheet's SKELETON, server-side. It rendered as an empty span to anything that does not run

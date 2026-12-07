@@ -3597,6 +3597,7 @@
                             "aria-labelledby": "eq-label-18ceyi2",
                             "autocapitalize": "none",
                             "autocomplete": "email",
+                            "autocorrect": "off",
                             "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
                             "inputmode": "email",
                             "spellcheck": "false",
@@ -3934,8 +3935,9 @@
                             "aria-describedby": "eq-desc-17sfr44",
                             "aria-labelledby": "eq-label-18ceyi2",
                             "autocapitalize": "none",
+                            "autocorrect": "off",
                             "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
-                            "inputmode": "decimal",
+                            "inputmode": "text",
                             "spellcheck": "false",
                             "type": "text",
                             "value": "1,234.50"
@@ -4087,6 +4089,7 @@
                             "aria-describedby": "eq-desc-17sfr44",
                             "aria-labelledby": "eq-label-18ceyi2",
                             "autocapitalize": "none",
+                            "autocorrect": "off",
                             "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
                             "inputmode": "numeric",
                             "spellcheck": "false",
@@ -5391,34 +5394,52 @@
                   "events": [],
                   "children": [
                     {
-                      "tag": "span",
+                      "tag": "div",
                       "attrs": {
-                        "class": "eq-1566de eq-16x7aca eq-1xqhk2i eq-7gvrt4 eq-da01c7 eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-pbx3g3 eq-type-bodym"
+                        "class": "eq-1eb13m5 eq-7gvrt4 eq-g7fowl"
                       },
                       "events": [],
                       "children": [
                         {
-                          "tag": "#text",
-                          "text": "Title",
-                          "attrs": {},
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-1566de eq-16x7aca eq-1xqhk2i eq-da01c7 eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-pbx3g3 eq-type-bodym"
+                          },
                           "events": [],
-                          "children": []
+                          "children": [
+                            {
+                              "tag": "#text",
+                              "text": "Title",
+                              "attrs": {},
+                              "events": [],
+                              "children": []
+                            }
+                          ]
                         }
                       ]
                     },
                     {
-                      "tag": "span",
+                      "tag": "div",
                       "attrs": {
-                        "class": "eq-115fhry eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-type-caption"
+                        "class": "eq-115fhry eq-1eb13m5 eq-g7fowl"
                       },
                       "events": [],
                       "children": [
                         {
-                          "tag": "#text",
-                          "text": "and a subtitle",
-                          "attrs": {},
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-type-caption"
+                          },
                           "events": [],
-                          "children": []
+                          "children": [
+                            {
+                              "tag": "#text",
+                              "text": "and a subtitle",
+                              "attrs": {},
+                              "events": [],
+                              "children": []
+                            }
+                          ]
                         }
                       ]
                     }
@@ -5915,18 +5936,27 @@
                       "events": [],
                       "children": [
                         {
-                          "tag": "span",
+                          "tag": "div",
                           "attrs": {
-                            "class": "eq-1566de eq-16x7aca eq-1xqhk2i eq-7gvrt4 eq-da01c7 eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-pbx3g3 eq-type-bodym"
+                            "class": "eq-1eb13m5 eq-7gvrt4 eq-g7fowl"
                           },
                           "events": [],
                           "children": [
                             {
-                              "tag": "#text",
-                              "text": "Inbox",
-                              "attrs": {},
+                              "tag": "span",
+                              "attrs": {
+                                "class": "eq-1566de eq-16x7aca eq-1xqhk2i eq-da01c7 eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-pbx3g3 eq-type-bodym"
+                              },
                               "events": [],
-                              "children": []
+                              "children": [
+                                {
+                                  "tag": "#text",
+                                  "text": "Inbox",
+                                  "attrs": {},
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
                             }
                           ]
                         }
@@ -5984,18 +6014,27 @@
                       "events": [],
                       "children": [
                         {
-                          "tag": "span",
+                          "tag": "div",
                           "attrs": {
-                            "class": "eq-1566de eq-16x7aca eq-1xqhk2i eq-7gvrt4 eq-da01c7 eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-pbx3g3 eq-type-bodym"
+                            "class": "eq-1eb13m5 eq-7gvrt4 eq-g7fowl"
                           },
                           "events": [],
                           "children": [
                             {
-                              "tag": "#text",
-                              "text": "Sent",
-                              "attrs": {},
+                              "tag": "span",
+                              "attrs": {
+                                "class": "eq-1566de eq-16x7aca eq-1xqhk2i eq-da01c7 eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-pbx3g3 eq-type-bodym"
+                              },
                               "events": [],
-                              "children": []
+                              "children": [
+                                {
+                                  "tag": "#text",
+                                  "text": "Sent",
+                                  "attrs": {},
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
                             }
                           ]
                         }
@@ -48671,18 +48710,27 @@
                   "events": [],
                   "children": [
                     {
-                      "tag": "span",
+                      "tag": "div",
                       "attrs": {
-                        "class": "eq-16x7aca eq-type-label"
+                        "class": "eq-1eb13m5 eq-g7fowl"
                       },
                       "events": [],
                       "children": [
                         {
-                          "tag": "#text",
-                          "text": "First",
-                          "attrs": {},
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-16x7aca eq-type-label"
+                          },
                           "events": [],
-                          "children": []
+                          "children": [
+                            {
+                              "tag": "#text",
+                              "text": "First",
+                              "attrs": {},
+                              "events": [],
+                              "children": []
+                            }
+                          ]
                         }
                       ]
                     },
@@ -48763,18 +48811,27 @@
                   "events": [],
                   "children": [
                     {
-                      "tag": "span",
+                      "tag": "div",
                       "attrs": {
-                        "class": "eq-16x7aca eq-type-label"
+                        "class": "eq-1eb13m5 eq-g7fowl"
                       },
                       "events": [],
                       "children": [
                         {
-                          "tag": "#text",
-                          "text": "Second",
-                          "attrs": {},
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-16x7aca eq-type-label"
+                          },
                           "events": [],
-                          "children": []
+                          "children": [
+                            {
+                              "tag": "#text",
+                              "text": "Second",
+                              "attrs": {},
+                              "events": [],
+                              "children": []
+                            }
+                          ]
                         }
                       ]
                     },
@@ -50554,18 +50611,27 @@
                   "events": [],
                   "children": [
                     {
-                      "tag": "span",
+                      "tag": "div",
                       "attrs": {
-                        "class": "eq-16x7aca eq-type-label"
+                        "class": "eq-1eb13m5 eq-g7fowl"
                       },
                       "events": [],
                       "children": [
                         {
-                          "tag": "#text",
-                          "text": "One",
-                          "attrs": {},
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-16x7aca eq-type-label"
+                          },
                           "events": [],
-                          "children": []
+                          "children": [
+                            {
+                              "tag": "#text",
+                              "text": "One",
+                              "attrs": {},
+                              "events": [],
+                              "children": []
+                            }
+                          ]
                         }
                       ]
                     },
@@ -50671,18 +50737,27 @@
                   "events": [],
                   "children": [
                     {
-                      "tag": "span",
+                      "tag": "div",
                       "attrs": {
-                        "class": "eq-16x7aca eq-type-label"
+                        "class": "eq-1eb13m5 eq-g7fowl"
                       },
                       "events": [],
                       "children": [
                         {
-                          "tag": "#text",
-                          "text": "Two",
-                          "attrs": {},
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-16x7aca eq-type-label"
+                          },
                           "events": [],
-                          "children": []
+                          "children": [
+                            {
+                              "tag": "#text",
+                              "text": "Two",
+                              "attrs": {},
+                              "events": [],
+                              "children": []
+                            }
+                          ]
                         }
                       ]
                     },
@@ -50764,18 +50839,27 @@
                   "events": [],
                   "children": [
                     {
-                      "tag": "span",
+                      "tag": "div",
                       "attrs": {
-                        "class": "eq-16x7aca eq-type-label"
+                        "class": "eq-1eb13m5 eq-g7fowl"
                       },
                       "events": [],
                       "children": [
                         {
-                          "tag": "#text",
-                          "text": "One",
-                          "attrs": {},
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-16x7aca eq-type-label"
+                          },
                           "events": [],
-                          "children": []
+                          "children": [
+                            {
+                              "tag": "#text",
+                              "text": "One",
+                              "attrs": {},
+                              "events": [],
+                              "children": []
+                            }
+                          ]
                         }
                       ]
                     },
@@ -50856,18 +50940,27 @@
                   "events": [],
                   "children": [
                     {
-                      "tag": "span",
+                      "tag": "div",
                       "attrs": {
-                        "class": "eq-16x7aca eq-type-label"
+                        "class": "eq-1eb13m5 eq-g7fowl"
                       },
                       "events": [],
                       "children": [
                         {
-                          "tag": "#text",
-                          "text": "Two",
-                          "attrs": {},
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-16x7aca eq-type-label"
+                          },
                           "events": [],
-                          "children": []
+                          "children": [
+                            {
+                              "tag": "#text",
+                              "text": "Two",
+                              "attrs": {},
+                              "events": [],
+                              "children": []
+                            }
+                          ]
                         }
                       ]
                     },

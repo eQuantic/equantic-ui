@@ -9,7 +9,8 @@
     "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "happy-dom": ["../../eQuantic.UI.Runtime/node_modules/happy-dom"]
+      "happy-dom": ["../../eQuantic.UI.Runtime/node_modules/happy-dom"],
+      "happy-dom/*": ["../../eQuantic.UI.Runtime/node_modules/happy-dom/*"]
     }
   },
   "include": ["harness.ts"]

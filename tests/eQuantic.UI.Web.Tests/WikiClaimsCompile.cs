@@ -523,6 +523,33 @@ public class WikiClaimsCompile
                     PutBack: "{0} is back where it was."));
     }
 
+    /// <summary>Components, "DropZone: a block lands where it is dropped" (#2117): a day of a week whose events move to
+    /// another time and another day, each step said in the app's words.</summary>
+    private sealed class WeekDayPage : Primitives.StatefulComponent
+    {
+        private sealed record Event(string Id, string Title, float Top);
+        private sealed record Day(string Id, string Name, List<Event> Events);
+
+        private readonly Day day = new("monday", "Monday", [new("dentist", "Dentist", 48)]);
+        private ZoneDrop? _landing;
+
+        private static VisualNode EventCard(Event e) => Text(e.Title, TypeRole.Caption);
+        private static string TimeAt(float y) => y.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        private void Move(string item, string to, float top) { }
+
+        public override VisualNode Build(ComponentContext context) =>
+            DropZone(
+                Stack(height: 480, children: [.. day.Events.Select(e => Positioned(DragItem(EventCard(e), e.Id, name: e.Title), top: e.Top, start: 0))]),
+                id: day.Id,
+                onDropped: drop => SetState(() => Move(drop.Item, drop.To, drop.Position.Y)),
+                group: "week",
+                step: new Size(0, 24),
+                onHovered: drop => SetState(() => _landing = drop),
+                accepts: drop => drop.To != "sunday",
+                describes: drop => $"{drop.To}, {TimeAt(drop.Position.Y)}",
+                label: day.Name);
+    }
+
     /// <summary>Components, "DataTable: columns a person orders and sizes" (#1538): a table whose page keeps the
     /// order a person leaves its columns in and the widths they give them.</summary>
     private sealed class OrderedColumnsPage : Primitives.StatefulComponent
@@ -878,7 +905,9 @@ public class WikiClaimsCompile
         public override VisualNode Build(ComponentContext context) => _upload switch
         {
             null => Button("Send a model", onPressed: () => _ = Choose()),
-            { State: UploadState.Failed } failed => Text(failed.Error ?? "", TypeRole.BodyM),
+            { State: UploadState.Failed } failed => Text(failed.Refusal is { } refusal
+                ? SdkStrings.UploadRefused(failed.Policy, refusal)
+                : failed.Error ?? "", TypeRole.BodyM),
             { State: UploadState.Completed } => Text("Sent", TypeRole.BodyM),
             var sending => ProgressBar((float)sending.Sent / sending.Size, label: "Sending the model"),
         };
@@ -926,6 +955,26 @@ public class WikiClaimsCompile
             Slider(value, onSlid, min: 0, max: 10),
             ProgressBar(value, Variant.Primary, label: "Uploading"),
             Checkbox(on, onChanged, "Remember me", disabled: true),
+        ]);
+
+    /// <summary>DesignSystem's "A component's own style" for dialogs, Components' "A menu's items take a builder",
+    /// and Upgrading's call that names what moved (#1612).</summary>
+    private static VisualNode DialogStyleAndItemBuilder(DialogAction[] actions, VisualNode trigger, VisualNode child,
+        IReadOnlyList<MenuItem> items, IReadOnlyList<string> shortcuts, Action<int> onSelect) =>
+        Column(children: [
+            Dialog("Delete the report?", "It goes for good.", actions, style: new ModalTheme { DialogMaxWidth = 480 }),
+            Menu(trigger, items, onSelect,
+                itemBuilder: i => Row(gap: Space.S2, children: [Text(items[i].Label), Text(shortcuts[i], TypeRole.Caption)])),
+            ContextMenu(child, items, onSelect, enabled: false),
+        ]);
+
+    /// <summary>Components' "A list row, a section or an action shows the app's own content", and Upgrading's call that
+    /// names what moved (#1615).</summary>
+    private static VisualNode ListsShowTheAppsOwnContent(Action open, VisualNode details, VisualNode row, Action archive) =>
+        Column(children: [
+            ListItem(Row(gap: Space.S1, children: [Text("Inbox"), Badge(3)]), "3 new", onPressed: open),
+            new Accordion([new AccordionItem(Row(gap: Space.S2, children: [Icon(Icons.Info), Text("Shipping")])) { Content = details }]),
+            new SwipeableRow(row, actionTitle: "Archive", Icons.Check, onAction: archive),
         ]);
 
     /// <summary>Components' "A style of your own for lists, cards and tables", and Upgrading's calls for it (#1614).</summary>

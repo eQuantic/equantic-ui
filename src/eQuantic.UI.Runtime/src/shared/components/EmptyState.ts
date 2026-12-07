@@ -1,4 +1,4 @@
-import { Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Icon, Row, SizeValue, Spacer, StatelessComponent, Text, TypeStyle, VisualNodeExtensions } from "../runtime-exports";
+import { BadgeTheme, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Icon, Row, SizeValue, Spacer, StatelessComponent, Text, TypeStyle, VisualNodeExtensions } from "../runtime-exports";
 
 export class EmptyState extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.EmptyState';
@@ -7,21 +7,24 @@ export class EmptyState extends StatelessComponent {
     declare body: any;
     declare action: any;
     declare secondaryAction: any;
+    declare style: any;
 
-    constructor(icon?: any, title?: any, body: any = null, props?: any) {
+    constructor(icon?: any, title?: any, body: any = null, style: any = null, props?: any) {
         super();
         if (icon !== undefined) this.icon = icon;
         if (title !== undefined) this.title = title;
         if (body !== undefined) this.body = body;
+        if (style !== undefined) this.style = style;
         this.icon = icon;
         this.title = title;
         this.body = body;
+        this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let slot = theme.badge;
+        let slot = BadgeTheme.merge(theme.badge, this.style);
         let wellSize = slot?.wellSize ?? 64;
         let wellContent = VisualNodeExtensions.centered(new Icon(this.icon.glyph, slot?.wellIconSize ?? 32, slot?.wellIconColor ?? theme.textMuted));
         let well = new Box(new BoxStyle({ width: wellSize, height: wellSize, background: slot?.wellFill ?? theme.surfaceSubtle, cornerRadius: new CornerRadii(theme.shape('full')) }), wellContent);

@@ -244,6 +244,10 @@ public class FlutterParityPinTests
         ["ReorderableListView"] = () => HasMember("Sortable", "OnDropped") && HasMember("Sortable", "Accepts")
             && HasMember("Sortable", "OnHovered") && HasMember("Sortable", "Group") && Has("SortableItem")
             && HasMember("SortDrop", "Into") && HasMember("Sortable", "Indent") && HasMember("SortDrop", "Depth"),
+        // A block carried over a free surface lands in the zone's own coordinates, snapped to its steps (#2117).
+        ["Draggable<T>"] = () => HasMember("DropZone", "OnDropped") && HasMember("DropZone", "Accepts")
+            && HasMember("DropZone", "OnHovered") && HasMember("DropZone", "Step") && HasMember("DropZone", "Describes")
+            && Has("DragItem") && HasMember("ZoneDrop", "Position") && HasMember("ZoneDrop", "Pointer"),
         // The table composes the vocabulary's nodes to move and size its columns, which Flutter's leaves to the app.
         ["DataTable"] = () => HasMember("DataTable", "ColumnOrder") && HasMember("DataTable", "OnColumnsReordered")
             && HasMember("DataTable", "OnColumnResized") && HasMember("DataColumn", "MinWidth")
@@ -266,7 +270,7 @@ public class FlutterParityPinTests
         // Box's is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
-            && Descendants("SingleChildNode") == 37 && Has("FlexNode")
+            && Descendants("SingleChildNode") == 39 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),
 
         // 2 — layout
@@ -427,7 +431,8 @@ public class FlutterParityPinTests
         ["ThemeData"] = () => Has("IAppTheme") && Has("Density") && Nothing("CupertinoThemeData"),
         ["MediaQuery"] = () => Has("SafeArea") && Nothing("MediaQuery"),
         ["MediaQuery.viewInsets"] = () => HasMember("PhotonHost", "ViewInsets"),
-        ["TextField.keyboardType"] = () => HasMember("TextEntry", "Kind") && Has("TextEntryKind"),
+        ["TextField.keyboardType"] = () => HasMember("TextEntry", "Kind") && Has("TextEntryKind")
+            && HasMember("TextEntryKind", "SignedNumber") && HasMember("TextEntryKind", "SignedDecimal"),
         ["InputDecoration.prefixText"] = () => HasMember("TextInput", "Prefix") && HasMember("TextInput", "Suffix")
             && Has("MoneyInput") && Has("NumberInput"),
 

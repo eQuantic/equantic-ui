@@ -69,6 +69,8 @@ eQuantic.UI.Testing.HydrationException
 eQuantic.UI.Testing.HydrationException.HydrationException(eQuantic.UI.Testing.HydrationReport! report) -> void
 eQuantic.UI.Testing.HydrationException.Report.get -> eQuantic.UI.Testing.HydrationReport!
 eQuantic.UI.Testing.HydrationOptions
+eQuantic.UI.Testing.HydrationOptions.Cookies.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+eQuantic.UI.Testing.HydrationOptions.Cookies.init -> void
 eQuantic.UI.Testing.HydrationOptions.HydrationOptions() -> void
 eQuantic.UI.Testing.HydrationOptions.Timeout.get -> System.TimeSpan
 eQuantic.UI.Testing.HydrationOptions.Timeout.init -> void

@@ -14,12 +14,13 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Popover : StatelessComponent
 {
-    public Popover(VisualNode trigger, VisualNode content, bool open, Action? onDismiss = null)
+    public Popover(VisualNode trigger, VisualNode content, bool open, Action? onDismiss = null, MenuTheme? style = null)
     {
         Trigger = trigger;
         Content = content;
         Open = open;
         OnDismiss = onDismiss;
+        Style = style;
     }
 
     public VisualNode Trigger { get; init; }
@@ -28,11 +29,18 @@ public sealed class Popover : StatelessComponent
     public Action? OnDismiss { get; init; }
     public AnchorPlacement Placement { get; init; } = AnchorPlacement.BottomStart;
 
+    /// <summary>
+    /// This popover's own style, member by member ahead of the theme's <see cref="IAppTheme.Menu"/> slot: a
+    /// member left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public MenuTheme? Style { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        // The menus' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value the theme names, or today's.
-        var slot = theme.Menu;
+        // Its own style over the menus' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value either names, or
+        // today's.
+        var slot = MenuTheme.Merge(theme.Menu, Style);
 
         var panel = new Box(new BoxStyle
         {
