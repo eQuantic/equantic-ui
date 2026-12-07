@@ -247,7 +247,8 @@ put pixels on a window and both were exercised on the first day.
   raised after the frame that changed them, and only once a reader has asked and still listens. The
   providers are .NET's own `ComWrappers` over hand-written vtables, as the shell's DirectWrite is,
   and they answer on the window's thread (`ProviderOptions_UseComThreading`), so a reader never
-  races the frame. `UiaClientTests` asks UI Automation itself, from a second apartment, what it
+  races the frame; the `Main` the SDK writes is `[STAThread]` for it, since .NET puts one that
+  declares nothing in the multithreaded apartment. `UiaClientTests` asks UI Automation itself, from a second apartment, what it
   reads in a real window: the names, the control types, the patterns, a toggle that goes through,
   the element at a point, and a focus that lands.
 
