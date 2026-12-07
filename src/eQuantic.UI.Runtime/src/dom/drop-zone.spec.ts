@@ -96,10 +96,10 @@ class Week extends StatefulComponent {
 
 const last = <T>(values: T[]): T | undefined => values[values.length - 1];
 
-type Box = { left: number; top: number; width: number; height: number };
-const boxes = new Map<Element, Box>();
+type Drawn = { left: number; top: number; width: number; height: number };
+const boxes = new Map<Element, Drawn>();
 
-function give(element: Element, box: Box): void {
+function give(element: Element, box: Drawn): void {
   boxes.set(element, box);
   (element as HTMLElement).getBoundingClientRect = () =>
     ({
