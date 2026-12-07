@@ -17,7 +17,7 @@ import { SortPlacement } from '../shared/components/SortPlacement';
 import { SortWords } from '../shared/components/SortWords';
 import { AppThemeExtensions, SortableTheme } from '../shared/theme-slots';
 import { num, tokenValue } from '../shared/css-values';
-import { resetSortableController } from './sortable';
+import { keepDimmed, resetSortableController } from './sortable';
 
 setPhotonTheme(photonTheme);
 
@@ -189,6 +189,40 @@ describe('lists a pointer sorts', () => {
     expect(dropped).toHaveLength(0);
     drag(container, 'b', [[220, 60], [250, 30]]);
     expect([dropped[0].item, dropped[0].from, dropped[0].to, dropped[0].index]).toEqual(['b', 'todo', 'done', 0]);
+  });
+
+  it('keeps a carried item dimmed when a build writes its element again, or puts another in its place (#2117)', async () => {
+    const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+    const card = document.createElement('div');
+    card.setAttribute('data-eq-sort-item', 'a');
+    document.body.appendChild(card);
+    const undim = keepDimmed(
+      card,
+      'data-eq-sort-item',
+      'data-eq-sort-lifted',
+      new SortableTheme({ liftedOpacity: 0.3 }),
+    );
+    expect(card.style.opacity).toBe('0.3');
+
+    // A build that writes the element as the app's tree says, which holds neither the opacity nor the mark.
+    card.removeAttribute('style');
+    card.removeAttribute('data-eq-sort-lifted');
+    await settle();
+    expect(card.style.opacity).toBe('0.3');
+    expect(card.hasAttribute('data-eq-sort-lifted')).toBe(true);
+
+    // A build that puts another element in its place.
+    const again = document.createElement('div');
+    again.setAttribute('data-eq-sort-item', 'a');
+    card.replaceWith(again);
+    await settle();
+    expect(again.style.opacity).toBe('0.3');
+
+    undim();
+    again.removeAttribute('style');
+    await settle();
+    expect(again.style.opacity).toBe('');
+    expect(again.hasAttribute('data-eq-sort-lifted')).toBe(false);
   });
 
   it('reports the place while carrying, then null, and dims the item under a copy that follows', () => {
@@ -417,6 +451,31 @@ describe('lists a pointer sorts', () => {
       const tab = press('Tab');
       expect(tab.defaultPrevented).toBe(false);
       expect(dropped).toHaveLength(0);
+    });
+
+    it('leaves the next Space to its button once a carry is dropped with Enter or put back', () => {
+      const release = (): KeyboardEvent => {
+        const event = new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true });
+        (document.activeElement ?? document.body).dispatchEvent(event);
+        return event;
+      };
+      const container = mount(new Board());
+      item(container, 'a').focus();
+      press(' ');
+      expect(release().defaultPrevented).toBe(true);
+      press('Enter');
+      expect(release().defaultPrevented).toBe(false);
+
+      press(' ');
+      release();
+      press('Escape');
+      expect(release().defaultPrevented).toBe(false);
+
+      press(' ');
+      release();
+      press(' ');
+      expect(release().defaultPrevented).toBe(true);
+      expect(release().defaultPrevented).toBe(false);
     });
 
     it('takes no refused place, and says so', () => {

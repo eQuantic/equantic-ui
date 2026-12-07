@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, $VariantValue, Box, BoxStyle, BuildContext, ControlMetrics, CornerRadii, Icon, IconGlyph, Image, Positioned, Sizing, Stack, StatelessComponent, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $SizeVariantValue, $VariantValue, BadgeTheme, Box, BoxStyle, BuildContext, ControlMetrics, CornerRadii, Icon, IconGlyph, Image, Positioned, Sizing, Stack, StatelessComponent, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 
 export class Avatar extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Avatar';
@@ -7,6 +7,7 @@ export class Avatar extends StatelessComponent {
     declare size: $SizeVariantValue;
     declare name: any;
     declare status: string;
+    declare style: any;
     static $slots: any = null;
     static $failure: any = null;
 
@@ -33,23 +34,25 @@ export class Avatar extends StatelessComponent {
         Avatar.$init().tintPalette = value;
     }
 
-    constructor(initials?: any, size: any = 'medium', name: any = null, props?: any) {
+    constructor(initials?: any, size: any = 'medium', name: any = null, style: any = null, props?: any) {
         super();
         if (initials !== undefined) this.initials = initials;
         if (size !== undefined) this.size = size;
         if (name !== undefined) this.name = name;
+        if (style !== undefined) this.style = style;
         if (this.size === undefined) this.size = 'small';
         if (this.status === undefined) this.status = 'none';
         this.initials = initials;
         this.size = size;
         this.name = name;
+        this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let slot = theme.badge;
-        let side = Avatar.sideOf(theme, this.size);
+        let slot = BadgeTheme.merge(theme.badge, this.style);
+        let side = this.sideIn(theme);
         let labelSize = ControlMetrics.atSize((slot?.avatarLabelSize ?? null), this.size) ?? Sizing.avatarInitials(this.size);
         let source: any; 
         if ((source = this.imageSource) != null) {
@@ -67,12 +70,12 @@ export class Avatar extends StatelessComponent {
         return this.status === 'none' ? circle : this.withStatusDot(circle, side, theme);
     }
 
-    static sideOf(theme: any, size: $SizeVariantValue) {
-        return ControlMetrics.atSize((theme.badge?.avatarSize ?? null), size) ?? Sizing.avatar(size);
+    sideIn(theme: any) {
+        return ControlMetrics.atSize((BadgeTheme.merge(theme.badge, this.style)?.avatarSize ?? null), this.size) ?? Sizing.avatar(this.size);
     }
 
     withStatusDot(face: VisualNode, side: number, theme: any) {
-        let slot = theme.badge;
+        let slot = BadgeTheme.merge(theme.badge, this.style);
         let dotSide = $eq.math.roundSingle(Math.fround(side / Math.fround(3.3)));
         let dotFill = this.status === 'online' ? theme.colors('success').base : slot?.offlineColor ?? theme.textMuted;
         let dot = new Box(new BoxStyle({ width: dotSide, height: dotSide, background: dotFill, cornerRadius: new CornerRadii(theme.shape('full')), borderWidth: slot?.ringWidth ?? 2, borderColor: slot?.ringColor ?? theme.surface }));

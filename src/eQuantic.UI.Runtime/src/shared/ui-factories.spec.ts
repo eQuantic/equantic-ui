@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { UI } from './components/UI';
-import { Column, Text, VisualNode } from './vocabulary';
+import { Box, BoxStyle, Column, Text, VisualNode } from './vocabulary';
+import { MenuTheme, ModalTheme } from './theme-slots';
 import { Button } from './components/Button';
 
 /**
@@ -60,5 +61,14 @@ describe('UI factories (no-new authoring twin)', () => {
       return column.render();
     })();
     expect(factoryNode).toEqual(constructed);
+  });
+
+  it('popover and bottomSheet hand the style they take to the component they build (#1612)', () => {
+    // A screen is written with factories, so a style no factory hands on is out of a developer's reach.
+    const block = () => new Box(new BoxStyle({ width: 50, height: 20 })) as unknown as VisualNode;
+    const menu = new MenuTheme({ menuMinWidth: 233 });
+    const modal = new ModalTheme({ handleWidth: 43 });
+    expect(UI.popover(block(), block(), true, null, menu).style).toBe(menu);
+    expect(UI.bottomSheet(block(), null, true, null, modal).style).toBe(modal);
   });
 });

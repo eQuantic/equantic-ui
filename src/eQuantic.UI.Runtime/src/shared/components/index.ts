@@ -275,3 +275,4 @@ export { ValueAxis } from './ValueAxis';
 export { ValueScale } from './ValueScale';
 export { ValueTicks } from './ValueTicks';
 export { XmlLanguage } from './XmlLanguage';
+export { ZonePlacement } from './ZonePlacement';

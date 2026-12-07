@@ -137,6 +137,9 @@ describe('text entry primitive (C# cross-pin)', () => {
     ['url', 'text', 'url', 'url'],
     ['number', 'text', 'numeric', undefined],
     ['decimal', 'text', 'decimal', undefined],
+    // No inputmode opens a pad with a minus on an iPhone: a signed number asks for the text keyboard (#2077).
+    ['signedNumber', 'text', 'text', undefined],
+    ['signedDecimal', 'text', 'text', undefined],
   ] as const)('a %s entry opens its keyboard and offers its autofill', (kind, type, mode, autofill) => {
     const { input } = entryParts(lower(new TextEntry('', null, { kind })) as HtmlNode);
     expect(input.attributes['type']).toBe(type);
@@ -144,12 +147,15 @@ describe('text entry primitive (C# cross-pin)', () => {
     expect(input.attributes['autocomplete']).toBe(autofill);
     expect(input.attributes['spellcheck']).toBe('false');
     expect(input.attributes['autocapitalize']).toBe('none');
+    // Safari autocorrects, and offers words over the keyboard, until it reads off (#2115).
+    expect(input.attributes['autocorrect']).toBe('off');
   });
 
   it('a text entry says nothing of a kind, an obscured number keeps the digits, and a multi-line one is prose', () => {
     const { input: text } = entryParts(lower(new TextEntry('hello')) as HtmlNode);
     expect(Object.keys(text.attributes)).not.toContain('inputmode');
     expect(Object.keys(text.attributes)).not.toContain('spellcheck');
+    expect(Object.keys(text.attributes)).not.toContain('autocorrect');
 
     const { input: pin } = entryParts(lower(new TextEntry('', null, { kind: 'number', obscure: true })) as HtmlNode);
     expect(pin.attributes['type']).toBe('password');

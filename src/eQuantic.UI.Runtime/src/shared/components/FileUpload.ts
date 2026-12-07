@@ -82,8 +82,8 @@ export class FileUpload extends StatefulComponent {
         let row = new Column(8, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         row.add(heading);
         row.add(new ProgressBar(FileUpload.fraction(upload), failed ? 'destructive' : state === 'completed' ? 'success' : 'primary', null, { label: SdkStrings.uploadProgress(upload.file.name) }));
-        let error: any; 
-        if (failed && (($0) => (($0 != null && $0.length > 0) && (error = $0, true)))(upload.error)) row.add(new Text(error, 'caption', theme.colors('destructive').base, 3));
+        let reason: any; 
+        if (failed && (($0) => (($0 != null && $0.length > 0) && (reason = $0, true)))(FileUpload.reasonOf(upload))) row.add(new Text(reason, 'caption', theme.colors('destructive').base, 3));
         let actions = new Row(8);
         if (state === 'waiting' || state === 'sending') actions.add(new Button(VisualNode.fromString(SdkStrings.uploadPause), 'ghost', 'small', $eq.delegates.bound(upload, upload.pause)));
         if (state === 'paused') actions.add(new Button(VisualNode.fromString(SdkStrings.uploadResume), 'ghost', 'small', $eq.delegates.bound(upload, upload.resume)));
@@ -132,11 +132,16 @@ export class FileUpload extends StatefulComponent {
     }
 
     static announcement(upload: Upload) {
-        return upload.state === 'completed' ? SdkStrings.uploadAnnounceCompleted(upload.file.name) : SdkStrings.uploadAnnounceFailed(upload.file.name, upload.error ?? '');
+        return upload.state === 'completed' ? SdkStrings.uploadAnnounceCompleted(upload.file.name) : SdkStrings.uploadAnnounceFailed(upload.file.name, FileUpload.reasonOf(upload));
+    }
+
+    static reasonOf(upload: Upload) {
+        let refusal: any; 
+        return (refusal = upload.refusal) != null ? SdkStrings.uploadRefused(upload.policy, refusal) : upload.error ?? '';
     }
 
     static statusOf(upload: Upload) {
-        return (() => { const $s = upload.state; if ($s === 'waiting') return SdkStrings.uploadWaiting; if ($s === 'sending') return SdkStrings.uploadSending(FileUpload.sizeText(upload.sent), FileUpload.sizeText(upload.size)); if ($s === 'paused') return SdkStrings.uploadPaused; if ($s === 'completed') return SdkStrings.uploadCompleted; if ($s === 'cancelled') return SdkStrings.uploadCancelled; return ''; })();
+        return (() => { const $s = upload.state; if ($s === 'waiting') return SdkStrings.uploadWaiting; if ($s === 'sending') return SdkStrings.uploadSending(SdkStrings.uploadSize(upload.sent), SdkStrings.uploadSize(upload.size)); if ($s === 'paused') return SdkStrings.uploadPaused; if ($s === 'completed') return SdkStrings.uploadCompleted; if ($s === 'cancelled') return SdkStrings.uploadCancelled; return ''; })();
     }
 
     static fraction(upload: Upload) {
@@ -144,30 +149,9 @@ export class FileUpload extends StatefulComponent {
     }
 
     static accepted(policy: UploadPolicy) {
-        let formats: string[] = [];
-        for (const filter of $eq.collections.sequenceWalk(policy.filters)) {
-            for (const extension of filter.extensions) {
-                let format = $eq.text.toUpper($eq.text.trimStart(extension, '.'), true);
-                if (format.length > 0 && !formats.includes(format)) $eq.collections.listAdd(formats, format);
-            }
-        }
-        let size = FileUpload.sizeText(policy.maxSize);
-        return formats.length === 0 ? SdkStrings.uploadAcceptsAny(size) : SdkStrings.uploadAccepts($eq.text.join(', ', formats), size);
-    }
-
-    static sizeText(bytes: bigint) {
-        if (bytes < 1024n) return $eq.text.format(bytes, null) + ' B';
-        let value = Number(bytes) / 1024.0;
-        let unit = 'KB';
-        if (value >= 1024) {
-            value /= 1024;
-            unit = 'MB';
-        }
-        if (value >= 1024) {
-            value /= 1024;
-            unit = 'GB';
-        }
-        return $eq.text.format(value, '0.#', undefined, undefined, 'double') + ' ' + unit;
+        let formats = SdkStrings.uploadFormats(policy);
+        let size = SdkStrings.uploadSize(policy.maxSize);
+        return formats.length === 0 ? SdkStrings.uploadAcceptsAny(size) : SdkStrings.uploadAccepts(formats, size);
     }
 }
 

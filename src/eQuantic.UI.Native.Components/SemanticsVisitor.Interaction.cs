@@ -356,6 +356,20 @@ internal sealed partial class SemanticsVisitor
     /// <inheritdoc cref="Wraps"/>
     public bool Visit(SortableItem node, LayoutNode laidOut) => Wraps;
 
+    /// <summary>An area items are carried over (#2117) is a labelled group when it has a name, as a sortable list is,
+    /// and once the keyboard's carry has spoken in it, the polite live region a shell marks.</summary>
+    public bool Visit(DropZone node, LayoutNode laidOut)
+    {
+        var speaks = NodeStates.Find<LiveRegionState>(laidOut.Element) is { Words: not null };
+        return node.Label.Length == 0 && !speaks
+            ? Wraps
+            : AnnounceGroup(new(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds, node.Label, null, false,
+                Live: speaks ? LiveRegionUrgency.Polite : null));
+    }
+
+    /// <inheritdoc cref="Wraps"/>
+    public bool Visit(DragItem node, LayoutNode laidOut) => Wraps;
+
     /// <inheritdoc cref="Wraps"/>
     public bool Visit(InFlow node, LayoutNode laidOut) => Wraps;
 

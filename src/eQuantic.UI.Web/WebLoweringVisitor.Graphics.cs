@@ -471,20 +471,17 @@ internal sealed partial class WebLoweringVisitor
                 // target: `none` inherits from any transparent row or column above it, and a frame
                 // that is not a target passed every press to the page behind it (#2078).
                 PointerEvents = "auto",
-                Width = SizeCss(frame.Width),
-                Height = SizeCss(frame.Height),
+                // Every size a box takes, as the browser's twin writes it: a frame as tall as the window
+                // less a bar, and a fixed frame that a flex row never squeezes. A size of its own the server
+                // left out was drawn by the browser alone, and the page did not hydrate as it was served (#2097).
+                Width = Size(frame.Width),
+                Height = Size(frame.Height, vertical: true),
+                FlexShrink = Rigid(frame.Width, frame.Height),
                 Border = "0",
                 Display = Display.Block,
                 BorderRadius = frame.CornerRadius.IsZero ? null : TokenCss.Radius(frame.CornerRadius),
             },
             RawAttributes = attributes,
-        };
-
-        static string? SizeCss(SizeValue size) => size.Kind switch
-        {
-            SizeKind.Fixed => TokenCss.Px(size.Value),
-            SizeKind.Fill => "100%",
-            _ => null, // hug = the element's own default
         };
     }
     /// <summary>Spec A11 lowering: an explicitly sized <c>&lt;img&gt;</c> with object-fit and the

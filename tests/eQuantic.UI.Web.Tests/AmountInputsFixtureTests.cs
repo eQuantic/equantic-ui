@@ -46,6 +46,9 @@ public class AmountInputsFixtureTests
         new("money", "CHF", null, 0, 10000, "", ["200", "99.95", "blur"]),
         new("number", "", 3, 1, 30, "dias", ["look", "45", "12", "2,5", "1.000", "", "blur"]),
         new("number", "", 12500, null, null, "g", ["look", "focus", "1,500", "1 500", "blur"]),
+        // A minimum below zero takes a sign, so a phone opens a keyboard with the minus (#2077).
+        new("money", "EUR", null, -100000, 100000, "", ["look", "-0,5", "-0.5", "-2000", "blur"]),
+        new("number", "", null, -10, 40, "°C", ["look", "-5", "-15", "blur"]),
     ];
 
     private static readonly long[] Amounts = [0, 5, 1250, 123450, -123450, 123456789012];
@@ -122,6 +125,7 @@ public class AmountInputsFixtureTests
                 ["caption"] = observed.Caption,
                 ["prefix"] = observed.Prefix,
                 ["suffix"] = observed.Suffix,
+                ["keyboard"] = observed.Keyboard,
                 ["handed"] = driver.Handed.Select(value => value?.ToString(CultureInfo.InvariantCulture)).ToList(),
             });
         }
