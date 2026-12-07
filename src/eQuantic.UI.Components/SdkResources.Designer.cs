@@ -522,6 +522,36 @@ namespace eQuantic.UI.Components
             get { return ResourceManager.GetString("SortCancelled", Culture)!; }
         }
 
+        internal static string ZoneInstructions
+        {
+            get { return ResourceManager.GetString("ZoneInstructions", Culture)!; }
+        }
+
+        internal static string ZonePickedUp
+        {
+            get { return ResourceManager.GetString("ZonePickedUp", Culture)!; }
+        }
+
+        internal static string ZoneMoved
+        {
+            get { return ResourceManager.GetString("ZoneMoved", Culture)!; }
+        }
+
+        internal static string ZoneRefused
+        {
+            get { return ResourceManager.GetString("ZoneRefused", Culture)!; }
+        }
+
+        internal static string ZoneDropped
+        {
+            get { return ResourceManager.GetString("ZoneDropped", Culture)!; }
+        }
+
+        internal static string ZoneCancelled
+        {
+            get { return ResourceManager.GetString("ZoneCancelled", Culture)!; }
+        }
+
         internal static string TreeLoading
         {
             get { return ResourceManager.GetString("TreeLoading", Culture)!; }
@@ -590,6 +620,16 @@ namespace eQuantic.UI.Components
         internal static string UploadAnnounceFailed
         {
             get { return ResourceManager.GetString("UploadAnnounceFailed", Culture)!; }
+        }
+
+        internal static string UploadRefusedFormat
+        {
+            get { return ResourceManager.GetString("UploadRefusedFormat", Culture)!; }
+        }
+
+        internal static string UploadRefusedSize
+        {
+            get { return ResourceManager.GetString("UploadRefusedSize", Culture)!; }
         }
 
         internal static string SortByColumn

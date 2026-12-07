@@ -107,8 +107,8 @@ public class AmountInputsTests
     [Fact]
     public void TheEntry_IsOfTheDecimalKind()
     {
-        AmountDriver.Money("en", null, Currency.Euro).Entry().Kind.Should().Be(TextEntryKind.Decimal);
-        AmountDriver.Number("en", null, "days").Entry().Kind.Should().Be(TextEntryKind.Number);
+        AmountDriver.Money("en", null, Currency.Euro, min: 0).Entry().Kind.Should().Be(TextEntryKind.Decimal);
+        AmountDriver.Number("en", null, "days", min: 0).Entry().Kind.Should().Be(TextEntryKind.Number);
     }
 
     public static TheoryData<string, string, long?> Readings => new()
@@ -252,5 +252,66 @@ public class AmountInputsTests
         grams.Type("2,5");
         grams.Handed.Should().Equal([1500]);
         grams.Observe().Invalid.Should().BeTrue();
+    }
+
+    // ---- A sign below zero (#2077) ----------------------------------------------------------------------
+
+    /// <summary>
+    /// The keyboard follows what the field takes: a field whose minimum is zero or more keeps the pad, and every
+    /// other one takes a negative value, so a phone opens a keyboard with the minus, since an iPhone's digits and
+    /// decimal pads have none (#2077, #2115). With no minimum the field hands on a negative value, and one whose
+    /// maximum is below zero takes nothing else, so both take a sign. <c>Min is &lt; 0</c> (no minimum keeps the
+    /// pad), <c>Min &lt; 0 || Max &lt; 0</c> (it still does) and <c>Min is not &gt; 0</c> (a minimum of zero
+    /// takes a sign), the readings a hurried fix would take, each fail here.
+    /// </summary>
+    [Fact]
+    public void TheKeyboardFollowsWhatTheFieldTakes_OnlyAMinimumOfZeroOrMoreKeepsThePad()
+    {
+        AmountDriver.Money("pt-PT", null, Currency.Euro, min: -100000).Entry().Kind.Should().Be(TextEntryKind.SignedDecimal);
+        AmountDriver.Money("pt-PT", null, Currency.Euro, min: -1).Observe().Keyboard.Should().Be("text");
+        AmountDriver.Money("pt-PT", null, Currency.Euro).Observe().Keyboard.Should().Be("text", "with no minimum it hands on a negative amount");
+        AmountDriver.Money("pt-PT", null, Currency.Euro, max: -1).Observe().Keyboard.Should().Be("text", "below zero is all it takes");
+        AmountDriver.Money("pt-PT", null, Currency.Euro, min: 0).Observe().Keyboard.Should().Be("decimal");
+        AmountDriver.Money("pt-PT", null, Currency.Euro, min: 500, max: 1000).Entry().Kind.Should().Be(TextEntryKind.Decimal);
+
+        AmountDriver.Number("pt-PT", null, "°C", min: -10).Entry().Kind.Should().Be(TextEntryKind.SignedNumber);
+        AmountDriver.Number("pt-PT", null, "°C", min: -1).Observe().Keyboard.Should().Be("text");
+        AmountDriver.Number("pt-PT", null, "°C").Observe().Keyboard.Should().Be("text", "with no minimum it hands on a negative number");
+        AmountDriver.Number("pt-PT", null, "°C", max: -1).Observe().Keyboard.Should().Be("text", "below zero is all it takes");
+        AmountDriver.Number("pt-PT", null, "dias", min: 0).Observe().Keyboard.Should().Be("numeric");
+        AmountDriver.Number("pt-PT", null, "dias", min: 1, max: 30).Entry().Kind.Should().Be(TextEntryKind.Number);
+    }
+
+    /// <summary>With no minimum a negative value is handed on, so the keyboard that cannot type one was the field
+    /// contradicting itself (#2115).</summary>
+    [Fact]
+    public void WithNoMinimum_ANegativeValueIsHandedOn_AndItsKeyboardHasTheMinus()
+    {
+        var balance = AmountDriver.Money("pt-PT", null, Currency.Euro);
+        balance.Type("-12,5");
+        balance.Handed.Should().Equal([-1250L]);
+        balance.Observe().Keyboard.Should().Be("text");
+
+        var offset = AmountDriver.Number("pt-PT", null, "dias");
+        offset.Type("-3");
+        offset.Handed.Should().Equal([-3L]);
+        offset.Observe().Keyboard.Should().Be("text");
+    }
+
+    /// <summary>The Euribor of 2020 and an adjustment in Portugal: what the issue could not type on an iPhone.</summary>
+    [Fact]
+    public void ANegativeAmountAndANegativeNumber_AreTypedAndHandedOn()
+    {
+        var adjustment = AmountDriver.Money("pt-PT", null, Currency.Euro, min: -100000, max: 100000);
+        adjustment.Type("-0,5");
+        adjustment.Handed.Should().Equal([-50L]);
+        adjustment.Observe().Invalid.Should().BeFalse();
+
+        var offset = AmountDriver.Number("pt-PT", null, "°C", min: -10, max: 40);
+        offset.Type("-5");
+        offset.Handed.Should().Equal([-5L]);
+        offset.Type("-15");
+        offset.Handed.Should().Equal([-5L]);
+        offset.Observe().Invalid.Should().BeTrue();
     }
 }

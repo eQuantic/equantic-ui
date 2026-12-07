@@ -282,7 +282,13 @@ missing string, and each text, attribute or element the browser drew differently
 hydrates as the server drew it SHALL pass. A frame the page draws SHALL have a window at its address with an empty
 document, as a browser's frame has before its page loads: nothing SHALL be fetched from that address, and neither
 the load it is not given nor what the page posts to it SHALL be reported as the page's error. The frame itself SHALL
-be compared as any other element is. It SHALL run under the embedded bun the app was built with, which the
+be compared as any other element is. The page SHALL be asked for with the cookies `HydrationOptions.Cookies` names,
+each redirect on the way SHALL be followed as a browser follows it, sending the cookies held for its address and
+keeping each cookie its answer sets, and every request the page makes once it is drawn, its server actions included,
+SHALL carry the cookies the browser then holds, a cookie set `HttpOnly` kept from the page's scripts, and a cookie set
+`Secure` sent on the loopback as a browser sends it there, one named with the `__Host-` or `__Secure-` prefix too. A cookie name that is not a token, or a value with a character
+outside a cookie's octets, bare or between double quotes, SHALL be refused with an
+`ArgumentException` before anything is served. It SHALL run under the embedded bun the app was built with, which the
 package's build targets find from the app the test project references, so a test project installs nothing
 else.
 
@@ -334,3 +340,36 @@ else.
   `/framed?drawn=server` and the browser `/framed`
 - **THEN** the test fails, saying the attribute src was '/framed?drawn=server' on the server and '/framed' in the
   browser, and names no error
+
+#### Scenario: A page drawn for the cookies the test gives
+
+- **WHEN** a page reads a cookie in its prefetch, draws its word, and once mounted asks a server action which word its
+  request carries, and the test gives that cookie in `HydrationOptions.Cookies`
+- **THEN** the page hydrates and passes, the report names no error, and the server action heard the word the page was
+  drawn with
+
+#### Scenario: A cookie a redirect sets
+
+- **WHEN** the test asks for an address that sets the same cookie `HttpOnly` and redirects to that page
+- **THEN** the report stands at the page the redirect led to, which hydrates and passes with no error
+
+#### Scenario: A Secure cookie on the loopback
+
+- **WHEN** the address sets the cookie `Secure` and `HttpOnly`, and the app is served on `127.0.0.1` over plain http
+- **THEN** the page and its server action both carry it, and the page hydrates and passes
+
+#### Scenario: A `__Host-` cookie on the loopback
+
+- **WHEN** the address sets the cookie `Secure`, on the root path, under a name with the `__Host-` prefix, and the app is
+  served on `127.0.0.1` over plain http
+- **THEN** the page and its server action both carry it, and the page hydrates and passes
+
+#### Scenario: A page drawn for a cookie, without it
+
+- **WHEN** the test asks for that page with no cookie
+- **THEN** the test fails, saying the page reported "The page was drawn with no cookie."
+
+#### Scenario: A cookie no browser could hold
+
+- **WHEN** the test gives a cookie named `bad;name`, or one whose value is `two words`
+- **THEN** `PageAsync` throws an `ArgumentException` naming the cookie, and nothing is served

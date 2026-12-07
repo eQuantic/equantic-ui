@@ -25,6 +25,7 @@ interface Seen {
   caption: string;
   prefix: string | null;
   suffix: string | null;
+  keyboard: string | null;
   handed: (string | null)[];
 }
 
@@ -103,6 +104,8 @@ function observe(container: HTMLElement, page: Page): Seen {
     caption: container.querySelector('[aria-live]')?.textContent ?? '',
     prefix: textOf(holder.previousElementSibling),
     suffix: textOf(holder.nextElementSibling),
+    // The keyboard a phone opens: a minimum below zero asks for one with the minus (#2077).
+    keyboard: input.getAttribute('inputmode'),
     handed: [...page.handed],
   };
 }

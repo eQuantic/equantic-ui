@@ -4,8 +4,11 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Components;
 
 /// <summary>
-/// An amount of money, typed: a <see cref="TextInput"/> of kind <see cref="TextEntryKind.Decimal"/>, so a
-/// phone opens the decimal keypad, holding an amount in the currency's minor units (cents for the euro).
+/// An amount of money, typed, holding an amount in the currency's minor units (cents for the euro). The keyboard
+/// follows what the field takes: a field whose <see cref="Min"/> is zero or more, a price, is a
+/// <see cref="TextInput"/> of kind <see cref="TextEntryKind.Decimal"/>, so a phone opens the decimal keypad, and
+/// any other, an adjustment or a balance, takes a negative amount and is of kind
+/// <see cref="TextEntryKind.SignedDecimal"/>, so a phone opens a keyboard that has the minus.
 /// <para>
 /// The field writes the amount as the culture writes a number with the currency's digits (<c>1 234,50</c>),
 /// and what is typed stays as it was typed until the field is left: taking the focus rewrites nothing, since a
@@ -67,7 +70,9 @@ public sealed class MoneyInput : StatefulComponent
     public string? SemanticLabel { get; private set; }
     public Currency Currency { get; private set; }
 
-    /// <summary>The least amount the field hands on, in minor units.</summary>
+    /// <summary>The least amount the field hands on, in minor units. Zero or more, the field takes no sign and a
+    /// phone opens the decimal keypad; below zero or none, the field takes a negative amount
+    /// (<see cref="TextEntryKind.SignedDecimal"/>), and a phone opens a keyboard that has the minus.</summary>
     public long? Min { get; private set; }
 
     /// <summary>The greatest amount the field hands on, in minor units.</summary>
@@ -125,7 +130,7 @@ public sealed class MoneyInput : StatefulComponent
         // The app's error first: it knows what the field is for.
         var error = Error ?? (_typing is { } typed ? (VisualNode?)Complaint(typed) : null);
         return new TextInput(shown, OnChanged is null ? null : Type, Title, Placeholder, Helper, error,
-            size: Size, kind: TextEntryKind.Decimal,
+            size: Size, kind: Min is >= 0 ? TextEntryKind.Decimal : TextEntryKind.SignedDecimal,
             prefix: leads ? Currency.Symbol : null, suffix: leads ? null : Currency.Symbol, style: Style, semanticLabel: SemanticLabel)
         {
             Disabled = Disabled,

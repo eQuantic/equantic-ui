@@ -89,9 +89,10 @@ internal sealed class PhotonInputConnection : BaseInputConnection
         if (_session.Obscure)
         {
             // A variation belongs to its class, so a hidden field is a password of the text class, or of
-            // the number class for a PIN; it replaces whatever the kind described.
+            // the number class for a PIN; it replaces the variation the kind described. A number keeps its
+            // flags, so a hidden signed number keeps its minus, as it does on iOS and on the web.
             type = (type & InputTypes.MaskClass) == InputTypes.ClassNumber
-                ? InputTypes.ClassNumber | InputTypes.NumberVariationPassword
+                ? (type & ~InputTypes.MaskVariation) | InputTypes.NumberVariationPassword
                 : InputTypes.ClassText | InputTypes.TextVariationPassword;
             info.ImeOptions |= ImeFlags.NoPersonalizedLearning;
         }
@@ -107,7 +108,9 @@ internal sealed class PhotonInputConnection : BaseInputConnection
         if (_trace) PhotonInputTrace.Write($"describe type={info.InputType} options={info.ImeOptions}");
     }
 
-    /// <summary>The input type each kind is described as: its class, and its variation within the class.</summary>
+    /// <summary>The input type each kind is described as: its class, and its variation and flags within the
+    /// class. A signed number asks the keyboard for the minus with <c>NumberFlagSigned</c>, as Flutter's
+    /// Android embedder does for <c>numberWithOptions(signed: true)</c>.</summary>
     private static InputTypes Kind(TextEntryKind kind) => kind switch
     {
         TextEntryKind.Email => InputTypes.ClassText | InputTypes.TextVariationEmailAddress,
@@ -115,6 +118,8 @@ internal sealed class PhotonInputConnection : BaseInputConnection
         TextEntryKind.Url => InputTypes.ClassText | InputTypes.TextVariationUri,
         TextEntryKind.Number => InputTypes.ClassNumber,
         TextEntryKind.Decimal => InputTypes.ClassNumber | InputTypes.NumberFlagDecimal,
+        TextEntryKind.SignedNumber => InputTypes.ClassNumber | InputTypes.NumberFlagSigned,
+        TextEntryKind.SignedDecimal => InputTypes.ClassNumber | InputTypes.NumberFlagSigned | InputTypes.NumberFlagDecimal,
         _ => InputTypes.ClassText,
     };
 

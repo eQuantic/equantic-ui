@@ -923,4 +923,14 @@ public sealed class SectionState
     ];
     public SortDrop? BoardLanding;
     public string? BoardOpened;
+
+    /// <summary>The week's events, where a pointer or the keyboard would land one, and the event last opened.</summary>
+    public List<WeekEvent> WeekEvents =
+    [
+        new("dentist", "Dentist", "Mon", 120, 60),
+        new("review", "Design review", "Tue", 60, 90),
+        new("lunch", "Lunch with Ana", "Thu", 240, 60),
+    ];
+    public ZoneDrop? WeekLanding;
+    public string? WeekOpened;
 }

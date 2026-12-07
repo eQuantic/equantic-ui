@@ -53,6 +53,8 @@ internal static class ChildSlots
         "rawGestureDetector" => NodeSlots.One(((RawGestureDetector)node).Child),
         "sortable" => NodeSlots.One(((Sortable)node).Child),
         "sortableItem" => NodeSlots.One(((SortableItem)node).Child),
+        "dropZone" => NodeSlots.One(((DropZone)node).Child),
+        "dragItem" => NodeSlots.One(((DragItem)node).Child),
         "flexible" => NodeSlots.One(((Flexible)node).Child),
         "grid" => NodeSlots.Listed(((Grid)node).Children),
         "group" => NodeSlots.One(((Group)node).Child),

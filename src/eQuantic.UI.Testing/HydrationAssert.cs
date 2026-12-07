@@ -56,8 +56,43 @@ public static class HydrationAssert
     {
         ArgumentNullException.ThrowIfNull(factory);
         ArgumentNullException.ThrowIfNull(path);
+        if (options is not null) Refuse(options.Cookies);
         return JudgedAsync(new Uri(ServedAddress(factory), path), options, cancellationToken);
     }
+
+    /// <summary>
+    /// Refuses a cookie no browser could hold: a name that is not a token, or a value with a character outside a
+    /// cookie's octets (RFC 6265, section 4.1.1), which a <c>Cookie</c> header could not carry as it was given.
+    /// </summary>
+    private static void Refuse(IReadOnlyDictionary<string, string>? cookies)
+    {
+        ArgumentNullException.ThrowIfNull(cookies, nameof(HydrationOptions.Cookies));
+        foreach (var (name, value) in cookies)
+        {
+            if (name.Length == 0 || !name.All(IsTokenCharacter))
+                throw new ArgumentException(
+                    $"'{name}' is not a cookie name: a name is a token, with no space, control character or one of ()<>@,;:\\\"/[]?={{}}.",
+                    nameof(HydrationOptions.Cookies));
+            if (value is null || !IsCookieValue(value))
+                throw new ArgumentException(
+                    $"The cookie '{name}' has a value no browser would send: it holds a space, a quote, a comma, a semicolon, a "
+                    + "backslash or a control character. Encode it as the app does before it sets it.",
+                    nameof(HydrationOptions.Cookies));
+        }
+    }
+
+    private static bool IsTokenCharacter(char character) =>
+        character is > ' ' and < '\u007f' && "()<>@,;:\\\"/[]?={}".IndexOf(character) < 0;
+
+    /// <summary>A cookie's value: its octets, bare or between two double quotes.</summary>
+    private static bool IsCookieValue(string value) =>
+        value.Length >= 2 && value[0] == '"' && value[^1] == '"'
+            ? value[1..^1].All(IsCookieOctet)
+            : value.All(IsCookieOctet);
+
+    private static bool IsCookieOctet(char character) =>
+        character is '!' or (>= '#' and <= '+') or (>= '-' and <= ':') or (>= '<' and <= '[')
+            or (>= ']' and <= '~');
 
     private static async Task<HydrationReport> JudgedAsync(Uri address, HydrationOptions? options, CancellationToken cancellationToken)
     {
@@ -102,6 +137,8 @@ public static class HydrationAssert
         start.ArgumentList.Add(address.AbsoluteUri);
         start.ArgumentList.Add(((long)options.Timeout.TotalMilliseconds).ToString(System.Globalization.CultureInfo.InvariantCulture));
         start.ArgumentList.Add(options.Width.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        // The cookies the browser holds, as one JSON object of names and values: an argument, never a shell's word.
+        start.ArgumentList.Add(JsonSerializer.Serialize(options.Cookies));
 
         using var process = Process.Start(start) ?? throw new InvalidOperationException($"The bun at '{start.FileName}' did not start.");
         var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
