@@ -553,18 +553,20 @@ public class UiFactoryConformanceTests
         }
 
         var unlisted = measured.Where(knob => !committed.ContainsKey(knob)).Order(StringComparer.Ordinal).ToList();
-        unlisted.Should().BeEmpty(
-            "a factory reaches every knob its type takes at construction: a constructor parameter it mirrors, or an "
+        Assert.True(unlisted.Count == 0,
+            "A factory reaches every knob its type takes at construction: a constructor parameter it mirrors, or an "
             + "optional tail named like the knob. The baseline is for the knobs measured when the rule arrived, never a "
-            + "new one");
+            + "new one. Not reached:\n  " + string.Join("\n  ", unlisted));
 
         var stale = committed.Keys.Where(knob => !measured.Contains(knob)).Order(StringComparer.Ordinal).ToList();
-        stale.Should().BeEmpty(
-            $"these knobs are reached now (or gone): regenerate the baseline ({KnobsUpdateVariable}=1) so the removal "
-            + "is on record");
+        Assert.True(stale.Count == 0,
+            $"These knobs are reached now, or gone: regenerate the baseline ({KnobsUpdateVariable}=1) so the removal "
+            + "is on record:\n  " + string.Join("\n  ", stale));
 
-        committed.Where(entry => entry.Value.Length == 0).Select(entry => entry.Key).Should().BeEmpty(
-            "a baseline line says why its knob is there");
+        var unexplained = committed.Where(entry => entry.Value.Length == 0).Select(entry => entry.Key)
+            .Order(StringComparer.Ordinal).ToList();
+        Assert.True(unexplained.Count == 0,
+            "A baseline line says why its knob is there:\n  " + string.Join("\n  ", unexplained));
     }
 
     private const string KnobsUpdateVariable = "EQ_UPDATE_FACTORY_KNOBS_BASELINE";
