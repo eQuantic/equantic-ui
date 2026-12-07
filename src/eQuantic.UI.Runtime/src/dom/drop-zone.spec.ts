@@ -299,6 +299,41 @@ describe('items carried over a zone', () => {
     expect(dentist.hasAttribute('data-eq-zone-lifted')).toBe(false);
   });
 
+  it("takes items in a zone drawn as a disabled item's own element, the item's off being its own mark", () => {
+    class Shared extends StatefulComponent {
+      build(): Row {
+        const row = new Row(0);
+        const mon = new Stack();
+        mon.add(
+          new Positioned(new DragItem(new Text('dentist') as never, 'dentist') as never, 48, null, null, 0) as never,
+        );
+        row.add(
+          new DropZone(mon as never, 'mon', (drop: ZoneDrop) => dropped.push(drop), null, { group: 'week' }) as never,
+        );
+        // Neither node draws an element of its own: the zone marks the element its disabled item draws.
+        row.add(
+          new DropZone(
+            new DragItem(new Text('lid') as never, 'lid', { enabled: false }) as never,
+            'tue',
+            (drop: ZoneDrop) => dropped.push(drop),
+            null,
+            { group: 'week' },
+          ) as never,
+        );
+        return row as never;
+      }
+    }
+    const container = mount(new Shared());
+    const lid = block(container, 'lid');
+    expect(lid.hasAttribute('data-eq-zone-item-off')).toBe(true);
+    expect(lid.hasAttribute('data-eq-zone-off')).toBe(false);
+    carry(container, [
+      [20, 60],
+      [150, 60],
+    ]);
+    expect(dropped.map((drop) => drop.to)).toEqual(['tue']);
+  });
+
   it('keeps a place inside its zone at its far edge', () => {
     const container = mount(new Week());
     carry(container, [
@@ -458,6 +493,55 @@ describe('items carried over a zone', () => {
       expect(said()).toBe('Picked up dentist, mon.');
       press('ArrowLeft');
       expect(said()).toBe('dentist, mon.');
+    });
+
+    it('holds off the release of the Space that picked an event up and of the one that dropped it, and leaves the next Space to its button, after Enter and Escape too', () => {
+      const release = (): KeyboardEvent => {
+        const event = new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true });
+        (document.activeElement ?? document.body).dispatchEvent(event);
+        return event;
+      };
+      const container = mount(new Week());
+      block(container, 'dentist').focus();
+      press(' ');
+      expect(release().defaultPrevented).toBe(true);
+      press(' ');
+      expect(dropped).toHaveLength(1);
+      expect(release().defaultPrevented).toBe(true);
+      expect(release().defaultPrevented).toBe(false);
+
+      press(' ');
+      release();
+      press('Enter');
+      expect(release().defaultPrevented).toBe(false);
+
+      press(' ');
+      release();
+      press('Escape');
+      expect(release().defaultPrevented).toBe(false);
+    });
+
+    it('names no keys on an event of a zone that is off, which takes no carry', () => {
+      class Off extends StatefulComponent {
+        build(): Row {
+          const row = new Row(0);
+          const grid = new Stack();
+          grid.add(
+            new Positioned(new DragItem(new Text('dentist') as never, 'dentist') as never, 48, null, null, 0) as never,
+          );
+          row.add(
+            new DropZone(grid as never, 'mon', (drop: ZoneDrop) => dropped.push(drop), SdkStrings.zones, {
+              enabled: false,
+            }) as never,
+          );
+          return row as never;
+        }
+      }
+      const container = mount(new Off());
+      const dentist = block(container, 'dentist');
+      dentist.focus();
+      expect(dentist.getAttribute('aria-describedby') ?? '').not.toContain('eq-zone-instructions');
+      expect(press(' ').defaultPrevented).toBe(false);
     });
 
     it('says nothing with no words', () => {

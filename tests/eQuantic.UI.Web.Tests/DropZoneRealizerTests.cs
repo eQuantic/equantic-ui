@@ -78,8 +78,19 @@ public class DropZoneRealizerTests
         zone.Attributes["data-eq-zone-off"].Should().Be("1");
         zone.Events.Keys.Should().Contain("eq-zone-dropped")
             .And.NotContain(["eq-zone-hovered", "eq-zone-accepts", "eq-zone-describes"]);
-        item.Attributes["data-eq-zone-off"].Should().Be("1");
+        item.Attributes["data-eq-zone-item-off"].Should().Be("1");
         item.Attributes.Should().NotContainKey("tabindex", "a disabled item is carried by nothing, the keyboard included");
+    }
+
+    [Fact]
+    public void AZoneDrawnAsADisabledItemsOwnElement_StillTakesItems()
+    {
+        // Neither node draws an element of its own, so a zone around an item marks the item's element: the item's off
+        // is its own mark, and the zone it shares the element with stays on.
+        var shared = Render(new DropZone(new DragItem(new Text("a"), "a") { Enabled = false }, "tuesday", _ => { }));
+
+        shared.Attributes["data-eq-zone-item-off"].Should().Be("1");
+        shared.Attributes.Should().NotContainKey("data-eq-zone-off");
     }
 
     [Fact]

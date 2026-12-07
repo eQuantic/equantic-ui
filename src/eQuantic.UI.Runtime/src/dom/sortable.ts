@@ -389,6 +389,33 @@ export function keepDimmed(item: HTMLElement, mark: string, lifted: string, look
   };
 }
 
+/**
+ * Holds off the press a keyboard carry's Space would make on its release, since a button takes Space's release as its
+ * click: the release of the Space that picked the item up, and of the one that dropped it. `pressed` says the carry
+ * took another Space, and `end` that the carry is over: the watch goes with the last held Space's release, or at once
+ * when none is held, so the next Space after a carry dropped by Enter presses its button again.
+ */
+export function holdSpaceRelease(host: Document): { pressed(): void; end(): void } {
+  let held = true;
+  let ended = false;
+  const keyup = (ev: KeyboardEvent): void => {
+    if (ev.key !== ' ' || !held) return;
+    ev.preventDefault();
+    held = false;
+    if (ended) host.removeEventListener('keyup', keyup, true);
+  };
+  host.addEventListener('keyup', keyup, true);
+  return {
+    pressed: () => {
+      held = true;
+    },
+    end: () => {
+      ended = true;
+      if (!held) host.removeEventListener('keyup', keyup, true);
+    },
+  };
+}
+
 /** Whether the person asked for less motion, in which case nothing leans. */
 export function prefersReducedMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -677,21 +704,14 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement, fromComposite: 
   };
 
   // The release of the Space that picked the item up, or dropped it, presses nothing.
-  let holdSpace = true;
-  const keyup = (ev: KeyboardEvent): void => {
-    if (ev.key !== ' ' || !holdSpace) return;
-    ev.preventDefault();
-    if (!carrying) {
-      holdSpace = false;
-      host.removeEventListener('keyup', keyup, true);
-    }
-  };
+  const space = holdSpaceRelease(host);
 
   // The keys are the carry's while the item is carried: an app's chord (a tree's Enter) sits them out.
   const releaseShortcuts = holdShortcuts();
 
   const end = (): void => {
     releaseShortcuts();
+    space.end();
     host.removeEventListener('keydown', key, true);
     host.removeEventListener('pointerdown', cancel, true);
     undim();
@@ -753,6 +773,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement, fromComposite: 
       }
       case ' ':
       case 'Enter':
+        if (ev.key === ' ') space.pressed();
         drop();
         break;
       case 'Escape':
@@ -771,6 +792,5 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement, fromComposite: 
 
   carrying = { cancel };
   host.addEventListener('keydown', key, true);
-  host.addEventListener('keyup', keyup, true);
   host.addEventListener('pointerdown', cancel, true);
 }

@@ -6990,7 +6990,7 @@ function lowerDragItem(
   replaceAtomicDeclaration(child, 'pointer-events', 'auto');
   child.attributes['data-eq-zone-item'] = node.id;
   if (node.name) child.attributes['data-eq-zone-name'] = node.name;
-  if (node.enabled === false) child.attributes['data-eq-zone-off'] = '1';
+  if (node.enabled === false) child.attributes['data-eq-zone-item-off'] = '1';
   // The keyboard carries an item from its focus: one that takes none of its own becomes a Tab stop (the C# twin decides
   // by the same tags).
   else if (child.attributes['tabindex'] === undefined && !FOCUSABLE_TAGS.has(child.tag))

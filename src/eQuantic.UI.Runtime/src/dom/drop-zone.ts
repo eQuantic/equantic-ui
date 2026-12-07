@@ -34,6 +34,7 @@ import { holdShortcuts } from './shortcuts';
 import {
   announce,
   FIELD,
+  holdSpaceRelease,
   keepDimmed,
   lift,
   lookOf,
@@ -147,7 +148,7 @@ function onPointerDown(down: PointerEvent): void {
   if (down.pointerType === 'mouse' && down.button !== 0) return;
   const target = down.target as Element | null;
   const item = target?.closest?.('[data-eq-zone-item]') as HTMLElement | null;
-  if (!item || item.hasAttribute('data-eq-zone-off') || target?.closest(FIELD)) return;
+  if (!item || item.hasAttribute('data-eq-zone-item-off') || target?.closest(FIELD)) return;
   const source = zoneOf(item);
   if (!source || source.hasAttribute('data-eq-zone-off')) return;
 
@@ -315,8 +316,11 @@ let instructions: HTMLElement | null = null;
 function describe(ev: FocusEvent): void {
   const focused = ev.target as HTMLElement | null;
   const item = focused?.closest?.('[data-eq-zone-item]');
-  if (!focused || !item || item.hasAttribute('data-eq-zone-off') || focused.closest(FIELD)) return;
-  const said = wordsOf(zoneOf(item))?.instructions ?? '';
+  if (!focused || !item || item.hasAttribute('data-eq-zone-item-off') || focused.closest(FIELD)) return;
+  // An item of a zone that is off takes no carry, so it names no keys.
+  const source = zoneOf(item);
+  if (!source || source.hasAttribute('data-eq-zone-off')) return;
+  const said = wordsOf(source)?.instructions ?? '';
   if (said === '') return;
   if (!instructions || !instructions.isConnected) {
     instructions = document.createElement('div');
@@ -366,7 +370,7 @@ function onKeyDown(ev: KeyboardEvent): void {
   const target = ev.target as Element | null;
   if (target?.closest?.(FIELD)) return;
   const item = target?.closest?.('[data-eq-zone-item]') as HTMLElement | null;
-  if (!item || item.hasAttribute('data-eq-zone-off')) return;
+  if (!item || item.hasAttribute('data-eq-zone-item-off')) return;
   const source = zoneOf(item);
   if (!source || source.hasAttribute('data-eq-zone-off')) return;
   // Space is the carry's here, not the button's: the press it would make on its release is held off too.
@@ -478,21 +482,14 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
   };
 
   // The release of the Space that picked the item up, or dropped it, presses nothing.
-  let holdSpace = true;
-  const keyup = (ev: KeyboardEvent): void => {
-    if (ev.key !== ' ' || !holdSpace) return;
-    ev.preventDefault();
-    if (!carrying) {
-      holdSpace = false;
-      host.removeEventListener('keyup', keyup, true);
-    }
-  };
+  const space = holdSpaceRelease(host);
 
   // The keys are the carry's while the item is carried: an app's chord sits them out.
   const releaseShortcuts = holdShortcuts();
 
   const end = (): void => {
     releaseShortcuts();
+    space.end();
     host.removeEventListener('keydown', key, true);
     host.removeEventListener('pointerdown', cancel, true);
     undim();
@@ -547,6 +544,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
         break;
       case ' ':
       case 'Enter':
+        if (ev.key === ' ') space.pressed();
         land();
         break;
       case 'Escape':
@@ -565,6 +563,5 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
 
   carrying = { cancel };
   host.addEventListener('keydown', key, true);
-  host.addEventListener('keyup', keyup, true);
   host.addEventListener('pointerdown', cancel, true);
 }

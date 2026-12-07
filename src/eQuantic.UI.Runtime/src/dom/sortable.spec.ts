@@ -453,6 +453,31 @@ describe('lists a pointer sorts', () => {
       expect(dropped).toHaveLength(0);
     });
 
+    it('leaves the next Space to its button once a carry is dropped with Enter or put back', () => {
+      const release = (): KeyboardEvent => {
+        const event = new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true });
+        (document.activeElement ?? document.body).dispatchEvent(event);
+        return event;
+      };
+      const container = mount(new Board());
+      item(container, 'a').focus();
+      press(' ');
+      expect(release().defaultPrevented).toBe(true);
+      press('Enter');
+      expect(release().defaultPrevented).toBe(false);
+
+      press(' ');
+      release();
+      press('Escape');
+      expect(release().defaultPrevented).toBe(false);
+
+      press(' ');
+      release();
+      press(' ');
+      expect(release().defaultPrevented).toBe(true);
+      expect(release().defaultPrevented).toBe(false);
+    });
+
     it('takes no refused place, and says so', () => {
       const container = mount(new Board(false, 'locked'));
       item(container, 'locked-1').focus();

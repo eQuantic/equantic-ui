@@ -37,9 +37,9 @@ public sealed class WeekScreen : StatefulComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        var days = new Row(gap: Space.S1) { Cross = CrossAlign.Start, Width = SizeValue.Fill };
+        var days = Row(gap: Space.S1, cross: CrossAlign.Start, width: SizeValue.Fill);
         days.Add(Hourly(context));
-        for (var i = 0; i < Days.Length; i++) days.Add(new Flexible(DayOf(context, i)));
+        for (var i = 0; i < Days.Length; i++) days.Add(Flexible(DayOf(context, i)));
 
         return Box(new BoxStyle
         {

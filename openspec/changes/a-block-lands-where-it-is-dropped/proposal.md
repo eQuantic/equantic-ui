@@ -39,6 +39,10 @@ the vocabulary can say "this block is carried over this area, and lands where it
 - **A carried item stays dimmed on the web**, a sortable list's too: the app builds again at each place it is told of,
   and that build wrote the item's element without the dimming, from the first report on, since #1535. The dimming is
   kept until the carry ends (`keepDimmed`, shared by both controllers).
+- **The next Space after a keyboard carry presses its button on the web**, after a sortable list's carry too: a carry
+  dropped by Enter or put back went on holding off the next Space's release anywhere on the page, since #1536, so a
+  button pressed with Space did nothing once. The release is held off only for the Spaces the carry took
+  (`holdSpaceRelease`, shared by both controllers).
 - **Samples**: the dashboard and the Photon studio gain a week whose events move by pointer, touch and keyboard.
 
 What a developer writes, a week of one zone a day:

@@ -62,7 +62,7 @@ internal sealed partial class WebLoweringVisitor
         child.RawAttributes ??= new Dictionary<string, string>();
         child.RawAttributes["data-eq-zone-item"] = item.Id;
         if (item.Name is { Length: > 0 } name) child.RawAttributes["data-eq-zone-name"] = name;
-        if (!item.Enabled) child.RawAttributes["data-eq-zone-off"] = "1";
+        if (!item.Enabled) child.RawAttributes["data-eq-zone-item-off"] = "1";
         // The keyboard carries an item from its focus: one that takes none of its own (a box, not a button or a link)
         // becomes a Tab stop. The TS twin decides by the same tags.
         else if (child.TabIndex is null && child.Tag is not ("button" or "a" or "input" or "select" or "textarea"))

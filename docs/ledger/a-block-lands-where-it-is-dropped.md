@@ -11,4 +11,6 @@
   app's words (`Describes`). Photon carries it the same way, by one arithmetic both targets run (`ZonePlacement`), and
   the console's `/week` and the Photon studio's Week section move their events. On the web a carried item, a sortable
   list's too, now stays dimmed while the app builds again at each place it is told of: the build had been writing the
-  dimming away at the first report since #1535. Proposed and archived through OpenSpec (`openspec/specs/drop-zones`).
+  dimming away at the first report since #1535. And a keyboard carry dropped by Enter or put back leaves the next Space
+  to its button, a sortable list's carry too: it had been holding off the next Space's release anywhere on the page since
+  #1536. Proposed and archived through OpenSpec (`openspec/specs/drop-zones`).
