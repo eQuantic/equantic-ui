@@ -9,11 +9,11 @@
 
 - [x] 2.1 Tests on both targets: the named part, what it draws not heard, an empty label, and the part inside a merge
 - [x] 2.2 The parity fixture holds both producers to the same markup for the named part, the unnamed one and the merged one
-- [ ] 2.3 Prove the tests fail with the label dropped on the web, with it dropped on Photon, and with the merge's rule turned back
-- [ ] 2.4 The vocabulary's enumerating tests, the twins, the `NodeKind` union, the types fixture and the served runtime's budget
+- [x] 2.3 Prove the tests fail with the label dropped on the web, with it dropped on Photon, and with the merge's rule turned back
+- [x] 2.4 The vocabulary's enumerating tests, the twins, the `NodeKind` union, the types fixture and the served runtime's budget
 
 ## 3. The docs
 
 - [x] 3.1 The Flutter parity row, and the bug the out-of-scope gap is filed as (#2096)
-- [ ] 3.2 A ledger entry citing #1935, and the wiki's Components page in every language, its snippet compiled by `WikiClaimsCompile`
+- [x] 3.2 A ledger entry citing #1935, and the wiki's Components page in every language, its snippet compiled by `WikiClaimsCompile`
 - [ ] 3.3 The full local suites, then validate with `openspec validate --all --strict` and archive the change into `openspec/specs/screen-reader-parity`

@@ -1,4 +1,4 @@
-- **2026-12-05 · A part takes a name of its own, as Flutter's Semantics(label:)**: a Task under #1545
+- **2026-12-07 · A part takes a name of its own, as Flutter's Semantics(label:)**: a Task under #1545
   ([#1935](https://github.com/eQuantic/equantic-ui/issues/1935)). A composite with no words of its own, a glyph and a
   decoration a builder draws for a breadcrumb's current crumb, could be merged or excluded and never named. `Semantics`
   names it: one stop, a picture named by its `Label`, with nothing it draws heard besides, on a `role="img"` host on the

@@ -416,7 +416,7 @@ public class WikiClaimsCompile
         ]);
     }
 
-    /// <summary>Components, "A part takes a name of its own" (preview.77, #1935): a rating drawn as glyphs, and an
+    /// <summary>Components, "A part takes a name of its own" (preview.79, #1935): a rating drawn as glyphs, and an
     /// avatar with its status, each one picture named by its author.</summary>
     private sealed class NamedPartPage : Primitives.StatelessComponent
     {
