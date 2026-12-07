@@ -370,6 +370,16 @@ public static class SdkStrings
         SdkResources.SortDroppedInto,
         SdkResources.SortCancelled);
 
+    /// <summary>What a reader hears while an item is carried over a zone by the keyboard, in the reader's culture: the
+    /// words <c>UI.DropZone</c> gives a zone when the app gives none (#2117).</summary>
+    public static ZoneAnnouncements Zones => new(
+        SdkResources.ZoneInstructions,
+        SdkResources.ZonePickedUp,
+        SdkResources.ZoneMoved,
+        SdkResources.ZoneRefused,
+        SdkResources.ZoneDropped,
+        SdkResources.ZoneCancelled);
+
     public static string UploadWaiting => SdkResources.UploadWaiting;
 
     /// <summary>How far a file got: "3.2 MB of 12 MB".</summary>
@@ -394,4 +404,61 @@ public static class SdkStrings
     /// <summary>What an upload area announces when a file did not arrive, with why.</summary>
     public static string UploadAnnounceFailed(string fileName, string reason) =>
         string.Format(CultureInfo.CurrentCulture, SdkResources.UploadAnnounceFailed, fileName, reason);
+
+    /// <summary>
+    /// Why <paramref name="policy"/> refuses a file, in the page's culture: the formats it takes, named as
+    /// the area's hint names them ("Only STL, OBJ files are accepted here."), or its largest size, in the
+    /// hint's unit ("The file is larger than the 250 MB accepted here."). An upload area's row says it, and
+    /// the server answers a refused file with the same words, in the culture the page names to it (#2026).
+    /// </summary>
+    public static string UploadRefused(UploadPolicy policy, UploadRefusal refusal) =>
+        refusal == UploadRefusal.Size
+            ? UploadRefusedSize(UploadSize(policy.MaxSize))
+            : UploadRefusedFormat(UploadFormats(policy));
+
+    /// <summary>A format refused: "Only STL, OBJ files are accepted here."</summary>
+    public static string UploadRefusedFormat(string formats) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.UploadRefusedFormat, formats);
+
+    /// <summary>A size refused: "The file is larger than the 250 MB accepted here."</summary>
+    public static string UploadRefusedSize(string size) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.UploadRefusedSize, size);
+
+    /// <summary>The formats a policy takes, as an upload area names them: "STL, OBJ", each once, empty for
+    /// a policy that takes any file.</summary>
+    internal static string UploadFormats(UploadPolicy policy)
+    {
+        var formats = new List<string>();
+        foreach (var filter in policy.Filters)
+        {
+            foreach (var extension in filter.Extensions)
+            {
+                var format = extension.TrimStart('.').ToUpperInvariant();
+                if (format.Length > 0 && !formats.Contains(format)) formats.Add(format);
+            }
+        }
+
+        return string.Join(", ", formats);
+    }
+
+    /// <summary>A size as a person reads it, in the page's culture: "512 B", "3.2 MB".</summary>
+    internal static string UploadSize(long bytes)
+    {
+        if (bytes < 1024) return bytes.ToString(CultureInfo.CurrentCulture) + " B";
+        var value = bytes / 1024.0;
+        var unit = "KB";
+        if (value >= 1024)
+        {
+            value /= 1024;
+            unit = "MB";
+        }
+
+        if (value >= 1024)
+        {
+            value /= 1024;
+            unit = "GB";
+        }
+
+        return value.ToString("0.#", CultureInfo.CurrentCulture) + " " + unit;
+    }
 }

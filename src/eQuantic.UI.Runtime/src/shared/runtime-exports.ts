@@ -41,6 +41,8 @@ export {
   FocusScope,
   Sortable,
   SortableItem,
+  DropZone,
+  DragItem,
   Flexible,
   Spacer,
   Stack,
@@ -173,6 +175,8 @@ export {
   TextReading,
   Transform2D,
   TreePlace,
+  ZoneAnnouncements,
+  ZoneDrop,
 } from './value-types';
 // A page placing a WebFrame names this to say WHICH form its content is; same implicit promise.
 export { WebContent } from './value-types';

@@ -99,6 +99,13 @@ internal abstract partial class EmailWalk : IVisualNodeVisitor<Nothing, Nothing>
     /// <inheritdoc cref="Visit(Sortable, Nothing)"/>
     public Nothing Visit(SortableItem node, Nothing state) => node.Child.Accept(this, state);
 
+    /// <summary>An area items are carried over is, in a message, the area as it stands (#2117): nothing in an email
+    /// is carried, and nothing in the area needs it to be read.</summary>
+    public Nothing Visit(DropZone node, Nothing state) => node.Child.Accept(this, state);
+
+    /// <inheritdoc cref="Visit(DropZone, Nothing)"/>
+    public Nothing Visit(DragItem node, Nothing state) => node.Child.Accept(this, state);
+
     /// <summary>
     /// The one refusal, loud and naming the node — the repo's rule: never a silent divergence. The
     /// alternative is a message that goes out without a piece of itself and says nothing about it.

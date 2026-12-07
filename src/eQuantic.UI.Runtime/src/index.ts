@@ -170,6 +170,8 @@ export {
   FocusScope,
   Sortable,
   SortableItem,
+  DropZone,
+  DragItem,
   Flexible,
   Spacer,
   Stack,
@@ -252,6 +254,8 @@ export {
   TypeStyle,
   VariantColors,
   WebContent,
+  ZoneAnnouncements,
+  ZoneDrop,
 } from './shared/value-types';
 export type { AppTheme } from './shared/value-types';
 export { ContentStyle } from './shared/content-style';

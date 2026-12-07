@@ -365,6 +365,10 @@ internal sealed partial class WebLoweringVisitor(
 
     public HtmlElement? Visit(SortableItem item, bool? horizontalAxis) => LowerSortableItem(item, horizontalAxis);
 
+    public HtmlElement? Visit(DropZone zone, bool? horizontalAxis) => LowerDropZone(zone, horizontalAxis);
+
+    public HtmlElement? Visit(DragItem item, bool? horizontalAxis) => LowerDragItem(item, horizontalAxis);
+
     public HtmlElement? Visit(Adjustable adjustable, bool? horizontalAxis) => LowerAdjustable(adjustable);
 
     public HtmlElement? Visit(Progress progress, bool? horizontalAxis) => LowerProgress(progress);

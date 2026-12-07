@@ -294,3 +294,41 @@ The base went from 410,272 to 410,386 bytes gzipped, every delta recorded since 
 | Delta | Pull request | Gzip | What it bought |
 |---|---|---:|---|
 | `fix-the-browser-vocabulary-carries-the-custom-layouts` | #2059 | +114 | the custom layouts' factories and node kinds, which #1556 recorded but whose generated twins reached main from main's side of a merge, and the three wrappers the browser's layerCore did not see through (#2056) |
+
+## The deltas 0.2.0-preview.76 folded
+
+The base went from 410,386 to 421,453 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-framed-page-speaks-to-its-host` | #2079 | +1,525 | A WebFrame and the page in it talk: the frame's channel, its envelope, the browser's IFrameHost, and the refusal of a frame that talks without its origin (#2078) |
+| `feat-a-mask-engine-answers-what-dotnet-answers` | #2075 | +7,080 | the mask engine held to .NET's MaskedTextProvider, its editing and history, and a text entry's formatter (#1966) |
+| `feat-a-picker-is-named-by-its-drawn-title` | #2064 | +1,144 | a combobox is named by the part beside it, so a picker and a select are named by their drawn title (#2061) |
+| `feat-buttons-selection-and-progress-take-the-developers-content` | #2076 | +202 | buttons, chips, checkboxes and radio groups take the developer's own content (#1607): the content look of five controls, a chip's avatar and the words crossing as nodes |
+| `feat-inputs-and-pickers-take-the-developers-content` | #2063 | +820 | the fields name and describe their entry through the title and caption parts, take a semantic label, refuse a hidden title without one, and read a text through its plain content; the naming parts claim a self-named control against the naming parts alone (#1609) |
+| `feat-lists-and-tables-take-a-style-of-their-own` | #2084 | +296 | lists and tables take a style of their own (#1614): nine components read their family's slot under their own, a list lays its style over its rows, and a table's headings and cells take builders |
+
+## The deltas 0.2.0-preview.76 folded
+
+The base went from 421,453 to 421,473 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-lists-and-tables-take-the-developers-content` | #2089 | +20 | lists take the developer's own content (#1615): a row's title and subtitle, an accordion's header and a revealed action are nodes drawn in the look their component states |
+
+## The deltas 0.2.0-preview.77 folded
+
+The base went from 421,473 to 421,762 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-dialogs-menus-and-notices-take-a-style-of-their-own` | #2071 | +289 | thirteen components of the dialogs, menus and notices family take a style of their own, and a menu takes an item builder |
+
+## The deltas 0.2.0-preview.78 folded
+
+The base went from 421,762 to 421,881 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-number-field-can-take-a-sign` | #2107 | +42 | two signed kinds of entry, their keyboard on the web, and the money and number inputs asking for them below zero (#2077) |
+| `fix-an-uploads-refusal-speaks-the-pages-language` | #2106 | +77 | An upload's refusal in the page's culture: SdkStrings.uploadRefused with the formats and size helpers it shares with the hint, an upload's refusal kind, and the creation's address naming the page's culture (#2026) |

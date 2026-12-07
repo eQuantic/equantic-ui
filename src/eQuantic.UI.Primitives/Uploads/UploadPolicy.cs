@@ -79,35 +79,17 @@ public sealed class UploadPolicy
     }
 
     /// <summary>
-    /// Why the policy refuses a file named <paramref name="fileName"/> of <paramref name="size"/> bytes,
-    /// in the words the server answers with, or null when it accepts it. The page asks before it sends a
-    /// byte, and the server answers the same words when it is asked anyway: a format the policy does not
-    /// name first ("Only .stl, .obj files are accepted here."), then a size past its largest ("The file
-    /// is larger than the 10 bytes accepted here.").
+    /// The rule the policy refuses a file named <paramref name="fileName"/> of <paramref name="size"/> bytes
+    /// by, or null when it accepts it: a format it does not name first, then a size past its largest. The page
+    /// asks before it sends a byte, and the server asks again whatever the page let through. The answer is
+    /// a value, and each side says it in the page's culture with the SDK's words for it
+    /// (<c>SdkStrings.UploadRefused</c>): "Only STL, OBJ files are accepted here.", "The file is larger than
+    /// the 250 MB accepted here." (#2026).
     /// </summary>
-    public string? RefusalOf(string fileName, long size)
+    public UploadRefusal? RefusalOf(string fileName, long size)
     {
-        if (!Accepts(fileName)) return $"Only {Formats()} files are accepted here.";
-        if (size > MaxSize) return $"The file is larger than the {MaxSize} bytes accepted here.";
+        if (!Accepts(fileName)) return UploadRefusal.Format;
+        if (size > MaxSize) return UploadRefusal.Size;
         return null;
-    }
-
-    /// <summary>The extensions the policy accepts, as a refusal names them: <c>.stl, .obj</c>.</summary>
-    private string Formats()
-    {
-        var formats = new List<string>();
-        foreach (var filter in Filters)
-        {
-            foreach (var extension in filter.Extensions)
-            {
-                var dotted = "." + extension.TrimStart('.');
-                var seen = false;
-                foreach (var format in formats)
-                    if (string.Equals(format, dotted, StringComparison.OrdinalIgnoreCase)) seen = true;
-                if (!seen) formats.Add(dotted);
-            }
-        }
-
-        return string.Join(", ", formats);
     }
 }

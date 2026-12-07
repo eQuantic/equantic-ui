@@ -522,7 +522,7 @@ public sealed class TreeView : StatefulComponent
             item = new ContextTarget(item, request => RequestMenu(node, request)) { Key = key, Enabled = !busy && !renaming };
         if (_menuKey == node.Key)
         {
-            item = new Anchored(item, MenuPanel.Build(context, _menuItems, true, _menuHighlight, ChooseMenu))
+            item = new Anchored(item, MenuPanel.Build(context, _menuItems, true, _menuHighlight, ChooseMenu, style: null, itemBuilder: null))
             {
                 Key = key,
                 At = _menuAt,

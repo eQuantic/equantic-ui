@@ -17,19 +17,26 @@ export class Menu extends StatefulComponent {
         this._placement = value;
     }
 
-    constructor(trigger?: any, items?: any, onSelect: any = null, props?: any) {
+    declare style: any;
+    declare itemBuilder: ((value: number) => VisualNode) | null;
+
+    constructor(trigger?: any, items?: any, onSelect: any = null, style: any = null, itemBuilder: any = null, props?: any) {
         super();
         if (trigger !== undefined) this.trigger = trigger;
         if (items !== undefined) this.items = items;
         if (onSelect !== undefined) this.onSelect = onSelect;
+        if (style !== undefined) this.style = style;
+        if (itemBuilder !== undefined) this.itemBuilder = itemBuilder;
         this.trigger = trigger;
         this.items = items;
         this.onSelect = onSelect;
+        this.style = style;
+        this.itemBuilder = itemBuilder;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(context: BuildContext) {
-        let panel = MenuPanel.build(context, this.items, this._open, this._highlight, $eq.delegates.bound(this, this.choose));
+        let panel = MenuPanel.build(context, this.items, this._open, this._highlight, $eq.delegates.bound(this, this.choose), this.style, this.itemBuilder);
         let menu: VisualNode = new Anchored(new Pressable(this.trigger, $eq.delegates.bound(this, this.toggle), { expanded: this._open }), panel, { placement: this.placement, open: this._open, onDismiss: () => this.setState(() => this._open = false), panelRole: 'menu', activeIndex: this._open ? this._highlight : -1 });
         return MenuPanel.withKeys(menu, this._open && $eq.collections.count(this.items) > 0, () => this.setState(() => this._highlight = MenuPanel.step(this.items, this._highlight, +1)), () => this.setState(() => this._highlight = MenuPanel.step(this.items, this._highlight, -1)), () => this.choose(this._highlight));
     }
@@ -40,6 +47,8 @@ export class Menu extends StatefulComponent {
         this.trigger = fresh.trigger;
         this.items = fresh.items;
         this.onSelect = fresh.onSelect;
+        this.style = fresh.style;
+        this.itemBuilder = fresh.itemBuilder;
         this._placement = fresh.placement;
     }
 

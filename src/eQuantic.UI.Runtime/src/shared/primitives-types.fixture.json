@@ -114,10 +114,12 @@
   "Directionality",
   "DivergingScale",
   "DragDismiss",
+  "DragItem",
   "Draggable",
   "Drawing",
   "DrawingPattern",
   "DropTarget",
+  "DropZone",
   "EdgeInsets",
   "Element",
   "ElementIds",
@@ -317,5 +319,8 @@
   "WebContent",
   "WebFrame",
   "WindowSizeClasses",
-  "XmlLanguage"
+  "XmlLanguage",
+  "ZoneAnnouncements",
+  "ZoneDrop",
+  "ZonePlacement"
 ]

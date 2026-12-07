@@ -11,10 +11,12 @@
  * finds the upload's address in localStorage, under the file's fingerprint, when the person starts the
  * same file again, and goes on from there.
  *
- * A refusal is never tried again: the policy's own (asked before anything is sent), and the server's,
- * whose short English body is the upload's `error` as it was written. The one exception is a limit the
- * server says frees itself, with a `Retry-After` (a person's unfinished uploads, as they finish): the
- * creation waits that long and asks again, for up to ten minutes of the server's waits.
+ * A refusal is never tried again: the policy's own, asked before anything is sent, which the upload names
+ * as its `refusal` for the page to say in its culture (#2026), and the server's, whose short body is the
+ * upload's `error` as it was written. The creation's address names the page's culture, so the server
+ * answers in it where it has the words. The one exception is a limit the server says frees itself, with a
+ * `Retry-After` (a person's unfinished uploads, as they finish): the creation waits that long and asks
+ * again, for up to ten minutes of the server's waits.
  *
  * One page sends three files at a time (`UploadSlots`): the others stay `waiting` and start, in the order
  * they were started, as one of the three completes, fails, is paused or is cancelled. Choosing fifty
@@ -23,7 +25,8 @@
 
 import { PickedFile } from './picked-file';
 import { UploadedFile, type UploadPolicy } from './primitive-values';
-import type { UploadStateValue } from './enums.generated';
+import type { UploadRefusalValue, UploadStateValue } from './enums.generated';
+import { addressInCulture } from '../utils/culture';
 import { TusAborted, tusMetadata, tusRequest, type TusAnswer, type TusRequest } from './devices/tus';
 
 /** How the browser sends, which a test narrows: where, in how large a part, and how patiently. */
@@ -190,16 +193,26 @@ export class Upload {
     return this._error;
   }
 
+  /**
+   * The rule of its policy that refused the file before anything was sent, or null: the policy's own
+   * answer, asked again once the upload failed with no reason of its own, since a file it refuses is never
+   * sent. The C# `Refusal`.
+   */
+  get refusal(): UploadRefusalValue | null {
+    return this._state === 'failed' && this._error === null
+      ? this.policy.refusalOf(this.file.name, this.file.size)
+      : null;
+  }
+
   get result(): UploadedFile | null {
     return this._result;
   }
 
   /** Asks the policy first, and sends nothing it refuses; otherwise drives the upload to its end. */
   begin(): this {
-    const refusal = this.policy.refusalOf(this.file.name, this.file.size);
-    if (refusal !== null) {
+    // Refused: `refusal` names the rule, and the page says it in its own words, so there is no error to keep.
+    if (this.policy.refusalOf(this.file.name, this.file.size) !== null) {
       this._state = 'failed';
-      this._error = refusal;
       return this;
     }
     void this.drive(this.generation);
@@ -350,7 +363,8 @@ export class Upload {
   }
 
   private async create(generation: number): Promise<void> {
-    const answer = await this.send('POST', this.endpoint, {
+    // The server says a refusal in the culture the address names, the page's (#2026).
+    const answer = await this.send('POST', addressInCulture(this.endpoint), {
       'Upload-Length': this.file.size.toString(),
       'Upload-Metadata': tusMetadata({
         policy: this.policy.name,

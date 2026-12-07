@@ -11,8 +11,8 @@
 export type NodeKind =
   'adaptive' | 'adjustable' | 'anchored' | 'box' | 'cameraPreview' | 'canvas' | 'codeSurface'
   | 'column' | 'contextTarget' | 'customMultiChildLayout' | 'customSingleChildLayout'
-  | 'descriptionPart' | 'dragDismiss' | 'draggable' | 'drawing' | 'dropTarget' | 'excludeSemantics'
-  | 'flexible' | 'focus' | 'focusScope' | 'grid' | 'group' | 'hoverable' | 'icon' | 'image'
+  | 'descriptionPart' | 'dragDismiss' | 'dragItem' | 'draggable' | 'drawing' | 'dropTarget'
+  | 'dropZone' | 'excludeSemantics' | 'flexible' | 'grid' | 'group' | 'hoverable' | 'icon' | 'image'
   | 'inFlow' | 'inView' | 'labelPart' | 'layoutBuilder' | 'layoutId' | 'link' | 'listener'
   | 'liveRegion' | 'loopMotion' | 'mergeSemantics' | 'navigable' | 'opacityMask' | 'overlay'
   | 'pinned' | 'positioned' | 'presence' | 'pressable' | 'progress' | 'rawGestureDetector' | 'row'
