@@ -45,7 +45,7 @@
 
 ## 7. Docs
 
-- [ ] 7.1 `docs/FLUTTER-PARITY.md` §5: the `FocusNode`, `FocusScope`, `FocusManager` row rewritten for what exists (the object, the manager, the tree order, scopes with Flutter's edges, the group's one DIFFERENT detail), still PARTIAL, naming what slices 2 to 4 owe (direction, the layer's restore and initial focus, the text and editing surfaces); its probe in `FlutterParityPinTests`
-- [ ] 7.2 The wiki's Components page, in every language it is written in, on a wiki branch named like this change's branch: `FocusNode`, `FocusScopeNode`, `Focus`, `FocusScope`, the walk and its edges per target; and the Upgrading page's line for `Navigable.FocusVersion`
-- [ ] 7.3 A ledger entry under `docs/ledger/` citing #1897
-- [ ] 7.4 Check against the real thing: `FlutterParityPinTests`, the wiki guards with `EQ_WIKI_DIR` on the wiki branch, `./scripts/check-openspec.sh`; then `openspec archive a-component-holds-its-focus --yes` before the merge
+- [x] 7.1 `docs/FLUTTER-PARITY.md` §5: the `FocusNode`, `FocusScope`, `FocusManager` row rewritten for what exists (the object, the manager, the tree order, scopes with Flutter's edges, the group's one DIFFERENT detail), still PARTIAL, naming what slices 2 to 4 owe (direction, the layer's restore and initial focus, the text and editing surfaces); its probe in `FlutterParityPinTests`
+- [x] 7.2 The wiki's Components page, in every language it is written in, on a wiki branch named like this change's branch: `FocusNode`, `FocusScopeNode`, `Focus`, `FocusScope`, the walk and its edges per target; and the Upgrading page's line for `Navigable.FocusVersion`
+- [x] 7.3 A ledger entry under `docs/ledger/` citing #1897
+- [x] 7.4 Check against the real thing: `FlutterParityPinTests`, the wiki guards with `EQ_WIKI_DIR` on the wiki branch, `./scripts/check-openspec.sh`; then `openspec archive a-component-holds-its-focus --yes` before the merge
