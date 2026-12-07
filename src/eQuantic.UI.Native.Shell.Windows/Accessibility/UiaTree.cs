@@ -283,11 +283,13 @@ internal sealed class UiaTree
         return restructured;
     }
 
-    /// <summary>The elements COM was handed whose node left since this was last asked: the bridge
-    /// disconnects each, so a reader holding one hears it is gone.</summary>
+    /// <summary>
+    /// The elements COM was handed whose node the reads since this was last asked found gone: the bridge
+    /// disconnects each, so a reader holding one hears it is gone and UI Automation lets it go. It reads nothing
+    /// itself, so a window nobody listens to lets them go without reading its frames.
+    /// </summary>
     public IReadOnlyList<UiaElement> TakeDeparted()
     {
-        Read();
         if (_departed.Count == 0) return Array.Empty<UiaElement>();
         var departed = _departed.ToArray();
         _departed.Clear();

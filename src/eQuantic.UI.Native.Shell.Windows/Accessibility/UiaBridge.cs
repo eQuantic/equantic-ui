@@ -71,9 +71,15 @@ internal sealed unsafe class UiaBridge : IDisposable
     public void FrameDrawn(IReadOnlyList<LiveAnnouncement> announcements)
     {
         _tree.FrameDrawn();
-        if (_disposed || !_answered || UiaCore.UiaClientsAreListening() == 0) return;
+        if (_disposed || !_answered) return;
 
+        // Only a reader that listens is worth reading the frame for. What the reads so far found gone is let go
+        // all the same: a reader that only asks (Inspect, a test) would otherwise leave behind every element it
+        // was handed whose node left.
+        var listening = UiaCore.UiaClientsAreListening() != 0;
+        if (listening) _tree.Read();
         foreach (var gone in _tree.TakeDeparted()) Disconnect(gone);
+        if (!listening) return;
 
         if (_tree.TakeRestructured())
             Raise(_tree.Root, root => UiaCore.UiaRaiseStructureChangedEvent(root, UiaCore.ChildrenInvalidated, null, 0));

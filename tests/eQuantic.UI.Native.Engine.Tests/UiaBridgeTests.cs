@@ -416,6 +416,9 @@ public class UiaBridgeTests
 
         page.Save();
         Frame(host, tree);
+        tree.TakeDeparted().Should().BeEmpty(
+            "nothing read the frame yet, and letting the departed go never reads one: a window nobody listens to "
+            + "pays no read for it");
 
         var saved = Named(tree, "Saved");
         saved.Id.Should().Be(save.Id, "the same position");
