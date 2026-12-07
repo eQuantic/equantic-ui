@@ -1,4 +1,4 @@
-- **2026-12-02 · Photon blends translucency in sRGB-encoded values, as the web does**: every target Photon drew into
+- **2026-12-07 · Photon blends translucency in sRGB-encoded values, as the web does**: every target Photon drew into
   was `*_sRGB`, so the hardware blended in linear light and a translucent paint came out lighter than on the web: white
   at half alpha over black read 188 on the Reference backend, Metal and Vulkan, where Chromium 156 reads 128. Every
   target, layer and window is 8-bit UNORM now and the shaders write encoded, premultiplied colours, so the hardware
