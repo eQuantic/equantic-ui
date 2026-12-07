@@ -346,6 +346,24 @@
   <data name="SortCancelled" xml:space="preserve">
     <value>Put {0} back where it was.</value>
   </data>
+  <data name="ZoneInstructions" xml:space="preserve">
+    <value>Press Space to pick it up, the arrow keys to move it, and Enter to drop it.</value>
+  </data>
+  <data name="ZonePickedUp" xml:space="preserve">
+    <value>Picked up {0}, {1}.</value>
+  </data>
+  <data name="ZoneMoved" xml:space="preserve">
+    <value>{0}, {1}.</value>
+  </data>
+  <data name="ZoneRefused" xml:space="preserve">
+    <value>{0} cannot go to {1}.</value>
+  </data>
+  <data name="ZoneDropped" xml:space="preserve">
+    <value>Dropped {0}, {1}.</value>
+  </data>
+  <data name="ZoneCancelled" xml:space="preserve">
+    <value>Put {0} back where it was.</value>
+  </data>
   <data name="TreeLoading" xml:space="preserve">
     <value>Loading…</value>
   </data>

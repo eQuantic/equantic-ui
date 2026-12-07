@@ -370,6 +370,16 @@ public static class SdkStrings
         SdkResources.SortDroppedInto,
         SdkResources.SortCancelled);
 
+    /// <summary>What a reader hears while an item is carried over a zone by the keyboard, in the reader's culture: the
+    /// words <c>UI.DropZone</c> gives a zone when the app gives none (#2117).</summary>
+    public static ZoneAnnouncements Zones => new(
+        SdkResources.ZoneInstructions,
+        SdkResources.ZonePickedUp,
+        SdkResources.ZoneMoved,
+        SdkResources.ZoneRefused,
+        SdkResources.ZoneDropped,
+        SdkResources.ZoneCancelled);
+
     public static string UploadWaiting => SdkResources.UploadWaiting;
 
     /// <summary>How far a file got: "3.2 MB of 12 MB".</summary>

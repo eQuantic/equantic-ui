@@ -38,6 +38,7 @@ import type {
   LiveRegionUrgencyValue,
   MainAlignValue,
   SortAnnouncementsValue,
+  ZoneAnnouncementsValue,
   TypeStyleValue,
 } from './nodes';
 import { CanvasPointer } from './canvas-pointer';
@@ -63,6 +64,7 @@ import {
   SortDrop,
   TreePlace,
   WebContent,
+  ZoneDrop,
 } from './value-types';
 import { Curve, Motion } from './design-system.generated';
 import type { ContentStyle } from './content-style';
@@ -1365,6 +1367,56 @@ export class SortableItem extends VisualNode {
   name = '';
   /** The item's depth in a list whose items have depths. C# twin: `SortableItem.Depth` (#1594). */
   depth = 0;
+
+  constructor(child: VisualChild, id: string, config?: EqConfig) {
+    super();
+    this.child = child;
+    this.id = id;
+    if (config) Object.assign(this, config);
+  }
+}
+
+/** Mirror of the C# `DropZone` (#2117): an area items are carried over and dropped on wherever in it, taking the items
+ * of the zones of its group. */
+export class DropZone extends VisualNode {
+  readonly nodeKind = 'dropZone';
+  child: VisualChild;
+  id: string;
+  onDropped: (drop: ZoneDrop) => void;
+  announcements: ZoneAnnouncementsValue | null;
+  group = '';
+  /** The app's steps, across and down. C# twin: `DropZone.Step`. */
+  step: Size = new Size(0, 0);
+  onHovered: ((drop: ZoneDrop | null) => void) | null = null;
+  accepts: ((drop: ZoneDrop) => boolean) | null = null;
+  describes: ((drop: ZoneDrop) => string) | null = null;
+  label = '';
+  enabled = true;
+
+  constructor(
+    child: VisualChild,
+    id: string,
+    onDropped: (drop: ZoneDrop) => void,
+    announcements: ZoneAnnouncementsValue | null = null,
+    config?: EqConfig,
+  ) {
+    super();
+    this.child = child;
+    this.id = id;
+    this.onDropped = onDropped;
+    this.announcements = announcements;
+    if (config) Object.assign(this, config);
+  }
+}
+
+/** Mirror of the C# `DragItem` (#2117): one item carried over a zone, named by its id. */
+export class DragItem extends VisualNode {
+  readonly nodeKind = 'dragItem';
+  child: VisualChild;
+  id: string;
+  enabled = true;
+  /** The name the keyboard's steps say. C# twin: `DragItem.Name`. */
+  name = '';
 
   constructor(child: VisualChild, id: string, config?: EqConfig) {
     super();

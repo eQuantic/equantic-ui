@@ -1,4 +1,4 @@
-import { $eq, $UploadRefusalValue, CalendarNames, SortAnnouncements, UploadPolicy } from "../runtime-exports";
+import { $eq, $UploadRefusalValue, CalendarNames, SortAnnouncements, UploadPolicy, ZoneAnnouncements } from "../runtime-exports";
 
 export class SdkStrings {
     static get dismiss(): string {
@@ -243,6 +243,10 @@ export class SdkStrings {
 
     static get sorting(): SortAnnouncements {
         return new SortAnnouncements($eq.str('SdkResources', 'SortInstructions'), $eq.str('SdkResources', 'SortPickedUp'), $eq.str('SdkResources', 'SortMoved'), $eq.str('SdkResources', 'SortMovedInto'), $eq.str('SdkResources', 'SortRefused'), $eq.str('SdkResources', 'SortDropped'), $eq.str('SdkResources', 'SortDroppedInto'), $eq.str('SdkResources', 'SortCancelled'));
+    }
+
+    static get zones(): ZoneAnnouncements {
+        return new ZoneAnnouncements($eq.str('SdkResources', 'ZoneInstructions'), $eq.str('SdkResources', 'ZonePickedUp'), $eq.str('SdkResources', 'ZoneMoved'), $eq.str('SdkResources', 'ZoneRefused'), $eq.str('SdkResources', 'ZoneDropped'), $eq.str('SdkResources', 'ZoneCancelled'));
     }
 
     static get uploadWaiting(): string {

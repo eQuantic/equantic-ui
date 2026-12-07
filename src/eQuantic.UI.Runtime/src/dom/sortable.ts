@@ -140,7 +140,7 @@ function firstAccepted(list: HTMLElement, drops: SortDrop[]): SortDrop | null {
 }
 
 /** What can hold a field the item's own pointer belongs to. */
-const FIELD = 'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
+export const FIELD = 'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
 
 function onPointerDown(down: PointerEvent): void {
   if (down.pointerType === 'mouse' && down.button !== 0) return;
@@ -224,6 +224,7 @@ function onPointerDown(down: PointerEvent): void {
 
   // The keys are the carry's while the item is carried: an app's chord sits them out.
   let releaseShortcuts = (): void => undefined;
+  let undim = (): void => undefined;
 
   const end = (): void => {
     cancelAnimationFrame(frame);
@@ -231,8 +232,8 @@ function onPointerDown(down: PointerEvent): void {
     releaseShortcuts();
     copy?.remove();
     copy = null;
-    item.style.removeProperty('opacity');
-    item.removeAttribute('data-eq-sort-lifted');
+    undim();
+    undim = () => undefined;
     if (landing) report(landing.list, null);
   };
 
@@ -245,6 +246,7 @@ function onPointerDown(down: PointerEvent): void {
     holdMs: down.pointerType === 'touch' ? SortPlacement.holdMs : undefined,
     armed: () => {
       copy = lift(item, look);
+      undim = keepDimmed(item, 'data-eq-sort-item', 'data-eq-sort-lifted', look);
       releaseShortcuts = holdShortcuts();
       host.addEventListener('keydown', escape, true);
       frame = requestAnimationFrame(scroll);
@@ -295,7 +297,7 @@ function ownLookOf(list: HTMLElement): SortableTheme | null {
 
 /** The look of an item carried from a list (#1602): the browser's theme's, the list's own over it, and the defaults
  * where neither says, by the arithmetic both targets run. Every member of the answer is set. */
-function lookOf(list: HTMLElement): SortableTheme {
+export function lookOf(list: HTMLElement): SortableTheme {
   return SortPlacement.look(getPhotonTheme().sortable ?? null, ownLookOf(list));
 }
 
@@ -307,16 +309,20 @@ function shadowOf(level: number): string {
     : `0 ${num(spec.offsetY)}px ${num(spec.blur)}px ${num(spec.spread)}px ${tokenValue(spec.color)}`;
 }
 
-/** The copy that follows the pointer, laid over the item where it stands, and the item dimmed under it, as the
- * look says. */
-function lift(item: HTMLElement, look: SortableTheme): HTMLElement {
+/** The copy that follows the pointer, laid over the item where it stands, as the look says ({@link keepDimmed} dims
+ * the item under it). The copy keeps none of the `marks` that make an item or its container findable: a zone's item
+ * (#2117) is lifted with its own. */
+export function lift(
+  item: HTMLElement,
+  look: SortableTheme,
+  marks: readonly string[] = ['data-eq-sort', 'data-eq-sort-item'],
+): HTMLElement {
   const box = item.getBoundingClientRect();
   const copy = item.cloneNode(true) as HTMLElement;
   // A copy is a picture: no id answers twice, and nothing in it is a list or an item of its own.
   for (const element of [copy, ...Array.from(copy.querySelectorAll<HTMLElement>('*'))]) {
     element.removeAttribute('id');
-    element.removeAttribute('data-eq-sort');
-    element.removeAttribute('data-eq-sort-item');
+    for (const mark of marks) element.removeAttribute(mark);
   }
   copy.setAttribute('aria-hidden', 'true');
   // Laid over the page outside the app's root, so what the item inherits from its ancestors comes with it.
@@ -341,13 +347,50 @@ function lift(item: HTMLElement, look: SortableTheme): HTMLElement {
     transition: 'rotate 0.1s ease-out',
   });
   item.ownerDocument.body.appendChild(copy);
-  item.style.opacity = num(look.liftedOpacity ?? SortPlacement.liftedOpacity);
-  item.setAttribute('data-eq-sort-lifted', '');
   return copy;
 }
 
+/**
+ * Dims a carried item in its place, as the look says, and keeps it dimmed until the returned function puts it back.
+ * Kept, because the app builds again while the item is carried, at each place it is told of, and the build writes the
+ * item's element as the app's tree says, which holds no opacity and no mark of the carry: the dimming went with the
+ * first report (#2117, and the sortable list's since #1535). The item is the element marked `mark` with the item's id,
+ * found again when the build put another element in its place, and it carries the `lifted` mark while it is dimmed.
+ */
+export function keepDimmed(item: HTMLElement, mark: string, lifted: string, look: SortableTheme): () => void {
+  const id = item.getAttribute(mark) ?? '';
+  const host = item.ownerDocument;
+  const opacity = num(look.liftedOpacity ?? SortPlacement.liftedOpacity);
+  let current: HTMLElement | null = null;
+  const find = (): HTMLElement | null =>
+    current?.isConnected && current.getAttribute(mark) === id
+      ? current
+      : (Array.from(host.querySelectorAll<HTMLElement>(`[${mark}]`)).find((at) => at.getAttribute(mark) === id) ??
+        null);
+  const apply = (): void => {
+    const at = find();
+    if (!at) return;
+    current = at;
+    if (at.style.opacity !== opacity) at.style.opacity = opacity;
+    if (!at.hasAttribute(lifted)) at.setAttribute(lifted, '');
+  };
+  current = item;
+  apply();
+  // Each write of the build is watched for, and the dimming put back where it went: an equal value writes nothing, so
+  // putting it back is never itself a change to answer.
+  const observer = typeof MutationObserver === 'function' ? new MutationObserver(apply) : null;
+  observer?.observe(host.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', lifted] });
+  return () => {
+    observer?.disconnect();
+    for (const at of [current, item]) {
+      at?.style.removeProperty('opacity');
+      at?.removeAttribute(lifted);
+    }
+  };
+}
+
 /** Whether the person asked for less motion, in which case nothing leans. */
-function prefersReducedMotion(): boolean {
+export function prefersReducedMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
@@ -398,7 +441,7 @@ function same(a: SortDrop, b: SortDrop): boolean {
 }
 
 /** The nearest element at or above a list that scrolls. */
-function scrollerOf(list: HTMLElement): HTMLElement | null {
+export function scrollerOf(list: HTMLElement): HTMLElement | null {
   for (let at: HTMLElement | null = list; at; at = at.parentElement) {
     const style = getComputedStyle(at);
     const scrollsDown = /(auto|scroll)/.test(style.overflowY) && at.scrollHeight > at.clientHeight;
@@ -445,8 +488,8 @@ let announcer: HTMLElement | null = null;
 let instructions: HTMLElement | null = null;
 
 /** Said once through the one live region, visually hidden (`eq-announcement`, as a spreadsheet's). Words left
- * empty say nothing. */
-function announce(text: string): void {
+ * empty say nothing. A zone's carry (#2117) speaks through the same region. */
+export function announce(text: string): void {
   if (text === '') return;
   if (!announcer || !announcer.isConnected) {
     announcer = document.createElement('div');
@@ -563,8 +606,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement, fromComposite: 
   };
 
   // The keyboard's carry dims the item as the list it was picked up from says, and draws no copy.
-  item.style.opacity = num(lookOf(source).liftedOpacity ?? SortPlacement.liftedOpacity);
-  item.setAttribute('data-eq-sort-lifted', '');
+  const undim = keepDimmed(item, 'data-eq-sort-item', 'data-eq-sort-lifted', lookOf(source));
   // Its own place, which no guard is asked about: in a list with depths its own depth is always one the place allows.
   const picked = placesAt(list, id, from, othersIn(list), index, -1, wants)[0];
   depth = picked.depth;
@@ -652,8 +694,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement, fromComposite: 
     releaseShortcuts();
     host.removeEventListener('keydown', key, true);
     host.removeEventListener('pointerdown', cancel, true);
-    item.style.removeProperty('opacity');
-    item.removeAttribute('data-eq-sort-lifted');
+    undim();
     list.dispatchEvent(new CustomEvent('eq-sort-hovered', { detail: null }));
     carrying = null;
   };

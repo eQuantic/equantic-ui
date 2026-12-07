@@ -979,6 +979,31 @@ public static class UI
     public static SortableItem SortableItem(VisualNode child, string id, bool enabled = true, string name = "", int depth = 0) =>
         new SortableItem(child, id) { Enabled = enabled, Name = name, Depth = depth };
 
+    /// <summary>An area items are carried over and dropped on wherever in it the person lets go (#2117), named by its
+    /// id in what it reports, which takes the items of every zone of its <paramref name="group"/>. A place is measured
+    /// from the zone's top and reading start and snapped to its <paramref name="step"/>, which the keyboard moves an
+    /// item by; a reader hears each step in <paramref name="announcements"/>, the SDK's words in the reader's culture
+    /// when the app gives none, with the place in the app's words from <paramref name="describes"/>.</summary>
+    public static DropZone DropZone(VisualNode child, string id, Action<ZoneDrop> onDropped,
+        ZoneAnnouncements? announcements = null, string group = "", Size step = default,
+        Action<ZoneDrop?>? onHovered = null, Func<ZoneDrop, bool>? accepts = null, Func<ZoneDrop, string>? describes = null,
+        bool enabled = true, string label = "") =>
+        new DropZone(child, id, onDropped, announcements ?? SdkStrings.Zones)
+        {
+            Group = group,
+            Step = step,
+            OnHovered = onHovered,
+            Accepts = accepts,
+            Describes = describes,
+            Enabled = enabled,
+            Label = label,
+        };
+
+    /// <summary>One item carried over a <see cref="Primitives.DropZone"/>, named by its id in what the zone reports,
+    /// and by <paramref name="name"/>, when given, in what the keyboard's steps say.</summary>
+    public static DragItem DragItem(VisualNode child, string id, bool enabled = true, string name = "") =>
+        new DragItem(child, id) { Enabled = enabled, Name = name };
+
     /// <summary>
     /// An area a person drops files onto: <paramref name="onDropped"/> hands over what landed, and
     /// <paramref name="onDragOverChanged"/> says when files are carried over it, so the caller can

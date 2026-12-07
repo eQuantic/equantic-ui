@@ -489,6 +489,33 @@ public class WikiClaimsCompile
                     PutBack: "{0} is back where it was."));
     }
 
+    /// <summary>Components, "DropZone: a block lands where it is dropped" (#2117): a day of a week whose events move to
+    /// another time and another day, each step said in the app's words.</summary>
+    private sealed class WeekDayPage : Primitives.StatefulComponent
+    {
+        private sealed record Event(string Id, string Title, float Top);
+        private sealed record Day(string Id, string Name, List<Event> Events);
+
+        private readonly Day day = new("monday", "Monday", [new("dentist", "Dentist", 48)]);
+        private ZoneDrop? _landing;
+
+        private static VisualNode EventCard(Event e) => Text(e.Title, TypeRole.Caption);
+        private static string TimeAt(float y) => y.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        private void Move(string item, string to, float top) { }
+
+        public override VisualNode Build(ComponentContext context) =>
+            DropZone(
+                Stack(height: 480, children: [.. day.Events.Select(e => Positioned(DragItem(EventCard(e), e.Id, name: e.Title), top: e.Top, start: 0))]),
+                id: day.Id,
+                onDropped: drop => SetState(() => Move(drop.Item, drop.To, drop.Position.Y)),
+                group: "week",
+                step: new Size(0, 24),
+                onHovered: drop => SetState(() => _landing = drop),
+                accepts: drop => drop.To != "sunday",
+                describes: drop => $"{drop.To}, {TimeAt(drop.Position.Y)}",
+                label: day.Name);
+    }
+
     /// <summary>Components, "DataTable: columns a person orders and sizes" (#1538): a table whose page keeps the
     /// order a person leaves its columns in and the widths they give them.</summary>
     private sealed class OrderedColumnsPage : Primitives.StatefulComponent
