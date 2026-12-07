@@ -272,6 +272,22 @@ Shift+Tab takes the focus out of the page, and the next crossing, in either dire
 out, wrap, out, across loads and clicks), while Playwright's Chromium goes out every time. Each walk starts with
 the browser in the state where the next crossing goes out, so that toggle is no difference of the manager's.
 
+**Decided (2026-12-05): ENTRY is the browser's.** With nothing focused and no modal layer up, the driver does not
+traverse: the first Tab goes from the browser's own sequential-focus starting point, which the page cannot read (a click
+in the middle of the page's text, a fragment the page was reached at, a return from the browser's chrome, a frame the
+focus left last), and the focus report adopts where it lands. The walk's own entry, at the first stop of the page,
+threw that place away: measured on `/frames` (#2079), where Chromium comes back into the frame it left and the driver
+went to the page's first link, and the same holds for a click mid-page. It is the same kind of edge as the page's
+others, which the browser already decides.
+
+With respect to traversal order: this slice has no custom order, the manager walks the tree's order only (Flutter's
+`WidgetOrderTraversalPolicy`). So the first Tab from a starting point lands where the browser puts it, in DOM order,
+minus the stops the manager skips (a stop that skips traversal or may not take the focus, held out of the browser's walk
+with `tabindex="-1"` for that key, by `FocusManager.Walks`, the walk's own rule); from there the manager's order drives.
+A modal layer keeps the walk's own entry, since the trap must hold the keyboard, and so does a node's `NextFocus` from
+nothing, which is the manager's by definition. A later slice that brings a custom order (#1898, direction) must
+revisit the entry: with an order that is not the document's, where the browser lands is no longer the walk's next stop.
+
 What the implementation adds to the rule above, each held by `focus-manager.spec.ts` or `focus-trap.spec.ts`:
 
 - The host of a `Focus` or `FocusScope` is marked `data-eq-focus="node"` or `"scope"`, not `data-eq-focus-scope`:

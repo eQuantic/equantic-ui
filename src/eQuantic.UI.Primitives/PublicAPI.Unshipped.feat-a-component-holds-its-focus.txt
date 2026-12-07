@@ -17,6 +17,7 @@ eQuantic.UI.Primitives.FocusAttachment.Autofocus.get -> bool
 eQuantic.UI.Primitives.FocusAttachment.Autofocus.init -> void
 eQuantic.UI.Primitives.FocusManager.Focused(object? position) -> void
 eQuantic.UI.Primitives.FocusManager.Traverse(bool forward) -> eQuantic.UI.Primitives.FocusMove
+eQuantic.UI.Primitives.FocusManager.Walks(object? position) -> bool
 eQuantic.UI.Primitives.FocusManager.TakeRequest() -> eQuantic.UI.Primitives.FocusMove?
 eQuantic.UI.Primitives.FocusManager
 eQuantic.UI.Primitives.FocusManager.FocusManager(bool leavesViewAtRoot) -> void

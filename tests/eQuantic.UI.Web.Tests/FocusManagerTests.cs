@@ -54,4 +54,32 @@ public class FocusManagerTests
         asked.Should().Be(1, "the manager that shows the node hears its ask");
         other.TakeRequest().Should().Be(new FocusMove(there, false));
     }
+
+    [Fact]
+    public void Walks_IsTheStopsTabLandsOn_AndNoOther()
+    {
+        var plain = new FocusNode();
+        var skipped = new FocusNode { SkipTraversal = true };
+        var refused = new FocusNode { CanRequestFocus = false };
+        var dialog = new FocusScopeNode();
+        var manager = new FocusManager(leavesViewAtRoot: true);
+        object a = "A", s = "S", r = "R", d = "D", elsewhere = "elsewhere";
+        manager.Attach([
+            new TraversalStop(a, Under(plain)),
+            new TraversalStop(s, Under(skipped)),
+            new TraversalStop(r, Under(refused)),
+        ]);
+
+        manager.Walks(a).Should().BeTrue();
+        manager.Walks(s).Should().BeFalse("a stop that skips traversal is never where Tab lands");
+        manager.Walks(r).Should().BeFalse("nor one that may not take the focus");
+        manager.Walks(elsewhere).Should().BeFalse("nor a place that is no stop of the frame");
+
+        manager.Attach([
+            new TraversalStop(a, Under(plain)),
+            new TraversalStop(d, [new FocusAttachment(dialog, null, false)]),
+        ], dialog);
+        manager.Walks(a).Should().BeFalse("behind a modal scope nothing is walked");
+        manager.Walks(d).Should().BeTrue();
+    }
 }

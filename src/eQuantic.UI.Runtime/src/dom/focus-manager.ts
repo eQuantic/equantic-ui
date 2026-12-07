@@ -15,7 +15,11 @@
  * - TAB. A window `keydown` in the bubble phase, for a Tab nothing prevented (a focused control that consumed it, a
  *   code editor indenting, keeps it, #598), asks `Traverse` and focuses the answer. At the root's edge the answer
  *   leaves the page: the browser's own Tab runs, with whatever it could land on past the edge held out of its walk for
- *   that one key, as Flutter's web root lets the browser take the focus out of its view.
+ *   that one key, as Flutter's web root lets the browser take the focus out of its view. ENTRY is the browser's too:
+ *   with nothing focused and no modal layer up, the first Tab goes from the browser's own starting point (a click in
+ *   the page's text, a fragment, a return from its chrome), which the page cannot read, in document order minus the
+ *   stops the walk skips, held out for that key; from where it lands, the walk's order drives. A modal layer keeps the
+ *   walk's own entry, since the trap must hold the keyboard.
  * - CONTENT THE MANAGER DOES NOT OWN stays reachable in the browser's order: an escape hatch's raw `input` or link, a
  *   `select`, a media element's controls are stops of the snapshot like any other, since they are focusable elements
  *   in document order. An `iframe` is a stop too, but the outer page cannot walk the document inside it: when Tab goes
@@ -278,9 +282,17 @@ function onKeyDown(event: KeyboardEvent): void {
   for (;;) {
     const snapshot = attach(refused, true);
     report(snapshot);
+    // ENTRY is the browser's: with nothing focused and no modal layer to hold the keyboard, the first Tab goes from the
+    // browser's own starting point (a click in the page's text, a fragment, a return from its chrome, a frame left last),
+    // which the page cannot read; the stops the walk would skip are held out of it, and the focus report adopts where
+    // it lands. A modal layer keeps the walk's own entry: the trap holds the keyboard.
+    if (focusedElement() === null && snapshot.layer === null) {
+      holdOutOfTheWalk(forward, null);
+      return;
+    }
     const move = theManager().traverse(forward);
     if (move.leavesView) {
-      holdOutOfTheWalk(forward);
+      holdOutOfTheWalk(forward, focusedElement());
       return;
     }
     const to = move.to as HTMLElement | null;
@@ -327,14 +339,17 @@ function focusOn(element: HTMLElement): boolean {
 }
 
 /**
- * The walk leaves the page at the root's edge: the browser's own Tab takes the focus out, from the focused element.
- * Whatever it could still land on in that direction (a control that skips traversal, one in a layer leaving) is
- * no stop of the walk, so it is held out of the browser's walk for this key, and given back once the key is done.
+ * The browser's own Tab runs for this key, at the root's edge from the focused element (`from`), or from its own
+ * starting point when nothing holds the focus (`from` null): whatever it could land on in that direction that the walk
+ * would never stop at (a control that skips traversal or may not take the focus, one in a layer leaving) is held out of
+ * the browser's walk with `tabindex="-1"` for this key, and given back once the key is done. The walk's stops are
+ * `FocusManager.Walks`'s, the one rule; at the edge none is left in that direction, or the walk would have answered it.
  */
-function holdOutOfTheWalk(forward: boolean): void {
-  const from = focusedElement();
-  if (from === null) return;
+function holdOutOfTheWalk(forward: boolean, from: Element | null): void {
+  const manager = theManager();
   const rest = browserFocusablesUnder(document).filter((element) => {
+    if (manager.walks(element)) return false;
+    if (from === null) return true;
     if (element === from || element.contains(from)) return false;
     const position = from.compareDocumentPosition(element);
     return forward ? (position & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 : (position & Node.DOCUMENT_POSITION_PRECEDING) !== 0;

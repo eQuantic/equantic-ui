@@ -178,6 +178,34 @@ describe('the focus manager on the web', () => {
     expect(named('Skipped').hasAttribute('tabindex'), 'and it is given back once the key is done').toBe(false);
   });
 
+  it('lets the browser enter from its own starting point when nothing holds the focus, with what the walk skips held out', async () => {
+    class Entry extends StatefulComponent {
+      build(): never {
+        const page = new Column(4);
+        page.add(new Focus(control('Skipped'), null, false, null, null, true) as never);
+        page.add(control('A') as never);
+        page.add(new Focus(control('Refused'), null, false, null, false) as never);
+        page.add(control('B') as never);
+        return page as never;
+      }
+    }
+    mount(new Entry());
+    await nextFrame();
+    (document.activeElement as HTMLElement | null)?.blur?.();
+
+    // happy-dom performs no Tab of its own, so where the browser lands is the e2e's to show (focus.spec.ts); what shows
+    // here is that the key is the browser's and that it cannot land on a stop the walk would skip.
+    expect(tab().defaultPrevented, 'the first Tab is the browser’s').toBe(false);
+    expect(named('Skipped').getAttribute('tabindex'), 'a stop that skips traversal is held out').toBe('-1');
+    expect(named('Refused').getAttribute('tabindex'), 'and one that may not take the focus').toBe('-1');
+    expect(named('A').hasAttribute('tabindex'), 'a stop the walk lands on is not').toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(named('Skipped').hasAttribute('tabindex'), 'and the hold ends with the key').toBe(false);
+
+    expect(tab(true).defaultPrevented, 'going back too').toBe(false);
+    expect(named('Skipped').getAttribute('tabindex')).toBe('-1');
+  });
+
   it('gives a held control back only the tabindex it held, never over one written since', async () => {
     class Trailing extends StatefulComponent {
       build(): never {

@@ -64,7 +64,8 @@ paint order, the web's document order), entering at the first stop going forward
 when no stop of the scope has the keyboard. Past a scope's last stop (or before its first) its edge behaviour
 SHALL decide: `ClosedLoop` wraps inside it, `Stop` leaves the keyboard where it is, `ParentScope` goes on in
 the enclosing scope from the scope's place. At the outermost scope Photon SHALL wrap, and the web SHALL let
-the browser take the keyboard out of the page. A Tab a focused control consumed (a code editor's indent)
+the browser take the keyboard out of the page. On the web, a Tab with nothing focused and no modal layer up SHALL
+go from the browser's own starting point, in document order, never landing on a stop the walk skips. A Tab a focused control consumed (a code editor's indent)
 SHALL NOT move the keyboard. On the web, content the manager does not own (an `HtmlElement`'s native
 focusables, an `iframe`, a native form control) SHALL stay reachable by Tab in the browser's order.
 
@@ -72,6 +73,13 @@ focusables, an `iframe`, a native form control) SHALL stay reachable by Tab in t
 
 - **WHEN** a page holds buttons A, B and C, A has the keyboard, and a handler calls `NextFocus()` on A's node
 - **THEN** B has the keyboard, the stop a Tab from A reaches, on the web as on Photon
+
+#### Scenario: The first Tab on the web goes from where the person is
+
+- **WHEN** nothing has the keyboard and no modal layer is up, a person clicks a paragraph in the middle of a page
+  whose next control after it skips traversal, and presses Tab
+- **THEN** the control the walk would land on after that paragraph has the keyboard: not the page's first control,
+  and not the skipped one
 
 #### Scenario: A walk asked before the one before it lands
 

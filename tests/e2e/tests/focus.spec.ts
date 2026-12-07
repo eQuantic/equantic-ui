@@ -91,6 +91,60 @@ test.describe('The dashboard\'s Focus screen', () => {
   });
 });
 
+test.describe('The first Tab goes from where the person is', () => {
+  /**
+   * Raw markup after the app, as an escape hatch writes it: a paragraph, then a control inside a `Focus` host that skips
+   * traversal, then a control the walk lands on. The host answers the driver as the lowering's own does (`eq-focus`,
+   * `lowering.ts` `answerFocus`), with a node of the runtime's that skips traversal.
+   */
+  async function tail(page: Page): Promise<void> {
+    await page.evaluate(async () => {
+      const runtime = (await import('@equantic/runtime' as string)) as {
+        FocusNode: new () => { skipTraversal: boolean };
+        FocusAttachment: new (node: unknown, onFocusChange: null, autofocus: boolean) => unknown;
+      };
+      const block = document.createElement('div');
+      block.innerHTML =
+        '<p id="eq-tail" aria-label="Tail text">A paragraph after the app</p>' +
+        '<div data-eq-focus="node"><button aria-label="Skipped">Skipped</button></div>' +
+        '<button aria-label="After">After</button>';
+      document.body.appendChild(block);
+      const node = new runtime.FocusNode();
+      node.skipTraversal = true;
+      const attachment = new runtime.FocusAttachment(node, null, false);
+      block.querySelector('[data-eq-focus]')!.addEventListener('eq-focus', (event) => {
+        (event as CustomEvent<{ attachment: unknown }>).detail.attachment = attachment;
+      });
+    });
+  }
+
+  test('a click in the page\'s text, then Tab, lands on the next control after it', async ({ page }) => {
+    await open(page, '/focus');
+    // The screen's description, between its heading and the search field: no control of its own.
+    await page.getByText('Search a city and press Enter', { exact: false }).click();
+    await page.keyboard.press('Tab');
+    await expect(field(page), 'the control after the text, not the page\'s first').toBeFocused();
+  });
+
+  test('past a control that skips traversal, to the one the walk would land on', async ({ page }) => {
+    await open(page, '/focus');
+    await tail(page);
+    await page.getByText('A paragraph after the app').click();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'After', exact: true })).toBeFocused();
+  });
+
+  test('from a fragment the page was moved to', async ({ page }) => {
+    await open(page, '/focus');
+    await tail(page);
+    await page.evaluate(() => {
+      location.hash = 'eq-tail';
+    });
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'After', exact: true })).toBeFocused();
+  });
+});
+
 /** What the keyboard is on: the element, named, and the control inside a frame when the focus is in one. */
 async function focusedStop(page: Page): Promise<string> {
   return page.evaluate(() => {

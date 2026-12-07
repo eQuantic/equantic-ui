@@ -185,6 +185,18 @@ public sealed class FocusManager
     /// </summary>
     public FocusMove Traverse(bool forward) => TraverseFrom(_primary, forward);
 
+    /// <summary>
+    /// Whether Tab and Shift+Tab can land on <paramref name="position"/>: a stop of the frame whose owner may take the
+    /// focus and does not skip traversal, under the modal scope when one is up. A realizer that lets the platform's own
+    /// Tab run (the web, at the page's edges and when nothing holds the focus) holds every other control out of that
+    /// key, so the platform lands only where this walk would.
+    /// </summary>
+    public bool Walks(object? position)
+    {
+        var at = IndexOfStop(position);
+        return at >= 0 && InModal(at) && Traversable(at);
+    }
+
     /// <summary>The walk of <see cref="Traverse"/> from <paramref name="from"/> instead of the focus.</summary>
     private FocusMove TraverseFrom(object? from, bool forward)
     {

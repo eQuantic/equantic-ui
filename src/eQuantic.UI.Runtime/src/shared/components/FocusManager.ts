@@ -101,6 +101,11 @@ export class FocusManager {
         return this.traverseFrom(this._primary, forward);
     }
 
+    walks(position: any) {
+        let at = this.indexOfStop(position);
+        return at >= 0 && this.inModal(at) && this.traversable(at);
+    }
+
     traverseFrom(from: any, forward: boolean) {
         let at = this.indexOfStop(from);
         let scope: FocusScopeNode | null = at >= 0 ? FocusManager.innermostScope($eq.collections.item(this._stops, at).chain) : null;
