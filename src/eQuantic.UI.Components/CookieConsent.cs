@@ -28,9 +28,10 @@ public sealed class CookieConsent : StatefulComponent
     /// hands rather than copied onto this one setting by setting.</summary>
     private CookieConsent _config;
 
-    public CookieConsent(string? policyHref = null)
+    public CookieConsent(string? policyHref = null, NoticeTheme? style = null)
     {
         PolicyHref = policyHref;
+        Style = style;
         _config = this;
     }
 
@@ -42,6 +43,12 @@ public sealed class CookieConsent : StatefulComponent
     public string? AcceptLabel { get; init; }
     public string? RejectLabel { get; init; }
     public string? PolicyLabel { get; init; }
+
+    /// <summary>
+    /// This card's own style, member by member ahead of the theme's <see cref="IAppTheme.Notice"/> slot: a
+    /// member left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public NoticeTheme? Style { get; init; }
 
     public override void AdoptConfig(UiComponent next)
     {
@@ -56,6 +63,9 @@ public sealed class CookieConsent : StatefulComponent
 
         var theme = context.Theme;
         var config = _config;
+        // The card's own style over the notices' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value either
+        // names, or today's.
+        var slot = NoticeTheme.Merge(theme.Notice, config.Style);
         var actions = new Row(gap: Space.S2) { Cross = CrossAlign.Center, Wrap = true, RunGap = Space.S2 };
         actions.Add(new Button(config.AcceptLabel ?? SdkStrings.AcceptCookies, Variant.Primary, SizeVariant.Small,
             () => Answer(consent.Grant)));
@@ -76,12 +86,12 @@ public sealed class CookieConsent : StatefulComponent
         return new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
-            Padding = theme.Notice?.ConsentPadding ?? EdgeInsets.All(Space.S4),
+            Padding = slot?.ConsentPadding ?? EdgeInsets.All(Space.S4),
             Background = theme.Surface,
-            BorderWidth = theme.Notice?.ConsentBorderWidth ?? 1,
+            BorderWidth = slot?.ConsentBorderWidth ?? 1,
             BorderColor = theme.Border,
-            CornerRadius = new CornerRadii(theme.Shape(theme.Notice?.ConsentShape ?? ShapeScale.Large)),
-            Elevation = theme.Notice?.ConsentElevation ?? 2,
+            CornerRadius = new CornerRadii(theme.Shape(slot?.ConsentShape ?? ShapeScale.Large)),
+            Elevation = slot?.ConsentElevation ?? 2,
         }, column);
     }
 

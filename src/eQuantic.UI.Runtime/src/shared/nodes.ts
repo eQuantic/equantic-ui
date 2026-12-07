@@ -673,6 +673,53 @@ export interface SortableItemNode extends VisualNodeValue {
   depth?: number;
 }
 
+/** The value a C# `ZoneDrop` crosses as (value-types.ts `ZoneDrop`, #2117). */
+export interface ZoneDropValue {
+  readonly item: string;
+  readonly from: string;
+  readonly to: string;
+  readonly position: { readonly x: number; readonly y: number };
+  readonly pointer: { readonly x: number; readonly y: number };
+}
+
+/** The value a C# `ZoneAnnouncements` crosses as (#2117): the words a reader hears while the keyboard carries an item
+ * over a zone. */
+export interface ZoneAnnouncementsValue {
+  readonly instructions: string;
+  readonly pickedUp: string;
+  readonly moved: string;
+  readonly refused: string;
+  readonly dropped: string;
+  readonly putBack: string;
+}
+
+/** Wire shape of the C# `DropZone` (#2117) — an area items are carried over and dropped on wherever in it. */
+export interface DropZoneNode extends VisualNodeValue {
+  nodeKind: 'dropZone';
+  child: VisualNodeValue;
+  id: string;
+  onDropped: (drop: ZoneDropValue) => void;
+  announcements?: ZoneAnnouncementsValue | null;
+  group?: string;
+  /** The app's steps, across and down (C# `DropZone.Step`); 0 on an axis without one. */
+  step?: { readonly width: number; readonly height: number } | null;
+  onHovered?: ((drop: ZoneDropValue | null) => void) | null;
+  accepts?: ((drop: ZoneDropValue) => boolean) | null;
+  describes?: ((drop: ZoneDropValue) => string) | null;
+  label?: string;
+  enabled?: boolean;
+}
+
+/** Wire shape of the C# `DragItem` (#2117) — one item carried over a zone. */
+export interface DragItemNode extends VisualNodeValue {
+  nodeKind: 'dragItem';
+  child: VisualNodeValue;
+  id: string;
+  enabled?: boolean;
+  /** The name the keyboard's steps say (C# `DragItem.Name`); empty, what the item's subtree says. */
+  name?: string;
+}
+
 /** Wire shape of the C# `Hoverable` — pointer-presence callback (S5 programmable hover). */
 export interface HoverableNode extends VisualNodeValue {
   nodeKind: 'hoverable';

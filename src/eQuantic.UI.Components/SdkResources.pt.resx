@@ -309,6 +309,12 @@
   <data name="UploadAnnounceFailed" xml:space="preserve">
     <value>{0} não foi enviado: {1}</value>
   </data>
+  <data name="UploadRefusedFormat" xml:space="preserve">
+    <value>Aqui só se aceitam ficheiros {0}.</value>
+  </data>
+  <data name="UploadRefusedSize" xml:space="preserve">
+    <value>O ficheiro tem mais de {0}, o máximo aceite aqui.</value>
+  </data>
   <data name="SortInstructions" xml:space="preserve">
     <value>Prima Espaço para o apanhar, as setas para o mover e Espaço outra vez para o largar.</value>
   </data>
@@ -331,6 +337,24 @@
     <value>Largou {0} dentro de {1}.</value>
   </data>
   <data name="SortCancelled" xml:space="preserve">
+    <value>{0} voltou ao lugar onde estava.</value>
+  </data>
+  <data name="ZoneInstructions" xml:space="preserve">
+    <value>Prima Espaço para o apanhar, as setas para o mover e Enter para o largar.</value>
+  </data>
+  <data name="ZonePickedUp" xml:space="preserve">
+    <value>Apanhou {0}, {1}.</value>
+  </data>
+  <data name="ZoneMoved" xml:space="preserve">
+    <value>{0}, {1}.</value>
+  </data>
+  <data name="ZoneRefused" xml:space="preserve">
+    <value>{0} não pode ir para {1}.</value>
+  </data>
+  <data name="ZoneDropped" xml:space="preserve">
+    <value>Largou {0}, {1}.</value>
+  </data>
+  <data name="ZoneCancelled" xml:space="preserve">
     <value>{0} voltou ao lugar onde estava.</value>
   </data>
   <data name="TreeLoading" xml:space="preserve">

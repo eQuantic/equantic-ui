@@ -10,11 +10,12 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Banner : StatelessComponent
 {
-    public Banner(Variant status, string title, string? body = null)
+    public Banner(Variant status, string title, string? body = null, NoticeTheme? style = null)
     {
         Status = status;
         Title = title;
         Body = body;
+        Style = style;
     }
 
     public Variant Status { get; init; }
@@ -29,11 +30,18 @@ public sealed class Banner : StatelessComponent
     /// the OWNER removes it from the tree (banners hold no internal state).</summary>
     public Action? OnDismiss { get; init; }
 
+    /// <summary>
+    /// This banner's own style, member by member ahead of the theme's <see cref="IAppTheme.Notice"/> slot: a
+    /// member left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public NoticeTheme? Style { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
         var tint = context.Theme.Colors(Status);
-        // The notices' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value the theme names, or today's.
-        var slot = context.Theme.Notice;
+        // The banner's own style over the notices' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value either
+        // names, or today's.
+        var slot = NoticeTheme.Merge(context.Theme.Notice, Style);
         var textSize = slot?.BannerTextSize ?? 13f;
         var lineHeight = slot?.BannerLineHeight ?? 18f;
         var glyph = Status switch

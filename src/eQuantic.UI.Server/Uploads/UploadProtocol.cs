@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.StaticFiles;
@@ -65,9 +66,10 @@ internal sealed class UploadProtocol
             // The engine's store is the app's storage, so every instance over one storage answers every
             // request of an upload.
             Store = adapter,
-            // The largest file any policy accepts, which the engine announces and holds every upload to;
-            // each policy's own limit is checked when an upload names it.
-            MaxAllowedUploadSizeInBytesLong = policies.LargestSize > 0 ? policies.LargestSize : null,
+            // No size of the engine's own: every creation states its size (a deferred length is not offered),
+            // and its policy weighs it when it names it. The engine's limit refused a file past the largest
+            // policy before the policy was asked, in its own English, where the page's row says the policy's
+            // words in the page's culture (#2026).
             Expiration = new AbsoluteExpiration(_options.Expiry),
             // An upload states its size when it starts, so its policy can weigh it, and is one file: a
             // concatenation of parts would make a file no creation declared. A creation that carries data
@@ -139,11 +141,12 @@ internal sealed class UploadProtocol
         }
 
         // The policy's own rule, in the words the page already showed when it asked first: a format it
-        // does not name, then a size past its largest.
+        // does not name, then a size past its largest. They are the SDK's, in the request's culture, which
+        // the page names in the creation's address as a Server Action's call does (#2026).
         if (policy.RefusalOf(name, context.UploadLength) is { } refusal)
         {
-            context.FailRequest(policy.Accepts(name) ? HttpStatusCode.RequestEntityTooLarge : HttpStatusCode.UnsupportedMediaType,
-                refusal);
+            context.FailRequest(refusal == UploadRefusal.Size ? HttpStatusCode.RequestEntityTooLarge : HttpStatusCode.UnsupportedMediaType,
+                SdkStrings.UploadRefused(policy, refusal));
             return;
         }
 

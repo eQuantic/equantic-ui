@@ -530,6 +530,25 @@ export function activeCulture(): CulturePair {
 }
 
 /**
+ * An endpoint's address, naming the culture the page is in. A Server Action's endpoint and the upload
+ * endpoint have no culture segment, so the route that rendered `/pt-BR/...` answers nothing there, and
+ * the cookie or the browser's `Accept-Language` chose the language the server answered in, whatever the
+ * page was written in (#580, #2026). The culture travels in the two query keys ASP.NET's own
+ * `QueryStringRequestCultureProvider` reads, ahead of the cookie: the app's localization middleware
+ * applies it, a culture the app does not support is refused there as any other, and a page with no
+ * culture installed sends nothing and keeps that order.
+ */
+export function addressInCulture(address: string): string {
+  const { ui, format } = active;
+  const query = new URLSearchParams();
+  if (format.length > 0) query.set('culture', format);
+  if (ui.length > 0) query.set('ui-culture', ui);
+  const culture = query.toString();
+  if (culture.length === 0) return address;
+  return `${address}${address.includes('?') ? '&' : '?'}${culture}`;
+}
+
+/**
  * The locale every formatter resolves against: the FORMAT half of the pair, or undefined while no
  * culture is installed, which is the invariant culture: the formatter asks `Intl` for the locale
  * nearest it then, and never for the host's own (#471).

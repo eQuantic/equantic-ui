@@ -1,4 +1,4 @@
-import { $IconsValue, $VariantValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Flexible, Icon, IconGlyph, LiveRegion, Pressable, Row, SdkStrings, SizeValue, StatelessComponent, Text, TypeStyle } from "../runtime-exports";
+import { $IconsValue, $VariantValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Flexible, Icon, IconGlyph, LiveRegion, NoticeTheme, Pressable, Row, SdkStrings, SizeValue, StatelessComponent, Text, TypeStyle } from "../runtime-exports";
 
 export class Banner extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Banner';
@@ -8,22 +8,25 @@ export class Banner extends StatelessComponent {
     declare primaryAction: any;
     declare secondaryAction: any;
     declare onDismiss: (() => void) | null;
+    declare style: any;
 
-    constructor(status?: any, title?: any, body: any = null, props?: any) {
+    constructor(status?: any, title?: any, body: any = null, style: any = null, props?: any) {
         super();
         if (status !== undefined) this.status = status;
         if (title !== undefined) this.title = title;
         if (body !== undefined) this.body = body;
+        if (style !== undefined) this.style = style;
         if (this.status === undefined) this.status = 'primary';
         this.status = status;
         this.title = title;
         this.body = body;
+        this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(context: BuildContext) {
         let tint = context.theme.colors(this.status);
-        let slot = context.theme.notice;
+        let slot = NoticeTheme.merge(context.theme.notice, this.style);
         let textSize = slot?.bannerTextSize ?? 13;
         let lineHeight = slot?.bannerLineHeight ?? 18;
         let glyph: $IconsValue = (() => { const $s = this.status; if ($s === 'success') return 'checkCircle'; if ($s === 'warning') return 'warning'; if ($s === 'destructive') return 'error'; return 'info'; })();

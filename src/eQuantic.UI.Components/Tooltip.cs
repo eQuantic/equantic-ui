@@ -17,21 +17,29 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Tooltip : StatelessComponent
 {
-    public Tooltip(VisualNode child, string text)
+    public Tooltip(VisualNode child, string text, MenuTheme? style = null)
     {
         Child = child;
         Text = text;
+        Style = style;
     }
 
     public VisualNode Child { get; init; }
     public string Text { get; init; }
     public AnchorPlacement Placement { get; init; } = AnchorPlacement.TopCenter;
 
+    /// <summary>
+    /// This tooltip's own style, member by member ahead of the theme's <see cref="IAppTheme.Menu"/> slot: a
+    /// member left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public MenuTheme? Style { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        // The menus' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value the theme names, or today's.
-        var slot = theme.Menu;
+        // Its own style over the menus' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value either names, or
+        // today's.
+        var slot = MenuTheme.Merge(theme.Menu, Style);
 
         var pill = new Box(new BoxStyle
         {

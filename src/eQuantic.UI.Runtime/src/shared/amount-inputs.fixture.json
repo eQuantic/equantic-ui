@@ -146,6 +146,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -155,6 +156,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -164,6 +166,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -186,6 +189,7 @@
             "caption": "",
             "prefix": "¥",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -208,6 +212,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -241,6 +246,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -252,6 +258,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -264,6 +271,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -277,6 +285,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -290,6 +299,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -303,6 +313,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -316,6 +327,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -330,6 +342,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -344,6 +357,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -359,6 +373,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -375,6 +390,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -392,6 +408,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -424,6 +441,7 @@
             "caption": "Enter at least €10.00",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -433,6 +451,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -444,6 +463,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -470,6 +490,7 @@
             "caption": "Enter a value from CHF0.00 to CHF100.00",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -479,6 +500,7 @@
             "caption": "",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -490,6 +512,7 @@
             "caption": "",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -520,6 +543,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -529,6 +553,7 @@
             "caption": "Enter a value from 1 dias to 30 dias",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -538,6 +563,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -549,6 +575,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -560,6 +587,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -571,6 +599,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -583,6 +612,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -612,6 +642,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -621,6 +652,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -630,6 +662,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -639,6 +672,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -648,7 +682,148 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
+          }
+        ]
+      },
+      {
+        "kind": "money",
+        "currency": "EUR",
+        "value": null,
+        "min": "-100000",
+        "max": "100000",
+        "unit": "",
+        "steps": [
+          "look",
+          "-0,5",
+          "-0.5",
+          "-2000",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-0,5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50"
+            ]
+          },
+          {
+            "value": "-0.5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from (€1,000.00) to €1,000.00",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from (€1,000.00) to €1,000.00",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "number",
+        "currency": "",
+        "value": null,
+        "min": "-10",
+        "max": "40",
+        "unit": "°C",
+        "steps": [
+          "look",
+          "-5",
+          "-15",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-5",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
           }
         ]
       }
@@ -801,6 +976,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -810,6 +986,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -819,6 +996,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -841,6 +1019,7 @@
             "caption": "",
             "prefix": "¥",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -863,6 +1042,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -896,6 +1076,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -907,6 +1088,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -919,6 +1101,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -932,6 +1115,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -945,6 +1129,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -958,6 +1143,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -971,6 +1157,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -985,6 +1172,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -999,6 +1187,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1014,6 +1203,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1030,6 +1220,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1047,6 +1238,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1079,6 +1271,7 @@
             "caption": "Enter at least €10.00",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -1088,6 +1281,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -1099,6 +1293,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -1125,6 +1320,7 @@
             "caption": "Enter a value from CHF0.00 to CHF100.00",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -1134,6 +1330,7 @@
             "caption": "",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -1145,6 +1342,7 @@
             "caption": "",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -1175,6 +1373,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -1184,6 +1383,7 @@
             "caption": "Enter a value from 1 dias to 30 dias",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -1193,6 +1393,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -1204,6 +1405,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -1215,6 +1417,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -1226,6 +1429,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -1238,6 +1442,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -1267,6 +1472,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -1276,6 +1482,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -1285,6 +1492,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -1294,6 +1502,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -1303,7 +1512,148 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
+          }
+        ]
+      },
+      {
+        "kind": "money",
+        "currency": "EUR",
+        "value": null,
+        "min": "-100000",
+        "max": "100000",
+        "unit": "",
+        "steps": [
+          "look",
+          "-0,5",
+          "-0.5",
+          "-2000",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-0,5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50"
+            ]
+          },
+          {
+            "value": "-0.5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from -€1,000.00 to €1,000.00",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from -€1,000.00 to €1,000.00",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "number",
+        "currency": "",
+        "value": null,
+        "min": "-10",
+        "max": "40",
+        "unit": "°C",
+        "steps": [
+          "look",
+          "-5",
+          "-15",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-5",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
           }
         ]
       }
@@ -1456,6 +1806,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -1465,6 +1816,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -1474,6 +1826,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -1496,6 +1849,7 @@
             "caption": "",
             "prefix": "¥",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -1518,6 +1872,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -1551,6 +1906,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -1562,6 +1918,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -1574,6 +1931,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1587,6 +1945,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1600,6 +1959,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1613,6 +1973,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1626,6 +1987,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1640,6 +2002,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1654,6 +2017,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1669,6 +2033,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1685,6 +2050,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1702,6 +2068,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -1734,6 +2101,7 @@
             "caption": "Enter at least €10.00",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -1743,6 +2111,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -1754,6 +2123,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -1780,6 +2150,7 @@
             "caption": "Enter a value from CHF0.00 to CHF100.00",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -1789,6 +2160,7 @@
             "caption": "",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -1800,6 +2172,7 @@
             "caption": "",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -1830,6 +2203,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -1839,6 +2213,7 @@
             "caption": "Enter a value from 1 dias to 30 dias",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -1848,6 +2223,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -1859,6 +2235,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -1870,6 +2247,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -1881,6 +2259,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -1893,6 +2272,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -1922,6 +2302,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -1931,6 +2312,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -1940,6 +2322,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -1949,6 +2332,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -1958,7 +2342,148 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
+          }
+        ]
+      },
+      {
+        "kind": "money",
+        "currency": "EUR",
+        "value": null,
+        "min": "-100000",
+        "max": "100000",
+        "unit": "",
+        "steps": [
+          "look",
+          "-0,5",
+          "-0.5",
+          "-2000",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-0,5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50"
+            ]
+          },
+          {
+            "value": "-0.5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from -€1,000.00 to €1,000.00",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from -€1,000.00 to €1,000.00",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "number",
+        "currency": "",
+        "value": null,
+        "min": "-10",
+        "max": "40",
+        "unit": "°C",
+        "steps": [
+          "look",
+          "-5",
+          "-15",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-5",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
           }
         ]
       }
@@ -2111,6 +2636,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -2120,6 +2646,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -2129,6 +2656,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -2151,6 +2679,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "¥",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -2173,6 +2702,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -2206,6 +2736,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -2217,6 +2748,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -2229,6 +2761,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -2241,6 +2774,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -2253,6 +2787,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2266,6 +2801,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2279,6 +2815,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2292,6 +2829,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2305,6 +2843,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2319,6 +2858,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2334,6 +2874,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2350,6 +2891,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2381,6 +2923,7 @@
             "caption": "Enter at least 10,00 €",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -2390,6 +2933,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -2401,6 +2945,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -2427,6 +2972,7 @@
             "caption": "Enter a value from 0,00 CHF to 100,00 CHF",
             "prefix": null,
             "suffix": "CHF",
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -2436,6 +2982,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "CHF",
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -2447,6 +2994,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "CHF",
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -2477,6 +3025,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -2486,6 +3035,7 @@
             "caption": "Enter a value from 1 dias to 30 dias",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -2495,6 +3045,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -2506,6 +3057,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -2517,6 +3069,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -2528,6 +3081,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -2540,6 +3094,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -2569,6 +3124,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -2578,6 +3134,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -2587,6 +3144,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -2596,6 +3154,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -2605,7 +3164,148 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
+          }
+        ]
+      },
+      {
+        "kind": "money",
+        "currency": "EUR",
+        "value": null,
+        "min": "-100000",
+        "max": "100000",
+        "unit": "",
+        "steps": [
+          "look",
+          "-0,5",
+          "-0.5",
+          "-2000",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "€",
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-0,5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "€",
+            "keyboard": "text",
+            "handed": [
+              "-50"
+            ]
+          },
+          {
+            "value": "-0.5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "€",
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from -1\u00A0000,00 € to 1\u00A0000,00 €",
+            "prefix": null,
+            "suffix": "€",
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from -1\u00A0000,00 € to 1\u00A0000,00 €",
+            "prefix": null,
+            "suffix": "€",
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "number",
+        "currency": "",
+        "value": null,
+        "min": "-10",
+        "max": "40",
+        "unit": "°C",
+        "steps": [
+          "look",
+          "-5",
+          "-15",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-5",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
           }
         ]
       }
@@ -2758,6 +3458,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -2767,6 +3468,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -2776,6 +3478,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -2798,6 +3501,7 @@
             "caption": "",
             "prefix": "¥",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -2820,6 +3524,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -2853,6 +3558,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -2864,6 +3570,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -2876,6 +3583,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -2888,6 +3596,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2901,6 +3610,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2914,6 +3624,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2928,6 +3639,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2942,6 +3654,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2956,6 +3669,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2971,6 +3685,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -2987,6 +3702,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3004,6 +3720,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3036,6 +3753,7 @@
             "caption": "Enter at least € 10,00",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -3045,6 +3763,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -3056,6 +3775,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -3082,6 +3802,7 @@
             "caption": "Enter a value from CHF 0,00 to CHF 100,00",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -3091,6 +3812,7 @@
             "caption": "",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -3102,6 +3824,7 @@
             "caption": "",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -3132,6 +3855,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -3141,6 +3865,7 @@
             "caption": "Enter a value from 1 dias to 30 dias",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -3150,6 +3875,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -3161,6 +3887,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -3172,6 +3899,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -3183,6 +3911,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -3195,6 +3924,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -3224,6 +3954,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3233,6 +3964,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3242,6 +3974,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3251,6 +3984,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3260,7 +3994,148 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
+          }
+        ]
+      },
+      {
+        "kind": "money",
+        "currency": "EUR",
+        "value": null,
+        "min": "-100000",
+        "max": "100000",
+        "unit": "",
+        "steps": [
+          "look",
+          "-0,5",
+          "-0.5",
+          "-2000",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-0,5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50"
+            ]
+          },
+          {
+            "value": "-0.5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from -€ 1.000,00 to € 1.000,00",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from -€ 1.000,00 to € 1.000,00",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "number",
+        "currency": "",
+        "value": null,
+        "min": "-10",
+        "max": "40",
+        "unit": "°C",
+        "steps": [
+          "look",
+          "-5",
+          "-15",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-5",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
           }
         ]
       }
@@ -3413,6 +4288,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3422,6 +4298,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3431,6 +4308,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -3453,6 +4331,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "¥",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -3475,6 +4354,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -3508,6 +4388,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -3519,6 +4400,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -3531,6 +4413,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -3543,6 +4426,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3556,6 +4440,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3569,6 +4454,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3583,6 +4469,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3597,6 +4484,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3611,6 +4499,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3626,6 +4515,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3642,6 +4532,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3659,6 +4550,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -3691,6 +4583,7 @@
             "caption": "Enter at least 10,00 €",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -3700,6 +4593,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -3711,6 +4605,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -3737,6 +4632,7 @@
             "caption": "Enter a value from 0,00 CHF to 100,00 CHF",
             "prefix": null,
             "suffix": "CHF",
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -3746,6 +4642,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "CHF",
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -3757,6 +4654,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "CHF",
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -3787,6 +4685,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -3796,6 +4695,7 @@
             "caption": "Enter a value from 1 dias to 30 dias",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -3805,6 +4705,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -3816,6 +4717,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -3827,6 +4729,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -3838,6 +4741,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -3850,6 +4754,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -3879,6 +4784,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3888,6 +4794,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3897,6 +4804,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3906,6 +4814,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -3915,7 +4824,148 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
+          }
+        ]
+      },
+      {
+        "kind": "money",
+        "currency": "EUR",
+        "value": null,
+        "min": "-100000",
+        "max": "100000",
+        "unit": "",
+        "steps": [
+          "look",
+          "-0,5",
+          "-0.5",
+          "-2000",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "€",
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-0,5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "€",
+            "keyboard": "text",
+            "handed": [
+              "-50"
+            ]
+          },
+          {
+            "value": "-0.5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "€",
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from -1.000,00 € to 1.000,00 €",
+            "prefix": null,
+            "suffix": "€",
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from -1.000,00 € to 1.000,00 €",
+            "prefix": null,
+            "suffix": "€",
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "number",
+        "currency": "",
+        "value": null,
+        "min": "-10",
+        "max": "40",
+        "unit": "°C",
+        "steps": [
+          "look",
+          "-5",
+          "-15",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-5",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
           }
         ]
       }
@@ -4068,6 +5118,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -4077,6 +5128,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -4086,6 +5138,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -4108,6 +5161,7 @@
             "caption": "",
             "prefix": "¥",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -4130,6 +5184,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -4163,6 +5218,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -4174,6 +5230,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -4186,6 +5243,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -4198,6 +5256,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -4210,6 +5269,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4223,6 +5283,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4236,6 +5297,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4249,6 +5311,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4262,6 +5325,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4276,6 +5340,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4291,6 +5356,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4307,6 +5373,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4338,6 +5405,7 @@
             "caption": "Enter at least € 10,00",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -4347,6 +5415,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -4358,6 +5427,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -4384,6 +5454,7 @@
             "caption": "Enter a value from CHF 0,00 to CHF 100,00",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -4393,6 +5464,7 @@
             "caption": "",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -4404,6 +5476,7 @@
             "caption": "",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -4434,6 +5507,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -4443,6 +5517,7 @@
             "caption": "Enter a value from 1 dias to 30 dias",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -4452,6 +5527,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -4463,6 +5539,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -4474,6 +5551,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -4485,6 +5563,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -4497,6 +5576,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -4526,6 +5606,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -4535,6 +5616,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -4544,6 +5626,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -4553,6 +5636,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -4562,7 +5646,148 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
+          }
+        ]
+      },
+      {
+        "kind": "money",
+        "currency": "EUR",
+        "value": null,
+        "min": "-100000",
+        "max": "100000",
+        "unit": "",
+        "steps": [
+          "look",
+          "-0,5",
+          "-0.5",
+          "-2000",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-0,5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50"
+            ]
+          },
+          {
+            "value": "-0.5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from -€ 1.000,00 to € 1.000,00",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from -€ 1.000,00 to € 1.000,00",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "number",
+        "currency": "",
+        "value": null,
+        "min": "-10",
+        "max": "40",
+        "unit": "°C",
+        "steps": [
+          "look",
+          "-5",
+          "-15",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-5",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
           }
         ]
       }
@@ -4715,6 +5940,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -4724,6 +5950,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -4733,6 +5960,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -4755,6 +5983,7 @@
             "caption": "",
             "prefix": "¥",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -4777,6 +6006,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -4810,6 +6040,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -4821,6 +6052,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -4833,6 +6065,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -4845,6 +6078,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -4857,6 +6091,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -4869,6 +6104,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -4881,6 +6117,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -4893,6 +6130,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -4905,6 +6143,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4918,6 +6157,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4932,6 +6172,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4947,6 +6188,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -4977,6 +6219,7 @@
             "caption": "Enter at least € 10.00",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -4986,6 +6229,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -4997,6 +6241,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -5023,6 +6268,7 @@
             "caption": "Enter a value from CHF 0.00 to CHF 100.00",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -5032,6 +6278,7 @@
             "caption": "",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -5043,6 +6290,7 @@
             "caption": "",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -5073,6 +6321,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -5082,6 +6331,7 @@
             "caption": "Enter a value from 1 dias to 30 dias",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -5091,6 +6341,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -5102,6 +6353,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -5113,6 +6365,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -5124,6 +6377,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -5136,6 +6390,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -5165,6 +6420,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -5174,6 +6430,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -5183,6 +6440,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -5192,6 +6450,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -5201,7 +6460,148 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
+          }
+        ]
+      },
+      {
+        "kind": "money",
+        "currency": "EUR",
+        "value": null,
+        "min": "-100000",
+        "max": "100000",
+        "unit": "",
+        "steps": [
+          "look",
+          "-0,5",
+          "-0.5",
+          "-2000",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-0,5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50"
+            ]
+          },
+          {
+            "value": "-0.5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from €-1'000.00 to € 1'000.00",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from €-1'000.00 to € 1'000.00",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "number",
+        "currency": "",
+        "value": null,
+        "min": "-10",
+        "max": "40",
+        "unit": "°C",
+        "steps": [
+          "look",
+          "-5",
+          "-15",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-5",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
           }
         ]
       }
@@ -5354,6 +6754,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -5363,6 +6764,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -5372,6 +6774,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -5394,6 +6797,7 @@
             "caption": "",
             "prefix": "¥",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -5416,6 +6820,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -5449,6 +6854,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -5460,6 +6866,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -5472,6 +6879,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -5484,6 +6892,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -5497,6 +6906,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -5510,6 +6920,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -5524,6 +6935,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -5538,6 +6950,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -5552,6 +6965,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -5567,6 +6981,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -5583,6 +6998,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -5600,6 +7016,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -5632,6 +7049,7 @@
             "caption": "Enter at least € 10,00",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -5641,6 +7059,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -5652,6 +7071,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -5678,6 +7098,7 @@
             "caption": "Enter a value from CHF 0,00 to CHF 100,00",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -5687,6 +7108,7 @@
             "caption": "",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -5698,6 +7120,7 @@
             "caption": "",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -5728,6 +7151,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -5737,6 +7161,7 @@
             "caption": "Enter a value from 1 dias to 30 dias",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -5746,6 +7171,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -5757,6 +7183,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -5768,6 +7195,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -5779,6 +7207,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -5791,6 +7220,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -5820,6 +7250,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -5829,6 +7260,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -5838,6 +7270,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -5847,6 +7280,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -5856,7 +7290,148 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
+          }
+        ]
+      },
+      {
+        "kind": "money",
+        "currency": "EUR",
+        "value": null,
+        "min": "-100000",
+        "max": "100000",
+        "unit": "",
+        "steps": [
+          "look",
+          "-0,5",
+          "-0.5",
+          "-2000",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-0,5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50"
+            ]
+          },
+          {
+            "value": "-0.5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from € -1.000,00 to € 1.000,00",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from € -1.000,00 to € 1.000,00",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "number",
+        "currency": "",
+        "value": null,
+        "min": "-10",
+        "max": "40",
+        "unit": "°C",
+        "steps": [
+          "look",
+          "-5",
+          "-15",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-5",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
           }
         ]
       }
@@ -6009,6 +7584,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -6018,6 +7594,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -6027,6 +7604,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -6049,6 +7627,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "¥",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -6071,6 +7650,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -6104,6 +7684,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -6115,6 +7696,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -6127,6 +7709,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -6139,6 +7722,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -6151,6 +7735,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6164,6 +7749,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6177,6 +7763,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6190,6 +7777,7 @@
             "caption": "Enter an amount, such as 12,50",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6203,6 +7791,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6217,6 +7806,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6232,6 +7822,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6248,6 +7839,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6279,6 +7871,7 @@
             "caption": "Enter at least 10,00 €",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -6288,6 +7881,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -6299,6 +7893,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "€",
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -6325,6 +7920,7 @@
             "caption": "Enter a value from 0,00 CHF to 100,00 CHF",
             "prefix": null,
             "suffix": "CHF",
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -6334,6 +7930,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "CHF",
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -6345,6 +7942,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "CHF",
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -6375,6 +7973,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -6384,6 +7983,7 @@
             "caption": "Enter a value from 1 dias to 30 dias",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -6393,6 +7993,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -6404,6 +8005,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -6415,6 +8017,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -6426,6 +8029,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -6438,6 +8042,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -6467,6 +8072,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -6476,6 +8082,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -6485,6 +8092,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -6494,6 +8102,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -6503,7 +8112,148 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
+          }
+        ]
+      },
+      {
+        "kind": "money",
+        "currency": "EUR",
+        "value": null,
+        "min": "-100000",
+        "max": "100000",
+        "unit": "",
+        "steps": [
+          "look",
+          "-0,5",
+          "-0.5",
+          "-2000",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "€",
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-0,5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "€",
+            "keyboard": "text",
+            "handed": [
+              "-50"
+            ]
+          },
+          {
+            "value": "-0.5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "€",
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from -1\u202F000,00 € to 1\u202F000,00 €",
+            "prefix": null,
+            "suffix": "€",
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from -1\u202F000,00 € to 1\u202F000,00 €",
+            "prefix": null,
+            "suffix": "€",
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "number",
+        "currency": "",
+        "value": null,
+        "min": "-10",
+        "max": "40",
+        "unit": "°C",
+        "steps": [
+          "look",
+          "-5",
+          "-15",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-5",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
           }
         ]
       }
@@ -6656,6 +8406,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -6665,6 +8416,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -6674,6 +8426,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -6696,6 +8449,7 @@
             "caption": "",
             "prefix": "¥",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -6718,6 +8472,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": []
           }
         ]
@@ -6751,6 +8506,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250"
             ]
@@ -6762,6 +8518,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250"
@@ -6774,6 +8531,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6787,6 +8545,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6800,6 +8559,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6813,6 +8573,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6826,6 +8587,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6840,6 +8602,7 @@
             "caption": "Enter an amount, such as 12.50",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6854,6 +8617,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6869,6 +8633,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6885,6 +8650,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6902,6 +8668,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "text",
             "handed": [
               "1250",
               "1250",
@@ -6934,6 +8701,7 @@
             "caption": "Enter at least €10.00",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -6943,6 +8711,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -6954,6 +8723,7 @@
             "caption": "",
             "prefix": "€",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "1000"
             ]
@@ -6980,6 +8750,7 @@
             "caption": "Enter a value from CHF0.00 to CHF100.00",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": []
           },
           {
@@ -6989,6 +8760,7 @@
             "caption": "",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -7000,6 +8772,7 @@
             "caption": "",
             "prefix": "CHF",
             "suffix": null,
+            "keyboard": "decimal",
             "handed": [
               "9995"
             ]
@@ -7030,6 +8803,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -7039,6 +8813,7 @@
             "caption": "Enter a value from 1 dias to 30 dias",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": []
           },
           {
@@ -7048,6 +8823,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -7059,6 +8835,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -7070,6 +8847,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12"
             ]
@@ -7081,6 +8859,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -7093,6 +8872,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "dias",
+            "keyboard": "numeric",
             "handed": [
               "12",
               null
@@ -7122,6 +8902,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -7131,6 +8912,7 @@
             "caption": "",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -7140,6 +8922,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -7149,6 +8932,7 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
           },
           {
@@ -7158,7 +8942,148 @@
             "caption": "Enter a whole number, such as 12",
             "prefix": null,
             "suffix": "g",
+            "keyboard": "text",
             "handed": []
+          }
+        ]
+      },
+      {
+        "kind": "money",
+        "currency": "EUR",
+        "value": null,
+        "min": "-100000",
+        "max": "100000",
+        "unit": "",
+        "steps": [
+          "look",
+          "-0,5",
+          "-0.5",
+          "-2000",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-0,5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50"
+            ]
+          },
+          {
+            "value": "-0.5",
+            "name": "Price (€)",
+            "invalid": false,
+            "caption": "",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from -€1,000.00 to €1,000.00",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          },
+          {
+            "value": "-2000",
+            "name": "Price (€)",
+            "invalid": true,
+            "caption": "Enter a value from -€1,000.00 to €1,000.00",
+            "prefix": "€",
+            "suffix": null,
+            "keyboard": "text",
+            "handed": [
+              "-50",
+              "-50"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "number",
+        "currency": "",
+        "value": null,
+        "min": "-10",
+        "max": "40",
+        "unit": "°C",
+        "steps": [
+          "look",
+          "-5",
+          "-15",
+          "blur"
+        ],
+        "seen": [
+          {
+            "value": "",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": []
+          },
+          {
+            "value": "-5",
+            "name": "Price (°C)",
+            "invalid": false,
+            "caption": "",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
+          },
+          {
+            "value": "-15",
+            "name": "Price (°C)",
+            "invalid": true,
+            "caption": "Enter a value from -10 °C to 40 °C",
+            "prefix": null,
+            "suffix": "°C",
+            "keyboard": "text",
+            "handed": [
+              "-5"
+            ]
           }
         ]
       }

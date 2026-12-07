@@ -14,6 +14,7 @@
 [EQX0001]eQuantic.UI.Native.Engine.DisplayList
 [EQX0001]eQuantic.UI.Native.Engine.DisplayList.Commands.get -> System.ReadOnlySpan<eQuantic.UI.Native.Engine.DrawCommand>
 [EQX0001]eQuantic.UI.Native.Engine.DisplayList.Count.get -> int
+[EQX0001]eQuantic.UI.Native.Engine.DisplayList.LayerMeetsSurface(int begin, int width, int height) -> bool
 [EQX0001]eQuantic.UI.Native.Engine.DisplayList.Textures.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Engine.TextureData!>!
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.BackdropBlur(in eQuantic.UI.Primitives.RRect shape, float radius) -> void
