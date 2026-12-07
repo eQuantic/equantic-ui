@@ -17,8 +17,12 @@
 
 - [x] 3.1 The parity row for the bridges and the desktop plan's owed line
 - [ ] 3.2 The wiki's Photon page, in every language it is written in
+  Written in all five on the wiki branch `feat/narrator-reads-photon-on-windows`; this session could not push
+  to the wiki, so the branch is pushed by hand before the merge.
 - [x] 3.3 One entry under `docs/ledger/`
 
 ## 4. By hand on Windows
 
 - [ ] 4.1 Narrator and Inspect over the wallet sample's desktop head: the elements VoiceOver reads on the Mac, and a checkbox, a tab and a field acted on through Narrator
+  Owed, on a Windows machine. `UiaClientTests` passed on CI's `windows-latest`: a real UI Automation client read
+  a real window's names, control types, patterns and focus, toggled a check and found the element at a point.
