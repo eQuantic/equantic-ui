@@ -73,8 +73,10 @@ public class PhotonProgramGeneratorTests
             .Select(p => (MetadataReference)TestReferences.Of(p))
             .Append(TestReferences.Of(typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location))
             .Append(TestReferences.Of(typeof(eQuantic.UI.Native.Hosting.PhotonApplication).Assembly.Location));
+        // EQX0001 suppressed, as eQuantic.UI.Sdk.Native suppresses it for an app that chose the native track.
         var compilation = CSharpCompilation.Create("App", [tree], references,
-            new CSharpCompilationOptions(OutputKind.WindowsApplication, nullableContextOptions: NullableContextOptions.Enable));
+            new CSharpCompilationOptions(OutputKind.WindowsApplication, nullableContextOptions: NullableContextOptions.Enable)
+                .WithSpecificDiagnosticOptions([new("EQX0001", ReportDiagnostic.Suppress)]));
 
         CSharpGeneratorDriver.Create(new PhotonProgramGenerator())
             .RunGeneratorsAndUpdateCompilation(compilation, out var output, out _);
