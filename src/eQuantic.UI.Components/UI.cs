@@ -582,8 +582,8 @@ public static class UI
 
     /// <summary>The GDPR/LGPD consent card — drawn while the visitor's answer is unknown, gone after
     /// it; <paramref name="policyHref"/> adds the privacy-policy link the card should never lack.</summary>
-    public static CookieConsent CookieConsent(string? policyHref = null) =>
-        new CookieConsent(policyHref);
+    public static CookieConsent CookieConsent(string? policyHref = null, NoticeTheme? style = null) =>
+        new CookieConsent(policyHref, style);
 
     /// <summary>The surface container (spec A13).</summary>
     public static Card Card(VisualNode child, CardKind kind = CardKind.Elevated, CardTheme? style = null) =>
@@ -595,8 +595,9 @@ public static class UI
         new Chip(child, kind, selected, onPressed, onRemove, avatar, style);
 
     /// <summary>Count badge (spec A11).</summary>
-    public static Badge Badge(int count = 0, int max = 99, Variant variant = Variant.Destructive) =>
-        new Badge(count, max, variant);
+    public static Badge Badge(int count = 0, int max = 99, Variant variant = Variant.Destructive,
+        BadgeTheme? style = null) =>
+        new Badge(count, max, variant, style);
 
     /// <summary>
     /// The COUNTLESS badge (spec A11) — a bare dot that says "something changed here" without
@@ -611,12 +612,12 @@ public static class UI
 
     /// <summary>Initials avatar.</summary>
     public static Avatar Avatar(string initials, SizeVariant size = SizeVariant.Medium,
-        string? name = null) =>
-        new Avatar(initials, size, name);
+        string? name = null, BadgeTheme? style = null) =>
+        new Avatar(initials, size, name, style);
 
     /// <summary>Inline status banner.</summary>
-    public static Banner Banner(Variant status, string title, string? body = null) =>
-        new Banner(status, title, body);
+    public static Banner Banner(Variant status, string title, string? body = null, NoticeTheme? style = null) =>
+        new Banner(status, title, body, style);
 
     /// <summary>A check, with the tail a form row needs: the title beside the box, which names it, and the
     /// disabled bit a batch operation turns on across a whole list.</summary>
@@ -792,8 +793,8 @@ public static class UI
         new IconButton(glyph, label, kind, size, onPressed, style);
 
     /// <summary>The nothing-here state (spec B12).</summary>
-    public static EmptyState EmptyState(Icon icon, string title, string? body = null) =>
-        new EmptyState(icon, title, body);
+    public static EmptyState EmptyState(Icon icon, string title, string? body = null, BadgeTheme? style = null) =>
+        new EmptyState(icon, title, body, style);
 
     /// <summary>The segmented picker (spec B7) — one row of mutually exclusive choices.
     /// <paramref name="stretch"/> is the tail: true fills the width evenly (the default a settings
@@ -821,8 +822,8 @@ public static class UI
         new NavigationRail(items, selected, onSelect, style, destinationBuilder);
 
     /// <summary>The sliding panel for everything past a rail's worth of destinations.</summary>
-    public static Drawer Drawer(VisualNode content, bool open, Action? onDismiss = null) =>
-        new Drawer(content, open, onDismiss);
+    public static Drawer Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null) =>
+        new Drawer(content, open, onDismiss, style);
 
     /// <summary>The bar across the top of a screen (spec B3) — Leading and Actions are init slots.</summary>
     public static AppBar AppBar(string title, NavigationTheme? style = null) => new AppBar(title, style);
@@ -899,17 +900,17 @@ public static class UI
 
     /// <summary>Modal dialog with its action row.</summary>
     public static Dialog Dialog(string title, string body, DialogAction[] actions,
-        bool dismissible = false, Action? onDismiss = null) =>
-        new Dialog(title, body, actions, dismissible, onDismiss);
+        bool dismissible = false, Action? onDismiss = null, ModalTheme? style = null) =>
+        new Dialog(title, body, actions, dismissible, onDismiss, style);
 
     /// <summary>Transient confirmation (spec B15).</summary>
     public static Toast Toast(string message, Variant status = Variant.Info,
-        string? actionLabel = null, Action? onAction = null) =>
-        new Toast(message, status, actionLabel, onAction);
+        string? actionLabel = null, Action? onAction = null, NoticeTheme? style = null) =>
+        new Toast(message, status, actionLabel, onAction, style);
 
     /// <summary>Hover hint anchored to its child.</summary>
-    public static Tooltip Tooltip(VisualNode child, string text) =>
-        new Tooltip(child, text);
+    public static Tooltip Tooltip(VisualNode child, string text, MenuTheme? style = null) =>
+        new Tooltip(child, text, style);
 
     /// <summary>Loading placeholder (spec B16).</summary>
     public static Skeleton Skeleton(SkeletonShape shape, float width, float height = 0,
@@ -978,6 +979,31 @@ public static class UI
     public static SortableItem SortableItem(VisualNode child, string id, bool enabled = true, string name = "", int depth = 0) =>
         new SortableItem(child, id) { Enabled = enabled, Name = name, Depth = depth };
 
+    /// <summary>An area items are carried over and dropped on wherever in it the person lets go (#2117), named by its
+    /// id in what it reports, which takes the items of every zone of its <paramref name="group"/>. A place is measured
+    /// from the zone's top and reading start and snapped to its <paramref name="step"/>, which the keyboard moves an
+    /// item by; a reader hears each step in <paramref name="announcements"/>, the SDK's words in the reader's culture
+    /// when the app gives none, with the place in the app's words from <paramref name="describes"/>.</summary>
+    public static DropZone DropZone(VisualNode child, string id, Action<ZoneDrop> onDropped,
+        ZoneAnnouncements? announcements = null, string group = "", Size step = default,
+        Action<ZoneDrop?>? onHovered = null, Func<ZoneDrop, bool>? accepts = null, Func<ZoneDrop, string>? describes = null,
+        bool enabled = true, string label = "") =>
+        new DropZone(child, id, onDropped, announcements ?? SdkStrings.Zones)
+        {
+            Group = group,
+            Step = step,
+            OnHovered = onHovered,
+            Accepts = accepts,
+            Describes = describes,
+            Enabled = enabled,
+            Label = label,
+        };
+
+    /// <summary>One item carried over a <see cref="Primitives.DropZone"/>, named by its id in what the zone reports,
+    /// and by <paramref name="name"/>, when given, in what the keyboard's steps say.</summary>
+    public static DragItem DragItem(VisualNode child, string id, bool enabled = true, string name = "") =>
+        new DragItem(child, id) { Enabled = enabled, Name = name };
+
     /// <summary>
     /// An area a person drops files onto: <paramref name="onDropped"/> hands over what landed, and
     /// <paramref name="onDragOverChanged"/> says when files are carried over it, so the caller can
@@ -1039,8 +1065,35 @@ public static class UI
     /// (a secondary click, a long press, the menu key or Shift+F10), its choice handed to <paramref name="onSelect"/>.
     /// </summary>
     public static ContextMenu ContextMenu(VisualNode child, IReadOnlyList<MenuItem> items, Action<int>? onSelect = null,
-        bool enabled = true) =>
-        new ContextMenu(child, items, onSelect) { Enabled = enabled };
+        MenuTheme? style = null, Func<int, VisualNode>? itemBuilder = null, bool enabled = true) =>
+        new ContextMenu(child, items, onSelect, style, itemBuilder) { Enabled = enabled };
+
+    /// <summary>
+    /// A menu of <paramref name="items"/> that <paramref name="trigger"/> opens, its choice handed to
+    /// <paramref name="onSelect"/>; <paramref name="itemBuilder"/> draws what an item shows, by its index, in the
+    /// row the menu keeps.
+    /// </summary>
+    public static Menu Menu(VisualNode trigger, IReadOnlyList<MenuItem> items, Action<int>? onSelect = null,
+        MenuTheme? style = null, Func<int, VisualNode>? itemBuilder = null,
+        AnchorPlacement placement = AnchorPlacement.BottomStart) =>
+        new Menu(trigger, items, onSelect, style, itemBuilder) { Placement = placement };
+
+    /// <summary>
+    /// A non-modal panel of <paramref name="content"/> anchored to <paramref name="trigger"/> while
+    /// <paramref name="open"/>, a tap outside it handed to <paramref name="onDismiss"/>.
+    /// </summary>
+    public static Popover Popover(VisualNode trigger, VisualNode content, bool open, Action? onDismiss = null,
+        MenuTheme? style = null) =>
+        new Popover(trigger, content, open, onDismiss, style);
+
+    /// <summary>
+    /// A modal sheet of <paramref name="content"/> risen from the bottom edge, a tap on its scrim handed to
+    /// <paramref name="onDismiss"/> while <paramref name="dismissible"/>, and named <paramref name="label"/> to a
+    /// reader.
+    /// </summary>
+    public static BottomSheet BottomSheet(VisualNode content, Action? onDismiss = null, bool dismissible = true,
+        string? label = null, ModalTheme? style = null) =>
+        new BottomSheet(content, onDismiss, dismissible, label, style);
 
     /// <summary>
     /// A whole file upload: an area files are dropped on, a button that asks for them, and a row for each

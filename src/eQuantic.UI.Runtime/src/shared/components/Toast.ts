@@ -1,4 +1,4 @@
-import { $VariantValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, LiveRegion, Overlay, Presence, Pressable, Row, SizeValue, StatelessComponent, Text } from "../runtime-exports";
+import { $VariantValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, LiveRegion, NoticeTheme, Overlay, Presence, Pressable, Row, SizeValue, StatelessComponent, Text } from "../runtime-exports";
 
 export class Toast extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Toast';
@@ -6,24 +6,27 @@ export class Toast extends StatelessComponent {
     declare status: $VariantValue;
     declare actionLabel: any;
     declare onAction: (() => void) | null;
+    declare style: any;
 
-    constructor(message?: any, status: any = 'info', actionLabel: any = null, onAction: any = null, props?: any) {
+    constructor(message?: any, status: any = 'info', actionLabel: any = null, onAction: any = null, style: any = null, props?: any) {
         super();
         if (message !== undefined) this.message = message;
         if (status !== undefined) this.status = status;
         if (actionLabel !== undefined) this.actionLabel = actionLabel;
         if (onAction !== undefined) this.onAction = onAction;
+        if (style !== undefined) this.style = style;
         if (this.status === undefined) this.status = 'primary';
         this.message = message;
         this.status = status;
         this.actionLabel = actionLabel;
         this.onAction = onAction;
+        this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let slot = theme.notice;
+        let slot = NoticeTheme.merge(theme.notice, this.style);
         let text = slot?.toastText ?? theme.textInverse;
         let row = new Row(slot?.toastGap ?? 12, 'start', 'center', false, null, null, { cross: 'center' });
         row.add(new Box(new BoxStyle({ width: slot?.toastDot ?? 8, height: slot?.toastDot ?? 8, background: theme.colors(this.status).base, cornerRadius: new CornerRadii(999) })));

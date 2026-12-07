@@ -232,7 +232,8 @@ export type TextDirectionValue = 'leftToRight' | 'rightToLeft';
 
 export type TextEditKindValue = 'typed' | 'pasted' | 'deletedBackward' | 'deletedForward';
 
-export type TextEntryKindValue = 'text' | 'email' | 'phone' | 'url' | 'number' | 'decimal';
+export type TextEntryKindValue =
+  'text' | 'email' | 'phone' | 'url' | 'number' | 'decimal' | 'signedNumber' | 'signedDecimal';
 
 export type ThemeModeValue = 'light' | 'dark';
 
@@ -243,6 +244,8 @@ export type TileRepeatValue = 'repeat' | 'once' | 'spaced' | 'fitted';
 export type TypeRoleValue =
   'display' | 'heading' | 'title' | 'bodyL' | 'bodyM' | 'label' | 'caption' | 'titleSmall'
   | 'labelSmall' | 'overline';
+
+export type UploadRefusalValue = 'format' | 'size';
 
 export type UploadStateValue =
   'waiting' | 'sending' | 'paused' | 'completed' | 'failed' | 'cancelled';
@@ -345,6 +348,7 @@ export type {
     TileAttachmentValue as $TileAttachmentValue,
     TileRepeatValue as $TileRepeatValue,
     TypeRoleValue as $TypeRoleValue,
+    UploadRefusalValue as $UploadRefusalValue,
     UploadStateValue as $UploadStateValue,
     VariantValue as $VariantValue,
     VectorPaintKindValue as $VectorPaintKindValue,

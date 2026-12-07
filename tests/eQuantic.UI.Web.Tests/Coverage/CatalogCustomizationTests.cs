@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 
@@ -10,15 +11,23 @@ namespace eQuantic.UI.Web.Tests.Coverage;
 /// component is composed, and takes the developer's content, builders and style"). Measured by this test on
 /// 2026-11-16, when the rule was written: 42 of the catalog's 65 components took text where a developer may
 /// want a node, and none took a style its factory reaches; <c>Markdown</c>'s, set by an initializer, is the
-/// precedent the rule generalises. Flutter takes a widget in each of those places and a <c>ButtonStyle</c> beside it.
+/// precedent the rule generalises. Flutter takes what the developer builds in each of those places, and a
+/// <c>ButtonStyle</c> beside it.
 /// <para>
 /// So this test reads every component of the catalog, and every item type a component takes (an option, a
-/// column, a destination), and names two things: a member that carries text (a <c>string</c>, a list of
-/// them, or a delegate that answers one), and a component without its own style (a constructor parameter
-/// <c>style</c> and a property <c>Style</c>, of one of the theme's slot records, so the factory reaches it).
-/// Each is an entry of a baseline that may ONLY SHRINK, written by hand with its reason: a slice that
-/// removes it (<c>#N</c>), or <c>kept:</c> and why the text is text by nature (a field's value, an
-/// accessible name, a source to parse).
+/// column, a destination), and names three things: a member that carries text (a <c>string</c>, a list of
+/// them, or a delegate that answers one), a member that carries only a glyph (an <c>Icons</c>, an
+/// <c>IconGlyph</c>, an <c>Icon</c> node or an <c>IconButton</c>, alone or in a list), and a component without
+/// its own style (a constructor parameter <c>style</c> and a property <c>Style</c>, of one of the theme's slot
+/// records, so the factory reaches it). Each is an entry of a baseline that may ONLY SHRINK, written by hand
+/// with its reason: a slice that removes it (<c>#N</c>), or <c>kept:</c> and why the text is text by nature (a
+/// field's value, an accessible name, a source to parse) or the glyph is the component's own.
+/// </para>
+/// <para>
+/// A glyph is the same closed slot as text, measured since #2001: where Flutter takes what the developer
+/// builds (an app bar's actions, a button's icon, a field's prefix icon), a member typed as a glyph lets the
+/// developer pick from the SDK's set and hand nothing else, an image or a badge on an icon included.
+/// <c>AppBar.Actions</c> and <c>NavItem.Icon</c> were such members, and no guard named them.
 /// </para>
 /// <para>
 /// The baseline is one file per FAMILY under <c>catalog-customization/</c>, each owning its components by
@@ -57,7 +66,7 @@ public class CatalogCustomizationTests
     }
 
     [Fact]
-    public void TheCatalog_TakesNoNewTextContent_AndEveryComponentItsOwnStyle()
+    public void TheCatalog_TakesNoNewTextOrGlyph_AndEveryComponentItsOwnStyle()
     {
         var census = new Census(Catalog);
         foreach (var component in Catalog.SelectMany(Census.ComponentsOf)) census.Measure(component);
@@ -93,11 +102,11 @@ public class CatalogCustomizationTests
             .Select(entry => $"{entry.Key}  <reason>   in {(owners.TryGetValue(entry.Value, out var owner) ? owner[0].Name : "its family's file")}")
             .ToList();
         Assert.True(unlisted.Count == 0,
-            "The catalog takes text where it should take the developer's content, or a component takes no style "
-            + "of its own. Take a node (a `string` converts to one), a builder for a repeated part, and "
-            + "`style:` of the family's slot record (CLAUDE.md, the product principle). If the text is text by "
-            + "nature, add the entry BY HAND with `kept:` and why, or with the issue that removes it:\n  "
-            + string.Join("\n  ", unlisted));
+            "The catalog takes text or a glyph where it should take the developer's content, or a component takes "
+            + "no style of its own. Take a node (a `string` converts to one, and `Icon(…)` is one), a builder for a "
+            + "repeated part, and `style:` of the family's slot record (CLAUDE.md, the product principle). If the "
+            + "text is text by nature, or the glyph is the component's own, add the entry BY HAND with `kept:` and "
+            + "why, or with the issue that removes it:\n  " + string.Join("\n  ", unlisted));
 
         var misplaced = listed.Where(line => census.Entries.TryGetValue(line.entry.Id, out var type)
                 && !line.family.Owns.Contains(type))
@@ -121,7 +130,8 @@ public class CatalogCustomizationTests
             .Select(line => $"{line.family.Name}:{line.entry.Line}  {line.entry.Id}  {line.entry.Reason}").ToList();
         Assert.True(undecided.Count == 0,
             "An entry's reason names the issue that removes it (#N), or starts with `kept:` and says why the "
-            + "text is text by nature or the component has no look of its own:\n  " + string.Join("\n  ", undecided));
+            + "text is text by nature, the glyph is the component's own, or the component has no look of its "
+            + "own:\n  " + string.Join("\n  ", undecided));
     }
 
     /// <summary>The scan reaches every library that ships a component, or the test above is asking about an
@@ -141,12 +151,13 @@ public class CatalogCustomizationTests
     /// <summary>
     /// The instrument, in the condition it exists for: text in a property, in a constructor parameter no
     /// property carries, in a list and in a delegate's answer, and in an item type the component takes, is
-    /// named; a node, a builder of nodes, a get-only member and the vocabulary's own <c>Key</c> are not; a
-    /// component with its slot record as <c>style</c> takes a style, one without does not, and one whose
-    /// <c>Style</c> the constructor cannot reach does not either.
+    /// named; so is a glyph, alone, nullable, in a list, in a delegate's answer, as an <c>Icon</c> node, as icon
+    /// buttons, and in an item that carries no text; a node, a builder of nodes, a get-only member and the
+    /// vocabulary's own <c>Key</c> are not; a component with its slot record as <c>style</c> takes a style, one
+    /// without does not, and one whose <c>Style</c> the constructor cannot reach does not either.
     /// </summary>
     [Fact]
-    public void TheCensus_NamesTextStylesAndItems_AndNothingElse()
+    public void TheCensus_NamesTextGlyphsStylesAndItems_AndNothingElse()
     {
         var census = new Census([typeof(Probe).Assembly]);
         census.Measure(typeof(Probe));
@@ -155,9 +166,12 @@ public class CatalogCustomizationTests
 
         census.Entries.Keys.Should().BeEquivalentTo(
             "Probe.Title  text", "Probe(options)  text", "Probe(format)  text", "Probe.Captions  text", "ProbeItem.Name  text",
+            "Probe.Badge  glyph", "Probe(mark)  glyph", "Probe(markers)  glyph", "Probe.Illustration  glyph",
+            "Probe.Actions  glyph", "Probe.Glyphs  glyph", "ProbeItem.Icon  glyph", "ProbeMark.Glyph  glyph",
             "Unstyled  style", "InitStyled  style");
         census.Entries["ProbeItem.Name  text"].Should().Be("ProbeItem", "an item's entry belongs to the item's type");
-        census.Owned.Should().BeEquivalentTo("Probe", "ProbeItem", "Unstyled", "InitStyled");
+        census.Entries["ProbeMark.Glyph  glyph"].Should().Be("ProbeMark", "an item that carries only a glyph is an item");
+        census.Owned.Should().BeEquivalentTo("Probe", "ProbeItem", "ProbeMark", "Unstyled", "InitStyled");
     }
 
     /// <summary>A reason is decided from its first character: an issue that removes the entry, or
@@ -189,6 +203,8 @@ public class CatalogCustomizationTests
                 "Probe.Title  text  kept: the probe's title",
                 "Probe.Subtitle  text  #1",
                 "ProbeItem.Name  text  #2",
+                "Probe.Badge  glyph  #3",
+                "Probe.Chevron  glyph  #4",
             ]);
             var family = Family.Read(path);
             family.Shrink(census);
@@ -197,7 +213,8 @@ public class CatalogCustomizationTests
                 "# A family.",
                 "# owns: Probe ProbeItem",
                 "Probe.Title  text  kept: the probe's title",
-                "ProbeItem.Name  text  #2");
+                "ProbeItem.Name  text  #2",
+                "Probe.Badge  glyph  #3");
         }
         finally
         {
@@ -206,14 +223,14 @@ public class CatalogCustomizationTests
     }
 
     /// <summary>What the catalog takes, measured: entry ids (<c>Type.Member  text</c>, <c>Type(parameter)
-    /// text</c>, <c>Component  style</c>) mapped to the type that owns each.</summary>
+    /// text</c>, the same with <c>glyph</c>, <c>Component  style</c>) mapped to the type that owns each.</summary>
     private sealed class Census(IReadOnlyCollection<Assembly> catalog)
     {
         private readonly Dictionary<string, Type> _names = new(StringComparer.Ordinal);
 
         public Dictionary<string, string> Entries { get; } = new(StringComparer.Ordinal);
 
-        /// <summary>The components measured, and the item types that carry text: what a family owns.</summary>
+        /// <summary>The components measured, and the item types that carry text or a glyph: what a family owns.</summary>
         public HashSet<string> Owned { get; } = new(StringComparer.Ordinal);
 
         public List<string> Collisions { get; } = [];
@@ -241,40 +258,46 @@ public class CatalogCustomizationTests
             component = Definition(component);
             var name = Name(component);
             Owned.Add(name);
-            foreach (var key in TextMembers(component)) Entries[$"{key}  text"] = name;
+            foreach (var key in ContentMembers(component)) Entries[key] = name;
             if (!TakesStyle(component)) Entries[$"{name}  style"] = name;
 
             var items = new HashSet<Type>();
             foreach (var type in Inputs(component)) Reach(type, items);
             foreach (var item in items)
             {
-                var members = TextMembers(item).ToList();
+                var members = ContentMembers(item).ToList();
                 if (members.Count == 0) continue;
                 Owned.Add(Name(item));
-                foreach (var key in members) Entries[$"{key}  text"] = Name(item);
+                foreach (var key in members) Entries[key] = Name(item);
             }
         }
 
+        /// <summary>Every member of <paramref name="type"/> that carries text, then every one that carries a
+        /// glyph, as entry ids.</summary>
+        private IEnumerable<string> ContentMembers(Type type) =>
+            Members(type, CarriesText).Select(key => $"{key}  text")
+                .Concat(Members(type, CarriesGlyph).Select(key => $"{key}  glyph"));
+
         /// <summary>
-        /// A settable property that carries text, declared by the catalog (not the vocabulary's own
-        /// <c>Key</c>), and a constructor parameter that carries text and no settable property of its name
-        /// carries.
+        /// A settable property whose type <paramref name="carries"/> answers for, declared by the catalog (not
+        /// the vocabulary's own <c>Key</c>), and a constructor parameter it answers for that no such settable
+        /// property of its name carries.
         /// </summary>
-        private IEnumerable<string> TextMembers(Type type)
+        private IEnumerable<string> Members(Type type, Func<Type, bool> carries)
         {
             var settable = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
                 .Where(property => property.DeclaringType!.Assembly == type.Assembly
                     && property.SetMethod is { IsPublic: true })
                 .ToList();
-            foreach (var property in settable.Where(property => CarriesText(property.PropertyType)))
+            foreach (var property in settable.Where(property => carries(property.PropertyType)))
                 yield return $"{Name(type)}.{property.Name}";
 
             var parameters = type.GetConstructors().SelectMany(constructor => constructor.GetParameters())
-                .Where(parameter => CarriesText(parameter.ParameterType))
+                .Where(parameter => carries(parameter.ParameterType))
                 .Select(parameter => parameter.Name!)
                 .Distinct(StringComparer.Ordinal);
             foreach (var parameter in parameters)
-                if (!settable.Any(property => CarriesText(property.PropertyType)
+                if (!settable.Any(property => carries(property.PropertyType)
                         && string.Equals(property.Name, parameter, StringComparison.OrdinalIgnoreCase)))
                     yield return $"{Name(type)}({parameter})";
         }
@@ -312,23 +335,36 @@ public class CatalogCustomizationTests
             foreach (var input in Inputs(definition)) Reach(input, items);
         }
 
+        /// <summary>The types that are a glyph and nothing else: the curated set, a pack's glyph, the node
+        /// that draws one, and the control that is one.</summary>
+        public static IReadOnlySet<Type> Glyphs { get; } =
+            new HashSet<Type> { typeof(Icons), typeof(IconGlyph), typeof(Icon), typeof(IconButton) };
+
         /// <summary>A <c>string</c>, a sequence of text, a map whose values are text, or a delegate that
         /// answers text.</summary>
-        private static bool CarriesText(Type type)
+        private static bool CarriesText(Type type) => Carries(type, leaf => leaf == typeof(string));
+
+        /// <summary>A glyph, a nullable one, a sequence or a map of them, or a delegate that answers one.</summary>
+        private static bool CarriesGlyph(Type type) => Carries(type, Glyphs.Contains);
+
+        /// <summary><paramref name="type"/> is a <paramref name="leaf"/>, or a nullable one, a sequence of them,
+        /// a map whose values are, or a delegate that answers one.</summary>
+        private static bool Carries(Type type, Func<Type, bool> leaf)
         {
-            if (type == typeof(string)) return true;
-            if (type.IsArray) return CarriesText(type.GetElementType()!);
+            type = Nullable.GetUnderlyingType(type) ?? type;
+            if (leaf(type)) return true;
+            if (type.IsArray) return Carries(type.GetElementType()!, leaf);
             if (typeof(Delegate).IsAssignableFrom(type))
                 return type.GetMethod("Invoke") is { } invoke && invoke.ReturnType != typeof(void)
-                    && CarriesText(invoke.ReturnType);
+                    && Carries(invoke.ReturnType, leaf);
             var sequence = type.GetInterfaces().Append(type).FirstOrDefault(candidate =>
                 candidate.IsGenericType && candidate.GetGenericTypeDefinition() == typeof(IEnumerable<>));
             if (sequence is null) return false;
             var element = sequence.GetGenericArguments()[0];
-            // A map's text is its values: labels by key are text, keys alone are identifiers.
+            // A map's content is its values: labels by key are text, keys alone are identifiers.
             return element.IsGenericType && element.GetGenericTypeDefinition() == typeof(KeyValuePair<,>)
-                ? CarriesText(element.GetGenericArguments()[1])
-                : CarriesText(element);
+                ? Carries(element.GetGenericArguments()[1], leaf)
+                : Carries(element, leaf);
         }
 
         private static Type Definition(Type type) =>
@@ -440,13 +476,19 @@ public class CatalogCustomizationTests
 
     // The instrument's own subjects. Never part of the catalog: the scan skips test assemblies.
 
-    public sealed record ProbeItem(string Name, int Value);
+    public sealed record ProbeItem(string Name, int Value)
+    {
+        public Icons? Icon { get; init; }
+    }
+
+    public sealed record ProbeMark(IconGlyph Glyph);
 
     public sealed class Probe : StatelessComponent
     {
         public Probe(string title, VisualNode child, IReadOnlyList<string> options, Func<int, string> format,
             Func<int, VisualNode> rowBuilder, ProbeItem[] items, IReadOnlyDictionary<int, string> captions,
-            IReadOnlyDictionary<string, int> counts, ButtonTheme? style = null)
+            IReadOnlyDictionary<string, int> counts, IconGlyph mark, Func<int, Icons> markers, ProbeMark[] marks,
+            VisualNode? leading = null, ButtonTheme? style = null)
         {
             Title = title;
             Child = child;
@@ -456,8 +498,18 @@ public class CatalogCustomizationTests
             Items = items;
             Captions = captions;
             Counts = counts;
+            Marks = marks;
+            Leading = leading;
             Style = style;
         }
+
+        public Icons? Badge { get; init; }
+        public Icon? Illustration { get; init; }
+        public IReadOnlyList<IconButton>? Actions { get; init; }
+        public IReadOnlyDictionary<string, IconGlyph> Glyphs { get; init; } = new Dictionary<string, IconGlyph>();
+        public Icons Shape => Icons.Close;
+        public IReadOnlyList<ProbeMark> Marks { get; }
+        public VisualNode? Leading { get; init; }
 
         public string Title { get; init; }
         public VisualNode Child { get; init; }

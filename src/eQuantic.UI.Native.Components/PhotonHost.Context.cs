@@ -174,7 +174,7 @@ public sealed partial class PhotonHost
     {
         if (_contextHold is not { } hold) return;
         // A hold that lifted a sortable item is the lift's (250 ms, before this one's 500): it asks for nothing.
-        if (_sort is { Active: true })
+        if (_sort is { Active: true } || _zone is { Active: true })
         {
             _contextHold = null;
             return;

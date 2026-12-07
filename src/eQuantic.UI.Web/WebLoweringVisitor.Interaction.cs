@@ -491,6 +491,8 @@ internal sealed partial class WebLoweringVisitor
         RawGestureDetector detector => CapsAt(detector.Child),
         Sortable sortable => CapsAt(sortable.Child),
         SortableItem item => CapsAt(item.Child),
+        DropZone zone => CapsAt(zone.Child),
+        DragItem item => CapsAt(item.Child),
         Adjustable adjustable => CapsAt(adjustable.Child),
         Progress progress => CapsAt(progress.Child),
         LiveRegion live => CapsAt(live.Child),
