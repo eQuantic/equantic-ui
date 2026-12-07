@@ -123,11 +123,13 @@ internal sealed partial class MeasureVisitor
             var room = PositionedRoom(anchored, childMaxW, childMaxH, knownW ?? width, knownH ?? height);
             // An axis it spans is decided by the stack now, whatever the parent left open: a row's
             // action under a hugging box filled nothing while that axis still read as the content's.
-            if (measuredChildren[stackIndex] is null || room.SpansWidth || room.SpansHeight)
+            var decidedW = room.SpansWidth || room.BlockWidth;
+            if (measuredChildren[stackIndex] is null || decidedW || room.SpansHeight)
                 measuredChildren[stackIndex] = Measure(
                     child,
-                    constraints.ForChild(room.Width, room.Height).DecidedByContent(
-                        stackIndetW && !room.SpansWidth, stackIndetH && !room.SpansHeight),
+                    constraints.ForChild(room.Width, room.Height)
+                        .DecidedByContent(stackIndetW && !decidedW, stackIndetH && !room.SpansHeight)
+                        .Stretched(room.BlockWidth ? StretchKind.Block : StretchKind.None, StretchKind.None),
                     ctx, at?.ChildAt(stackIndex));
         }
         result.AdoptAll(measuredChildren);
@@ -586,16 +588,28 @@ internal sealed partial class MeasureVisitor
     /// web pins the opposite edge (`left: 50%; right: 0`) for exactly this, so a filling child in a
     /// 400dp stack at <c>StartFraction = 0.5</c> is 200 wide on both targets. The stack's extent is
     /// the one its flow children resolved, so a stack that sizes from its content has edges too.
+    /// <para>
+    /// A child that does not fill, anchored at BOTH the start and the end, takes the room between
+    /// them as a block does (#2125): the web's anchor spans its two insets and the block inside it
+    /// takes the anchor's width, so an hour line, a box with a height and no width, is as wide as its
+    /// day there. Measured against that room as a maximum only, it kept its content's width here and
+    /// drew nothing. The stretch is the block's, so an inline boundary (a <see cref="Pressable"/>, a
+    /// <see cref="Link"/>) still stops it, and the height is not stretched, as a block's is not.
+    /// Under a shift the web wraps the child in a <c>fit-content</c> box, so the shift is a fraction
+    /// of the child, and the child keeps its own width there: so it does here.
+    /// </para>
     /// </summary>
-    private (float Width, float Height, bool SpansWidth, bool SpansHeight) PositionedRoom(Positioned positioned,
-        float maxW, float maxH, float knownW, float knownH)
+    private (float Width, float Height, bool SpansWidth, bool SpansHeight, bool BlockWidth) PositionedRoom(
+        Positioned positioned, float maxW, float maxH, float knownW, float knownH)
     {
         var (fillsW, fillsH) = FillsOf(positioned.Child);
         var spansW = fillsW && !float.IsPositiveInfinity(knownW) && (positioned.AnchorsStart || positioned.AnchorsEnd);
         var spansH = fillsH && !float.IsPositiveInfinity(knownH) && (positioned.AnchorsTop || positioned.AnchorsBottom);
+        var blockW = !fillsW && !float.IsPositiveInfinity(knownW) && positioned.AnchorsStart && positioned.AnchorsEnd
+            && positioned.ShiftX == 0 && positioned.ShiftY == 0;
         var width = maxW;
         var height = maxH;
-        if (spansW)
+        if (spansW || blockW)
         {
             var start = positioned.AnchorsStart ? (positioned.Start ?? 0) + (positioned.StartFraction ?? 0) * knownW : 0;
             var end = positioned.AnchorsEnd ? (positioned.End ?? 0) + (positioned.EndFraction ?? 0) * knownW : 0;
@@ -607,7 +621,7 @@ internal sealed partial class MeasureVisitor
             var bottom = positioned.AnchorsBottom ? (positioned.Bottom ?? 0) + (positioned.BottomFraction ?? 0) * knownH : 0;
             height = MathF.Max(0, knownH - top - bottom);
         }
-        return (width, height, spansW, spansH);
+        return (width, height, spansW, spansH, blockW);
     }
 
     /// <summary>
