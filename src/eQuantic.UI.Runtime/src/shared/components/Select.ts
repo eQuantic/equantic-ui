@@ -102,9 +102,9 @@ export class Select extends StatefulComponent {
             select = titled;
         }
         let live = this._open && !this.disabled && $eq.collections.count(choices) > 0;
-        select = new Shortcut(select, KeyChord.arrowDown, () => this.setState(() => this._highlight = Math.min($eq.collections.count(choices) - 1 | 0, this._highlight + 1 | 0)), { enabled: live });
-        select = new Shortcut(select, KeyChord.arrowUp, () => this.setState(() => this._highlight = Math.max(0, this._highlight - 1 | 0)), { enabled: live });
-        select = new Shortcut(select, KeyChord.enter, () => this.choose(this._highlight), { enabled: live });
+        select = new Shortcut(select, KeyChord.arrowDown, () => this.setState(() => this._highlight = Math.min($eq.collections.count(choices) - 1 | 0, this._highlight + 1 | 0)), false, live);
+        select = new Shortcut(select, KeyChord.arrowUp, () => this.setState(() => this._highlight = Math.max(0, this._highlight - 1 | 0)), false, live);
+        select = new Shortcut(select, KeyChord.enter, () => this.choose(this._highlight), false, live);
         return select;
     }
 

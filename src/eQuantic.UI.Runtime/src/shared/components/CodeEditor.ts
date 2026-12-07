@@ -235,9 +235,9 @@ export class CodeEditor extends StatefulComponent {
         keyed = this.goToKey(keyed, 'Escape', goTo.isOpen, () => goTo.close());
         let placesShown = goTo.isOpen && CodeGoToView.lists(goTo.mode);
         keyed = this.goToKey(keyed, 'F4', placesShown, () => goTo.nextPlace());
-        keyed = new Shortcut(keyed, new KeyChord('F4', 1), () => this.setState(() => goTo.previousPlace()), { focusScoped: true, enabled: placesShown });
-        let closable = new Shortcut(keyed, KeyChord.escape, () => this.closeFind(editor), { focusScoped: true, enabled: this._findOpen });
-        let findable = new Shortcut(closable, new KeyChord('f', 4), () => this.setState(() => this._findOpen = true), { focusScoped: true });
+        keyed = new Shortcut(keyed, new KeyChord('F4', 1), () => this.setState(() => goTo.previousPlace()), true, placesShown);
+        let closable = new Shortcut(keyed, KeyChord.escape, () => this.closeFind(editor), true, this._findOpen);
+        let findable = new Shortcut(closable, new KeyChord('f', 4), () => this.setState(() => this._findOpen = true), true);
         return new Directionality('leftToRight', new Box(new BoxStyle({ width: SizeValue.fill, height: this.height, maxHeight: capped ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), findable));
     }
 
@@ -558,7 +558,7 @@ export class CodeEditor extends StatefulComponent {
     }
 
     goToKey(child: VisualNode, key: string, open: boolean, act: () => boolean) {
-        return new Shortcut(child, new KeyChord(key, 0), () => this.setState(() => act()), { focusScoped: true, enabled: open });
+        return new Shortcut(child, new KeyChord(key, 0), () => this.setState(() => act()), true, open);
     }
 
     reportView(editor: CodeEditorController, windowed: boolean) {

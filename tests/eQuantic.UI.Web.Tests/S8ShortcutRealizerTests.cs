@@ -32,7 +32,7 @@ public class S8ShortcutRealizerTests
     [Fact]
     public void AShortcutThatIsNotEnabled_MarksNothing()
     {
-        var element = Lower(new Shortcut(Marker(), KeyChord.Escape, () => { }) { Enabled = false });
+        var element = Lower(new Shortcut(Marker(), KeyChord.Escape, () => { }, enabled: false));
 
         element.Attributes.Should().NotContainKey("data-eq-shortcut");
     }

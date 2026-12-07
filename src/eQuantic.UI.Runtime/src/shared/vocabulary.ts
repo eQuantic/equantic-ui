@@ -1663,12 +1663,16 @@ export class Shortcut extends VisualNode {
     child: VisualChild,
     chord: KeyChord,
     onPressed: (() => void) | null = null,
+    focusScoped = false,
+    enabled = true,
     config?: EqConfig,
   ) {
     super();
     this.child = child;
     this.chord = chord;
     this.onPressed = onPressed;
+    this.focusScoped = focusScoped;
+    this.enabled = enabled;
     if (config) Object.assign(this, config);
   }
 }

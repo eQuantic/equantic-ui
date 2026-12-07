@@ -191,8 +191,8 @@ export class UI {
         return new Navigable(onMove, rows, { label: label, role: role, hasHeaderRow: hasHeaderRow, activeCell: activeCell });
     }
 
-    static shortcut(child: VisualNode, chord: KeyChord, onPressed: () => void) {
-        return new Shortcut(child, chord, onPressed);
+    static shortcut(child: VisualNode, chord: KeyChord, onPressed: () => void, focusScoped: boolean = false, enabled: boolean = true) {
+        return new Shortcut(child, chord, onPressed, focusScoped, enabled);
     }
 
     static adaptiveNode(compact: VisualNode, medium: VisualNode | null = null, expanded: VisualNode | null = null) {

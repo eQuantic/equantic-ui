@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*static eQuantic.UI.Components.UI.Shortcut(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.KeyChord chord, System.Action! onPressed) -> eQuantic.UI.Primitives.Shortcut!
+static eQuantic.UI.Components.UI.Shortcut(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.KeyChord chord, System.Action! onPressed, bool focusScoped = false, bool enabled = true) -> eQuantic.UI.Primitives.Shortcut!
