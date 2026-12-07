@@ -1072,6 +1072,53 @@ export class SortAnnouncements {
   }
 }
 
+/** Mirror of the C# `ZoneDrop` (#2117): where an item carried over a zone lands, the item's id, the zone it left and
+ * the one it lands in, and where in it: its top-start corner from the zone's top and reading start, snapped to the
+ * zone's steps (`position`), and the pointer, unsnapped (`pointer`). */
+export class ZoneDrop {
+  readonly item: string;
+  readonly from: string;
+  readonly to: string;
+  readonly position: Point;
+  /** The pointer in the zone's coordinates, unsnapped; under the keyboard, the item's centre (C# `ZoneDrop.Pointer`). */
+  readonly pointer: Point = Point.zero;
+
+  constructor(
+    item = '',
+    from = '',
+    to = '',
+    position: Point = Point.zero,
+    // The positional four too: an initializer that sets one reaches the config (#1823).
+    config?: { item?: string; from?: string; to?: string; position?: Point; pointer?: Point },
+  ) {
+    this.item = item;
+    this.from = from;
+    this.to = to;
+    this.position = position;
+    if (config) Object.assign(this, config);
+  }
+}
+
+/** Mirror of the C# `ZoneAnnouncements` (#2117): what a reader hears while an item is carried over a zone by the
+ * keyboard, the instructions and each step's words with their numbered holes (`SortWords.fill` fills them). */
+export class ZoneAnnouncements {
+  readonly instructions: string;
+  readonly pickedUp: string;
+  readonly moved: string;
+  readonly refused: string;
+  readonly dropped: string;
+  readonly putBack: string;
+
+  constructor(instructions = '', pickedUp = '', moved = '', refused = '', dropped = '', putBack = '') {
+    this.instructions = instructions;
+    this.pickedUp = pickedUp;
+    this.moved = moved;
+    this.refused = refused;
+    this.dropped = dropped;
+    this.putBack = putBack;
+  }
+}
+
 /** Mirror of the C# `TreePlace`: where one item of a tree stands, its level and its position among its
  * siblings of how many, all from one. Built bare it is the struct's default, three zeros
  * (`[ZeroConstructs]`). */
@@ -1220,6 +1267,8 @@ hashesByValue(
   PointerEvent,
   SortAnnouncements,
   SortDrop,
+  ZoneAnnouncements,
+  ZoneDrop,
   TableOffset,
   TableRange,
   TableScrollRequest,

@@ -133,4 +133,10 @@ export const sdkNeutralStrings: Record<string, string> = {
   'ValueBetween': "Enter a value from {0} to {1}",
   'ValueWithUnit': "{0} {1}",
   'WholeNumberExpected': "Enter a whole number, such as {0}",
+  'ZoneCancelled': "Put {0} back where it was.",
+  'ZoneDropped': "Dropped {0}, {1}.",
+  'ZoneInstructions': "Press Space to pick it up, the arrow keys to move it, and Enter to drop it.",
+  'ZoneMoved': "{0}, {1}.",
+  'ZonePickedUp': "Picked up {0}, {1}.",
+  'ZoneRefused': "{0} cannot go to {1}.",
 };

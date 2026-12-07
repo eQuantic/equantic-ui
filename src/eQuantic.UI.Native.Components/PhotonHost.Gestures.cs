@@ -118,6 +118,7 @@ public sealed partial class PhotonHost
         if (_pressed is not null && _pressedAt is { } pressedAt) Join(BuiltInGestureKind.Press, pressedAt, kind);
         if (_drag is { } drag) Join(BuiltInGestureKind.Drag, drag.Element, kind);
         if (_sort is { ByKeyboard: false } sort) Join(BuiltInGestureKind.Sort, sort.Item, kind);
+        else if (_zone is { ByKeyboard: false } zone) Join(BuiltInGestureKind.Sort, zone.Item, kind);
         if (_contextHold is { } hold) Join(BuiltInGestureKind.ContextHold, hold.Target, kind);
         if (_tablePress is { } table) Join(BuiltInGestureKind.TablePan, table.Element, kind);
         // A pan armed under a table's candidate pan is the table's: it moves by what the table passes on (PassOn).
@@ -256,6 +257,7 @@ public sealed partial class PhotonHost
                 break;
             case BuiltInGestureKind.Sort:
                 if (_sort is { Active: false, ByKeyboard: false }) _sort = null;
+                if (_zone is { Active: false, ByKeyboard: false }) _zone = null;
                 break;
             case BuiltInGestureKind.ContextHold:
                 _contextHold = null;
