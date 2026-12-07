@@ -121,7 +121,8 @@ test.describe('The first Tab goes from where the person is', () => {
   test('a click in the page\'s text, then Tab, lands on the next control after it', async ({ page }) => {
     await open(page, '/focus');
     // The screen's description, between its heading and the search field: no control of its own.
-    await page.getByText('Search a city and press Enter', { exact: false }).click();
+    // Forced: a layout box above the text takes the pointer, as it takes a person's click there.
+    await page.getByText('Search a city and press Enter', { exact: false }).click({ force: true });
     await page.keyboard.press('Tab');
     await expect(field(page), 'the control after the text, not the page\'s first').toBeFocused();
   });
@@ -142,6 +143,34 @@ test.describe('The first Tab goes from where the person is', () => {
     });
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'After', exact: true })).toBeFocused();
+  });
+});
+
+test.describe('A drop zone\'s keyboard carry, with the focus walk installed', () => {
+  test('the zone keeps its keys while it carries, and Tab puts the item back', async ({ page }) => {
+    // The Focus screen installs the driver, and a client navigation keeps it for the week (#2121).
+    await open(page, '/focus');
+    await navigate(page, '/week');
+    const dentist = page.getByRole('button', { name: /Dentist/ });
+    await expect(dentist).toHaveText(/10:00 Dentist/);
+    await dentist.focus();
+
+    // Space picks it up, two arrows carry it an hour down, Enter drops it: none of them is the walk's.
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(dentist).toHaveText(/11:00 Dentist/);
+    await expect(dentist, 'the dropped item keeps the keyboard').toBeFocused();
+
+    // Picked up again, Tab puts it back where it was: the zone hears it before the walk does. Where the keyboard goes
+    // next is not asserted: the week rebuilds the carried item at its hover report and the focus falls to the page
+    // (#2121's own behaviour, the same with no driver installed: #2123).
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(dentist, 'Tab ended the carry, and the Enter after it dropped nothing').toHaveText(/11:00 Dentist/);
   });
 });
 
