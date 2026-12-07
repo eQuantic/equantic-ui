@@ -214,7 +214,7 @@ internal sealed unsafe class UiaElement : UiaProvider
     public void SetRange(double value)
     {
         var facts = Offering(UiaPattern.RangeValue);
-        if (facts.RangeIsReadOnly) throw Error(ElementNotEnabled);
+        if (facts.RangeRefusal is { } refused) throw Error(refused);
         var direction = Math.Sign(value - facts.Node.Range!.Value.Now);
         if (direction != 0 && !_tree.Adjust(Id, direction)) throw Error(InvalidOperation);
     }

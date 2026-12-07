@@ -87,6 +87,13 @@ internal readonly record struct UiaNode(SemanticNode Node)
     /// progress bar), or one that is disabled.</summary>
     public bool RangeIsReadOnly => !Native.Adjustable || Node.Disabled;
 
+    /// <summary>The error a new value of <see cref="UiaPattern.RangeValue"/> is refused with, or null when it is
+    /// taken: a disabled slider is not enabled, and a range nothing adjusts (a progress bar) is enabled and
+    /// read-only, which no reader may hear as disabled.</summary>
+    public int? RangeRefusal => Node.Disabled
+        ? UiaProvider.ElementNotEnabled
+        : !Native.Adjustable ? UiaProvider.InvalidOperation : null;
+
     /// <summary>The answer to <paramref name="property"/>, with whether the node holds the keyboard.</summary>
     public UiaValue Property(UiaProperty property, bool hasFocus) => property switch
     {
@@ -94,7 +101,8 @@ internal readonly record struct UiaNode(SemanticNode Node)
         UiaProperty.Name => UiaValue.Of(Node.Label),
         UiaProperty.AutomationId => UiaValue.Of(Node.Id.ToString(CultureInfo.InvariantCulture)),
         UiaProperty.IsEnabled => UiaValue.Of(!Node.Disabled),
-        UiaProperty.IsKeyboardFocusable => UiaValue.Of(Native.Activatable || Native.Adjustable),
+        // What Tab reaches: a disabled control is skipped, as it is by the keyboard.
+        UiaProperty.IsKeyboardFocusable => UiaValue.Of((Native.Activatable || Native.Adjustable) && !Node.Disabled),
         UiaProperty.HasKeyboardFocus => UiaValue.Of(hasFocus),
         // What a reader hears after the name and the state, as aria-describedby says it on the web (#1916).
         UiaProperty.HelpText => Node.Description is { Length: > 0 } words ? UiaValue.Of(words) : UiaValue.Empty,

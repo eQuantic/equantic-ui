@@ -142,6 +142,11 @@ public class UiaBridgeTests
 
         Facts(Node(SemanticRole.ProgressIndicator) with { Range = new RangeValue(1, 0, 3) })
             .RangeIsReadOnly.Should().BeTrue("a progress bar reports, and nothing steps it");
+        slider.RangeRefusal.Should().BeNull();
+        Facts(Node(SemanticRole.ProgressIndicator) with { Range = new RangeValue(3, 0, 10) })
+            .RangeRefusal.Should().Be(UiaProvider.InvalidOperation, "a progress bar is enabled, and read-only");
+        Facts(Node(SemanticRole.Slider) with { Range = new RangeValue(3, 0, 10), Disabled = true })
+            .RangeRefusal.Should().Be(UiaProvider.ElementNotEnabled);
     }
 
     [Fact]
@@ -192,8 +197,10 @@ public class UiaBridgeTests
         item.Property(UiaProperty.Level, false).Should().Be(UiaValue.Of(2));
         item.Property(UiaProperty.PositionInSet, false).Should().Be(UiaValue.Of(3));
         item.Property(UiaProperty.SizeOfSet, false).Should().Be(UiaValue.Of(5));
-        Facts(Node(SemanticRole.Button) with { Disabled = true })
-            .Property(UiaProperty.IsEnabled, false).Should().Be(UiaValue.Of(false));
+        var disabled = Facts(Node(SemanticRole.Button) with { Disabled = true });
+        disabled.Property(UiaProperty.IsEnabled, false).Should().Be(UiaValue.Of(false));
+        disabled.Property(UiaProperty.IsKeyboardFocusable, false).Should().Be(UiaValue.Of(false),
+            "Tab skips a disabled control, and SetFocus on it is refused");
     }
 
     /// <summary>A pattern's state is answered only where the pattern is: a button that is not a checkbox has no

@@ -94,7 +94,10 @@ A node's bounds are client dp. UI Automation speaks physical screen pixels (the 
 aware): the bridge multiplies by the window's scale and adds the client area's screen origin
 (`ClientToScreen`), read at each query because the window moves. `ElementProviderFromPoint` inverts the same
 transform and answers the smallest node that contains the point, the last in reading order among equals, which
-is the one drawn on top.
+is the one drawn on top. The tree holds scrolled-out nodes on purpose (linear reading reaches below the fold), and
+a node carries no word of what covers it, so a scrolled-out row whose bounds lie under a bar drawn over the list
+can answer for the bar: Android's explore-by-touch reads the same bounds the same way. Telling them apart needs
+the host to say which node the pointer would reach at a point, for both bridges, and is a change of its own.
 
 ## Proof
 
