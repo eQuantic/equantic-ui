@@ -1,20 +1,24 @@
-## 1. The vocabulary and the walk
+## 1. The walk
 
-- [ ] 1.1 `SemanticNode.Hint`, appended, with its documentation.
-- [ ] 1.2 `SemanticsVisitor`: `Visit(Sortable)` carries the list's words to its children, `Visit(SortableItem)` opens
-  the hint for an enabled item, and the pressable, link and adjustable stops take it.
-- [ ] 1.3 Check: `SortableHostTests` read the hint off the semantics tree for an item's stop, in the SDK's words and in
-  an app's own, and none outside an item, on a field, for a disabled item or for a list with no words. Each fails
-  without its rule.
+- [ ] 1.1 `SemanticsVisitor`: `Visit(Sortable)` carries the list's words to its children, `Visit(SortableItem)` opens
+  the instructions for an enabled item, and the pressable, link and adjustable stops append them to their description.
+- [ ] 1.2 Check: `SortableItemDescriptionTests` read the description off the semantics tree for an item's stop, in the
+  SDK's words and in an app's own, after a part's, and none outside an item, on a field, for a disabled item or for a
+  list with no words. Each fails without its rule.
+- [ ] 1.3 `Visit(DropZone)` carries the zone to its children and `Visit(DragItem)` opens its instructions for an enabled
+  block of an enabled zone. Check: `DragItemDescriptionTests`, each rule failing without it.
 
 ## 2. The shells
 
-- [ ] 2.1 macOS sets `accessibilityHelp`, iOS `AccessibilityHint`, Android `TooltipText` from API 28.
+- [ ] 2.1 macOS sets `accessibilityHelp`, iOS `AccessibilityHint`, Android a field's `HintText` after its label and any
+  other node's `TooltipText` from API 28.
 - [ ] 2.2 Check: `AppKitAccessibilityTests` reads the help back through the real dispatch, and takes it away when the
-  node no longer has one. The iOS and Android shells build.
+  node is no longer described. The iOS and Android shells build.
 
 ## 3. Records
 
-- [ ] 3.1 Public API in the branch's files; the ledger entry; `docs/FLUTTER-PARITY.md`'s sortable row loses #1596.
-- [ ] 3.2 The wiki's Sortable section loses the #1596 scope note, in five languages.
+- [ ] 3.1 `SemanticNode.Description`'s documentation names what each shell does with it; the ledger entry;
+  `docs/FLUTTER-PARITY.md`'s sortable row loses #1596.
+- [ ] 3.2 The wiki's Sortable and DropZone sections lose the #1596 scope note, and its `LabelPart` section says the
+  shells read the description, in five languages.
 - [ ] 3.3 Check: the affected suites, `check-openspec.sh`.
