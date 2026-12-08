@@ -7,11 +7,13 @@
   list with no words. Each fails without its rule.
 - [ ] 1.3 `Visit(DropZone)` carries the zone to its children and `Visit(DragItem)` opens its instructions for an enabled
   block of an enabled zone. Check: `DragItemDescriptionTests`, each rule failing without it.
+- [ ] 1.4 A merge and a table cell read their subtree from `Within`, and the list's and the zone's instructions are
+  two channels. Check: a merged row, a cell's button and a block inside an item in `SortableItemDescriptionTests`.
 
 ## 2. The shells
 
-- [ ] 2.1 macOS sets `accessibilityHelp`, iOS `AccessibilityHint`, Android a field's `HintText` after its label and any
-  other node's `TooltipText` from API 28.
+- [ ] 2.1 macOS sets `accessibilityHelp`, iOS `AccessibilityHint`, Android a text field's `HintText` after its label
+  and any other node's `TooltipText` from API 28.
 - [ ] 2.2 Check: `AppKitAccessibilityTests` reads the help back through the real dispatch, and takes it away when the
   node is no longer described. The iOS and Android shells build.
 

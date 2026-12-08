@@ -42,7 +42,14 @@ arm, around a field restored after it. A nested list carries its own words to it
 **A zone's blocks by the same rule.** `Visit(DropZone)` walks its children with the zone in scope, and
 `Visit(DragItem)` opens the zone's instructions when the block and the zone are both enabled, as the web's `describe`
 checks both. A block outside every zone wraps its child and opens nothing. Both items go through one helper,
-`DescribedBy`, so the nearest item decides what its stops say, as on the web the nearest list or zone does.
+`DescribedBy`, each into its own channel: the web's sortable and zone controllers each append their own instructions
+to the focused control, so a block inside a sortable item is described by both, the list's first, and the nearest
+item of each kind decides only its own.
+
+**A subtree read on its own stands where it stands.** A merge collects its children's stops with a visitor of its
+own, and a table cell reads its content the same way. Both now start from `Within`, which carries the list, the zone
+and the instructions in scope, so a list tile merged into one stop or a button in a table's cell inside an item is
+described as any other control of the item.
 
 **The stops take it, not the item.** The web describes the element that has the focus, a control inside the item (or
 the item itself when it is the stop, which on Photon is #1599). So the pressable, link and adjustable arms, the keyboard
@@ -51,9 +58,10 @@ types a space there.
 
 **Each platform's word for it.** WebKit reports `aria-describedby` as `AXHelp` on macOS, so AppKit's
 `accessibilityHelp` is the same channel there. UIKit's `accessibilityHint` is what VoiceOver reads after a pause, and
-WebKit maps the description there on iOS. Android has no description: `HintText` is a field's, where TalkBack reads it
-after the text, and a field here already uses it for its label, so a field's description follows the label in it.
-Any other node's description rides `TooltipText`, which TalkBack reads after the node, from API 28; the shell's floor
+WebKit maps the description there on iOS. Android has no description: `HintText` is for a node text is typed into,
+where TalkBack reads it after the text, and a text field here already uses it for its label, so a text field's
+description follows the label in it. Any other node's description, a slider's or a select's included, rides
+`TooltipText`, which TalkBack reads after the node, from API 28; the shell's floor
 is 26, and below 28 such a node carries none, as it carried none before.
 
 ## Risks / Trade-offs

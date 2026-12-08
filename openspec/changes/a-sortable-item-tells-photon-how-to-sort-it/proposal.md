@@ -19,8 +19,8 @@ the walk describes the stop, and the shells read what describes it.
   zone's instructions (#2117), and the wiki's scope note for it named #1596 as well. The walk describes the stops inside
   an enabled block of an enabled zone with the nearest zone's `Instructions`, by the same rule.
 - **Each shell reads a stop's description in its platform's word (#1920).** macOS sets it as the element's
-  `accessibilityHelp`, where WebKit puts `aria-describedby`; iOS as its `accessibilityHint`; Android as a field's hint
-  text, after the label it already carries, and as any other node's tooltip text from API 28, which TalkBack reads after
+  `accessibilityHelp`, where WebKit puts `aria-describedby`; iOS as its `accessibilityHint`; Android as a text field's
+  hint text, after the label it already carries, and as any other node's tooltip text from API 28, which TalkBack reads after
   the node. An element whose node is no longer described loses what it carried.
 
 Parts reached: the Photon semantics walk, the macOS, iOS and Android accessibility bridges, and the documentation of

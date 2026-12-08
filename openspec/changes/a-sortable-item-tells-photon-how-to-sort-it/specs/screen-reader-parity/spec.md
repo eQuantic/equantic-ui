@@ -4,7 +4,7 @@
 
 A shell with an accessibility bridge SHALL hand a `SemanticNode`'s `Description` to its platform, so a screen reader
 reads it after the node's name and state, as a browser reads `aria-describedby`: macOS as the element's
-`accessibilityHelp`, iOS as its `accessibilityHint`, and Android as a field's hint text, after the label the hint
+`accessibilityHelp`, iOS as its `accessibilityHint`, and Android as a text field's hint text, after the label the hint
 already carries, and as any other node's tooltip text from API 28. A node nothing describes SHALL carry none, and an
 element whose node is no longer described SHALL lose what it carried.
 

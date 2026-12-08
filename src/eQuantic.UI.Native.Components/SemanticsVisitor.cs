@@ -75,34 +75,56 @@ internal sealed partial class SemanticsVisitor(List<SemanticNode> nodes,
     /// a block reads the nearest zone's words, as the web's controller finds them.</summary>
     private DropZone? _zone;
 
-    /// <summary>How to pick up the item being read, a sortable list's or a zone's, which every keyboard stop inside it is
-    /// described with: its list's or its zone's instructions, set around an enabled item's children
-    /// (<see cref="DescribedBy"/>), and null elsewhere.</summary>
-    private string? _instructions;
+    /// <summary>How to sort the sortable item being read, which every keyboard stop inside it is described with: its
+    /// list's instructions, set around an enabled item's children (<c>Visit(SortableItem)</c>), and null elsewhere.</summary>
+    private string? _sortInstructions;
 
-    /// <summary>A keyboard stop as it is read here: described by the instructions of the item it stands in, when there
-    /// is one (#1596), after the words that describe it already, as the web appends them to the focused control's
+    /// <summary>How to carry the zone's block being read, as <see cref="_sortInstructions"/> for a sortable item: set
+    /// around an enabled block of an enabled zone (<c>Visit(DragItem)</c>). The two are apart because the web's two
+    /// controllers describe a control apart, so a block inside a sortable item takes both, and each kind of item
+    /// decides only its own.</summary>
+    private string? _zoneInstructions;
+
+    /// <summary>A keyboard stop as it is read here: described by the instructions of the items it stands in, when there
+    /// are any (#1596), after the words that describe it already, as the web appends them to the focused control's
     /// <c>aria-describedby</c>. A field takes none, there as here, because Space types into it.</summary>
-    private SemanticNode Stop(SemanticNode node) => _instructions is { } said
-        ? node with { Description = node.Description is { Length: > 0 } own ? $"{own} {said}" : said }
-        : node;
-
-    /// <summary>Walks an item's children with <paramref name="instructions"/> as what describes their stops, and
-    /// consumes the item: the nearest item decides, so an item nested in another one says its own.</summary>
-    private bool DescribedBy(string? instructions, LayoutNode item)
+    private SemanticNode Stop(SemanticNode node)
     {
-        var around = _instructions;
-        _instructions = instructions is { Length: > 0 } ? instructions : null;
+        var said = _sortInstructions is null ? _zoneInstructions
+            : _zoneInstructions is null ? _sortInstructions : $"{_sortInstructions} {_zoneInstructions}";
+        return said is null ? node
+            : node with { Description = node.Description is { Length: > 0 } own ? $"{own} {said}" : said };
+    }
+
+    /// <summary>Walks an item's children with <paramref name="instructions"/> in <paramref name="channel"/>, its kind's,
+    /// and consumes the item: the nearest item of a kind decides, so an item nested in another one says its own.</summary>
+    private bool DescribedBy(ref string? channel, string? instructions, LayoutNode item)
+    {
+        var around = channel;
+        channel = instructions is { Length: > 0 } ? instructions : null;
         try
         {
             foreach (var child in item) SemanticsTree.Walk(child, this);
         }
         finally
         {
-            _instructions = around;
+            channel = around;
         }
         return Consumed;
     }
+
+    /// <summary>A visitor over a subtree read on its own, a merge's or a table cell's, into <paramref name="into"/>, that
+    /// stands where this one stands: the list, the zone and the instructions around it carry on, so a control a merge
+    /// or a cell reads is described as it would be here (#1596).</summary>
+    private SemanticsVisitor Within(List<SemanticNode> into, IReadOnlyDictionary<Element, LayoutNode>? panels = null,
+        NamedByParts? named = null) =>
+        new(into, panels, named)
+        {
+            _list = _list,
+            _zone = _zone,
+            _sortInstructions = _sortInstructions,
+            _zoneInstructions = _zoneInstructions,
+        };
 
     /// <summary>Walks a root laid out on its own, an overlay layer's, under <paramref name="around"/>,
     /// the look where the layer was queued.</summary>

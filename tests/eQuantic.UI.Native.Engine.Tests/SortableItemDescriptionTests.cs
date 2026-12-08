@@ -21,8 +21,9 @@ public class SortableItemDescriptionTests
         new(new Box(new BoxStyle { Width = 150, Height = 40 }), () => { }) { Label = name };
 
     /// <summary>A pressable outside any list, then a list of a card, a disabled card, a field, a checkbox a part beside
-    /// it describes, an item holding a list of its own, with words of its own, and a card after it; then a pressable
-    /// after the list.</summary>
+    /// it describes, an item holding a list of its own, with words of its own, and a card after it, a row merged into
+    /// one stop, a table whose cell holds a button, and a zone whose block holds a button; then a pressable after the
+    /// list.</summary>
     private sealed class Page(SortAnnouncements? words) : StatefulComponent
     {
         public override VisualNode Build(ComponentContext context)
@@ -47,6 +48,20 @@ public class SortableItemDescriptionTests
             list.Add(new SortableItem(task, "task"));
             list.Add(new SortableItem(holder, "c"));
             list.Add(new SortableItem(Card("d"), "d"));
+            var row = new Row(gap: 4);
+            row.Add(new Text("Row", TypeRole.BodyM));
+            row.Add(Card("m"));
+            list.Add(new SortableItem(new MergeSemantics(row), "merged"));
+            list.Add(new SortableItem(new TableViewport(new UniformTableSpans(1, 40), new UniformTableSpans(1, 150),
+                new TableScroll())
+            {
+                Role = TableRole.Table,
+                Cells = { new TableViewCell(0, 0, Card("cell")) },
+            }, "table"));
+            var blocks = new Column(gap: 4);
+            blocks.Add(new DragItem(Card("both"), "both"));
+            list.Add(new SortableItem(new DropZone(blocks, "zone", _ => { },
+                new ZoneAnnouncements("Use Enter.", "", "", "", "", "")), "zoned"));
 
             var page = new Column(gap: 8);
             page.Add(Card("outside"));
@@ -108,5 +123,21 @@ public class SortableItemDescriptionTests
     {
         Read(OwnWords)["Done"].Description.Should().Be("Due today. Use Space.",
             "the web appends the instructions to the ids aria-describedby already names, read in that order");
+    }
+
+    [Fact]
+    public void AStopReadOnItsOwn_ByAMergeOrACell_IsDescribedAsItIsAnywhereInTheItem()
+    {
+        var nodes = Read(OwnWords);
+
+        nodes["Row m"].Description.Should().Be("Use Space.", "a merge reads its row where the row stands");
+        nodes["cell"].Description.Should().Be("Use Space.", "a cell reads its content where the table stands");
+    }
+
+    [Fact]
+    public void ABlockInsideAnItem_HearsBothItemsKeys_TheListsFirst()
+    {
+        Read(OwnWords)["both"].Description.Should().Be("Use Space. Use Enter.",
+            "the web's two controllers each append their own instructions to the focused control's description");
     }
 }

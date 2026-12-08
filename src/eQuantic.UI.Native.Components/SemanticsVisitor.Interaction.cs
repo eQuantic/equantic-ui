@@ -265,7 +265,7 @@ internal sealed partial class SemanticsVisitor
     {
         var inside = new List<SemanticNode>();
         // The cell's own walk reads the frame's panels and parts, so a field in a cell is named as it is anywhere else.
-        var walker = new SemanticsVisitor(inside, _panels, _named);
+        var walker = Within(inside, _panels, _named);
         foreach (var child in laidOut) SemanticsTree.Walk(child, walker);
         var name = string.Join(" ", inside
             .Where(each => each.Role == SemanticRole.StaticText && each.Label.Length > 0)
@@ -369,7 +369,7 @@ internal sealed partial class SemanticsVisitor
     /// is described by how to sort the item, in its list's words (#1596), as the web describes the focused control
     /// with them; a disabled item, which no key picks up, and a list with no words describe nothing more.</summary>
     public bool Visit(SortableItem node, LayoutNode laidOut) =>
-        DescribedBy(node.Enabled ? _list?.Announcements?.Instructions : null, laidOut);
+        DescribedBy(ref _sortInstructions, node.Enabled ? _list?.Announcements?.Instructions : null, laidOut);
 
     /// <summary>An area items are carried over (#2117) is a labelled group when it has a name, as a sortable list is,
     /// and once the keyboard's carry has spoken in it, the polite live region a shell marks. Its children are read
@@ -397,8 +397,10 @@ internal sealed partial class SemanticsVisitor
     /// <summary>A block says nothing of its own, as a sortable item: the controls inside it are the stops, and each of
     /// them is described by how to carry the block, in its zone's words (#1596). A disabled block describes nothing
     /// more, and a block outside every zone wraps its child.</summary>
-    public bool Visit(DragItem node, LayoutNode laidOut) =>
-        _zone is null ? Wraps : DescribedBy(node.Enabled && _zone.Enabled ? _zone.Announcements?.Instructions : null, laidOut);
+    public bool Visit(DragItem node, LayoutNode laidOut) => _zone is null
+        ? Wraps
+        : DescribedBy(ref _zoneInstructions, node.Enabled && _zone.Enabled ? _zone.Announcements?.Instructions : null,
+            laidOut);
 
     /// <inheritdoc cref="Wraps"/>
     public bool Visit(InFlow node, LayoutNode laidOut) => Wraps;

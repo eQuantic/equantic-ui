@@ -3,7 +3,7 @@
   to its platform, so VoiceOver and TalkBack said nothing of a field's helper or error, and the keys of a sortable item
   or of a zone's block, which the web appends to the focused control's description, were nowhere. The macOS bridge now
   sets it as the element's `accessibilityHelp`, where WebKit puts `aria-describedby`, iOS as its `accessibilityHint`,
-  and Android as a field's hint after its label and any other node's tooltip from API 28
+  and Android as a text field's hint after its label and any other node's tooltip from API 28
   ([#1920](https://github.com/eQuantic/equantic-ui/issues/1920)). The semantics walk describes every keyboard stop
   inside an enabled `SortableItem` with its list's instructions, and inside an enabled `DragItem` of an enabled
   `DropZone` with its zone's, after what describes it already; a field keeps its own keys and is not described

@@ -321,10 +321,11 @@ public enum SemanticCheck : byte
 /// <param name="Description">
 /// What a reader hears after the stop's name and state: the words of the <see cref="DescriptionPart"/>s that reach it,
 /// joined in reading order, or a <see cref="TextEntry"/>'s own <see cref="TextEntry.Description"/> beside them, and then,
-/// for a keyboard stop inside an enabled <see cref="SortableItem"/>, how to sort the item in its list's words (#1596).
+/// for a keyboard stop inside an enabled <see cref="SortableItem"/> or an enabled <see cref="DragItem"/> of an enabled
+/// <see cref="DropZone"/>, how to pick the item up, in its list's or its zone's words (#1596).
 /// Null when nothing describes it. The web says the same with <c>aria-describedby</c> (#1916).
 /// <para>AppKit reads it as the element's help, where WebKit puts <c>aria-describedby</c>, UIKit as its hint, and
-/// Android as a field's hint, after the label it carries, and as any other node's tooltip, from API 28 (#1920).
+/// Android as a text field's hint, after the label it carries, and as any other node's tooltip, from API 28 (#1920).
 /// Appended, as every parameter before it.</para>
 /// </param>
 [ServerOnly]
