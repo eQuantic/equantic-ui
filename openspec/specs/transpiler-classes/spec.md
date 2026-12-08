@@ -126,7 +126,10 @@ A type the runtime provides and transpiles from its C# SHALL be built by an app 
 are: the constructor the call binds, then the object initializer applied to what it built. Those are
 the types of the two engines' assemblies, `eQuantic.UI.Code` and `eQuantic.UI.Sheet`, whose namespaces
 say so, and the types of the vocabulary's own assembly marked `[TwinIsTranspiled]`. Its zero, its
-indexer and its type test SHALL be those of a twin eqc writes.
+indexer and its type test SHALL be those of a twin eqc writes. Every class, record and struct of the
+folders the runtime transpiles out of the vocabulary's assembly SHALL carry the mark, and no other type,
+held against the one list the runtime transpiles them by. A class of an app that extends such a type
+SHALL import its base from the runtime, as it imports a hand-written twin's.
 
 #### Scenario: A record struct and a record built with an initializer
 
@@ -142,6 +145,17 @@ indexer and its type test SHALL be those of a twin eqc writes.
 
 - **WHEN** `CellRef c = default;`
 - **THEN** `c` is `0|0`, as in .NET
+
+#### Scenario: A class of a folder the runtime transpiles, built with an initializer
+
+- **WHEN** an app builds `new BuildOwner(build) { HoldsEveryArm = true }`, a class of the element tree
+- **THEN** its module builds the owner with its constructor and sets `holdsEveryArm` on it, rather than handing
+  the constructor a configuration it has no parameter for
+
+#### Scenario: An app's recognizer over the vocabulary's
+
+- **WHEN** an app declares `sealed class Tap : GestureRecognizer`
+- **THEN** its module imports `GestureRecognizer` from `@equantic/runtime`, never from a sibling module
 
 ### Requirement: A class's state is written as a field, never through an accessor of its name
 
@@ -1006,3 +1020,22 @@ runtime's `tsc`. A static member reached through a type argument known only at r
 
 - **WHEN** a generic method calls `Cache<U>.Keep(u)`
 - **THEN** the build refuses it with EQ2018, naming `Cache<U>`
+
+### Requirement: A primary constructor's parameter a method reads is held, however the method reads it
+
+A class's or a struct's primary-constructor parameter that a method, an accessor or a lambda reads SHALL be held by each instance of its twin, whether the read is in a statement, in a local's initializer or in a lambda's body, and the member SHALL answer what .NET answers. A parameter read only by the initializers of the type's properties and fields SHALL stay the constructor's, held by nothing.
+
+#### Scenario: A parameter read only in a local's initializer
+
+- **WHEN** `class Columns(int count) { public int Width(int total) { var each = total / count; return each; } }` is built with 4 and asked for `Width(100)`
+- **THEN** the twin answers 25, as .NET does, where it read `this.count` as undefined
+
+#### Scenario: A parameter read only by a lambda a local holds
+
+- **WHEN** `class Tiles(int gap)` reads `gap` only in a lambda a local holds, `Func<int, int> step = k => k * gap`, and `new Tiles(5).Span(3)` is asked
+- **THEN** the twin answers 15, as .NET does
+
+#### Scenario: A parameter read by a property's initializer and a local's
+
+- **WHEN** `class Sized2(int side) { public int Size { get; } = side; public int Twice() { var t = side * 2; return t; } }` is built with 7
+- **THEN** `Size` is 7 and `Twice()` is 14, as .NET answers

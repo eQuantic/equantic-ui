@@ -26,12 +26,15 @@ import { commitShortcuts, type ShortcutDeclarer } from '../dom/shortcuts';
 import { commitFocusTraps } from '../dom/focus-trap';
 import { afterWrite } from './after-write';
 import { installHoverRevealSuppression } from '../dom/hover-reveal';
+import { commitAnchoredPanels } from '../dom/anchor-inset';
 import { attachCameraStreams } from './devices/camera';
+import { commitFrameChannels } from './frame-channels';
 import { scheduleScrollViewportCommit } from './scroll-viewports';
 import { scheduleTableViewportCommit } from './table-viewports';
 import { scheduleInViewCommit } from './in-view';
 import { scheduleCanvasCommit } from './canvas-surface';
 import { scheduleLayoutBuilderCommit } from './layout-builders';
+import { scheduleCustomLayoutCommit } from './custom-layouts';
 import { scheduleAnchorOffset } from './sticky-offset';
 import { scheduleScrolledSync } from './scrolled-pinned';
 import { setPassInvalidator } from './pass-invalidator';
@@ -189,9 +192,15 @@ export function exitPass(shortcutsDeclaredBy?: ShortcutDeclarer): void {
   // a layer that appeared takes focus (recording its invoker), one that vanished gives it back.
   afterWrite(commitFocusTraps);
   installHoverRevealSuppression();
+  // An anchored panel past the viewport's start or end edge moves back inside once the pass is written and its box
+  // can be measured (#1933), as Photon's realizer moves it once its layer is laid out.
+  afterWrite(commitAnchoredPanels);
   // A CameraPreview lowered this pass has a fresh <video>, which exists once the pass is written: the
   // stream attaches then, at the moment the traps reconcile (#1830).
   afterWrite(attachCameraStreams);
+  // A WebFrame that talks adopts its iframe once the pass is written, and posts what the app asked it
+  // to post since, to the document in it (#2078).
+  afterWrite(commitFrameChannels);
   // Scroll views measure their viewport (and adopt an initial offset) once the pass is WRITTEN —
   // a windowed list is (offset, viewport), and neither is knowable before the pass has mounted.
   // Measured here, it was the tree before this one (see scroll-viewports.ts).
@@ -206,6 +215,8 @@ export function exitPass(shortcutsDeclaredBy?: ShortcutDeclarer): void {
   // A layout builder's box is measured once the pass is WRITTEN, and a new room builds the component
   // that holds the builder (layout-builders.ts).
   scheduleLayoutBuilderCommit();
+  // A custom layout's children are placed once the pass is WRITTEN, by the app's delegate (custom-layouts.ts).
+  scheduleCustomLayoutCommit();
   // Republished per pass, and DEFERRED for the same reason the in-view commit above is: the chrome
   // is not in the document until the render manager writes this pass's tree, so measuring here
   // would find nothing on a client-only render. Costs a write only when the number moved.

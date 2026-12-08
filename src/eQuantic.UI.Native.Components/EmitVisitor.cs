@@ -105,7 +105,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
                 var matrix = CenterAnchored(transformNow, node.Bounds.Center);
                 s.Builder.PushTransform(matrix);
                 // What the box draws transformed takes the pointer where it is drawn (#513).
-                drawn = s with { Input = s.Input.Under(matrix) };
+                // And a window-attached pattern inside is placed in its own box (#1937).
+                drawn = s with { Input = s.Input.Under(matrix), UnderTransform = true };
             }
 
             // Neither the layer nor the transform is paint of the node around this one: settled past both, whatever
@@ -206,6 +207,25 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         press.InDisabledControl = outerDisabled;
         press.InControl = outerInControl;
         press.ControlHovered = outerHovered;
+    }
+
+    /// <summary>
+    /// The child drawn into ONE masked layer (#1938): the vocabulary's own geometry on the node's laid-out bounds,
+    /// the stop texture from the host's cache, then the child, then the end of the layer. The layer is no paint of
+    /// the nodes around it, so the pointer targets settle past both ends of it, as they do past a box's opacity
+    /// layer. The mask changes no hit test: the child's input is registered by the descent as it always was, and
+    /// nothing here reads the mask.
+    /// </summary>
+    private void EmitOpacityMask(OpacityMask node, in EmitState s)
+    {
+        var bounds = s.Node.Bounds;
+        var targets = s.Input.Targets;
+        s.Builder.PushOpacityMaskLayer(bounds, node.Gradient.Accept(OpacityMaskGeometry.Shared, bounds),
+            (s.Motion.StopCache ?? OpacityStopCache.Shared).For(node.Gradient));
+        targets?.Settle(s.Builder.CommandCount);
+        Descend(s);
+        s.Builder.PopLayer();
+        targets?.Settle(s.Builder.CommandCount);
     }
 
     /// <summary>Paint the children where they were laid out. The default arm of the old dispatch,
@@ -316,11 +336,16 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     // its place under the copy that follows the pointer (#1537).
     public Nothing Visit(Sortable node, EmitState s) { EmitSortable(node, s); return Nothing.Value; }
     public Nothing Visit(SortableItem node, EmitState s) { EmitSortableItem(node, s); return Nothing.Value; }
+    // An area items are carried over and its items register where they were drawn, and a carried item is dimmed in its
+    // place under the copy that follows the pointer (#2117).
+    public Nothing Visit(DropZone node, EmitState s) { EmitDropZone(node, s); return Nothing.Value; }
+    public Nothing Visit(DragItem node, EmitState s) { EmitDragItem(node, s); return Nothing.Value; }
     public Nothing Visit(Shortcut node, EmitState s) { EmitShortcut(node, s); Descend(s); return Nothing.Value; }
 
     // ---- nodes that descend themselves, because HOW they descend is the point -----------------
 
     public Nothing Visit(Simulated node, EmitState s) { EmitSimulated(node, s); return Nothing.Value; }
+    public Nothing Visit(OpacityMask node, EmitState s) { EmitOpacityMask(node, s); return Nothing.Value; }
     public Nothing Visit(Primitives.InView node, EmitState s) { EmitInView(node, s); return Nothing.Value; }
     public Nothing Visit(Adjustable node, EmitState s) { EmitAdjustable(node, s); return Nothing.Value; }
     // A Progress paints nothing of its own and takes no focus — it is a name and a number over
@@ -345,6 +370,9 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     // semantics walk says, and a control inside keeps its press and its Tab stop.
     public Nothing Visit(MergeSemantics node, EmitState s) { Descend(s); return Nothing.Value; }
     public Nothing Visit(ExcludeSemantics node, EmitState s) { Descend(s); return Nothing.Value; }
+    // The parts that name and describe a nameable paint nothing and take no focus: the semantics walk reads them.
+    public Nothing Visit(LabelPart node, EmitState s) { Descend(s); return Nothing.Value; }
+    public Nothing Visit(DescriptionPart node, EmitState s) { Descend(s); return Nothing.Value; }
     public Nothing Visit(ScrollView node, EmitState s) { EmitScrollView(node, s); return Nothing.Value; }
     public Nothing Visit(SheetSurface node, EmitState s) { EmitSheet(node, s); return Nothing.Value; }
     public Nothing Visit(Overlay node, EmitState s) { EmitOverlay(node, s); return Nothing.Value; }
@@ -388,6 +416,9 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
 
     /// <summary>The builder's child, which the layout built and measured: the node draws nothing of its own.</summary>
     public Nothing Visit(LayoutBuilder node, EmitState s) { Descend(s); return Nothing.Value; }
+    public Nothing Visit(CustomMultiChildLayout node, EmitState s) { Descend(s); return Nothing.Value; }
+    public Nothing Visit(CustomSingleChildLayout node, EmitState s) { Descend(s); return Nothing.Value; }
+    public Nothing Visit(LayoutId node, EmitState s) { Descend(s); return Nothing.Value; }
 
     /// <summary>Resolved into geometry: a weight the flex pass already spent.</summary>
     public Nothing Visit(Flexible node, EmitState s) { Descend(s); return Nothing.Value; }

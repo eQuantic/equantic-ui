@@ -1,0 +1,36 @@
+#nullable enable
+eQuantic.UI.Masking.InsertKeyMode
+eQuantic.UI.Masking.InsertKeyMode.Default = 0 -> eQuantic.UI.Masking.InsertKeyMode
+eQuantic.UI.Masking.InsertKeyMode.Insert = 1 -> eQuantic.UI.Masking.InsertKeyMode
+eQuantic.UI.Masking.InsertKeyMode.Overwrite = 2 -> eQuantic.UI.Masking.InsertKeyMode
+eQuantic.UI.Masking.MaskFormatter
+eQuantic.UI.Masking.MaskFormatter.AsciiOnly.get -> bool
+eQuantic.UI.Masking.MaskFormatter.Command(eQuantic.UI.Primitives.TextEditingValue current, eQuantic.UI.Primitives.TextCommand command) -> eQuantic.UI.Primitives.TextEditingValue?
+eQuantic.UI.Masking.MaskFormatter.Fit(string! value) -> string!
+eQuantic.UI.Masking.MaskFormatter.Format(eQuantic.UI.Primitives.TextEditingValue current, eQuantic.UI.Primitives.TextEdit edit) -> eQuantic.UI.Primitives.TextEditingValue
+eQuantic.UI.Masking.MaskFormatter.InsertKeyMode.get -> eQuantic.UI.Masking.InsertKeyMode
+eQuantic.UI.Masking.MaskFormatter.IsLiteral(string! text, int index) -> bool
+eQuantic.UI.Masking.MaskFormatter.IsOverwriteMode.get -> bool
+eQuantic.UI.Masking.MaskFormatter.Mask.get -> string!
+eQuantic.UI.Masking.MaskFormatter.MaskFormatter(string! mask, bool asciiOnly = false, eQuantic.UI.Masking.InsertKeyMode insertKeyMode = eQuantic.UI.Masking.InsertKeyMode.Default) -> void
+eQuantic.UI.Masking.MaskFormatter.Overwriting.get -> bool
+eQuantic.UI.Masking.MaskFormatter.Prose.get -> bool
+eQuantic.UI.Masking.MaskFormatter.Read(string! text) -> eQuantic.UI.Masking.MaskedText
+eQuantic.UI.Masking.MaskedText
+eQuantic.UI.Masking.MaskedText.Deconstruct(out string! Value, out string! Text, out bool MaskCompleted, out bool MaskFull) -> void
+eQuantic.UI.Masking.MaskedText.Equals(eQuantic.UI.Masking.MaskedText other) -> bool
+eQuantic.UI.Masking.MaskedText.MaskCompleted.get -> bool
+eQuantic.UI.Masking.MaskedText.MaskCompleted.init -> void
+eQuantic.UI.Masking.MaskedText.MaskFull.get -> bool
+eQuantic.UI.Masking.MaskedText.MaskFull.init -> void
+eQuantic.UI.Masking.MaskedText.MaskedText() -> void
+eQuantic.UI.Masking.MaskedText.MaskedText(string! Value, string! Text, bool MaskCompleted, bool MaskFull) -> void
+eQuantic.UI.Masking.MaskedText.Text.get -> string!
+eQuantic.UI.Masking.MaskedText.Text.init -> void
+eQuantic.UI.Masking.MaskedText.Value.get -> string!
+eQuantic.UI.Masking.MaskedText.Value.init -> void
+override eQuantic.UI.Masking.MaskedText.GetHashCode() -> int
+static eQuantic.UI.Masking.MaskedText.operator !=(eQuantic.UI.Masking.MaskedText left, eQuantic.UI.Masking.MaskedText right) -> bool
+static eQuantic.UI.Masking.MaskedText.operator ==(eQuantic.UI.Masking.MaskedText left, eQuantic.UI.Masking.MaskedText right) -> bool
+~override eQuantic.UI.Masking.MaskedText.Equals(object obj) -> bool
+~override eQuantic.UI.Masking.MaskedText.ToString() -> string

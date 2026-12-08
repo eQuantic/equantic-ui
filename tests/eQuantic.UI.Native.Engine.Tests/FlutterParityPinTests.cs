@@ -237,6 +237,10 @@ public class FlutterParityPinTests
         ["ReorderableListView"] = () => HasMember("Sortable", "OnDropped") && HasMember("Sortable", "Accepts")
             && HasMember("Sortable", "OnHovered") && HasMember("Sortable", "Group") && Has("SortableItem")
             && HasMember("SortDrop", "Into") && HasMember("Sortable", "Indent") && HasMember("SortDrop", "Depth"),
+        // A block carried over a free surface lands in the zone's own coordinates, snapped to its steps (#2117).
+        ["Draggable<T>"] = () => HasMember("DropZone", "OnDropped") && HasMember("DropZone", "Accepts")
+            && HasMember("DropZone", "OnHovered") && HasMember("DropZone", "Step") && HasMember("DropZone", "Describes")
+            && Has("DragItem") && HasMember("ZoneDrop", "Position") && HasMember("ZoneDrop", "Pointer"),
         // The table composes the vocabulary's nodes to move and size its columns, which Flutter's leaves to the app.
         ["DataTable"] = () => HasMember("DataTable", "ColumnOrder") && HasMember("DataTable", "OnColumnsReordered")
             && HasMember("DataTable", "OnColumnResized") && HasMember("DataColumn", "MinWidth")
@@ -259,7 +263,7 @@ public class FlutterParityPinTests
         // Box's is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
-            && Descendants("SingleChildNode") == 32 && Has("FlexNode")
+            && Descendants("SingleChildNode") == 39 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),
 
         // 2 — layout
@@ -280,8 +284,13 @@ public class FlutterParityPinTests
         ["LayoutBuilder"] = () => typeof(LayoutBuilder).Assembly == typeof(VisualNode).Assembly
             && typeof(LayoutBuilder).GetProperty("Builder")?.PropertyType == typeof(Func<BoxConstraints, VisualNode>)
             && Has("ConstrainedBox"),
-        ["CustomMultiChildLayout"] = () => Nothing("MultiChildLayoutDelegate", "LayoutDelegate"),
-        ["CustomSingleChildLayout"] = () => Nothing("SingleChildLayoutDelegate"),
+        // The nodes and the delegates an app derives, with Flutter's steps (#1556).
+        ["CustomMultiChildLayout"] = () => Has("CustomMultiChildLayout") && Has("LayoutId")
+            && HasMember("MultiChildLayoutDelegate", "PerformLayout") && HasMember("MultiChildLayoutDelegate", "LayoutChild")
+            && HasMember("MultiChildLayoutDelegate", "PositionChild"),
+        ["CustomSingleChildLayout"] = () => Has("CustomSingleChildLayout")
+            && HasMember("SingleChildLayoutDelegate", "GetConstraintsForChild")
+            && HasMember("SingleChildLayoutDelegate", "GetPositionForChild"),
         ["RenderBox"] = () => Nothing("RenderBox"),
         // The painter's own extent is a `Size` now, not two floats — the shape Flutter hands a
         // CustomPainter. The probe named `Width`, so it had to be revisited when that went.
@@ -296,6 +305,11 @@ public class FlutterParityPinTests
         ["SliverGridDelegateWithMaxCrossAxisExtent"] = () => HasMember("GridTrack", "AutoFill")
             && HasMember("GridTrack", "Repeats"),
         ["SvgPicture"] = () => HasMember("Drawing", "Aspect") && HasMember("Drawing", "HeightAt"),
+        ["DecorationImage"] = () => HasMember("BoxStyle", "Patterns") && Has("DrawingPattern") && Has("ImagePattern")
+            && HasMember("ArtworkPattern", "Anchor") && HasMember("ArtworkPattern", "HorizontalRepeat")
+            && HasMember("Pattern", "Attachment") && HasMember("DrawingPattern", "Opacity"),
+        ["ShaderMask"] = () => HasMember("OpacityMask", "Gradient") && Has("LinearOpacityGradient")
+            && Has("RadialOpacityGradient") && Has("RadialExtent") && HasMember("OpacityStop", "Opacity"),
         ["WidgetStateProperty"] = () => HasMember("BoxStyle", "Hover") && HasMember("BoxStyle", "Focus")
             && HasMember("BoxStyle", "Pressed")
             && HasMember("StyleDiff", "Shadows") && HasMember("StyleDiff", "Transform"),
@@ -396,6 +410,10 @@ public class FlutterParityPinTests
             && AndroidShellCode.Value.Contains("LiveRegion", StringComparison.Ordinal),
         ["MergeSemantics"] = () => Has("MergeSemantics") && Has("ExcludeSemantics")
             && WebRealizerCode().Contains("\"aria-labelledby\"", StringComparison.Ordinal),
+        // The two parts, the description a stop carries for them, and the web's ids listed on the nameable (#1916).
+        ["Semantics(namesRoute: true)"] = () => Has("LabelPart") && Has("DescriptionPart")
+            && HasMember("SemanticNode", "Description")
+            && WebRealizerCode().Contains("\"aria-describedby\"", StringComparison.Ordinal),
         ["Localizations"] = () => Has("ICultureController") && Nothing("LocalizationsDelegate"),
         // The enum, the inherited node that sets it for a subtree, and the context member that reads it;
         // the web's half (the shell's dir, the logical CSS) is held by the Web and Server suites (#1568).
@@ -406,7 +424,8 @@ public class FlutterParityPinTests
         ["ThemeData"] = () => Has("IAppTheme") && Has("Density") && Nothing("CupertinoThemeData"),
         ["MediaQuery"] = () => Has("SafeArea") && Nothing("MediaQuery"),
         ["MediaQuery.viewInsets"] = () => HasMember("PhotonHost", "ViewInsets"),
-        ["TextField.keyboardType"] = () => HasMember("TextEntry", "Kind") && Has("TextEntryKind"),
+        ["TextField.keyboardType"] = () => HasMember("TextEntry", "Kind") && Has("TextEntryKind")
+            && HasMember("TextEntryKind", "SignedNumber") && HasMember("TextEntryKind", "SignedDecimal"),
         ["InputDecoration.prefixText"] = () => HasMember("TextInput", "Prefix") && HasMember("TextInput", "Suffix")
             && Has("MoneyInput") && Has("NumberInput"),
 

@@ -46,24 +46,30 @@ public class SharedComponentTranspilationTests
     /// </summary>
     private static string[] SharedModelSources() =>
         EngineSources(RepoRoot())
-            .Concat(Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Primitives", "Forms"), "*.cs"))
-            .Concat(Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Primitives", "Elements"), "*.cs"))
-            // The arithmetic of a sort (#1537): the browser's controller and the Photon host place an item by it.
-            .Concat(Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Primitives", "Sorting"), "*.cs"))
-            // The gesture arena and the recognizer an app subclasses (#1563): the browser runs the arena Photon runs.
-            .Concat(Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Primitives", "Gestures"), "*.cs"))
+            .Concat(TranspiledPrimitivesFolders.SelectMany(folder =>
+                Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Primitives", folder), "*.cs")))
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToArray();
 
+    /// <summary>
+    /// The folders of Primitives the runtime transpiles, read here and by <see cref="TwinIsTranspiledTests"/>, which
+    /// holds every type of them to its <c>[TwinIsTranspiled]</c> mark: an app reaches them as metadata, and the mark is
+    /// how its build tells a transpiled twin from a hand-written one. A second copy of this list stopped at Forms, so
+    /// Elements, Sorting and Gestures transpiled unmarked, and an object initializer on one of their classes crossed as a
+    /// configuration their constructors drop (#1993). The forms' model, the element tree (docs/ELEMENT-TREE-PLAN.md 3.9),
+    /// the arithmetic of a sort (#1537) and the gesture arena an app's recognizer joins (#1563).
+    /// </summary>
+    internal static readonly string[] TranspiledPrimitivesFolders = ["Forms", "Elements", "Sorting", "Gestures"];
+
 
     /// <summary>
-    /// The two engines' sources, the code editor's and the spreadsheet's: each project directory,
+    /// The three engines' sources, the code editor's, the spreadsheet's and the mask's: each project directory,
     /// recursively, minus what the build writes. Their folders (Document, Languages, Editing…)
     /// organise them for a reader; the transpiler takes all of it, so a type added to any folder
     /// reaches the runtime without a line here.
     /// </summary>
     internal static IEnumerable<string> EngineSources(string root) =>
-        new[] { "eQuantic.UI.Code", "eQuantic.UI.Sheet" }
+        new[] { "eQuantic.UI.Code", "eQuantic.UI.Sheet", "eQuantic.UI.Masking" }
             .SelectMany(project => Directory.GetFiles(Path.Combine(root, "src", project), "*.cs", SearchOption.AllDirectories))
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                 && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
@@ -761,8 +767,9 @@ public class SharedComponentTranspilationTests
         button.Should().Contain("minWidth: slot?.minWidth ?? 64");
 
         // Each rung read on its own, through the theme's slots in the plan's order (#1241): the
-        // button's own ladder, then the theme's Controls, then Sizing, at the context's density.
-        button.Should().Contain("let slot = theme.button");
+        // button's own ladder, then the theme's Controls, then Sizing, at the context's density. The
+        // instance's own style comes ahead of the theme's slot (#1606).
+        button.Should().Contain("let slot = ButtonTheme.merge(theme.button, this.style)");
         button.Should().Contain("let height = ControlMetrics.height(context, this.size, ladder)");
         button.Should().Contain("let labelSize = ControlMetrics.labelSize(context, this.size, ladder)");
         button.Should().Contain("let gap = ControlMetrics.gap(context, this.size, ladder)");
@@ -815,7 +822,7 @@ public class SharedComponentTranspilationTests
         result.TypeScript.Should().Contain("VisualNodeComponent");
         result.TypeScript.Should().Contain("from \"@equantic/runtime\"");
         result.TypeScript.Should().NotContain("from \"./VisualNodeComponent\"");
-        result.TypeScript.Should().Contain("new VisualNodeComponent(new Card(new Button('Ok'), 'outlined'))");
+        result.TypeScript.Should().Contain("new VisualNodeComponent(new Card(new Button(VisualNode.fromString('Ok')), 'outlined'))");
     }
 
     /// <summary>Compiles a single page source against the full reference set (helper for routing tests).</summary>
@@ -880,8 +887,9 @@ public class SharedComponentTranspilationTests
         counter.Should().Contain("_count: number = 0;");
 
         // The NAMED argument lands at the constructor's real position, with the skipped parameters
-        // filled from their C# defaults — JS has no named arguments.
-        counter.Should().Contain("new Button('Increment', 'primary', 'medium', () => this.setState(() => this._count = this._count + 1 | 0))");
+        // filled from their C# defaults — JS has no named arguments. The words cross as the node C# converts
+        // them to, through the conversion's twin (#1607).
+        counter.Should().Contain("new Button(VisualNode.fromString('Increment'), 'primary', 'medium', () => this.setState(() => this._count = this._count + 1 | 0))");
 
         // async void — the modifier drives the emission, not the return type (the site's
         // hover-intent grace timer found this: awaits inside a non-async function don't parse).

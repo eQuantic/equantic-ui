@@ -310,11 +310,22 @@ public enum SemanticCheck : byte
 /// their count, all from one, as <see cref="Pressable.TreePlace"/> declares them. Null for everything
 /// else. AppKit takes the level as an outline row's disclosure level, from zero (#1529).
 /// </param>
-/// <param name="Hint">
-/// What the control does when it is used, or how to use it, read after its name and its value: Flutter's
-/// <c>SemanticsProperties.hint</c>, UIKit's <c>accessibilityHint</c>, AppKit's <c>accessibilityHelp</c> and
-/// Android's tooltip text. Null for a node that says nothing more. A sortable item's keyboard stops carry their
-/// list's instructions here (#1596), as the web describes the focused control with them.
+/// <param name="Invalid">
+/// The value this field holds FAILS its validation: a STATE, as the web's <c>aria-invalid</c> says it,
+/// never words in the name (#1967). False for everything else. A reader who comes back to a field hears
+/// that it is wrong; the message that says why is the component's own, announced when it appears.
+/// <para>AppKit reads it as <c>AXInvalid</c>, the attribute WebKit reports for <c>aria-invalid</c>, and
+/// Android as the node's content-invalid flag. UIKit has no invalid state in its public API, so VoiceOver on
+/// iOS hears the message and not the state, as it hears no third state of a check.</para>
+/// </param>
+/// <param name="Description">
+/// What a reader hears after the stop's name and state: the words of the <see cref="DescriptionPart"/>s that reach it,
+/// joined in reading order, or a <see cref="TextEntry"/>'s own <see cref="TextEntry.Description"/> beside them, and then,
+/// for a keyboard stop inside an enabled <see cref="SortableItem"/>, how to sort the item in its list's words (#1596).
+/// Null when nothing describes it. The web says the same with <c>aria-describedby</c> (#1916).
+/// <para>AppKit reads it as the element's help, where WebKit puts <c>aria-describedby</c>, UIKit as its hint, and
+/// Android as a field's hint, after the label it carries, and as any other node's tooltip, from API 28 (#1920).
+/// Appended, as every parameter before it.</para>
 /// </param>
 [ServerOnly]
 public readonly record struct SemanticNode(
@@ -334,4 +345,5 @@ public readonly record struct SemanticNode(
     TableRange? Place = null,
     TableRange? Extent = null,
     TreePlace? TreePlace = null,
-    string? Hint = null);
+    bool Invalid = false,
+    string? Description = null);

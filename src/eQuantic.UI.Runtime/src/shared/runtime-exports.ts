@@ -39,6 +39,8 @@ export {
   RawGestureDetector,
   Sortable,
   SortableItem,
+  DropZone,
+  DragItem,
   Flexible,
   Spacer,
   Stack,
@@ -51,6 +53,8 @@ export {
   Group,
   MergeSemantics,
   ExcludeSemantics,
+  LabelPart,
+  DescriptionPart,
   RangeValue,
   Navigable,
   CameraPreview,
@@ -58,6 +62,7 @@ export {
   Image,
   ScrollView,
   LoopMotion,
+  OpacityMask,
   LinearGradient,
   TextEntry,
   Overlay,
@@ -83,6 +88,9 @@ export {
   Pinned,
   AdaptiveNode,
   LayoutBuilder,
+  LayoutId,
+  CustomMultiChildLayout,
+  CustomSingleChildLayout,
   Vector,
   Canvas,
   CanvasPointer,
@@ -148,6 +156,9 @@ export {
   ContextRequest,
   PointerEvent,
   FaceName,
+  // A page hearing a frame, or posting to one, names these (#2078).
+  FrameMessage,
+  FramePost,
   Point,
   Rect,
   ScrollRequest,
@@ -157,13 +168,37 @@ export {
   TableOffset,
   TableRange,
   TableScrollRequest,
+  TextEdit,
+  TextEditingValue,
   TextReading,
   Transform2D,
   TreePlace,
+  ZoneAnnouncements,
+  ZoneDrop,
 } from './value-types';
 // A page placing a WebFrame names this to say WHICH form its content is; same implicit promise.
 export { WebContent } from './value-types';
-export { Directionality, GlobalKey, GridPattern, InFlow, InheritedComponent, InView, RadialGradient, Simulated, Theme } from './vocabulary';
+export {
+  ArtworkPattern,
+  Directionality,
+  DrawingPattern,
+  GlobalKey,
+  GridPattern,
+  ImagePattern,
+  InFlow,
+  InheritedComponent,
+  InView,
+  LinearOpacityGradient,
+  OpacityGradient,
+  OpacityStop,
+  Pattern,
+  RadialExtent,
+  RadialGradient,
+  RadialOpacityGradient,
+  Simulated,
+  Theme,
+  TileLength,
+} from './vocabulary';
 export { VisualNodeExtensions } from './visual-node-extensions';
 // The Primitives VALUE types a page can name — same implicit promise, see primitive-values.ts.
 export {
@@ -233,6 +268,13 @@ export * from './components';
 import { BuildOwner, ComponentElement, ElementIds, NodeElement } from './components';
 import { registerElementEngine } from './element-engine';
 registerElementEngine({ BuildOwner, ComponentElement, ElementIds, NodeElement });
+// The refusal a Server Action's validation answers with (#1984), built as the vocabulary's twin: the
+// bridge sits in core, under the twins, so they are handed to it here, once loaded.
+import { FieldError, ServerValidationException } from './components';
+import { registerValidationRefusal } from '../core/server-actions';
+registerValidationRefusal(
+  (title, errors) => new ServerValidationException(title, errors.map(([path, message]) => new FieldError(path, message))),
+);
 
 // ---- Device capabilities ---------------------------------------------------------------------
 // A capability is a service on both sides: C# takes it through a constructor, and here it is
@@ -242,3 +284,6 @@ export { registerDeviceCapabilities } from './devices/register';
 // The process's dispatcher, null where there is one thread: a twin that asks for it runs at once.
 export { UiDispatcher } from './devices/ui-dispatcher';
 export type { PickedImage } from './devices/photo-library';
+
+// The bases an app's custom layout delegate extends (#1556).
+export { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';

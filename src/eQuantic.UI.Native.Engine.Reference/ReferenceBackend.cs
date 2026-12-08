@@ -48,9 +48,11 @@ public sealed class ReferenceBackend : IRenderBackend
         // GROUP-opacity layers (spec S1): BeginLayer redirects drawing into a fresh transparent
         // surface; EndLayer composites it over the one below at the layer's alpha — one blend for
         // the whole group, so overlapping children never double-blend.
-        Stack<(ReferenceSurface Below, float Alpha)>? layers = null;
-        foreach (ref readonly var command in displayList.Commands)
+        Stack<(ReferenceSurface Below, DrawCommand Begin)>? layers = null;
+        var commands = displayList.Commands;
+        for (var i = 0; i < commands.Length; i++)
         {
+            ref readonly var command = ref commands[i];
             switch (command.Kind)
             {
                 case DrawCommandKind.Clear:
@@ -65,13 +67,33 @@ public sealed class ReferenceBackend : IRenderBackend
                 case DrawCommandKind.Texture:
                     RasterizeTexture(target, command, displayList.Textures);
                     break;
+                case DrawCommandKind.TiledTexture:
+                    RasterizeTiled(target, command, displayList.Textures);
+                    break;
                 case DrawCommandKind.BeginLayer:
-                    (layers ??= new()).Push((target, command.StrokeWidth));
+                    // A scope nothing of which reaches the surface takes no surface of its own and composites nothing
+                    // (#2038), as the GPU's phase one skips it: every pixel stays as it was.
+                    if (!displayList.LayerMeetsSurface(i, target.Width, target.Height))
+                    {
+                        i = EndOf(commands, i);
+                        break;
+                    }
+                    (layers ??= new()).Push((target, command));
                     target = new ReferenceSurface(target.Width, target.Height);
                     break;
                 case DrawCommandKind.EndLayer:
-                    var (below, alpha) = layers!.Pop();
-                    below.CompositeOver(target, alpha);
+                    var (below, begin) = layers!.Pop();
+                    if (begin.OpacityMask is { } mask)
+                    {
+                        // A masked layer has no unmasked composite to fall back to, as the GPU's has none: with no
+                        // stops to read, nothing of it is drawn.
+                        if (StopsOf(begin, displayList.Textures) is { } stops)
+                            CompositeMasked(below, target, begin, mask, stops);
+                    }
+                    else
+                    {
+                        below.CompositeOver(target, begin.StrokeWidth);
+                    }
                     target.Dispose();
                     target = below;
                     break;
@@ -87,6 +109,77 @@ public sealed class ReferenceBackend : IRenderBackend
                     break;
             }
         }
+    }
+
+    /// <summary>The index of the EndLayer that closes the scope beginning at <paramref name="begin"/>, or the last
+    /// command's for a scope that never closes, which then ends the loop as an unclosed one always did.</summary>
+    private static int EndOf(ReadOnlySpan<DrawCommand> commands, int begin)
+    {
+        var depth = 0;
+        for (var j = begin; j < commands.Length; j++)
+        {
+            if (commands[j].Kind == DrawCommandKind.BeginLayer) depth++;
+            else if (commands[j].Kind == DrawCommandKind.EndLayer && --depth == 0) return j;
+        }
+        return commands.Length - 1;
+    }
+
+    /// <summary>The stop texture a masked layer's begin names, or null where the list has none to give: no texture,
+    /// or one that holds no stops, which the GPU's <see cref="DrawUniforms.TryBuildOpacityMask"/> refuses alike.</summary>
+    private static TextureData? StopsOf(in DrawCommand begin, IReadOnlyList<TextureData> textures) =>
+        begin.TextureId >= 0 && begin.TextureId < textures.Count
+        && textures[begin.TextureId] is { Format: TextureFormat.R32Float, Height: >= 2 } stops
+            ? stops
+            : null;
+
+    /// <summary>
+    /// A masked layer's composite (NORMATIVE, #1938): every pixel the node's rect and the clip reach takes the
+    /// layer's premultiplied texel, scaled by the layer's alpha, the mask's opacity at the pixel centre's LOCAL
+    /// point (<see cref="LayerOpacityMask.OpacityAt(TextureData, Point, float)"/>, nothing outside the rect) and the
+    /// clip's coverage, and one source-over: the group is composited once, so overlapping children never blend
+    /// twice, and the mask follows the node's transform at any scale.
+    /// </summary>
+    private void CompositeMasked(ReferenceSurface below, ReferenceSurface layer, in DrawCommand begin,
+        LayerOpacityMask mask, TextureData stops)
+    {
+        var transform = begin.Transform;
+        // What the GPU's TryBuildOpacityMask refuses composites nothing here either: no area, or a number that is not one.
+        if (!mask.Draws(transform) || transform.Invert() is not { } inverse) return;
+
+        var bounds = transform.TransformBounds(mask.Local);
+        var clipShape = begin.Clip;
+        if (clipShape is { } clipBounds) bounds = bounds.Intersect(clipBounds.Rect.Inflate(1));
+        if (bounds.IsEmpty) return;
+        var x0 = Math.Max(0, (int)MathF.Floor(bounds.Left));
+        var y0 = Math.Max(0, (int)MathF.Floor(bounds.Top));
+        var x1 = Math.Min(below.Width, (int)MathF.Ceiling(bounds.Right));
+        var y1 = Math.Min(below.Height, (int)MathF.Ceiling(bounds.Bottom));
+        if (x1 <= x0 || y1 <= y0) return;
+
+        var inv = inverse;
+        var scale = transform.AverageScale();
+        Rows(y0, y1, py =>
+        {
+            for (var px = x0; px < x1; px++)
+            {
+                var texel = layer.PixelAt(px, py);
+                if (texel.A <= 0) continue;
+                var device = new Point(px + 0.5f, py + 0.5f);
+                var factor = mask.Alpha * mask.OpacityAt(stops, inv.Transform(device), scale);
+                if (clipShape is { } clip)
+                {
+                    var clipDistance = Sdf.RoundedRect(
+                        device - clip.Rect.Center,
+                        new Size(clip.Rect.Width / 2, clip.Rect.Height / 2),
+                        clip.Radii);
+                    factor *= Sdf.Coverage(clipDistance);
+                }
+                // Not a number is nothing, and no factor is more than the texel: the GPU discards the same.
+                if (!(factor > 0)) continue;
+                factor = MathF.Min(factor, 1f);
+                below.BlendOver(px, py, new LinearColor(texel.R * factor, texel.G * factor, texel.B * factor, texel.A * factor));
+            }
+        });
     }
 
     /// <summary>
@@ -171,6 +264,66 @@ public sealed class ReferenceBackend : IRenderBackend
                     continue;
                 }
                 target.BlendOver(px, py, ColorSpace.ToPremultipliedLinear(texel, coverage));
+            }
+        });
+    }
+
+    /// <summary>
+    /// A tile layer (NORMATIVE, #1937): every pixel inside the area asks <see cref="Tiling.TryTexel"/>
+    /// where it falls in the one tile the texture holds, and takes <see cref="Tiling.Sample"/> there,
+    /// premultiplied and linear, at the command's opacity times the clip's coverage. The period and the
+    /// phase are the exact ones, so no pixel is between two tiles and none is in both.
+    /// </summary>
+    private void RasterizeTiled(ReferenceSurface target, DrawCommand command, IReadOnlyList<TextureData> textures)
+    {
+        if (command.TextureId < 0 || command.TextureId >= textures.Count) return;
+        var texture = textures[command.TextureId];
+        if (texture.Format != TextureFormat.Rgba8 || texture.Width <= 0 || texture.Height <= 0) return;
+        var rect = command.Shape.Rect;
+        var transform = command.Transform;
+        var inverse = transform.Invert();
+        if (inverse is null || rect.Width <= 0 || rect.Height <= 0) return;
+
+        var bounds = transform.TransformBounds(rect);
+        if (command.Clip is { } clipBounds) bounds = bounds.Intersect(clipBounds.Rect.Inflate(1));
+        if (bounds.IsEmpty) return;
+        var x0 = Math.Max(0, (int)MathF.Floor(bounds.Left));
+        var y0 = Math.Max(0, (int)MathF.Floor(bounds.Top));
+        var x1 = Math.Min(target.Width, (int)MathF.Ceiling(bounds.Right));
+        var y1 = Math.Min(target.Height, (int)MathF.Ceiling(bounds.Bottom));
+        if (x1 <= x0 || y1 <= y0) return;
+
+        var inv = inverse.Value;
+        var tiling = command.Tiling;
+        var opacity = command.StrokeWidth;
+        if (opacity <= 0) return;
+
+        Rows(y0, y1, py =>
+        {
+            for (var px = x0; px < x1; px++)
+            {
+                var device = new Point(px + 0.5f, py + 0.5f);
+                var local = inv.Transform(device);
+                var u = (local.X - rect.X) / rect.Width;
+                var v = (local.Y - rect.Y) / rect.Height;
+                if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
+                if (!tiling.TryTexel(local, texture.Width, texture.Height, out var tx, out var ty)) continue;
+
+                var coverage = opacity;
+                if (command.Clip is { } clip)
+                {
+                    var clipDistance = Sdf.RoundedRect(
+                        device - clip.Rect.Center,
+                        new Size(clip.Rect.Width / 2, clip.Rect.Height / 2),
+                        clip.Radii);
+                    coverage *= Sdf.Coverage(clipDistance);
+                    if (coverage <= 0) continue;
+                }
+
+                var sample = tiling.Sample(texture, tx, ty);
+                if (sample.A <= 0) continue;
+                target.BlendOver(px, py, new LinearColor(
+                    sample.R * coverage, sample.G * coverage, sample.B * coverage, sample.A * coverage));
             }
         });
     }

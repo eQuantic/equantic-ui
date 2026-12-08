@@ -14,7 +14,7 @@
 </div>
 </div>
 <button aria-label="Clear search" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-17a2pwz eq-1eb13m5 eq-bo3n4y eq-cl6mtg eq-g7fowl eq-ra6ajf eq-1glut8d eq-1tjg7qo">
+<div class="eq-17a2pwz eq-1eb13m5 eq-bo3n4y eq-cl6mtg eq-g7fowl eq-ra6ajf eq-1tjg7qo eq-wcj4t1">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <svg class="eq-16x7aca eq-96qelu eq-i95eb9 eq-lgp7n6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
@@ -35,8 +35,6 @@
 .eq-1eb13m5{box-sizing:border-box}
 .eq-1esejbi{font-family:inherit}
 .eq-1etnzxl{border:none}
-@media (hover: hover){:where(.eq-pressable:hover) .eq-1glut8d.eq-1glut8d:not(:where(.eq-pressable:not(:hover) .eq-1glut8d)){background-color:light-dark(#e9ebef, #232b34)}
-}
 .eq-1gudvpj{min-height:0}
 .eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
@@ -61,6 +59,8 @@
 .eq-mc2xdp{justify-content:flex-start}
 .eq-p7nbpw{text-align:start}
 .eq-ra6ajf{width:48px}
+@media (hover: hover){:where(.eq-pressable:hover) .eq-wcj4t1.eq-wcj4t1:not(:where(.eq-pressable:not(:hover) .eq-wcj4t1)){background-color:var(--eq-on-more, light-dark(#e9ebef, #232b34)) var(--eq-on-std, light-dark(#bec0c4, #3c444e))}
+}
 ### semantics
 TextField "Search…" (value "x")
 Button "Clear search"
@@ -92,7 +92,7 @@ SearchField 0 0 480x40
 </div>
 </div>
 <button aria-label="Clear search" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-bo3n4y eq-g7fowl eq-ra6ajf eq-1glut8d eq-1tjg7qo">
+<div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-bo3n4y eq-g7fowl eq-ra6ajf eq-1tjg7qo eq-wcj4t1">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <svg class="eq-16x7aca eq-96qelu eq-i95eb9 eq-lgp7n6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
@@ -113,8 +113,6 @@ SearchField 0 0 480x40
 .eq-1eb13m5{box-sizing:border-box}
 .eq-1esejbi{font-family:inherit}
 .eq-1etnzxl{border:none}
-@media (hover: hover){:where(.eq-pressable:hover) .eq-1glut8d.eq-1glut8d:not(:where(.eq-pressable:not(:hover) .eq-1glut8d)){background-color:light-dark(#e9ebef, #232b34)}
-}
 .eq-1gudvpj{min-height:0}
 .eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
@@ -139,6 +137,8 @@ SearchField 0 0 480x40
 .eq-mc2xdp{justify-content:flex-start}
 .eq-p7nbpw{text-align:start}
 .eq-ra6ajf{width:48px}
+@media (hover: hover){:where(.eq-pressable:hover) .eq-wcj4t1.eq-wcj4t1:not(:where(.eq-pressable:not(:hover) .eq-wcj4t1)){background-color:var(--eq-on-more, light-dark(#e9ebef, #232b34)) var(--eq-on-std, light-dark(#bec0c4, #3c444e))}
+}
 ### semantics
 TextField "Search…" (value "x")
 Button "Clear search"

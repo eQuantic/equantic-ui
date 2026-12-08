@@ -37,16 +37,30 @@ import {
   Drawing,
   DropTarget,
   Flexible,
+  DrawingPattern,
   GridPattern,
   GridTrack,
+  ImagePattern,
+  RadialExtent,
+  RadialGradient,
+  RadialOpacityGradient,
+  TileLength,
   Icon,
   IconGlyph,
   Image,
   InView,
   LinearGradient,
+  LinearOpacityGradient,
   Link,
+  OpacityMask,
+  OpacityStop,
   MergeSemantics,
   ExcludeSemantics,
+  VisualNode,
+  Overlay,
+  LabelPart,
+  DescriptionPart,
+  Group,
   Pinned,
   Positioned,
   Pressable,
@@ -59,13 +73,14 @@ import {
   StyleDiff,
   TableViewCell,
   Text,
+  TextEntry,
   TextRun,
   TransitionSpec,
   VectorDrawing,
   VectorPaint,
   VectorShape,
 } from './vocabulary';
-import { EdgeInsets, Point, SizeValue, SortAnnouncements, StyleChannels, TableRange, Transform2D } from './value-types';
+import { Color, ColorToken, EdgeInsets, Point, SizeValue, SortAnnouncements, StyleChannels, TableRange, Transform2D } from './value-types';
 import { Accordion } from './components/Accordion';
 import { AccordionItem } from './components/AccordionItem';
 import { ContextMenu } from './components/ContextMenu';
@@ -95,6 +110,7 @@ import { MenuItem } from './components/MenuItem';
 import { Dialog } from './components/Dialog';
 import { DialogAction } from './components/DialogAction';
 import { ListItem } from './components/ListItem';
+import { List } from './components/List';
 import { ListView } from './components/ListView';
 import { Table } from './components/Table';
 import { DataTable } from './components/DataTable';
@@ -125,7 +141,7 @@ import { dateOnly } from '../utils/datetime';
 import { installCulture } from '../utils/culture';
 import { calendarFormat } from './__fixtures__/calendar-format';
 import calendarNames from './calendar-names.fixture.json';
-import { SortableTheme } from './theme-slots';
+import { ListTheme, SortableTheme, TableTheme } from './theme-slots';
 
 setPhotonTheme(photonTheme);
 
@@ -280,7 +296,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         shadow: new ShadowSpec(0, 24, 0, photonTheme.focusRing),
         shadows: [new ShadowSpec(2, 4, 0, photonTheme.border), new ShadowSpec(0, 0, 0, photonTheme.border)],
         insetHighlight: photonTheme.surfaceSubtle,
-        pattern: new GridPattern(16, photonTheme.border),
+        patterns: [new GridPattern(16, photonTheme.border)],
         transform: Transform2D.rotate(2),
         hover: new StyleDiff({
           elevation: 3,
@@ -293,10 +309,74 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         focus: new StyleDiff({ elevation: 0, transform: Transform2D.scale(1) }),
       }),
     );
+  // The C# TileArt of the pattern cases: a solid shape, an inherited one at 55% and a two-stop run.
+  const tileArt = new VectorDrawing(0, 0, 24, 16, [
+    new VectorShape('M0 0H12V8H0Z', VectorPaint.solid(Color.fromRgb(0xc8, 0x79, 0x6b))),
+    new VectorShape('M12 0H24V8H12Z', new VectorPaint('inherit', { r: 0, g: 0, b: 0, a: Math.round(255 * 0.55) })),
+    new VectorShape(
+      'M0 8H24V16H0Z',
+      VectorPaint.gradients('linearGradient', {
+        x1: 0,
+        y1: 0,
+        x2: 1,
+        y2: 0,
+        radius: 0,
+        userSpace: false,
+        stops: [
+          { offset: 0, color: Color.fromRgb(255, 0, 0) },
+          { offset: 1, color: Color.fromRgb(0, 0, 255) },
+        ],
+      }),
+    ),
+  ]);
+  // The C# BoxPatterns and BoxPatternThemed (#1937).
+  const boxPatterns = () =>
+    new Box(
+      new BoxStyle({
+        width: 320,
+        height: 200,
+        borderWidth: 2,
+        borderColor: photonTheme.border,
+        gradient: new LinearGradient(photonTheme.scrim, new ColorToken(Color.transparent)),
+        glow: new RadialGradient(photonTheme.colors('info').base, new ColorToken(Color.transparent), 0.5, 0.5, 200, 120),
+        patterns: [
+          new GridPattern(24, photonTheme.border, 2, { area: 'border', clipTo: 'padding', attachment: 'window' }),
+          new DrawingPattern(tileArt, TileLength.fraction(0.25), 40, new ColorToken(Color.fromRgb(0x33, 0x44, 0x55)), {
+            horizontalRepeat: 'once',
+            verticalRepeat: 'spaced',
+            anchor: new Point(0.5, 1),
+            offset: new Point(12, -8),
+            area: 'content',
+            clipTo: 'padding',
+            attachment: 'window',
+            opacity: 0.5,
+          }),
+          new ImagePattern('img/a"b.png', undefined, undefined, {
+            fit: 'cover',
+            horizontalRepeat: 'fitted',
+            anchor: new Point(1, 0),
+            area: 'border',
+            clipTo: 'content',
+          }),
+        ],
+      }),
+    );
+  const boxPatternThemed = () =>
+    new Box(
+      new BoxStyle({
+        width: 320,
+        height: 200,
+        patterns: [
+          new DrawingPattern(tileArt, 48),
+          new DrawingPattern(tileArt, 48, undefined, photonTheme.textMuted),
+          new ImagePattern('img/linen.png', 120, undefined, { darkSource: 'img/linen-dark.png' }),
+        ],
+      }),
+    );
   return {
     text: still(new Text('hello', 'bodyM', photonTheme.textPrimary)),
-    'button-primary': still(new Button('Save')),
-    'button-ghost-small': still(new Button('Cancel', 'ghost', 'small')),
+    'button-primary': still(new Button(VisualNode.fromString('Save'))),
+    'button-ghost-small': still(new Button(VisualNode.fromString('Cancel'), 'ghost', 'small')),
     'switch-on': still(new Switch(true)),
     'switch-off': still(new Switch(false)),
     'progress-determinate': still(new ProgressBar(0.42)),
@@ -309,7 +389,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new Text('two', 'label', photonTheme.textPrimary),
       ),
     ),
-    'button-in-column': still(column(8, new Button('A'), new Button('B', 'outline'))),
+    'button-in-column': still(column(8, new Button(VisualNode.fromString('A')), new Button(VisualNode.fromString('B'), 'outline'))),
     'capped-scroller': still(
       new Box(
         new BoxStyle({ width: SizeValue.fill, maxHeight: 120 }),
@@ -332,6 +412,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'box-hover-lift': still(hoverLift()),
     // SimulatedState.Hovered | SimulatedState.Focused
     'box-hover-lift-simulated': still(new Simulated(1 | 4, hoverLift())),
+    'box-patterns': still(boxPatterns()),
+    'box-pattern-themed': still(boxPatternThemed()),
     'control-states': still(controlStates()),
     // SimulatedState.Pressed | SimulatedState.Focused
     'control-states-simulated': still(new Simulated(2 | 4, controlStates())),
@@ -409,6 +491,58 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'listener-opaque': still(new Listener(new Box(new BoxStyle({ height: 40 })), { behavior: 'opaque' })),
     'listener-translucent': still(new Listener(new Box(new BoxStyle({ height: 40 })), { behavior: 'translucent' })),
     'raw-gesture-detector': still(new RawGestureDetector(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })), [])),
+    // A subtree faded along a gradient (#1938): the C# cases of the same names, written by `opacityGradientCss`.
+    'opacity-mask-linear': still(
+      new OpacityMask(new LinearOpacityGradient(135, [new OpacityStop(0, 1), new OpacityStop(1, 0)]), new Box(new BoxStyle({ width: SizeValue.fill, height: 40 }))),
+    ),
+    'opacity-mask-radial-hero': still(
+      new OpacityMask(
+        new RadialOpacityGradient(new Point(0.7, 0.35), RadialExtent.fraction(0.7, 0.7), [new OpacityStop(0.35, 1), new OpacityStop(0.76, 0)]),
+        new Box(new BoxStyle({ width: SizeValue.fill, maxWidth: 320, height: SizeValue.fill })),
+      ),
+    ),
+    'opacity-mask-closest-side': still(
+      new OpacityMask(
+        new RadialOpacityGradient(new Point(0.5, 0.5), RadialExtent.closestSide, [new OpacityStop(0, 1), new OpacityStop(1, 0)]),
+        new Box(new BoxStyle({ width: 120, height: 80 })),
+      ),
+    ),
+    'opacity-mask-farthest-side': still(
+      new OpacityMask(
+        new RadialOpacityGradient(new Point(0.2, 0.9), RadialExtent.farthestSide, [new OpacityStop(0, 1), new OpacityStop(1, 0)]),
+        new Box(new BoxStyle({ width: 120, height: 80 })),
+      ),
+    ),
+    'opacity-mask-closest-corner': still(
+      new OpacityMask(
+        new RadialOpacityGradient(new Point(0.25, 0.5), RadialExtent.closestCorner, [new OpacityStop(0, 1), new OpacityStop(1, 0)]),
+        new Box(new BoxStyle({ width: 120, height: 80 })),
+      ),
+    ),
+    'opacity-mask-farthest-corner': still(
+      new OpacityMask(
+        new RadialOpacityGradient(new Point(0.5, 0.5), new RadialExtent(), [new OpacityStop(0.055, 1), new OpacityStop(0.325, 0.2)]),
+        new Box(new BoxStyle({ width: 120, height: 80 })),
+      ),
+    ),
+    'opacity-mask-dp-single-stop': still(
+      new OpacityMask(
+        new RadialOpacityGradient(new Point(0.5, 0.5), RadialExtent.dp(120, 80.5), [new OpacityStop(0.3, 0.5)]),
+        new Box(new BoxStyle({ width: 120, height: 80 })),
+      ),
+    ),
+    'opacity-mask-resolved-stops': still(
+      new OpacityMask(
+        new LinearOpacityGradient(90, [new OpacityStop(0.6, 1), new OpacityStop(0.3, 0)]),
+        new Box(new BoxStyle({ width: 120, height: 80 })),
+      ),
+    ),
+    'opacity-mask-hard-step': still(
+      new OpacityMask(
+        new LinearOpacityGradient(200.5, [new OpacityStop(0, 1), new OpacityStop(0.5, 0.75), new OpacityStop(0.5, 0.25), new OpacityStop(1, 0)]),
+        new Box(new BoxStyle({ width: 120, height: 80 })),
+      ),
+    ),
     'anchored-at': still(
       new Anchored(new Box(new BoxStyle({ width: 200, height: 40 })), new Box(new BoxStyle({ width: 120, height: 80 })), {
         at: new Point(120, 30),
@@ -486,10 +620,10 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     badge: still(new Badge(7)),
     'badge-overflow': still(new Badge(140, 99, 'primary')),
     card: still(new Card(new Text('body', 'bodyM', photonTheme.textPrimary))),
-    'checkbox-on': still(new Checkbox(true, null, 'Accept')),
+    'checkbox-on': still(new Checkbox(true, null, VisualNode.fromString('Accept'))),
     'checkbox-off': still(new Checkbox(false)),
-    chip: still(new Chip('Filter')),
-    'chip-selected': still(new Chip('Chosen', 'filter', true)),
+    chip: still(new Chip(VisualNode.fromString('Filter'))),
+    'chip-selected': still(new Chip(VisualNode.fromString('Chosen'), 'filter', true)),
     divider: still(new Divider()),
     'divider-vertical': still(new Divider('none', 'vertical')),
     banner: still(new Banner('destructive', 'Careful', 'Something needs attention')),
@@ -501,16 +635,37 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     tooltip: still(new Tooltip(new Text('hover', 'bodyM', photonTheme.textPrimary), 'the tip')),
     tabs: still(new Tabs(['One', 'Two', 'Three'], 1)),
     'search-field': still(new SearchField('term')),
-    'text-input': still(new TextInput('value', null, 'Label')),
+    'text-input': still(new TextInput('value', null, new Text('Label'))),
     'text-input-kind': still(
-      new TextInput('a@b', null, 'E-mail', null, 'Where the receipt goes', null, null, 'large', null, 'email', 'to', '@work'),
+      new TextInput('a@b', null, new Text('E-mail'), null, new Text('Where the receipt goes'), null, null, 'large', null, 'email', 'to', '@work'),
     ),
-    'money-input': still(new MoneyInput(123450n, null, 'Price', Currency.euro, null, null, null, 'VAT included')),
-    'number-input': still(new NumberInput(3, null, 'Lead time', 'days', 1, 30, null, 'Working days')),
+    'text-input-typed': still(new TextInput('value', () => {}, new Text('Label'), null, new Text('Typed into'))),
+    'money-input': still(new MoneyInput(123450n, null, new Text('Price'), Currency.euro, null, null, null, new Text('VAT included'))),
+    'number-input': still(new NumberInput(3, null, new Text('Lead time'), 'days', 1, 30, null, new Text('Working days'))),
     'radio-group': still(new RadioGroup(['a', 'b'], 0)),
+    'radio-group-named-by-its-title': still(new RadioGroup(['a', 'b'], 0, () => {}, VisualNode.fromString('Plan'))),
+    'titled-checkboxes-beside-a-heading': still(
+      new Group(
+        column(
+          8,
+          new LabelPart(new Text('Notifications', 'label', photonTheme.textPrimary)),
+          new Checkbox(false, () => {}, VisualNode.fromString('Email')),
+          new Checkbox(true, () => {}, VisualNode.fromString('SMS')),
+        ),
+      ),
+    ),
+    'disabled-radio-group-beside-a-heading': still(
+      new Group(
+        column(
+          8,
+          new LabelPart(new Text('Delivery', 'label', photonTheme.textPrimary)),
+          Object.assign(new RadioGroup(['a', 'b'], 0, () => {}, VisualNode.fromString('Shipping')), { disabled: true }),
+        ),
+      ),
+    ),
     'empty-state': still(new EmptyState(new Icon(IconGlyph.fromIcons('search')), 'Nothing here', 'Try another term')),
     'icon-even-odd': still(new Icon(new IconGlyph('ring', 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10z', 'fill', '0 0 24 24', 2, true))),
-    'menu-closed': still(new Menu(new Button('Open'), [new MenuItem('One'), new MenuItem('Two')])),
+    'menu-closed': still(new Menu(new Button(VisualNode.fromString('Open')), [new MenuItem('One'), new MenuItem('Two')])),
     'context-menu-closed': still(
       new ContextMenu(new Text('row', 'bodyM', photonTheme.textPrimary), [
         new MenuItem('Rename'),
@@ -523,7 +678,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new DialogAction('Delete'),
       ]),
     ),
-    'list-item': still(new ListItem('Title', 'and a subtitle')),
+    'list-item': still(new ListItem(VisualNode.fromString('Title'), VisualNode.fromString('and a subtitle'))),
     'list-view': still(
       new ListView(
         3,
@@ -554,6 +709,43 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ],
       ),
     ),
+    'list-with-a-style': still(
+      new List(
+        [
+          new ListItem(VisualNode.fromString('Inbox')),
+          new ListItem(VisualNode.fromString('Sent'), null, null, new ListTheme({ itemHeight: 71 })),
+        ],
+        true,
+        new ListTheme({ itemHeight: 61 }),
+      ),
+    ),
+    'table-with-builders': still(
+      new Table(
+        ['Name', 'Size'],
+        [['a', '1']],
+        (i: number) => new Text(i === 0 ? 'Who' : 'How much', 'bodyM', photonTheme.textPrimary),
+        (_row: number, column: number) =>
+          column === 1 ? new Icon(IconGlyph.fromIcons('check')) : new Text('alpha', 'bodyM', photonTheme.textPrimary),
+        new TableTheme({ rowMinHeight: 53 }),
+      ),
+    ),
+    'data-table-header-builder': still(
+      new DataTable(
+        [
+          new DataColumn('Name', GridTrack.flex(), 'start', true),
+          new DataColumn('Size', GridTrack.fixed(80), 'end', true),
+        ],
+        [
+          new DataRow('a', [
+            new Text('alpha', 'bodyM', photonTheme.textPrimary),
+            new Text('1', 'bodyM', photonTheme.textPrimary),
+          ]),
+        ],
+        (i: number) => new Text(i === 0 ? 'Who' : 'How much'),
+        new TableTheme({ dataRowHeight: 59 }),
+        { sortColumn: 1, sortDirection: 'ascending', onSort: () => undefined },
+      ),
+    ),
     'data-table-columns': still(
       new DataTable(
         [
@@ -566,6 +758,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
             new Text('1', 'bodyM', photonTheme.textPrimary),
           ]),
         ],
+        null,
+        null,
         { columnOrder: [1, 0], onColumnsReordered: () => undefined, onColumnResized: () => undefined },
       ),
     ),
@@ -612,7 +806,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'status-bar-small': still(new StatusBar(summing('0.0000000001', '-0.0000000003', 'text'))),
     'popover-closed': still(
       new Popover(
-        new Button('Info'),
+        new Button(VisualNode.fromString('Info')),
         new Text('the content', 'bodyM', photonTheme.textPrimary),
         false,
       ),
@@ -620,8 +814,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'drawer-open': still(new Drawer(new Text('side', 'bodyM', photonTheme.textPrimary), true)),
     accordion: still(
       new Accordion([
-        Object.assign(new AccordionItem('First'), { content: new Text('one', 'bodyM', photonTheme.textPrimary) }),
-        Object.assign(new AccordionItem('Second'), { content: new Text('two', 'bodyM', photonTheme.textPrimary) }),
+        Object.assign(new AccordionItem(VisualNode.fromString('First')), { content: new Text('one', 'bodyM', photonTheme.textPrimary) }),
+        Object.assign(new AccordionItem(VisualNode.fromString('Second')), { content: new Text('two', 'bodyM', photonTheme.textPrimary) }),
       ]),
     ),
     'select-opens': { node: new Select(['alpha', 'beta', 'gamma'], 0), presses: [0] },
@@ -631,7 +825,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     },
     'merge-a-checkbox-and-its-description': still(
       new MergeSemantics(
-        line(false, new Checkbox(true, null, 'Agree'), new Text('to the terms', 'bodyM', photonTheme.textPrimary)),
+        line(false, new Checkbox(true, null, VisualNode.fromString('Agree')), new Text('to the terms', 'bodyM', photonTheme.textPrimary)),
       ),
     ),
     'merge-read-content': still(
@@ -653,6 +847,52 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     ),
     'exclude-not-excluding': still(
       new ExcludeSemantics(new Text('Read', 'bodyM', photonTheme.textPrimary), { excluding: false }),
+    ),
+    'layer-titled-by-its-part': still(
+      new Overlay(
+        column(
+          8,
+          new LabelPart(new Text('Rename file', 'title', photonTheme.textPrimary)),
+          new Text('The name is shared.', 'bodyM', photonTheme.textPrimary),
+        ),
+        { label: 'Settings' },
+      ),
+    ),
+    'part-outside-every-layer': still(new LabelPart(new Text('Orders', 'bodyM', photonTheme.textPrimary))),
+    'layer-titled-by-a-part-inside-a-part': still(
+      new Overlay(
+        new LabelPart(
+          line(
+            false,
+            new LabelPart(new Text('Rename', 'title', photonTheme.textPrimary)),
+            new Text('file', 'title', photonTheme.textPrimary),
+          ),
+        ),
+      ),
+    ),
+    'field-named-and-described-by-its-parts': still(
+      column(
+        8,
+        new LabelPart(new Text('Email', 'label', photonTheme.textPrimary)),
+        new TextEntry('', () => {}, { description: 'Required' }),
+        new DescriptionPart(new Text('We never share it.', 'caption', photonTheme.textPrimary)),
+      ),
+    ),
+    'group-named-by-its-part': still(
+      new Group(
+        column(
+          8,
+          new LabelPart(new Text('Shipping', 'title', photonTheme.textPrimary)),
+          new Text('Two days', 'bodyM', photonTheme.textPrimary),
+        ),
+      ),
+    ),
+    'checkbox-named-by-the-part-beside-it': still(
+      line(
+        false,
+        new Pressable(new Box(new BoxStyle({ width: 22, height: 22 })), () => {}, { role: 'checkbox', selected: true }),
+        new LabelPart(new Text('I accept', 'bodyM', photonTheme.textPrimary)),
+      ),
     ),
     'sortable-column': still(
       new Sortable(
@@ -720,8 +960,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'accordion-switches': {
       node: new Accordion(
         [
-          Object.assign(new AccordionItem('One'), { content: new Text('body one', 'bodyM', photonTheme.textPrimary) }),
-          Object.assign(new AccordionItem('Two'), { content: new Text('body two', 'bodyM', photonTheme.textPrimary) }),
+          Object.assign(new AccordionItem(VisualNode.fromString('One')), { content: new Text('body one', 'bodyM', photonTheme.textPrimary) }),
+          Object.assign(new AccordionItem(VisualNode.fromString('Two')), { content: new Text('body two', 'bodyM', photonTheme.textPrimary) }),
         ],
         0,
       ),
@@ -990,7 +1230,8 @@ function frames(node: unknown, presses: number[]): unknown[] {
  * Handlers `lowerTextEntry` attaches to the entry ELEMENT itself, which SSR never emits: it says
  * it produces "identical DOM to the C# SSR realizer, plus the client-only handlers", because the
  * server sends markup and the client attaches behaviour. C# attaches none of these, so there is no
- * matching filter on that side — the asymmetry is the point.
+ * matching filter on that side — the asymmetry is the point. Typing (`input`) is not among them: the
+ * server declares it with nothing to run, so an entry the twin stops wiring fails here (#1985).
  *
  * Scoped to the entry's own tag on purpose. Other components attach the same NAMES for their own
  * reasons — a table viewport listens for keydown — and filtering globally would hide a real
@@ -998,7 +1239,7 @@ function frames(node: unknown, presses: number[]): unknown[] {
  * of this kind: its keydown, clipboard trio and focus are the client's alone too, and so is its answer to
  * the question the client's shortcut controller asks before a binding fires (TAKES_KEY_FIRST, #1181).
  */
-const CLIENT_ONLY_EVENTS = new Set(['focus', 'blur', 'input', 'keydown', 'paste', 'cut', 'copy', TAKES_KEY_FIRST]);
+const CLIENT_ONLY_EVENTS = new Set(['focus', 'blur', 'keydown', 'paste', 'cut', 'copy', TAKES_KEY_FIRST]);
 const ENTRY_TAGS = new Set(['input', 'textarea']);
 
 function canonical(node: HtmlNode): unknown {

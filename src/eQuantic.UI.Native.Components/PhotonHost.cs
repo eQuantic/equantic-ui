@@ -223,6 +223,8 @@ public sealed partial class PhotonHost
 
     private readonly Dictionary<string, TextureData?> _imageCache = new();
     private readonly IconRasterCache _iconCache = new();
+    private readonly PatternTileCache _patternCache = new();
+    private readonly OpacityStopCache _opacityStopCache = new();
 
     /// <summary>Device pixels per dp (the shell's backingScaleFactor). Layout, input and hit
     /// regions stay in dp; the emitted commands are wrapped in one root scale so the GPU
@@ -344,6 +346,7 @@ public sealed partial class PhotonHost
             _textCache.Clear();
             _iconCache.Clear();
             _imageCache.Clear();
+            _patternCache.Clear();
             // A patched Build has to run to be seen, in every component that has one.
             Volatile.Write(ref _rebuildAll, 1);
         }
@@ -358,7 +361,8 @@ public sealed partial class PhotonHost
         if (_lift != 0) builder.PushTransform(Matrix2D.Translation(0, -_lift));
         _lastTimeMs = timeMs;
         // A carried item's hold, lean and the scroll under it advance before the frame shows them (#1537).
-        var sortScrolled = TickSort(timeMs);
+        // An item carried over the zones advances the same way (#2117).
+        var sortScrolled = TickSort(timeMs) | TickZone(timeMs);
         // A finger's hold over what a person may ask the menu of becomes a long press here (#1531), after the
         // sort's: a hold that lifted a sortable item is the lift's.
         TickContext(timeMs);
@@ -386,17 +390,19 @@ public sealed partial class PhotonHost
         // Taken and cleared as late as possible: whatever the drain, the frame ticker or an edit
         // asked for before this point is in this frame, and anything after it is in the next.
         var rebuildAll = Interlocked.Exchange(ref _rebuildAll, 0) == 1;
-        _lastFrame = PhotonRealizer.Realize(_root, Width, height, _theme, Mode, Contrast, builder, _measurer, _typeScale, _pressed, _focusVisible ? _focused : null, _hovered, _owner, timeMs, ReducedMotion, _transitions, _presences, _drags, TextRasterizer, _textCache, RenderScale, IconRasterizer, _iconCache, ImageLoader, _imageCache, safeArea, _pressedAt,
+        _lastFrame = PhotonRealizer.Realize(_root, Width, height, _theme, Mode, Contrast, builder, _measurer, _typeScale, _pressed, _focusVisible ? _focused : null, _hovered, _owner, timeMs, ReducedMotion, _transitions, _presences, _drags, TextRasterizer, _textCache, RenderScale, IconRasterizer, _iconCache, ImageLoader, _imageCache, _patternCache, _opacityStopCache, safeArea, _pressedAt,
             _focusVisible ? _focusedId : 0, _textAt, caretIndex, CaretVisible,
             selection.Start, selection.End, density: Density,
             markedText: _marked, composing: _composing,
             hoveredAt: _hoverAt, hoveredPart: _hoveredPart,
             nodePool: RecycleFrames ? _nodePool : null,
-            windowControlsInsets: WindowControlsInsets, sizedLike: previousFrame, rebuildAll: rebuildAll, log: Log);
+            windowControlsInsets: WindowControlsInsets, sizedLike: previousFrame, discarded: TakeDiscarded(),
+            rebuildAll: rebuildAll, log: Log);
         // Every detector this build drew keeps its recognizers, handed what the build wrote (#1563).
         KeepDetectors();
         // The carried item's copy goes over everything the frame drew, as the web's lies over the page.
         PaintSort(builder, sortScrolled);
+        PaintZone(builder, sortScrolled);
         if (_lift != 0) builder.Pop();
         if (RenderScale != 1f) builder.Pop();
         // The frame shows what the app made of the keyboard's edit. A composition in a text the app
@@ -409,6 +415,9 @@ public sealed partial class PhotonHost
         {
             _nodePool.RecycleTree(previousFrame.Root);
             foreach (var overlay in previousFrame.OverlayRoots) _nodePool.RecycleTree(overlay);
+            // Its region lists too, for the frame after the next one: the frame just drawn is the one input reads
+            // until then (#2008).
+            _discarded = previousFrame;
         }
         // A control whose position left the tree took the focus with it, as an element removed from a
         // page does in a browser: the button that stands at its place next is not the one that was
@@ -435,7 +444,7 @@ public sealed partial class PhotonHost
         // from a build is waiting in the owner, and a write of `false` here would leave it there
         // until something else asked for a frame.
         NeedsRender = _lastFrame.HasActiveMotion || gliding || PhotonFrameTicker.Shared.HasSubscribers
-            || _owner.HasDirty || SortWantsFrames(sortScrolled);
+            || _owner.HasDirty || SortWantsFrames(sortScrolled) || ZoneWantsFrames(sortScrolled);
 
         // A code surface whose caret was MOVED since the last frame is brought into view — by a key,
         // a command, a find stepping to a match. After the frame, because that is when the caret's
@@ -468,6 +477,9 @@ public sealed partial class PhotonHost
         // A finger holding a sortable item is due a frame when its hold is long enough (#1537).
         if (SortDueMs() is { } holdDue)
             _nextFrameDueMs = _nextFrameDueMs is { } due ? MathF.Min(due, holdDue) : holdDue;
+        // And one holding an item of a zone (#2117).
+        if (ZoneDueMs() is { } zoneDue)
+            _nextFrameDueMs = _nextFrameDueMs is { } due2 ? MathF.Min(due2, zoneDue) : zoneDue;
         // A finger holding a target is due a frame when its hold is long enough (#1531).
         if (ContextDueMs() is { } contextDue)
             _nextFrameDueMs = _nextFrameDueMs is { } soonest ? MathF.Min(soonest, contextDue) : contextDue;
@@ -1224,6 +1236,17 @@ public sealed partial class PhotonHost
     /// across frames leave it off and every tree stays immutable.
     /// </summary>
     public bool RecycleFrames { get; init; }
+
+    /// <summary>The frame before last, discarded: the next frame fills its region lists (#2008).</summary>
+    private RealizeResult? _discarded;
+
+    /// <summary>The discarded frame, once: the frame that takes its lists owns them until it is discarded in turn.</summary>
+    private RealizeResult? TakeDiscarded()
+    {
+        var discarded = _discarded;
+        _discarded = null;
+        return discarded;
+    }
 
     private readonly LayoutNodePool _nodePool = new();
 
@@ -2270,6 +2293,8 @@ public sealed partial class PhotonHost
 
         // An item a pointer carries between sortable lists, or picks up when it travels far enough (#1537).
         if (MoveSort(new Point(x, y))) return;
+        // An item a pointer carries over the zones of a group (#2117).
+        if (MoveZone(new Point(x, y))) return;
 
         // Gestures v2: a pressed pointer travelling inside a drag surface becomes a DRAG once it
         // passes the slop — the pressable press cancels (spec §08's cancel rule) and the subtree
@@ -2715,6 +2740,7 @@ public sealed partial class PhotonHost
         HearDown(point, kind, PointerButtons.Primary, modifiers, time);
         // A press puts back an item the keyboard carries, wherever it lands (#1537).
         if (_sort is { ByKeyboard: true } carried) CancelSort(carried);
+        if (_zone is { ByKeyboard: true } zoned) CancelZone(zoned);
         // A canvas under the press takes it alone, before any gesture of the host's is armed (Arm).
         var canvas = CanvasUnder(point) is not null;
         var armed = Arm(x, y, clickCount, modifiers, kind);
@@ -2792,6 +2818,9 @@ public sealed partial class PhotonHost
         // point outranks as it outranks a scroll.
         _sort = null;
         if (_drag is null) PressSort(point, kind);
+        // And a press over an item of a drop zone (#2117), unless a sortable's item took it.
+        _zone = null;
+        if (_drag is null && _sort is null) PressZone(point, kind);
 
         // A finger pressing what a person may ask the menu of is a candidate long press (#1531).
         PressContext(point, kind);
@@ -3006,6 +3035,7 @@ public sealed partial class PhotonHost
         _panBeside = null;
         _contextHold = null;
         CancelPointerSort();
+        CancelPointerZone();
         if (_tablePress is { } table)
         {
             _tablePress = null;
@@ -3114,6 +3144,7 @@ public sealed partial class PhotonHost
 
         // A carried item lands where it was offered; a candidate never picked up leaves the press to press.
         if (ReleaseSort()) return true;
+        if (ReleaseZone()) return true;
 
         // A table's press ends: one the table took lands there (a finger still moving flings); a
         // candidate that never left the slop was a tap, which goes on to the cell it began on.
@@ -3689,7 +3720,7 @@ public sealed partial class PhotonHost
     {
         _keyModifiers = modifiers;
         // A carried item's keys are the carry's alone, before an app's chord (#1537).
-        if (SortKey(key))
+        if (SortKey(key) || ZoneKey(key))
         {
             NeedsRender = true;
             return true;
@@ -3793,7 +3824,7 @@ public sealed partial class PhotonHost
         }
 
         // Space on a sortable item, or inside one, picks it up for the keyboard (#1537), rather than pressing it.
-        if (key is " " or "Space" && modifiers == KeyModifiers.None && CarryByKeyboard())
+        if (key is " " or "Space" && modifiers == KeyModifiers.None && (CarryByKeyboard() || CarryZoneByKeyboard()))
         {
             NeedsRender = true;
             return true;

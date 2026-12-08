@@ -8,14 +8,26 @@
  * `render()` like on any other component; the reconciler never learns about abstract nodes).
  */
 
-import type { AnchorPlacementValue, ICanvasPainter, NavigableMoveValue } from './nodes';
+import type { AnchorPlacementValue, ICanvasPainter, ITextInputFormatter, NavigableMoveValue } from './nodes';
 import type { NodeKind } from './node-kinds.generated';
-import type { HitTestBehaviorValue, TableCellRoleValue, TableRoleValue, TextDirectionValue, TextEntryKindValue } from './enums.generated';
+import type {
+  BoxAreaValue,
+  HitTestBehaviorValue,
+  ImageFitValue,
+  RadialExtentKindValue,
+  TableCellRoleValue,
+  TableRoleValue,
+  TextDirectionValue,
+  TextEntryKindValue,
+  TileAttachmentValue,
+  TileRepeatValue,
+} from './enums.generated';
 import type { HtmlNode } from '../core/types';
 import type { AppTheme, BoxConstraints, ContextRequest, PointerEvent } from './value-types';
 import type { GestureRecognizerFactory } from './components/GestureRecognizerFactory';
 import { iconPaths, iconsMatchingTextDirection } from './icons.generated';
 import { exception } from '../utils/exceptions';
+import { equals } from '../utils/equals';
 import type {
   BoxStyleValue,
   ColorTokenValue,
@@ -26,18 +38,22 @@ import type {
   LiveRegionUrgencyValue,
   MainAlignValue,
   SortAnnouncementsValue,
+  ZoneAnnouncementsValue,
   TypeStyleValue,
 } from './nodes';
 import { CanvasPointer } from './canvas-pointer';
 import type { PickedFile } from './picked-file';
 export { CanvasPointer };
 import { floatText } from './css-values';
+import { SingleChildLayout, type MultiChildLayoutDelegate, type SingleChildLayoutDelegate } from './layout-delegates';
 import { lowerVisualNode } from './lowering';
 import { ambientLoweringContext, registerDirectionalityNode, registerThemeNode } from './photon-context';
 import {
   artworkAspect,
   CornerRadii,
   EdgeInsets,
+  FrameMessage,
+  FramePost,
   Point,
   ScrollRequest,
   Size,
@@ -48,6 +64,7 @@ import {
   SortDrop,
   TreePlace,
   WebContent,
+  ZoneDrop,
 } from './value-types';
 import { Curve, Motion } from './design-system.generated';
 import type { ContentStyle } from './content-style';
@@ -251,7 +268,7 @@ interface BoxStyleConfig {
   elevation?: number;
   clip?: boolean;
   gradient?: LinearGradient | null;
-  pattern?: GridPattern | null;
+  patterns?: (GridPattern | DrawingPattern | ImagePattern)[] | null;
   glow?: RadialGradient | null;
   opacity?: number | null;
   transform?: unknown;
@@ -295,8 +312,8 @@ export class BoxStyle {
   elevation = 0;
   clip = false;
   gradient: LinearGradient | null = null;
-  /** The repeating hairline grid backdrop (null = none). */
-  pattern: GridPattern | null = null;
+  /** The repeating artwork behind the content, painted in order, the last on top (C# `BoxStyle.Patterns`, #1937). */
+  patterns: (GridPattern | DrawingPattern | ImagePattern)[] | null = null;
   /** The elliptical spotlight glow (null = none). */
   glow: RadialGradient | null = null;
   /** Spec S1 group opacity (null = opaque). */
@@ -329,6 +346,16 @@ export class BoxStyle {
     Object.assign(this, rest);
     this.width = SizeValue.from(width);
     this.height = SizeValue.from(height);
+    // The C# `Patterns` init accessor's refusals: a tile's fit is set after its constructor, so a tile
+    // sized by neither is refused where it enters a box, the first place both are known.
+    for (const pattern of this.patterns ?? []) {
+      if (pattern == null) {
+        throw exception('System.ArgumentNullException', "A pattern of the list is null. (Parameter 'Patterns')");
+      }
+      if (pattern instanceof ArtworkPattern && !pattern.isSized) {
+        throw exception('System.ArgumentOutOfRangeException', UNSIZED_TILE);
+      }
+    }
   }
 }
 
@@ -589,6 +616,76 @@ export class LayoutBuilder extends VisualNode {
   }
 }
 
+/**
+ * Mirror of the C# `LayoutId` (#1556): the id a custom layout's delegate knows a child by, compared by value.
+ */
+export class LayoutId extends VisualNode {
+  readonly nodeKind = 'layoutId';
+
+  constructor(
+    readonly id: unknown,
+    public child: VisualChild,
+    config?: EqConfig,
+  ) {
+    super();
+    if (config) Object.assign(this, config);
+  }
+}
+
+/**
+ * Mirror of the C# `CustomMultiChildLayout` (#1556): children laid out by a delegate the app writes in C#. The
+ * box fills on both axes as a builder's does; the browser runs the delegate after the pass and places each child.
+ */
+export class CustomMultiChildLayout extends VisualNode {
+  readonly nodeKind = 'customMultiChildLayout';
+  readonly children: LayoutId[] = [];
+
+  constructor(
+    readonly delegate: MultiChildLayoutDelegate,
+    config?: EqConfig,
+  ) {
+    super();
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `Add`: a child is a `LayoutId`, and no two children carry one id. */
+  add(child: VisualChild): void {
+    if (!(child instanceof LayoutId))
+      throw exception(
+        'System.ArgumentException',
+        `A child of a CustomMultiChildLayout is a LayoutId, and this one is a ${(child as VisualNode | null)?.nodeKind}: the delegate knows each child by the id it carries. (Parameter 'child')`,
+      );
+    for (const known of this.children)
+      if (equals(known.id, child.id))
+        throw exception(
+          'System.ArgumentException',
+          `Two children of a CustomMultiChildLayout carry the id '${String(child.id)}': a delegate knows each child by one id. (Parameter 'child')`,
+        );
+    this.children.push(child);
+  }
+}
+
+/**
+ * Mirror of the C# `CustomSingleChildLayout` (#1556): one child sized and placed by the app's delegate, laid out
+ * as a custom layout of one through `multiChildDelegate`, over `laidOutChild`.
+ */
+export class CustomSingleChildLayout extends VisualNode {
+  readonly nodeKind = 'customSingleChildLayout';
+  readonly multiChildDelegate: MultiChildLayoutDelegate;
+  readonly laidOutChild: LayoutId;
+
+  constructor(
+    readonly delegate: SingleChildLayoutDelegate,
+    readonly child: VisualChild,
+    config?: EqConfig,
+  ) {
+    super();
+    this.multiChildDelegate = new SingleChildLayout(delegate);
+    this.laidOutChild = new LayoutId(SingleChildLayout.childId, child);
+    if (config) Object.assign(this, config);
+  }
+}
+
 /** Mirror of the C# `GridTrack` statics. */
 export class GridTrack {
   /** The narrowest an auto-fill track may be, in dp; 0 for every other track. */
@@ -837,6 +934,15 @@ export class Text extends VisualNode {
     // side becomes. Checking any earlier only guards the writes that came before it, which is the
     // bug this line replaced: a trailing `{ headingLevel: 7 }` overwrote a validated value.
     this.headingLevel = level(this.headingLevel);
+  }
+
+  /**
+   * The paragraph as plain text: its content, or its runs joined (C# `Text.PlainContent`). A text built from runs
+   * keeps its words in them and an empty content, so a component that asks what a text says reads this, as a field
+   * asking whether its title or its error says anything does (#1609).
+   */
+  get plainContent(): string {
+    return this.spans && this.spans.length > 0 ? this.spans.map((run) => run.content).join('') : this.content;
   }
 }
 
@@ -1270,6 +1376,56 @@ export class SortableItem extends VisualNode {
   }
 }
 
+/** Mirror of the C# `DropZone` (#2117): an area items are carried over and dropped on wherever in it, taking the items
+ * of the zones of its group. */
+export class DropZone extends VisualNode {
+  readonly nodeKind = 'dropZone';
+  child: VisualChild;
+  id: string;
+  onDropped: (drop: ZoneDrop) => void;
+  announcements: ZoneAnnouncementsValue | null;
+  group = '';
+  /** The app's steps, across and down. C# twin: `DropZone.Step`. */
+  step: Size = new Size(0, 0);
+  onHovered: ((drop: ZoneDrop | null) => void) | null = null;
+  accepts: ((drop: ZoneDrop) => boolean) | null = null;
+  describes: ((drop: ZoneDrop) => string) | null = null;
+  label = '';
+  enabled = true;
+
+  constructor(
+    child: VisualChild,
+    id: string,
+    onDropped: (drop: ZoneDrop) => void,
+    announcements: ZoneAnnouncementsValue | null = null,
+    config?: EqConfig,
+  ) {
+    super();
+    this.child = child;
+    this.id = id;
+    this.onDropped = onDropped;
+    this.announcements = announcements;
+    if (config) Object.assign(this, config);
+  }
+}
+
+/** Mirror of the C# `DragItem` (#2117): one item carried over a zone, named by its id. */
+export class DragItem extends VisualNode {
+  readonly nodeKind = 'dragItem';
+  child: VisualChild;
+  id: string;
+  enabled = true;
+  /** The name the keyboard's steps say. C# twin: `DragItem.Name`. */
+  name = '';
+
+  constructor(child: VisualChild, id: string, config?: EqConfig) {
+    super();
+    this.child = child;
+    this.id = id;
+    if (config) Object.assign(this, config);
+  }
+}
+
 /** Mirror of the C# `Overlay` (Phase C): the viewport layer above the page. */
 export class Overlay extends VisualNode {
   readonly nodeKind = 'overlay';
@@ -1374,6 +1530,8 @@ interface TextEntryConfig extends VisualNodeConfig {
   obscure?: boolean;
   /** What the field takes (C# `Kind`). */
   kind?: TextEntryKindValue;
+  /** The rule every edit passes through (C# `Formatter`). */
+  formatter?: ITextInputFormatter | null;
   role?: string;
   /** Takes focus on mount (the command-palette contract). */
   autofocus?: boolean;
@@ -1401,6 +1559,8 @@ export class TextEntry extends VisualNode {
   obscure = false;
   /** What the field takes: its keyboard, its autofill, and that a value is no prose. */
   kind: TextEntryKindValue = 'text';
+  /** The rule every edit passes through before it lands (#1966); null takes edits as made. */
+  formatter: ITextInputFormatter | null = null;
   role = 'bodyL';
   autofocus = false;
   selectOnFocus = false;
@@ -1604,16 +1764,407 @@ export class RadialGradient {
   }
 }
 
-/** Mirror of the C# `GridPattern`: repeating hairline grid (square cell, token line color). */
-export class GridPattern {
+/**
+ * Mirror of the C# `Pattern` (#1937): repeating artwork a box paints behind its content, one layer of
+ * `BoxStyle.patterns`. A CLOSED set — a grid, a drawing tile and an image tile — told apart by
+ * `patternKind`, on which the lowering switches with an exhaustive check, so a kind added here fails
+ * the type check until it is drawn, as the C# visitor fails the build.
+ */
+export abstract class Pattern {
+  abstract readonly patternKind: 'grid' | 'drawing' | 'image';
+
+  /**
+   * Which twin a payload is, from the kind it carries as data (the C# `PatternKind`, written by EqJson): a pattern in
+   * a component's state or a Server Action's result is rebuilt as its own kind, never on this abstract base (#1938).
+   */
+  static $kindOf(
+    value: Readonly<Record<string, unknown>>,
+  ): typeof GridPattern | typeof DrawingPattern | typeof ImagePattern | undefined {
+    switch (value.patternKind) {
+      case 'grid':
+        return GridPattern;
+      case 'drawing':
+        return DrawingPattern;
+      case 'image':
+        return ImagePattern;
+      default:
+        return undefined;
+    }
+  }
+
+  /** Where the pattern is placed: the padding area by default. */
+  area: BoxAreaValue = 'padding';
+  /** Where the pattern is clipped: the whole box by default. */
+  clipTo: BoxAreaValue = 'border';
+  /** What the pattern is placed against: its box by default, or the window. */
+  attachment: TileAttachmentValue = 'box';
+}
+
+/**
+ * Mirror of the C# `GridPattern`: repeating hairline grid (square cell, token line color). The C#
+ * init accessors' refusals run once the config is applied, word for word.
+ */
+export class GridPattern extends Pattern {
+  readonly patternKind = 'grid' as const;
   cell: number;
   color: ColorTokenValue;
   lineWidth: number;
 
   constructor(cell: number, color: ColorTokenValue, lineWidth = 1, config?: EqConfig) {
+    super();
     this.cell = cell;
     this.color = color;
     this.lineWidth = lineWidth;
+    if (config) Object.assign(this, config);
+    if (!(this.cell > 0 && Number.isFinite(this.cell))) {
+      throw exception('System.ArgumentOutOfRangeException',
+        "A grid's cell is the distance between its rules in dp, a finite number above 0. (Parameter 'Cell')");
+    }
+    if (!(this.lineWidth > 0 && Number.isFinite(this.lineWidth))) {
+      throw exception('System.ArgumentOutOfRangeException',
+        "A grid's rule is a line in dp, a finite number above 0. (Parameter 'LineWidth')");
+    }
+  }
+}
+
+/**
+ * Mirror of the C# `TileLength` (#1937): one side of a tile — auto (the default), dp, or a fraction
+ * of the placing area. A number IS dp: the C# conversion passes the number through, and
+ * `TileLength.from` normalizes it here, refusing what the conversion refuses.
+ */
+export class TileLength {
+  readonly value: number = 0;
+  readonly isFraction: boolean = false;
+  /**
+   * Whether the side is left to the other one and the artwork's aspect. Held, not derived: the C# derives it from a
+   * private field the wire never carries, and EqJson writes `IsAuto` itself, so a length rebuilt from a payload (a
+   * pattern in a page's state) keeps what it was. Derived here from a private field, every rebuilt length read as
+   * auto, and a tile 30% wide was written `auto` (round 1 of #1938's review).
+   */
+  readonly isAuto: boolean = true;
+
+  /** C# `default(TileLength)`: auto. A record struct with nothing to initialize, the config included. */
+  constructor(config?: EqConfig) {
+    if (config) Object.assign(this, config);
+  }
+
+  private static of(value: number, isFraction: boolean): TileLength {
+    return Object.assign(new TileLength(), { value: Math.fround(value), isFraction, isAuto: false });
+  }
+
+  /** C# twin: a fraction of the placing area on the side's axis, refused outside (0, 1]. */
+  static fraction(fraction: number): TileLength {
+    if (!(fraction > 0 && fraction <= 1)) {
+      throw exception('System.ArgumentOutOfRangeException',
+        "A tile's fraction is a part of the area it is placed in, above 0 and at most 1. (Parameter 'fraction')");
+    }
+    return TileLength.of(fraction, true);
+  }
+
+  /** A side as the twin receives it: a number (dp, the C# conversion's operand), a length, or nothing (auto). */
+  static from(length: TileLength | number | null | undefined): TileLength {
+    if (length == null) return new TileLength();
+    if (typeof length !== 'number') return length;
+    if (!(length >= 0 && Number.isFinite(length))) {
+      throw exception('System.ArgumentOutOfRangeException',
+        "A tile's length in dp is a finite number, zero or more. (Parameter 'dp')");
+    }
+    return TileLength.of(length, false);
+  }
+}
+
+/** Why a tile with neither a length nor a fit is refused (C# `ArtworkPattern.Unsized`). */
+const UNSIZED_TILE =
+  "A tile needs a width, a height or a Fit: it is never sized by its artwork's own pixels, which are not dp. (Parameter 'Fit')";
+
+/**
+ * Mirror of the C# `ArtworkPattern` (#1937): what a drawing tile and an image tile share — the size,
+ * the repetition per axis and the position. The C# init accessors' refusals run once the config is
+ * applied, word for word, so a page refuses in the browser what it refuses on the server.
+ */
+export abstract class ArtworkPattern extends Pattern {
+  width: TileLength;
+  height: TileLength;
+  fit: ImageFitValue | null = null;
+  horizontalRepeat: TileRepeatValue = 'repeat';
+  verticalRepeat: TileRepeatValue = 'repeat';
+  anchor: Point = new Point(0, 0);
+  offset: Point = new Point(0, 0);
+
+  protected constructor(width: TileLength | number | null | undefined, height: TileLength | number | null | undefined) {
+    super();
+    this.width = TileLength.from(width);
+    this.height = TileLength.from(height);
+  }
+
+  /** Whether the tile is sized at all: by a length or by a fit (C# `IsSized`). */
+  get isSized(): boolean {
+    return this.fit != null || !this.width.isAuto || !this.height.isAuto;
+  }
+
+  /** The C# refusals of the members the config sets. */
+  protected refuse(): void {
+    if (this.fit != null && !(this.width.isAuto && this.height.isAuto)) {
+      throw exception('System.ArgumentOutOfRangeException',
+        "A tile is sized by a fit or by its lengths, never both: a fit beside a width or a height has nothing left to decide. (Parameter 'Fit')");
+    }
+    const { x, y } = this.anchor;
+    if (!(x >= 0 && x <= 1) || !(y >= 0 && y <= 1)) {
+      throw exception('System.ArgumentOutOfRangeException',
+        "A tile's anchor is a fraction of the area it is placed in on each axis, from 0 to 1. (Parameter 'Anchor')");
+    }
+    if (!Number.isFinite(this.offset.x) || !Number.isFinite(this.offset.y)) {
+      throw exception('System.ArgumentOutOfRangeException',
+        "A tile's offset is a finite distance in dp on each axis. (Parameter 'Offset')");
+    }
+  }
+}
+
+/** Mirror of the C# `DrawingPattern` (#1937): a vector drawing repeated behind a box. */
+export class DrawingPattern extends ArtworkPattern {
+  readonly patternKind = 'drawing' as const;
+  artwork: VectorDrawing;
+  tint: ColorTokenValue | null;
+  opacity = 1;
+
+  constructor(
+    artwork: VectorDrawing,
+    width?: TileLength | number | null,
+    height?: TileLength | number | null,
+    tint: ColorTokenValue | null = null,
+    config?: EqConfig,
+  ) {
+    super(width, height);
+    if (artwork == null) {
+      throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'artwork')");
+    }
+    this.artwork = artwork;
+    this.tint = tint;
+    if (config) Object.assign(this, config);
+    this.refuse();
+    if (!(this.opacity >= 0 && this.opacity <= 1)) {
+      throw exception('System.ArgumentOutOfRangeException',
+        "A tile's opacity is a fraction from 0 (nothing shows) to 1 (fully opaque). (Parameter 'Opacity')");
+    }
+  }
+}
+
+/** Mirror of the C# `ImagePattern` (#1937): a raster image repeated behind a box, with its dark pair. */
+export class ImagePattern extends ArtworkPattern {
+  readonly patternKind = 'image' as const;
+  source: string;
+  darkSource: string | null = null;
+
+  constructor(source: string, width?: TileLength | number | null, height?: TileLength | number | null, config?: EqConfig) {
+    super(width, height);
+    if (!source) {
+      throw exception('System.ArgumentOutOfRangeException',
+        "A tile's image source names the image it repeats, so it is never empty. (Parameter 'source')");
+    }
+    this.source = source;
+    if (config) Object.assign(this, config);
+    this.refuse();
+    if (this.darkSource === '') {
+      throw exception('System.ArgumentOutOfRangeException',
+        "A tile's image source names the image it repeats, so it is never empty. (Parameter 'DarkSource')");
+    }
+  }
+}
+
+/**
+ * Mirror of the C# `OpacityStop` (#1938): the opacity a masked subtree keeps at a fraction of the gradient's
+ * ray. The C# default, (0, 0), is what a bare `new OpacityStop()` is.
+ */
+export class OpacityStop {
+  constructor(
+    readonly offset = 0,
+    readonly opacity = 0,
+    config?: EqConfig,
+  ) {
+    if (config) Object.assign(this, config);
+  }
+}
+
+/**
+ * Mirror of the C# `RadialExtent` (#1938): how large a radial mask's ellipse is — a fraction of the box on each
+ * axis, dp on each axis, or one of the four sizes CSS Images 3 names. The default is the farthest corner, as the
+ * C# `default(RadialExtent)` is, and a bare `new RadialExtent()` is it.
+ */
+export class RadialExtent {
+  readonly kind: RadialExtentKindValue = 'farthestCorner';
+  readonly x: number = 0;
+  readonly y: number = 0;
+
+  constructor(config?: EqConfig) {
+    if (config) Object.assign(this, config);
+  }
+
+  private static of(kind: RadialExtentKindValue, x: number, y: number): RadialExtent {
+    return new RadialExtent({ kind, x, y });
+  }
+
+  /** The C# `Positive`, whose parameter is a float: narrowed first, so a number below the least single is the 0 it is in C#. */
+  private static positive(radius: number, parameter: string): number {
+    const single = Math.fround(radius);
+    if (!(single > 0 && OpacityGradient.holds(single))) {
+      throw exception('System.ArgumentOutOfRangeException',
+        `An ellipse's radius is a finite number above 0 and at most a million: a radius of nothing has no ellipse to fade along. (Parameter '${parameter}')`);
+    }
+    return single;
+  }
+
+  /** The ellipse that reaches the side closest to the centre on each axis. */
+  static get closestSide(): RadialExtent {
+    return RadialExtent.of('closestSide', 0, 0);
+  }
+
+  /** The ellipse that reaches the side farthest from the centre on each axis. */
+  static get farthestSide(): RadialExtent {
+    return RadialExtent.of('farthestSide', 0, 0);
+  }
+
+  /** The ellipse that reaches the closest corner, in the proportions of the closest side. */
+  static get closestCorner(): RadialExtent {
+    return RadialExtent.of('closestCorner', 0, 0);
+  }
+
+  /** The ellipse that reaches the farthest corner, in the proportions of the farthest side: the default. */
+  static get farthestCorner(): RadialExtent {
+    return RadialExtent.of('farthestCorner', 0, 0);
+  }
+
+  /** Radii that are fractions of the box's width and height, refused unless each is a finite number above 0. */
+  static fraction(x: number, y: number): RadialExtent {
+    return RadialExtent.of('fraction', RadialExtent.positive(x, 'x'), RadialExtent.positive(y, 'y'));
+  }
+
+  /** Radii in dp on each axis, refused unless each is a finite number above 0. */
+  static dp(x: number, y: number): RadialExtent {
+    return RadialExtent.of('dp', RadialExtent.positive(x, 'x'), RadialExtent.positive(y, 'y'));
+  }
+}
+
+/**
+ * Mirror of the C# `OpacityGradient` (#1938): the opacity a masked subtree keeps at every point, a gradient of opacities.
+ * A CLOSED set — a linear and a radial kind — told apart by `gradientKind`, on which the lowering switches with an
+ * exhaustive check, so a kind added here fails the type check until it is drawn, as the C# visitor fails the
+ * build. The C# refusals of the stops run in the constructor, word for word, and `resolved` is the list after
+ * CSS's fix-up that both targets draw: a stop whose offset is below an earlier one's moves up to the largest
+ * earlier offset, and nothing is sorted.
+ */
+export abstract class OpacityGradient {
+  /**
+   * Which twin a payload is, from the kind it carries as data (the C# `GradientKind`, written by EqJson): a mask in a
+   * component's state or a Server Action's result is rebuilt as its own kind, never on this abstract base (#1938).
+   */
+  static $kindOf(value: Readonly<Record<string, unknown>>): typeof LinearOpacityGradient | typeof RadialOpacityGradient | undefined {
+    switch (value.gradientKind) {
+      case 'linear':
+        return LinearOpacityGradient;
+      case 'radial':
+        return RadialOpacityGradient;
+      default:
+        return undefined;
+    }
+  }
+
+  /** The largest magnitude any number of a mask may have, a million (the C# `OpacityGradient.MaxMagnitude`). */
+  static readonly maxMagnitude = 1_000_000;
+
+  /** Whether a number is one a mask may hold: finite, and at most a million either way (the C# `Holds`). */
+  static holds(value: number): boolean {
+    return Number.isFinite(value) && Math.abs(Math.fround(value)) <= OpacityGradient.maxMagnitude;
+  }
+
+  abstract readonly gradientKind: 'linear' | 'radial';
+  /** The stops as they were written. */
+  readonly stops: OpacityStop[];
+
+  /**
+   * The stops after the fix-up: the one list the web writes and Photon composites with. Derived from `stops`, as the
+   * C# `Resolved` is: a getter, so a mask rebuilt from the wire answers it from the stops it was given, never from the
+   * copy the server wrote beside them (`adoptMember` skips a member the twin derives).
+   */
+  get resolved(): OpacityStop[] {
+    let floor = Number.NEGATIVE_INFINITY;
+    return this.stops.map((stop) => {
+      floor = Math.max(floor, stop.offset);
+      return new OpacityStop(floor, stop.opacity);
+    });
+  }
+
+  protected constructor(stops: OpacityStop[]) {
+    if (stops == null) {
+      throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'stops')");
+    }
+    if (stops.length === 0) {
+      throw exception('System.ArgumentOutOfRangeException',
+        "A gradient needs at least one stop: with none there is no opacity to give any point. (Parameter 'stops')");
+    }
+    for (const stop of stops) {
+      if (!OpacityGradient.holds(stop.offset)) {
+        throw exception('System.ArgumentOutOfRangeException',
+          "A mask's stop sits at a finite offset along its gradient's ray, at most a million either way. (Parameter 'stops')");
+      }
+      if (!(stop.opacity >= 0 && stop.opacity <= 1)) {
+        throw exception('System.ArgumentOutOfRangeException',
+          "A mask's stop keeps an opacity from 0 (nothing shows) to 1 (all of it shows). (Parameter 'stops')");
+      }
+    }
+    this.stops = [...stops];
+  }
+}
+
+/** Mirror of the C# `LinearOpacityGradient` (#1938): opacity along a straight line, the angle in degrees clockwise from "toward the top". */
+export class LinearOpacityGradient extends OpacityGradient {
+  readonly gradientKind = 'linear' as const;
+  readonly angle: number;
+
+  constructor(angle: number, stops: OpacityStop[], config?: EqConfig) {
+    super(stops);
+    if (!OpacityGradient.holds(angle)) {
+      throw exception('System.ArgumentOutOfRangeException',
+        "A linear mask's angle is a finite number of degrees, clockwise from toward the top, at most a million either way. (Parameter 'angle')");
+    }
+    this.angle = angle;
+    if (config) Object.assign(this, config);
+  }
+}
+
+/** Mirror of the C# `RadialOpacityGradient` (#1938): opacity outward from a centre (fractions of the box) along an ellipse. */
+export class RadialOpacityGradient extends OpacityGradient {
+  readonly gradientKind = 'radial' as const;
+  readonly center: Point;
+  readonly extent: RadialExtent;
+
+  constructor(center: Point, extent: RadialExtent, stops: OpacityStop[], config?: EqConfig) {
+    super(stops);
+    if (!OpacityGradient.holds(center.x) || !OpacityGradient.holds(center.y)) {
+      throw exception('System.ArgumentOutOfRangeException',
+        "A radial mask's centre is a finite fraction of the box on each axis, at most a million either way: (0.5, 0.5) is its middle. (Parameter 'center')");
+    }
+    this.center = center;
+    this.extent = extent;
+    if (config) Object.assign(this, config);
+  }
+}
+
+/**
+ * Mirror of the C# `OpacityMask` (#1938): fades its subtree along a gradient of opacities, composited as one group.
+ * Layout-transparent, and it changes no hit test.
+ */
+export class OpacityMask extends VisualNode {
+  readonly nodeKind = 'opacityMask';
+  readonly gradient: OpacityGradient;
+  child: VisualChild;
+
+  constructor(gradient: OpacityGradient, child: VisualChild, config?: EqConfig) {
+    super();
+    if (gradient == null) {
+      throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'gradient')");
+    }
+    this.gradient = gradient;
+    this.child = child;
     if (config) Object.assign(this, config);
   }
 }
@@ -1893,6 +2444,36 @@ export class ExcludeSemantics extends VisualNode {
   }
 }
 
+/**
+ * Mirror of the C# `LabelPart` node (#1916): the part that names its nearest nameable, a dialog, a group, a region or
+ * a field. It draws nothing and adds no geometry.
+ */
+export class LabelPart extends VisualNode {
+  readonly nodeKind = 'labelPart';
+  child: VisualNode;
+
+  constructor(child: VisualNode, config?: EqConfig) {
+    super();
+    this.child = child;
+    if (config) Object.assign(this, config);
+  }
+}
+
+/**
+ * Mirror of the C# `DescriptionPart` node (#1916): the part that describes its nearest nameable, read after its name
+ * and state. It draws nothing and adds no geometry.
+ */
+export class DescriptionPart extends VisualNode {
+  readonly nodeKind = 'descriptionPart';
+  child: VisualNode;
+
+  constructor(child: VisualNode, config?: EqConfig) {
+    super();
+    this.child = child;
+    if (config) Object.assign(this, config);
+  }
+}
+
 /** Mirror of the C# `Adjustable` node: the child answers to the arrow keys as ONE Tab stop. */
 export class Adjustable extends VisualNode {
   readonly nodeKind = 'adjustable';
@@ -2010,7 +2591,8 @@ export class CameraPreview extends VisualNode {
  * [Flags] NUMBER (1 scripts · 2 same-origin · 4 forms · 8 popups · 16 payment · 32 camera ·
  * 64 microphone · 128 location · 256 fullscreen · 512 copy to clipboard · 1024 passkeys) exactly as
  * the C# enum crosses;
- * scripts-only until told otherwise, filling the parent unless given explicit dp.
+ * scripts-only until told otherwise, filling the parent unless given explicit dp. `onMessage` and
+ * `post` are its channel to the framed document (frame-channels.ts).
  */
 export class WebFrame extends VisualNode {
   readonly nodeKind = 'webFrame';
@@ -2020,6 +2602,10 @@ export class WebFrame extends VisualNode {
   width: SizeValue | number = SizeValue.fill;
   height: SizeValue | number = SizeValue.fill;
   cornerRadius?: CornerRadii;
+  /** What the framed document posts, from the frame's own origin only (C# `WebFrame.OnMessage`, #2078). */
+  onMessage: ((message: FrameMessage) => void) | null = null;
+  /** A message for the framed document, posted once per version (C# `WebFrame.Post`, #2078). */
+  post: FramePost | null = null;
 
   constructor(
     content: WebContent,
@@ -2029,6 +2615,8 @@ export class WebFrame extends VisualNode {
       width?: SizeValue | number;
       height?: SizeValue | number;
       cornerRadius?: CornerRadii;
+      onMessage?: ((message: FrameMessage) => void) | null;
+      post?: FramePost | null;
     },
   ) {
     super();
@@ -2608,6 +3196,13 @@ hashesByValue(
   TransitionSpec,
   RadialGradient,
   GridPattern,
+  DrawingPattern,
+  ImagePattern,
+  TileLength,
+  OpacityStop,
+  RadialExtent,
+  LinearOpacityGradient,
+  RadialOpacityGradient,
   RangeValue,
   IconGlyph,
   VectorStop,

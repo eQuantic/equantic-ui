@@ -37,8 +37,8 @@ public sealed class TextEntry : VisualNode
     public string? Description { get; init; }
 
     /// <summary>The value currently FAILS validation — surfaced as a STATE (web
-    /// <c>aria-invalid</c>), never worded into the name or description. Native fence: the
-    /// semantics tree has no invalid bit yet.</summary>
+    /// <c>aria-invalid</c>, the semantics tree's <see cref="SemanticNode.Invalid"/> on Photon), never
+    /// worded into the name or description.</summary>
     public bool Invalid { get; init; }
 
     /// <summary>Keyboard submit (Enter / the keyboard's return action).</summary>
@@ -54,12 +54,18 @@ public sealed class TextEntry : VisualNode
 
     /// <summary>
     /// What the field takes: an e-mail address, a telephone number, a web address, a whole number or
-    /// a number with a fraction, or prose (the default). A phone opens that kind's keyboard, the
-    /// browser and the platform offer its autofill, and a value is not spell-checked or
-    /// autocorrected. Independent of <see cref="Obscure"/>: a PIN is a <see cref="TextEntryKind.Number"/>
+    /// a number with a fraction, each with or without a sign, or prose (the default). A
+    /// phone opens that kind's keyboard, the browser and the platform offer its autofill, and a value is
+    /// not spell-checked or autocorrected. Independent of <see cref="Obscure"/>: a PIN is a <see cref="TextEntryKind.Number"/>
     /// that hides what is typed. A multi-line field is prose whatever its kind.
     /// </summary>
     public TextEntryKind Kind { get; init; }
+
+    /// <summary>
+    /// The rule every edit of the field passes through before it lands, and the door its undo, redo and overwrite
+    /// commands reach (#1966): a mask's <c>MaskFormatter</c>, or an app's own. Null takes every edit as it is made.
+    /// </summary>
+    public ITextInputFormatter? Formatter { get; init; }
 
     /// <summary>Type role of the entry text (spec: TextInput rides BodyL, SearchField BodyM).</summary>
     public TypeRole Role { get; init; } = TypeRole.BodyL;

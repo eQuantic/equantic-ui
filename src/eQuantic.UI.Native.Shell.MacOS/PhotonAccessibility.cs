@@ -72,6 +72,18 @@ internal static class PhotonAccessibility
     private static PerformPress? _performPress;   // kept alive for the runtime's sake
     private static PerformPress? _performIncrement;
     private static PerformPress? _performDecrement;
+
+    private delegate IntPtr AttributeValue(IntPtr self, IntPtr selector, IntPtr attribute);
+    private delegate IntPtr AttributeNames(IntPtr self, IntPtr selector);
+    private static AttributeValue? _attributeValue;
+    private static AttributeNames? _attributeNames;
+    private static AttributeValue? _stockValue;
+    private static AttributeNames? _stockNames;
+    private static IntPtr _invalidName;          // "AXInvalid", retained for the process
+
+    /// <summary><c>kAXInvalidAttribute</c>, HIServices' <c>AXWebConstants.h</c>: whether a field's value fails
+    /// its validation, as a string, which is what WebKit reports for <c>aria-invalid</c>.</summary>
+    internal const string InvalidAttribute = "AXInvalid";
     private static IntPtr _elementClass;
     private static IntPtr _children;              // the NSMutableArray we own until the next build
 
@@ -95,9 +107,51 @@ internal static class PhotonAccessibility
         _performDecrement = OnPerformDecrement;
         class_addMethod(_elementClass, sel_registerName("accessibilityPerformDecrement"),
             Marshal.GetFunctionPointerForDelegate(_performDecrement), "B@:");
+        // A field that fails its validation (#1967). The NSAccessibility protocol has no property for AXInvalid,
+        // so the element serves it through the attribute API every element still answers, as Chromium's
+        // elements serve it, and hands every other attribute to the stock implementation.
+        var stock = AppKit.Class("NSAccessibilityElement");
+        var stockValue = method_getImplementation(
+            class_getInstanceMethod(stock, sel_registerName("accessibilityAttributeValue:")));
+        var stockNames = method_getImplementation(
+            class_getInstanceMethod(stock, sel_registerName("accessibilityAttributeNames")));
+        if (stockValue != IntPtr.Zero && stockNames != IntPtr.Zero)
+        {
+            // Once, rather than on each of the many queries VoiceOver makes of every element.
+            _stockValue = Marshal.GetDelegateForFunctionPointer<AttributeValue>(stockValue);
+            _stockNames = Marshal.GetDelegateForFunctionPointer<AttributeNames>(stockNames);
+            _invalidName = Send(NSString(InvalidAttribute), Sel("retain"));
+            _attributeValue = OnAttributeValue;
+            class_addMethod(_elementClass, sel_registerName("accessibilityAttributeValue:"),
+                Marshal.GetFunctionPointerForDelegate(_attributeValue), "@@:@");
+            _attributeNames = OnAttributeNames;
+            class_addMethod(_elementClass, sel_registerName("accessibilityAttributeNames"),
+                Marshal.GetFunctionPointerForDelegate(_attributeNames), "@@:");
+        }
         objc_registerClassPair(_elementClass);
         return _elementClass;
     }
+
+    /// <summary>AXInvalid's answer for the element's node, "true" or "false" as WebKit's is, and the stock answer
+    /// for every other attribute.</summary>
+    private static IntPtr OnAttributeValue(IntPtr self, IntPtr selector, IntPtr attribute) =>
+        attribute != IntPtr.Zero && SendBool(attribute, Sel("isEqualToString:"), _invalidName)
+            ? NSString(InvalidOf(self) ? "true" : "false")
+            : _stockValue!(self, selector, attribute);
+
+    /// <summary>The stock attributes, and AXInvalid unless they already name it.</summary>
+    private static IntPtr OnAttributeNames(IntPtr self, IntPtr selector)
+    {
+        var names = _stockNames!(self, selector);
+        return names == IntPtr.Zero || SendBool(names, Sel("containsObject:"), _invalidName)
+            ? names
+            : Send(names, Sel("arrayByAddingObject:"), _invalidName);
+    }
+
+    /// <summary>Whether the node the element stands for fails its validation, from what it said when last told.</summary>
+    private static bool InvalidOf(IntPtr element) =>
+        Ids.TryGetValue(element, out var id) && Elements.TryGetValue(id, out var kept)
+        && kept.Element == element && kept.Said.Invalid;
 
     private static bool OnPerformPress(IntPtr self, IntPtr selector) =>
         Ids.TryGetValue(self, out var id) && OnActivate?.Invoke(id) == true;
@@ -256,9 +310,11 @@ internal static class PhotonAccessibility
         // What it says now, and nothing it said before: a value it no longer has is taken away (nil),
         // as are bounds a range no longer gives.
         SendVoid(element, Sel("setAccessibilityValue:"), node.Value is { } value ? NSString(value) : IntPtr.Zero);
-        // What it does or how to use it, which VoiceOver reads after a pause (AXHelp): a sortable item's stop says
-        // how to sort it (#1596). A node with none takes away what it said before.
-        SendVoid(element, Sel("setAccessibilityHelp:"), node.Hint is { } hint ? NSString(hint) : IntPtr.Zero);
+        // What describes it, which VoiceOver reads after its name and state (AXHelp, where WebKit puts aria-describedby):
+        // a field's helper or error, or how to sort the item it stands in (#1920, #1596). A node with none takes away
+        // what it said before.
+        SendVoid(element, Sel("setAccessibilityHelp:"),
+            node.Description is { Length: > 0 } described ? NSString(described) : IntPtr.Zero);
         if (node.Range is null && said?.Range is not null)
         {
             SendVoid(element, Sel("setAccessibilityMinValue:"), IntPtr.Zero);

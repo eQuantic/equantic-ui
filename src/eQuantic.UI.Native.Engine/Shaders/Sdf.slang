@@ -14,7 +14,7 @@ struct DrawUniforms
     float4 colorA;    // sRGB 0..1 straight alpha (solid / gradient start)
     float4 colorB;    // sRGB 0..1 straight alpha (gradient end)
     float4 gradient;  // start.x, start.y, end.x, end.y (LOCAL space)
-    float4 flags;     // x: 0 fill | 1 stroke | 2 shadow · y: 0 solid | 1 linear gradient · z: 1 = clipped
+    float4 flags;     // x: 0 fill | 1 stroke | 2 shadow · y: 0 solid | 1 linear gradient · z: 1 = clipped · w: 1 = premultiplied stops
     float4 clipRect;  // DEVICE-space clip: center.x, center.y, halfSize.w, halfSize.h
     float4 clipRadii; // tl, tr, br, bl
 };
@@ -38,6 +38,16 @@ struct DrawUniforms
 float srgbToLinear(float c)
 {
     return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
+}
+
+// Paint.ColorAt's mix of two stops, in sRGB space (#1956). Straight mixes each channel on its own,
+// as an SVG paint server does; premultiplied weighs each colour by its alpha and divides by the
+// mixed alpha, as a CSS gradient does, so a colour fading into transparent keeps its own colour.
+float4 gradientColor(float4 from, float4 to, float t, float premultiplied)
+{
+    if (premultiplied < 0.5) return lerp(from, to, t);
+    float4 mixed = lerp(float4(from.rgb * from.a, from.a), float4(to.rgb * to.a, to.a), t);
+    return mixed.a > 0.0 ? float4(mixed.rgb / mixed.a, mixed.a) : float4(0.0, 0.0, 0.0, 0.0);
 }
 
 // Sdf.RoundedRect — quadrant radius select (y grows down), q = |p| − (half − r).
@@ -154,7 +164,7 @@ float4 sdf_fragment(float4 position: SV_Position) : SV_Target
         if (coverage <= 0.0) discard;
     }
 
-    // Paint.ColorAt — gradients interpolate per-channel in sRGB space (the CSS/Skia look).
+    // Paint.ColorAt — gradients mix their stops in sRGB space, straight or premultiplied (flags.w).
     // flags.y: 0 solid · 1 linear (axis in `gradient`) · 2 RADIAL (center.xy + radii.zw, same slots).
     float4 srgb = u.colorA;
     if (u.flags.y > 1.5)
@@ -163,14 +173,14 @@ float4 sdf_fragment(float4 position: SV_Position) : SV_Target
         float dx = u.gradient.z <= 0.0 ? 0.0 : (local.x - u.gradient.x) / u.gradient.z;
         float dy = u.gradient.w <= 0.0 ? 0.0 : (local.y - u.gradient.y) / u.gradient.w;
         float t = clamp(sqrt(dx * dx + dy * dy), 0.0, 1.0);
-        srgb = lerp(u.colorA, u.colorB, t);
+        srgb = gradientColor(u.colorA, u.colorB, t, u.flags.w);
     }
     else if (u.flags.y > 0.5)
     {
         float2 axis = u.gradient.zw - u.gradient.xy;
         float len2 = dot(axis, axis);
         float t = len2 <= 0.0 ? 0.0 : clamp(dot(local - u.gradient.xy, axis) / len2, 0.0, 1.0);
-        srgb = lerp(u.colorA, u.colorB, t);
+        srgb = gradientColor(u.colorA, u.colorB, t, u.flags.w);
     }
 
     // ColorSpace.ToPremultipliedLinear(color, coverage): linearize, premultiply by alpha·coverage.
@@ -210,7 +220,7 @@ float4 textured_fragment(float4 position: SV_Position) : SV_Target
     // GRADIENT TINT (gradient text, and artwork's own runs): the geometry rides `radii` and the
     // second stop `colorB` — both slots the textured path never used, so this needed no uniform
     // re-layout. `flags.y` says WHICH run: 1 linear, 2 elliptical radial, the same two the SDF
-    // path draws. The interpolation is the SAME sRGB-space lerp Paint.ColorAt performs, so a run
+    // path draws. The interpolation is the SAME sRGB-space mix Paint.ColorAt performs, so a run
     // over glyph coverage, a run over artwork and a run over an rrect fill cannot disagree.
     float4 srgb = u.colorA;
     if (u.flags.y > 1.5)
@@ -219,14 +229,14 @@ float4 textured_fragment(float4 position: SV_Position) : SV_Target
         float dx = u.radii.z <= 0.0 ? 0.0 : (local.x - u.radii.x) / u.radii.z;
         float dy = u.radii.w <= 0.0 ? 0.0 : (local.y - u.radii.y) / u.radii.w;
         float t = clamp(sqrt(dx * dx + dy * dy), 0.0, 1.0);
-        srgb = lerp(u.colorA, u.colorB, t);
+        srgb = gradientColor(u.colorA, u.colorB, t, u.flags.w);
     }
     else if (u.flags.y > 0.5)
     {
         float2 axis = u.radii.zw - u.radii.xy;
         float len2 = dot(axis, axis);
         float t = len2 <= 0.0 ? 0.0 : clamp(dot(local - u.radii.xy, axis) / len2, 0.0, 1.0);
-        srgb = lerp(u.colorA, u.colorB, t);
+        srgb = gradientColor(u.colorA, u.colorB, t, u.flags.w);
     }
 
     float a = srgb.a * coverage;
@@ -333,4 +343,190 @@ float4 textured_rgba_fragment(float4 position: SV_Position) : SV_Target
     float a = texel.a * coverage;
     if (a <= 0.0) discard;
     return float4(texel.rgb * a, a);
+}
+
+// Tiling.TryTexel, one axis: the cell is floor(offset / period), so it is negative left of and above
+// the origin; an axis that does not repeat keeps cell 0 alone; the position inside the cell must be
+// below the extent, which is the spaced gap, unless the tile fills its period (then a rounding onto
+// its far edge is the seam, not a hole). Answers the texel position, or -1 where no tile is.
+float tileTexel(float offset, float period, float extent, float repeats, float size)
+{
+    if (!(period > 0.0) || !(extent > 0.0) || size <= 0.0) return -1.0;
+    float cell = floor(offset / period);
+    float within = offset - cell * period;
+    // Settled by the remainder, as the C# does: a reciprocal's hair either side of a whole cell moves the
+    // cell, never the tile a point on its start belongs to.
+    if (within < 0.0) { cell -= 1.0; within += period; }
+    else if (within >= period) { cell += 1.0; within -= period; }
+    if (repeats < 0.5 && cell != 0.0) return -1.0;
+    if (within >= extent && extent < period) return -1.0;
+    return min(within / extent, 1.0) * size;
+}
+
+// Tiling.Sample's index on one axis: wrapped where tiles touch, held at the edge where they do not.
+int tileIndex(int index, int size, float wraps)
+{
+    return wraps > 0.5 ? ((index % size) + size) % size : clamp(index, 0, size - 1);
+}
+
+// One texel of the tile, PREMULTIPLIED: the _sRGB view hands it back linear and straight.
+float4 tileTexelPremultiplied(int x, int y)
+{
+    float4 texel = colorTexture.Load(int3(x, y, 0));
+    return float4(texel.rgb * texel.a, texel.a);
+}
+
+// #1937 — DrawCommandKind.TiledTexture: ONE Rgba8 tile repeated over the command's area, transliterating
+// Tiling (the normative C#). The period and the phase are exact, never moved to a pixel; each pixel
+// samples the fraction of the tile it falls in, filtered linearly between four texel Loads in
+// premultiplied light (no sampler, so the Reference backend's weights are the GPU's), wrapping where
+// tiles touch. Slots textured_rgba_fragment leaves unused carry the tiling, so the block keeps its
+// layout: radii.xy the origin, radii.zw the period, colorA.xy the extent, colorA.w the opacity,
+// colorB.xy whether each axis repeats, colorB.zw whether it wraps, gradient.xy the texture's size.
+[shader("fragment")]
+float4 tiled_rgba_fragment(float4 position: SV_Position) : SV_Target
+{
+    float2 pixel = position.xy;
+    float2 local = float2(
+        pixel.x * u.inv0.x + pixel.y * u.inv0.y + u.inv0.z,
+        pixel.x * u.inv1.x + pixel.y * u.inv1.y + u.inv1.z);
+
+    // Outside the area there is no tile (the Reference's early-out).
+    float2 rectMin = u.rect.xy - u.rect.zw;
+    float2 inside = (local - rectMin) / (u.rect.zw * 2.0);
+    if (inside.x < 0.0 || inside.x >= 1.0 || inside.y < 0.0 || inside.y >= 1.0) discard;
+
+    float x = tileTexel(local.x - u.radii.x, u.radii.z, u.colorA.x, u.colorB.x, u.gradient.x);
+    if (x < 0.0) discard;
+    float y = tileTexel(local.y - u.radii.y, u.radii.w, u.colorA.y, u.colorB.y, u.gradient.y);
+    if (y < 0.0) discard;
+
+    int width = int(u.gradient.x);
+    int height = int(u.gradient.y);
+    float fx = x - 0.5;
+    float fy = y - 0.5;
+    float x0 = floor(fx);
+    float y0 = floor(fy);
+    float ax = fx - x0;
+    float ay = fy - y0;
+    int left = tileIndex(int(x0), width, u.colorB.z);
+    int right = tileIndex(int(x0) + 1, width, u.colorB.z);
+    int top = tileIndex(int(y0), height, u.colorB.w);
+    int bottom = tileIndex(int(y0) + 1, height, u.colorB.w);
+    float4 above = lerp(tileTexelPremultiplied(left, top), tileTexelPremultiplied(right, top), ax);
+    float4 below = lerp(tileTexelPremultiplied(left, bottom), tileTexelPremultiplied(right, bottom), ax);
+    float4 filtered = lerp(above, below, ay);
+
+    float coverage = u.colorA.w;
+    if (u.flags.z > 0.5)
+    {
+        float cd = sdRoundedRect(pixel - u.clipRect.xy, u.clipRect.zw, u.clipRadii);
+        coverage *= clamp(0.5 - cd, 0.0, 1.0);
+    }
+
+    float4 result = filtered * coverage;
+    if (result.a <= 0.0) discard;
+    return result;  // premultiplied linear; the sRGB target encodes on store
+}
+
+// LayerOpacityMask.Beyond: a position "infinitely far" along the ray, past every stop (the vocabulary bounds an
+// offset by a million) and finite, since fast-math may drop an infinity. Every position is held within it, so the
+// squares of a radial's distance never overflow.
+static const float maskBeyond = 1.0e18;
+
+// LayerOpacityMask.ParameterAt, not clamped to 0..1: a stop may sit past 1 or before 0, so Paint's clamped
+// parameter cannot serve. flags.y 1 linear (the axis in `gradient`), 2 radial (the centre and the two radii in the
+// same four floats). A radius of nothing on an axis is CSS's degenerate ellipse: the position is maskBeyond
+// everywhere off that axis's centre line.
+float maskParameter(float2 local)
+{
+    if (u.flags.y > 1.5)
+    {
+        float2 offset = local - u.gradient.xy;
+        float dx = 0.0;
+        float dy = 0.0;
+        bool beyond = false;
+        if (u.gradient.z > 0.0) dx = clamp(offset.x / u.gradient.z, -maskBeyond, maskBeyond); else if (offset.x != 0.0) beyond = true;
+        if (u.gradient.w > 0.0) dy = clamp(offset.y / u.gradient.w, -maskBeyond, maskBeyond); else if (offset.y != 0.0) beyond = true;
+        return beyond ? maskBeyond : min(sqrt(dx * dx + dy * dy), maskBeyond);
+    }
+    float2 axis = u.gradient.zw - u.gradient.xy;
+    float len2 = dot(axis, axis);
+    return len2 <= 0.0 ? 0.0 : clamp(dot(local - u.gradient.xy, axis) / len2, -maskBeyond, maskBeyond);
+}
+
+// A stop's offset and opacity, read by Load from the stop texture MaskStops lays out: colorB.x stops a row, colorB.y
+// rows of offsets, then as many rows of opacities.
+float maskStopOffset(int index)
+{
+    int width = int(u.colorB.x);
+    return coverageTexture.Load(int3(index % width, index / width, 0));
+}
+
+float maskStopOpacity(int index)
+{
+    int width = int(u.colorB.x);
+    return coverageTexture.Load(int3(index % width, int(u.colorB.y) + index / width, 0));
+}
+
+// LayerOpacityMask.OpacityAt over the stop texture, read by Load texel by texel and NEVER filtered, flags.w stops.
+// The stop is found by a binary search for the first offset past t, so a pixel reads O(log N) texels however many
+// stops there are. Piecewise linear between the stops, the first stop's opacity before it and the last stop's after
+// it, the later stop of a pair at one offset from the step on: a hard stop is as hard as the browsers draw it, which a
+// filtered ramp would soften.
+float maskOpacity(float t)
+{
+    int count = int(u.flags.w);
+    if (t != t) return maskStopOpacity(count - 1);
+    int low = 0;
+    int high = count;
+    while (low < high)
+    {
+        int middle = (low + high) / 2;
+        if (maskStopOffset(middle) <= t) low = middle + 1; else high = middle;
+    }
+    int at = low - 1;
+    if (at < 0) return maskStopOpacity(0);
+    if (at == count - 1) return maskStopOpacity(count - 1);
+    float fromOffset = maskStopOffset(at);
+    float toOffset = maskStopOffset(at + 1);
+    float opacityFrom = maskStopOpacity(at);
+    float opacityTo = maskStopOpacity(at + 1);
+    return opacityFrom + (opacityTo - opacityFrom) * saturate((t - fromOffset) / (toOffset - fromOffset));
+}
+
+// #1938 — a masked GROUP layer's composite: the layer a subtree drew into (the colour slot, premultiplied
+// linear like layer_composite's) multiplied at every device pixel by the mask's opacity at the pixel's LOCAL
+// point, so the mask follows the node's transform and is exact at any scale. Transliterates LayerOpacityMask
+// (the normative C#). Uniform reuse, no new slot: inv0/inv1 the node's inverse transform (device → local) and
+// inv0.w its scale, rect the node's local rect (the composite is nothing outside it, its edge antialiased),
+// gradient the geometry, flags.y the kind, flags.w the stop count and colorB.xy the stop texture's layout,
+// flags.z and clipRect/clipRadii the clip, colorA.a the layer's alpha. The layer is the surface's size, so it is read by DEVICE pixel.
+[shader("fragment")]
+float4 opacity_mask_composite(float4 position: SV_Position) : SV_Target
+{
+    float2 pixel = position.xy;
+    float2 local = float2(
+        pixel.x * u.inv0.x + pixel.y * u.inv0.y + u.inv0.z,
+        pixel.x * u.inv1.x + pixel.y * u.inv1.y + u.inv1.z);
+
+    // The node's rect cuts what overflows it, its edge antialiased as a fill's is: the local distance scaled to
+    // device pixels by inv0.w, so a rect on whole device pixels leaves every centre wholly in or out.
+    float edge = clamp(0.5 - sdRoundedRect(local - u.rect.xy, u.rect.zw, float4(0.0, 0.0, 0.0, 0.0)) * u.inv0.w, 0.0, 1.0);
+    if (edge <= 0.0) discard;
+
+    float4 texel = colorTexture.Load(int3(int2(pixel), 0));
+    if (texel.a <= 0.0) discard;
+
+    float alpha = u.colorA.a * edge * maskOpacity(maskParameter(local));
+    if (u.flags.z > 0.5)
+    {
+        float cd = sdRoundedRect(pixel - u.clipRect.xy, u.clipRect.zw, u.clipRadii);
+        alpha *= clamp(0.5 - cd, 0.0, 1.0);
+    }
+    // Not a number is nothing (a NaN passes `alpha <= 0`), and no alpha is more than the texel: the Reference
+    // backend skips and caps the same.
+    if (!(alpha > 0.0)) discard;
+
+    return texel * min(alpha, 1.0);
 }

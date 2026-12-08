@@ -63,6 +63,7 @@ Each of these has a test that names its handoff block, so the figure cannot drif
 | C7 Slider | `role="slider"` with no `aria-valuenow` — invalid ARIA, the value never announced | `AdjustableValueTests` |
 | A11 Image | no `case Image` in the native semantics walk — alt text was silent on Photon | `GraphicSemanticsTests` |
 | B14 ProgressBar | no `role="progressbar"` and no value on either realizer — the bar painted a fact and never stated it | `ProgressSemanticsTests` |
+| B2 ListItem | a pressable row was named by its title alone, so its subtitle was never announced, where the frames merge them | `ListsTakeTheDevelopersContentTests` |
 | B18 Banner · C4 Toast (web) | neither could be announced: a banner was an unannotated Box, a toast a non-modal layer both realizers strip every semantic from. Photon carries the region and its urgency and does not POST yet — the semantics tree is a per-frame snapshot with no diff (#247) | `LiveRegionSemanticsTests` |
 
 ### Found while fixing, not by the audit
@@ -370,9 +371,9 @@ the pill's 40 down.
 
   ```
   Avatar.cs  public sealed class Avatar : StatelessComponent
-  Avatar.cs  public Avatar(string initials, SizeVariant size = SizeVariant.Medium, string? name = null)
+  Avatar.cs  public Avatar(string initials, SizeVariant size = SizeVariant.Medium, string? name = null, BadgeTheme? style = null)
   UI.cs  public static Avatar Avatar(string initials, SizeVariant size = SizeVariant.Medium,
-  UI.cs      new Avatar(initials, size, name);
+  UI.cs      new Avatar(initials, size, name, style);
   ```
 
 ### B8 Chip · semantics · **CONFIRMED**
@@ -385,7 +386,7 @@ the pill's 40 down.
   ```
   Chip.cs  ? new Pressable(box, OnPressed)
   Chip.cs    {
-  Chip.cs        Label = Label,
+  Chip.cs                // No Label: the chip is named by the words of its child, as both targets name a control that
   Chip.cs  Pressed = pressedFill is null ? null : new StyleDiff { Background = pressedFill },   // the pressed fill is the box's own Pressed diff since #616
   WebLoweringVisitor.Interaction.cs  AriaPressed = pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
   ```
@@ -511,7 +512,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomSheet.cs  public BottomSheet(VisualNode content, Action? onDismiss = null, bool dismissible = true)
+  BottomSheet.cs  public BottomSheet(VisualNode content, Action? onDismiss = null, bool dismissible = true, ModalTheme? style = null)
   BottomSheet.cs  /// drag-to-dismiss (gesture polish), detents.
   ```
 
@@ -569,7 +570,7 @@ the pill's 40 down.
 
   ```
   Toast.cs    public Toast(string message, Variant status = Variant.Info,
-  Toast.cs        string? actionLabel = null, Action? onAction = null)
+  Toast.cs        string? actionLabel = null, Action? onAction = null, NoticeTheme? style = null)
   ```
 
 ### C5 Drawer · missing-component · **unverified**
@@ -580,7 +581,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Drawer.cs  public Drawer(VisualNode content, bool open, Action? onDismiss = null)
+  Drawer.cs  public Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null)
   Drawer.cs  public VisualNode Content { get; init; }
   ```
 
@@ -618,7 +619,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Drawer.cs  Elevation = theme.Modal?.DrawerElevation ?? 3,
+  Drawer.cs  Elevation = slot?.DrawerElevation ?? 3,
   PhotonTheme.cs  3 => new ShadowSpec(6, 16, -2, Shadow(0.16f, 0.52f)),
           4 => new ShadowSpec(12, 28, -4, Shadow(0.20f, 0.56f)),
   ```
@@ -1370,11 +1371,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Button.cs`
 - **Handoff**: new Button("Continue", variant: Variant.Primary, size: SizeVariant.Medium, icon: Icons.ArrowRight?, loading: false, onPressed: fn)
-- **Code**: The constructor takes only (label, variant, size, onPressed) and the mandated factory surface mirrors it exactly (UI.cs UI.Button), so the handoff's call does not compile. `icon` and `loading` exist only as init-only properties reachable through `new Button(…) { Leading = …, Loading = true }` — i.e. unreachable from the `using static UI` factory form the SDK prescribes. The icon slot is also typed IconGlyph, not Icons: callers must write `CuratedIcons.Resolve(Icons.Plus)` (samples/WalletMobile/WalletApp.cs:617).
+- **Code**: The constructor takes only (child, variant, size, onPressed, style) and the mandated factory surface mirrors it exactly (UI.cs UI.Button), so the handoff's call does not compile. `icon` and `loading` exist only as init-only properties reachable through `new Button(…) { Leading = …, Loading = true }` — i.e. unreachable from the `using static UI` factory form the SDK prescribes. The icon slot is also typed IconGlyph, not Icons: callers must write `CuratedIcons.Resolve(Icons.Plus)` (samples/WalletMobile/WalletApp.cs:617).
 - **Evidence**:
 
   ```
-  Button.cs  public Button(string label, Variant variant = Variant.Primary, SizeVariant size = SizeVariant.Medium,\n        Action? onPressed = null)   /  UI.cs  public static Button Button(string label, Variant variant = Variant.Primary,\n        SizeVariant size = SizeVariant.Medium, Action? onPressed = null) =>\n        new Button(label, variant, size, onPressed);
+  Button.cs  public Button(VisualNode child, Variant variant = Variant.Primary, SizeVariant size = SizeVariant.Medium,\n        Action? onPressed = null, ButtonTheme? style = null)   /  UI.cs  public static Button Button(VisualNode child, Variant variant = Variant.Primary,\n        SizeVariant size = SizeVariant.Medium, Action? onPressed = null, ButtonTheme? style = null) =>\n        new Button(child, variant, size, onPressed, style);
   ```
 
 ### A13 IconButton · missing-feature · **CONFIRMED**
@@ -1419,20 +1420,21 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ListItem.cs  content.Add(new Text(subtitle, TypeRole.Caption, theme.TextSecondary,
+  ListItem.cs  Foreground = slot?.SubtitleColor ?? theme.TextSecondary,   (and the caption role the box states)
   PhotonTheme.cs  TypeRole.Caption => new TypeStyle(12, 16, FontWeight.Medium, 0.2f, 1.3f),
-  ListItem.cs  StyleOverride = new TypeStyle(slot?.TitleSize ?? 15, slot?.TitleLineHeight ?? 20, slot?.TitleWeight ?? FontWeight.Medium, 0, 1.3f),   (cf. the title's own)
+  ListItem.cs  Type = new TypeStyle(slot?.TitleSize ?? 15, slot?.TitleLineHeight ?? 20,   (cf. the title's own)
   ```
 
 ### B2 List · ListItem · semantics · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/ListItem.cs`
 - **Handoff**: "A11y: one merged node per row — \"Wi-Fi, Photon-5G, button\""
-- **Code**: The Pressable's Label is set to the Title alone, and the realizer emits it as aria-label on the row element (WebLoweringVisitor.Interaction.cs LowerPressable). aria-label REPLACES the element's text content as the accessible name, so the subtitle inside the row is never announced: the row reads "Wi-Fi, button", not "Wi-Fi, Photon-5G, button".
+- **Code**: The Pressable's Label is set to the Title alone, and the realizer emits it as aria-label on the row element (WebLoweringVisitor.Interaction.cs LowerPressable). aria-label REPLACES the element's text content as the accessible name, so the subtitle inside the row is never announced: the row reads "Wi-Fi, button", not "Wi-Fi, Photon-5G, button". FIXED by #1615: the row's title and subtitle became nodes, and its Pressable states no Label, so both targets name the row by the words inside it, its title's and then its subtitle's, as Flutter's ListTile merges them.
+- **Guard**: `ListsTakeTheDevelopersContentTests` — a pressable row whose title is a component and whose subtitle is "3 new" is named "Inbox 3 new" on the web and on Photon.
 - **Evidence**:
 
   ```
-  ListItem.cs  Label = Title,
+  ListItem.cs  // No Label: the row is named by the words of its title and its subtitle, as both targets name a
   WebLoweringVisitor.Interaction.cs  AriaLabel = pressable.Label,
   ```
 
@@ -1445,7 +1447,7 @@ the pill's 40 down.
 
   ```
   ListItem.cs  var column = new Column(gap: 0) { Width = SizeValue.Fill };
-  ListItem.cs  return column;
+  ListItem.cs  return Style is null ? column : new Theme(theme, column);
   ```
 
 ### B2 List · ListItem · behaviour · **CONFIRMED**
@@ -1472,7 +1474,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  src/eQuantic.UI.Components/SwipeableRow.cs  public SwipeableRow(VisualNode child, string actionLabel, Icons actionIcon, Action? onAction = null)  — no context-menu hook on this or any node type
+  src/eQuantic.UI.Components/SwipeableRow.cs  public SwipeableRow(VisualNode child, VisualNode actionTitle, Icons actionIcon,  — no context-menu hook on this or any node type
   ```
 
 ### B3 AppBar · documented-deviation · **unverified**
@@ -1685,7 +1687,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Avatar.cs  public Avatar(string initials, SizeVariant size = SizeVariant.Medium, string? name = null)
+  Avatar.cs  public Avatar(string initials, SizeVariant size = SizeVariant.Medium, string? name = null, BadgeTheme? style = null)
   Avatar.cs  public string? ImageSource { get; init; }
   Avatar.cs  public PresenceStatus Status { get; init; }
   UI.cs  public static Avatar Avatar(string initials, SizeVariant size = SizeVariant.Medium,
@@ -1992,7 +1994,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  EmptyState.cs  public EmptyState(Icon icon, string title, string? body = null)
+  EmptyState.cs  public EmptyState(Icon icon, string title, string? body = null, BadgeTheme? style = null)
   EmptyState.cs  var wellContent = new Icon(Icon.Glyph, slot?.WellIconSize ?? IconSize.Lg, slot?.WellIconColor ?? theme.TextMuted) .Centered();
   ```
 
@@ -2104,11 +2106,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/BottomSheet.cs`
 - **Handoff**: Dialog role; focus trapped; first focus = title
-- **Code**: Nothing in the sheet is marked InitialFocus, so focus lands on the Overlay container (tabindex=-1, WebLoweringVisitor.Containers.cs LowerOverlay). The doc comment names and justifies it: "with nothing focusable in the sheet, focus lands on the sheet container itself, which is what §10 asks for" (BottomSheet.cs:10-12). Note the sheet also passes no Overlay.Label, so a reader hears "dialog" with no name — the title is inside Content, which the component never sees.
+- **Code**: Nothing in the sheet is marked InitialFocus, so focus lands on the Overlay container (tabindex=-1, WebLoweringVisitor.Containers.cs LowerOverlay). The doc comment names and justifies it: "with nothing focusable in the sheet, focus lands on the sheet container itself, which is what §10 asks for" (BottomSheet.cs:10-12). The sheet passes its `label` to Overlay.Label (#2020): a date picker's sheet is heard as "Choose date", and a sheet built with no label is still heard as "dialog" with no name, since its title is inside Content, which the component never sees.
 - **Evidence**:
 
   ```
-  BottomSheet.cs        var layer = new Overlay(layers);
+  BottomSheet.cs        var layer = new Overlay(layers) { Label = Label };
   ```
 
 ### C1 BottomSheet · missing-feature · **unverified**
@@ -2170,12 +2172,12 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Dialog.cs`
 - **Handoff**: Destructive announced "…, destructive"
-- **Code**: No action label is ever suffixed. Dialog.cs:60 builds a plain Button with action.Label verbatim, and Button.cs:132 passes that same string as the Pressable's accessible name — Button.cs contains no occurrence of "destructive" at all. The only destructive signal is the layer's role escalation to alertdialog; the button itself sounds identical to a safe one.
+- **Code**: No action label is ever suffixed. Dialog.cs:60 builds a plain Button with action.Label verbatim, and Button.cs names its Pressable by the words of that same child (#1607) — Button.cs contains no occurrence of "destructive" at all. The only destructive signal is the layer's role escalation to alertdialog; the button itself sounds identical to a safe one.
 - **Evidence**:
 
   ```
   Dialog.cs            actions.Add(new Button(action.Label, action.Variant, SizeVariant.Medium, action.OnPressed)
-  Button.cs            Label = Label,
+  Button.cs            // No Label: the button is named by the words of its child, as both targets name a control
   ```
 
 ### C4 Toast · metric · **unverified**
@@ -2367,11 +2369,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Slider.cs`
 - **Handoff**: new Slider(value, onChanged, min: 0, max: 100, step: null, haptics: true) ... + haptic per detent; min/max edges get a firmer haptic.
-- **Code**: there is no haptics parameter and no haptic feedback anywhere in the framework — the constructor takes only value and onChanged (Slider.cs Slider.Slider), and a case-insensitive grep for "haptic" across src/ matches nothing outside node_modules.
+- **Code**: there is no haptics parameter and no haptic feedback anywhere in the framework — the constructor takes only the value, onChanged and its style (Slider.cs Slider.Slider), and a case-insensitive grep for "haptic" across src/ matches nothing outside node_modules.
 - **Evidence**:
 
   ```
-  Slider.cs  public Slider(float value, Action<float>? onChanged = null)
+  Slider.cs  public Slider(float value, Action<float>? onChanged = null, SelectionControlsTheme? style = null)
   Slider.cs  Value = value;  OnChanged = onChanged;
   ```
 
@@ -2751,7 +2753,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Box.cs`
 - **Handoff**: A Box is the engine's rrect surfaced as a widget: 1 fill draw + optional border draw + optional shadow draw. … Paint order: shadow → fill (solid or 2-stop linear gradient) → border (inside stroke) → child.
-- **Code**: BoxStyle carries two further fill layers beyond the single fill: Pattern, a repeating hairline grid (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs), and Glow, a radial gradient (121). Both reach paint — EmitChrome takes gradient, pattern and glow together (EmitVisitor.Chrome.cs:121) and the web stacks them as background-image layers (WebLoweringVisitor.Containers.cs BackgroundLayers). The documented order is grid below gradient, glow above the grid, which is a four-layer fill, not one.
+- **Code**: BoxStyle carries two further fill layers beyond the single fill: Patterns, a list of repeating layers (a hairline grid, a vector drawing or an image, src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs), and Glow, a radial gradient (121). Both reach paint — EmitChrome takes gradient, patterns and glow together (EmitVisitor.Chrome.cs:121) and the web stacks them as background-image layers (Patterns/BackgroundLayers.cs BackgroundLayers). The documented order is grid below gradient, glow above the grid, which is a four-layer fill, not one.
 - **Evidence**:
 
   ```
@@ -2962,7 +2964,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Image.cs`
 - **Handoff**: "Loading: SurfaceSubtle fill (or Skeleton shimmer when inside one). Error: SurfaceSubtle + Md broken-image glyph in TextMuted. Decoded image crossfades in, 200ms."
-- **Code**: Neither realizer has a loading or error state: the web lowering emits a bare <img> with src/alt and no placeholder, no error fallback and no crossfade (WebLoweringVisitor.Graphics.cs LowerImage); the native path draws a plain SurfaceSubtle rrect on a null/failed decode, with no Md broken-image glyph in TextMuted and no 200ms fade (EmitVisitor.Media.cs:270-274). Stated reason: the class doc fences "the loading/error states and the decode crossfade" to the asset/animation systems.
+- **Code**: Neither realizer has a loading or error state: the web lowering emits a bare <img> with src/alt and no placeholder, no error fallback and no crossfade (WebLoweringVisitor.Graphics.cs LowerImage); the native path draws a plain SurfaceSubtle rrect on a null/failed decode, with no Md broken-image glyph in TextMuted and no 200ms fade (EmitVisitor.Media.cs:219-223). Stated reason: the class doc fences "the loading/error states and the decode crossfade" to the asset/animation systems.
 - **Evidence**:
 
   ```
@@ -2971,7 +2973,7 @@ the pill's 40 down.
       builder.FillRRect(new RRect(node.Bounds, image.CornerRadius),
           Paint.Solid(theme.SurfaceSubtle.Resolve(mode)));
       return;
-  }                                                     // EmitVisitor.Media.cs:270-274
+  }                                                     // EmitVisitor.Media.cs:219-223
   ```
 
 ### A11 Image · missing-feature · **CONFIRMED**
@@ -2983,19 +2985,19 @@ the pill's 40 down.
 
   ```
   var decoded = loader.Load(image.Source);
-  data = decoded is null ? null : TextureData.Rgba(decoded.Width, decoded.Height, decoded.Rgba);   // EmitVisitor.Media.cs:265-266
+  data = decoded is null ? null : TextureData.Rgba(decoded.Width, decoded.Height, decoded.Rgba);   // EmitVisitor.Media.cs:214-215
   ```
 
 ### A11 Image · missing-feature · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Image.cs`
 - **Handoff**: "atlas pages evict LRU under memory pressure (M4 lifecycle)"
-- **Code**: The native image cache is an unbounded Dictionary keyed by source string with no eviction policy, no LRU ordering, no size cap and no memory-pressure hook — entries are only ever added (MotionScope.cs:33 declares it, EmitVisitor.Media.cs:267 writes it). Not named as a fence in the Image or EmitImage doc comments.
+- **Code**: The native image cache is an unbounded Dictionary keyed by source string with no eviction policy, no LRU ordering, no size cap and no memory-pressure hook — entries are only ever added (MotionScope.cs:33 declares it, EmitVisitor.Media.cs:216 writes it). Not named as a fence in the Image or EmitImage doc comments.
 - **Evidence**:
 
   ```
   public Dictionary<string, TextureData?>? ImageCache { get; init; }   // MotionScope.cs:33
-  cache?[image.Source] = data;                                          // EmitVisitor.Media.cs:267
+  cache?[image.Source] = data;                                          // EmitVisitor.Media.cs:216
   ```
 
 ### A12 Button · documented-deviation · **CONFIRMED**
@@ -3153,12 +3155,12 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Chip.cs`
 - **Handoff**: "selection change animates check-in Fast 100ms"
-- **Code**: The check glyph is added to / removed from the Row unconditionally on rebuild with no motion wrapper (Chip.cs:69-72), so it pops in and out. Only the background transitions (the generated .eq-pressable rule animates background-color alone, src/eQuantic.UI.Web/ThemeStylesheet.cs:92).
+- **Code**: The check glyph is added to / removed from the Row unconditionally on rebuild with no motion wrapper (Chip.cs:69-72; in the avatar's place since #1607), so it pops in and out. Only the background transitions (the generated .eq-pressable rule animates background-color alone, src/eQuantic.UI.Web/ThemeStylesheet.cs:92).
 - **Evidence**:
 
   ```
   Chip.cs  if (Kind == ChipKind.Filter && Selected)
-  Chip.cs      content.Add(new Icon(Icons.Check, slot?.IconSize ?? IconSize.Sm, textColor));
+  Chip.cs      content.Add(new Icon(Icons.Check, iconSize, textColor));
   ```
 
 ### B8 Chip · missing-feature · **CONFIRMED**
@@ -3266,11 +3268,13 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Checkbox.cs`
 - **Handoff**: `new Checkbox(checked, onChanged, label: "…", tristate: false)`
-- **Code**: There is no `tristate` slot. The third state is modelled as an explicit `Indeterminate` init property that states the current mixed value rather than enabling a mode, and the cycle "mixed → checked → unchecked" is left entirely to the caller (OnChanged is a bare `Action`, and the doc says "Pressing it is the caller's call"). Checkbox.cs:15, :36.
+- **Code**: There is no `tristate` slot. The third state is modelled as an explicit `Indeterminate` init property that states the current mixed value rather than enabling a mode, and the cycle "mixed → checked → unchecked" is left entirely to the caller (OnChanged is a bare `Action`, and the doc says "Pressing it is the caller's call") (Checkbox.cs Checkbox.Checkbox, Checkbox.Indeterminate).
 - **Evidence**:
 
   ```
-  Checkbox.cs:15 — `public Checkbox(bool @checked, Action? onChanged = null, string? label = null)`; Checkbox.cs:36 — `public bool Indeterminate { get; init; }`
+  Checkbox.cs  public Checkbox(bool @checked, Action? onChanged = null, string? label = null,
+  Checkbox.cs      SelectionControlsTheme? style = null)
+  Checkbox.cs  public bool Indeterminate { get; init; }
   ```
 
 ### B12 Switch · documented-deviation · **unverified**
@@ -3347,7 +3351,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Spinner.cs`
 - **Handoff**: Appears only after a 400ms delay (skip flash for fast ops).
-- **Code**: Spinner.AppearDelayMs has exactly one consumer, the generated web stylesheet (ThemeStylesheet.cs:203). EmitVisitor.EmitSpinner (EmitVisitor.Media.cs:360-388) paints the bars from frame 0 with no appear gate, so the native spinner flashes on fast operations. The Spinner doc names the fence: the delay "is generated CSS on web and joins the native transition animator".
+- **Code**: Spinner.AppearDelayMs has exactly one consumer, the generated web stylesheet (ThemeStylesheet.cs:203). EmitVisitor.EmitSpinner (EmitVisitor.Media.cs:309-337) paints the bars from frame 0 with no appear gate, so the native spinner flashes on fast operations. The Spinner doc names the fence: the delay "is generated CSS on web and joins the native transition animator".
 - **Evidence**:
 
   ```

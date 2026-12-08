@@ -35,7 +35,19 @@ public class TextEntryKindRealizerTests
         { TextEntryKind.Url, "text", "url", "url" },
         { TextEntryKind.Number, "text", "numeric", null },
         { TextEntryKind.Decimal, "text", "decimal", null },
+        // No inputmode opens a pad with a minus on an iPhone: a signed number asks for the text keyboard (#2077).
+        { TextEntryKind.SignedNumber, "text", "text", null },
+        { TextEntryKind.SignedDecimal, "text", "text", null },
     };
+
+    /// <summary>Derived, never listed: every kind but prose says its keyboard, so a kind added to the vocabulary
+    /// without an arm here does not fall through to the text field's silence.</summary>
+    [Fact]
+    public void EveryKindButText_SaysItsKeyboard()
+    {
+        foreach (var kind in Enum.GetValues<TextEntryKind>().Where(kind => kind != TextEntryKind.Text))
+            Input(new TextEntry("") { Kind = kind }).Attributes.Should().ContainKey("inputmode", "{0} is a kind", kind);
+    }
 
     [Theory]
     [MemberData(nameof(Kinds))]
@@ -49,6 +61,8 @@ public class TextEntryKindRealizerTests
         input.Attributes.GetValueOrDefault("autocomplete").Should().Be(autofill);
         input.Attributes["spellcheck"].Should().Be("false");
         input.Attributes["autocapitalize"].Should().Be("none");
+        // Safari autocorrects, and offers words over the keyboard, until it reads off (#2115).
+        input.Attributes["autocorrect"].Should().Be("off");
     }
 
     [Fact]
@@ -57,7 +71,7 @@ public class TextEntryKindRealizerTests
         var input = Input(new TextEntry("hello"));
 
         input.Attributes["type"].Should().Be("text");
-        input.Attributes.Should().NotContainKeys("inputmode", "autocomplete", "spellcheck", "autocapitalize");
+        input.Attributes.Should().NotContainKeys("inputmode", "autocomplete", "spellcheck", "autocapitalize", "autocorrect");
     }
 
     /// <summary>The selection API refuses `type="email"` and `type="number"` (`setSelectionRange` throws), and
@@ -76,6 +90,10 @@ public class TextEntryKindRealizerTests
         input.Attributes["type"].Should().Be("password");
         input.Attributes["inputmode"].Should().Be("numeric");
 
+        var signed = Input(new TextEntry("") { Kind = TextEntryKind.SignedNumber, Obscure = true });
+        signed.Attributes["type"].Should().Be("password");
+        signed.Attributes["inputmode"].Should().Be("text");
+
         var phone = Input(new TextEntry("") { Kind = TextEntryKind.Phone, Obscure = true });
         phone.Attributes["type"].Should().Be("password");
         phone.Attributes["inputmode"].Should().Be("tel");
@@ -93,16 +111,16 @@ public class TextEntryKindRealizerTests
     [Fact]
     public void ATextInput_HandsItsKindToTheEntry()
     {
-        var tree = WebRealizer.Lower(new TextInput("", null, "E-mail", kind: TextEntryKind.Email), Theme).Render();
+        var tree = WebRealizer.Lower(new TextInput("", null, semanticLabel: "E-mail", kind: TextEntryKind.Email), Theme).Render();
         var input = Walk(tree).Single(n => n.Tag == "input");
         input.Attributes["inputmode"].Should().Be("email");
         input.Attributes["aria-label"].Should().Be("E-mail");
     }
 
     [Fact]
-    public void APrefixAndASuffix_AreDrawnAroundTheEntry_AndNameIt()
+    public void APrefixAndASuffix_AreDrawnAroundTheEntry_AndFollowItsSemanticLabel()
     {
-        var tree = WebRealizer.Lower(new TextInput("12", null, "Price", prefix: "€", suffix: "per kg"), Theme).Render();
+        var tree = WebRealizer.Lower(new TextInput("12", null, semanticLabel: "Price", prefix: "€", suffix: "per kg"), Theme).Render();
 
         var input = Walk(tree).Single(n => n.Tag == "input");
         input.Attributes["aria-label"].Should().Be("Price (€ per kg)");
@@ -116,11 +134,24 @@ public class TextEntryKindRealizerTests
     }
 
     [Fact]
-    public void WithNoAffix_TheNameIsTheLabel_AndWithNoLabel_ThereIsNone()
+    public void WithNoAffix_TheNameIsTheSemanticLabel_AndWithNone_ThereIsNone()
     {
-        Walk(WebRealizer.Lower(new TextInput("", null, "Name"), Theme).Render())
+        Walk(WebRealizer.Lower(new TextInput("", null, semanticLabel: "Name"), Theme).Render())
             .Single(n => n.Tag == "input").Attributes["aria-label"].Should().Be("Name");
-        Walk(WebRealizer.Lower(new TextInput("", null, "", suffix: "g"), Theme).Render())
+        Walk(WebRealizer.Lower(new TextInput("", null, suffix: "g"), Theme).Render())
             .Single(n => n.Tag == "input").Attributes.Should().NotContainKey("aria-label");
+    }
+
+    /// <summary>Beside a title the affixes are read where they stand, and the title alone names the entry: a part for
+    /// an affix would reach the entry in its row first, and the title one level out would name the dialog (#1609).</summary>
+    [Fact]
+    public void BesideATitle_TheAffixesAreReadWhereTheyStand_AndTheTitleNamesTheEntry()
+    {
+        var tree = WebRealizer.Lower(new TextInput("12", null, "Price", prefix: "€", suffix: "per kg"), Theme).Render();
+
+        var input = Walk(tree).Single(n => n.Tag == "input");
+        input.Attributes.Should().NotContainKey("aria-label");
+        var titled = Walk(tree).Single(n => n.Attributes.GetValueOrDefault("id") == input.Attributes["aria-labelledby"]);
+        string.Concat(Walk(titled).Where(n => n.Tag == "#text").Select(n => n.TextContent)).Should().Be("Price");
     }
 }

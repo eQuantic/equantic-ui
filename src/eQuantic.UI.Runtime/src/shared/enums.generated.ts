@@ -1,6 +1,6 @@
 /**
  * GENERATED — do not edit. One string union per non-flags enum of the C# vocabulary
- * (eQuantic.UI.Primitives, eQuantic.UI.Code and eQuantic.UI.Sheet), spelled as the
+ * (eQuantic.UI.Primitives, eQuantic.UI.Code, eQuantic.UI.Sheet and eQuantic.UI.Masking), spelled as the
  * transpiler emits its members: camelCase strings.
  * Regenerate: EQ_UPDATE_ENUMS_TS=1 dotnet test eQuantic.UI.Web.Tests
  * (EnumUnionsTsGeneratorTests pins this file byte-for-byte against the generator).
@@ -25,6 +25,8 @@ export type AppIconUseValue = 'launcher' | 'small';
 
 export type BiometricResultValue =
   'succeeded' | 'failed' | 'cancelled' | 'fallbackRequested' | 'notEnrolled' | 'unavailable';
+
+export type BoxAreaValue = 'border' | 'padding' | 'content';
 
 export type CodeCommandValue =
   'none' | 'cursorLeft' | 'cursorLeftSelect' | 'cursorRight' | 'cursorRightSelect' | 'cursorUp'
@@ -130,6 +132,8 @@ export type IconsValue =
 
 export type ImageFitValue = 'contain' | 'cover' | 'stretch';
 
+export type InsertKeyModeValue = 'default' | 'insert' | 'overwrite';
+
 export type KeyboardConventionValue = 'standard' | 'apple';
 
 export type LiveRegionUrgencyValue = 'polite' | 'assertive';
@@ -137,6 +141,14 @@ export type LiveRegionUrgencyValue = 'polite' | 'assertive';
 export type LoopEffectValue = 'slideX';
 
 export type MainAlignValue = 'start' | 'center' | 'end' | 'spaceBetween';
+
+export type MaskCaseConversionValue = 'none' | 'toLower' | 'toUpper';
+
+export type MaskResultHintValue =
+  'unknown' | 'characterEscaped' | 'noEffect' | 'sideEffect' | 'success' | 'positionOutOfRange'
+  | 'nonEditPosition' | 'unavailableEditPosition' | 'promptCharNotAllowed' | 'invalidInput'
+  | 'signedDigitExpected' | 'letterExpected' | 'digitExpected' | 'alphanumericCharacterExpected'
+  | 'asciiCharacterExpected';
 
 export type NavigableMoveValue =
   'previousItem' | 'nextItem' | 'previousRow' | 'nextRow' | 'previousPage' | 'nextPage'
@@ -146,8 +158,12 @@ export type NavigableRoleValue = 'grid' | 'tree';
 
 export type NetworkKindValue = 'none' | 'wifi' | 'cellular' | 'wired' | 'other';
 
+export type OpacityGradientKindValue = 'linear' | 'radial';
+
 export type PasskeyOutcomeValue =
   'unavailable' | 'succeeded' | 'cancelled' | 'alreadyRegistered' | 'failed';
+
+export type PatternKindValue = 'grid' | 'drawing' | 'image';
 
 export type PermissionStateValue =
   'notDetermined' | 'granted' | 'denied' | 'limited' | 'unavailable';
@@ -164,6 +180,9 @@ export type PresenceMotionValue = 'fade' | 'slideUp';
 export type PressableRoleValue =
   'button' | 'radio' | 'checkbox' | 'switch' | 'tab' | 'menuItem' | 'option' | 'destination'
   | 'gridCell' | 'treeItem';
+
+export type RadialExtentKindValue =
+  'farthestCorner' | 'closestSide' | 'farthestSide' | 'closestCorner' | 'fraction' | 'dp';
 
 export type ScrollAxisValue = 'vertical' | 'horizontal' | 'both';
 
@@ -207,15 +226,26 @@ export type TableRoleValue = 'group' | 'table' | 'grid';
 
 export type TextAlignmentValue = 'start' | 'center' | 'end';
 
+export type TextCommandValue = 'undo' | 'redo' | 'toggleOverwrite';
+
 export type TextDirectionValue = 'leftToRight' | 'rightToLeft';
 
-export type TextEntryKindValue = 'text' | 'email' | 'phone' | 'url' | 'number' | 'decimal';
+export type TextEditKindValue = 'typed' | 'pasted' | 'deletedBackward' | 'deletedForward';
+
+export type TextEntryKindValue =
+  'text' | 'email' | 'phone' | 'url' | 'number' | 'decimal' | 'signedNumber' | 'signedDecimal';
 
 export type ThemeModeValue = 'light' | 'dark';
+
+export type TileAttachmentValue = 'box' | 'window';
+
+export type TileRepeatValue = 'repeat' | 'once' | 'spaced' | 'fitted';
 
 export type TypeRoleValue =
   'display' | 'heading' | 'title' | 'bodyL' | 'bodyM' | 'label' | 'caption' | 'titleSmall'
   | 'labelSmall' | 'overline';
+
+export type UploadRefusalValue = 'format' | 'size';
 
 export type UploadStateValue =
   'waiting' | 'sending' | 'paused' | 'completed' | 'failed' | 'cancelled';
@@ -241,6 +271,7 @@ export type {
     AnchorPlacementValue as $AnchorPlacementValue,
     AppIconUseValue as $AppIconUseValue,
     BiometricResultValue as $BiometricResultValue,
+    BoxAreaValue as $BoxAreaValue,
     CodeCommandValue as $CodeCommandValue,
     CodeCompletionKindValue as $CodeCompletionKindValue,
     CodeCompletionTriggerValue as $CodeCompletionTriggerValue,
@@ -272,20 +303,26 @@ export type {
     IconGlyphStyleValue as $IconGlyphStyleValue,
     IconsValue as $IconsValue,
     ImageFitValue as $ImageFitValue,
+    InsertKeyModeValue as $InsertKeyModeValue,
     KeyboardConventionValue as $KeyboardConventionValue,
     LiveRegionUrgencyValue as $LiveRegionUrgencyValue,
     LoopEffectValue as $LoopEffectValue,
     MainAlignValue as $MainAlignValue,
+    MaskCaseConversionValue as $MaskCaseConversionValue,
+    MaskResultHintValue as $MaskResultHintValue,
     NavigableMoveValue as $NavigableMoveValue,
     NavigableRoleValue as $NavigableRoleValue,
     NetworkKindValue as $NetworkKindValue,
+    OpacityGradientKindValue as $OpacityGradientKindValue,
     PasskeyOutcomeValue as $PasskeyOutcomeValue,
+    PatternKindValue as $PatternKindValue,
     PermissionStateValue as $PermissionStateValue,
     PointerCursorValue as $PointerCursorValue,
     PointerKindValue as $PointerKindValue,
     PointerPhaseValue as $PointerPhaseValue,
     PresenceMotionValue as $PresenceMotionValue,
     PressableRoleValue as $PressableRoleValue,
+    RadialExtentKindValue as $RadialExtentKindValue,
     ScrollAxisValue as $ScrollAxisValue,
     SemanticCheckValue as $SemanticCheckValue,
     SemanticRoleValue as $SemanticRoleValue,
@@ -303,10 +340,15 @@ export type {
     TableCellRoleValue as $TableCellRoleValue,
     TableRoleValue as $TableRoleValue,
     TextAlignmentValue as $TextAlignmentValue,
+    TextCommandValue as $TextCommandValue,
     TextDirectionValue as $TextDirectionValue,
+    TextEditKindValue as $TextEditKindValue,
     TextEntryKindValue as $TextEntryKindValue,
     ThemeModeValue as $ThemeModeValue,
+    TileAttachmentValue as $TileAttachmentValue,
+    TileRepeatValue as $TileRepeatValue,
     TypeRoleValue as $TypeRoleValue,
+    UploadRefusalValue as $UploadRefusalValue,
     UploadStateValue as $UploadStateValue,
     VariantValue as $VariantValue,
     VectorPaintKindValue as $VectorPaintKindValue,

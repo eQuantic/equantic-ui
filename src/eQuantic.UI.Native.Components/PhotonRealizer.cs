@@ -203,6 +203,10 @@ public sealed class RealizeResult
     /// <summary>The nodes the listeners' hit test reads, in paint order from the frame's first listener (#1562).
     /// Empty in a frame with no listener.</summary>
     internal IReadOnlyList<PointerTarget> PointerTargets { get; init; } = Array.Empty<PointerTarget>();
+
+    /// <summary>The lists this frame's regions live in, which a host that recycles its frames hands to the frame
+    /// two after this one (<see cref="FrameRegions.Reuse"/>, #2008).</summary>
+    internal FrameRegions? Regions { get; init; }
     /// <summary>The sortable lists and their items, in tree order, a list before what it holds (#1537). Empty
     /// in a frame with nothing to sort.</summary>
     internal IReadOnlyList<SortRegion> SortRegions { get; init; } = Array.Empty<SortRegion>();
@@ -329,6 +333,10 @@ public static class PhotonRealizer
         IconRasterCache? iconCache = null,
         Framework.IImageLoader? imageLoader = null,
         Dictionary<string, TextureData?>? imageCache = null,
+        // The host's cache of the tiles its boxes' patterns composite (#1937); null = the shared one.
+        PatternTileCache? patternCache = null,
+        // The host's cache of the stop textures its opacity masks draw with (#1938); null = the shared one.
+        OpacityStopCache? opacityStopCache = null,
         EdgeInsets safeAreaInsets = default,
         // A press lasts a moment and focus lasts until the user says otherwise — both outlive the
         // frame that started them, and `Build` hands back NEW nodes every time. The node is the
@@ -366,6 +374,9 @@ public static class PhotonRealizer
         EdgeInsets windowControlsInsets = default,
         // The frame before this one, whose region counts size this frame's lists (FrameRegions).
         RealizeResult? sizedLike = null,
+        // A frame its caller has DISCARDED, whose region lists this frame empties and fills instead of allocating
+        // its own (FrameRegions.Reuse, #2008). Never a frame anything still reads: its lists change under it.
+        RealizeResult? discarded = null,
         // Whether every component builds in this frame, or only the ones a SetState marked: the
         // HOST decides, because only it knows whether something it did since the last frame (input,
         // an invalidation) changed what a build would read.
@@ -403,7 +414,7 @@ public static class PhotonRealizer
         var layout = LayoutEngine.Layout(root, viewportWidth, viewportHeight, context,
             rootStretch: StretchKind.Block, rootElement: rootElement);
 
-        var regions = new FrameRegions(sizedLike);
+        var regions = discarded?.Regions?.Reuse() ?? new FrameRegions(sizedLike);
         var motion = new MotionScope(timeMs, reducedMotion)
         {
             Presences = presences,
@@ -418,6 +429,10 @@ public static class PhotonRealizer
             TypeScale = typeScale,
             IconRasterizer = iconRasterizer,
             IconCache = iconCache,
+            PatternCache = patternCache,
+            StopCache = opacityStopCache,
+            // Whatever the host drew the frame under (its render scale), before anything of the tree.
+            Root = builder.CurrentTransform,
         };
         var overlays = new List<QueuedLayer>();
         var input = new InputSink(regions);
@@ -459,6 +474,10 @@ public static class PhotonRealizer
             // Under the look where the layer was queued (#1577), measured and painted alike.
             var overlayLayout = LayoutEngine.Layout(queued.Layer.Child, viewportWidth, viewportHeight,
                 context, rootElement: layerElement, around: queued.Content);
+            // An anchored panel past the viewport's start or end edge comes back inside, its inset from the edge, as
+            // the web's runtime moves it (#1933): its width is known only now.
+            if (queued.KeptInside is { } kept && LaidOut(overlayLayout, kept) is { } laidPanel)
+                KeepInside(laidPanel, viewportWidth);
             overlayRoots.Add(overlayLayout);
             realizedLayers.Add(queued.Layer);
             layerLooks.Add(queued.Content);
@@ -512,8 +531,29 @@ public static class PhotonRealizer
             PointerTargets = regions.PointerOrEmpty,
             SortRegions = regions.SortsOrEmpty,
             OverlayLooks = layerLooks,
+            Regions = regions,
         };
     }
 
+    /// <summary>The laid-out node of <paramref name="source"/> in <paramref name="node"/>'s tree, or null.</summary>
+    private static LayoutNode? LaidOut(LayoutNode node, VisualNode source)
+    {
+        if (ReferenceEquals(node.Source, source)) return node;
+        foreach (var child in node.Children)
+            if (LaidOut(child, source) is { } found) return found;
+        return null;
+    }
 
+    /// <summary>
+    /// Moves a laid-out anchored panel back inside the viewport's width, <see cref="Anchored.ViewportInset"/> from
+    /// its start and end edges; one wider than the room between them starts at the start edge's inset (#1933).
+    /// </summary>
+    internal static void KeepInside(LayoutNode panel, float viewportWidth)
+    {
+        var inset = Anchored.ViewportInset;
+        var b = panel.Bounds;
+        var x = b.Right > viewportWidth - inset ? viewportWidth - inset - b.Width : b.X;
+        if (x < inset) x = inset;
+        panel.Offset(x - b.X, 0);
+    }
 }

@@ -116,6 +116,7 @@
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Element.get -> eQuantic.UI.Primitives.Element?
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.GetEnumerator() -> System.Collections.Generic.List<eQuantic.UI.Native.Framework.LayoutNode!>.Enumerator
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.LayoutNode(eQuantic.UI.Primitives.VisualNode! source) -> void
+[EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Offset(float dx, float dy) -> void
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Parent.get -> eQuantic.UI.Native.Framework.LayoutNode?
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Presence.get -> float
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.ScrollRange.get -> float
@@ -272,6 +273,7 @@
 [EQX0001]static eQuantic.UI.Native.Framework.NodeStates.For<T>(eQuantic.UI.Primitives.Element? at) -> T?
 [EQX0001]static eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.operator !=(eQuantic.UI.Native.Framework.PresenceClock.ExitFrame left, eQuantic.UI.Native.Framework.PresenceClock.ExitFrame right) -> bool
 [EQX0001]static eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.operator ==(eQuantic.UI.Native.Framework.PresenceClock.ExitFrame left, eQuantic.UI.Native.Framework.PresenceClock.ExitFrame right) -> bool
+[EQX0001]static eQuantic.UI.Native.Framework.RgbaImage.ByteCount(ulong width, ulong height) -> int
 [EQX0001]static eQuantic.UI.Native.Framework.RgbaImage.operator !=(eQuantic.UI.Native.Framework.RgbaImage? left, eQuantic.UI.Native.Framework.RgbaImage? right) -> bool
 [EQX0001]static eQuantic.UI.Native.Framework.RgbaImage.operator ==(eQuantic.UI.Native.Framework.RgbaImage? left, eQuantic.UI.Native.Framework.RgbaImage? right) -> bool
 [EQX0001]static eQuantic.UI.Native.Framework.ScrollClock.OffsetOf(eQuantic.UI.Primitives.Element? at) -> float?

@@ -5,8 +5,11 @@ namespace eQuantic.UI.Components;
 
 /// <summary>
 /// A whole number, typed, with its unit beside it: a lead time in days, a duration in minutes, a weight in
-/// grams. A <see cref="TextInput"/> of kind <see cref="TextEntryKind.Number"/>, so a phone opens the digits,
-/// and the unit is its suffix, part of the field's accessible name.
+/// grams. The unit is its suffix, part of the field's accessible name. The keyboard follows what the field
+/// takes: a field whose <see cref="Min"/> is zero or more is a <see cref="TextInput"/> of kind
+/// <see cref="TextEntryKind.Number"/>, so a phone opens the digits, and any other, a temperature or an offset,
+/// takes a negative number and is of kind <see cref="TextEntryKind.SignedNumber"/>, so a phone opens a keyboard
+/// that has the minus.
 /// <para>
 /// Where <see cref="Stepper"/> steps a small count with two buttons, this takes a number typed whole: 250 g
 /// is one word here and fifty presses there. The number is written as the culture writes it, read in the
@@ -20,9 +23,10 @@ public sealed class NumberInput : StatefulComponent
     /// <summary>What the reader has typed, while it has not been settled; null shows the value.</summary>
     private string? _typing;
 
-    public NumberInput(int? value, Action<int?>? onChanged, string label, string unit = "",
-        int? min = null, int? max = null, string? placeholder = null, string? helper = null,
-        string? error = null, SizeVariant size = SizeVariant.Large)
+    public NumberInput(int? value, Action<int?>? onChanged, VisualNode? title, string unit = "",
+        int? min = null, int? max = null, string? placeholder = null, VisualNode? helper = null,
+        VisualNode? error = null, SizeVariant size = SizeVariant.Large, InputTheme? style = null,
+        string? semanticLabel = null)
     {
         // A field of text, which has no small size (spec B9): refused here, where TextInput would refuse it at
         // the first build, inside the page's error boundary.
@@ -31,7 +35,8 @@ public sealed class NumberInput : StatefulComponent
                 "A text field has no Small size: text and padding cannot fit 32dp (spec B9).");
         Value = value;
         OnChanged = onChanged;
-        Label = label;
+        Title = title;
+        SemanticLabel = semanticLabel;
         Unit = unit;
         Min = min;
         Max = max;
@@ -39,6 +44,7 @@ public sealed class NumberInput : StatefulComponent
         Helper = helper;
         Error = error;
         Size = size;
+        Style = style;
     }
 
     public int? Value { get; private set; }
@@ -46,21 +52,35 @@ public sealed class NumberInput : StatefulComponent
     /// <summary>The number the reader typed, or null when they emptied the field.</summary>
     public Action<int?>? OnChanged { get; private set; }
 
-    public string Label { get; private set; }
+    /// <summary>What is drawn above the field, naming it through its part: <see cref="TextInput.Title"/>.</summary>
+    public VisualNode? Title { get; private set; }
 
-    /// <summary>What the number counts, written after it and announced with the field's name: <c>days</c>,
+    /// <summary>The field's name when it is not the title's words, never drawn: <see cref="TextInput.SemanticLabel"/>.</summary>
+    public string? SemanticLabel { get; private set; }
+
+    /// <summary>What the number counts, written after it and read beside it, or after the name the field's
+    /// <see cref="SemanticLabel"/> gives it: <c>days</c>,
     /// <c>min</c>, <c>g</c>. The app's own word, in its own language.</summary>
     public string Unit { get; private set; }
 
+    /// <summary>The least number the field hands on. Zero or more, the field takes no sign and a phone opens the
+    /// digits; below zero or none, the field takes a negative number (<see cref="TextEntryKind.SignedNumber"/>),
+    /// and a phone opens a keyboard that has the minus.</summary>
     public int? Min { get; private set; }
+
+    /// <summary>The greatest number the field hands on.</summary>
     public int? Max { get; private set; }
     public string? Placeholder { get; private set; }
-    public string? Helper { get; private set; }
+    public VisualNode? Helper { get; private set; }
 
     /// <summary>The app's own error, shown instead of the field's.</summary>
-    public string? Error { get; private set; }
+    public VisualNode? Error { get; private set; }
 
     public SizeVariant Size { get; private set; }
+
+    /// <summary>The field's own look, handed to the <see cref="TextInput"/> it draws, which lays it over the
+    /// theme's <see cref="IAppTheme.Input"/> slot.</summary>
+    public InputTheme? Style { get; private set; }
 
     /// <summary>Backed by a field, so <see cref="AdoptConfig"/> can carry it.</summary>
     public bool Disabled { get => _disabled; init => _disabled = value; }
@@ -76,7 +96,8 @@ public sealed class NumberInput : StatefulComponent
 
         Value = fresh.Value;
         OnChanged = fresh.OnChanged;
-        Label = fresh.Label;
+        Title = fresh.Title;
+        SemanticLabel = fresh.SemanticLabel;
         Unit = fresh.Unit;
         Min = fresh.Min;
         Max = fresh.Max;
@@ -84,6 +105,7 @@ public sealed class NumberInput : StatefulComponent
         Helper = fresh.Helper;
         Error = fresh.Error;
         Size = fresh.Size;
+        Style = fresh.Style;
         _disabled = fresh.Disabled;
     }
 
@@ -91,9 +113,9 @@ public sealed class NumberInput : StatefulComponent
     {
         var shown = _typing ?? (Value is { } value ? Write(value) : "");
         // The app's error first: it knows what the field is for.
-        var error = Error ?? (_typing is { } typed ? Complaint(typed) : null);
-        return new TextInput(shown, OnChanged is null ? null : Type, Label, Placeholder, Helper, error,
-            size: Size, kind: TextEntryKind.Number, suffix: Unit.Length > 0 ? Unit : null)
+        var error = Error ?? (_typing is { } typed ? (VisualNode?)Complaint(typed) : null);
+        return new TextInput(shown, OnChanged is null ? null : Type, Title, Placeholder, Helper, error,
+            size: Size, kind: Min is >= 0 ? TextEntryKind.Number : TextEntryKind.SignedNumber, suffix: Unit.Length > 0 ? Unit : null, style: Style, semanticLabel: SemanticLabel)
         {
             Disabled = Disabled,
             OnFocusChanged = Focus,

@@ -128,6 +128,9 @@ export {
   GridTrack,
   AdaptiveNode,
   LayoutBuilder,
+  LayoutId,
+  CustomMultiChildLayout,
+  CustomSingleChildLayout,
   Anchored,
   StyleDiff,
   ShadowSpec,
@@ -152,6 +155,8 @@ export {
   Group,
   MergeSemantics,
   ExcludeSemantics,
+  LabelPart,
+  DescriptionPart,
   RangeValue,
   Navigable,
   CameraPreview,
@@ -163,6 +168,8 @@ export {
   RawGestureDetector,
   Sortable,
   SortableItem,
+  DropZone,
+  DragItem,
   Flexible,
   Spacer,
   Stack,
@@ -181,8 +188,19 @@ export {
   Image,
   ScrollView,
   LoopMotion,
+  OpacityMask,
   GlobalKey,
   GridPattern,
+  Pattern,
+  ArtworkPattern,
+  DrawingPattern,
+  ImagePattern,
+  TileLength,
+  OpacityGradient,
+  LinearOpacityGradient,
+  RadialOpacityGradient,
+  OpacityStop,
+  RadialExtent,
   LinearGradient,
   RadialGradient,
   InFlow,
@@ -215,6 +233,8 @@ export {
   FluidSize,
   FontFamily,
   FontFile,
+  FrameMessage,
+  FramePost,
   Point,
   Rect,
   ScrollRequest,
@@ -224,12 +244,16 @@ export {
   TableOffset,
   TableRange,
   TableScrollRequest,
+  TextEdit,
+  TextEditingValue,
   TextReading,
   Transform2D,
   TreePlace,
   TypeStyle,
   VariantColors,
   WebContent,
+  ZoneAnnouncements,
+  ZoneDrop,
 } from './shared/value-types';
 export type { AppTheme } from './shared/value-types';
 export { ContentStyle } from './shared/content-style';
@@ -388,6 +412,12 @@ export interface EqConfig {
    * with an error that says so, rather than opening a stream nothing answers.
    */
   serverEvents?: boolean;
+  /**
+   * The origins of the pages allowed to frame this one and talk to it (`AllowFrameHostOrigins`,
+   * #2078): `IFrameHost` hears a message from one of them alone, and posts to them alone. Absent when
+   * the app allowed none.
+   */
+  frameHosts?: string[];
 }
 
 declare global {
@@ -424,3 +454,6 @@ export { WebPhotoLibrary } from './shared/devices/photo-library';
 export { WebFilePicker } from './shared/devices/file-picker';
 export { WebBiometrics } from './shared/devices/biometrics';
 export type { PickedImage } from './shared/devices/photo-library';
+
+// The bases an app's custom layout delegate extends (#1556).
+export { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './shared/layout-delegates';

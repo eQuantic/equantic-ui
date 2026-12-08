@@ -6,6 +6,8 @@ eQuantic.UI.Testing.Announcement.Checked.get -> eQuantic.UI.Primitives.SemanticC
 eQuantic.UI.Testing.Announcement.Checked.init -> void
 eQuantic.UI.Testing.Announcement.Current.get -> bool
 eQuantic.UI.Testing.Announcement.Current.init -> void
+eQuantic.UI.Testing.Announcement.Description.get -> string?
+eQuantic.UI.Testing.Announcement.Description.init -> void
 eQuantic.UI.Testing.Announcement.Disabled.get -> bool
 eQuantic.UI.Testing.Announcement.Disabled.init -> void
 eQuantic.UI.Testing.Announcement.Equals(eQuantic.UI.Testing.Announcement? other) -> bool
@@ -13,6 +15,8 @@ eQuantic.UI.Testing.Announcement.Expanded.get -> bool?
 eQuantic.UI.Testing.Announcement.Expanded.init -> void
 eQuantic.UI.Testing.Announcement.HeadingLevel.get -> int
 eQuantic.UI.Testing.Announcement.HeadingLevel.init -> void
+eQuantic.UI.Testing.Announcement.Invalid.get -> bool
+eQuantic.UI.Testing.Announcement.Invalid.init -> void
 eQuantic.UI.Testing.Announcement.Name.get -> string!
 eQuantic.UI.Testing.Announcement.Name.init -> void
 eQuantic.UI.Testing.Announcement.Role.get -> eQuantic.UI.Primitives.SemanticRole
@@ -65,6 +69,8 @@ eQuantic.UI.Testing.HydrationException
 eQuantic.UI.Testing.HydrationException.HydrationException(eQuantic.UI.Testing.HydrationReport! report) -> void
 eQuantic.UI.Testing.HydrationException.Report.get -> eQuantic.UI.Testing.HydrationReport!
 eQuantic.UI.Testing.HydrationOptions
+eQuantic.UI.Testing.HydrationOptions.Cookies.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+eQuantic.UI.Testing.HydrationOptions.Cookies.init -> void
 eQuantic.UI.Testing.HydrationOptions.HydrationOptions() -> void
 eQuantic.UI.Testing.HydrationOptions.Timeout.get -> System.TimeSpan
 eQuantic.UI.Testing.HydrationOptions.Timeout.init -> void

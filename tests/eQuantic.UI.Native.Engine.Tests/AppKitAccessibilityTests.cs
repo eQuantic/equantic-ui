@@ -390,13 +390,14 @@ public class AppKitAccessibilityTests
         }
     }
 
-    /// <summary>A node's hint reaches its element as AppKit's help, which VoiceOver reads after a pause, and goes when
-    /// the node no longer has one (#1596): a sortable item's stop says how to sort it.</summary>
+    /// <summary>What describes a node reaches its element as AppKit's help, where WebKit puts <c>aria-describedby</c>
+    /// and VoiceOver reads it after the name, and goes when nothing describes the node any more (#1920): a field's
+    /// helper, or how to sort the item a stop stands in (#1596).</summary>
     [MacFact]
-    public void ANodesHintReachesAppKitAsItsHelp_AndGoesWithIt()
+    public void ANodesDescriptionReachesAppKitAsItsHelp_AndGoesWithIt()
     {
         List<SemanticNode> tree =
-            [new(SemanticRole.Button, 1, new Rect(0, 0, 120, 24), "Card", null, false, Hint: "Press Space to pick it up.")];
+            [new(SemanticRole.Button, 1, new Rect(0, 0, 120, 24), "Card", null, false, Description: "Press Space to pick it up.")];
         var previous = PhotonAccessibility.Source;
         PhotonAccessibility.Source = () => tree;
         try
@@ -405,7 +406,7 @@ public class AppKitAccessibilityTests
             var element = ElementsOf(PhotonAccessibility.BuildChildren(view))["1"];
             FromNSString(Send(element, Sel("accessibilityHelp"))).Should().Be("Press Space to pick it up.");
 
-            tree[0] = tree[0] with { Hint = null };
+            tree[0] = tree[0] with { Description = null };
             ElementsOf(PhotonAccessibility.BuildChildren(view))["1"].Should().Be(element);
             Send(element, Sel("accessibilityHelp")).Should().Be(IntPtr.Zero, "the help it no longer has is gone");
         }
@@ -545,5 +546,41 @@ public class AppKitAccessibilityTests
         (field.Role, field.Subrole, field.Description).Should().Be(("AXComboBox", null, "combo box"));
         FromNSString(Send(field.Element, Sel("accessibilityValue"))).Should().Be("al", "its text is its value");
         SendBool(field.Element, Sel("isAccessibilityExpanded")).Should().BeTrue("and it says its list shows");
+    }
+
+    /// <summary>
+    /// A field whose value fails its validation reaches AppKit as AXInvalid "true" (#1967), the attribute WebKit
+    /// reports for <c>aria-invalid</c>, and a valid one as "false". The attribute is served through the
+    /// attribute API, and listed beside the attributes a stock element lists, while the protocol's own (the
+    /// role, here) are answered as before.
+    /// </summary>
+    [MacFact]
+    public void AFieldThatFailsItsValidation_ReachesAppKitAsAXInvalid()
+    {
+        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        page.Add(new TextEntry("ana@", _ => { }) { Label = "Email", Invalid = true });
+        page.Add(new TextEntry("Ana", _ => { }) { Label = "Name" });
+
+        var said = ReadBack(page);
+        string? Attribute(string label, string attribute) => FromNSString(Send(
+            said.Single(element => element.Label == label).Element, Sel("accessibilityAttributeValue:"), NSString(attribute)));
+
+        Attribute("Email", "AXInvalid").Should().Be("true", "the field's value fails its validation");
+        Attribute("Name", "AXInvalid").Should().Be("false", "a valid field says so, as WebKit's does");
+        said.Single(element => element.Label == "Email").Role.Should().Be("AXTextField",
+            "the protocol's attributes are answered as before");
+        var stock = Send(Send(AppKit.Class("NSAccessibilityElement"), Sel("alloc")), Sel("init"));
+        Names(said.Single(element => element.Label == "Email").Element).Should().Equal(
+            [.. Names(stock), "AXInvalid"], "the attributes the stock element lists, and AXInvalid");
+        SendVoid(stock, Sel("release"));
+
+        static List<string?> Names(IntPtr element)
+        {
+            var names = Send(element, Sel("accessibilityAttributeNames"));
+            var listed = new List<string?>();
+            for (nuint index = 0; index < SendULong(names, Sel("count")); index++)
+                listed.Add(FromNSString(Send(names, Sel("objectAtIndex:"), index)));
+            return listed;
+        }
     }
 }

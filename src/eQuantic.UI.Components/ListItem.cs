@@ -11,15 +11,26 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class ListItem : StatelessComponent
 {
-    public ListItem(string title, string? subtitle = null, Action? onPressed = null)
+    public ListItem(VisualNode title, VisualNode? subtitle = null, Action? onPressed = null, ListTheme? style = null)
     {
         Title = title;
         Subtitle = subtitle;
         OnPressed = onPressed;
+        Style = style;
     }
 
-    public string Title { get; init; }
-    public string? Subtitle { get; init; }
+    /// <summary>
+    /// What the row shows as its title: its words, or a node of the developer's own (#1615), Flutter's
+    /// <c>ListTile.title</c>. A <c>string</c> converts to a node, and a <see cref="Text"/> that names nothing is drawn in
+    /// the row's title style, on one line, in the title colour.
+    /// </summary>
+    public VisualNode Title { get; init; }
+
+    /// <summary>
+    /// What the row shows under its title (#1615), Flutter's <c>ListTile.subtitle</c>: a <see cref="Text"/> that names
+    /// nothing is drawn as a caption on the lines <see cref="SubtitleLines"/> allows, in the subtitle colour.
+    /// </summary>
+    public VisualNode? Subtitle { get; init; }
     public Action? OnPressed { get; init; }
     public bool Disabled { get; init; }
 
@@ -68,6 +79,13 @@ public sealed class ListItem : StatelessComponent
     /// </summary>
     public int SubtitleLines { get; init; } = 1;
 
+    /// <summary>
+    /// This row's own style, member by member ahead of the theme's <see cref="IAppTheme.List"/> slot (which a
+    /// <see cref="List"/> with a style of its own lays its style over): a member left null is the slot's, and one
+    /// the slot leaves null is the default.
+    /// </summary>
+    public ListTheme? Style { get; init; }
+
     /// <summary>The row's own minimum height — 52 / 68 / 88 for one, two and three lines, or the
     /// theme's List slot's.</summary>
     private float MinHeight(ListTheme? slot) => Subtitle is null
@@ -75,11 +93,11 @@ public sealed class ListItem : StatelessComponent
         : SubtitleLines >= 2 ? slot?.ThreeLineItemHeight ?? 88 : slot?.TwoLineItemHeight ?? 68;
 
     /// <summary>Where this row's TEXT starts, and so where the divider under it begins: the row's own
-    /// padding, plus the leading slot and the gap after it when there is one. Read from the theme's List
-    /// slot, as the row's own padding and gap are, so the two never disagree.</summary>
+    /// padding, plus the leading slot and the gap after it when there is one. Read from the row's style over the
+    /// theme's List slot, as the row's own padding and gap are, so the two never disagree.</summary>
     internal float ContentInset(IAppTheme theme)
     {
-        var slot = theme.List;
+        var slot = ListTheme.Merge(theme.List, Style);
         var padding = slot?.ItemPaddingX ?? Space.S4;
         return Leading is null ? padding : padding + SlotWidth(Leading, LeadingWidth, theme) + (slot?.ItemGap ?? Space.S3);
     }
@@ -91,26 +109,39 @@ public sealed class ListItem : StatelessComponent
     private static float SlotWidth(VisualNode leading, float declared, IAppTheme theme) => leading switch
     {
         Icon icon => icon.Size ?? 24,
-        Avatar avatar => Avatar.SideOf(theme, avatar.Size),
+        Avatar avatar => avatar.SideIn(theme),
         _ => declared,
     };
 
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        // The theme's List slot, then the component's own (§3.10).
-        var slot = theme.List;
+        // The row's own style over the theme's List slot (§3.10).
+        var slot = ListTheme.Merge(theme.List, Style);
         var quietFill = slot?.QuietFill ?? theme.SurfaceSubtle;
 
         var content = new Column(gap: slot?.TextGap ?? 2);
-        content.Add(new Text(Title, TypeRole.BodyM, slot?.TitleColor ?? theme.TextPrimary, maxLines: 1)
+        // The title's and the subtitle's looks, each stated on the box around it for whatever it is (#1615): a
+        // string or a bare Text is drawn as it always was, and a node of the developer's own keeps its own.
+        content.Add(new Box(new BoxStyle
         {
-            StyleOverride = new TypeStyle(slot?.TitleSize ?? 15, slot?.TitleLineHeight ?? 20,
-                slot?.TitleWeight ?? FontWeight.Medium, 0, 1.3f),
-        });
+            Foreground = slot?.TitleColor ?? theme.TextPrimary,
+            Content = new ContentStyle
+            {
+                Role = TypeRole.BodyM,
+                Type = new TypeStyle(slot?.TitleSize ?? 15, slot?.TitleLineHeight ?? 20,
+                    slot?.TitleWeight ?? FontWeight.Medium, 0, 1.3f),
+                MaxLines = 1,
+            },
+        }, Title));
         if (Subtitle is { } subtitle)
-            content.Add(new Text(subtitle, TypeRole.Caption, slot?.SubtitleColor ?? theme.TextSecondary,
-                maxLines: SubtitleLines >= 2 ? 2 : 1));
+        {
+            content.Add(new Box(new BoxStyle
+            {
+                Foreground = slot?.SubtitleColor ?? theme.TextSecondary,
+                Content = new ContentStyle { Role = TypeRole.Caption, MaxLines = SubtitleLines >= 2 ? 2 : 1 },
+            }, subtitle));
+        }
 
         var row = new Row(gap: slot?.ItemGap ?? Space.S3)
         {
@@ -149,7 +180,8 @@ public sealed class ListItem : StatelessComponent
             : new Pressable(body, Disabled ? null : OnPressed)
             {
                 Disabled = Disabled,
-                Label = Title,
+                // No Label: the row is named by the words of its title and its subtitle, as both targets name a
+                // control that states none, and as Flutter's ListTile merges them (#1615).
                 // Stated only when the row IS one: a plain list row that announced "not current"
                 // for every entry would be noise on every list in the app.
                 Role = Selected ? PressableRole.Destination : PressableRole.Button,
@@ -170,25 +202,38 @@ public sealed class ListItem : StatelessComponent
 /// </summary>
 public sealed class List : StatelessComponent
 {
-    public List(IReadOnlyList<ListItem> items, bool dividers = true)
+    public List(IReadOnlyList<ListItem> items, bool dividers = true, ListTheme? style = null)
     {
         Items = items;
         Dividers = dividers;
+        Style = style;
     }
 
     public IReadOnlyList<ListItem> Items { get; init; }
     public bool Dividers { get; init; }
 
+    /// <summary>
+    /// This list's own style, member by member ahead of the theme's <see cref="IAppTheme.List"/> slot, for every row
+    /// and divider it holds: a row's own <see cref="ListItem.Style"/> is laid over it in turn, so a row still wins.
+    /// </summary>
+    public ListTheme? Style { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
+        // The rows are the developer's components, each reading the List slot where it stands, so the list's
+        // style reaches them as a theme for the subtree (docs/ELEMENT-TREE-PLAN.md §3.10): the slot with the
+        // list's style laid over it. With none, the list builds no theme, and its tree is the plain one.
+        var theme = Style is null
+            ? context.Theme
+            : context.Theme.With(list: ListTheme.Merge(context.Theme.List, Style));
         var column = new Column(gap: 0) { Width = SizeValue.Fill };
         for (var i = 0; i < Items.Count; i++)
         {
             column.Add(Items[i]);
             // The row ABOVE decides: the hairline continues that row's text edge.
             if (Dividers && i < Items.Count - 1)
-                column.Add(new Divider(DividerInset.Leading) { LeadingInset = Items[i].ContentInset(context.Theme) });
+                column.Add(new Divider(DividerInset.Leading) { LeadingInset = Items[i].ContentInset(theme) });
         }
-        return column;
+        return Style is null ? column : new Theme(theme, column);
     }
 }

@@ -19,6 +19,7 @@ import { WebClock } from './clock';
 import { WebFrameTicker } from './frame-ticker';
 import { WebThemeController } from './theme-controller';
 import { WebServerEvents } from './server-events';
+import { WebFrameHost } from './frame-host';
 
 /**
  * Registers what a BROWSER can do, under the same names the C# interfaces have.
@@ -78,4 +79,7 @@ export function registerDeviceCapabilities(): void {
   // What the server publishes: one stream for the whole page, opened by the first subscription, so
   // a page that subscribes to nothing never connects.
   services.registerSingleton('IServerEvents', () => new WebServerEvents());
+  // The page that frames this one, over postMessage, to and from the origins the server allowed alone.
+  // Registered everywhere: outside a frame it is inert, and a page that takes one still receives one.
+  services.registerSingleton('IFrameHost', () => new WebFrameHost());
 }

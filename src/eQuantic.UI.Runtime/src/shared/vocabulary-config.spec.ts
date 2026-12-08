@@ -15,6 +15,7 @@
 
 import { describe, expect, it } from 'vitest';
 import * as vocabulary from './vocabulary';
+import { Point } from './value-types';
 
 /** Enough arguments to reach the config slot: the declared arity, then the probe. */
 function construct(Klass: new (...args: unknown[]) => unknown, arity: number, probe: object) {
@@ -54,7 +55,22 @@ function declaredArity(Klass: { toString(): string }): number {
 }
 
 /** Abstract bases are never constructed by transpiled code — only their concrete subclasses are. */
-const abstractBases = new Set(['VisualNode', 'FlexNode', 'TableSpans']);
+const abstractBases = new Set(['VisualNode', 'FlexNode', 'TableSpans', 'Pattern', 'ArtworkPattern', 'OpacityGradient']);
+
+/**
+ * The positional arguments of a twin whose constructor refuses what the C# one refuses before any
+ * initializer runs, so `undefined` cannot reach its config: a drawing tile needs its artwork, an image
+ * tile its source, a grid its cell and its rule (#1937). The probe still rides the last slot.
+ */
+const requiredArguments: Record<string, unknown[]> = {
+  GridPattern: [24, undefined, 1],
+  DrawingPattern: [new vocabulary.VectorDrawing(0, 0, 1, 1, []), 1, undefined, null],
+  ImagePattern: ['img/tile.png', 1, undefined],
+  // A mask refuses no stops and a node no mask, before any initializer runs (#1938).
+  LinearOpacityGradient: [90, [new vocabulary.OpacityStop(0, 1)]],
+  RadialOpacityGradient: [new Point(0.5, 0.5), new vocabulary.RadialExtent(), [new vocabulary.OpacityStop(0, 1)]],
+  OpacityMask: [new vocabulary.LinearOpacityGradient(90, [new vocabulary.OpacityStop(0, 1)]), undefined],
+};
 
 const classes = (Object.entries(vocabulary) as [string, unknown][])
   .filter(
@@ -74,7 +90,9 @@ describe('vocabulary twins accept the trailing config eqc emits', () => {
       const probe = { eqProbe: 'kept' };
       let built: Record<string, unknown>;
       try {
-        built = construct(Klass, arity, probe);
+        built = requiredArguments[name]
+          ? (Reflect.construct(Klass, [...requiredArguments[name], probe]) as Record<string, unknown>)
+          : construct(Klass, arity, probe);
       } catch (error) {
         // A constructor that throws on undefined arguments (a guard) is not what this proves.
         expect.soft(String(error)).toBe('');

@@ -34,10 +34,10 @@ public static class RuntimeProvidedTypeScanner
     /// <summary>
     /// The namespaces eqc treats as the SHARED VOCABULARY: the runtime mirrors their types one for
     /// one, their enums cross as string unions (<c>MainAlignValue</c>), and their records are built
-    /// and copied the vocabulary's way. The visual vocabulary itself, and the two engines that moved
-    /// out of it into assemblies of their own, the code editor's (docs/CODE-EDITOR-PLAN.md) and the
-    /// spreadsheet's (#185) — a component is written against all three, and a page reaches them as the
-    /// runtime's own classes.
+    /// and copied the vocabulary's way. The visual vocabulary itself, and the three engines in assemblies
+    /// of their own, the code editor's (docs/CODE-EDITOR-PLAN.md), the spreadsheet's (#185) and the mask's
+    /// (#1966) — a component is written against all of them, and a page reaches them as the runtime's own
+    /// classes.
     /// <para>
     /// ONE list, asked by every emission path. The question used to be spelled as a string compare
     /// against <c>"eQuantic.UI.Primitives"</c> in five places, and moving a single type out of that
@@ -45,18 +45,18 @@ public static class RuntimeProvidedTypeScanner
     /// </para>
     /// </summary>
     public static readonly IReadOnlyList<string> VocabularyNamespaces =
-        ["eQuantic.UI.Primitives", "eQuantic.UI.Code", "eQuantic.UI.Sheet"];
+        ["eQuantic.UI.Primitives", "eQuantic.UI.Code", "eQuantic.UI.Sheet", "eQuantic.UI.Masking"];
 
     /// <summary>
-    /// The assemblies whose types the runtime provides: the visual vocabulary, the two engines, the
+    /// The assemblies whose types the runtime provides: the visual vocabulary, the three engines, the
     /// component library, the charts and the spreadsheet family. A namespace says where a type is declared, and any assembly
     /// can declare a type in one of these; what the runtime HAS is these assemblies' types, so a
     /// question about what it carries asks the assembly too (found in review, #418).
     /// <c>VocabularyInterfaceDefaultsTests</c> holds this list to the assemblies it reads.
     /// </summary>
     public static readonly IReadOnlyList<string> RuntimeAssemblies =
-        ["eQuantic.UI.Primitives", "eQuantic.UI.Code", "eQuantic.UI.Sheet", "eQuantic.UI.Components", "eQuantic.UI.Charts",
-            "eQuantic.UI.Spreadsheets"];
+        ["eQuantic.UI.Primitives", "eQuantic.UI.Code", "eQuantic.UI.Sheet", "eQuantic.UI.Masking", "eQuantic.UI.Components",
+            "eQuantic.UI.Charts", "eQuantic.UI.Spreadsheets"];
 
     /// <summary>Whether <paramref name="ns"/> is one of the <see cref="VocabularyNamespaces"/> or
     /// nested inside one — never merely a longer name that starts the same way.</summary>

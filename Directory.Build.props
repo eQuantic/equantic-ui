@@ -1,6 +1,6 @@
 <Project>
     <PropertyGroup>
-        <Version>0.2.0-preview.73</Version>
+        <Version>0.2.0-preview.79</Version>
         <Authors>eQuantic</Authors>
         <Company>eQuantic</Company>
         <Product>eQuantic.UI</Product>
@@ -39,6 +39,49 @@
              and lost the zero-warning bar it was holding, which is how they were noticed at all. -->
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     </PropertyGroup>
+
+    <!--
+      THE SDK'S OWN CODE IS WRITTEN IN C# 15, ON .NET 10, AND NOBODY INSTALLS ANYTHING FOR IT (#2018).
+
+      The compiler comes from restore: Microsoft.Net.Compilers.Toolset replaces the csc of whatever
+      .NET 10 SDK runs the build, on a laptop and on every CI runner alike, so global.json, the
+      targets (net10.0, netstandard2.0), CI and the session hook do not move. PrivateAssets="all"
+      keeps it out of every package's dependencies: an app never sees it.
+
+      The version is the one measured, not the newest: 5.12.0, the .NET 11 compiler, does not load on
+      the MSBuild a .NET 10 SDK carries (its task needs IMultiThreadableTask), and 5.6.0 does not know
+      the features. 5.9.0 builds a union, a closed hierarchy and a labeled jump with no warning, and
+      does not know `15` as a LangVersion yet, so it is `preview`. When a .NET 10 SDK band, or a
+      toolset that loads on its MSBuild, knows `15`, both move: the version here and `15` below.
+
+      Only the SDK's own projects take it: a project whose folder sits directly in src/ or tests/,
+      the rule Directory.Build.targets draws the shipping projects with. The samples, the templates'
+      apps and tools/ are what a developer writes, and keep the compiler and the language of the
+      .NET SDK that builds them, which is how they prove that an app on C# 14 meets nothing new. A
+      project whose code runs inside someone else's compiler or MSBuild (the two source generators,
+      the MSBuild tasks) sets its own LangVersion, `latest`, and stays on C# 14.
+
+      The types C# 15 asks of the runtime (IUnion, UnionAttribute, IsClosedTypeAttribute) are not
+      in .NET 10: a project that declares a union or a closed type sets EqCSharp15Types, and
+      Directory.Build.targets compiles them into it, internal. No public type is added, and
+      ContractSurfaceLanguageTests fails when a type an app can see in a contract assembly is a
+      union or a closed type: the public surface stays in C# 14's shapes.
+    -->
+    <PropertyGroup>
+        <_EqProjectFolderParent>$([MSBuild]::NormalizeDirectory($([System.IO.Path]::GetDirectoryName('$(MSBuildProjectDirectory)'))))</_EqProjectFolderParent>
+        <_EqSdkSourceRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)src'))</_EqSdkSourceRoot>
+        <_EqSdkTestsRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)tests'))</_EqSdkTestsRoot>
+        <_EqWritesSdkCode>false</_EqWritesSdkCode>
+        <_EqWritesSdkCode Condition="'$(_EqProjectFolderParent)' == '$(_EqSdkSourceRoot)' OR '$(_EqProjectFolderParent)' == '$(_EqSdkTestsRoot)'">true</_EqWritesSdkCode>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(_EqWritesSdkCode)' == 'true'">
+        <LangVersion>preview</LangVersion>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(_EqWritesSdkCode)' == 'true'">
+        <PackageReference Include="Microsoft.Net.Compilers.Toolset" Version="5.9.0" PrivateAssets="all" />
+    </ItemGroup>
 
     <ItemGroup>
         <None Include="$(MSBuildThisFileDirectory)assets\Icon.png" Pack="true" PackagePath="\" />

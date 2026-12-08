@@ -4,8 +4,11 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Components;
 
 /// <summary>
-/// An amount of money, typed: a <see cref="TextInput"/> of kind <see cref="TextEntryKind.Decimal"/>, so a
-/// phone opens the decimal keypad, holding an amount in the currency's minor units (cents for the euro).
+/// An amount of money, typed, holding an amount in the currency's minor units (cents for the euro). The keyboard
+/// follows what the field takes: a field whose <see cref="Min"/> is zero or more, a price, is a
+/// <see cref="TextInput"/> of kind <see cref="TextEntryKind.Decimal"/>, so a phone opens the decimal keypad, and
+/// any other, an adjustment or a balance, takes a negative amount and is of kind
+/// <see cref="TextEntryKind.SignedDecimal"/>, so a phone opens a keyboard that has the minus.
 /// <para>
 /// The field writes the amount as the culture writes a number with the currency's digits (<c>1 234,50</c>),
 /// and what is typed stays as it was typed until the field is left: taking the focus rewrites nothing, since a
@@ -30,9 +33,10 @@ public sealed class MoneyInput : StatefulComponent
     /// every money field gets wrong.</summary>
     private string? _typing;
 
-    public MoneyInput(long? amount, Action<long?>? onChanged, string label, Currency currency,
-        long? min = null, long? max = null, string? placeholder = null, string? helper = null,
-        string? error = null, SizeVariant size = SizeVariant.Large)
+    public MoneyInput(long? amount, Action<long?>? onChanged, VisualNode? title, Currency currency,
+        long? min = null, long? max = null, string? placeholder = null, VisualNode? helper = null,
+        VisualNode? error = null, SizeVariant size = SizeVariant.Large, InputTheme? style = null,
+        string? semanticLabel = null)
     {
         // A field of text, which has no small size (spec B9): refused here, where TextInput would refuse it at
         // the first build, inside the page's error boundary.
@@ -41,7 +45,8 @@ public sealed class MoneyInput : StatefulComponent
                 "A text field has no Small size: text and padding cannot fit 32dp (spec B9).");
         Amount = amount;
         OnChanged = onChanged;
-        Label = label;
+        Title = title;
+        SemanticLabel = semanticLabel;
         Currency = currency;
         Min = min;
         Max = max;
@@ -49,6 +54,7 @@ public sealed class MoneyInput : StatefulComponent
         Helper = helper;
         Error = error;
         Size = size;
+        Style = style;
     }
 
     /// <summary>The amount in the currency's minor units, or null for none.</summary>
@@ -57,22 +63,32 @@ public sealed class MoneyInput : StatefulComponent
     /// <summary>The amount the reader typed, in minor units, or null when they emptied the field.</summary>
     public Action<long?>? OnChanged { get; private set; }
 
-    public string Label { get; private set; }
+    /// <summary>What is drawn above the field, naming it through its part: <see cref="TextInput.Title"/>.</summary>
+    public VisualNode? Title { get; private set; }
+
+    /// <summary>The field's name when it is not the title's words, never drawn: <see cref="TextInput.SemanticLabel"/>.</summary>
+    public string? SemanticLabel { get; private set; }
     public Currency Currency { get; private set; }
 
-    /// <summary>The least amount the field hands on, in minor units.</summary>
+    /// <summary>The least amount the field hands on, in minor units. Zero or more, the field takes no sign and a
+    /// phone opens the decimal keypad; below zero or none, the field takes a negative amount
+    /// (<see cref="TextEntryKind.SignedDecimal"/>), and a phone opens a keyboard that has the minus.</summary>
     public long? Min { get; private set; }
 
     /// <summary>The greatest amount the field hands on, in minor units.</summary>
     public long? Max { get; private set; }
 
     public string? Placeholder { get; private set; }
-    public string? Helper { get; private set; }
+    public VisualNode? Helper { get; private set; }
 
     /// <summary>The app's own error (a required amount left empty), shown instead of the field's.</summary>
-    public string? Error { get; private set; }
+    public VisualNode? Error { get; private set; }
 
     public SizeVariant Size { get; private set; }
+
+    /// <summary>The field's own look, handed to the <see cref="TextInput"/> it draws, which lays it over the
+    /// theme's <see cref="IAppTheme.Input"/> slot.</summary>
+    public InputTheme? Style { get; private set; }
 
     /// <summary>Backed by a field, so <see cref="AdoptConfig"/> can carry it: this instance is kept across the
     /// parent's rebuilds, and an <c>init</c> accessor cannot be written from there.</summary>
@@ -92,7 +108,8 @@ public sealed class MoneyInput : StatefulComponent
 
         Amount = fresh.Amount;
         OnChanged = fresh.OnChanged;
-        Label = fresh.Label;
+        Title = fresh.Title;
+        SemanticLabel = fresh.SemanticLabel;
         Currency = fresh.Currency;
         Min = fresh.Min;
         Max = fresh.Max;
@@ -100,6 +117,7 @@ public sealed class MoneyInput : StatefulComponent
         Helper = fresh.Helper;
         Error = fresh.Error;
         Size = fresh.Size;
+        Style = fresh.Style;
         _disabled = fresh.Disabled;
     }
 
@@ -110,10 +128,10 @@ public sealed class MoneyInput : StatefulComponent
         // n$ and n $.
         var leads = NumberFormatInfo.CurrentInfo.CurrencyPositivePattern is 0 or 2;
         // The app's error first: it knows what the field is for.
-        var error = Error ?? (_typing is { } typed ? Complaint(typed) : null);
-        return new TextInput(shown, OnChanged is null ? null : Type, Label, Placeholder, Helper, error,
-            size: Size, kind: TextEntryKind.Decimal,
-            prefix: leads ? Currency.Symbol : null, suffix: leads ? null : Currency.Symbol)
+        var error = Error ?? (_typing is { } typed ? (VisualNode?)Complaint(typed) : null);
+        return new TextInput(shown, OnChanged is null ? null : Type, Title, Placeholder, Helper, error,
+            size: Size, kind: Min is >= 0 ? TextEntryKind.Decimal : TextEntryKind.SignedDecimal,
+            prefix: leads ? Currency.Symbol : null, suffix: leads ? null : Currency.Symbol, style: Style, semanticLabel: SemanticLabel)
         {
             Disabled = Disabled,
             OnFocusChanged = Focus,

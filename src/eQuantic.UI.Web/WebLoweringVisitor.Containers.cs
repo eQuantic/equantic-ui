@@ -210,13 +210,25 @@ internal sealed partial class WebLoweringVisitor
                 // to the whole stack and carries the layer's z-index, so a closed Drawer (a bare
                 // Box, see PaintsNothing) covered the viewport with an invisible interactive
                 // rectangle: on a phone the shell's own menu button could not be tapped. Marking
-                // only the inner box left the cell in the way.
-                PointerEvents = child is Box bare && PaintsNothing(bare) ? "none" : null,
+                // only the inner box left the cell in the way. The layer is read through every wrapper
+                // the vocabulary calls layout-transparent (LayerCore): an OpacityMask around that box
+                // left the cell spanning the stack at the top and taking the presses meant for what lies
+                // under it, where Photon gives the box no target (#1938). A wrapper that takes the
+                // pointer itself (a Pressable) writes `pointer-events: auto` on its own element, so it
+                // still takes the press inside it.
+                PointerEvents = LayerCore(child) is Box bare && PaintsNothing(bare) ? "none" : null,
             },
         };
         cell.Children.Add(content);
         return cell;
     }
+
+    /// <summary>
+    /// What a stack's layer draws, seen through every wrapper the vocabulary calls layout-transparent: the node
+    /// those wrappers stand in for, whose box spans the cell (TS twin: <c>layerCore</c>).
+    /// </summary>
+    private static VisualNode LayerCore(VisualNode layer) =>
+        layer is SingleChildNode wrapper && wrapper.IsLayoutTransparent() ? LayerCore(wrapper.Child) : layer;
 
     /// <summary>
     /// The axes a Stack caps a layer on, where Photon measures the layer against the stack's own
@@ -489,8 +501,13 @@ internal sealed partial class WebLoweringVisitor
         // A layer of a live tree is SHOWN before it lowers, so its components build in the slot
         // that keeps them; a frame that lowers no panel leaves the slot to be taken out at its end.
         var layer = _frame?.Show(anchored, anchored.Panel) ?? anchored.Panel;
+        // A panel is a layer of its own on Photon, so it is a scope here too: a dialog panel takes the parts inside it, as
+        // a modal layer does, and any other panel drops them (#1916, TS twin).
+        var mark = _naming.Begin();
         if (Lower(layer, horizontalAxis: null, LoweringPath.Second) is { } content)
             panel.Children.Add(content);
+        if (anchored.PanelRole == AnchorPanelRole.Dialog) _naming.Container(mark, panel);
+        else _naming.Boundary(mark);
         return panel;
     }
 
@@ -834,9 +851,54 @@ internal sealed partial class WebLoweringVisitor
         && box.Style.Background is null
         && box.Style.Gradient is null
         && box.Style.Glow is null
-        && box.Style.Pattern is null
+        && box.Style.Patterns is null or []
         && box.Style.BorderWidth == 0
         && box.Style.Elevation == 0;
+
+    /// <summary>
+    /// A custom layout (#1556): the room is a box that fills, as a builder's is, positioned so its children's
+    /// wrappers are placed against it, and hidden until they are. Each child stands in a wrapper at the origin that
+    /// passes the pointer through, and inside it the box its bounds are set on. The browser sets each wrapper to the
+    /// room the delegate gives the child, reads the box, and moves the wrapper to the child's offset.
+    /// </summary>
+    private HtmlElement LowerCustomLayout(IReadOnlyList<LayoutId> children)
+    {
+        var element = LowerBox(UnbuiltBuilder);
+        var style = element.Style ??= new HtmlStyle();
+        style.Position = Position.Relative;
+        style.Visibility = "hidden";
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            if (At(LoweringPath.Item(i), () => LowerLaidOutChild(child)) is { } wrapper) element.Children.Add(wrapper);
+        }
+        return element;
+    }
+
+    /// <summary>
+    /// One child of a custom layout: a wrapper at the origin, a flex column that starts its child at its corner, as
+    /// the room Photon measures a child's box in, and the child's box inside it, which takes the pointer.
+    /// </summary>
+    private HtmlElement? LowerLaidOutChild(LayoutId child)
+    {
+        var box = LowerBox(new Box(default, child.Child));
+        (box.Style ??= new HtmlStyle()).PointerEvents = "auto";
+        var wrapper = new RealizedElement("div")
+        {
+            Style = new HtmlStyle
+            {
+                Position = Position.Absolute,
+                Top = "0",
+                Left = "0",
+                Display = Display.Flex,
+                FlexDirection = FlexDirection.Column,
+                AlignItems = AlignItem.FlexStart,
+                PointerEvents = "none",
+            },
+        };
+        wrapper.Children.Add(box);
+        return wrapper;
+    }
 
     private HtmlElement LowerBox(Box box)
     {
@@ -878,11 +940,6 @@ internal sealed partial class WebLoweringVisitor
                 // The foreground the text and icons inside inherit when they name none (#614): CSS's
                 // own inheritance is DefaultTextStyle's, so it is one declaration here.
                 Color = style.Foreground is { } fg ? TokenCss.Value(fg) : null,
-                // Layers compose like CSS: the FIRST entry paints on top, so a gradient sits over
-                // the grid, and both sit over background-color. background-size must carry one
-                // entry per layer, hence the `auto` placeholder for the gradient.
-                BackgroundImage = BackgroundLayers(style),
-                BackgroundSize = BackgroundLayerSizes(style),
                 BorderRadius = style.CornerRadius.IsZero ? null : TokenCss.Radius(style.CornerRadius),
                 // Depth (Elevation), the CUSTOM shadow and the inset highlight compose as one
                 // box-shadow list — the design stacks glows on elevated glossy cards.
@@ -934,6 +991,10 @@ internal sealed partial class WebLoweringVisitor
                 PointerEvents = PaintsNothing(box) ? "none" : "auto",
             },
         };
+        // Layers compose like CSS: the FIRST entry paints on top, so a gradient sits over the glow and
+        // the patterns, and all of them over background-color (#1937).
+        if (style.Gradient is not null || style.Glow is not null || style.Patterns is { Count: > 0 })
+            new BackgroundLayers(style, _context.Theme).WriteInto(element.Style!);
 
         // ELEVATION DECIDES WHAT IS ON TOP, not just how deep the shadow is.
         //
@@ -1160,12 +1221,10 @@ internal sealed partial class WebLoweringVisitor
         else if (diff.BorderColor is { } onlyColor) declarations.Add(("border-color", TokenCss.Value(onlyColor)));
         if (StateShadowList(style, diff) is { } shadows) declarations.Add(("box-shadow", shadows));
         if (diff.Opacity is { } alpha) declarations.Add(("opacity", TokenCss.Number(alpha)));
+        // Every list, padded for the gradient's layer: CSS repeats a short list from its start, so the
+        // base's lists would otherwise shift by one layer under the state.
         if (diff.Gradient is { } gradient)
-        {
-            var layered = style with { Gradient = gradient };
-            declarations.Add(("background-image", BackgroundLayers(layered)!));
-            if (BackgroundLayerSizes(layered) is { } sizes) declarations.Add(("background-size", sizes));
-        }
+            declarations.AddRange(new BackgroundLayers(style with { Gradient = gradient }, _context.Theme).Declarations());
         if (diff.BackdropBlur is { } blur)
         {
             var filter = blur > 0 ? $"blur({TokenCss.Px(blur)})" : "none";
@@ -1201,6 +1260,13 @@ internal sealed partial class WebLoweringVisitor
                 case "opacity": style.Opacity = value; break;
                 case "background-image": style.BackgroundImage = value; break;
                 case "background-size": style.BackgroundSize = value; break;
+                case "background-repeat": style.BackgroundRepeat = value; break;
+                case "background-position": style.BackgroundPosition = value; break;
+                case "background-origin": style.BackgroundOrigin = value; break;
+                // HtmlStyle writes both spellings from the one property.
+                case "background-clip": style.BackgroundClip = value; break;
+                case "-webkit-background-clip": break;
+                case "background-attachment": style.BackgroundAttachment = value; break;
                 // HtmlStyle writes both spellings from the one property.
                 case "backdrop-filter": style.BackdropFilter = value; break;
                 case "-webkit-backdrop-filter": break;
@@ -1460,31 +1526,6 @@ internal sealed partial class WebLoweringVisitor
         }
         return flex.Gap > 0 ? TokenCss.Px(flex.Gap) : null;
     }
-    /// <summary>
-    /// The <c>background-image</c> layer LIST, in CSS paint order — the FIRST entry sits on top.
-    /// The order (gradient → glow → grid) is the one the native realizer emits back-to-front, so a
-    /// box carrying all three stacks identically on both targets.
-    /// </summary>
-    private string? BackgroundLayers(BoxStyle style)
-    {
-        var layers = new List<string>(3);
-        if (style.Gradient is { } gradient) layers.Add(TokenCss.Gradient(gradient));
-        if (style.Glow is { } glow) layers.Add(TokenCss.Glow(glow));
-        if (style.Pattern is { } pattern) layers.Add(TokenCss.GridPattern(pattern));
-        return layers.Count == 0 ? null : string.Join(", ", layers);
-    }
-
-    /// <summary>The matching <c>background-size</c> list: one entry per layer (the grid contributes
-    /// TWO), with `auto` standing in for the layers that size themselves.</summary>
-    private string? BackgroundLayerSizes(BoxStyle style)
-    {
-        if (style.Pattern is not { } pattern) return null;
-        var sizes = new List<string>(3);
-        if (style.Gradient is not null) sizes.Add("auto");
-        if (style.Glow is not null) sizes.Add("auto");
-        sizes.Add(TokenCss.GridPatternSize(pattern));
-        return string.Join(", ", sizes);
-    }
     private HtmlElement LowerFlexible(Flexible flexible, bool? horizontalAxis)
     {
         // flex: n s basis. A basis of 0 (the default) matches the native engine's leftover-by-weight
@@ -1560,6 +1601,15 @@ internal sealed partial class WebLoweringVisitor
         if (element is RealizedElement { Tag: "input" or "textarea" }) return element;
         foreach (var child in element.Children)
             if (child is HtmlElement inner && TextControlIn(inner) is { } found) return found;
+        return null;
+    }
+
+    /// <summary>The element an anchored node's lowering made the combobox, its trigger's (#2061).</summary>
+    private static HtmlElement? ComboboxIn(HtmlElement element)
+    {
+        if (element.Role == "combobox") return element;
+        foreach (var child in element.Children)
+            if (child is HtmlElement inner && ComboboxIn(inner) is { } found) return found;
         return null;
     }
 }

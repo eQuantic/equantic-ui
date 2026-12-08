@@ -147,6 +147,9 @@
   <data name="ChooseTime" xml:space="preserve">
     <value>Choose a time</value>
   </data>
+  <data name="SelectHint" xml:space="preserve">
+    <value>Select…</value>
+  </data>
   <data name="DateFormatLetters" xml:space="preserve">
     <value>DMY</value>
     <comment>Day, month and year as this language letters them, in that fixed order — the ARRANGEMENT comes from the culture's date pattern, not from here.</comment>
@@ -313,6 +316,12 @@
   <data name="UploadAnnounceFailed" xml:space="preserve">
     <value>{0} was not uploaded: {1}</value>
   </data>
+  <data name="UploadRefusedFormat" xml:space="preserve">
+    <value>Only {0} files are accepted here.</value>
+  </data>
+  <data name="UploadRefusedSize" xml:space="preserve">
+    <value>The file is larger than the {0} accepted here.</value>
+  </data>
   <data name="SortInstructions" xml:space="preserve">
     <value>Press Space to pick it up, the arrow keys to move it, and Space again to drop it.</value>
   </data>
@@ -335,6 +344,24 @@
     <value>Dropped {0} inside {1}.</value>
   </data>
   <data name="SortCancelled" xml:space="preserve">
+    <value>Put {0} back where it was.</value>
+  </data>
+  <data name="ZoneInstructions" xml:space="preserve">
+    <value>Press Space to pick it up, the arrow keys to move it, and Enter to drop it.</value>
+  </data>
+  <data name="ZonePickedUp" xml:space="preserve">
+    <value>Picked up {0}, {1}.</value>
+  </data>
+  <data name="ZoneMoved" xml:space="preserve">
+    <value>{0}, {1}.</value>
+  </data>
+  <data name="ZoneRefused" xml:space="preserve">
+    <value>{0} cannot go to {1}.</value>
+  </data>
+  <data name="ZoneDropped" xml:space="preserve">
+    <value>Dropped {0}, {1}.</value>
+  </data>
+  <data name="ZoneCancelled" xml:space="preserve">
     <value>Put {0} back where it was.</value>
   </data>
   <data name="TreeLoading" xml:space="preserve">

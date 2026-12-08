@@ -62,6 +62,12 @@ public static class UI
     public static Simulated Simulated(SimulatedState state, VisualNode child) =>
         new Simulated(state, child);
 
+    /// <summary>Fades its subtree along a gradient of opacities (#1938): the child is composited as one group and
+    /// multiplied, at every point, by what the mask keeps there. <c>OpacityMask(new LinearOpacityGradient(180, [new(0.6f, 1),
+    /// new(1, 0)]), Text(…))</c> fades a text out toward its bottom. It changes neither layout nor where the
+    /// subtree takes the pointer.</summary>
+    public static OpacityMask OpacityMask(OpacityGradient gradient, VisualNode child) => new OpacityMask(gradient, child);
+
     /// <summary>Horizontal flex without <c>new</c> — <c>Row(gap: Space.S2, children: [ … ])</c>.</summary>
     public static Row Row(float gap = 0, MainAlign main = MainAlign.Start,
         CrossAlign cross = CrossAlign.Center, bool wrap = false, float? runGap = null,
@@ -400,6 +406,20 @@ public static class UI
         new ExcludeSemantics(child) { Excluding = excluding };
 
     /// <summary>
+    /// The part that names its nearest nameable, on every target: what <paramref name="child"/> says is the name a
+    /// reader hears for the dialog, the group, the region or the field around it, over any label it carries. Wrap a
+    /// title or a field's label in it, whatever it draws. It is no stop of its own, draws nothing and adds no geometry.
+    /// </summary>
+    public static LabelPart LabelPart(VisualNode child) => new LabelPart(child);
+
+    /// <summary>
+    /// The part that describes its nearest nameable, on every target: what <paramref name="child"/> says is read after
+    /// the nameable's name and state, as a field's helper or error, or a dialog's message. It is no stop of its own,
+    /// draws nothing and adds no geometry.
+    /// </summary>
+    public static DescriptionPart DescriptionPart(VisualNode child) => new DescriptionPart(child);
+
+    /// <summary>
     /// Arrow-key adjustment semantics: one Tab stop, arrows call back with ±1.
     /// <para>
     /// <paramref name="value"/> is what the control HOLDS, and a slider needs it —
@@ -448,6 +468,25 @@ public static class UI
     /// <see cref="BoxConstraints"/>, and what it answers is the child.</summary>
     public static LayoutBuilder LayoutBuilder(Func<BoxConstraints, VisualNode> builder) =>
         new LayoutBuilder(builder);
+
+    /// <summary>Children laid out by <paramref name="layoutDelegate"/>, a delegate the app writes in C#: each child is
+    /// a <see cref="LayoutId"/>, measured with the constraints the delegate chooses and placed where it says.</summary>
+    public static CustomMultiChildLayout CustomMultiChildLayout(MultiChildLayoutDelegate layoutDelegate,
+        VisualNode[]? children = null)
+    {
+        var node = new CustomMultiChildLayout(layoutDelegate);
+        if (children != null)
+            foreach (var child in children)
+                node.Add(child);
+        return node;
+    }
+
+    /// <summary>The id <paramref name="id"/> a custom layout's delegate knows <paramref name="child"/> by.</summary>
+    public static LayoutId LayoutId(object id, VisualNode child) => new LayoutId(id, child);
+
+    /// <summary>One child sized and placed by <paramref name="layoutDelegate"/>, a delegate the app writes in C#.</summary>
+    public static CustomSingleChildLayout CustomSingleChildLayout(SingleChildLayoutDelegate layoutDelegate, VisualNode child) =>
+        new CustomSingleChildLayout(layoutDelegate, child);
 
     /// <summary>A LIVE camera surface. Explicitly sized like <see cref="Image"/>, and for the same
     /// reason: layout cannot infer an extent from a source that has not answered yet. A null
@@ -523,35 +562,42 @@ public static class UI
     /// <c>= default</c> here would hand back a HUG frame where <c>new</c> gives a filling one —
     /// the one promise this surface makes that a tail cannot keep. They stay on the initializer.
     /// </para>
+    /// <para>
+    /// <paramref name="onMessage"/> hears what the framed document posts from the frame's own origin,
+    /// and <paramref name="post"/> sends it a message once per version: the framed page's side of both
+    /// is <see cref="IFrameHost"/>.
+    /// </para>
     /// </summary>
     public static WebFrame WebFrame(WebContent content, string title,
-        WebSandbox sandbox = WebSandbox.Scripts, CornerRadii cornerRadius = default) =>
-        new WebFrame(content, title) { Sandbox = sandbox, CornerRadius = cornerRadius };
+        WebSandbox sandbox = WebSandbox.Scripts, CornerRadii cornerRadius = default,
+        Action<FrameMessage>? onMessage = null, FramePost? post = null) =>
+        new WebFrame(content, title) { Sandbox = sandbox, CornerRadius = cornerRadius, OnMessage = onMessage, Post = post };
 
     // ---- Shared component library ------------------------------------------------------------
 
     /// <summary>The design-system Button (spec A12) without <c>new</c>.</summary>
-    public static Button Button(string label, Variant variant = Variant.Primary,
-        SizeVariant size = SizeVariant.Medium, Action? onPressed = null) =>
-        new Button(label, variant, size, onPressed);
+    public static Button Button(VisualNode child, Variant variant = Variant.Primary,
+        SizeVariant size = SizeVariant.Medium, Action? onPressed = null, ButtonTheme? style = null) =>
+        new Button(child, variant, size, onPressed, style);
 
     /// <summary>The GDPR/LGPD consent card — drawn while the visitor's answer is unknown, gone after
     /// it; <paramref name="policyHref"/> adds the privacy-policy link the card should never lack.</summary>
-    public static CookieConsent CookieConsent(string? policyHref = null) =>
-        new CookieConsent(policyHref);
+    public static CookieConsent CookieConsent(string? policyHref = null, NoticeTheme? style = null) =>
+        new CookieConsent(policyHref, style);
 
     /// <summary>The surface container (spec A13).</summary>
-    public static Card Card(VisualNode child, CardKind kind = CardKind.Elevated) =>
-        new Card(child, kind);
+    public static Card Card(VisualNode child, CardKind kind = CardKind.Elevated, CardTheme? style = null) =>
+        new Card(child, kind, style);
 
     /// <summary>Compact tag/filter control.</summary>
-    public static Chip Chip(string label, ChipKind kind = ChipKind.Filter, bool selected = false,
-        Action? onPressed = null, Action? onRemove = null) =>
-        new Chip(label, kind, selected, onPressed, onRemove);
+    public static Chip Chip(VisualNode child, ChipKind kind = ChipKind.Filter, bool selected = false,
+        Action? onPressed = null, Action? onRemove = null, VisualNode? avatar = null, ChipTheme? style = null) =>
+        new Chip(child, kind, selected, onPressed, onRemove, avatar, style);
 
     /// <summary>Count badge (spec A11).</summary>
-    public static Badge Badge(int count = 0, int max = 99, Variant variant = Variant.Destructive) =>
-        new Badge(count, max, variant);
+    public static Badge Badge(int count = 0, int max = 99, Variant variant = Variant.Destructive,
+        BadgeTheme? style = null) =>
+        new Badge(count, max, variant, style);
 
     /// <summary>
     /// The COUNTLESS badge (spec A11) — a bare dot that says "something changed here" without
@@ -566,32 +612,39 @@ public static class UI
 
     /// <summary>Initials avatar.</summary>
     public static Avatar Avatar(string initials, SizeVariant size = SizeVariant.Medium,
-        string? name = null) =>
-        new Avatar(initials, size, name);
+        string? name = null, BadgeTheme? style = null) =>
+        new Avatar(initials, size, name, style);
 
     /// <summary>Inline status banner.</summary>
-    public static Banner Banner(Variant status, string title, string? body = null) =>
-        new Banner(status, title, body);
+    public static Banner Banner(Variant status, string title, string? body = null, NoticeTheme? style = null) =>
+        new Banner(status, title, body, style);
 
-    /// <summary>Binary check control.</summary>
-    /// <summary>A check, with the tail a form row needs: the accessible name it announces, and the
+    /// <summary>A check, with the tail a form row needs: the title beside the box, which names it, and the
     /// disabled bit a batch operation turns on across a whole list.</summary>
-    public static Checkbox Checkbox(bool @checked, Action? onChanged = null, string? label = null,
+    public static Checkbox Checkbox(bool @checked, Action? onChanged = null, VisualNode? title = null,
+        SelectionControlsTheme? style = null, bool disabled = false) =>
+        new Checkbox(@checked, onChanged, title, style) { Disabled = disabled };
+
+    /// <summary>One choice of several, every option a radio named by its entry in
+    /// <paramref name="options"/>; <paramref name="optionBuilder"/> draws what an option shows, by its
+    /// index, beside the ring the group keeps.</summary>
+    public static RadioGroup RadioGroup(IReadOnlyList<string> options, int selected, Action<int>? onChanged = null,
+        VisualNode? title = null, Func<int, VisualNode>? optionBuilder = null, SelectionControlsTheme? style = null,
         bool disabled = false) =>
-        new Checkbox(@checked, onChanged, label) { Disabled = disabled };
+        new RadioGroup(options, selected, onChanged, title, optionBuilder, style) { Disabled = disabled };
 
     /// <summary>Binary toggle. <paramref name="label"/> is what assistive tech announces — a list of
     /// switches with no names is a list of identical controls — and <paramref name="disabled"/> is
     /// what makes them inert while a batch applies.</summary>
-    public static Switch Switch(bool on, Action? onChanged = null, string? label = null,
-        bool disabled = false) =>
-        new Switch(on, onChanged) { Label = label, Disabled = disabled };
+    public static Switch Switch(bool on, Action? onChanged = null, SelectionControlsTheme? style = null,
+        string? label = null, bool disabled = false) =>
+        new Switch(on, onChanged, style) { Label = label, Disabled = disabled };
 
     /// <summary>Continuous value control.</summary>
     public static Slider Slider(float value, Action<float>? onChanged = null,
-        float min = 0, float max = 1, float step = 0, string label = "", string? valueText = null,
-        bool disabled = false, Variant variant = Variant.Primary) =>
-        new Slider(value, onChanged)
+        SelectionControlsTheme? style = null, float min = 0, float max = 1, float step = 0, string label = "",
+        string? valueText = null, bool disabled = false, Variant variant = Variant.Primary) =>
+        new Slider(value, onChanged, style)
         {
             Min = min,
             Max = max,
@@ -611,66 +664,85 @@ public static class UI
         new Stepper(value, onChanged, style);
 
     /// <summary>An amount of money in a currency's minor units, typed in the culture's way.</summary>
-    public static MoneyInput MoneyInput(long? amount, Action<long?>? onChanged, string label, Currency currency,
-        long? min = null, long? max = null, string? placeholder = null, string? helper = null,
-        string? error = null, SizeVariant size = SizeVariant.Large) =>
-        new MoneyInput(amount, onChanged, label, currency, min, max, placeholder, helper, error, size);
+    public static MoneyInput MoneyInput(long? amount, Action<long?>? onChanged, VisualNode? title, Currency currency,
+        long? min = null, long? max = null, string? placeholder = null, VisualNode? helper = null,
+        VisualNode? error = null, SizeVariant size = SizeVariant.Large, InputTheme? style = null,
+        string? semanticLabel = null) =>
+        new MoneyInput(amount, onChanged, title, currency, min, max, placeholder, helper, error, size, style,
+            semanticLabel);
 
     /// <summary>A whole number with its unit beside it, typed in the culture's way.</summary>
-    public static NumberInput NumberInput(int? value, Action<int?>? onChanged, string label, string unit = "",
-        int? min = null, int? max = null, string? placeholder = null, string? helper = null,
-        string? error = null, SizeVariant size = SizeVariant.Large) =>
-        new NumberInput(value, onChanged, label, unit, min, max, placeholder, helper, error, size);
+    public static NumberInput NumberInput(int? value, Action<int?>? onChanged, VisualNode? title, string unit = "",
+        int? min = null, int? max = null, string? placeholder = null, VisualNode? helper = null,
+        VisualNode? error = null, SizeVariant size = SizeVariant.Large, InputTheme? style = null,
+        string? semanticLabel = null) =>
+        new NumberInput(value, onChanged, title, unit, min, max, placeholder, helper, error, size, style,
+            semanticLabel);
 
-    /// <summary>A date, typed or picked from a calendar. <paramref name="labelHidden"/> draws no label, for a
-    /// form that lays its own, and the label still names the field (#1780).</summary>
+    /// <summary>A date, typed or picked from a calendar. <paramref name="titleHidden"/> draws no title, for a
+    /// form that lays its own, and <paramref name="semanticLabel"/> names the field then (#1780, #1609).</summary>
     public static DatePicker DatePicker(DateOnly? selected = null, Action<DateOnly>? onChanged = null,
-        DateOnly? min = null, DateOnly? max = null, string label = "",
-        InputTheme? style = null, CalendarTheme? calendarStyle = null, bool labelHidden = false) =>
-        new DatePicker(selected, onChanged, min, max, label, style, calendarStyle) { LabelHidden = labelHidden };
+        DateOnly? min = null, DateOnly? max = null, VisualNode? title = null,
+        InputTheme? style = null, CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null,
+        string? semanticLabel = null, bool titleHidden = false) =>
+        new DatePicker(selected, onChanged, min, max, title, style, calendarStyle, firstDayOfWeek, semanticLabel)
+        {
+            TitleHidden = titleHidden,
+        };
 
-    /// <summary>A time of day, picked from a list of slots.</summary>
+    /// <summary>A time of day, picked from a list of slots. Its <paramref name="title"/> is drawn above it and names it,
+    /// and <paramref name="semanticLabel"/> names it over the title (#2061).</summary>
     public static TimePicker TimePicker(TimeOnly? selected = null, Action<TimeOnly>? onChanged = null,
-        int stepMinutes = 30, TimeOnly? min = null, TimeOnly? max = null, string label = "",
-        InputTheme? style = null) =>
-        new TimePicker(selected, onChanged, stepMinutes, min, max, label, style);
+        int stepMinutes = 30, TimeOnly? min = null, TimeOnly? max = null, VisualNode? title = null,
+        InputTheme? style = null, string? semanticLabel = null) =>
+        new TimePicker(selected, onChanged, stepMinutes, min, max, title, style, semanticLabel);
 
-    /// <summary>A moment — the date and the time, as one value. <paramref name="labelHidden"/> draws no label
-    /// above the date, for a form that lays its own (#1780).</summary>
+    /// <summary>A moment — the date and the time, as one value. <paramref name="titleHidden"/> draws neither
+    /// title, for a form that lays its own, and the semantic labels name the two fields then (#1780, #1609).</summary>
     public static DateTimePicker DateTimePicker(DateTime? selected = null, Action<DateTime>? onChanged = null,
         DateTime? min = null, DateTime? max = null, int stepMinutes = 30,
-        string dateLabel = "", string timeLabel = "", InputTheme? style = null,
-        CalendarTheme? calendarStyle = null, bool labelHidden = false) =>
-        new DateTimePicker(selected, onChanged, min, max, stepMinutes, dateLabel, timeLabel, style, calendarStyle)
+        VisualNode? dateTitle = null, VisualNode? timeTitle = null, InputTheme? style = null,
+        CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null, string? dateSemanticLabel = null,
+        string? timeSemanticLabel = null, bool titleHidden = false) =>
+        new DateTimePicker(selected, onChanged, min, max, stepMinutes, dateTitle, timeTitle, style, calendarStyle,
+            firstDayOfWeek, dateSemanticLabel, timeSemanticLabel)
         {
-            LabelHidden = labelHidden,
+            TitleHidden = titleHidden,
         };
 
     /// <summary>A month at a time — the grid a date is picked from.</summary>
     public static Calendar Calendar(DateOnly? selected = null, Action<DateOnly>? onChanged = null,
-        DateOnly? min = null, DateOnly? max = null, CalendarTheme? style = null) =>
-        new Calendar(selected, onChanged, min, max, style);
+        DateOnly? min = null, DateOnly? max = null, CalendarTheme? style = null, DayOfWeek? firstDayOfWeek = null) =>
+        new Calendar(selected, onChanged, min, max, style, firstDayOfWeek);
 
     /// <summary>One choice out of a dropdown list: the ungrouped <paramref name="options"/> first, then
-    /// each of <paramref name="groups"/> under its heading, one index across them all.</summary>
+    /// each of <paramref name="groups"/> under its heading, one index across them all. <paramref name="title"/> is
+    /// drawn above it and names it; <paramref name="titleHidden"/> draws no title, for a form that lays its own, and
+    /// <paramref name="semanticLabel"/> names it then (#1838, #2061).</summary>
     public static Select Select(IReadOnlyList<string>? options = null, int selectedIndex = -1,
-        Action<int>? onChanged = null, string? placeholder = null, IReadOnlyList<OptionGroup>? groups = null,
-        InputTheme? style = null, Func<int, VisualNode>? optionBuilder = null) =>
-        new Select(options, selectedIndex, onChanged, placeholder, groups, style, optionBuilder);
+        Action<int>? onChanged = null, VisualNode? hint = null, IReadOnlyList<OptionGroup>? groups = null,
+        InputTheme? style = null, Func<int, VisualNode>? optionBuilder = null, VisualNode? title = null,
+        string? semanticLabel = null, bool titleHidden = false) =>
+        new Select(options, selectedIndex, onChanged, hint, groups, style, optionBuilder, title, semanticLabel)
+        {
+            TitleHidden = titleHidden,
+        };
 
-    /// <summary>The full text field: label, helper, error, leading icon, and a trailing SLOT
+    /// <summary>The full text field: title, helper, error, leading icon, and a trailing SLOT
     /// for whatever belongs at the end of the row — a picker's opener, a clear affordance.
-    /// <paramref name="labelHidden"/> draws no label, for a form that lays its own, and the label still
-    /// names the field (#1780).</summary>
-    public static TextInput TextInput(string value, Action<string>? onChanged = null, string label = "",
-        string? placeholder = null, string? helper = null, string? error = null,
+    /// <paramref name="titleHidden"/> draws no title, for a form that lays its own, and
+    /// <paramref name="semanticLabel"/> names the field then (#1780, #1609).</summary>
+    public static TextInput TextInput(string value, Action<string>? onChanged = null, VisualNode? title = null,
+        string? placeholder = null, VisualNode? helper = null, VisualNode? error = null,
         Icons? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
-        InputTheme? style = null, bool labelHidden = false) =>
-        new TextInput(value, onChanged, label, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
-            style)
+        InputTheme? style = null, string? semanticLabel = null, ITextInputFormatter? formatter = null,
+        bool titleHidden = false) =>
+        new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
+            style, semanticLabel)
         {
-            LabelHidden = labelHidden,
+            TitleHidden = titleHidden,
+            Formatter = formatter,
         };
 
     /// <summary>The search entry. Null placeholder = the SDK's localized default.</summary>
@@ -683,13 +755,13 @@ public static class UI
     /// value that went missing.
     /// </summary>
     public static ProgressBar ProgressBar(float? value = null, Variant variant = Variant.Primary,
-        string label = "", string? valueText = null, bool prominent = false) =>
-        new ProgressBar(value, variant) { Label = label, ValueText = valueText, Prominent = prominent };
+        ProgressTheme? style = null, string label = "", string? valueText = null, bool prominent = false) =>
+        new ProgressBar(value, variant, style) { Label = label, ValueText = valueText, Prominent = prominent };
 
     /// <summary>Hairline separator.</summary>
     public static Divider Divider(DividerInset inset = DividerInset.None,
-        DividerAxis axis = DividerAxis.Horizontal) =>
-        new Divider(inset, axis);
+        DividerAxis axis = DividerAxis.Horizontal, ListTheme? style = null) =>
+        new Divider(inset, axis, style);
 
     /// <summary>A markdown document, rendered as the design system — themed by the app's own
     /// <c>IAppTheme</c> like every other component on the page.</summary>
@@ -717,12 +789,12 @@ public static class UI
     /// </summary>
     public static IconButton IconButton(Icon glyph, string label,
         IconButtonKind kind = IconButtonKind.Standard, SizeVariant size = SizeVariant.Medium,
-        Action? onPressed = null) =>
-        new IconButton(glyph, label, kind, size, onPressed);
+        Action? onPressed = null, IconButtonTheme? style = null) =>
+        new IconButton(glyph, label, kind, size, onPressed, style);
 
     /// <summary>The nothing-here state (spec B12).</summary>
-    public static EmptyState EmptyState(Icon icon, string title, string? body = null) =>
-        new EmptyState(icon, title, body);
+    public static EmptyState EmptyState(Icon icon, string title, string? body = null, BadgeTheme? style = null) =>
+        new EmptyState(icon, title, body, style);
 
     /// <summary>The segmented picker (spec B7) — one row of mutually exclusive choices.
     /// <paramref name="stretch"/> is the tail: true fills the width evenly (the default a settings
@@ -734,30 +806,50 @@ public static class UI
         new SegmentedControl(segments, selectedIndex, onChanged, style, segmentBuilder) { Stretch = stretch };
 
     /// <summary>Horizontal tab strip.</summary>
-    public static Tabs Tabs(IReadOnlyList<string> labels, int selected, Action<int>? onSelect = null) =>
-        new Tabs(labels, selected, onSelect);
+    public static Tabs Tabs(IReadOnlyList<string> labels, int selected, Action<int>? onSelect = null,
+        NavigationTheme? style = null, Func<int, VisualNode>? tabBuilder = null) =>
+        new Tabs(labels, selected, onSelect, style, tabBuilder);
 
     /// <summary>The phone's destination bar (spec B4) — 3-5 destinations across the bottom.</summary>
     public static BottomNavigation BottomNavigation(IReadOnlyList<NavItem> items, int selected,
-        Action<int>? onSelect = null) =>
-        new BottomNavigation(items, selected, onSelect);
+        Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null) =>
+        new BottomNavigation(items, selected, onSelect, style, destinationBuilder);
 
     /// <summary>The same destinations stood on their side for a wide window (spec B4). Hand both
     /// this and the bar the SAME item list inside an AdaptiveNode and the shell follows the window.</summary>
     public static NavigationRail NavigationRail(IReadOnlyList<NavItem> items, int selected,
-        Action<int>? onSelect = null) =>
-        new NavigationRail(items, selected, onSelect);
+        Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null) =>
+        new NavigationRail(items, selected, onSelect, style, destinationBuilder);
 
     /// <summary>The sliding panel for everything past a rail's worth of destinations.</summary>
-    public static Drawer Drawer(VisualNode content, bool open, Action? onDismiss = null) =>
-        new Drawer(content, open, onDismiss);
+    public static Drawer Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null) =>
+        new Drawer(content, open, onDismiss, style);
 
     /// <summary>The bar across the top of a screen (spec B3) — Leading and Actions are init slots.</summary>
-    public static AppBar AppBar(string title) => new AppBar(title);
+    public static AppBar AppBar(string title, NavigationTheme? style = null) => new AppBar(title, style);
+
+    /// <summary>WHERE you are in a hierarchy (spec B20), and the way back up: a link for each ancestor, the
+    /// current page last.</summary>
+    public static Breadcrumb Breadcrumb(IReadOnlyList<Crumb> crumbs, NavigationTheme? style = null,
+        Func<int, VisualNode>? crumbBuilder = null) =>
+        new Breadcrumb(crumbs, style, crumbBuilder);
+
+    /// <summary>Page navigation for a set too large to scroll (spec B19): Previous, the windowed page numbers and
+    /// Next. A static of <see cref="Components.Pagination"/> is reached by its namespace where the surface is
+    /// imported.</summary>
+    public static Pagination Pagination(int pageCount, int currentPage, Action<int>? onChanged = null,
+        NavigationTheme? style = null) =>
+        new Pagination(pageCount, currentPage, onChanged, style);
+
+    /// <summary>The dot row under a pager (spec B16): WHERE you are in a short, ordered set.</summary>
+    public static PageIndicator PageIndicator(int count, int currentIndex, Action<int>? onSelected = null,
+        NavigationTheme? style = null) =>
+        new PageIndicator(count, currentIndex, onSelected, style);
 
     /// <summary>One row of a list (spec B7) — the slots (Leading, Trailing) are init properties.</summary>
-    public static ListItem ListItem(string title, string? subtitle = null, Action? onPressed = null) =>
-        new ListItem(title, subtitle, onPressed);
+    public static ListItem ListItem(VisualNode title, VisualNode? subtitle = null, Action? onPressed = null,
+        ListTheme? style = null) =>
+        new ListItem(title, subtitle, onPressed, style);
 
     /// <summary>A list built ON DEMAND from an index, for a collection too long to materialize.</summary>
     public static ListView ListView(int count, float itemExtent, Func<int, VisualNode> itemBuilder,
@@ -803,26 +895,27 @@ public static class UI
     /// The panes arrive as BUILDERS, one call per shape that shows them; the titles, the wide
     /// placeholder and the threshold are init slots.</summary>
     public static ListDetail ListDetail(Func<VisualNode> list, Func<VisualNode>? detail = null,
-        Action? onBack = null) =>
-        new ListDetail(list, detail, onBack);
+        Action? onBack = null, ListTheme? style = null) =>
+        new ListDetail(list, detail, onBack, style);
 
     /// <summary>Modal dialog with its action row.</summary>
     public static Dialog Dialog(string title, string body, DialogAction[] actions,
-        bool dismissible = false, Action? onDismiss = null) =>
-        new Dialog(title, body, actions, dismissible, onDismiss);
+        bool dismissible = false, Action? onDismiss = null, ModalTheme? style = null) =>
+        new Dialog(title, body, actions, dismissible, onDismiss, style);
 
     /// <summary>Transient confirmation (spec B15).</summary>
     public static Toast Toast(string message, Variant status = Variant.Info,
-        string? actionLabel = null, Action? onAction = null) =>
-        new Toast(message, status, actionLabel, onAction);
+        string? actionLabel = null, Action? onAction = null, NoticeTheme? style = null) =>
+        new Toast(message, status, actionLabel, onAction, style);
 
     /// <summary>Hover hint anchored to its child.</summary>
-    public static Tooltip Tooltip(VisualNode child, string text) =>
-        new Tooltip(child, text);
+    public static Tooltip Tooltip(VisualNode child, string text, MenuTheme? style = null) =>
+        new Tooltip(child, text, style);
 
     /// <summary>Loading placeholder (spec B16).</summary>
-    public static Skeleton Skeleton(SkeletonShape shape, float width, float height = 0) =>
-        new Skeleton(shape, width, height);
+    public static Skeleton Skeleton(SkeletonShape shape, float width, float height = 0,
+        ProgressTheme? style = null) =>
+        new Skeleton(shape, width, height, style);
 
     /// <summary>
     /// A table that builds only the cells in view: the extents of its <paramref name="rows"/> and
@@ -886,6 +979,31 @@ public static class UI
     public static SortableItem SortableItem(VisualNode child, string id, bool enabled = true, string name = "", int depth = 0) =>
         new SortableItem(child, id) { Enabled = enabled, Name = name, Depth = depth };
 
+    /// <summary>An area items are carried over and dropped on wherever in it the person lets go (#2117), named by its
+    /// id in what it reports, which takes the items of every zone of its <paramref name="group"/>. A place is measured
+    /// from the zone's top and reading start and snapped to its <paramref name="step"/>, which the keyboard moves an
+    /// item by; a reader hears each step in <paramref name="announcements"/>, the SDK's words in the reader's culture
+    /// when the app gives none, with the place in the app's words from <paramref name="describes"/>.</summary>
+    public static DropZone DropZone(VisualNode child, string id, Action<ZoneDrop> onDropped,
+        ZoneAnnouncements? announcements = null, string group = "", Size step = default,
+        Action<ZoneDrop?>? onHovered = null, Func<ZoneDrop, bool>? accepts = null, Func<ZoneDrop, string>? describes = null,
+        bool enabled = true, string label = "") =>
+        new DropZone(child, id, onDropped, announcements ?? SdkStrings.Zones)
+        {
+            Group = group,
+            Step = step,
+            OnHovered = onHovered,
+            Accepts = accepts,
+            Describes = describes,
+            Enabled = enabled,
+            Label = label,
+        };
+
+    /// <summary>One item carried over a <see cref="Primitives.DropZone"/>, named by its id in what the zone reports,
+    /// and by <paramref name="name"/>, when given, in what the keyboard's steps say.</summary>
+    public static DragItem DragItem(VisualNode child, string id, bool enabled = true, string name = "") =>
+        new DragItem(child, id) { Enabled = enabled, Name = name };
+
     /// <summary>
     /// An area a person drops files onto: <paramref name="onDropped"/> hands over what landed, and
     /// <paramref name="onDragOverChanged"/> says when files are carried over it, so the caller can
@@ -947,8 +1065,35 @@ public static class UI
     /// (a secondary click, a long press, the menu key or Shift+F10), its choice handed to <paramref name="onSelect"/>.
     /// </summary>
     public static ContextMenu ContextMenu(VisualNode child, IReadOnlyList<MenuItem> items, Action<int>? onSelect = null,
-        bool enabled = true) =>
-        new ContextMenu(child, items, onSelect) { Enabled = enabled };
+        MenuTheme? style = null, Func<int, VisualNode>? itemBuilder = null, bool enabled = true) =>
+        new ContextMenu(child, items, onSelect, style, itemBuilder) { Enabled = enabled };
+
+    /// <summary>
+    /// A menu of <paramref name="items"/> that <paramref name="trigger"/> opens, its choice handed to
+    /// <paramref name="onSelect"/>; <paramref name="itemBuilder"/> draws what an item shows, by its index, in the
+    /// row the menu keeps.
+    /// </summary>
+    public static Menu Menu(VisualNode trigger, IReadOnlyList<MenuItem> items, Action<int>? onSelect = null,
+        MenuTheme? style = null, Func<int, VisualNode>? itemBuilder = null,
+        AnchorPlacement placement = AnchorPlacement.BottomStart) =>
+        new Menu(trigger, items, onSelect, style, itemBuilder) { Placement = placement };
+
+    /// <summary>
+    /// A non-modal panel of <paramref name="content"/> anchored to <paramref name="trigger"/> while
+    /// <paramref name="open"/>, a tap outside it handed to <paramref name="onDismiss"/>.
+    /// </summary>
+    public static Popover Popover(VisualNode trigger, VisualNode content, bool open, Action? onDismiss = null,
+        MenuTheme? style = null) =>
+        new Popover(trigger, content, open, onDismiss, style);
+
+    /// <summary>
+    /// A modal sheet of <paramref name="content"/> risen from the bottom edge, a tap on its scrim handed to
+    /// <paramref name="onDismiss"/> while <paramref name="dismissible"/>, and named <paramref name="label"/> to a
+    /// reader.
+    /// </summary>
+    public static BottomSheet BottomSheet(VisualNode content, Action? onDismiss = null, bool dismissible = true,
+        string? label = null, ModalTheme? style = null) =>
+        new BottomSheet(content, onDismiss, dismissible, label, style);
 
     /// <summary>
     /// A whole file upload: an area files are dropped on, a button that asks for them, and a row for each
@@ -956,6 +1101,6 @@ public static class UI
     /// <paramref name="onCompleted"/> once it arrived.
     /// </summary>
     public static FileUpload FileUpload(UploadPolicy policy, Action<UploadedFile> onCompleted, bool multiple = true,
-        string? label = null, string? hint = null, InputTheme? style = null) =>
-        new FileUpload(policy, onCompleted, multiple, label, hint, style);
+        VisualNode? title = null, VisualNode? hint = null, InputTheme? style = null) =>
+        new FileUpload(policy, onCompleted, multiple, title, hint, style);
 }

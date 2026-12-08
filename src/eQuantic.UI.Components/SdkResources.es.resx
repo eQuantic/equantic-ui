@@ -140,6 +140,9 @@
   <data name="ChooseTime" xml:space="preserve">
     <value>Elija una hora</value>
   </data>
+  <data name="SelectHint" xml:space="preserve">
+    <value>Seleccione…</value>
+  </data>
   <data name="DateFormatLetters" xml:space="preserve">
     <value>DMA</value>
   </data>
@@ -305,6 +308,12 @@
   <data name="UploadAnnounceFailed" xml:space="preserve">
     <value>{0} no se subió: {1}</value>
   </data>
+  <data name="UploadRefusedFormat" xml:space="preserve">
+    <value>Aquí solo se aceptan archivos {0}.</value>
+  </data>
+  <data name="UploadRefusedSize" xml:space="preserve">
+    <value>El archivo supera los {0} que se aceptan aquí.</value>
+  </data>
   <data name="SortInstructions" xml:space="preserve">
     <value>Pulsa Espacio para tomarlo, las flechas para moverlo y Espacio otra vez para soltarlo.</value>
   </data>
@@ -327,6 +336,24 @@
     <value>Soltaste {0} dentro de {1}.</value>
   </data>
   <data name="SortCancelled" xml:space="preserve">
+    <value>{0} volvió a donde estaba.</value>
+  </data>
+  <data name="ZoneInstructions" xml:space="preserve">
+    <value>Pulsa Espacio para tomarlo, las flechas para moverlo e Intro para soltarlo.</value>
+  </data>
+  <data name="ZonePickedUp" xml:space="preserve">
+    <value>Tomaste {0}, {1}.</value>
+  </data>
+  <data name="ZoneMoved" xml:space="preserve">
+    <value>{0}, {1}.</value>
+  </data>
+  <data name="ZoneRefused" xml:space="preserve">
+    <value>{0} no puede ir a {1}.</value>
+  </data>
+  <data name="ZoneDropped" xml:space="preserve">
+    <value>Soltaste {0}, {1}.</value>
+  </data>
+  <data name="ZoneCancelled" xml:space="preserve">
     <value>{0} volvió a donde estaba.</value>
   </data>
   <data name="TreeLoading" xml:space="preserve">

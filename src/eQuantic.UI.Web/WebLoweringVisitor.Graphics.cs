@@ -247,29 +247,12 @@ internal sealed partial class WebLoweringVisitor
             if (defs.Children.Count > 0) svg.Children.Add(defs);
         }
 
-        foreach (var shape in drawing.Artwork.Shapes)
+        var shapes = drawing.Artwork.Shapes;
+        var paths = DrawingElements.Shapes(drawing.Artwork);
+        for (var i = 0; i < paths.Count; i++)
         {
-            var path = new RealizedElement("path");
-            var attributes = new Dictionary<string, string> { ["d"] = shape.Path };
-            attributes["fill"] = WebRealizer.PaintCss(shape.Fill);
-            // `currentColor` has no alpha of its own, so an inherited paint drawn at a fraction
-            // says so beside it — a Solid one carries its alpha in the colour already.
-            if (shape.Fill.Kind == VectorPaintKind.Inherit && shape.Fill.Alpha < 1)
-                attributes["fill-opacity"] = TokenCss.Number(shape.Fill.Alpha);
-            if (shape.Stroke.Paints)
-            {
-                attributes["stroke"] = WebRealizer.PaintCss(shape.Stroke);
-                if (shape.Stroke.Kind == VectorPaintKind.Inherit && shape.Stroke.Alpha < 1)
-                    attributes["stroke-opacity"] = TokenCss.Number(shape.Stroke.Alpha);
-                attributes["stroke-width"] = TokenCss.Number(shape.StrokeWidth);
-                attributes["stroke-linecap"] = "round";
-                attributes["stroke-linejoin"] = "round";
-            }
-            if (shape.EvenOdd) attributes["fill-rule"] = "evenodd";
-            if (shape.Opacity < 1) attributes["opacity"] = TokenCss.Number(shape.Opacity);
-            path.RawAttributes = attributes;
-            if (shape.IsInput) MakeInput(path, shape);
-            svg.Children.Add(path);
+            if (shapes[i].IsInput) MakeInput(paths[i], shapes[i]);
+            svg.Children.Add(paths[i]);
         }
         return svg;
     }
@@ -442,9 +425,33 @@ internal sealed partial class WebLoweringVisitor
     /// The browser's half writes the same two attributes from the same flags (<c>lowering.ts</c>), and
     /// <c>WebFrameRealizerTests</c> pins both against <c>web-frame-attributes.fixture.json</c>.
     /// </para>
+    /// <para>
+    /// A frame that talks (<see cref="WebFrame.OnMessage"/> or <see cref="WebFrame.Post"/>) to a
+    /// document without an origin of its own is refused, naming the fix (#2078): a document handed over
+    /// whole has none, and one framed without <see cref="WebSandbox.SameOrigin"/> is given an opaque one,
+    /// so no message could be traced to it or addressed to it and the channel would be silent. The
+    /// browser's half refuses the same frames with the same words, pinned against
+    /// <c>web-frame-channel.fixture.json</c>. <see cref="WebSandbox.SameOrigin"/> is never added here:
+    /// that would loosen the isolation the developer chose.
+    /// </para>
     /// </summary>
     private HtmlElement LowerWebFrame(WebFrame frame)
     {
+        if (frame.OnMessage is not null || frame.Post is not null)
+        {
+            if (frame.Content.IsInline)
+                throw new InvalidOperationException(
+                    $"The WebFrame \"{frame.Title}\" talks (OnMessage or Post) to a document handed over whole, which has no "
+                    + "origin of its own a message could be traced to or addressed to, so the channel would hear and send "
+                    + "nothing. Load the document by address, with WebContent.Url, or drop OnMessage and Post (#2078).");
+            if (!frame.Sandbox.HasFlag(WebSandbox.SameOrigin))
+                throw new InvalidOperationException(
+                    $"The WebFrame \"{frame.Title}\" talks (OnMessage or Post), and its Sandbox lacks WebSandbox.SameOrigin: "
+                    + "the browser gives its document an opaque origin, so no message could be traced to it or addressed to "
+                    + "it, and the channel would hear and send nothing. Add WebSandbox.SameOrigin to its Sandbox, or drop "
+                    + "OnMessage and Post (#2078).");
+        }
+
         var attributes = new Dictionary<string, string>
         {
             ["sandbox"] = string.Join(' ', SandboxTokens.Where(entry => frame.Sandbox.HasFlag(entry.Flag)).Select(entry => entry.Token)),
@@ -460,20 +467,21 @@ internal sealed partial class WebLoweringVisitor
         {
             Style = new HtmlStyle
             {
-                Width = SizeCss(frame.Width),
-                Height = SizeCss(frame.Height),
+                // A document takes the pointer, as a scroller does, so the frame declares itself a
+                // target: `none` inherits from any transparent row or column above it, and a frame
+                // that is not a target passed every press to the page behind it (#2078).
+                PointerEvents = "auto",
+                // Every size a box takes, as the browser's twin writes it: a frame as tall as the window
+                // less a bar, and a fixed frame that a flex row never squeezes. A size of its own the server
+                // left out was drawn by the browser alone, and the page did not hydrate as it was served (#2097).
+                Width = Size(frame.Width),
+                Height = Size(frame.Height, vertical: true),
+                FlexShrink = Rigid(frame.Width, frame.Height),
                 Border = "0",
                 Display = Display.Block,
                 BorderRadius = frame.CornerRadius.IsZero ? null : TokenCss.Radius(frame.CornerRadius),
             },
             RawAttributes = attributes,
-        };
-
-        static string? SizeCss(SizeValue size) => size.Kind switch
-        {
-            SizeKind.Fixed => TokenCss.Px(size.Value),
-            SizeKind.Fill => "100%",
-            _ => null, // hug = the element's own default
         };
     }
     /// <summary>Spec A11 lowering: an explicitly sized <c>&lt;img&gt;</c> with object-fit and the

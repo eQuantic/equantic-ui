@@ -11,6 +11,8 @@
         <TargetFramework>netstandard2.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
+        <!-- C# 14, where the rest of the SDK writes C# 15 (Directory.Build.props, #2018): this code runs
+             inside an app's MSBuild, so it asks nothing of the runtime that is not already there. -->
         <LangVersion>latest</LangVersion>
         <Description>The MSBuild tasks the two eQuantic.UI SDKs run: a program started with a list of arguments, and a folder linked, with no shell between the build and either.</Description>
     </PropertyGroup>

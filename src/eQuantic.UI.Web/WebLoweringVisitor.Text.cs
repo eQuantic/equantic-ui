@@ -55,13 +55,11 @@ internal sealed partial class WebLoweringVisitor
         // The accessible NAME — a placeholder vanishes under text, so it never substitutes for one.
         if (entry.Label is { Length: > 0 } accessibleName) element.RawAttributes["aria-label"] = accessibleName;
         if (entry.Disabled) element.RawAttributes["disabled"] = "";
-        // NOT DECLARED HERE, and it is a gap rather than a decision: the client twin installs an
-        // `input` handler and this side installs nothing, so the parity fixture — which is
-        // generated from THIS tree — cannot notice the client losing one. Exactly the hole the
-        // grid's keydown had before #12, except that one could be closed in an afternoon because
-        // `OnKeyDown` already existed on HtmlElement. `OnInput` is in the event-name map with no
-        // property behind it, so closing this means a Core API addition and a hydration story for
-        // the value it carries. Filed, not smuggled into a component change.
+        // Typing is the browser's to dispatch: the client twin binds `input` to the change callback of an
+        // entry that takes text. Declared here with nothing to run, as every event only the browser
+        // dispatches is, so the parity fixture, generated from THIS tree, lists it and fails the day the
+        // twin stops wiring it (#1985), the hole the grid's keydown had before #12.
+        if (!entry.Disabled && entry.OnChanged is not null) element.CustomEvents["input"] = ClientDispatches;
         // The attribute alone only acts on the initial parse; the client lowering also focuses on
         // mount, which is what a dialog opened later needs.
         if (entry.Autofocus) element.RawAttributes["autofocus"] = "";
@@ -95,11 +93,17 @@ internal sealed partial class WebLoweringVisitor
 
     /// <summary>
     /// What a single-line entry's <see cref="TextEntry.Kind"/> says to the browser: the keyboard a phone
-    /// opens (<c>inputmode</c>), the autofill offered (<c>autocomplete</c>) and that a value is not prose.
+    /// opens (<c>inputmode</c>), the autofill offered (<c>autocomplete</c>) and that a value is not prose: no
+    /// spelling (<c>spellcheck</c>), no capitals (<c>autocapitalize</c>) and no autocorrection
+    /// (<c>autocorrect</c>), which Safari applies, and offers words for in its bar, until it reads
+    /// <c>off</c>, as iOS's <c>UITextAutocorrectionType.No</c> and Android's no-suggestions flag do on Photon.
     /// <c>inputmode</c> and not <c>type</c>, but for the telephone: <c>type="email"</c> and
     /// <c>type="number"</c> refuse the selection API the client calls to place an autofocused entry's caret,
-    /// and a number input writes only the invariant decimal point. An obscured entry keeps its keyboard and
-    /// offers no autofill of the kind. Written in the order the client twin writes it (lowering.ts).
+    /// and a number input writes only the invariant decimal point. A signed number asks for the text keyboard,
+    /// <c>inputmode="text"</c>: no <c>inputmode</c> opens a pad with a minus on an iPhone (the digits and the
+    /// decimal pads have none, and a phone's pad would offer the telephone's autofill), and the text keyboard's
+    /// numbers page has the minus on iOS and Android alike. An obscured entry keeps its keyboard and offers no
+    /// autofill of the kind. Written in the order the client twin writes it (lowering.ts).
     /// </summary>
     private static void WriteKind(Dictionary<string, string> attributes, TextEntry entry)
     {
@@ -110,6 +114,7 @@ internal sealed partial class WebLoweringVisitor
             TextEntryKind.Url => ("url", "url"),
             TextEntryKind.Number => ("numeric", null),
             TextEntryKind.Decimal => ("decimal", null),
+            TextEntryKind.SignedNumber or TextEntryKind.SignedDecimal => ("text", null),
             _ => (null, null),
         };
         if (mode is null) return;
@@ -117,6 +122,7 @@ internal sealed partial class WebLoweringVisitor
         if (autofill is not null && !entry.Obscure) attributes["autocomplete"] = autofill;
         attributes["spellcheck"] = "false";
         attributes["autocapitalize"] = "none";
+        attributes["autocorrect"] = "off";
     }
     /// <summary>
     /// The sheet's SKELETON, server-side. It rendered as an empty span to anything that does not run

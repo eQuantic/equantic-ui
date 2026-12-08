@@ -22,6 +22,7 @@ namespace eQuantic.UI.Server;
 /// <list type="bullet">
 ///   <item>Validates request payload size and format</item>
 ///   <item>Enforces authorization via <see cref="IServerActionAuthorizationService"/></item>
+///   <item>Validates the deserialized arguments' DataAnnotations, refusing invalid ones with a validation problem</item>
 ///   <item>Invokes the Server Action method with deserialized arguments</item>
 ///   <item>Returns JSON responses with success/failure status</item>
 /// </list>
@@ -36,6 +37,7 @@ public class ServerActionsMiddleware
     private readonly HashSet<Assembly> _allowedAssemblies;
     private readonly AllowedRequestOrigins _origins;
     private readonly IOptionsMonitor<ServerActionsOptions> _actions;
+    private readonly ServerActionArgumentValidator _validator;
 
     private const string ActionsPath = "/api/_equantic/actions";
 
@@ -70,6 +72,8 @@ public class ServerActionsMiddleware
         // A reloaded appsettings.json changes the allowed origins without a restart.
         _origins = new AllowedRequestOrigins(actions);
         _actions = actions;
+        // The walk enters the models an action may receive, and reads each type's shape once, for the app's life.
+        _validator = new ServerActionArgumentValidator(IsModel);
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -240,6 +244,16 @@ public class ServerActionsMiddleware
                 return;
             }
 
+            // Arguments that break their DataAnnotations never reach the action: the refusal is .NET's own
+            // validation problem, written in the request's culture, the page's (#1984).
+            var refused = _validator.Validate(descriptor.Method, args, context.RequestServices);
+            if (refused.Count > 0)
+            {
+                _logger.LogInformation("Server Action {ActionId} refused {Count} invalid argument paths", loggedId, refused.Count);
+                await TypedResults.ValidationProblem(refused).ExecuteAsync(context);
+                return;
+            }
+
             var component = ActivatorUtilities.CreateInstance(context.RequestServices, descriptor.ComponentType);
 
             // Invoke the method
@@ -392,6 +406,16 @@ public class ServerActionsMiddleware
 
         return result;
     }
+
+    /// <summary>
+    /// Whether the validation walk enters a value of <paramref name="type"/> as a model: a class or a struct of
+    /// the assemblies an action may receive one from, which are the app's own, and no collection, whose elements
+    /// the walk enters instead.
+    /// </summary>
+    private bool IsModel(Type type) =>
+        (type.IsClass || type.IsValueType) && !type.IsPrimitive && !type.IsEnum
+        && !typeof(System.Collections.IEnumerable).IsAssignableFrom(type)
+        && _allowedAssemblies.Contains(type.Assembly);
 
     /// <summary>
     /// Validates that a type is safe for deserialization.

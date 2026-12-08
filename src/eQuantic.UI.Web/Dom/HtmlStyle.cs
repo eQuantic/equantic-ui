@@ -96,6 +96,16 @@ public class HtmlStyle
     public string? BackgroundSize { get; set; }
     public string? BackgroundPosition { get; set; }
 
+    /// <summary>`background-repeat`: how each layer's image repeats, per axis.</summary>
+    public string? BackgroundRepeat { get; set; }
+
+    /// <summary>`background-origin`: the box each layer's image is placed in.</summary>
+    public string? BackgroundOrigin { get; set; }
+
+    /// <summary>`background-attachment`: whether each layer scrolls with the element or stays fixed
+    /// against the viewport.</summary>
+    public string? BackgroundAttachment { get; set; }
+
     /// <summary>`background-clip` — `text` paints the background through the glyphs (gradient text).
     /// The `-webkit-` twin is emitted alongside it: Safari still requires the prefix.</summary>
     public string? BackgroundClip { get; set; }
@@ -233,6 +243,13 @@ public class HtmlStyle
     /// parent writes on the same element still applies.
     /// </summary>
     public string? Scale { get; set; }
+
+    /// <summary>
+    /// The CSS <c>mask-image</c>: the gradient whose alpha multiplies the element and what it holds (#1938). The
+    /// unprefixed property alone, which iOS Safari 26.5 and 27.0 draw as the prefixed one is (measured), and which
+    /// cuts what overflows the element's border box and changes no hit test.
+    /// </summary>
+    public string? MaskImage { get; set; }
     public string? Animation { get; set; }
     public string? AnimationDelay { get; set; }
     public string? WhiteSpace { get; set; }
@@ -312,8 +329,11 @@ public class HtmlStyle
         AddProperty(properties, "background-image", BackgroundImage);
         AddProperty(properties, "background-size", BackgroundSize);
         AddProperty(properties, "background-position", BackgroundPosition);
+        AddProperty(properties, "background-repeat", BackgroundRepeat);
+        AddProperty(properties, "background-origin", BackgroundOrigin);
         AddProperty(properties, "-webkit-background-clip", BackgroundClip);
         AddProperty(properties, "background-clip", BackgroundClip);
+        AddProperty(properties, "background-attachment", BackgroundAttachment);
         AddProperty(properties, "-webkit-text-fill-color", WebkitTextFillColor);
         AddProperty(properties, "filter", Filter);
 
@@ -344,6 +364,7 @@ public class HtmlStyle
         AddProperty(properties, "-webkit-box-orient", WebkitBoxOrient);
         AddProperty(properties, "-webkit-line-clamp", WebkitLineClamp);
         AddProperty(properties, "opacity", Opacity);
+        AddProperty(properties, "mask-image", MaskImage);
         AddProperty(properties, "visibility", Visibility);
         AddProperty(properties, "pointer-events", PointerEvents);
         AddProperty(properties, "isolation", Isolation);

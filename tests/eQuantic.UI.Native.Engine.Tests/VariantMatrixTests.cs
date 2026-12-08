@@ -156,16 +156,16 @@ public class VariantMatrixTests(ITestOutputHelper output)
             compared++;
 
             // Without the one attribute the wrapper writes, on the control's root and nowhere else, and without the
-            // scope a grid's cell ids are hashed from: it is the grid's place in the tree, and the wrapper is one
-            // step down it. A dir="rtl" anywhere below the root is the control's own and stays, so a control that
+            // scope a grid's cell ids and a naming part's ids are hashed from: it is their place in the tree, and the
+            // wrapper is one step down it. A dir="rtl" anywhere below the root is the control's own and stays, so a control that
             // writes one only under right to left differs here.
             if (WithoutTheWrappersDir(webTurned!) is not { } unwrapped)
             {
                 different.Add($"{control.Name}: the web root says no direction under right to left");
                 continue;
             }
-            var webWithoutDir = CellScope.Replace(unwrapped, "$1#-");
-            web = CellScope.Replace(web!, "$1#-");
+            var webWithoutDir = PartScope.Replace(CellScope.Replace(unwrapped, "$1#-"), "$1#");
+            web = PartScope.Replace(CellScope.Replace(web!, "$1#-"), "$1#");
             if (webWithoutDir != web) different.Add($"{control.Name}: the web lowers differently under right to left ({FirstDifference(web!, webWithoutDir)})");
             if (photonTurned != photon) different.Add($"{control.Name}: Photon measures differently under right to left ({FirstDifference(photon!, photonTurned!)})");
         }
@@ -178,6 +178,9 @@ public class VariantMatrixTests(ITestOutputHelper output)
     }
 
     private static readonly System.Text.RegularExpressions.Regex CellScope = new(@"(eq-t?cell-)[a-z0-9]+-");
+
+    /// <summary>A naming part's id, its scope hashed from its path (#1916): the field's title and line below (#1609).</summary>
+    private static readonly System.Text.RegularExpressions.Regex PartScope = new(@"(eq-(?:label|desc)-)[a-z0-9]+");
 
     /// <summary>
     /// The web reading under right to left with the <c>dir="rtl"</c> the <see cref="Directionality"/> wrote taken

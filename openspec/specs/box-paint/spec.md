@@ -43,3 +43,470 @@ Photon SHALL paint an axis-aligned fill with each edge on the nearest whole devi
 
 - **WHEN** a line's exact centre puts its left edge at 130.5 at one device pixel a dp
 - **THEN** its fill's edge is painted at 131, and its layout keeps 130.5
+
+### Requirement: A box paints a list of patterns from a closed set that every realizer draws
+
+`BoxStyle.Patterns` SHALL take a list of `Pattern`, whose kinds are `GridPattern`, `DrawingPattern` and `ImagePattern` and
+no other. A type outside the vocabulary's assembly SHALL NOT be able to derive from `Pattern` or `ArtworkPattern`.
+
+Every realizer SHALL draw a pattern through `IPatternVisitor<TState, TResult>`, which has one method per kind, so adding
+a kind is a build error in every realizer that does not draw it. The runtime's twin SHALL dispatch on the kind with an
+exhaustive check, so adding a kind fails its type check too.
+
+The list SHALL paint in order, the last pattern on top. From the bottom, a box SHALL paint its background colour, then
+its patterns, then its glow, then its gradient, on both targets.
+
+#### Scenario: A grid draws as it did
+
+- **WHEN** a box with no border and square corners sets `Patterns = [new GridPattern(56, Theme.Border)]`
+- **THEN** the web writes the same two hairline layers and `56px 56px, 56px 56px` as before, and Photon emits the same
+  hairline fills as before
+
+#### Scenario: A kind a realizer does not draw
+
+- **WHEN** a fourth kind is added to `Pattern` and `IPatternVisitor` gains its method
+- **THEN** the web realizer, Photon's emitter and the runtime's twin each fail to build until they draw it
+
+#### Scenario: Two patterns under a glow and a gradient
+
+- **WHEN** a box sets a background, `Patterns = [grid, tile]`, a glow and a gradient
+- **THEN** the web's `background-image` lists the gradient, the glow, the tile, then the grid's two layers, over the
+  background colour, and Photon draws the background, the grid, the tile, the glow, then the gradient
+
+### Requirement: Every pattern is placed in one area of the box and clipped to another
+
+Every pattern SHALL be placed in its `Area` and clipped to its `ClipTo`, each one of the border, padding and content
+areas, by default the padding area and the border area. The padding area SHALL be the border area less the border on
+the sides that draw one, and the content area SHALL be the padding area less the box's padding. Each area's corner
+radii SHALL be the box's radii less what was removed, never below zero. A pattern SHALL be clipped to its clip area's
+rounded rectangle. On both targets, a grid SHALL start its rules at its placing area's origin, and they SHALL continue
+across the clip area on every side.
+
+#### Scenario: A grid in a bordered, rounded box (#1939)
+
+- **WHEN** a 200 × 120 box with a 4 dp border and a corner radius of 16 sets a 50 dp grid
+- **THEN** on both targets the vertical rules are at x = 4, 54, 104 and 154 and the horizontal ones at y = 4, 54 and
+  104, and on Photon the pixel at the corner outside the radius is the page behind it
+
+#### Scenario: A tile placed in the content area and clipped to the padding area
+
+- **WHEN** a box with a 2 dp border and 10 dp of padding tiles with `Area = BoxArea.Content` and
+  `ClipTo = BoxArea.Padding`
+- **THEN** the first tile starts at (12, 12), no tile pixel lands on the border, and the web writes `content-box` and
+  `padding-box` in the origin and clip lists
+
+### Requirement: An artwork tile repeats from an anchor at a size, per axis
+
+A `DrawingPattern` or an `ImagePattern` SHALL repeat its artwork over its placing area at a size:
+
+- each of its width and height in dp, or as a fraction of the placing area, with a missing one from the artwork's
+  aspect;
+- or, when `Fit` is set, the artwork fitted to the placing area (`Contain`, `Cover` or `Stretch`).
+
+Its `Anchor`, a pair of fractions, SHALL place the tile's point at that fraction at the same fraction of the placing
+area, moved by `Offset` in dp. The tiles SHALL continue from there on every side, the left and the top included.
+
+Each axis SHALL repeat as its `TileRepeat` says:
+
+- `Repeat`: tiles across the whole clip area;
+- `Once`: one tile, at the origin;
+- `Spaced`: as many whole tiles as fit the placing area, the first and the last at its edges, the room left over
+  shared between them, and one tile at the origin when fewer than two fit;
+- `Fitted`: the tile scaled so a whole number of tiles, at least one, fills the placing area, with an auto length on
+  the other axis scaled with it.
+
+The construction SHALL refuse each of these with an `ArgumentOutOfRangeException` naming the member:
+
+- a negative dp length, or a fraction outside (0, 1];
+- a `Fit` beside a length;
+- a tile with neither a length nor a fit;
+- an anchor outside 0..1;
+- an opacity outside 0..1;
+- an empty source.
+
+#### Scenario: The desk's tile
+
+- **WHEN** a 1600 × 1000 dp box with no border tiles a 675 × 518 artwork with `new DrawingPattern(art, 330)`
+- **THEN** the tile is 330 × 253.2444 dp, the first one's top-left corner is the box's, and five tiles show across and
+  four down, the last cut by the box's edge, on both targets, and the web writes `330px auto`
+
+#### Scenario: An anchor at the centre with an offset
+
+- **WHEN** the same box sets `Anchor = new Point(0.5f, 0.5f)` and `Offset = new Point(12, -8)`
+- **THEN** a tile's centre is at (812, 492), tiles continue left of it and above it, and the web writes
+  `background-position: calc(50% + 12px) calc(50% - 8px)`
+
+#### Scenario: A fraction of the area
+
+- **WHEN** the same box tiles with `width: TileLength.Fraction(0.25f)`
+- **THEN** the tile is 400 dp wide and 306.963 dp tall, and the web writes `25% auto`
+
+#### Scenario: Spaced and Fitted
+
+- **WHEN** a 1000 dp wide box repeats a 300 dp tile `Spaced` across, and another `Fitted` across
+- **THEN** the first shows three whole tiles at x = 0, 350 and 700, and the second three tiles 333.3333 dp wide, with
+  the height scaled by the same factor, on both targets
+
+#### Scenario: Refusals
+
+- **WHEN** a tile is built with `width: 330` and `Fit = ImageFit.Cover`, or with `Anchor = new Point(1.5f, 0)`
+- **THEN** the construction throws `ArgumentOutOfRangeException` naming `Fit`, or naming `Anchor`
+
+### Requirement: A pattern attached to the window stays still while the content scrolls
+
+A pattern with `Attachment = TileAttachment.Window` SHALL be placed against the window instead of its placing area, and
+still clipped to its box's clip area. The web SHALL write `background-attachment: fixed` for its layers. Photon SHALL
+place it against the window on every shell. On both targets, a window-attached pattern in a box that has a transform,
+or that is under one, SHALL paint as attached to its box, as CSS Transforms says. A scroll is not a transform for this
+rule.
+
+#### Scenario: A desk inside a scroller
+
+- **WHEN** a tiled box with a window attachment inside a `ScrollView` is scrolled by 300 dp on Photon
+- **THEN** the tile's pixels at a given window position are the same before and after the scroll, and the box's
+  content moved
+
+#### Scenario: The web
+
+- **WHEN** the same box is lowered on the web
+- **THEN** its attachment list holds `fixed` for the tile's layer and `scroll` for every other layer
+
+#### Scenario: Under a transform
+
+- **WHEN** the scrolled box sits inside a box with `Transform = Transform2D.Rotate(2)`
+- **THEN** on Photon its tile moves with the box, as a box attachment does
+
+### Requirement: A vector tile is painted at its opacity, its tint answering currentColor
+
+A `DrawingPattern` SHALL paint at its `Opacity` as one composited picture, so overlapping shapes inside it do not
+double-blend. The shapes the artwork leaves as `currentColor` SHALL take its tint, or the theme's `TextPrimary` when it
+has none.
+
+#### Scenario: Half opacity
+
+- **WHEN** an opaque white tile at `Opacity = 0.5f` is drawn over a black background
+- **THEN** on Photon each pixel is 0.5 in linear light, and the web writes the tile's shapes inside one group at
+  `opacity='0.5'`
+
+### Requirement: A raster tile repeats the image source an Image node takes
+
+An `ImagePattern` SHALL take the same source string `Image` takes, and `DarkSource` for the dark mode. It SHALL be sized
+in dp, by a fraction, or by a fit, never by its pixels. The web SHALL write it as `url("…")` with the source escaped
+as a CSS string. Photon SHALL decode it through the host's image loader, sharing the cache with `Image` nodes, and
+resample it once to the tile's device size. A host with no image loader SHALL draw no image tile. An `ImagePattern`
+SHALL have no opacity of its own.
+
+#### Scenario: A raster tile on both targets
+
+- **WHEN** a box tiles `new ImagePattern("img/linen.png", 120)` over a 60 × 40 px image at 2 device pixels a dp
+- **THEN** the web writes `url("img/linen.png")` and `120px auto`, and Photon draws one `TiledTexture` command whose
+  texture is 240 × 160 px
+
+#### Scenario: A dark source
+
+- **WHEN** the tile sets `DarkSource = "img/linen-dark.png"` and the app is in dark mode
+- **THEN** Photon composites the dark image, and the web's computed `background-image` is the dark URL
+
+### Requirement: The web writes a tile's layer identically from SSR and from the twin
+
+The web SHALL lower a vector tile to `url("data:image/svg+xml,…")`, holding the artwork as a standalone SVG at the
+tile's size. The data URL SHALL encode exactly `%`, `#`, `"`, `<`, `>`, every control character, and every non-ASCII
+character as its UTF-8 bytes, with uppercase hexadecimal digits. Each `background-*` list SHALL hold one entry per
+layer, be written only when one of its entries is not the default, and be padded with the other layers' defaults. The
+server's lowering and the runtime's twin SHALL write the same bytes, so the same style hashes to the same atomic class.
+
+#### Scenario: The same class on both producers
+
+- **WHEN** the parity fixture's tiled box, with a grid, a vector tile and an image tile, is lowered by the C# realizer
+  and replayed through the twin
+- **THEN** both write the same seven background lists and the same atomic class names
+
+#### Scenario: The encoding table
+
+- **WHEN** every code point from 0 to 127, `é` and `€` are encoded by both producers
+- **THEN** both write the same text, `é` is `%C3%A9`, `#` is `%23`, and a space, `'`, `(` and `)` are left as they are
+
+### Requirement: A layer that varies by mode or contrast follows the palette's decision on the web
+
+When a layer's image is the same in every mode and contrast, the web SHALL write it directly. When it varies, the
+element SHALL carry one custom property per variant, valid only while the theme's toggles on `:root` select it. The
+layer SHALL read them through nested `var()` fallbacks. The theme's stylesheet SHALL set the toggles `--eq-on-light`,
+`--eq-on-dark`, `--eq-on-std` and `--eq-on-more` under the same selectors that choose `Image.DarkSource`'s artwork:
+the declared mode, else the system's, a live `data-theme` over both, and `prefers-contrast: more`.
+
+#### Scenario: A declared dark mode and a live toggle
+
+- **WHEN** an app declares the dark mode and a page tiles with a tint whose dark colour differs from its light one
+- **THEN** the box's computed `background-image` is the dark URL, and setting `data-theme="light"` makes it the light
+  one without a render
+
+### Requirement: Photon draws each tile layer as one repeating draw, crisp at the device's scale
+
+Photon SHALL composite each tile once into an RGBA texture whose size is the tile's size in device pixels, rounded up:
+
+- from a vector, its shapes' solid and two-stop gradient paints resolved as a `Drawing` resolves them;
+- from a raster, the decoded image resampled.
+
+The texture SHALL be cached by what was composited, its device size and the resolved tint.
+
+Photon SHALL draw each tile layer with one `TiledTexture` command over its clip area, whatever the number of tiles. The
+command SHALL sample with linear filtering and repeat addressing, so every device pixel samples exactly one position of
+one period. The period and the phase SHALL be the exact ones, never rounded to a device pixel, as Chromium draws a
+background tile. A change of the device's
+scale SHALL composite the tile again. A host with no rasterizer SHALL draw no vector tile.
+
+#### Scenario: A full-window desk
+
+- **WHEN** a 2560 × 1440 dp box is tiled with a 330 dp tile
+- **THEN** the display list holds one `TiledTexture` command for the tile, inside one clip
+
+#### Scenario: No seam at a fractional scale
+
+- **WHEN** an opaque single-colour square tile repeats over a box at 2.625 device pixels a dp on the Reference backend
+- **THEN** every pixel inside the box is the tile's colour
+
+#### Scenario: No drift from the exact geometry
+
+- **WHEN** a 330 dp tile repeats from the box's origin at 2.625 device pixels a dp
+- **THEN** the tenth tile starts at 7796.25 device pixels, not at 7794
+
+#### Scenario: The cache
+
+- **WHEN** the same tiled box is drawn in two frames, then once more after the render scale changes from 2 to 3
+- **THEN** the artwork is composited once for the first two frames and once again for the third
+
+### Requirement: A corner's gradient line is CSS's on both targets
+
+A box's linear gradient toward a corner SHALL run along the line CSS places for that corner keyword, on Photon as on the
+web: through the box's centre, perpendicular to the diagonal through the other two corners, from where the line through
+the opposite corner meets it to where the line through the named corner does. The gradient's middle SHALL therefore pass
+through the other two corners. A text's gradient SHALL take the same line across the text's box.
+
+#### Scenario: A wide box toward the bottom right
+
+- **WHEN** a 400 by 240 box's gradient runs from black to white toward the bottom right
+- **THEN** Photon reads 127 at the top-right corner, 128 at the bottom-left one and 96 at (300, 0), within 2, as
+  Chromium 156 reads them, on the Reference backend, Metal and Vulkan
+
+#### Scenario: A tall box toward the bottom right
+
+- **WHEN** a 240 by 400 box's gradient runs from black to white toward the bottom right
+- **THEN** Photon reads 127 at the top-right corner, 128 at the bottom-left one and 96 at (0, 300), within 2
+
+#### Scenario: Toward the bottom left
+
+- **WHEN** a 400 by 240 box's gradient runs from black to white toward the bottom left
+- **THEN** Photon reads 127 at the top-left corner, 128 at the bottom-right one and 95 at (100, 0), within 2
+
+#### Scenario: A text's gradient toward the bottom right
+
+- **WHEN** a text whose box is wider than it is tall takes a gradient toward the bottom right
+- **THEN** its paint's line puts the box's top-right corner at the line's middle, and the paint mixes premultiplied
+
+### Requirement: A gradient's stops mix as the web draws them
+
+A box's gradient, its glow and a text's gradient SHALL mix their stops premultiplied in sRGB on Photon, as a CSS
+gradient does: each colour weighed by its alpha, and the mix divided by the mixed alpha. An artwork's gradient run SHALL
+mix its stops straight, as an SVG paint server does. The CPU reference and the shader SHALL mix alike.
+
+#### Scenario: A colour into transparent
+
+- **WHEN** a box's gradient runs from red to transparent, drawn over nothing
+- **THEN** Photon reads red at three quarters, half and a quarter of its alpha along it, (255, 0, 0, 191),
+  (255, 0, 0, 127) and (255, 0, 0, 64) within 2, as Chromium 156 reads `linear-gradient(to right, red, transparent)`
+
+#### Scenario: A half-transparent stop beside an opaque one
+
+- **WHEN** a box's gradient runs from blue at half alpha to red, drawn over nothing
+- **THEN** Photon reads (170, 0, 85, 192) at its middle, within 2
+
+#### Scenario: A box's glow into transparent
+
+- **WHEN** a box's glow runs from red at its centre to transparent at its radius, drawn over nothing
+- **THEN** Photon reads (255, 0, 0, 191), (255, 0, 0, 127) and (255, 0, 0, 64) a quarter, half and three quarters
+  of the way out, within 2, on the Reference backend, Metal and Vulkan
+
+#### Scenario: An artwork's run
+
+- **WHEN** an artwork's run goes from red to transparent black
+- **THEN** its paint mixes straight and reads (129, 0, 0, 127) at its middle, within 2, as Chromium 156 reads the SVG
+  `linearGradient`
+
+### Requirement: A subtree fades along a mask from a closed set that every realizer draws
+
+`OpacityMask(OpacityGradient gradient, VisualNode child)` SHALL composite its child as one group and multiply it, at every point, by the
+mask's opacity there. `OpacityGradient`'s kinds SHALL be `LinearOpacityGradient` and `RadialOpacityGradient` and no other: a type outside the
+vocabulary's assembly SHALL NOT be able to derive from `OpacityGradient`, and every realizer SHALL draw a mask through
+`IOpacityGradientVisitor<TState, TResult>`, so adding a kind is a build error in every realizer that does not draw it, and a type
+error in the runtime's twin.
+
+The gradient's box SHALL be the node's bounds. A `LinearOpacityGradient`'s angle SHALL be in degrees clockwise from "toward the
+top", its gradient line through the box's centre with length |W·sin θ| + |H·cos θ|. A `RadialOpacityGradient`'s centre SHALL be
+fractions of the box, and its ellipse SHALL be sized by its `RadialExtent`: fractions of the box per axis, dp, or the
+closest side, the farthest side, the closest corner or the farthest corner, as CSS Images 3 sizes an ellipse.
+
+A mask SHALL take any number of stops, one or more, and resolve them as CSS Images 4 resolves color stops: a stop whose
+offset is below an earlier stop's SHALL move up to the largest earlier offset, repeated offsets SHALL make a hard step,
+offsets outside 0..1 SHALL be kept, and a single stop SHALL be that opacity everywhere. The opacity SHALL be piecewise
+linear between the resolved stops, the first stop's before it and the last stop's after it. Both targets SHALL draw
+the resolved list, and the web SHALL write it rather than the stops as given.
+
+Every number a mask is given SHALL be finite and at most a million either way (`OpacityGradient.MaxMagnitude`): a
+stop's offset, a linear mask's angle, a radial's centre, and a `Fraction` or `Dp` extent's two values. Nothing else
+SHALL be refused: an out-of-order, a repeated or an out-of-range offset is CSS's, resolved as CSS resolves it, and no
+number of stops is refused.
+
+#### Scenario: Cura's hero field
+
+- **WHEN** a white 400 × 300 box over black is wrapped in `OpacityMask(new RadialOpacityGradient(new(0.7f, 0.35f),
+  RadialExtent.Fraction(0.7f, 0.7f), [new(0.35f, 1), new(0.76f, 0)]), box)`
+- **THEN** at every pixel centre the opacity is within 1/255 of the analytic value on Photon's Reference backend, and
+  within 0.5/255 in Chrome 157 and Firefox 159, where the web writes `radial-gradient(70% 70% at 70% 35%,
+  rgb(0 0 0 / 1) 35%, rgb(0 0 0 / 0) 76%)`
+
+#### Scenario: Closest side on a wide box
+
+- **WHEN** a 400 × 240 box is masked by `RadialOpacityGradient(new(0.5f, 0.5f), RadialExtent.ClosestSide, [new(0, 1), new(1, 0)])`
+- **THEN** the ellipse's radii are 200 and 120 on both targets, and the web writes
+  `radial-gradient(closest-side at 50% 50%, …)`
+
+#### Scenario: A linear mask at 135 degrees
+
+- **WHEN** a 400 × 240 box is masked by `LinearOpacityGradient(135, [new(0, 1), new(1, 0)])`
+- **THEN** the gradient line is 452.548 dp long, the top-left corner is opaque and the bottom-right transparent, on
+  both targets, and the web writes `linear-gradient(135deg, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0) 100%)`
+
+#### Scenario: A hard stop
+
+- **WHEN** a mask's stops are `[new(0.5f, 1), new(0.5f, 0)]`
+- **THEN** each pixel centre is fully opaque or fully transparent on both targets, as the browsers draw it
+
+#### Scenario: Stops resolved as CSS resolves them
+
+- **WHEN** a linear mask's stops are `[new(0.6f, 1), new(0.3f, 0)]`, or `[new(-0.5f, 1), new(1.5f, 0)]`, or
+  `[new(0.3f, 0.5f)]`
+- **THEN** the first is opaque up to 60% and transparent from it, the second is 0.75 at the start and 0.25 at the end,
+  and the third is 0.5 everywhere, on both targets, as Chrome 157 and Firefox 159 draw the same CSS within 0.95/255
+
+#### Scenario: Eight stops
+
+- **WHEN** a mask has eight stops of alternating opacities
+- **THEN** both targets draw the piecewise-linear opacity within 1/255 of the analytic value at every pixel centre
+
+#### Scenario: Refusals
+
+- **WHEN** a mask is given no stop, an opacity of 1.2, a non-finite offset, a non-finite centre, a non-finite angle,
+  or a `Fraction` extent of 0
+- **THEN** its constructor throws `ArgumentOutOfRangeException` naming the parameter (`stops`, `center`, `angle`, `x`
+  or `y`), in C# and in the runtime's twin alike
+
+#### Scenario: A number past a million
+
+- **WHEN** a mask is given an offset, an angle, a centre, a `Fraction` or a `Dp` value of 1,000,001 or −1,000,001, or a
+  float's largest value
+- **THEN** its constructor throws `ArgumentOutOfRangeException` naming the parameter, in C# and in the twin, and a
+  million itself is held and written as `100000000%` by both web writers, never as `Infinity%`
+
+#### Scenario: A hundred thousand stops
+
+- **WHEN** a mask has 100,000 stops
+- **THEN** both targets draw it, Photon on the Reference backend within 1/255 of `OpacityGradient.OpacityAt` at every
+  pixel centre and on Metal and Vulkan within the GPU parity tolerance of the Reference, and a frame of it over a
+  million device pixels is drawn in seconds, the stop at a pixel found by a binary search
+
+#### Scenario: More stops than a texture holds
+
+- **WHEN** a mask has more stops than Photon's stop texture holds (4096 × 2048, the texture every device can hold)
+- **THEN** Photon draws it with the stops resampled by index to that many, the first and the last kept and each drawn
+  stop one of the given ones, and no frame throws
+
+### Requirement: A mask changes neither layout nor where the subtree takes the pointer
+
+An `OpacityMask` node SHALL be layout-transparent: its parent SHALL size, floor and shrink it as it would its child. A mask
+SHALL NOT change any hit test: a point where the mask's opacity is zero SHALL take the press, the hover and the pointer
+it took without the mask, on both targets. A box that paints nothing SHALL take no press through an `OpacityMask` or
+any other layout-transparent wrapper around it, on both targets. What the child draws outside the node's bounds SHALL
+be cut, on both targets.
+
+#### Scenario: A press where the mask hides everything
+
+- **WHEN** a `Pressable` sits where a mask's opacity is zero and the point is pressed
+- **THEN** on Photon, driven through `PhotonHost` across a frame, the press reaches the `Pressable`; and in Chrome and
+  Firefox `elementFromPoint` at that point returns the pressable's element
+
+#### Scenario: A mask around a box that paints nothing, in a stack
+
+- **WHEN** a `Stack` holds content and, above it, an `OpacityMask` around a box that fills the stack and paints
+  nothing
+- **THEN** a press on the content reaches it: on the web the layer's cell writes `pointer-events: none`, as it does
+  for the bare box, and on Photon the box registers no target
+
+#### Scenario: A child that overflows
+
+- **WHEN** a masked box's child is positioned 40 dp outside it, or the box casts a spread shadow
+- **THEN** nothing of either is drawn outside the masked node's bounds, on both targets
+
+#### Scenario: A fill child
+
+- **WHEN** an `OpacityMask` holds a box whose width is `Fill` inside a row
+- **THEN** the wrapper element fills the row on the web, as the box would alone, and Photon lays out the same width
+
+### Requirement: Photon composites a masked subtree once, crisp at any scale and under any transform
+
+Photon SHALL render a masked subtree into one layer and composite it once, multiplying each texel by the mask's
+opacity evaluated at the device pixel in the node's local space, so overlapping children never double-blend, the mask
+follows the node's transform and is exact at any scale. The stops SHALL be read texel by texel, unfiltered, from a
+2D stop texture of 32-bit floats, rows of 4096 offsets and as many rows of opacities, cached per host by the value of
+the stops drawn, so a mask that does not change uploads nothing after its first frame. The stop at a pixel SHALL be
+found by a binary search over the offsets, which never decrease, on every backend. Nothing SHALL be allocated for a
+list of stops before its count is set against what the texture holds, and a masked layer that has no stops to read
+SHALL draw nothing on every backend, the Reference included. The Reference backend SHALL be normative, and Metal and Vulkan SHALL match it within the
+GPU parity tolerance on the offscreen path. A live window SHALL draw the same once its present path renders layers
+offscreen (#1952).
+
+#### Scenario: Under a rotation and a scale
+
+- **WHEN** the hero's masked box is drawn under a 30° rotation at 2.625 device pixels a dp
+- **THEN** the opacity at every pixel centre is within 1/255 of the mask's value at that pixel's local point
+
+#### Scenario: A hard stop on the GPU
+
+- **WHEN** the `opacity-mask-layer` golden's hard-stop mask is drawn on Metal and on Vulkan
+- **THEN** each pixel centre is fully opaque or fully transparent, as on the Reference backend
+
+#### Scenario: The stop texture is cached
+
+- **WHEN** two masks with equal resolved stops are drawn for a hundred frames
+- **THEN** one stop texture is created and uploaded once, and a mask whose stops differ in one float gets its own
+
+#### Scenario: Nested with a group opacity
+
+- **WHEN** a masked box sits inside a box of opacity 0.5, and another masked box holds one
+- **THEN** each pixel is the product of both alphas, within 1/255, and overlapping children inside either do not
+  double-blend
+
+### Requirement: Cura's azulejo is held by one golden both targets are compared with
+
+The azulejo SHALL be written in C# with the vocabulary alone: a `DrawingPattern` over a 58 × 58 `VectorDrawing` of two
+2 dp bands, a centre circle of radius 5.1265 and four corner circles of radius 26.658, under an `OpacityMask`. One image per
+scene, written by Photon's Reference backend, SHALL be the golden: Photon SHALL match it within 2/255 per channel,
+and the web, served and drawn by Chrome in CI, SHALL match it within the tolerances the design records. Cura's dark
+slabs SHALL be held by each target's own golden and listed as fenced from the comparison, naming #1953, until the two
+targets blend translucency alike.
+
+#### Scenario: The fade's probe
+
+- **WHEN** a white box under each mask kind is drawn on a transparent ground at a device scale of 2 by Photon and by
+  Chrome from the served sample
+- **THEN** both alpha channels are within 2/255 of the golden at every pixel
+
+#### Scenario: The hero's field
+
+- **WHEN** the hero's field is drawn over the page's cream by both targets
+- **THEN** both match the golden within 4/255 per channel at 99% of pixels and within the recorded edge bound at
+  any, and a mask written at 60% instead of 70% on either target fails the comparison
+
+#### Scenario: The dark slabs
+
+- **WHEN** the cross-target comparison runs
+- **THEN** it compares no slab, and lists the three as fenced, pointing at #1953

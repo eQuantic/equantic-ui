@@ -131,21 +131,22 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         // A field's TEXT is what it holds and its HINT is what it is for; everything else says what
         // it is through the description. Setting both on one node would silence the text — the
         // description wins, and a screen reader would read the label instead of the answer.
+        //
+        // What DESCRIBES it (#1920), a field's helper or error or how to sort the item it stands in (#1596), is read
+        // after the name: a field's rides its hint, after the label it already carries, and any other node's rides its
+        // tooltip, which TalkBack reads after the node and which Android has from API 28. Below 28 only a field carries
+        // what describes it.
+        var described = node.Description is { Length: > 0 } words ? words : null;
         if (node.Value is { } value)
         {
             info.Text = value;
-            info.HintText = node.Label;
+            info.HintText = described is null ? node.Label : node.Label.Length == 0 ? described : $"{node.Label}, {described}";
         }
         else
         {
             info.ContentDescription = node.Label;
+            if (OperatingSystem.IsAndroidVersionAtLeast(28)) info.TooltipText = described;
         }
-
-        // What it does or how to use it, which TalkBack reads after the node: a sortable item's stop says how to sort
-        // it (#1596). The tooltip is Android's word for it from API 28; HintText is a field's, where it already is the
-        // label. Below 28 the node carries none, as before.
-        if (OperatingSystem.IsAndroidVersionAtLeast(28))
-            info.TooltipText = node.Hint;
 
         // A LIVE REGION is read when its content changes, wherever the user is (#1081): marked live with its
         // urgency, and carrying the words it holds NOW, which is what TalkBack reads when the change is
@@ -205,6 +206,11 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         // word where the web has two, and a bar whose active stop is only a tint colour is a bar a
         // screen-reader user walks blind.
         info.Selected = node.Current || node.Selected == true;
+
+        // A field whose value fails its validation (#1967), the platform's content-invalid flag, as the web's
+        // aria-invalid. The error's words are the component's own, announced by its live region; the node
+        // carries no description yet, so setError has nothing to say.
+        info.ContentInvalid = node.Invalid;
 
         // What TalkBack's heading swipe walks. Like UIKit, the platform records THAT an element is
         // a heading and not how deep — the level is the document's shape, and the gesture only

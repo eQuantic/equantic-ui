@@ -255,3 +255,89 @@ The base went from 385,917 to 399,799 bytes gzipped, every delta recorded since 
 | `feat-text-runs-right-to-left-and-the-web-mirrors` | #1852 | +4,530 | Text direction on the web (#1568): TextDirection and Directionality in the vocabulary, the direction a component reads from its context, start and end written as logical CSS by the browser's lowering, and a culture switch that sets the document's dir. |
 | `fix-a-generic-classs-statics-are-kept-per-closure` | #1913 | +106 | A static generic class's statics per closed type (#1855): the runtime's statics, one object per closed type made from the class on first use, with its own type initializer state, measured over main at f79bec9da. |
 | `main-growth-to-f79bec9da` | #1923 | +3,907 | The growth main made past the base and its deltas without recording it, by first-parent merge from #1852's record (187ac4540) to f79bec9da, each measured as docs/SERVED-RUNTIME-GROWTH.md builds its tables: #1871 508, #1879 64, #1891 592, #1888 62, #1895 1,687, #1884 70 (of its 5,409, past the 5,339 it recorded), #1896 67, #1902 347, #1908 19, #1917 491. |
+
+## The deltas 0.2.0-preview.74 folded
+
+The base went from 399,799 to 404,333 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-texture-tiles-behind-a-surface` | #1950 | +3,203 | A box paints a list of patterns (#1937): the pattern classes and their refusals, the tile's SVG writer and data URL table, the seven background lists and the mode and contrast variants, and the More legs the twin's colour tokens now carry. |
+| `feat-icons-gestures-and-keys-follow-the-direction` | #1921 | +390 | The browser reads the direction where an element sits (readsRightToLeft): a horizontal drag, a sortable list, the arrow keys of an adjustable and a grid, and a horizontal scroll offset follow it, and a glyph that matches the direction turns (#1569) |
+| `feat-navigation-takes-a-style-and-builders` | #2000 | +449 | a navigation component takes a style of its own and builders for its parts |
+| `fix-a-date-pickers-calendar-stays-in-the-viewport` | #1944 | +355 | An anchored panel stays inside the viewport on the web (#1933): the runtime measures the panel CSS placed after each pass, on reach and on resize, and moves it by its translate, 8dp from the edge. |
+| `fix-a-select-is-named-by-its-label` | #1936 | +119 | a Select's label: drawn above the field and the combobox's name on every target (#1838) |
+| `fix-a-select-label-of-spaces-names-nothing` | #1994 | +20 | a Select's blank label names nothing, and UI.select hands labelHidden on (#1988) |
+| `fix-a-twin-passes-the-runtimes-strict-tsc` | #2007 | -2 | a twin passes the runtime's strict tsc, and an unread parameter already led by an underscore keeps its one (#1991, #1992) |
+
+## The deltas 0.2.0-preview.75 folded
+
+The base went from 404,333 to 410,272 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `build-the-sdk-writes-csharp-15-on-dotnet-10` | #2028 | -1 | the code keymap leaves a default out with a labeled continue instead of a flag (#2018) |
+| `feat-a-component-lays-out-its-children-in-csharp` | #2046 | +2,148 | A component lays out its children with a delegate written in C#, which the browser runs after its layout (#1556) |
+| `feat-a-part-names-or-describes-its-nameable` | #2041 | +1,153 | the parts that name and describe a dialog, a group or a field, on every target (#1916) |
+| `feat-a-server-action-validates-its-arguments` | #2036 | +578 | A Server Action refused by its arguments throws ServerValidationException, and a form puts its messages on its fields (#1984) |
+| `feat-a-subtree-fades-along-a-gradient` | #2042 | +1,153 | the twin of the opacity mask: OpacityMask with OpacityGradient, LinearOpacityGradient, RadialOpacityGradient, OpacityStop and RadialExtent, which an app names to fade a subtree along a gradient (#1938), and the lowering that writes its mask-image |
+| `feat-buttons-selection-and-progress-take-a-style-of-their-own` | #1999 | +207 | eleven components of the buttons, selection controls and progress family take a style of their own, and a radio group takes an option builder |
+| `fix-a-calendar-header-fits-its-column-and-starts-where-the-app-says` | #2029 | +386 | A calendar's short day names in the culture data (shortestDayNames), a leaving modal layer dropping its trap markers so the focus goes back to its opener, and the date picker's sheet arm (#2019, #2020) |
+| `fix-a-cast-of-an-enum-typed-any-passes-strict-tsc` | #2039 | +22 | A calendar reads its week start as (int)day again, a number no day has falling back to the culture's week, where it was a switch over the seven days (#2025) |
+| `fix-a-theme-colour-is-rewritten-once-in-a-composite-value` | #2049 | +65 | The atomizer's map reads a composite value once, start to end, so a theme colour's fallback is never rewritten again into another role's variable (#2009) |
+| `fix-an-app-tokens-higher-contrast-colours-reach-the-web` | #2013 | +228 | An app token's More pair behind the contrast toggles: tokenValue, the atomizer's map (whole values first, colours with a More pair first) and the canvas painter's Standard pair (#1951) |
+
+## The deltas 0.2.0-preview.75 folded
+
+The base went from 410,272 to 410,386 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `fix-the-browser-vocabulary-carries-the-custom-layouts` | #2059 | +114 | the custom layouts' factories and node kinds, which #1556 recorded but whose generated twins reached main from main's side of a merge, and the three wrappers the browser's layerCore did not see through (#2056) |
+
+## The deltas 0.2.0-preview.76 folded
+
+The base went from 410,386 to 421,453 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-framed-page-speaks-to-its-host` | #2079 | +1,525 | A WebFrame and the page in it talk: the frame's channel, its envelope, the browser's IFrameHost, and the refusal of a frame that talks without its origin (#2078) |
+| `feat-a-mask-engine-answers-what-dotnet-answers` | #2075 | +7,080 | the mask engine held to .NET's MaskedTextProvider, its editing and history, and a text entry's formatter (#1966) |
+| `feat-a-picker-is-named-by-its-drawn-title` | #2064 | +1,144 | a combobox is named by the part beside it, so a picker and a select are named by their drawn title (#2061) |
+| `feat-buttons-selection-and-progress-take-the-developers-content` | #2076 | +202 | buttons, chips, checkboxes and radio groups take the developer's own content (#1607): the content look of five controls, a chip's avatar and the words crossing as nodes |
+| `feat-inputs-and-pickers-take-the-developers-content` | #2063 | +820 | the fields name and describe their entry through the title and caption parts, take a semantic label, refuse a hidden title without one, and read a text through its plain content; the naming parts claim a self-named control against the naming parts alone (#1609) |
+| `feat-lists-and-tables-take-a-style-of-their-own` | #2084 | +296 | lists and tables take a style of their own (#1614): nine components read their family's slot under their own, a list lays its style over its rows, and a table's headings and cells take builders |
+
+## The deltas 0.2.0-preview.76 folded
+
+The base went from 421,453 to 421,473 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-lists-and-tables-take-the-developers-content` | #2089 | +20 | lists take the developer's own content (#1615): a row's title and subtitle, an accordion's header and a revealed action are nodes drawn in the look their component states |
+
+## The deltas 0.2.0-preview.77 folded
+
+The base went from 421,473 to 421,762 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-dialogs-menus-and-notices-take-a-style-of-their-own` | #2071 | +289 | thirteen components of the dialogs, menus and notices family take a style of their own, and a menu takes an item builder |
+
+## The deltas 0.2.0-preview.78 folded
+
+The base went from 421,762 to 421,881 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-number-field-can-take-a-sign` | #2107 | +42 | two signed kinds of entry, their keyboard on the web, and the money and number inputs asking for them below zero (#2077) |
+| `fix-an-uploads-refusal-speaks-the-pages-language` | #2106 | +77 | An upload's refusal in the page's culture: SdkStrings.uploadRefused with the formats and size helpers it shares with the hint, an upload's refusal kind, and the creation's address naming the page's culture (#2026) |
+
+## The deltas 0.2.0-preview.79 folded
+
+The base went from 421,881 to 424,700 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-block-lands-where-it-is-dropped` | #2121 | +2,810 | DropZone and DragItem (#2117): the zone controller that carries a block over a grid by pointer, finger and keyboard, the zone lowering, the transpiled ZonePlacement, and keeping a carried item dimmed across the app's builds |
+| `fix-a-field-that-takes-a-negative-always-opens-the-minus` | #2116 | +9 | autocorrect off on every value field, and the inputs' sign read from a minimum of zero or more (#2115) |

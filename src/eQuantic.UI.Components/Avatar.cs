@@ -23,11 +23,12 @@ public sealed class Avatar : StatelessComponent
         Variant.Primary, Variant.Success, Variant.Info, Variant.Warning, Variant.Destructive,
     ];
 
-    public Avatar(string initials, SizeVariant size = SizeVariant.Medium, string? name = null)
+    public Avatar(string initials, SizeVariant size = SizeVariant.Medium, string? name = null, BadgeTheme? style = null)
     {
         Initials = initials;
         Size = size;
         Name = name;
+        Style = style;
     }
 
     /// <summary>Up to 2 characters (clipped per spec).</summary>
@@ -45,12 +46,18 @@ public sealed class Avatar : StatelessComponent
     /// bottom-end anchor — realized through Stack + Positioned.</summary>
     public PresenceStatus Status { get; init; }
 
+    /// <summary>
+    /// This avatar's own style, member by member ahead of the theme's <see cref="IAppTheme.Badge"/> slot: a
+    /// member left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public BadgeTheme? Style { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        // The theme's Badge slot, then the component's own (§3.10).
-        var slot = theme.Badge;
-        var side = SideOf(theme, Size);
+        // The avatar's own style over the theme's Badge slot, then the component's own (§3.10).
+        var slot = BadgeTheme.Merge(theme.Badge, Style);
+        var side = SideIn(theme);
         // Off the ladder, like the side above it: a number that moves with SizeVariant does not
         // live in a component, or the handoff cannot hold it and two components can disagree.
         var labelSize = ControlMetrics.AtSize(slot?.AvatarLabelSize, Size) ?? Sizing.AvatarInitials(Size);
@@ -96,15 +103,15 @@ public sealed class Avatar : StatelessComponent
         return Status == PresenceStatus.None ? circle : WithStatusDot(circle, side, theme);
     }
 
-    /// <summary>An avatar's side for <paramref name="size"/>: the theme's Badge slot's rung, then
+    /// <summary>This avatar's side: the rung its own style names over the theme's Badge slot's, then
     /// <see cref="Sizing.Avatar"/>. A list row whose leading slot is an avatar reads it too, to start its
-    /// divider where its text does.</summary>
-    internal static float SideOf(IAppTheme theme, SizeVariant size) =>
-        ControlMetrics.AtSize(theme.Badge?.AvatarSize, size) ?? Sizing.Avatar(size);
+    /// divider where its text does, so an avatar sized by its own style moves the divider with it.</summary>
+    internal float SideIn(IAppTheme theme) =>
+        ControlMetrics.AtSize(BadgeTheme.Merge(theme.Badge, Style)?.AvatarSize, Size) ?? Sizing.Avatar(Size);
 
     private VisualNode WithStatusDot(VisualNode face, float side, IAppTheme theme)
     {
-        var slot = theme.Badge;
+        var slot = BadgeTheme.Merge(theme.Badge, Style);
         var dotSide = MathF.Round(side / 3.3f);
         var dotFill = Status == PresenceStatus.Online
             ? theme.Colors(Variant.Success).Base

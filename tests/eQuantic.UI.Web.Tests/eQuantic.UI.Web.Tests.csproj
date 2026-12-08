@@ -36,6 +36,9 @@
     <ProjectReference Include="..\..\src\eQuantic.UI.Components\eQuantic.UI.Components.csproj" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Charts\eQuantic.UI.Charts.csproj" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Spreadsheets\eQuantic.UI.Spreadsheets.csproj" />
+    <!-- The mask engine, which the vocabulary's pins read beside the other engines, and whose formatter the
+         factory arguments hand a text input (#1966). No component references it yet. -->
+    <ProjectReference Include="..\..\src\eQuantic.UI.Masking\eQuantic.UI.Masking.csproj" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Primitives\eQuantic.UI.Primitives.csproj" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Compiler\eQuantic.UI.Compiler.csproj" />
     <!-- Referenced as a LIBRARY, not an analyzer: these tests RUN the generator through a driver
@@ -46,6 +49,22 @@
     <!-- The server's contracts (IRequireAssets, IHandleMetadata, IServerEventHandler…), which the
          wiki's snippets implement and WikiImplementationsTests compares them with (#1226). -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Server\eQuantic.UI.Server.csproj" />
+  </ItemGroup>
+
+  <!--
+    EVERY project of src/ that declares a public API is built before this suite, and none of the ones above is
+    referenced a second time: ContractSurfaceLanguageTests reads each one's own assembly from its bin/, and fails
+    naming one that is not there (#2018). Built, never referenced: the suite compiles against none of them. The
+    native track is left out, whose shells need workloads this host may not have; it is experimental, never the
+    contract. Derived from the tree, so a project added to src/ is built here the day it declares its API.
+  -->
+  <ItemGroup>
+    <_EqApiProject Include="..\..\src\*\*.csproj" Exclude="@(ProjectReference);..\..\src\eQuantic.UI.Native.*\*.csproj">
+      <DeclaresApi>$([System.IO.File]::Exists('%(RootDir)%(Directory)PublicAPI.Shipped.txt'))</DeclaresApi>
+    </_EqApiProject>
+    <_EqDeclaresNoApi Include="no API" DeclaresApi="false" />
+    <_EqApiProject Remove="@(_EqDeclaresNoApi)" MatchOnMetadata="DeclaresApi" MatchOnMetadataOptions="CaseInsensitive" />
+    <ProjectReference Include="@(_EqApiProject)" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
   <ItemGroup>

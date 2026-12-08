@@ -31,23 +31,30 @@ public sealed class DatePicker : StatefulComponent
     private DateOnly? _reported;
 
     public DatePicker(DateOnly? selected = null, Action<DateOnly>? onChanged = null,
-        DateOnly? min = null, DateOnly? max = null, string label = "",
-        InputTheme? style = null, CalendarTheme? calendarStyle = null)
+        DateOnly? min = null, DateOnly? max = null, VisualNode? title = null,
+        InputTheme? style = null, CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null,
+        string? semanticLabel = null)
     {
         Selected = selected;
         OnChanged = onChanged;
         Min = min;
         Max = max;
-        Label = label;
+        Title = title;
+        SemanticLabel = semanticLabel;
         Style = style;
         CalendarStyle = calendarStyle;
+        FirstDayOfWeek = firstDayOfWeek;
     }
 
     public DateOnly? Selected { get; private set; }
     public Action<DateOnly>? OnChanged { get; private set; }
     public DateOnly? Min { get; private set; }
     public DateOnly? Max { get; private set; }
-    public string Label { get; private set; }
+    /// <summary>What is drawn above the field, naming it through its part: <see cref="TextInput.Title"/>.</summary>
+    public VisualNode? Title { get; private set; }
+
+    /// <summary>The field's name when it is not the title's words, never drawn: <see cref="TextInput.SemanticLabel"/>.</summary>
+    public string? SemanticLabel { get; private set; }
 
     /// <summary>The field's own look, handed to the <see cref="TextInput"/> it draws.</summary>
     public InputTheme? Style { get; private set; }
@@ -56,15 +63,19 @@ public sealed class DatePicker : StatefulComponent
     /// <see cref="IAppTheme.Calendar"/> slot with <see cref="CalendarTheme.Merge"/>.</summary>
     public CalendarTheme? CalendarStyle { get; private set; }
 
+    /// <summary>The day the calendar's weeks start on, or null for the culture's
+    /// (<see cref="Calendar.FirstDayOfWeek"/>).</summary>
+    public DayOfWeek? FirstDayOfWeek { get; private set; }
+
     /// <summary>Backed by a field, so <see cref="AdoptConfig"/> can carry it: this instance is kept
     /// across the parent's rebuilds, and an <c>init</c> accessor cannot be written from there.</summary>
     public bool Disabled { get => _disabled; init => _disabled = value; }
     private bool _disabled;
 
-    /// <summary>Whether the label is left out of the drawing for a form that lays its labels out
-    /// itself; it still names the field for assistive technology (<see cref="TextInput.LabelHidden"/>).</summary>
-    public bool LabelHidden { get => _labelHidden; init => _labelHidden = value; }
-    private bool _labelHidden;
+    /// <summary>Whether the title is left out of the drawing for a form that lays its labels out itself; the
+    /// field is then named by <see cref="SemanticLabel"/> (<see cref="TextInput.TitleHidden"/>).</summary>
+    public bool TitleHidden { get => _titleHidden; init => _titleHidden = value; }
+    private bool _titleHidden;
 
     /// <summary>A half of a picker that says the notice for the whole (<see cref="DateTimePicker"/>), so
     /// this one says none: the halves only follow the whole, and the page made one mistake (#1780).</summary>
@@ -101,11 +112,13 @@ public sealed class DatePicker : StatefulComponent
         OnChanged = fresh.OnChanged;
         Min = fresh.Min;
         Max = fresh.Max;
-        Label = fresh.Label;
+        Title = fresh.Title;
+        SemanticLabel = fresh.SemanticLabel;
         Style = fresh.Style;
         CalendarStyle = fresh.CalendarStyle;
+        FirstDayOfWeek = fresh.FirstDayOfWeek;
         _disabled = fresh.Disabled;
-        _labelHidden = fresh.LabelHidden;
+        _titleHidden = fresh.TitleHidden;
         _composed = fresh.Composed;
     }
 
@@ -129,25 +142,52 @@ public sealed class DatePicker : StatefulComponent
             BorderColor = slot?.PanelBorderColor ?? theme.Border,
             Elevation = slot?.PanelElevation ?? 2,
             Padding = EdgeInsets.All(slot?.PanelPadding ?? Space.S3),
-        }, new Calendar(Selected, Pick, Min, Max, CalendarStyle));
+        }, new Calendar(Selected, Pick, Min, Max, CalendarStyle, FirstDayOfWeek));
 
         // The opener is the ICON, and the field around it stays a field. Pressing the whole row
         // would be friendlier to a mouse, but on the web it makes a <button> that contains the
         // <input> — content HTML forbids, and browsers resolve by breaking the typing the C15
         // spec calls the required path for keyboard and switch users. So the calendar hangs off
         // a button of its own: the input is tabbed to and typed into, the button is tabbed to and
-        // pressed, and the popover anchors where the glyph already was.
-        VisualNode opener = new Anchored(
-            new Pressable(new Icon(Icons.Calendar, slot?.OpenerIconSize ?? IconSize.Dense,
-                slot?.OpenerColor ?? theme.TextSecondary), Toggle)
-            {
-                Label = SdkStrings.ChooseDate,
-                Expanded = _open,
-            },
-            panel)
+        // pressed, and the calendar opens from where the glyph already was.
+        //
+        // WHERE it opens depends on the window. From a medium window up, in a panel anchored under the
+        // field. In a compact one, a phone's, in a sheet that rises from the bottom edge: a panel hung
+        // under a field there covers the page around it and sits where a thumb reaches last, and the
+        // sheet is the surface the platforms open a picker in at that size (#2020). The arms differ
+        // only by the opener's surroundings, and the browser holds one of them once the page has
+        // hydrated (#1783), so the calendar is never open twice.
+        var opener = new AdaptiveNode(SheetOpener(theme, slot), medium: DockedOpener(theme, slot, panel));
+
+        return new TextInput(shown, Type, Title,
+            placeholder: SdkStrings.DateFormatHint,
+            error: invalid ? SdkStrings.DateFormatHint : null,
+            trailing: Disabled ? null : opener, style: Style, semanticLabel: SemanticLabel)
+        {
+            Disabled = Disabled,
+            TitleHidden = TitleHidden,
+        };
+    }
+
+    /// <summary>The calendar glyph that opens and closes the calendar, in either arm.</summary>
+    private Pressable OpenerGlyph(IAppTheme theme, CalendarTheme? slot) =>
+        new(new Icon(Icons.Calendar, slot?.OpenerIconSize ?? IconSize.Dense, slot?.OpenerColor ?? theme.TextSecondary),
+            Toggle)
+        {
+            Label = SdkStrings.ChooseDate,
+            Expanded = _open,
+        };
+
+    /// <summary>A medium window and up: the calendar in a panel anchored under the end of the field.</summary>
+    private VisualNode DockedOpener(IAppTheme theme, CalendarTheme? slot, VisualNode panel)
+    {
+        VisualNode opener = new Anchored(OpenerGlyph(theme, slot), panel)
         {
             Open = _open && !Disabled,
             OnDismiss = Close,
+            // Under the END of the field, where the opener is: hung from the opener's start, the calendar grew
+            // past the field's end and out of the viewport at every width, on a field that spans its column (#1933).
+            Placement = AnchorPlacement.BottomEnd,
             // A DIALOG, not a listbox: the calendar owns its own keyboard, so focus moves INTO the
             // panel rather than being driven from the field the way a combobox drives its list.
             PanelRole = AnchorPanelRole.Dialog,
@@ -158,16 +198,27 @@ public sealed class DatePicker : StatefulComponent
         // listener around an input for as long as the calendar is open. Around the opener whether
         // the panel is up or not, and enabled while it is, so opening moves nothing in the tree and
         // the keyboard focus stays where it was (#567).
-        opener = new Shortcut(opener, KeyChord.Escape, Close) { Enabled = _open && !Disabled };
+        return new Shortcut(opener, KeyChord.Escape, Close) { Enabled = _open && !Disabled };
+    }
 
-        return new TextInput(shown, Type, Label,
-            placeholder: SdkStrings.DateFormatHint,
-            error: invalid ? SdkStrings.DateFormatHint : null,
-            trailing: Disabled ? null : opener, style: Style)
-        {
-            Disabled = Disabled,
-            LabelHidden = LabelHidden,
-        };
+    /// <summary>
+    /// A compact window: the calendar in a <see cref="BottomSheet"/>, centred in its width. The sheet
+    /// binds Esc and its scrim closes it, and its layer gives the focus back to the opener when it goes.
+    /// The glyph stays first in the row whether the sheet is up or not, so opening it moves nothing the
+    /// focus is on (#567).
+    /// </summary>
+    private VisualNode SheetOpener(IAppTheme theme, CalendarTheme? slot)
+    {
+        var opener = new Row(gap: 0);
+        opener.Add(OpenerGlyph(theme, slot));
+        if (!_open || Disabled) return opener;
+
+        var centred = new Row(gap: 0) { Width = SizeValue.Fill, Main = MainAlign.Center };
+        centred.Add(new Calendar(Selected, Pick, Min, Max, CalendarStyle, FirstDayOfWeek));
+        // The calendar style's fill reaches the sheet as it reaches the panel; its radius, border, elevation and
+        // padding shape the anchored panel, and the sheet keeps the theme's (IAppTheme.Modal).
+        opener.Add(new BottomSheet(centred, Close, label: SdkStrings.ChooseDate) { Fill = slot?.PanelFill });
+        return opener;
     }
 
     /// <summary>A day chosen in the grid: commit it, close, and let the field show it again.</summary>

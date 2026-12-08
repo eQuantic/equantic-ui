@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.StaticFiles;
@@ -65,9 +66,10 @@ internal sealed class UploadProtocol
             // The engine's store is the app's storage, so every instance over one storage answers every
             // request of an upload.
             Store = adapter,
-            // The largest file any policy accepts, which the engine announces and holds every upload to;
-            // each policy's own limit is checked when an upload names it.
-            MaxAllowedUploadSizeInBytesLong = policies.LargestSize > 0 ? policies.LargestSize : null,
+            // No size of the engine's own: every creation states its size (a deferred length is not offered),
+            // and its policy weighs it when it names it. The engine's limit refused a file past the largest
+            // policy before the policy was asked, in its own English, where the page's row says the policy's
+            // words in the page's culture (#2026).
             Expiration = new AbsoluteExpiration(_options.Expiry),
             // An upload states its size when it starts, so its policy can weigh it, and is one file: a
             // concatenation of parts would make a file no creation declared. A creation that carries data
@@ -139,28 +141,38 @@ internal sealed class UploadProtocol
         }
 
         // The policy's own rule, in the words the page already showed when it asked first: a format it
-        // does not name, then a size past its largest.
+        // does not name, then a size past its largest. They are the SDK's, in the request's culture, which
+        // the page names in the creation's address as a Server Action's call does (#2026).
         if (policy.RefusalOf(name, context.UploadLength) is { } refusal)
         {
-            context.FailRequest(policy.Accepts(name) ? HttpStatusCode.RequestEntityTooLarge : HttpStatusCode.UnsupportedMediaType,
-                refusal);
+            context.FailRequest(refusal == UploadRefusal.Size ? HttpStatusCode.RequestEntityTooLarge : HttpStatusCode.UnsupportedMediaType,
+                SdkStrings.UploadRefused(policy, refusal));
             return;
         }
 
         // The limits the app set on its uploads, a finished one counted until it expires and everyone's
         // counted together: a visitor without the cookie is a new owner each time (#1287).
-        var place = await _store.ReserveAsync(owner, context.UploadLength, context.CancellationToken);
-        if (place.Reservation is not { } reservation)
+        // The place the creation holds, or none once the request is refused. UploadPlace is closed, so this switch
+        // names every answer there is: a third kind of place is a build error here (CS8509), never a fall-through.
+        var reservation = await _store.ReserveAsync(owner, context.UploadLength, context.CancellationToken) switch
         {
-            // The owner's unfinished uploads free their places as they finish: the page waits and asks again.
-            if (place.FreesItself) context.HttpContext.Response.Headers.RetryAfter = RetryAfterSeconds;
-            context.FailRequest(place.Status, place.Refusal!);
-            return;
-        }
+            UploadPlace.Held held => held.Reservation,
+            UploadPlace.Refused refused => Refuse(context, refused),
+        };
+        if (reservation is null) return;
 
         // Given back when the record is written, or when the request ends without one.
         context.HttpContext.Response.RegisterForDispose(reservation);
         context.HttpContext.Items[Reservation] = reservation;
+    }
+
+    /// <summary>Fails the creation with the limit it met, and holds no place.</summary>
+    private static UploadReservation? Refuse(BeforeCreateContext context, UploadPlace.Refused refused)
+    {
+        // The owner's unfinished uploads free their places as they finish: the page waits and asks again.
+        if (refused.FreesItself) context.HttpContext.Response.Headers.RetryAfter = RetryAfterSeconds;
+        context.FailRequest(refused.Status, refused.Reason);
+        return null;
     }
 
     private async Task CreateCompleteAsync(CreateCompleteContext context)

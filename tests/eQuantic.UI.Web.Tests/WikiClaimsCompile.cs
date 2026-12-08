@@ -86,7 +86,7 @@ public class WikiClaimsCompile
     {
         public override VisualNode Build(ComponentContext context) =>
             photos.IsAvailable
-                ? Button(label: "Choose a picture", onPressed: () => { })
+                ? Button(child: "Choose a picture", onPressed: () => { })
                 : Text("No library here", TypeRole.BodyM);
     }
 
@@ -119,6 +119,62 @@ public class WikiClaimsCompile
         _ = WebFrame(WebContent.Url("https://checkout.example.com/pay"), "Payment",
             sandbox: WebSandbox.Scripts | WebSandbox.SameOrigin | WebSandbox.Forms | WebSandbox.Popups
                 | WebSandbox.Payment);
+    }
+
+    // Components, "Talking to the framed page" (#2078): an editor that frames the site it edits hears
+    // which text was tapped there, and tells the frame to read its texts again after a save.
+    private sealed class SiteEditor : Primitives.StatefulComponent
+    {
+        private FramePost? _refresh;
+        private string _editing = "";
+
+        private void Selected(FrameMessage message)
+        {
+            if (message.Kind == "select") SetState(() => _editing = message.Data);   // "text:Home_Title"
+        }
+
+        private void Saved() => SetState(() =>
+            _refresh = new FramePost((_refresh?.Version ?? 0) + 1, "refresh", _editing));
+
+        public override VisualNode Build(ComponentContext context) =>
+            WebFrame(WebContent.Url("https://site.example.com/?preview=ticket"), "The site",
+                sandbox: WebSandbox.Scripts | WebSandbox.SameOrigin,
+                onMessage: Selected, post: _refresh);
+    }
+
+    // The framed page's side: the same channel through the capability, read in OnMount.
+    private sealed class EditableHome(IFrameHost host) : Primitives.StatefulComponent
+    {
+        private IDisposable? _messages;
+        private bool _editing;
+        private int _reads;
+
+        protected override void OnMount()
+        {
+            _messages = host.Subscribe(message =>
+            {
+                if (message.Kind == "refresh") SetState(() => _reads++);
+            });
+            SetState(() => _editing = host.IsFramed);
+        }
+
+        protected override void OnUnmount() => _messages?.Dispose();
+
+        private void Tapped(string key) => host.Post("select", $"text:{key}");
+
+        public override VisualNode Build(ComponentContext context) =>
+            _editing ? Button("Edit the title", onPressed: () => Tapped("Home_Title")) : Text("Home", TypeRole.Heading);
+    }
+
+    /// <summary>Components, "Talking to the framed page" (#2078): both sides, and the origins the app
+    /// allows in Program.cs.</summary>
+    [Fact]
+    public void TheFrameChannel_Compiles()
+    {
+        _ = new SiteEditor();
+        _ = new EditableHome(null!);
+        _ = (Func<eQuantic.UI.Server.UIOptions, eQuantic.UI.Server.UIOptions>)(ui =>
+            ui.AllowFrameHostOrigins("https://backoffice.example.com"));
     }
 
     /// <summary>TableView (#982): Excel's sheet behind a pinned header row and column, a mark, and a
@@ -341,6 +397,25 @@ public class WikiClaimsCompile
         ]);
     }
 
+    /// <summary>Components, "A part names or describes what it stands beside" (preview.74, #1916): a dialog named
+    /// by a title of its own, described by its message, and a field named and described by the lines beside it.</summary>
+    private sealed class NamingPartsPage : Primitives.StatefulComponent
+    {
+        private string _email = "";
+
+        private void SetEmail(string value) => SetState(() => _email = value);
+
+        public override VisualNode Build(ComponentContext context) => Column(children:
+        [
+            Overlay(Column(children:
+            [
+                LabelPart(Row(children: [Icon(Icons.Warning), "Delete file?"])),
+                DescriptionPart("It cannot be undone."),
+            ])),
+            Column(children: [LabelPart("Email"), TextEntry(_email, SetEmail), DescriptionPart("We never share it.")]),
+        ]);
+    }
+
     /// <summary>Components, "ContextTarget and ContextMenu: a menu asked for anywhere" (preview.69, #1531): a
     /// file's card with its menu, and the blocks it is made of for a panel of another look.</summary>
     private sealed class FileMenuPage : Primitives.StatefulComponent
@@ -412,6 +487,33 @@ public class WikiClaimsCompile
                     Dropped: "{0} placed in {3}, slot {1}.",
                     DroppedInto: "{0} placed on {1}.",
                     PutBack: "{0} is back where it was."));
+    }
+
+    /// <summary>Components, "DropZone: a block lands where it is dropped" (#2117): a day of a week whose events move to
+    /// another time and another day, each step said in the app's words.</summary>
+    private sealed class WeekDayPage : Primitives.StatefulComponent
+    {
+        private sealed record Event(string Id, string Title, float Top);
+        private sealed record Day(string Id, string Name, List<Event> Events);
+
+        private readonly Day day = new("monday", "Monday", [new("dentist", "Dentist", 48)]);
+        private ZoneDrop? _landing;
+
+        private static VisualNode EventCard(Event e) => Text(e.Title, TypeRole.Caption);
+        private static string TimeAt(float y) => y.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        private void Move(string item, string to, float top) { }
+
+        public override VisualNode Build(ComponentContext context) =>
+            DropZone(
+                Stack(height: 480, children: [.. day.Events.Select(e => Positioned(DragItem(EventCard(e), e.Id, name: e.Title), top: e.Top, start: 0))]),
+                id: day.Id,
+                onDropped: drop => SetState(() => Move(drop.Item, drop.To, drop.Position.Y)),
+                group: "week",
+                step: new Size(0, 24),
+                onHovered: drop => SetState(() => _landing = drop),
+                accepts: drop => drop.To != "sunday",
+                describes: drop => $"{drop.To}, {TimeAt(drop.Position.Y)}",
+                label: day.Name);
     }
 
     /// <summary>Components, "DataTable: columns a person orders and sizes" (#1538): a table whose page keeps the
@@ -769,7 +871,9 @@ public class WikiClaimsCompile
         public override VisualNode Build(ComponentContext context) => _upload switch
         {
             null => Button("Send a model", onPressed: () => _ = Choose()),
-            { State: UploadState.Failed } failed => Text(failed.Error ?? "", TypeRole.BodyM),
+            { State: UploadState.Failed } failed => Text(failed.Refusal is { } refusal
+                ? SdkStrings.UploadRefused(failed.Policy, refusal)
+                : failed.Error ?? "", TypeRole.BodyM),
             { State: UploadState.Completed } => Text("Sent", TypeRole.BodyM),
             var sending => ProgressBar((float)sending.Sent / sending.Size, label: "Sending the model"),
         };
@@ -802,6 +906,70 @@ public class WikiClaimsCompile
 
     /// <summary>The declaration ServerIntegration shows, which refuses a layout that cannot take the page.</summary>
     private static void DeclaresTheLayout(eQuantic.UI.Server.UIOptions options) => options.UseLayout<ConsoleLayout>();
+
+    /// <summary>DesignSystem's "A component's own style", Components' "A radio group's options take a
+    /// builder", and Upgrading's calls that name what moved (#1606).</summary>
+    private static VisualNode OwnStylesAndOptionBuilder(bool accepted, Action onChanged, IReadOnlyList<string> plans,
+        IReadOnlyList<string> prices, int selected, Action<int> onPicked, bool on, float value, Action<float> onSlid) =>
+        Column(children: [
+            Button("Delete", Variant.Outline, style: new ButtonTheme { OutlineWidth = 2, MinWidth = 120 }),
+            Checkbox(accepted, onChanged, "I agree",
+                style: new SelectionControlsTheme { Box = new DensityPair { Comfortable = 24 } }),
+            RadioGroup(plans, selected, onPicked,
+                optionBuilder: i => Row(gap: Space.S2, children: [Text(plans[i]), Text(prices[i], TypeRole.Caption)])),
+            Switch(on, onChanged, label: "Dark mode"),
+            Slider(value, onSlid, min: 0, max: 10),
+            ProgressBar(value, Variant.Primary, label: "Uploading"),
+            Checkbox(on, onChanged, "Remember me", disabled: true),
+        ]);
+
+    /// <summary>DesignSystem's "A component's own style" for dialogs, Components' "A menu's items take a builder",
+    /// and Upgrading's call that names what moved (#1612).</summary>
+    private static VisualNode DialogStyleAndItemBuilder(DialogAction[] actions, VisualNode trigger, VisualNode child,
+        IReadOnlyList<MenuItem> items, IReadOnlyList<string> shortcuts, Action<int> onSelect) =>
+        Column(children: [
+            Dialog("Delete the report?", "It goes for good.", actions, style: new ModalTheme { DialogMaxWidth = 480 }),
+            Menu(trigger, items, onSelect,
+                itemBuilder: i => Row(gap: Space.S2, children: [Text(items[i].Label), Text(shortcuts[i], TypeRole.Caption)])),
+            ContextMenu(child, items, onSelect, enabled: false),
+        ]);
+
+    /// <summary>Components' "A list row, a section or an action shows the app's own content", and Upgrading's call that
+    /// names what moved (#1615).</summary>
+    private static VisualNode ListsShowTheAppsOwnContent(Action open, VisualNode details, VisualNode row, Action archive) =>
+        Column(children: [
+            ListItem(Row(gap: Space.S1, children: [Text("Inbox"), Badge(3)]), "3 new", onPressed: open),
+            new Accordion([new AccordionItem(Row(gap: Space.S2, children: [Icon(Icons.Info), Text("Shipping")])) { Content = details }]),
+            new SwipeableRow(row, actionTitle: "Archive", Icons.Check, onAction: archive),
+        ]);
+
+    /// <summary>Components' "A style of your own for lists, cards and tables", and Upgrading's calls for it (#1614).</summary>
+    private static VisualNode ListsCardsAndTablesOwnStyles(IReadOnlyList<ListItem> rows, ColorToken brand, VisualNode body,
+        IReadOnlyList<string> columns, IReadOnlyList<IReadOnlyList<string>> cells, IReadOnlyList<DataColumn> dataColumns,
+        IReadOnlyList<DataRow> dataRows) =>
+        Column(children: [
+            ListItem("Inbox", "3 new", style: new ListTheme { ItemHeight = 60 }),
+            new List(rows, style: new ListTheme { DividerColor = brand }),
+            Card(body, CardKind.Outlined, style: new CardTheme { BorderWidth = 2 }),
+            new Table(columns, cells, cellBuilder: (r, c) => c == 1 ? Icon(Icons.Check) : Text(cells[r][c])),
+            new DataTable(dataColumns, dataRows,
+                headerBuilder: i => Row(gap: 4, children: [Icon(Icons.Info), Text(dataColumns[i].Header)])),
+            new DataTable(dataColumns, dataRows, headerBuilder: i => Text(dataColumns[i].Header)),
+        ]);
+
+    /// <summary>Components' "A button, a chip or a check shows the app's own content", and Upgrading's calls that name
+    /// what moved (#1607).</summary>
+    private static VisualNode TheDevelopersOwnContent(bool on, Action onChanged, IReadOnlyList<string> plans,
+        int selected, Action<int> onPicked, Action create, Action toggle) =>
+        Column(children: [
+            Button(Row(gap: Space.S2, children: [Icon(Icons.Plus), Text("New invoice")]), onPressed: create),
+            Chip("Ana", onPressed: toggle, avatar: Icon(Icons.Person)),
+            RadioGroup(plans, selected, onPicked, title: Row(gap: Space.S1, children: [Icon(Icons.Info), Text("Plan")])),
+            Button(child: "Pay"),
+            Chip(child: "Income"),
+            Checkbox(on, onChanged, title: "Remember me"),
+            RadioGroup(plans, selected, onPicked, title: "Plan"),
+        ]);
 
     /// <summary>Localization's right-to-left section (#1568, #1569): a subtree that reads the other way, a
     /// glyph that turns with the direction, and a glyph of the app's own that says it points somewhere.</summary>

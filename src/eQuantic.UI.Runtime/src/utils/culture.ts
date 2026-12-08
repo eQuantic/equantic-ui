@@ -73,6 +73,9 @@ export interface DateTimeFormatData {
   /** Sunday first, as `System.DayOfWeek` counts. */
   dayNames: string[];
   abbreviatedDayNames: string[];
+  /** What heads a day's column in a calendar: .NET's `ShortestDayNames`, CLDR's short width, which
+   * `Intl` does not offer (#2019). Sunday first. */
+  shortestDayNames: string[];
   /** January first, twelve of them. */
   monthNames: string[];
   abbreviatedMonthNames: string[];
@@ -202,6 +205,7 @@ export const INVARIANT_FORMAT: CultureFormat = Object.freeze({
     firstDayOfWeek: 0,
     dayNames: INVARIANT_DAYS,
     abbreviatedDayNames: INVARIANT_DAYS.map((day) => day.slice(0, 3)),
+    shortestDayNames: INVARIANT_DAYS.map((day) => day.slice(0, 2)),
     monthNames: INVARIANT_MONTHS,
     abbreviatedMonthNames: INVARIANT_MONTHS.map((month) => month.slice(0, 3)),
     monthGenitiveNames: INVARIANT_MONTHS,
@@ -523,6 +527,25 @@ export function activeTextDirection(): TextDirectionValue {
 /** The pair in force — `str` reads ui, every D7 formatter reads format. */
 export function activeCulture(): CulturePair {
   return active;
+}
+
+/**
+ * An endpoint's address, naming the culture the page is in. A Server Action's endpoint and the upload
+ * endpoint have no culture segment, so the route that rendered `/pt-BR/...` answers nothing there, and
+ * the cookie or the browser's `Accept-Language` chose the language the server answered in, whatever the
+ * page was written in (#580, #2026). The culture travels in the two query keys ASP.NET's own
+ * `QueryStringRequestCultureProvider` reads, ahead of the cookie: the app's localization middleware
+ * applies it, a culture the app does not support is refused there as any other, and a page with no
+ * culture installed sends nothing and keeps that order.
+ */
+export function addressInCulture(address: string): string {
+  const { ui, format } = active;
+  const query = new URLSearchParams();
+  if (format.length > 0) query.set('culture', format);
+  if (ui.length > 0) query.set('ui-culture', ui);
+  const culture = query.toString();
+  if (culture.length === 0) return address;
+  return `${address}${address.includes('?') ? '&' : '?'}${culture}`;
 }
 
 /**

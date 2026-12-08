@@ -19,12 +19,19 @@ public static class TokenCss
     /// CSS color function that theme-switches with <c>color-scheme</c>, keeping lowered HTML mode-free
     /// exactly like the abstract tree. Collapses to a plain hex when both modes match.
     /// <para>
-    /// At <see cref="ContrastLevel.Standard"/>, the value every inline style and atomic class is
-    /// written with. A theme colour's More pair reaches the page through its variable, which the
-    /// theme's stylesheet declares again under <c>prefers-contrast: more</c> (<see cref="ValueAt"/>).
+    /// A token with a More pair (<see cref="ColorToken.DiffersAtMore"/>) is written with both pairs,
+    /// each behind the contrast toggle that selects it: <c>var(--eq-on-more, standard)
+    /// var(--eq-on-std, more)</c>. The theme's stylesheet sets <c>--eq-on-more</c> empty and
+    /// <c>--eq-on-std</c> to <c>initial</c> under <c>prefers-contrast: more</c>, the query a theme colour
+    /// steps up under, so an app's own token reaches More as Photon resolves it (#1951). A theme colour
+    /// is written through its variable instead (<see cref="ThemeVarMap"/>), as before. The toggles are
+    /// declared on <c>:root</c> by that stylesheet, which every page carries, as a tile's variants
+    /// already need them (#1937).
     /// </para>
     /// </summary>
-    public static string Value(ColorToken token) => ValueAt(token, ContrastLevel.Standard);
+    public static string Value(ColorToken token) => token.DiffersAtMore
+        ? $"var(--eq-on-more, {ValueAt(token, ContrastLevel.Standard)}) var(--eq-on-std, {ValueAt(token, ContrastLevel.More)})"
+        : ValueAt(token, ContrastLevel.Standard);
 
     /// <summary>The token's pair at <paramref name="contrast"/>, written as <see cref="Value"/> writes
     /// the Standard one.</summary>
@@ -328,21 +335,4 @@ public static class TokenCss
         $"radial-gradient({Px(glow.RadiusX)} {Px(glow.RadiusY)} at "
         + $"{Number(glow.CenterX * 100)}% {Number(glow.CenterY * 100)}%, "
         + $"{Value(glow.From)}, {Value(glow.To)})";
-
-    /// <summary>The grid as its TWO background-image layers (vertical rules, then horizontal) —
-    /// each a hard-stop linear gradient that repeats at <c>background-size</c>.</summary>
-    public static string GridPattern(GridPattern pattern)
-    {
-        var color = Value(pattern.Color);
-        var line = Px(pattern.LineWidth);
-        return $"linear-gradient(to right, {color} {line}, transparent {line}), "
-             + $"linear-gradient(to bottom, {color} {line}, transparent {line})";
-    }
-
-    /// <summary>The <c>background-size</c> entry pair matching <see cref="GridPattern"/>'s layers.</summary>
-    public static string GridPatternSize(GridPattern pattern)
-    {
-        var cell = Px(pattern.Cell);
-        return $"{cell} {cell}, {cell} {cell}";
-    }
 }

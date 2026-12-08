@@ -43,6 +43,7 @@ const eQuantic.UI.Compiler.CodeGen.Eq.ComparerOrder = "$eq.collections.comparerO
 const eQuantic.UI.Compiler.CodeGen.Eq.Contains = "$eq.collections.contains" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.Count = "$eq.collections.count" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.DateTime = "$eq.time.dateTime" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.DateTimeFormat = "$eq.text.dateTimeFormat" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.DateTimeOffset = "$eq.time.dateTimeOffset" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.Dec = "$eq.num.dec" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.DecClamp = "$eq.num.decClamp" -> string!
@@ -1258,6 +1259,11 @@ eQuantic.UI.Compiler.CodeGen.Strategies.Primitives.ConvertStrategy.CanConvert(Mi
 eQuantic.UI.Compiler.CodeGen.Strategies.Primitives.ConvertStrategy.ConvertIr(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
 eQuantic.UI.Compiler.CodeGen.Strategies.Primitives.ConvertStrategy.ConvertStrategy() -> void
 eQuantic.UI.Compiler.CodeGen.Strategies.Primitives.ConvertStrategy.Priority.get -> int
+eQuantic.UI.Compiler.CodeGen.Strategies.Primitives.DateTimeFormatInfoStrategy
+eQuantic.UI.Compiler.CodeGen.Strategies.Primitives.DateTimeFormatInfoStrategy.CanConvert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> bool
+eQuantic.UI.Compiler.CodeGen.Strategies.Primitives.DateTimeFormatInfoStrategy.ConvertIr(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
+eQuantic.UI.Compiler.CodeGen.Strategies.Primitives.DateTimeFormatInfoStrategy.DateTimeFormatInfoStrategy() -> void
+eQuantic.UI.Compiler.CodeGen.Strategies.Primitives.DateTimeFormatInfoStrategy.Priority.get -> int
 eQuantic.UI.Compiler.CodeGen.Strategies.Primitives.InterpolationInACultureStrategy
 eQuantic.UI.Compiler.CodeGen.Strategies.Primitives.InterpolationInACultureStrategy.CanConvert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> bool
 eQuantic.UI.Compiler.CodeGen.Strategies.Primitives.InterpolationInACultureStrategy.ConvertIr(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
@@ -1628,6 +1634,8 @@ eQuantic.UI.Compiler.CompilationResult.ComponentName.get -> string!
 eQuantic.UI.Compiler.CompilationResult.ComponentName.set -> void
 eQuantic.UI.Compiler.CompilationResult.Errors.get -> System.Collections.Generic.List<eQuantic.UI.Compiler.CompilationError!>!
 eQuantic.UI.Compiler.CompilationResult.Errors.set -> void
+eQuantic.UI.Compiler.CompilationResult.ImportsOnTheWalk.get -> System.Collections.Generic.IReadOnlyList<string!>!
+eQuantic.UI.Compiler.CompilationResult.ImportsOnTheWalk.set -> void
 eQuantic.UI.Compiler.CompilationResult.IsInterfaceTwin.get -> bool
 eQuantic.UI.Compiler.CompilationResult.IsInterfaceTwin.set -> void
 eQuantic.UI.Compiler.CompilationResult.IsPage.get -> bool
@@ -1644,6 +1652,8 @@ eQuantic.UI.Compiler.CompilationResult.TypeScript.get -> string!
 eQuantic.UI.Compiler.CompilationResult.TypeScript.set -> void
 eQuantic.UI.Compiler.CompilationResult.Warnings.get -> System.Collections.Generic.List<eQuantic.UI.Compiler.CompilationError!>!
 eQuantic.UI.Compiler.CompilationResult.Warnings.set -> void
+eQuantic.UI.Compiler.CompilationResult.WrittenUnimported.get -> System.Collections.Generic.IReadOnlyList<string!>!
+eQuantic.UI.Compiler.CompilationResult.WrittenUnimported.set -> void
 eQuantic.UI.Compiler.ComponentCompiler
 eQuantic.UI.Compiler.ComponentCompiler.AggregatedResource
 eQuantic.UI.Compiler.ComponentCompiler.AggregatedResource.<Clone>$() -> eQuantic.UI.Compiler.ComponentCompiler.AggregatedResource!
@@ -2288,8 +2298,8 @@ static eQuantic.UI.Compiler.CodeGen.Extensions.AttributeSyntaxExtensions.IsNamed
 static eQuantic.UI.Compiler.CodeGen.Extensions.CollectionComparerExtensions.ReportUntranslatableComparer(this Microsoft.CodeAnalysis.CSharp.Syntax.BaseObjectCreationExpressionSyntax! creation, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> void
 static eQuantic.UI.Compiler.CodeGen.Extensions.IteratorShapeExtensions.FindEndlessYieldLoop(this Microsoft.CodeAnalysis.CSharp.Syntax.BlockSyntax? body) -> Microsoft.CodeAnalysis.SyntaxNode?
 static eQuantic.UI.Compiler.CodeGen.Extensions.IteratorShapeExtensions.IsIteratorBody(this Microsoft.CodeAnalysis.CSharp.Syntax.BlockSyntax? body) -> bool
-static eQuantic.UI.Compiler.CodeGen.HydrationSpec.Members(Microsoft.CodeAnalysis.INamedTypeSymbol! type, System.Collections.Generic.ISet<string!>! referenced, System.Collections.Generic.ISet<string!>! runtime) -> string?
-static eQuantic.UI.Compiler.CodeGen.HydrationSpec.Of(Microsoft.CodeAnalysis.ITypeSymbol? type, System.Collections.Generic.ISet<string!>! referenced, System.Collections.Generic.ISet<string!>! runtime) -> string?
+static eQuantic.UI.Compiler.CodeGen.HydrationSpec.Members(Microsoft.CodeAnalysis.INamedTypeSymbol! type, System.Collections.Generic.ISet<string!>! referenced, System.Collections.Generic.ISet<string!>! runtime, System.Action<Microsoft.CodeAnalysis.INamedTypeSymbol!>? wrote = null) -> string?
+static eQuantic.UI.Compiler.CodeGen.HydrationSpec.Of(Microsoft.CodeAnalysis.ITypeSymbol? type, System.Collections.Generic.ISet<string!>! referenced, System.Collections.Generic.ISet<string!>! runtime, System.Action<Microsoft.CodeAnalysis.INamedTypeSymbol!>? wrote = null) -> string?
 static eQuantic.UI.Compiler.CodeGen.Ir.JsAccessorMember.operator !=(eQuantic.UI.Compiler.CodeGen.Ir.JsAccessorMember? left, eQuantic.UI.Compiler.CodeGen.Ir.JsAccessorMember? right) -> bool
 static eQuantic.UI.Compiler.CodeGen.Ir.JsAccessorMember.operator ==(eQuantic.UI.Compiler.CodeGen.Ir.JsAccessorMember? left, eQuantic.UI.Compiler.CodeGen.Ir.JsAccessorMember? right) -> bool
 static eQuantic.UI.Compiler.CodeGen.Ir.JsArray.operator !=(eQuantic.UI.Compiler.CodeGen.Ir.JsArray? left, eQuantic.UI.Compiler.CodeGen.Ir.JsArray? right) -> bool

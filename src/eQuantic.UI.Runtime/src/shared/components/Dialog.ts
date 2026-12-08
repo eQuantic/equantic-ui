@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, BuildContext, Button, Column, CornerRadii, DialogAction, EdgeInsets, KeyChord, Overlay, Presence, Pressable, Row, SdkStrings, Shortcut, SizeValue, Stack, StatelessComponent, Text } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Button, Column, CornerRadii, DialogAction, EdgeInsets, KeyChord, ModalTheme, Overlay, Presence, Pressable, Row, SdkStrings, Shortcut, SizeValue, Stack, StatelessComponent, Text, VisualNode } from "../runtime-exports";
 
 export class Dialog extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Dialog';
@@ -7,14 +7,16 @@ export class Dialog extends StatelessComponent {
     declare actions: DialogAction[];
     declare dismissible: boolean;
     declare onDismiss: (() => void) | null;
+    declare style: any;
 
-    constructor(title?: any, body?: any, actions?: any, dismissible: any = false, onDismiss: any = null, props?: any) {
+    constructor(title?: any, body?: any, actions?: any, dismissible: any = false, onDismiss: any = null, style: any = null, props?: any) {
         super();
         if (title !== undefined) this.title = title;
         if (body !== undefined) this.body = body;
         if (actions !== undefined) this.actions = actions;
         if (dismissible !== undefined) this.dismissible = dismissible;
         if (onDismiss !== undefined) this.onDismiss = onDismiss;
+        if (style !== undefined) this.style = style;
         if (this.dismissible === undefined) this.dismissible = false;
         if ((($0) => ($0 === 0 || $0 > 2))(actions.length)) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A Dialog carries 1-2 actions — a third means an ActionSheet or a screen (spec C2).', { paramName: 'actions' });
         this.title = title;
@@ -22,19 +24,20 @@ export class Dialog extends StatelessComponent {
         this.actions = actions;
         this.dismissible = dismissible;
         this.onDismiss = onDismiss;
+        this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let slot = theme.modal;
+        let slot = ModalTheme.merge(theme.modal, this.style);
         let content = new Column(slot?.dialogTextGap ?? 8);
         content.add(new Text(this.title, 'title'));
         content.add(new Text(this.body, 'bodyM', theme.textSecondary, 6));
         let actions = new Row(slot?.dialogActionGap ?? 8, 'start', 'center', false, null, null, { main: 'end' });
         let safe = (this.actions.find((action) => action.variant === 'ghost') ?? null);
         for (const action of this.actions) {
-            actions.add(new Button(action.label, action.variant, 'medium', action.onPressed, { initialFocus: (action === safe) }));
+            actions.add(new Button(VisualNode.fromString(action.label), action.variant, 'medium', action.onPressed, null, { initialFocus: (action === safe) }));
         }
         let body = new Column(slot?.dialogGap ?? 20, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         body.add(content);

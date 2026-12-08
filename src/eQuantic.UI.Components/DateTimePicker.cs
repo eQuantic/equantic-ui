@@ -23,17 +23,22 @@ public sealed class DateTimePicker : StatefulComponent
 
     public DateTimePicker(DateTime? selected = null, Action<DateTime>? onChanged = null,
         DateTime? min = null, DateTime? max = null, int stepMinutes = 30,
-        string dateLabel = "", string timeLabel = "", InputTheme? style = null, CalendarTheme? calendarStyle = null)
+        VisualNode? dateTitle = null, VisualNode? timeTitle = null, InputTheme? style = null,
+        CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null, string? dateSemanticLabel = null,
+        string? timeSemanticLabel = null)
     {
         Selected = selected;
         OnChanged = onChanged;
         Min = min;
         Max = max;
         StepMinutes = stepMinutes;
-        DateLabel = dateLabel;
-        TimeLabel = timeLabel;
+        DateTitle = dateTitle;
+        TimeTitle = timeTitle;
+        DateSemanticLabel = dateSemanticLabel;
+        TimeSemanticLabel = timeSemanticLabel;
         Style = style;
         CalendarStyle = calendarStyle;
+        FirstDayOfWeek = firstDayOfWeek;
         _date = selected is { } value ? DateOnly.FromDateTime(value) : null;
         _time = selected is { } moment ? TimeOnly.FromDateTime(moment) : null;
     }
@@ -43,8 +48,18 @@ public sealed class DateTimePicker : StatefulComponent
     public DateTime? Min { get; private set; }
     public DateTime? Max { get; private set; }
     public int StepMinutes { get; private set; }
-    public string DateLabel { get; private set; }
-    public string TimeLabel { get; private set; }
+    /// <summary>What is drawn above the date, naming it through its part (<see cref="DatePicker.Title"/>).</summary>
+    public VisualNode? DateTitle { get; private set; }
+
+    /// <summary>What is drawn above the time, naming it through its part (<see cref="TimePicker.Title"/>).</summary>
+    public VisualNode? TimeTitle { get; private set; }
+
+    /// <summary>The date's name when it is not its title's words, never drawn (<see cref="DatePicker.SemanticLabel"/>).</summary>
+    public string? DateSemanticLabel { get; private set; }
+
+    /// <summary>The time's name, never drawn; null names it by the SDK's word for choosing a time
+    /// (<see cref="TimePicker.SemanticLabel"/>).</summary>
+    public string? TimeSemanticLabel { get; private set; }
 
     /// <summary>The look of both fields, handed to the <see cref="DatePicker"/> and the <see cref="TimePicker"/>.</summary>
     public InputTheme? Style { get; private set; }
@@ -52,15 +67,20 @@ public sealed class DateTimePicker : StatefulComponent
     /// <summary>The look of the calendar's panel, handed to the <see cref="DatePicker"/>.</summary>
     public CalendarTheme? CalendarStyle { get; private set; }
 
+    /// <summary>The day the calendar's weeks start on, or null for the culture's, handed to the
+    /// <see cref="DatePicker"/>.</summary>
+    public DayOfWeek? FirstDayOfWeek { get; private set; }
+
     /// <summary>Backed by a field, so <see cref="AdoptConfig"/> can carry it: this instance is kept
     /// across the parent's rebuilds, and an <c>init</c> accessor cannot be written from there.</summary>
     public bool Disabled { get => _disabled; init => _disabled = value; }
     private bool _disabled;
 
-    /// <summary>Whether the date's label is left out of the drawing for a form that lays its labels out
-    /// itself; both still name their fields for assistive technology (<see cref="TextInput.LabelHidden"/>).</summary>
-    public bool LabelHidden { get => _labelHidden; init => _labelHidden = value; }
-    private bool _labelHidden;
+    /// <summary>Whether both titles are left out of the drawing for a form that lays its labels out itself; the
+    /// date is then named by <see cref="DateSemanticLabel"/> and the time by <see cref="TimeSemanticLabel"/>
+    /// (<see cref="TextInput.TitleHidden"/>).</summary>
+    public bool TitleHidden { get => _titleHidden; init => _titleHidden = value; }
+    private bool _titleHidden;
 
     /// <summary>The moment this picker last reported, until its parent draws it again (#1780).</summary>
     private DateTime? _reported;
@@ -83,12 +103,15 @@ public sealed class DateTimePicker : StatefulComponent
         Min = fresh.Min;
         Max = fresh.Max;
         StepMinutes = fresh.StepMinutes;
-        DateLabel = fresh.DateLabel;
-        TimeLabel = fresh.TimeLabel;
+        DateTitle = fresh.DateTitle;
+        TimeTitle = fresh.TimeTitle;
+        DateSemanticLabel = fresh.DateSemanticLabel;
+        TimeSemanticLabel = fresh.TimeSemanticLabel;
         Style = fresh.Style;
         CalendarStyle = fresh.CalendarStyle;
+        FirstDayOfWeek = fresh.FirstDayOfWeek;
         _disabled = fresh.Disabled;
-        _labelHidden = fresh.LabelHidden;
+        _titleHidden = fresh.TitleHidden;
         // The app moved the moment, so both halves follow it — the same rule the Calendar keeps
         // for its view, and for the same reason: a control that ignores the value it was handed
         // looks broken long before anyone calls it wrong.
@@ -105,9 +128,10 @@ public sealed class DateTimePicker : StatefulComponent
         row.Add(new Flexible(new DatePicker(_date, PickDate,
             Min is { } lower ? DateOnly.FromDateTime(lower) : null,
             Max is { } upper ? DateOnly.FromDateTime(upper) : null,
-            DateLabel, Style, CalendarStyle)
-        { Disabled = Disabled, LabelHidden = LabelHidden, Composed = true }));
-        row.Add(new Flexible(new TimePicker(_time, PickTime, StepMinutes, label: TimeLabel, style: Style)
+            DateTitle, Style, CalendarStyle, FirstDayOfWeek, DateSemanticLabel)
+        { Disabled = Disabled, TitleHidden = TitleHidden, Composed = true }));
+        row.Add(new Flexible(new TimePicker(_time, PickTime, StepMinutes, title: TitleHidden ? null : TimeTitle,
+            style: Style, semanticLabel: TimeSemanticLabel)
         { Disabled = Disabled, Composed = true }));
         return row;
     }

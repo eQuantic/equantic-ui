@@ -22,11 +22,13 @@ public enum GallerySection
     Table = 7,
     Charts = 8,
     Board = 9,
-    Navigation = 10,
-    Feedback = 11,
-    Overlays = 12,
-    Device = 13,
-    Culture = 14,
+    Week = 10,
+    Navigation = 11,
+    Feedback = 12,
+    Overlays = 13,
+    Device = 14,
+    Culture = 15,
+    Layout = 16,
 }
 
 /// <summary>
@@ -61,7 +63,9 @@ public static partial class Gallery
         GallerySection.Table => "Table",
         GallerySection.Charts => "Charts",
         GallerySection.Board => "Board",
+        GallerySection.Week => "Week",
         GallerySection.Culture => "Language",
+        GallerySection.Layout => "Custom layout",
         _ => "Device",
     };
 
@@ -72,9 +76,10 @@ public static partial class Gallery
         GallerySection.Buttons or GallerySection.Inputs or GallerySection.Selection => "Primitives",
         GallerySection.DataDisplay or GallerySection.Containers or GallerySection.Progress
             or GallerySection.Sheets or GallerySection.Table or GallerySection.Charts
-            or GallerySection.Board => "Data display",
+            or GallerySection.Board or GallerySection.Week => "Data display",
         GallerySection.Navigation => "Navigation",
         GallerySection.Feedback or GallerySection.Overlays => "Feedback",
+        GallerySection.Layout => "Layout",
         _ => "Device",   // Language belongs here too: what the MACHINE says, taken as a service.
     };
 
@@ -114,8 +119,12 @@ public static partial class Gallery
             "Bars from the theme's data palette, drawn with the engine's own shapes — one C# for the web and this window.",
         GallerySection.Board =>
             "Cards a pointer or the keyboard moves inside a column and across columns — one C# for every target.",
+        GallerySection.Week =>
+            "Events a pointer, a finger or the keyboard moves to another time and another day, each landing where it is dropped.",
         GallerySection.Culture =>
             "Two cultures in one window: resx strings and .NET formats, switched without a reload.",
+        GallerySection.Layout =>
+            "Children laid out by a delegate written in C#: a masonry grid and a radial menu, the web's own layout too.",
         _ => "What the DEVICE can do, taken through a constructor like any other dependency.",
     };
 
@@ -134,7 +143,9 @@ public static partial class Gallery
         GallerySection.Table => Icons.Table,
         GallerySection.Charts => Icons.Table,
         GallerySection.Board => Icons.Table,
+        GallerySection.Week => Icons.Table,
         GallerySection.Culture => Icons.Mail,
+        GallerySection.Layout => Icons.Table,
         _ => Icons.Person,
     };
 
@@ -154,7 +165,9 @@ public static partial class Gallery
         GallerySection.Table => 1,
         GallerySection.Charts => 1,
         GallerySection.Board => 2,
+        GallerySection.Week => 2,
         GallerySection.Culture => 2,
+        GallerySection.Layout => 2,
         _ => 6,
     };
 
@@ -175,7 +188,9 @@ public static partial class Gallery
         GallerySection.Table => TableGrid(theme),
         GallerySection.Charts => Charts(theme),
         GallerySection.Board => Board(theme, state, mutate),
+        GallerySection.Week => Week(theme, state, mutate),
         GallerySection.Culture => Culture(theme, state),
+        GallerySection.Layout => CustomLayouts(theme),
         _ => Device(theme, state, mutate),
     };
 
@@ -320,7 +335,7 @@ public static partial class Gallery
 
         grid.Add(Labelled(theme,
             new Select(["Checking ··· 4821", "Savings ··· 1190", "Card ··· 7702"], state.Account,
-                i => mutate(() => state.Account = i), placeholder: "Choose an account"),
+                i => mutate(() => state.Account = i), hint: "Choose an account"),
             "Select · opens the picker, matched to the field's width"));
 
         grid.Add(Labelled(theme,
