@@ -27,9 +27,9 @@ public class ACalendarFitsItsColumnsAndAPhoneTests
     private static readonly DateOnly December1 = new(2026, 12, 1);
     private static readonly ColorToken Ink = new(Color.FromRgb(0x12, 0x34, 0x56));
 
-    /// <summary>pt-PT's shortest day names as this host's .NET answers them: "dom." on macOS and Linux, "D" on Windows
-    /// (<c>CalendarNamesFixtureTests</c> pins both).</summary>
-    private static readonly string[] PtPt = new CultureInfo("pt-PT").DateTimeFormat.ShortestDayNames;
+    /// <summary>pt-PT's short day names, "dom.", "seg.", from the table the SDK carries on every host
+    /// (<c>CalendarNamesFixtureTests</c> pins them, #2032).</summary>
+    private static readonly string[] PtPt = [.. CalendarNames.DayNamesShortFor(new CultureInfo("pt-PT"))];
 
     /// <summary>Runs under both halves of .NET's culture pair, for the host's whole life: a frame builds the
     /// calendar, and the calendar reads its names when it builds.</summary>
