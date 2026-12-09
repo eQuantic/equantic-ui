@@ -70,6 +70,9 @@ public sealed unsafe class PhotonWindow
     /// <summary>The window's semantics tree to UI Automation (#310), made with the host: what Narrator reads.</summary>
     private UiaBridge? _accessibility;
 
+    /// <summary>The window's OLE drop target, which hands files dropped from the file manager to the host (#1216).</summary>
+    private WindowsFileDrop? _fileDrop;
+
     /// <summary>The window's error boundary (#1452), handed to its host when the window is created.</summary>
     private eQuantic.UI.Primitives.ComponentBoundary? _boundary;
     private IPresenter? _presenter;
@@ -255,9 +258,16 @@ public sealed unsafe class PhotonWindow
         // that is not one was made multithreaded by whoever opened the window, and it is said out loud rather
         // than raced.
         if (Com.IsSingleThreadedApartment())
+        {
             _accessibility = new UiaBridge(_hwnd, _host, ScreenOfClient, () => _paintRequested = true);
+            // Files dropped from the file manager, by the same rule: OLE calls the target on this thread (#1216).
+            var host = _host;
+            _fileDrop = new WindowsFileDrop(WindowOfScreen, host.DragFilesOver, host.DragFilesLeft, host.DropFiles,
+                path => PathPickedFile.At(path, WindowsMimeTypes.Of(Path.GetExtension(path))), () => _paintRequested = true);
+            if (!_fileDrop.Register(_hwnd)) _fileDrop = null;
+        }
         else
-            Console.WriteLine("[photon] UI Automation is off: the window's thread is not a single-threaded apartment");
+            Console.WriteLine("[photon] UI Automation and file drops are off: the window's thread is not a single-threaded apartment");
 
         _clock.Start();
         ShowWindow(_hwnd, SW_SHOW);
@@ -466,6 +476,15 @@ public sealed unsafe class PhotonWindow
         POINT origin = default;
         ClientToScreen(_hwnd, &origin);
         return new UiaScreen(origin.X, origin.Y, _scale);
+    }
+
+    /// <summary>A point OLE hands a drop target, in screen pixels, as dp from the client area: where the host finds
+    /// the target under dropped files. Read at each call, since the window moves.</summary>
+    private Point WindowOfScreen(OleDragDrop.PointL screen)
+    {
+        var point = new POINT { X = screen.X, Y = screen.Y };
+        ScreenToClient(_hwnd, &point);
+        return new Point(point.X / _scale, point.Y / _scale);
     }
 
     private void Resized(int width, int height)
@@ -993,6 +1012,8 @@ public sealed unsafe class PhotonWindow
             case WM_DESTROY:
                 _accessibility?.Dispose();
                 _accessibility = null;
+                _fileDrop?.Revoke();
+                _fileDrop = null;
                 _closed = true;
                 PostQuitMessage(0);
                 return 0;
