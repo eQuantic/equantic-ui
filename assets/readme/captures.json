@@ -51,7 +51,7 @@
       "sources": {
         "samples/PhotonDesktop/Program.cs": "972c1b415b814a300974f6d32b4857d0990f8d64be15cadbad8e9a77128f1d6d",
         "samples/PhotonDesktop/Studio/StudioShell.cs": "7da8d62b94593fe1de5042d59735168ff3fd3f533dfdb4a96b45ee92c3ca3c09",
-        "samples/PhotonDesktop/Studio/Gallery.cs": "e3b3e1fa05cc98e277f09f34205868179cfd45216f2751f98c5f2c7ab11ac2a3"
+        "samples/PhotonDesktop/Studio/Gallery.cs": "d16121a3989bb8817161321354f8422a9c05f00f380cddf4c828be152f851060"
       }
     },
     "desktop-gallery-light.png": {
@@ -59,14 +59,14 @@
       "sources": {
         "samples/PhotonDesktop/Program.cs": "972c1b415b814a300974f6d32b4857d0990f8d64be15cadbad8e9a77128f1d6d",
         "samples/PhotonDesktop/Studio/StudioShell.cs": "7da8d62b94593fe1de5042d59735168ff3fd3f533dfdb4a96b45ee92c3ca3c09",
-        "samples/PhotonDesktop/Studio/Gallery.cs": "e3b3e1fa05cc98e277f09f34205868179cfd45216f2751f98c5f2c7ab11ac2a3"
+        "samples/PhotonDesktop/Studio/Gallery.cs": "d16121a3989bb8817161321354f8422a9c05f00f380cddf4c828be152f851060"
       }
     },
     "ios-home.png": {
       "target": "ios",
       "sources": {
         "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
-        "samples/WalletMobile/WalletApp.cs": "ab3af04389d27626586c5328691718cbec103b2e6d8de0ce920e7bc49f57e981",
+        "samples/WalletMobile/WalletApp.cs": "6f7ffd711a0d05d2704ef0a0b285b494245944a4b4399c87b1680aa2244cb632",
         "samples/WalletMobile/WalletData.cs": "2aa75cac4f7b755ed1747b1596db4b06c417cc2c6ebb0580abdc1e1d820b5ae7",
         "samples/WalletMobile/WalletLedger.cs": "fa8929ceff492bab8e27a905fcc0d201a0c6bf0dc9b6d5cb19352507f087f6bf"
       }
@@ -75,7 +75,7 @@
       "target": "ios",
       "sources": {
         "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
-        "samples/WalletMobile/WalletApp.cs": "ab3af04389d27626586c5328691718cbec103b2e6d8de0ce920e7bc49f57e981",
+        "samples/WalletMobile/WalletApp.cs": "6f7ffd711a0d05d2704ef0a0b285b494245944a4b4399c87b1680aa2244cb632",
         "samples/WalletMobile/WalletData.cs": "2aa75cac4f7b755ed1747b1596db4b06c417cc2c6ebb0580abdc1e1d820b5ae7",
         "samples/WalletMobile/WalletLedger.cs": "fa8929ceff492bab8e27a905fcc0d201a0c6bf0dc9b6d5cb19352507f087f6bf"
       }
@@ -84,7 +84,7 @@
       "target": "android",
       "sources": {
         "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
-        "samples/WalletMobile/WalletApp.cs": "ab3af04389d27626586c5328691718cbec103b2e6d8de0ce920e7bc49f57e981",
+        "samples/WalletMobile/WalletApp.cs": "6f7ffd711a0d05d2704ef0a0b285b494245944a4b4399c87b1680aa2244cb632",
         "samples/WalletMobile/WalletData.cs": "2aa75cac4f7b755ed1747b1596db4b06c417cc2c6ebb0580abdc1e1d820b5ae7",
         "samples/WalletMobile/WalletLedger.cs": "fa8929ceff492bab8e27a905fcc0d201a0c6bf0dc9b6d5cb19352507f087f6bf"
       }
@@ -93,7 +93,7 @@
       "target": "android",
       "sources": {
         "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
-        "samples/WalletMobile/WalletApp.cs": "ab3af04389d27626586c5328691718cbec103b2e6d8de0ce920e7bc49f57e981",
+        "samples/WalletMobile/WalletApp.cs": "6f7ffd711a0d05d2704ef0a0b285b494245944a4b4399c87b1680aa2244cb632",
         "samples/WalletMobile/WalletData.cs": "2aa75cac4f7b755ed1747b1596db4b06c417cc2c6ebb0580abdc1e1d820b5ae7",
         "samples/WalletMobile/WalletLedger.cs": "fa8929ceff492bab8e27a905fcc0d201a0c6bf0dc9b6d5cb19352507f087f6bf"
       }
