@@ -109,8 +109,8 @@ layout on both targets, and SHALL scroll away with the bar's end when the bar is
 node: the toolbar's when there is no `FlexibleSpaceBar`, otherwise the flexible title, drawn at the bar's bottom start
 and scaled from `expandedTitleScale` to 1 as the bar collapses, its bottom start corner held in place. A
 `FlexibleSpaceBar`'s background SHALL fade to nothing as the bar collapses and, once the bar has collapsed by `c`
-points, SHALL have its top drawn at the viewport's start under `Pin`, at `-c / 4` under `Parallax` (Flutter's
-quarter), and at the bar's own top, `-c`, under `None`.
+points, SHALL have its top drawn at the bar's own top, `-c`, under `Pin` (it scrolls with the bar), at `-c / 4` under
+`Parallax` (Flutter's quarter), and at the viewport's start under `None`, as Flutter's `_getCollapsePadding` places it.
 
 #### Scenario: The field guide's bar
 

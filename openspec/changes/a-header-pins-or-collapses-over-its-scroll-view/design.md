@@ -215,7 +215,7 @@ Pinned(offset: Overlap) { CollapseExtent = C, ScrolledStyle = none }       ← i
     ├ background, filling            Collapsed = by CollapseMode: Pin → nothing; Parallax → Translate(0, 0.75·C); None → Translate(0, C)
     │                                and Opacity → 0 (the surface shows through once collapsed)
     └ Column(height H)
-      ├ Pinned(NavigationToolbar(leading, null title, actions))          ← nested: sticks inside the bar
+      ├ Pinned(NavigationToolbar(leading, null title, actions), offset: Overlap)   ← nested: sticks inside the bar
       └ the title, bottom-start, padded as Flutter pads it (start 72 with a leading, else 16; bottom 16),
         Transform = Scale(scale) with FractionalTranslate((scale - 1)/2, -(scale - 1)/2)   ← anchored bottom-start
         Collapsed = { Transform = identity }
