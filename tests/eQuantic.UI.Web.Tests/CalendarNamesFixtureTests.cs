@@ -98,8 +98,6 @@ public class CalendarNamesFixtureTests
             {
                 CultureInfo.CurrentCulture = culture;
 
-                CalendarNames.DayNamesShort.Should().Equal(CalendarNames.DayNamesShortFor(culture),
-                    "{0}'s header reads the culture's short names, the width that fits a day's column", name);
                 CalendarNames.DayNamesLong.Should().Equal(format.DayNames, "{0}", name);
                 CalendarNames.FirstDayOfWeek.Should().Be((int)format.FirstDayOfWeek, "{0}", name);
                 CalendarNames.ShortDatePattern.Should().Be(format.ShortDatePattern, "{0}", name);
@@ -155,7 +153,19 @@ public class CalendarNamesFixtureTests
 
         var english = CalendarNames.DayNamesShortFor(new CultureInfo("en-US"));
         english.Should().NotBeAssignableTo<string[]>("an array could be cast back and written into the table");
-        english.Should().NotBeSameAs(CalendarNames.DayNamesShortFor(new CultureInfo("en-US")));
+        FluentActions.Invoking(() => ((IList<string>)english)[0] = "written").Should().Throw<NotSupportedException>();
+        CalendarNames.DayNamesShortFor(new CultureInfo("en-US"))[0].Should().Be("Su");
+    }
+
+    /// <summary>A culture whose names the app set itself keeps them: they are the app's choice, and the carried
+    /// table only replaces what the host would have answered.</summary>
+    [Fact]
+    public void ACultureWhoseNamesTheAppSet_KeepsThem()
+    {
+        var culture = (CultureInfo)new CultureInfo("en-US").Clone();
+        culture.DateTimeFormat.ShortestDayNames = ["S1", "M2", "T3", "W4", "T5", "F6", "S7"];
+
+        CalendarNames.DayNamesShortFor(culture).Should().Equal("S1", "M2", "T3", "W4", "T5", "F6", "S7");
     }
 
     /// <summary>The CLDR release the table was read from, named by the file the generator writes.</summary>

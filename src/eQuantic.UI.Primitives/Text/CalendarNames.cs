@@ -75,17 +75,27 @@ public static class CalendarNames
     /// Windows, "S" for both Sunday and Saturday, so the same app headed its calendar two ways by where
     /// it was served (#2032). The culture is looked up by its name, then by that name with its last
     /// subtag removed (pt-PT, pt), as CLDR inherits. The invariant culture, and a culture CLDR does not
-    /// name, keep .NET's own: the invariant culture's are .NET's constants on every host.
+    /// name, keep .NET's own: the invariant culture's are .NET's constants on every host. So does a
+    /// culture whose names the app set itself, a clone whose <c>ShortestDayNames</c> it assigned: those
+    /// are the app's choice, not the host's.
     /// </para>
     /// </summary>
     public static IReadOnlyList<string> DayNamesShortFor(CultureInfo culture)
     {
+        var own = culture.DateTimeFormat.ShortestDayNames;
+        if (culture.Name.Length == 0
+            || !own.SequenceEqual(CultureInfo.GetCultureInfo(culture.Name).DateTimeFormat.ShortestDayNames))
+            return own;
         for (var name = culture.Name; name.Length > 0; name = name[..Math.Max(0, name.LastIndexOf('-'))])
         {
-            if (CldrDayNames.Locales.TryGetValue(name, out var at)) return [.. CldrDayNames.Names[at]];
+            if (CldrDayNames.Locales.TryGetValue(name, out var at)) return Carried[at];
         }
-        return culture.DateTimeFormat.ShortestDayNames;
+        return own;
     }
+
+    /// <summary>The carried table's names, each read-only, so no caller can write into it.</summary>
+    private static readonly IReadOnlyList<string>[] Carried =
+        [.. CldrDayNames.Names.Select(names => (IReadOnlyList<string>)Array.AsReadOnly(names))];
 
     /// <summary>The seven day names in full, Sunday-first — what a cell announces to a screen
     /// reader ("Friday, July 17"), where the abbreviation would be read letter by letter.</summary>
