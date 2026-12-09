@@ -127,10 +127,12 @@ public class ReadmeCapturesTests
         try
         {
             var written = Path.Combine(scratch, "README.md");
+            // The project is the checkout's own, so its outputs go to the case's own folder (#2011).
             SdkProbe.Dotnet(null, null, "msbuild",
                 Path.Combine("src", "eQuantic.UI.Primitives", "eQuantic.UI.Primitives.csproj"),
                 "-nologo", "-v:m", "-t:WritePackageReadme",
-                "-p:Version=9.9.9-probe", $"-p:EqPackageReadme={written}");
+                "-p:Version=9.9.9-probe", $"-p:EqPackageReadme={written}",
+                $"-p:ArtifactsPath={Path.Combine(scratch, "artifacts")}");
 
             var readme = File.ReadAllText(Path.Combine(root, "README.md"));
             var expected = (File.ReadAllText(Path.Combine(root, "assets", "package-head.md")).TrimEnd()
@@ -162,7 +164,8 @@ public class ReadmeCapturesTests
             var (exitCode, output, error) = SdkProbe.Run(null, null, "msbuild",
                 Path.Combine("src", "eQuantic.UI.Primitives", "eQuantic.UI.Primitives.csproj"),
                 "-nologo", "-v:m", "-t:WritePackageReadme", "-p:Version=9.9.9-probe",
-                $"-p:EqRepositoryReadme={readme}", $"-p:EqPackageReadme={Path.Combine(scratch, "written.md")}");
+                $"-p:EqRepositoryReadme={readme}", $"-p:EqPackageReadme={Path.Combine(scratch, "written.md")}",
+                $"-p:ArtifactsPath={Path.Combine(scratch, "artifacts")}");
 
             exitCode.Should().NotBe(0, "a readme with no end to its head is no package's readme");
             (output + error).Should().Contain("does not say where its head ends");
