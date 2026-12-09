@@ -175,8 +175,8 @@ export class UI {
         return new ExcludeSemantics(child, { excluding: excluding });
     }
 
-    static labelPart(child: VisualNode) {
-        return new LabelPart(child);
+    static labelPart(child: VisualNode, namesContainer: boolean = false) {
+        return new LabelPart(child, namesContainer);
     }
 
     static descriptionPart(child: VisualNode) {

@@ -2472,9 +2472,10 @@ export class LabelPart extends VisualNode {
   child: VisualNode;
   namesContainer = false;
 
-  constructor(child: VisualNode, config?: SingleChildNodeConfig & { namesContainer?: boolean }) {
+  constructor(child: VisualNode, namesContainer = false, config?: SingleChildNodeConfig) {
     super();
     this.child = child;
+    this.namesContainer = namesContainer;
     if (config) Object.assign(this, config);
   }
 }

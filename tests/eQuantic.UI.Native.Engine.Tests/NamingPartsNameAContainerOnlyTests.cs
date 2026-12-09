@@ -19,7 +19,7 @@ public class NamingPartsNameAContainerOnlyTests
     private static VisualNode Dialog(bool namesContainer, int entries)
     {
         var column = new Column(gap: 8);
-        column.Add(new LabelPart(new Text("Rename file", TypeRole.Label)) { NamesContainer = namesContainer });
+        column.Add(new LabelPart(new Text("Rename file", TypeRole.Label), namesContainer));
         for (var i = 0; i < entries; i++) column.Add(new TextEntry("", _ => { }));
         return new Overlay(column) { Modal = true, Open = true };
     }

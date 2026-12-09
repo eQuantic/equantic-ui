@@ -409,8 +409,11 @@ public static class UI
     /// The part that names its nearest nameable, on every target: what <paramref name="child"/> says is the name a
     /// reader hears for the dialog, the group, the region or the field around it, over any label it carries. Wrap a
     /// title or a field's label in it, whatever it draws. It is no stop of its own, draws nothing and adds no geometry.
+    /// <paramref name="namesContainer"/> narrows it to the container around it, never a control beside it, as a
+    /// dialog's title does (<see cref="Primitives.LabelPart.NamesContainer"/>).
     /// </summary>
-    public static LabelPart LabelPart(VisualNode child) => new LabelPart(child);
+    public static LabelPart LabelPart(VisualNode child, bool namesContainer = false) =>
+        new LabelPart(child, namesContainer);
 
     /// <summary>
     /// The part that describes its nearest nameable, on every target: what <paramref name="child"/> says is read after

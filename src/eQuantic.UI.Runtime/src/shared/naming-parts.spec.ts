@@ -306,7 +306,7 @@ describe('the part that names only its container, on the web', () => {
   const dialog = (namesContainer: boolean, entries: number) =>
     new Overlay(
       column(
-        new LabelPart(text('Rename file'), { namesContainer }),
+        new LabelPart(text('Rename file'), namesContainer),
         ...Array.from({ length: entries }, () => new TextEntry('', null)),
       ),
     );
