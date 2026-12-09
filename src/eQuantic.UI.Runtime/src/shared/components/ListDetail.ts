@@ -5,8 +5,8 @@ export class ListDetail extends StatelessComponent {
     declare list: () => VisualNode;
     declare detail: (() => VisualNode) | null;
     declare onBack: (() => void) | null;
-    declare title: any;
-    declare listTitle: any;
+    declare title: (() => VisualNode) | null;
+    declare listTitle: (() => VisualNode) | null;
     declare listWidth: number;
     declare placeholder: any;
     declare twoPaneFrom: number;
@@ -28,9 +28,9 @@ export class ListDetail extends StatelessComponent {
     }
 
     build(context: BuildContext) {
-        const pane = (title: string | null, body: VisualNode, leading?: IconButton | null): VisualNode => {
+        const pane = (title: (() => VisualNode) | null, body: VisualNode, leading?: IconButton | null): VisualNode => {
             let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fill });
-            if (!(title == null)) column.add(new AppBar(VisualNode.fromString(title), leading));
+            if (!(title == null)) column.add(new AppBar(title(), leading));
             column.add(new Flexible(body));
             return column;
         };
