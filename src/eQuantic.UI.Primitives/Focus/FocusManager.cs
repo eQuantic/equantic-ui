@@ -159,10 +159,12 @@ public sealed class FocusManager
         }
         if (pending != null && (_request == null || pending.Ticket > _request.Ticket)) _request = pending;
 
-        // Autofocus asks only while nothing else has, and the last of the positions shown now stands.
+        // Autofocus asks only while nothing else has, and the last of the positions shown now stands, of those whose
+        // ask would land: one that may not take the focus, or stands behind the modal scope, takes no earlier one's place.
         if (_request != null || wanting == null) return;
         foreach (var node in wanting)
-            if (!FocusIsInside(node.EnclosingScope)) _request = new FocusRequest(FocusRequestKind.Focus, node, 0);
+            if (!FocusIsInside(node.EnclosingScope) && Landing(node) >= 0)
+                _request = new FocusRequest(FocusRequestKind.Focus, node, 0);
     }
 
     /// <summary>
@@ -389,8 +391,9 @@ public sealed class FocusManager
             return Wrapped(null, forward, from);
         }
         var behavior = scope.TraversalEdgeBehavior;
-        // A modal scope is the end of the walk: nothing beyond it, so it wraps whatever it says.
-        if (ReferenceEquals(scope, _modal) && behavior == TraversalEdgeBehavior.ParentScope) behavior = TraversalEdgeBehavior.ClosedLoop;
+        // A modal scope is the end of the walk: nothing beyond it, so it wraps whatever it says. It is the SDK's own
+        // scope of a modal layer, which is a closed loop already; the clamp says so rather than trusting it.
+        if (ReferenceEquals(scope, _modal)) behavior = TraversalEdgeBehavior.ClosedLoop;
         if (behavior == TraversalEdgeBehavior.Stop) return new FocusMove(from, false);
         if (behavior == TraversalEdgeBehavior.ClosedLoop) return Wrapped(scope, forward, from);
         var outer = ScopeOutside(_stops[at].Chain, scope);

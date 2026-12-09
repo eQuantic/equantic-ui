@@ -318,6 +318,22 @@
       ]
     },
     {
+      "name": "an autofocus that cannot land does not take the place of one that can",
+      "nodes": { "a": { }, "b": { "canRequestFocus": false } },
+      "frame": { "stops": [["A", "a"], ["B", "b"]], "autofocus": ["a", "b"] },
+      "steps": [
+        { "apply": true, "move": "to A", "heard": ["a.changed", "a.onFocusChange true"], "focus": "A", "hasFocus": ["a"], "primary": "a" }
+      ]
+    },
+    {
+      "name": "an autofocus behind the modal scope does not take the place of one inside it",
+      "nodes": { "d": { "scope": true }, "d1": { }, "a": { } },
+      "frame": { "stops": [["D1", "d", "d1"], ["A", "a"]], "modal": "d", "autofocus": ["d1", "a"] },
+      "steps": [
+        { "apply": true, "move": "to D1", "heard": ["d.changed", "d.onFocusChange true", "d1.changed", "d1.onFocusChange true"], "focus": "D1", "hasFocus": ["d", "d1"], "primary": "d1" }
+      ]
+    },
+    {
       "name": "autofocus does not take the focus from where it already is",
       "nodes": { "b": { } },
       "frame": { "stops": [["A"]] },
