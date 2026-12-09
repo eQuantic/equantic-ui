@@ -1,0 +1,3 @@
+#nullable enable
+eQuantic.UI.Primitives.LabelPart.NamesContainer.get -> bool
+eQuantic.UI.Primitives.LabelPart.NamesContainer.init -> void
