@@ -13,7 +13,7 @@ public enum PresenceStatus : byte
 /// <summary>
 /// The design system's Avatar (spec B6): sizes 24/32/40/56 (S/M/L/XL), Radius.Full — never square
 /// for people. v1 renders the INITIALS fallback tier: a Subtle variant pair tinted deterministically
-/// from the name (the spec's 2-stop gradient hash upgrades this when gradient tokens land); the
+/// from the name, else from the words of a string child (the spec's 2-stop gradient hash upgrades this when gradient tokens land); the
 /// image tier joins with the Image primitive, the status dot with Stack.
 /// </summary>
 public sealed class Avatar : StatelessComponent
@@ -23,23 +23,32 @@ public sealed class Avatar : StatelessComponent
         Variant.Primary, Variant.Success, Variant.Info, Variant.Warning, Variant.Destructive,
     ];
 
-    public Avatar(string initials, SizeVariant size = SizeVariant.Medium, string? name = null, BadgeTheme? style = null)
+    public Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium, string? name = null,
+        BadgeTheme? style = null)
     {
-        Initials = initials;
+        Child = child;
         Size = size;
         Name = name;
         Style = style;
     }
 
-    /// <summary>Up to 2 characters (clipped per spec).</summary>
-    public string Initials { get; init; }
+    /// <summary>
+    /// What the circle shows: the initials as words, or a node of the developer's own (#1613), Flutter's
+    /// <c>CircleAvatar.child</c>. A <c>string</c> converts to a node, and a <see cref="Text"/> that names nothing is
+    /// drawn in the avatar's label style, in the tint's colour, on ONE line inside the circle: it is drawn whole, never
+    /// clipped to two characters, and a longer text is cut by the line's ellipsis. No child, or a string with no
+    /// initials in it, draws the person glyph
+    /// on the neutral fill. A photo goes in <see cref="ImageSource"/>.
+    /// </summary>
+    public VisualNode? Child { get; init; }
 
     /// <summary>Photo tier (top of the B6 fallback chain) — center-crop cover, circle-clipped.</summary>
     public string? ImageSource { get; init; }
 
     public SizeVariant Size { get; init; }
 
-    /// <summary>Tint source (deterministic hash) — falls back to the initials when omitted.</summary>
+    /// <summary>Tint source (deterministic hash) and the photo's accessible name — the tint falls back to the words
+    /// of a string <see cref="Child"/> when omitted, then to the palette's first tint.</summary>
     public string? Name { get; init; }
 
     /// <summary>Presence dot (spec B6): size/3.3, Success/TextMuted fill, 2dp Surface ring,
@@ -64,19 +73,24 @@ public sealed class Avatar : StatelessComponent
 
         if (ImageSource is { } source)
         {
-            var photo = new Image(source, side, side, ImageFit.Cover, Name ?? Initials)
+            var photo = new Image(source, side, side, ImageFit.Cover, Name ?? "")
             {
                 CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
             };
             return Status == PresenceStatus.None ? photo : WithStatusDot(photo, side, theme);
         }
 
-        var seed = Name ?? Initials;
+        // The seed is the name, else the words of a plain string child: the one node a string converts to, read
+        // here for a COLOUR, never for a name a reader hears. Any other node has no words to read at this build and
+        // takes the palette's first tint (#1613).
+        var seed = Name ?? (Child is Text text ? text.PlainContent : "");
         var tint = theme.Colors(TintPalette[seed.Length % TintPalette.Length]);
-        var clipped = Initials.Length > 2 ? Initials.Substring(0, 2) : Initials;
 
-        // Spec B6 fallback chain (v1, no Image yet): initials → person glyph on SurfaceSubtle.
-        var hasInitials = clipped.Length > 0;
+        // Spec B6 fallback chain (v1, no Image yet): the child → person glyph on SurfaceSubtle. A string with no
+        // initials in it (a person whose initials are missing) converts to an empty Text, and falls back as it
+        // always did, rather than drawing an empty circle in a tint.
+        var drawn = Child is Text { PlainContent.Length: 0 } ? null : Child;
+        var hasInitials = drawn is not null;
         var glyphSize = ControlMetrics.AtSize(slot?.AvatarGlyphSize, Size) ?? Size switch
         {
             SizeVariant.Small => IconSize.Sm,
@@ -84,11 +98,19 @@ public sealed class Avatar : StatelessComponent
             SizeVariant.Large => IconSize.Md,
             _ => IconSize.Lg,
         };
-        VisualNode face = hasInitials
-            ? new Text(clipped, TypeRole.Caption, tint.OnSubtle, maxLines: 1)
+        // The child's look is stated on the box around it, for whatever the developer handed: a string or a bare
+        // Text is drawn as the initials always were, in one line.
+        VisualNode face = drawn is { } child
+            ? new Box(new BoxStyle
             {
-                StyleOverride = new TypeStyle(labelSize, labelSize, slot?.AvatarLabelWeight ?? FontWeight.SemiBold, 0, 1.3f),
-            }
+                Foreground = tint.OnSubtle,
+                Content = new ContentStyle
+                {
+                    Role = TypeRole.Caption,
+                    Type = new TypeStyle(labelSize, labelSize, slot?.AvatarLabelWeight ?? FontWeight.SemiBold, 0, 1.3f),
+                    MaxLines = 1,
+                },
+            }, child)
             : new Icon(Icons.Person, glyphSize, slot?.AvatarGlyphColor ?? theme.TextMuted);
         var content = face.Centered();
 

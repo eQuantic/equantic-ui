@@ -1,0 +1,39 @@
+using eQuantic.UI.Components;
+using eQuantic.UI.Primitives;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// A settings page with one of each thing a reader acts on, whose state lives in the page, for the Windows
+/// bridge's tests (#310): a heading, a checkbox, a field, a slider, a button that opens, and a button that
+/// becomes, once saved and at the same place, a button that opens its details: the same node to the host,
+/// and another kind of node to UI Automation, which keeps the patterns it read.
+/// </summary>
+internal sealed class UiaSettingsPage : StatefulComponent
+{
+    private bool _agreed;
+    private float _volume = 4;
+    private bool _open;
+    private bool _saved;
+
+    /// <summary>The save button becomes one that opens what was saved.</summary>
+    public void Save() => SetState(() => _saved = true);
+
+    public override VisualNode Build(ComponentContext context)
+    {
+        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        page.Add(new Text("Settings", TypeRole.BodyM) { HeadingLevel = 1 });
+        page.Add(new Pressable(new Text("Agree", TypeRole.Label), () => SetState(() => _agreed = !_agreed))
+            { Label = "Agree", Role = PressableRole.Checkbox, Selected = _agreed });
+        page.Add(new TextEntry("Ada", _ => { }) { Label = "Name" });
+        page.Add(new Adjustable(new Text("Volume", TypeRole.Label),
+                step => SetState(() => _volume = Math.Clamp(_volume + step, 0, 10)))
+            { Label = "Volume", Value = new RangeValue(_volume, 0, 10) });
+        page.Add(new Pressable(new Text("More", TypeRole.Label), () => SetState(() => _open = !_open))
+            { Label = "More", Expanded = _open });
+        page.Add(_saved
+            ? new Pressable(new Text("Saved", TypeRole.Label), () => { }) { Label = "Saved", Expanded = false }
+            : new Pressable(new Text("Save", TypeRole.Label), () => { }) { Label = "Save" });
+        return page;
+    }
+}
