@@ -54,6 +54,25 @@ public class AVulkanWindowDrawsInItsImagesFormatTests(ITestOutputHelper output)
         Reported(backend.Device).Should().BeEmpty("a window's frames draw and present as Vulkan asks");
     }
 
+    /// <summary>A swapchain rebuilt right after it presented, as a window's resize does, then disposed: its old images
+    /// and their semaphores go only once nothing uses them, and the layer reports nothing.</summary>
+    [SkippableFact]
+    public void ASwapchainRebuiltAfterItPresented_LetsGoOfItsImagesOnceTheyAreDone()
+    {
+        Skip.IfNot(VulkanBackend.IsSupported, "No Vulkan loader/device on this host.");
+        using var backend = new VulkanBackend(new VulkanDevice(validate: true));
+        Skip.If(backend.Device.Validation is null, "No Khronos validation layer on this host.");
+        var swapchain = Headless(backend);
+
+        backend.Present(RedOverWhite(), swapchain).Should().BeTrue();
+        backend.Present(RedOverWhite(), swapchain).Should().BeTrue();
+        swapchain.Resize(Side * 2, Side * 2);
+        backend.Present(RedOverWhite(), swapchain).Should().BeTrue("the rebuilt swapchain presents");
+        swapchain.Dispose();
+
+        Reported(backend.Device).Should().BeEmpty("nothing in use was destroyed");
+    }
+
     internal static VulkanSwapchain Headless(VulkanBackend backend)
     {
         try

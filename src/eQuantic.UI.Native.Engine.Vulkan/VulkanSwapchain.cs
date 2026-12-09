@@ -124,6 +124,7 @@ public sealed unsafe class VulkanSwapchain : IDisposable
             is not { } size)
             return;
         LetGoOfTheHeldImage();
+        WaitForThePresents();
         DestroyTargets();
 
         var extent = new VkExtent2D { Width = size.Width, Height = size.Height };
@@ -175,6 +176,16 @@ public sealed unsafe class VulkanSwapchain : IDisposable
             .Select(image => _device.AdoptImage(image, format.Format, Width, Height))
             .ToArray();
         _rendered = images.Select(_ => _device.CreateSemaphore()).ToArray();
+    }
+
+    /// <summary>
+    /// Waits for the queue, presents included, before anything of the swapchain goes: a resize or a dispose right after
+    /// a present destroyed images, views and the swapchain the present was still using
+    /// (<c>VUID-vkDestroySwapchainKHR-swapchain-01282</c>).
+    /// </summary>
+    private void WaitForThePresents()
+    {
+        if (_swapchain != 0) Vk.Check(Vk.vkQueueWaitIdle(_device.Queue), "queue wait");
     }
 
     /// <summary>The old images' semaphores, once their swapchain is gone and the queue has drawn every frame.</summary>
@@ -236,6 +247,7 @@ public sealed unsafe class VulkanSwapchain : IDisposable
         if (_disposed || _device.IsDisposed) return;
         _disposed = true;
         LetGoOfTheHeldImage();
+        WaitForThePresents();
         DestroyTargets();
         if (_swapchain != 0) VkSurface.vkDestroySwapchainKHR(_device.Device, _swapchain, IntPtr.Zero);
         DestroyRenderedSemaphores();

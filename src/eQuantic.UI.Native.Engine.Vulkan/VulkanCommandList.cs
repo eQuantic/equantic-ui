@@ -61,9 +61,6 @@ internal sealed unsafe class VulkanCommandList : IRhiCommandList
         _ended = true;
     }
 
-    /// <summary>Whether this pass was submitted: for a presented frame, whether its wait on the acquire was.</summary>
-    internal bool Submitted => _ended;
-
     /// <summary>A pass never submitted is abandoned: its command buffer is freed unsubmitted and the device takes
     /// the next pass. Left open, every later pass was refused as one already open, and the frame loop never drew
     /// again (#1964).</summary>
