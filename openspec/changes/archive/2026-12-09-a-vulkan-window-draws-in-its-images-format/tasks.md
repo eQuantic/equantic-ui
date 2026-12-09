@@ -19,4 +19,4 @@
 - [x] 4.1 `VulkanValidation` and `HeadlessSurface`, internal, for the tests
 - [x] 4.2 `AVulkanWindowDrawsInItsImagesFormatTests` and `AFrameThatThrowsMidPassTests`, each piece of the fix failing alone
 - [x] 4.3 A ledger entry under `docs/ledger/`
-- [ ] 4.4 Every test project of the solution with the Conformance suite in full, each read by its exit code
+- [x] 4.4 Every test project of the solution with the Conformance suite in full, each read by its exit code
