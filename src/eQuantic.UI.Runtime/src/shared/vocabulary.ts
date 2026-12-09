@@ -284,6 +284,8 @@ interface BoxStyleConfig {
   pressed?: StyleDiff | null;
   /** While the nearest pinned header around the box is scrolled (C# `BoxStyle.Scrolled`, #1769). */
   scrolled?: StyleDiff | null;
+  /** In proportion to how far the nearest collapsing header has collapsed (C# `BoxStyle.Collapsed`, #1558). */
+  collapsed?: StyleDiff | null;
   /** CSS cursor mirror — the C# PointerCursor member name in camelCase ('crosshair', 'colResize'). */
   cursor?: string;
 }
@@ -338,6 +340,8 @@ export class BoxStyle {
   pressed?: StyleDiff | null;
   /** The nearest pinned header's scroll (C# `BoxStyle.Scrolled`, #1769). */
   scrolled?: StyleDiff | null;
+  /** The nearest collapsing header's collapse (C# `BoxStyle.Collapsed`, #1558). */
+  collapsed?: StyleDiff | null;
   cursor?: string;
 
   constructor(config?: BoxStyleConfig) {
@@ -346,6 +350,19 @@ export class BoxStyle {
     Object.assign(this, rest);
     this.width = SizeValue.from(width);
     this.height = SizeValue.from(height);
+    // The C# `Collapsed` init accessor's refusals: a gradient does not interpolate, and a border width moves layout.
+    if (this.collapsed?.gradient != null) {
+      throw exception(
+        'System.ArgumentException',
+        "A collapsed look cannot set Gradient: a gradient does not interpolate between two looks. (Parameter 'Collapsed')",
+      );
+    }
+    if (this.collapsed?.borderWidth != null) {
+      throw exception(
+        'System.ArgumentException',
+        "A collapsed look cannot set BorderWidth: a border's width moves layout, and a collapse moves only paint. (Parameter 'Collapsed')",
+      );
+    }
     // The C# `Patterns` init accessor's refusals: a tile's fit is set after its constructor, so a tile
     // sized by neither is refused where it enters a box, the first place both are known.
     for (const pattern of this.patterns ?? []) {
@@ -542,6 +559,8 @@ export class Pinned extends VisualNode {
   static readonly ScrolledBase = { borderSides: 4 } as const;
   readonly nodeKind = 'pinned';
   float = false;
+  /** C# `Pinned.CollapseExtent`: how much of the header scrolls away before it pins (dp). */
+  collapseExtent = 0;
   scrolledStyle: StyleDiff | null = null;
   /** Spec S6: animates the swap into/out of `scrolledStyle` (null = snap). */
   transition: TransitionSpec | null = null;
@@ -553,12 +572,20 @@ export class Pinned extends VisualNode {
       // Also constructor parameters: an initializer that sets one reaches the config (#1823).
       offset?: number;
       float?: boolean;
+      collapseExtent?: number;
       scrolledStyle?: StyleDiff | null;
       transition?: TransitionSpec | null;
     },
   ) {
     super();
     if (config) Object.assign(this, config);
+    // The C# `CollapseExtent` init accessor's refusal: NaN and infinity are no distance either.
+    if (!Number.isFinite(this.collapseExtent) || this.collapseExtent < 0) {
+      throw exception(
+        'System.ArgumentOutOfRangeException',
+        "A header collapses by a distance of zero or more, and never by less than none. (Parameter 'CollapseExtent')",
+      );
+    }
   }
 }
 

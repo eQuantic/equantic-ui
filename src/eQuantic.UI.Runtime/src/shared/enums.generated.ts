@@ -92,6 +92,8 @@ export type CodeTokenKindValue =
   'plain' | 'keyword' | 'type' | 'string' | 'number' | 'comment' | 'operator' | 'punctuation'
   | 'function' | 'attribute' | 'property' | 'constant';
 
+export type CollapseModeValue = 'parallax' | 'pin' | 'none';
+
 export type ConsentStateValue = 'unknown' | 'granted' | 'denied';
 
 export type ContrastLevelValue = 'standard' | 'more';
@@ -287,6 +289,7 @@ export type {
     CodeSignatureTriggerValue as $CodeSignatureTriggerValue,
     CodeSymbolKindValue as $CodeSymbolKindValue,
     CodeTokenKindValue as $CodeTokenKindValue,
+    CollapseModeValue as $CollapseModeValue,
     ConsentStateValue as $ConsentStateValue,
     ContrastLevelValue as $ContrastLevelValue,
     CrossAlignValue as $CrossAlignValue,

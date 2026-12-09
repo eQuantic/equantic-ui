@@ -22,6 +22,38 @@ public sealed class Pinned : SingleChildNode
     public float Offset { get; init; }
 
     /// <summary>
+    /// How much of this header scrolls away before it pins (dp), Flutter's <c>maxExtent - minExtent</c>: the header
+    /// pins at <see cref="Offset"/> less this, so a header 200 tall that pins its last 56 points collapses 144.
+    /// The realizer twin of that difference, which keeps <see cref="Pinned"/> the one node every header lowers to.
+    /// <para>
+    /// The header is drawn at <c>min(max(flow, Offset - CollapseExtent), end - extent)</c> from the viewport's start,
+    /// <c>flow</c> being where it stands in flow and <c>end</c> the end of its parent's content box: it is released
+    /// there, and pushed off with its section.
+    /// </para>
+    /// <para>
+    /// A header that collapses also publishes how far it has: <c>clamp((Offset - top) / CollapseExtent, 0, 1)</c>,
+    /// <c>top</c> being where it is drawn, which the boxes inside it blend into their <see cref="BoxStyle.Collapsed"/>
+    /// look by. A header that collapses nothing (zero, the default) passes the fraction of the one around it through.
+    /// </para>
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A negative extent, which would pin the header below where it
+    /// stands in flow.</exception>
+    public float CollapseExtent
+    {
+        get => _collapseExtent;
+        init
+        {
+            // NaN passes a plain "< 0" and infinity too, and neither is a distance a header can collapse by.
+            if (!float.IsFinite(value) || value < 0)
+                throw new ArgumentOutOfRangeException(nameof(CollapseExtent), value,
+                    "A header collapses by a distance of zero or more, and never by less than none.");
+            _collapseExtent = value;
+        }
+    }
+
+    private readonly float _collapseExtent;
+
+    /// <summary>
     /// FLOATING chrome (the fixed header): the bar paints ABOVE the page at the viewport edge and
     /// takes no layout space — content slides underneath (give the first section its own top
     /// padding). CSS <c>position:fixed; inset-inline:0</c>; Photon fence: the native realizer

@@ -227,6 +227,48 @@ public readonly record struct BoxStyle
     /// </summary>
     public StyleDiff? Scrolled { get; init; }
 
+    /// <summary>
+    /// Style DIFF this box blends into in proportion to how far the nearest COLLAPSING header around it has
+    /// collapsed: a <see cref="Pinned"/> whose <see cref="Pinned.CollapseExtent"/> is above zero, at the fraction
+    /// <c>clamp((Offset - top) / CollapseExtent, 0, 1)</c>, <c>top</c> being where that header is drawn. Each member the
+    /// diff names is drawn at its RESTING value plus the fraction of the way to the diff's value, continuously as the
+    /// view scrolls and with nothing built again: a title shrinking into a toolbar, a cover fading out, a bar gaining
+    /// its shadow. Inside no collapsing header it never applies, and a header that collapses nothing passes the one
+    /// around it through, so a toolbar pinned inside a collapsing bar still follows the bar.
+    /// <para>
+    /// The order, member by member: the box's own style, then <see cref="Scrolled"/>, then this, then
+    /// <see cref="Hover"/>, <see cref="Focus"/> and <see cref="Pressed"/>. It blends from the RESTING value of each
+    /// member it names and not from the scrolled one, because the web writes the interpolation where it lowers and cannot
+    /// know whether the scrolled look applies; Photon does the same, so the two agree. A member both name takes this
+    /// one's blend. A member it names follows the scroll without <see cref="Transition"/>, or each frame's value would
+    /// glide behind the finger; a hover on that same member snaps for the same reason.
+    /// </para>
+    /// <para>
+    /// A <see cref="StyleDiff.Gradient"/> does not interpolate, and a <see cref="StyleDiff.BorderWidth"/> moves layout, so a
+    /// diff that sets either is refused where it is written.
+    /// </para>
+    /// </summary>
+    /// <exception cref="ArgumentException">A diff that sets <see cref="StyleDiff.Gradient"/> or
+    /// <see cref="StyleDiff.BorderWidth"/>, naming the member.</exception>
+    public StyleDiff? Collapsed
+    {
+        get => _collapsed;
+        init
+        {
+            if (value?.Gradient is not null)
+                throw new ArgumentException(
+                    "A collapsed look cannot set Gradient: a gradient does not interpolate between two looks.",
+                    nameof(Collapsed));
+            if (value?.BorderWidth is not null)
+                throw new ArgumentException(
+                    "A collapsed look cannot set BorderWidth: a border's width moves layout, and a collapse moves only paint.",
+                    nameof(Collapsed));
+            _collapsed = value;
+        }
+    }
+
+    private readonly StyleDiff? _collapsed;
+
     /// <summary>What the mouse pointer looks like over this box — the CSS <c>cursor</c> mirror.
     /// Web emits the declaration; Photon registers a cursor region the host answers from.
     /// <see cref="PointerCursor.Default"/> = inherit whatever the surface underneath says.</summary>

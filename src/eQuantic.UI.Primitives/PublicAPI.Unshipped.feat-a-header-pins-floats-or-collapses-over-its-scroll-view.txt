@@ -1,0 +1,9 @@
+#nullable enable
+eQuantic.UI.Primitives.BoxStyle.Collapsed.get -> eQuantic.UI.Primitives.StyleDiff?
+eQuantic.UI.Primitives.BoxStyle.Collapsed.init -> void
+eQuantic.UI.Primitives.CollapseMode.Parallax = 0 -> eQuantic.UI.Primitives.CollapseMode
+eQuantic.UI.Primitives.CollapseMode.Pin = 1 -> eQuantic.UI.Primitives.CollapseMode
+eQuantic.UI.Primitives.CollapseMode.None = 2 -> eQuantic.UI.Primitives.CollapseMode
+eQuantic.UI.Primitives.CollapseMode
+eQuantic.UI.Primitives.Pinned.CollapseExtent.get -> float
+eQuantic.UI.Primitives.Pinned.CollapseExtent.init -> void
