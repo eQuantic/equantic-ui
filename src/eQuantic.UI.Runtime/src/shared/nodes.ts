@@ -1187,6 +1187,14 @@ export interface DescriptionPartNode extends VisualNodeValue {
   child: VisualNodeValue;
 }
 
+/** A part named by its author (C# twin: Semantics, #1935). */
+export interface SemanticsNode extends VisualNodeValue {
+  nodeKind: 'semantics';
+  child: VisualNodeValue;
+  /** The part's name; absent or empty names nothing, the C# default. */
+  label?: string;
+}
+
 /**
  * Wire shape of the C# `RangeValue`: the trio ARIA calls now/min/max. One object rather than three
  * fields because `role="slider"` REQUIRES a now, and a now without its bounds is read against ARIA's
