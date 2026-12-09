@@ -16,7 +16,7 @@ import { setPhotonTheme } from '../shared/photon-context';
 import type { TraversalEdgeBehaviorValue } from '../shared/enums.generated';
 import { Box, BoxStyle, Column, Focus, FocusScope, Overlay, Pressable, Stack, Text } from '../shared/vocabulary';
 import { installFocusManager, resetFocusManager } from './focus-manager';
-import { declarationFor, hashDeclaration } from '../shared/style-atomizer';
+import { declarationFor, gateExpandedFrom, hashDeclaration } from '../shared/style-atomizer';
 import { resetFocusTraps } from './focus-trap';
 import { resetShortcuts } from './shortcuts';
 
@@ -543,6 +543,7 @@ describe('content the manager does not own', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     resetFocusManager();
     document.body.innerHTML = '';
   });
@@ -565,11 +566,14 @@ describe('content the manager does not own', () => {
     const elements = page();
     elements.B.focus();
     const walked: string[] = [];
+    const movers: string[] = [];
     for (let i = 0; i < 5; i++) {
-      press(elements, true);
+      movers.push(press(elements, true));
       walked.push(focusedName() ?? 'nothing');
     }
     expect(walked).toEqual(['Choice', 'Frame', 'Link', 'Field', 'A']);
+    // Back into the frame's document from the stop after it is the browser's own Shift+Tab; every other step the driver's.
+    expect(movers).toEqual(['driver', 'browser', 'driver', 'driver', 'driver']);
     expect(press(elements, true), 'Shift+Tab before A leaves the page').toBe('browser');
   });
 
@@ -646,6 +650,50 @@ describe('content the manager does not own', () => {
     expect(focusedName()).toBe('Rows');
     expect(styles, 'a Tab reads no element’s style').not.toHaveBeenCalled();
     expect(new Set(measured), 'of 501 boxes, the one that may scroll is the one measured').toEqual(new Set([named('Rows')]));
+  });
+
+  it('ends a Tab the modal layer cannot take, holding the keyboard, rather than asking again for ever', () => {
+    document.body.innerHTML = `
+      <button aria-label="Behind">Behind</button>
+      <div data-eq-trap tabindex="-1" aria-label="Layer"><p>Nothing to press</p></div>`;
+    named('Behind').focus();
+    // A stylesheet hides the layer, so the browser will not focus it: focus() does nothing. Bounded, so a driver
+    // that asks for ever fails here instead of hanging the run.
+    let asked = 0;
+    named('Layer').focus = () => {
+      asked++;
+      if (asked > 5) throw new Error('the layer was asked for the focus again and again');
+    };
+
+    const event = tab();
+
+    expect(asked, 'the layer is asked once, and a refusal repeated ends the key').toBeLessThanOrEqual(2);
+    expect(event.defaultPrevented, 'the keyboard stays held: nothing behind the layer takes it').toBe(true);
+  });
+
+  it('stops at a scroller whose only focusables the browser does not count: hidden, inert, leaving or in a closed arm', () => {
+    vi.stubGlobal('matchMedia', (media: string) => ({ matches: false, media, addEventListener: () => {}, removeEventListener: () => {} }));
+    const closedArm = gateExpandedFrom(840);
+    document.body.innerHTML = `
+      <button aria-label="A">A</button>
+      <div aria-label="Hidden" class="${SCROLLS_DOWN}"><button hidden aria-label="H">H</button></div>
+      <div aria-label="Inert" class="${SCROLLS_DOWN}"><div inert><button aria-label="I">I</button></div></div>
+      <div aria-label="Leaving" class="${SCROLLS_DOWN}"><div data-eq-exiting><button aria-label="L">L</button></div></div>
+      <div aria-label="Arm" class="${SCROLLS_DOWN}"><div class="${closedArm}"><button aria-label="C">C</button></div></div>
+      <div aria-label="Roving" class="${SCROLLS_DOWN}"><div tabindex="-1" aria-label="Cell">cell</div></div>
+      <button aria-label="B">B</button>`;
+    for (const name of ['Hidden', 'Inert', 'Leaving', 'Arm', 'Roving']) {
+      Object.defineProperty(named(name), 'scrollHeight', { configurable: true, get: () => 4000 });
+      Object.defineProperty(named(name), 'clientHeight', { configurable: true, get: () => 100 });
+    }
+    named('A').focus();
+    const walked: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      tab();
+      walked.push(focusedName() ?? 'nothing');
+    }
+    // A roving cell's tabindex="-1" still takes the keyboard instead, as measured in Chromium.
+    expect(walked).toEqual(['Hidden', 'Inert', 'Leaving', 'Arm', 'B']);
   });
 
   it('focuses a frame reached by a closed loop as an element', () => {

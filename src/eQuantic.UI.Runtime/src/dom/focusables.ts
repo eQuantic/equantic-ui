@@ -113,8 +113,12 @@ export function scrollersUnder(scope: ParentNode, seen: Map<Element, boolean> = 
   const found: HTMLElement[] = [];
   for (const element of Array.from(scope.querySelectorAll<HTMLElement>(MAY_SCROLL))) {
     if (element.matches(FOCUSABLE)) continue;
-    // Anything focusable inside, a roving cell's `tabindex="-1"` included, takes the keyboard instead.
-    if (element.querySelector(FOCUSABLE) !== null) continue;
+    // Anything focusable inside, a roving cell's `tabindex="-1"` included, takes the keyboard instead; what the browser
+    // does not count (hidden, inert, leaving, in an arm the window hides) leaves the scroller a stop.
+    const counted = Array.from(element.querySelectorAll(FOCUSABLE)).some(
+      (inner) => inner.closest(LEFT_OUT) === null && onScreen(inner, seen),
+    );
+    if (counted) continue;
     if (element.closest(LEFT_OUT) !== null || !onScreen(element, seen)) continue;
     const inline = element.style;
     const across =

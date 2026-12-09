@@ -109,6 +109,8 @@ let waiting = false;
 let holdsNodes = false;
 /** Whether the driver is moving the focus itself: it reports once it is done, not from inside the move. */
 let moving = false;
+/** Which install the driver is in: a request scheduled before a reset belongs to the install that is gone. */
+let generation = 0;
 
 function theManager(): FocusManager {
   if (manager === null) {
@@ -133,6 +135,7 @@ export function installFocusManager(): void {
 export function resetFocusManager(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   installed = false;
+  generation++;
   window.removeEventListener('keydown', onKeyDown);
   document.removeEventListener('focusin', onFocusIn);
   document.removeEventListener('focusout', onFocusOut);
@@ -177,10 +180,14 @@ function askedForFocus(): void {
   // Whether a render is coming is read once the code that asked has run to its end: a request made inside a
   // `setState`'s mutation comes before the render that `setState` asks for, and read there it found none, so the
   // focus moved before the write that removed the field holding it (#1897).
+  // A reset between the ask and its callbacks ends them: the install they were scheduled for is gone.
+  const at = generation;
   queueMicrotask(() => {
+    if (!installed || at !== generation) return;
     if (renderPending()) {
       // A render is coming: the request waits for its write, and asks again once that render has flushed.
       scheduleRenderFlush(() => {
+        if (!installed || at !== generation) return;
         waiting = false;
         askedForFocus();
       });
@@ -309,7 +316,13 @@ function onKeyDown(event: KeyboardEvent): void {
       event.preventDefault();
       return;
     }
-    // The browser would not focus it (hidden by a stylesheet, a layer fading out): it is no stop for this key.
+    // The browser would not focus it (hidden by a stylesheet, a layer fading out): it is no stop for this key. A
+    // refusal repeated ends the key: the modal layer itself, which no snapshot leaves out, keeps the keyboard held, and
+    // nothing behind it takes it.
+    if (refused.has(to)) {
+      if (to === snapshot.layer) event.preventDefault();
+      return;
+    }
     refused.add(to);
   }
 }
