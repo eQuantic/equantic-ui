@@ -21,15 +21,16 @@ What the tree has (verified on this branch, stacked on #2154):
     4. **Paint order.** Photon paints in child order, so the rows that scroll under a pinned header are drawn AFTER it,
        over it, and take the presses aimed at it. The web's comment beside `PinnedLayer` says "Photon needs none of
        this: paint order IS child order there": that is exactly the bug, for chrome. No sample uses `Pinned` on Photon,
-       which is why it never showed.
+       which is why it never showed. Filed as #2160, a Bug of shipped behaviour that the realizers session owns: this
+       change does not fix it, and its "done when" on Photon waits for it.
   - Stale words: `Pinned`'s doc ("renders in flow until engine scrolling lands"), `MeasureVisitor.Visit(Pinned)`'s
     comment (the same), and `PinSticky`'s "no end-of-container release, that fence joins the compositor polish".
     Engine scrolling landed; the fences describe what is now a defect.
   - **`Pinned.Float` on Photon** is not realized: `Visit(Pinned)` measures it in flow like any `Pinned`, and `PinSticky`
     pins it like a sticky one, so it takes layout space and scrolls until it pins, where the web fixes it to the viewport
     and gives it no space. Its doc fence ("pins floating chrome with the overlay pass when the shell lands") is stale.
-    It is also not Flutter's `floating` (a header that comes back on a scroll toward the start). Both belong to the
-    floating slice (below).
+    It is also not Flutter's `floating` (a header that comes back on a scroll toward the start). The first is #2161, a
+    Bug; the second is #2158, the floating slice (below), which renames the member after #2161 realizes it.
 - **The scrolled state (#506, #1770).** The runtime's one capture-phase scroll listener per page, coalesced to one pass
   per frame (`scrolled-pinned.ts`), sets `data-eq-scrolled` on each header; boxes follow through `BoxStyle.Scrolled`.
   Photon sets `PressScope.SurfaceScrolled` from the nearest vertical scroll view and `InScrolledHeader` from the
@@ -161,7 +162,7 @@ group's whole extent because unbuilt children are spacers of their extent.
 Since `flow ≤ end - extent` always holds in flow, `shown` never goes BELOW `flow`: the release only ever lets go. A
 header in a box of exactly its extent has `end - extent = flow`, so `shown = flow`: the scrolling header of decision 1.
 
-**Paint order**: the emit walk paints a node's `Pinned` children after its other children, in their order, so they
+**Paint order** (#2160, not this change; recorded here as the shape the design assumes): the emit walk paints a node's `Pinned` children after its other children, in their order, so they
 draw over and take input above the siblings scrolled under them, as the web's chrome band (z-index 100) does. The
 semantics walk is untouched: a reader still hears a header before its section. The rule is per parent, as the slivers
 build their headers directly into the view's or the group's `Column`; a `Pinned` an app nests deeper inside a wrapper
@@ -278,13 +279,13 @@ Sized against what was delivered before it (#2065, the sliver protocol, and #177
 | slice | what | points |
 |---|---|---|
 | **this change** | Photon's pin fixed and released; `CollapseExtent` and `Collapsed` on both targets; the three slivers, `FlexibleSpaceBar` and `SliverAppBar`; `AppBar.Scrolled` gone; the sample on both targets; docs | 13 |
-| **floating** (a new sub-issue of #191) | Flutter's `floating`, `Pinned.Float`'s rename and its Photon realization | 5 |
-| **snap** (after floating) | Flutter's `snap`: a floating header completes its reveal or its hiding when the scroll ends | 3 |
+| **floating**, #2158 under #191 | Flutter's `floating`, `Pinned.Float`'s rename and its Photon realization | 5 |
+| **snap**, #2159 under #191 | Flutter's `snap`: a floating header completes its reveal or its hiding when the scroll ends | 3 |
 
 The issue's estimate on the board is 8. This change is the issue's "done when" and cannot ship less without leaving one
 target or one half of it out: splitting the section header (5) from the collapse (8) is possible, in that order, and
-costs a second change and a second review of the same files. The recommendation is one pull request at 13, with the
-board's estimate raised, and the floating slice filed now with this section as its design.
+costs a second change and a second review of the same files. Decided: one pull request at 13 (the board says so now), with floating and snap filed as #2158 and #2159, the
+floating design below in #2158's body.
 
 ### The floating slice, decided here so it starts from a design
 
@@ -321,17 +322,13 @@ board's estimate raised, and the floating slice filed now with this section as i
 - Nothing else here is a claim about .NET. Every claim about a browser is marked UNMEASURED where it is made and is
   measured by task 4.3 or 5.6 before the code that relies on it is called done.
 
-## Open Questions
+## Decisions taken on the open questions
 
-1. **The estimate.** 13 for this change plus 5 and 3 for floating and snap, against the board's 8: raise #1558 to 13
-   and file floating and snap as sub-issues of #191, or make #1558 a parent? (Edgar or the coordinator.)
-2. **`Pinned.Float` on Photon** does nothing of what it says (it is laid out in flow and pins like a sticky header).
-   Fix it in the floating slice as designed, or file it now as a bug under the bug parent, since it is a defect of
-   shipped behaviour regardless of floating? And the new name for it: Flutter's nearest word is the `Scaffold`'s
-   `extendBodyBehindAppBar`, a property of the body, not of the bar.
-3. **Factories for slivers.** #2065 decided they take none; the brief's rule "factories mirror constructors" is about
-   nodes. Confirm `new SliverAppBar(…)` is the shape, or open the question for all slivers at once.
-4. **`FlexibleSpaceBar` as a parameter object** rather than Flutter's widget, until #1395 gives the web an element per
-   position: acceptable, or should this change wait for #1395?
-5. **Transitions and the collapse** (decision 2): leaving the collapsed members out of the box's transition is the
-   chosen trade-off; Edgar may prefer the transition to apply on both targets as it does to every other change.
+1. **The estimate.** #1558 is 13; floating is #2158 (5) and snap #2159 (3), User Stories under #191 in 1.0.
+2. **`Pinned.Float` on Photon** is a Bug of shipped behaviour, #2161, and so is the paint order, #2160; both are the
+   realizers session's. #2158 renames the member after #2161 realizes it.
+3. **Slivers take `new`**: a `Sliver` is a protocol object, not a component, like `NavItem` and `MenuItem`.
+4. **`FlexibleSpaceBar` stays a parameter object** until #1395; in preview it widens then.
+5. **The collapsed members stay out of the box's transition**, so the look follows the finger.
+6. **`AppBar.Scrolled` goes**, under the preview rule, with one Upgrading line under "To 0.2.0-preview.80" pointing to
+   `BoxStyle.Scrolled`.

@@ -38,19 +38,6 @@ written.
 - **WHEN** a `Pinned` with `Offset = 56` is the first child of a scroll view's content, at scroll offset 0
 - **THEN** its top is drawn at 56 on both targets, before any scroll
 
-### Requirement: A pinned header is drawn over what scrolls under it
-
-A pinned header SHALL be drawn over, and SHALL take the presses aimed at it before, the siblings that scroll under it,
-on the web and on Photon, while a reader SHALL hear the header before its section, in document order, on both
-targets.
-
-#### Scenario: A row scrolled under a section header
-
-- **WHEN** a pinned section header 40 tall with a pressable action is followed by rows that scroll under it, and a
-  press lands on the action while a row is under it
-- **THEN** the header is drawn over the row and the action takes the press, on both targets, and the semantics tree
-  lists the header before the rows
-
 ### Requirement: A header sliver occupies its extent and collapses to its minimum
 
 `SliverPersistentHeader(child, maxExtent, minExtent, pinned)` SHALL occupy `maxExtent` along the scroll axis, its

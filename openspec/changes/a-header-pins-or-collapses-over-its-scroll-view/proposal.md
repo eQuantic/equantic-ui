@@ -9,8 +9,8 @@ sticks for the whole page on the web and never lets go on Photon.
 
 This change delivers the issue's "done when": an app bar that collapses into a pinned toolbar, and a sticky section
 header, on the web and on Photon. The third behaviour the title names, a header that FLOATS back on any scroll toward
-the start (Flutter's `floating`, and `snap` after it), is designed in `design.md` and ships as its own slice: see
-"Slicing" there.
+the start (Flutter's `floating`, and `snap` after it), is designed in `design.md` and ships as its own slices, #2158
+and #2159: see "Slicing" there.
 
 ## What Changes
 
@@ -35,8 +35,8 @@ the start (Flutter's `floating`, and `snap` after it), is designed in `design.md
   `SliverGeometry.MaxScrollObstructionExtent` and `SliverGeometry.Inner` (a group's slivers' own geometries, so a list
   windowing inside a section rebuilds the view).
 - **Photon's pinning agrees with the web's**: a pinned header is released at the end of its parent, a pinned header
-  nested in another pins inside it, the pin applies at every offset, and a pinned header paints and takes input above
-  the siblings scrolled under it, as the web's chrome band does.
+  nested in another pins inside it, and the pin applies at every offset. That a pinned header paints and takes input above
+  the siblings scrolled under it is #2160, a Bug the realizers session owns, which the "done when" on Photon waits for.
 - **BREAKING: `AppBar.Scrolled` goes.** The bar's box declares its scrolled look as a `BoxStyle.Scrolled` diff (#1770),
   so a bar in a `Pinned` or a `SliverAppBar` follows its scroll by itself. Migration: delete `Scrolled = …` from an
   `AppBar`, and put the bar in a `Pinned` (or write a `SliverAppBar`) for it to follow the scroll.
@@ -87,7 +87,7 @@ None.
   collapsing header's fraction in the pass it already runs per frame; `sticky-offset.ts` counts a collapsing header at
   its collapsed extent.
 - **Photon** (`eQuantic.UI.Native.Framework`, `eQuantic.UI.Native.Components`): `PinSticky` releases, descends and
-  computes the fraction; the emit walk paints pinned children last and interpolates `Collapsed`.
+  computes the fraction; the emit walk interpolates `Collapsed` (it paints pinned children last with #2160).
 - **eqc, the SDKs, the templates, the developer surface baseline**: untouched. No MSBuild property, configuration
   section or template parameter moves.
 - **Samples**: one screen written once, compiled by the dashboard (`/field-guide`) and by the Photon Studio, as
