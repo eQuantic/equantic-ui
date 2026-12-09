@@ -23,4 +23,4 @@
 - [x] 3.3 The ledger entry, as a file under `docs/ledger/`
 - [x] 3.4 The wiki's Components page in five languages, and one Upgrading line under "To 0.2.0-preview.80" in English
       and Portuguese
-- [ ] 3.5 `openspec archive` before the merge
+- [x] 3.5 `openspec archive` before the merge
