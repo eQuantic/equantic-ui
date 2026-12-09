@@ -76,8 +76,14 @@ public class GlyphSlotsTakeTheDevelopersNodeTests
         var colour = path.AsEnumerable().Reverse()
             .Select(node => Declarations(node, css).LastOrDefault(pair => pair.Property == "color").Value)
             .FirstOrDefault(value => value is not null);
-        return $"width:{own.LastOrDefault(pair => pair.Property == "width").Value};"
-            + $"height:{own.LastOrDefault(pair => pair.Property == "height").Value};color:{colour}";
+        var width = own.LastOrDefault(pair => pair.Property == "width").Value;
+        var height = own.LastOrDefault(pair => pair.Property == "height").Value;
+        // A look this reader failed to find would be the same empty string on both sides, and every comparison
+        // would pass over it.
+        width.Should().NotBeNullOrEmpty("the svg carries the width it is drawn at");
+        height.Should().NotBeNullOrEmpty("and its height");
+        colour.Should().NotBeNullOrEmpty("and an element states the colour it paints in");
+        return $"width:{width};height:{height};color:{colour}";
     }
 
     private static string HtmlOf(VisualNode root)
@@ -207,6 +213,9 @@ public class GlyphSlotsTakeTheDevelopersNodeTests
         var entry = laid.Single(node => node.Source is TextEntry);
         lead.Bounds.X.Should().BeLessThan(entry.Bounds.X, "the row is drawn where the leading glyph was, before the entry");
 
-        HtmlOf(field).Should().Contain("+55");
+        var html = HtmlOf(field);
+        html.IndexOf("+55", StringComparison.Ordinal).Should().BeGreaterThanOrEqualTo(0);
+        html.IndexOf("<input", StringComparison.Ordinal).Should().BeGreaterThan(html.IndexOf("+55", StringComparison.Ordinal),
+            "and the server writes it before the entry");
     }
 }
