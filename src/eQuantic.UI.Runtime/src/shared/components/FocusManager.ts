@@ -89,7 +89,7 @@ export class FocusManager {
         }
         if (pending != null && (this._request == null || pending.ticket > this._request.ticket)) this._request = pending;
         if (this._request != null || wanting == null) return;
-        for (const node of $eq.collections.listWalk(wanting)) if (!this.focusIsInside(node.enclosingScope)) this._request = new FocusRequest('focus', node, 0);
+        for (const node of $eq.collections.listWalk(wanting)) if (!this.focusIsInside(node.enclosingScope) && this.landing(node) >= 0) this._request = new FocusRequest('focus', node, 0);
     }
 
     focused(position: any) {
@@ -240,7 +240,7 @@ export class FocusManager {
             return this.wrapped(null, forward, from);
         }
         let behavior: $TraversalEdgeBehaviorValue = scope.traversalEdgeBehavior;
-        if ((scope === this._modal) && behavior === 'parentScope') behavior = 'closedLoop';
+        if ((scope === this._modal)) behavior = 'closedLoop';
         if (behavior === 'stop') return new FocusMove(from, false);
         if (behavior === 'closedLoop') return this.wrapped(scope, forward, from);
         let outer = FocusManager.scopeOutside($eq.collections.item(this._stops, at).chain, scope);
