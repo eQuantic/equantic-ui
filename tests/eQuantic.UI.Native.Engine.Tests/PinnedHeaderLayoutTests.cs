@@ -1,0 +1,128 @@
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Native.Framework;
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// Where a <see cref="Pinned"/> is drawn on Photon (#1558), as the web's <c>position: sticky</c> draws it:
+/// at <c>min(max(flow, Offset - CollapseExtent), end - extent)</c> from the viewport's start, <c>end</c> being the
+/// end of the parent's content box, at every scroll offset and inside a header that is itself pinned. Each test
+/// reads the frame's ABSOLUTE bounds with the scroll view at the origin of a 300 x 600 window, so a header's
+/// <c>Bounds.Y</c> is its top from the viewport's start.
+/// </summary>
+public class PinnedHeaderLayoutTests
+{
+    private const float Viewport = 600f;
+
+    private static Box Block(float height) => new(new BoxStyle { Width = SizeValue.Fill, Height = height });
+
+    /// <summary>A column of <paramref name="children"/> that fills the width, with the height and the padding it is given.</summary>
+    private static Column Content(float? height, EdgeInsets? padding, params VisualNode[] children)
+    {
+        var column = new Column(gap: 0, padding: padding)
+        {
+            Width = SizeValue.Fill,
+            Height = height is { } fixedHeight ? SizeValue.Fixed(fixedHeight) : default,
+        };
+        foreach (var child in children) column.Add(child);
+        return column;
+    }
+
+    /// <summary>The tops of every header in the frame of <paramref name="content"/> scrolled to <paramref name="offset"/>, in tree order.</summary>
+    private static List<float> TopsAt(VisualNode content, float offset)
+    {
+        var host = new PhotonHost(
+            new ScrollView(content) { Width = SizeValue.Fill, Height = Viewport, Offset = offset },
+            PhotonTheme.Instance, ThemeMode.Light, 300, Viewport)
+        {
+            SmoothScroll = false,
+        };
+        var frame = host.RenderFrame(new DisplayListBuilder());
+        var tops = new List<float>();
+        void Walk(LayoutNode node)
+        {
+            if (node.Source is Pinned) tops.Add(node.Bounds.Y);
+            foreach (var child in node.Children) Walk(child);
+        }
+        Walk(frame.Root);
+        return tops;
+    }
+
+    /// <summary>A section 600 tall that starts 200 into the content, its header first, with <paramref name="bottomPadding"/> kept below its content.</summary>
+    private static Column PageWithASection(float bottomPadding) =>
+        Content(null, null,
+            Block(200),
+            Content(600, new EdgeInsets(0, 0, 0, bottomPadding),
+                new Pinned(Block(40), offset: 56),
+                Block(540 - bottomPadding)),
+            Block(1200));
+
+    [Theory]
+    [InlineData(400f, 56f)]
+    [InlineData(730f, 30f)]
+    [InlineData(800f, -40f)]
+    public void AHeaderIsPushedOffAtTheEndOfItsSection(float offset, float top)
+    {
+        // Pinned under the 56 points above it, then pushed up by its column's end at 800, then gone.
+        TopsAt(PageWithASection(bottomPadding: 0), offset).Should().Equal(top);
+    }
+
+    [Fact]
+    public void AHeaderIsReleasedAtTheContentBoxOfItsSection_NotAtItsOuterEdge()
+    {
+        // The column ends at 800 but keeps 20 of padding below its content: the web's sticky stops at the content
+        // box, so at 710 the header's bottom meets 780 and its top is 740 - 710. The outer edge would say 50.
+        TopsAt(PageWithASection(bottomPadding: 20), 710).Should().Equal(30);
+    }
+
+    [Fact]
+    public void AHeaderNestedInAPinnedHeader_PinsInsideIt()
+    {
+        // The outer header is 300 tall at 100 in flow, scrolled to 200: it pins at 0. The one inside it stands at 50
+        // in the outer, and its own Offset of 100 sits below that, so it pins there, inside the outer.
+        var content = Content(null, null,
+            Block(100),
+            new Pinned(Content(300, null, Block(50), new Pinned(Block(40), offset: 100), Block(210))),
+            Block(1500));
+
+        TopsAt(content, 200).Should().Equal(0, 100);
+    }
+
+    [Fact]
+    public void AHeaderWhoseOffsetIsBelowItsPlaceInFlow_SitsAtItsOffsetBeforeAnyScroll()
+    {
+        var content = Content(null, null, new Pinned(Block(40), offset: 56), Block(2000));
+
+        TopsAt(content, 0).Should().Equal(56);
+    }
+
+    [Theory]
+    [InlineData(0f, 0f)]
+    [InlineData(72f, -72f)]
+    [InlineData(144f, -144f)]
+    [InlineData(1000f, -144f)]
+    public void ACollapsingHeader_PinsAtItsOffsetLessItsCollapseExtent(float offset, float top)
+    {
+        // 200 tall, 144 of it collapsing: it goes up with the content for 144 points, then sticks with its last 56.
+        var content = Content(null, null, new Pinned(Block(200)) { CollapseExtent = 144 }, Block(1800));
+
+        TopsAt(content, offset).Should().Equal(top);
+    }
+
+    [Theory]
+    [InlineData(72f, -72f)]
+    [InlineData(300f, -300f)]
+    public void ACollapsingHeaderWithNoRoomToMove_ScrollsWithTheContent(float offset, float top)
+    {
+        // In a box of exactly its extent the release leaves it no room, so it scrolls with the content: the way a
+        // header that does not pin is built.
+        var content = Content(null, null,
+            new Box(new BoxStyle { Width = SizeValue.Fill, Height = 200 }, new Pinned(Block(200)) { CollapseExtent = 144 }),
+            Block(1800));
+
+        TopsAt(content, offset).Should().Equal(top);
+    }
+}
