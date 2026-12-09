@@ -16,4 +16,4 @@
 
 - [x] 3.1 The Flutter parity row, and the bug the out-of-scope gap is filed as (#2096)
 - [x] 3.2 A ledger entry citing #1935, and the wiki's Components page in every language, its snippet compiled by `WikiClaimsCompile`
-- [ ] 3.3 The full local suites, then validate with `openspec validate --all --strict` and archive the change into `openspec/specs/screen-reader-parity`
+- [x] 3.3 The full local suites, then validate with `openspec validate --all --strict` and archive the change into `openspec/specs/screen-reader-parity`
