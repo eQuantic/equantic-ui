@@ -24,9 +24,10 @@
 
 - [x] 4.1 `EmitVisitor.Zones` and `PhotonHost.Zones`: the pickup, the copy, the place, the guard, the drop and the keys,
   with the host's tests reporting the same drops as the web's
-- [ ] 4.2 The Photon studio's week moves its events by mouse and by keyboard in the desktop app. Open: the section is
-  drawn by the desktop app (a settled frame of `--section Week`) and every move is proven against the real host in
-  `DropZoneHostTests`, but no person has dragged it in the window yet
+- [x] 4.2 The Photon studio's week moves its events by mouse and by keyboard in the desktop app: dragged by hand in
+  the window after the merge, by mouse (another day, a snapped time, Wednesday refused, a press that opens) and by
+  keyboard (Space, the arrows past Wednesday, Enter, Escape). Its hour lines and its landing outline drew on Photon
+  only after #2125
 
 ## 5. Documentation
 
