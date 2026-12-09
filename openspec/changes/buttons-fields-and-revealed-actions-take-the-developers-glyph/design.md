@@ -9,11 +9,12 @@ mechanism they need is on main: #1577's content look lets a box state `ContentSt
 
 ## How Flutter solves it
 
-Every one of these is a widget in Flutter. `ElevatedButton.icon` takes `icon` and `label` widgets, `IconButton` takes
-`icon` and `selectedIcon`, `InputDecoration` takes `prefixIcon` and `suffixIcon`, `PopupMenuButton` takes `icon`, and
-`flutter_slidable`'s `SlidableAction` takes `icon` beside its `label`. Each draws the widget under an `IconTheme` built
-from its own style, so a bare `Icon(Icons.add)` takes the control's size and colour, and an `Icon` that names its own
-keeps them. Flutter never converts an `IconData` to a widget: the caller writes `Icon(...)`. This change takes the same
+Every one of these takes a node of the developer's own in Flutter. `ElevatedButton.icon` takes an `icon` and a `label`,
+`IconButton` takes `icon` and `selectedIcon`, `InputDecoration` takes `prefixIcon` and `suffixIcon`, `PopupMenuButton`
+takes `icon`, and `flutter_slidable`'s `SlidableAction` takes `icon` beside its `label`. Each draws that node under an
+`IconTheme` built from its own style, so a bare `Icon(Icons.add)` takes the control's size and colour, and an `Icon`
+that names its own keeps them. Flutter never converts an `IconData` to a node: the caller writes `Icon(...)`. This
+change takes the same
 three things: a node, the look stated around it (#1577 is our `IconTheme`), and an explicit `Icon(...)` at the call
 site.
 
