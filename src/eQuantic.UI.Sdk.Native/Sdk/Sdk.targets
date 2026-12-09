@@ -351,11 +351,17 @@
     <!--
         What an icon written in C# compiles with besides its own file (#1240): the app's `Using` items,
         so the icon is written like any file of the app, `Box(...)` being the factory there as it is
-        everywhere else. They are items of the project's EVALUATION, so they are there even for the
-        Android icon, drawn during restore. eqicon keeps the usings the vocabulary resolves and drops
-        the rest. The web SDK has the same target, and hands its vector catalog too.
+        everywhere else, and the app's vector catalog (#2010), so the icon draws the brand from the SVG
+        under Assets, as the web's does. The usings are items of the project's EVALUATION, so they are
+        there even for the Android icon, drawn during restore. eqicon keeps the usings the vocabulary
+        resolves and drops the rest.
+
+        Every head draws its icon before the compile, the Android one before the resources are even
+        collected, and the catalog is written before the compile too, so this target asks for it
+        first: the icon of every head is drawn with the catalog beside it. The web SDK draws its icon
+        after the compile, where the catalog is already there.
     -->
-    <Target Name="_EQuanticAppIconInputs">
+    <Target Name="_EQuanticAppIconInputs" DependsOnTargets="EQuanticVectors">
         <ItemGroup>
             <_EqIconUsing Include="@(Using)" Spelling="%(Using.Identity)" />
             <_EqIconUsing Condition="'%(_EqIconUsing.Static)' == 'true'">
@@ -367,6 +373,10 @@
             <_EqAppIconInput Include="using" Option="--using" Value="%(_EqIconUsing.Spelling)"
                 Condition="'%(_EqIconUsing.Spelling)' != ''" />
         </ItemGroup>
+        <PropertyGroup>
+            <_EqAppIconSources>$(EQuanticAppIconSource)</_EqAppIconSources>
+            <_EqAppIconSources Condition="$(EQuanticAppIconSource.EndsWith('.cs')) AND Exists('$(EQuanticVectorsFile)')">$(EQuanticAppIconSource);$(EQuanticVectorsFile)</_EqAppIconSources>
+        </PropertyGroup>
     </Target>
 
     <!--
@@ -387,7 +397,7 @@
             Condition="'$(_EqPlatform)' == 'android' AND '$(EQuanticAppIconSource)' != '' AND '$(DesignTimeBuild)' != 'true'">
         <ItemGroup>
             <_EqAndroidIconArgument Include="tool" Value="$(_EqIconToolDir)eqicon.dll" />
-            <_EqAndroidIconArgument Include="source" Option="--source" Value="$(EQuanticAppIconSource)" />
+            <_EqAndroidIconArgument Include="source" Option="--source" Value="$(_EqAppIconSources)" />
             <_EqAndroidIconArgument Include="resources" Option="--android" Value="$(_EqAssetsGenerated)/android/res" />
             <_EqAndroidIconArgument Include="@(_EqAppIconInput)" />
         </ItemGroup>
@@ -404,7 +414,7 @@
     <Target Name="EQuanticAndroidIcon" BeforeTargets="_ComputeAndroidResourcePaths"
             DependsOnTargets="_EQuanticAndroidIconArguments"
             Condition="'$(_EqPlatform)' == 'android' AND '$(EQuanticAppIconSource)' != '' AND '$(DesignTimeBuild)' != 'true'"
-            Inputs="$(EQuanticAppIconSource);$(_EqIconToolDir)eqicon.dll;$(_EqAndroidIconStamp)"
+            Inputs="$(_EqAppIconSources);$(_EqIconToolDir)eqicon.dll;$(_EqAndroidIconStamp)"
             Outputs="@(AndroidResource->WithMetadataValue('EqAppIcon', 'true'))">
         <Error Condition="!Exists('$(_EqIconToolDir)eqicon.dll')" Code="EQ4001"
                Text="This app declares an icon ($(EQuanticAppIconSource)) but the eQuantic icon tool is missing at '$(_EqIconToolDir)eqicon.dll'. In a source-tree build this is a broken build graph (eQuantic.UI.Native.Build did not build); from a package the SDK package is broken. Neither is fixed by building twice." />
@@ -610,7 +620,7 @@
 
         <ItemGroup Condition="'$(EQuanticAppIconSource)' != ''">
             <_EqMacIconArgument Include="tool" Value="$(_EqIconToolDir)eqicon.dll" />
-            <_EqMacIconArgument Include="source" Option="--source" Value="$(EQuanticAppIconSource)" />
+            <_EqMacIconArgument Include="source" Option="--source" Value="$(_EqAppIconSources)" />
             <_EqMacIconArgument Include="icns" Option="--macos" Value="$(_EqIcns)" />
             <_EqMacIconArgument Include="@(_EqAppIconInput)" />
         </ItemGroup>
@@ -710,7 +720,7 @@
 
         <ItemGroup Condition="'$(EQuanticAppIconSource)' != ''">
             <_EqShipIconArgument Include="tool" Value="$(_EqIconToolDir)eqicon.dll" />
-            <_EqShipIconArgument Include="source" Option="--source" Value="$(EQuanticAppIconSource)" />
+            <_EqShipIconArgument Include="source" Option="--source" Value="$(_EqAppIconSources)" />
             <_EqShipIconArgument Include="icns" Option="--macos" Value="$(_EqIcns)" />
             <_EqShipIconArgument Include="@(_EqAppIconInput)" />
         </ItemGroup>
@@ -1148,7 +1158,7 @@
         </ItemGroup>
         <ItemGroup Condition="'$(_EqIconOption)' != ''">
             <_EqAppIconArgument Include="tool" Value="$(_EqIconToolDir)eqicon.dll" />
-            <_EqAppIconArgument Include="source" Option="--source" Value="$(EQuanticAppIconSource)" />
+            <_EqAppIconArgument Include="source" Option="--source" Value="$(_EqAppIconSources)" />
             <_EqAppIconArgument Include="output" Option="$(_EqIconOption)" Value="$(_EqIconOutput)" />
             <_EqAppIconArgument Include="@(_EqAppIconInput)" />
         </ItemGroup>
