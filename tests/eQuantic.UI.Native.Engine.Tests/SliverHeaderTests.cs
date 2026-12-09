@@ -69,8 +69,15 @@ public class SliverHeaderTests
         return found;
     }
 
-    private static SliverConstraints At(float offset, float overlap = 0, float cache = 250) =>
-        new(offset, overlap, Viewport, Viewport + cache, Viewport, cache);
+    /// <summary>The constraints of a sliver that starts at the viewport's top, with <paramref name="paint"/> left to paint
+    /// of the viewport and the cache beyond it as the viewport and the cache make it.</summary>
+    private static SliverConstraints At(float offset, float overlap = 0, float cache = 250, float paint = Viewport) =>
+        new(offset, overlap, paint, Viewport + cache, Viewport, cache);
+
+    /// <summary>The constraints of a sliver that starts where no viewport remains to paint and
+    /// <paramref name="remainingCache"/> of the cache does.</summary>
+    private static SliverConstraints Below(float remainingCache) =>
+        new(0, 0, 0, remainingCache, Viewport, 250);
 
     // ---- the header's geometry, by arithmetic --------------------------------------------------
 
@@ -87,6 +94,41 @@ public class SliverHeaderTests
 
         geometry.Should().Be(new SliverGeometry(200, paint, 0, 0, MaxScrollObstructionExtent: 56),
             "it keeps its minimum over the viewport's start, and its one child is always built");
+    }
+
+    [Theory]
+    [InlineData(0f, 100f, 100f)]
+    [InlineData(0f, 0f, 0f)]
+    [InlineData(2000f, 30f, 30f)]
+    public void APinnedHeader_PaintsNoMoreThanWhatRemainsToPaint(float offset, float remaining, float paint)
+    {
+        var header = new SliverPersistentHeader(new Text("Bar"), maxExtent: 200, minExtent: 56, pinned: true);
+
+        header.Layout(At(offset, paint: remaining)).PaintExtent.Should().Be(paint,
+            "a header below what the viewport has left paints nothing of it, however far it is collapsed");
+    }
+
+    [Theory]
+    [InlineData(0f, 100f, 100f)]
+    [InlineData(0f, 0f, 0f)]
+    [InlineData(100f, 600f, 100f)]
+    [InlineData(150f, 30f, 30f)]
+    public void AHeaderThatIsNotPinned_PaintsNoMoreThanWhatRemainsToPaint(float offset, float remaining, float paint)
+    {
+        var header = new SliverPersistentHeader(new Text("Bar"), maxExtent: 200, minExtent: 56);
+
+        header.Layout(At(offset, paint: remaining)).PaintExtent.Should().Be(paint);
+    }
+
+    [Fact]
+    public void AHeaderThatIsNotPinned_BuildsNothingWhereNoCacheRemains()
+    {
+        var header = new SliverPersistentHeader(new Text("Bar"), maxExtent: 200, minExtent: 56);
+
+        // Starting where no cache is left, with its extent not yet past the cache: only the cache that remains decides.
+        header.Layout(Below(remainingCache: 0)).LastBuilt.Should().Be(-1);
+        header.Layout(Below(remainingCache: 1)).LastBuilt.Should().Be(0);
+        header.Build(Below(remainingCache: 0)).Should().BeOfType<Spacer>();
     }
 
     [Fact]
@@ -189,6 +231,32 @@ public class SliverHeaderTests
         geometry.Should().Be(new SliverGeometry(540, 0), "it still answers its extent, and builds none of its slivers");
         var node = (Column)group.Build(At(2000));
         node.Should().ContainSingle().Which.Should().BeOfType<Spacer>().Which.FixedLength.Should().Be(540);
+        node.Width.Should().Be(SizeValue.Fill, "the column stands for the group's whole width as well as its extent");
+    }
+
+    [Theory]
+    [InlineData(0f, 100f, 100f)]
+    [InlineData(0f, 0f, 0f)]
+    [InlineData(100f, 600f, 440f)]
+    [InlineData(500f, 600f, 40f)]
+    public void AGroup_PaintsNoMoreThanWhatRemainsToPaint(float offset, float remaining, float paint)
+    {
+        var group = Section(0);
+
+        group.Layout(At(offset, paint: remaining)).PaintExtent.Should().Be(paint,
+            "the group's 540, less the offset, and never more than the viewport has left");
+    }
+
+    [Fact]
+    public void AGroupBuildsUpToTheEdgeOfTheCache()
+    {
+        var group = Section(0);
+
+        // The group ends at 540: with 250 of cache, the last point of it is in the cache while the offset is below 790.
+        group.Layout(At(789)).LastBuilt.Should().Be(0, "its last point is one inside the cache");
+        group.Layout(At(789)).Inner.Should().HaveCount(2);
+        group.Layout(At(790)).LastBuilt.Should().Be(-1, "its end is exactly at the cache's edge");
+        group.Layout(At(790)).Inner.Should().BeNull();
     }
 
     [Fact]
@@ -251,6 +319,10 @@ public class SliverHeaderTests
 
         // 600 of viewport and 250 of cache reach 850 points: sections of 540 each, so the first two.
         TextsOf(host, "Header ").Should().Equal("Header 0", "Header 1");
+        // The rows of the far sections are absent as well as their headers: the first section's ten, and the second's
+        // that its start (580) and 270 points of the cache left reach.
+        TextsOf(host, "Row ").Should().Equal(
+            Enumerable.Range(0, 10).Select(i => $"Row 0.{i}").Concat(Enumerable.Range(0, 6).Select(i => $"Row 1.{i}")));
         host.LastFrame!.ScrollRegions.Single().MaxOffset.Should().BeApproximately(27_000 - Viewport, 1f,
             "the content's extent is every section's, built or not");
     }
@@ -289,5 +361,46 @@ public class SliverHeaderTests
         host.NeedsRender.Should().BeFalse("the header was built, and no list range moved from 10 to 40 points");
         TextsOf(host, "Item ").Should().Equal(before);
         TextsOf(host, "Bar").Should().Equal("Bar");
+    }
+
+    [Fact]
+    public void AHeaderThatIsNotPinned_LeavesTheBuildThroughTheView_AndASpacerKeepsItsExtent()
+    {
+        var host = Open(
+            new SliverPersistentHeader(Content("Bar", 200), maxExtent: 200, minExtent: 56),
+            new SliverList(100, i => Content($"Item {i}", 50), itemExtent: 50));
+        TextsOf(host, "Bar").Should().Equal("Bar");
+
+        ScrollTo(host, 2000);
+
+        TextsOf(host, "Bar").Should().BeEmpty("scrolled out of the view and its cache, the header builds nothing");
+        TextsOf(host, "Item ").First().Should().Be("Item 31", "1800 into the list, less the cache of 250: 1550 points, item 31");
+        host.LastFrame!.ScrollRegions.Single().MaxOffset.Should().BeApproximately(5_200 - Viewport, 1f,
+            "the header's extent is still in the content, as a spacer");
+    }
+
+    [Fact]
+    public void AScrollInsideAGroup_ThatMovesNoRange_BuildsNothing()
+    {
+        var builds = 0;
+        var host = Open(new SliverMainAxisGroup([
+            new SliverPersistentHeader(Content("Header", 40), 40, pinned: true),
+            new SliverList(100, i => { builds++; return Content($"Row {i}", 20); }, itemExtent: 20),
+        ]));
+        var before = builds;
+        var window = TextsOf(host, "Row ");
+
+        // 810 points of the list are built at the top, items 0 to 40: a point moves neither that window nor the group's.
+        ScrollTo(host, 1);
+        host.ScrollBy(300, 200, 0, 1);
+        host.RenderFrame(new DisplayListBuilder(), 64);
+
+        builds.Should().Be(before, "no sliver's built range moved, so no sliver built again");
+        host.NeedsRender.Should().BeFalse();
+        TextsOf(host, "Row ").Should().Equal(window);
+
+        // The counter is a real one: a scroll that moves the window builds again.
+        ScrollTo(host, 400);
+        builds.Should().BeGreaterThan(before);
     }
 }
