@@ -79,6 +79,28 @@ public class PinnedHeaderLayoutTests
     }
 
     [Fact]
+    public void AHeaderAComponentBuilds_PinsAgainstItsSection_NotAgainstTheComponent()
+    {
+        // A component and a wrapper that draws no box (InView is display: contents on the web) take their child's
+        // size, so to the web's sticky they are not a containing block: the section is. Read as the header's parent,
+        // either one would leave it no room to move, and it would scroll away at 400 instead of pinning at 56.
+        var content = Content(null, null,
+            Block(200),
+            Content(600, null,
+                new SectionHeader(new InView(new Pinned(Block(40), offset: 56), _ => { })),
+                Block(560)),
+            Block(1200));
+
+        TopsAt(content, 400).Should().Equal(56);
+        TopsAt(content, 730).Should().Equal(30);
+    }
+
+    private sealed class SectionHeader(VisualNode header) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => header;
+    }
+
+    [Fact]
     public void AHeaderNestedInAPinnedHeader_PinsInsideIt()
     {
         // The outer header is 300 tall at 100 in flow, scrolled to 200: it pins at 0. The one inside it stands at 50
