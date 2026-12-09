@@ -73,8 +73,8 @@ export interface DateTimeFormatData {
   /** Sunday first, as `System.DayOfWeek` counts. */
   dayNames: string[];
   abbreviatedDayNames: string[];
-  /** What heads a day's column in a calendar: .NET's `ShortestDayNames`, CLDR's short width, which
-   * `Intl` does not offer (#2019). Sunday first. */
+  /** What heads a day's column in a calendar: CLDR's short width, from the table the SDK carries on
+   * every host (#2032), which `Intl` does not offer (#2019). Sunday first. */
   shortestDayNames: string[];
   /** January first, twelve of them. */
   monthNames: string[];

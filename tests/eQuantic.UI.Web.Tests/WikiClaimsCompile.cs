@@ -121,6 +121,40 @@ public class WikiClaimsCompile
                 | WebSandbox.Payment);
     }
 
+    /// <summary>Components, "CustomScrollView and SliverList" (#2065): two lists in one scroll view, one of
+    /// a fixed extent and one of an extent by item, and an app's own sliver.</summary>
+    [Fact]
+    public void TheScrollViewOfSlivers_Compiles()
+    {
+        VisualNode RowFor(int i) => Text($"Row {i}");
+        VisualNode SectionFor(int i) => Text($"Section {i}");
+
+        _ = CustomScrollView(
+            slivers:
+            [
+                new SliverList(count: 5_000, itemBuilder: i => RowFor(i), itemExtent: 44),
+                new SliverList(count: 800, itemBuilder: i => SectionFor(i),
+                    itemExtentBuilder: i => i % 10 == 0 ? 64 : 40),
+                new Banner(),
+            ],
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            cacheExtent: 250);
+    }
+
+    private sealed class Banner : Sliver
+    {
+        private const float Extent = 120;
+
+        public override SliverGeometry Layout(SliverConstraints constraints) =>
+            new(ScrollExtent: Extent,
+                PaintExtent: Math.Clamp(Extent - constraints.ScrollOffset, 0, constraints.RemainingPaintExtent),
+                FirstBuilt: 0, LastBuilt: 0);
+
+        public override VisualNode Build(SliverConstraints constraints) =>
+            Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(Extent) }, Text("Welcome"));
+    }
+
     // Components, "Talking to the framed page" (#2078): an editor that frames the site it edits hears
     // which text was tapped there, and tells the frame to read its texts again after a save.
     private sealed class SiteEditor : Primitives.StatefulComponent

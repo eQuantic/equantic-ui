@@ -231,7 +231,14 @@ public class FlutterParityPinTests
             && HasMember("BuildOwner", "Build") && Nothing("BuildContext"),
         ["RenderObject"] = () => HasMember("LayoutNode", "Parent"),
         ["parentData"] = () => !HasMember("LayoutNode", "ParentData") && HasMember("LayoutNode", "Bounds"),
-        ["RenderSliver"] = () => Has("ListView") && Nothing("Sliver", "SliverList"),
+        // The contract is Flutter's, run in the scroll view's build: the geometry names what a sliver builds (#2065).
+        ["RenderSliver"] = () => HasMember("Sliver", "Layout") && HasMember("Sliver", "Build")
+            && HasMember("SliverConstraints", "ScrollOffset") && HasMember("SliverConstraints", "RemainingCacheExtent")
+            && HasMember("SliverConstraints", "CacheExtent")
+            && HasMember("SliverGeometry", "ScrollExtent") && HasMember("SliverGeometry", "FirstBuilt"),
+        ["CustomScrollView"] = () => HasMember("CustomScrollView", "Slivers") && HasMember("CustomScrollView", "CacheExtent"),
+        // PARTIAL: an extent the app states, never one a child measures.
+        ["SliverList"] = () => HasMember("SliverList", "ItemExtent") && HasMember("SliverList", "ItemExtentBuilder"),
         // Two axes, one viewport: the pinned bands are its own, and the scroll it carries is written
         // once for both targets.
         ["ReorderableListView"] = () => HasMember("Sortable", "OnDropped") && HasMember("Sortable", "Accepts")
@@ -249,7 +256,7 @@ public class FlutterParityPinTests
             && HasMember("TreeNode", "Children") && HasMember("Pressable", "TreePlace")
             && HasMember("Navigable", "OnTextSearch"),
         ["TableViewport"] = () => HasMember("TableViewport", "PinnedRows") && HasMember("TableViewport", "PinnedColumns")
-            && Has("ITableScrollModel") && Has("TableScroll") && Nothing("Sliver", "TwoDimensionalScrollView"),
+            && Has("ITableScrollModel") && Has("TableScroll") && Nothing("TwoDimensionalScrollView"),
         // The shapes, ONE of three named: SingleChildNode holds the twenty-two wrappers whose child
         // is required, and FlexNode covers the flex containers only — nothing sits between VisualNode
         // and the four many-child nodes, or between it and the eleven leaves.

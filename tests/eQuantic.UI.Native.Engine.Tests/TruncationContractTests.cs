@@ -32,19 +32,14 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// </para>
 ///
 /// <para>
-/// And one of them does not meet the contract yet. DirectWrite cuts and draws nothing, which is a
-/// v1 fence stated in its own doc, so it is not in the contract theories: leaving it there is a
-/// KNOWN-FAILING test, met as noise by anyone on Windows and invisible to this repository's CI,
-/// whose only <c>dotnet test</c> runs on macOS. It is not simply left out either — an omission
-/// says nothing and lets a gap age. It has its own assertion that it STILL does not draw the mark,
-/// so the exemption cannot go stale: the day DirectWrite trims, that test fails and names what to
-/// change. Raised by Copilot on #136.
+/// Every one of them meets the contract. DirectWrite was the last: it cut and drew nothing, and this
+/// file carried it as WITHHOLDING, with its own assertion that a cut line there still measured
+/// exactly as wide as the wrap, so the exemption would fail the day it closed (raised by Copilot on
+/// #136). It closed when DirectWrite's own trimming cut the rebuilt line (#170), on a Windows box.
 /// </para>
 /// </summary>
 public class TruncationContractTests
 {
-    private const string Ellipsis = "…";
-
     /// <summary>Long enough that one line cannot hold it, and made of real words so a greedy wrap has
     /// somewhere to break.</summary>
     private const string Paragraph =
@@ -52,31 +47,16 @@ public class TruncationContractTests
 
     private static readonly TypeStyle Style = PhotonTheme.Instance.Type(TypeRole.BodyM);
 
-    /// <summary>
-    /// A measurer this machine can host, and whether it CLAIMS the trailing mark.
-    /// <para>
-    /// The flag exists because one implementation does not meet the contract yet, and there are two
-    /// wrong ways to say so. Running the contract theories over it leaves a known-failing test in
-    /// the suite, which a Windows developer meets as noise on a clean checkout — and which THIS
-    /// repository's CI cannot even see, since the only `dotnet test` runs on macOS
-    /// (<c>ci.yml</c>, the `build-packages` job). Leaving it out entirely says nothing and lets the
-    /// gap age quietly. So it is out of the contract theories and INTO its own, which asserts that
-    /// it still fails — the exemption cannot go stale, because the day DirectWrite trims, that test
-    /// fails and someone comes here to flip the flag.
-    /// </para>
-    /// </summary>
-    private sealed record Measurer(string Name, Func<ITextMeasurer> Create, bool ClaimsTheMark);
+    /// <summary>A measurer this machine can host.</summary>
+    private sealed record Measurer(string Name, Func<ITextMeasurer> Create);
 
     private static readonly IReadOnlyList<Measurer> Hosted = Build();
 
     private static List<Measurer> Build()
     {
-        var all = new List<Measurer>
-        {
-            new("reference", () => ApproximateTextMeasurer.Instance, ClaimsTheMark: true),
-        };
+        var all = new List<Measurer> { new("reference", () => ApproximateTextMeasurer.Instance) };
         if (OperatingSystem.IsMacOS())
-            all.Add(new("CoreText", () => new eQuantic.UI.Native.Shell.Apple.CoreTextService(), true));
+            all.Add(new("CoreText", () => new eQuantic.UI.Native.Shell.Apple.CoreTextService()));
         if (OperatingSystem.IsWindows())
             all.Add(new("DirectWrite",
                 // The guard is repeated INSIDE the factory on purpose: the analyzer reasons about
@@ -84,26 +64,34 @@ public class TruncationContractTests
                 // callable from anywhere once it is in the list.
                 static () => OperatingSystem.IsWindows()
                     ? new eQuantic.UI.Native.Shell.Windows.Graphics.DirectWriteTextService()
-                    : throw new PlatformNotSupportedException("DirectWrite is Windows-only."),
-                // v1 fence, stated in DirectWriteTextService's own doc: it cuts and draws nothing.
-                // Needs a Windows machine to fix on, and `Withholding` below keeps asking.
-                ClaimsTheMark: false));
+                    : throw new PlatformNotSupportedException("DirectWrite is Windows-only.")));
         return all;
     }
 
     private static ITextMeasurer Named(string name) =>
         Hosted.First(m => m.Name == name).Create();
 
-    /// <summary>The measurers that claim the contract — what the theories below are about.</summary>
+    /// <summary>Every measurer this machine hosts — what the theories below are about.</summary>
     public static TheoryData<string> Available
     {
         get
         {
             var data = new TheoryData<string>();
-            foreach (var m in Hosted.Where(m => m.ClaimsTheMark)) data.Add(m.Name);
+            foreach (var m in Hosted) data.Add(m.Name);
             return data;
         }
     }
+
+    /// <summary>The platform measurers this machine hosts, each of which rasterizes the line it
+    /// measures; the reference measurer draws nothing. A list rather than theory data, because on a
+    /// machine that hosts no platform an empty theory is an xUnit error rather than a pass, and which
+    /// platforms a machine hosts is asserted below.</summary>
+    private static IEnumerable<(string Name, ITextMeasurer Measurer, ITextRasterizer Rasterizer)> Rasterizers() =>
+        Hosted.Where(m => m.Name != "reference").Select(m =>
+        {
+            var service = m.Create();
+            return (m.Name, service, (ITextRasterizer)service);
+        });
 
     /// <summary>
     /// The guard that keeps the rest honest. A differential suite whose subjects all failed to load
@@ -120,44 +108,8 @@ public class TruncationContractTests
             names.Should().Contain("DirectWrite", "and a Windows box hosts DirectWrite");
         names.Should().HaveCountGreaterThan(
             OperatingSystem.IsMacOS() || OperatingSystem.IsWindows() ? 1 : 0);
-        Available.Count.Should().BeGreaterThan(0,
-            "the contract theories run over the claimants, and a machine where nothing claims it "
-            + "would pass them all by having nothing to say");
-    }
-
-    /// <summary>
-    /// THE GAP, asserted rather than skipped. `ITextMeasurer.Measure` promises a trailing ellipsis
-    /// and DirectWrite reports the wrapped line's width with no mark on it, so a cut line there
-    /// measures EXACTLY as wide as the wrap — which is the arithmetic proof that nothing was cut.
-    ///
-    /// <para>
-    /// This is the shape an exemption has to take here: it fails the day the gap closes, and the
-    /// failure says what to do. An exemption that only skipped would let a fixed implementation go
-    /// on being described as broken, which is the stale half the coverage pins in this repository
-    /// already guard both directions of.
-    /// </para>
-    /// </summary>
-    /// <para>
-    /// A FACT rather than a theory over the withholders, because on a Mac there are none and an
-    /// empty theory is an xUnit error rather than a pass. Nothing is skipped silently by that:
-    /// which implementations this machine hosts is asserted above, so a Windows run that somehow
-    /// stopped seeing DirectWrite fails there instead of quietly finding nothing here.
-    /// </para>
-    [Fact]
-    public void AMeasurerThatDoesNotClaimTheMark_StillDoesNotDrawIt()
-    {
-        foreach (var withholding in Hosted.Where(m => !m.ClaimsTheMark))
-        {
-            var measurer = withholding.Create();
-
-            var cut = measurer.Measure(Paragraph, Style, 1f, maxWidth: 160, maxLines: 1);
-            var wrapped = measurer.Measure(Paragraph, Style, 1f, maxWidth: 160, maxLines: 0);
-
-            cut.Lines[0].Width.Should().Be(wrapped.Lines[0].Width,
-                $"{withholding.Name} does not truncate: it reports the line the wrap produced, mark "
-                + "and all missing. If this FAILS, the implementation started meeting the contract "
-                + "— move it to ClaimsTheMark: true and delete this case rather than loosening it.");
-        }
+        Rasterizers().Should().HaveCount(names.Count - 1,
+            "every platform measurer rasterizes, so the pixel assertions below ask each of them");
     }
 
     /// <summary>A line that was cut says so. The neutral fact, which is all a caller should need.</summary>
@@ -195,24 +147,98 @@ public class TruncationContractTests
     /// against the measurement rather than against a golden, because a golden would pin this
     /// machine's font and this suite is about the contract.
     /// </para>
+    /// <para>
+    /// The width of the bitmap alone does not say it. DirectWrite sizes its bitmap from the width it
+    /// measured, so a rasterizer that measured the cut line and drew the wrapped one would still hand
+    /// back a bitmap of the right width. So the INK is read too: the last column the glyphs cover
+    /// lies past where the wrap stopped, which only a line that ran on to the character and its mark
+    /// reaches (#170).
+    /// </para>
     /// </summary>
     [Fact]
     public void TheRasterDrawsTheLineThatWasMeasured()
     {
-        if (!OperatingSystem.IsMacOS()) return;
-        var service = new eQuantic.UI.Native.Shell.Apple.CoreTextService();
+        foreach (var (name, measurer, rasterizer) in Rasterizers())
+        {
+            var cut = measurer.Measure(Paragraph, Style, 1f, maxWidth: 160, maxLines: 1);
+            cut.Lines[0].Ellipsized.Should().BeTrue($"{name}: the fixture has to truncate for this to mean anything");
+            var wrapped = measurer.Measure(Paragraph, Style, 1f, maxWidth: 160, maxLines: 0);
+
+            var raster = rasterizer.Rasterize(Paragraph, Style, 1f, maxWidth: 160, maxLines: 1,
+                scale: 1f, TextAlignment.Start);
+
+            raster.Should().NotBeNull();
+            // Within a pixel: the raster is cut to the ink it drew, and the measurement is typographic.
+            raster!.Width.Should().BeInRange((int)cut.Lines[0].Width - 2, (int)cut.Lines[0].Width + 2,
+                $"{name}: the rasterizer draws the line the measurer measured — the same truncated line, "
+                + "not the frame's untruncated one");
+            LastInkedColumn(raster).Should().BeGreaterThan((int)MathF.Ceiling(wrapped.Lines[0].Width),
+                $"{name}: the glyphs run past the last word the wrap kept, to the character and the mark, "
+                + "as the measurement does");
+        }
+    }
+
+    /// <summary>The rightmost column of a raster any glyph covers by more than a quarter.</summary>
+    private static int LastInkedColumn(TextRaster raster)
+    {
+        raster.Alpha.Should().HaveCount(raster.Width * raster.Height, "a raster is one byte a pixel, row by row");
+        for (var x = raster.Width - 1; x >= 0; x--)
+            for (var y = 0; y < raster.Height; y++)
+                if (raster.Alpha[y * raster.Width + x] > 64) return x;
+        return -1;
+    }
+
+    /// <summary>
+    /// On DirectWrite the cut runs to the CHARACTER, as CoreText's truncation, Android's ellipsizing
+    /// and the browser's <c>text-overflow</c> do: the line holds more of the text than the wrap kept,
+    /// and the mark comes on top of that. The contract theories above cannot tell this from a mark
+    /// put after the last whole word, because the mark alone makes that line wider than the wrap.
+    /// Measured at 160: the wrap keeps "the quick brown fox"; trimming the wrapped block by its height,
+    /// the first thing DirectWrite offers, set the mark after it at 133.09; the rebuilt line runs on to
+    /// 148.24 (#170).
+    /// </summary>
+    [Fact]
+    public void ACutLine_RunsToTheCharacter_OnDirectWrite()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var service = new eQuantic.UI.Native.Shell.Windows.Graphics.DirectWriteTextService();
 
         var cut = service.Measure(Paragraph, Style, 1f, maxWidth: 160, maxLines: 1);
-        cut.Lines[0].Ellipsized.Should().BeTrue("the fixture has to truncate for this to mean anything");
+        var wrapped = service.Measure(Paragraph, Style, 1f, maxWidth: 160, maxLines: 0);
+        var mark = service.Measure("…", Style, 1f, maxWidth: 160, maxLines: 0);
 
-        var raster = service.Rasterize(Paragraph, Style, 1f, maxWidth: 160, maxLines: 1,
-            scale: 1f, TextAlignment.Start);
+        (cut.Lines[0].Width - mark.Lines[0].Width).Should().BeGreaterThan(wrapped.Lines[0].Width + 1,
+            "the text before the mark runs past the last word the wrap kept: the line was laid out again "
+            + "to the end of its paragraph and cut at a character, not marked where the wrap stopped");
+    }
 
-        raster.Should().NotBeNull();
-        // Within a pixel: the raster is cut to the ink it drew, and the measurement is typographic.
-        raster!.Width.Should().BeInRange((int)cut.Lines[0].Width - 2, (int)cut.Lines[0].Width + 2,
-            "the rasterizer draws the line the measurer measured — the same truncated line, not the "
-            + "frame's untruncated one");
+    /// <summary>
+    /// A line that ends its paragraph is not cut, on DirectWrite as on the stand-in: the block stops
+    /// at the hard break with no mark, and the paragraph after it is neither measured into the line
+    /// nor drawn on it. DirectWrite lays a line out again to cut it, and laid out from where it starts
+    /// to the end of the CONTENT it would run the next paragraph into this one; so it is laid out to
+    /// the end of its paragraph (#170).
+    /// </summary>
+    [Fact]
+    public void ALineThatEndsItsParagraph_IsNotCut_OnDirectWrite()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var service = new eQuantic.UI.Native.Shell.Windows.Graphics.DirectWriteTextService();
+        const string Text = "short\nthe second paragraph";
+
+        var cut = service.Measure(Text, Style, 1f, maxWidth: 160, maxLines: 1);
+        var alone = service.Measure("short", Style, 1f, maxWidth: 160, maxLines: 0);
+        var stand = ApproximateTextMeasurer.Instance.Measure(Text, Style, 1f, maxWidth: 160, maxLines: 1);
+
+        stand.Lines.Should().ContainSingle().Which.Ellipsized.Should().BeFalse("the stand-in stops at a hard break without a mark");
+        cut.Lines.Should().ContainSingle();
+        cut.Lines[0].Ellipsized.Should().BeFalse("nothing of the first paragraph was cut, and no mark was drawn");
+        cut.Lines[0].Width.Should().BeApproximately(alone.Lines[0].Width, 0.01f,
+            "the line is its own paragraph, not that paragraph run into the next one");
+
+        var raster = service.Rasterize(Text, Style, 1f, maxWidth: 160, maxLines: 1, scale: 1f, TextAlignment.Start);
+        var drawnAlone = service.Rasterize("short", Style, 1f, maxWidth: 160, maxLines: 0, scale: 1f, TextAlignment.Start);
+        raster!.Alpha.Should().Equal(drawnAlone!.Alpha, "the raster draws the first paragraph and nothing after it");
     }
 
     /// <summary>

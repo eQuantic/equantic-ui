@@ -1,0 +1,148 @@
+## Comfortable
+### web
+<div class="eq-18plna0 eq-1brn4xe eq-1gudvpj eq-1k83940 eq-5ew4ww eq-81tj3u eq-g7fowl eq-jzi5e5">
+<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<span class="eq-type-bodyl eq-16x7aca">Inbox 0</span>
+</div>
+<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<span class="eq-type-bodyl eq-16x7aca">Inbox 1</span>
+</div>
+<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<span class="eq-type-bodyl eq-16x7aca">Inbox 2</span>
+</div>
+</div>
+<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-1eb13m5 eq-1fdhaeb eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl">
+<span class="eq-type-bodyl eq-16x7aca">Archive 0</span>
+</div>
+<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<span class="eq-type-bodyl eq-16x7aca">Archive 1</span>
+</div>
+<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<span class="eq-type-bodyl eq-16x7aca">Archive 2</span>
+</div>
+</div>
+</div>
+</div>
+### css
+.eq-11yg588{align-items:stretch}
+.eq-16x7aca{display:block}
+.eq-18plna0{max-width:100%}
+.eq-1brn4xe{height:240px}
+.eq-1eb13m5{box-sizing:border-box}
+.eq-1fdhaeb{height:56px}
+.eq-1gudvpj{min-height:0}
+.eq-1k83940{overflow-x:hidden}
+.eq-5ew4ww{min-width:0}
+.eq-81tj3u{overflow-y:auto}
+.eq-aexooi{flex-direction:column}
+.eq-akjizx{width:100%}
+.eq-bo3n4y{flex-shrink:0}
+.eq-cl6mtg{height:40px}
+.eq-g7fowl{pointer-events:auto}
+.eq-jzi5e5{overflow-anchor:none}
+.eq-kngwsg{pointer-events:none}
+.eq-m92pvu{display:flex}
+.eq-mc2xdp{justify-content:flex-start}
+### semantics
+StaticText "Inbox 0"
+StaticText "Inbox 1"
+StaticText "Inbox 2"
+StaticText "Archive 0"
+StaticText "Archive 1"
+StaticText "Archive 2"
+### photon
+CustomScrollView 0 0 480x240
+  ScrollView 0 0 480x240
+    Column 0 0 480x256
+      Column 0 0 480x120
+        Box 0 0 480x40
+          Text 0 0 480x24 1 line(s)
+        Box 0 40 480x40
+          Text 0 40 480x24 1 line(s)
+        Box 0 80 480x40
+          Text 0 80 480x24 1 line(s)
+      Column 0 120 480x136
+        Box 0 120 480x56
+          Text 0 120 480x24 1 line(s)
+        Box 0 176 480x40
+          Text 0 176 480x24 1 line(s)
+        Box 0 216 480x40
+          Text 0 216 480x24 1 line(s)
+
+## Compact
+### web
+<div class="eq-18plna0 eq-1brn4xe eq-1gudvpj eq-1k83940 eq-5ew4ww eq-81tj3u eq-g7fowl eq-jzi5e5">
+<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<span class="eq-type-bodyl eq-16x7aca">Inbox 0</span>
+</div>
+<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<span class="eq-type-bodyl eq-16x7aca">Inbox 1</span>
+</div>
+<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<span class="eq-type-bodyl eq-16x7aca">Inbox 2</span>
+</div>
+</div>
+<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-1eb13m5 eq-1fdhaeb eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl">
+<span class="eq-type-bodyl eq-16x7aca">Archive 0</span>
+</div>
+<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<span class="eq-type-bodyl eq-16x7aca">Archive 1</span>
+</div>
+<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<span class="eq-type-bodyl eq-16x7aca">Archive 2</span>
+</div>
+</div>
+</div>
+</div>
+### css
+.eq-11yg588{align-items:stretch}
+.eq-16x7aca{display:block}
+.eq-18plna0{max-width:100%}
+.eq-1brn4xe{height:240px}
+.eq-1eb13m5{box-sizing:border-box}
+.eq-1fdhaeb{height:56px}
+.eq-1gudvpj{min-height:0}
+.eq-1k83940{overflow-x:hidden}
+.eq-5ew4ww{min-width:0}
+.eq-81tj3u{overflow-y:auto}
+.eq-aexooi{flex-direction:column}
+.eq-akjizx{width:100%}
+.eq-bo3n4y{flex-shrink:0}
+.eq-cl6mtg{height:40px}
+.eq-g7fowl{pointer-events:auto}
+.eq-jzi5e5{overflow-anchor:none}
+.eq-kngwsg{pointer-events:none}
+.eq-m92pvu{display:flex}
+.eq-mc2xdp{justify-content:flex-start}
+### semantics
+StaticText "Inbox 0"
+StaticText "Inbox 1"
+StaticText "Inbox 2"
+StaticText "Archive 0"
+StaticText "Archive 1"
+StaticText "Archive 2"
+### photon
+CustomScrollView 0 0 480x240
+  ScrollView 0 0 480x240
+    Column 0 0 480x256
+      Column 0 0 480x120
+        Box 0 0 480x40
+          Text 0 0 480x24 1 line(s)
+        Box 0 40 480x40
+          Text 0 40 480x24 1 line(s)
+        Box 0 80 480x40
+          Text 0 80 480x24 1 line(s)
+      Column 0 120 480x136
+        Box 0 120 480x56
+          Text 0 120 480x24 1 line(s)
+        Box 0 176 480x40
+          Text 0 176 480x24 1 line(s)
+        Box 0 216 480x40
+          Text 0 216 480x24 1 line(s)
+
