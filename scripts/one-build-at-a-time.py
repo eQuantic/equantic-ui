@@ -14,9 +14,12 @@ and holds a lock on its own ticket while it waits, and only the oldest live tick
 lock. A ticket whose wrapper is gone is unlocked, since the system lets go of a dead process's locks,
 and it is skipped and removed, so a killed waiter never blocks the queue. A non-blocking `flock`
 retried every second used to hand the lock to whichever waiter tried next, and the first to arrive
-waited 2h21m while later ones took their turns. The command inherits the locked file, so the lock
-stays held while the command runs even if the wrapper is killed. SIGTERM and SIGHUP to the wrapper
-are passed on to the command; SIGINT is not, since a terminal already sends it to the whole group.
+waited 2h21m while later ones took their turns. A holder between the wrapper and the command keeps
+the locked file for exactly the command's run, so the lock stays held while the command runs even if
+the wrapper is killed, and ends with the command: the command and what it starts never get the file,
+so a compiler server or a reusable MSBuild node a build leaves running holds no lock (#1570).
+SIGTERM and SIGHUP to the wrapper are passed on to the command; SIGINT is not, since a terminal
+already sends it to the whole group.
 The lock is a file under the user's cache (`EQ_BUILD_LOCK` names another, as an absolute path),
 held with `flock`. A command with shell syntax is one argument to a shell:
 
@@ -109,8 +112,9 @@ def first_live(queue, mine):
     return mine
 
 
-def guarded(command, handle):
-    """The command's exit code. It inherits the locked file, so the lock outlives a killed wrapper."""
+def forwarded(argv, **popen):
+    """Runs argv and answers its exit code (128 + N when a signal N ended it). SIGTERM and SIGHUP are passed
+    on to it; SIGINT is not, since a terminal already sends it to the whole group, and argv takes it again."""
     child = None
     pending = []
 
@@ -123,12 +127,31 @@ def guarded(command, handle):
     for number in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(number, forward)
     signal.signal(signal.SIGINT, signal.SIG_IGN)
-    child = subprocess.Popen(command, pass_fds=(handle.fileno(),),
-                             preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+    child = subprocess.Popen(argv, preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL), **popen)
     for number in pending:
         child.send_signal(number)
     code = child.wait()
     return 128 - code if code < 0 else code
+
+
+def guarded(command, handle):
+    """The command's exit code. Between this wrapper and the command runs a holder, this script with --hold,
+    which keeps the locked file for exactly the command's run: a wrapper killed outright leaves the holder
+    holding it until the command ends, and the command and every process it starts never get it. A build
+    leaves its compiler server and its reusable MSBuild nodes running, and when the command inherited the
+    locked file they kept the lock after the build had ended, until someone killed them (#1570)."""
+    return forwarded([sys.executable, os.path.abspath(__file__), "--hold", str(handle.fileno()), "--", *command],
+                     pass_fds=(handle.fileno(),))
+
+
+def hold(descriptor, command):
+    """The holder: it keeps the locked file it was handed open while the command runs, and starts the command
+    with every other descriptor closed, so the lock ends with the command and not with what it leaves."""
+    try:
+        os.fstat(descriptor)
+    except OSError:
+        raise SystemExit(f"one-build-at-a-time: the holder was handed no open lock (descriptor {descriptor})")
+    return forwarded(command, close_fds=True)
 
 
 def run(command):
@@ -237,6 +260,28 @@ def self_test():
         subprocess.call([sys.executable, me, "--", "true"], env=env, stderr=subprocess.DEVNULL)
         if time.monotonic() - started < 0.8:
             failures.append("with its wrapper killed, the command no longer held the lock")
+        # What a command leaves running holds no lock once the command ends (#1570): a build leaves its
+        # compiler server and its reusable MSBuild nodes, which outlive it under launchd or init, and while
+        # they held the locked file every later build waited for someone to kill them. The command here
+        # leaves a sleep behind, detached from its output, and exits at once.
+        left = os.path.join(scratch, "left-behind")
+        code = subprocess.call([sys.executable, me, "--", "sh", "-c",
+                                f"sleep 30 </dev/null >/dev/null 2>&1 & echo $! > {left}"], env=env)
+        try:
+            with open(env["EQ_BUILD_LOCK"], "a+") as probe:
+                try:
+                    fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    fcntl.flock(probe, fcntl.LOCK_UN)
+                except BlockingIOError:
+                    failures.append("a process the command left running still held the lock after the command ended")
+            if code != 0:
+                failures.append(f"the command that left a process running came back as {code}")
+        finally:
+            if os.path.exists(left):
+                try:
+                    os.kill(int(open(left).read()), signal.SIGKILL)
+                except (ProcessLookupError, ValueError):
+                    pass
         # Waiters take the lock in the order they arrived (#1990). Five arrive 0.8s apart while the lock is
         # held. A loop that tries the lock every second hands it to whichever tries next, and these arrivals
         # try at phases 0, 0.8, 0.6, 0.4 and 0.2 of a second, so after any release it serves them in a
@@ -332,6 +377,8 @@ def self_test():
 def main(argv):
     if argv[:1] == ["--self-test"]:
         return self_test()
+    if argv[:1] == ["--hold"] and len(argv) >= 4 and argv[2] == "--" and argv[1].isdigit():
+        return hold(int(argv[1]), argv[3:])
     if argv[:1] != ["--"] or len(argv) < 2:
         print(__doc__.strip().splitlines()[0], file=sys.stderr)
         print("usage: one-build-at-a-time.py -- <command> [args...] | --self-test", file=sys.stderr)
