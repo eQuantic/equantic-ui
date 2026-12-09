@@ -53,6 +53,7 @@ export {
   Group,
   MergeSemantics,
   ExcludeSemantics,
+  Semantics,
   LabelPart,
   DescriptionPart,
   RangeValue,
