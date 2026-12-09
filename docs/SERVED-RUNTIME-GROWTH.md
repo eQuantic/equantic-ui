@@ -332,3 +332,12 @@ The base went from 421,762 to 421,881 bytes gzipped, every delta recorded since 
 |---|---|---:|---|
 | `feat-a-number-field-can-take-a-sign` | #2107 | +42 | two signed kinds of entry, their keyboard on the web, and the money and number inputs asking for them below zero (#2077) |
 | `fix-an-uploads-refusal-speaks-the-pages-language` | #2106 | +77 | An upload's refusal in the page's culture: SdkStrings.uploadRefused with the formats and size helpers it shares with the hint, an upload's refusal kind, and the creation's address naming the page's culture (#2026) |
+
+## The deltas 0.2.0-preview.79 folded
+
+The base went from 421,881 to 424,700 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-block-lands-where-it-is-dropped` | #2121 | +2,810 | DropZone and DragItem (#2117): the zone controller that carries a block over a grid by pointer, finger and keyboard, the zone lowering, the transpiled ZonePlacement, and keeping a carried item dimmed across the app's builds |
+| `fix-a-field-that-takes-a-negative-always-opens-the-minus` | #2116 | +9 | autocorrect off on every value field, and the inputs' sign read from a minimum of zero or more (#2115) |

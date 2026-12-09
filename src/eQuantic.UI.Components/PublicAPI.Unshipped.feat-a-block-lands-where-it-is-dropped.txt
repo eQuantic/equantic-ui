@@ -1,4 +1,0 @@
-#nullable enable
-static eQuantic.UI.Components.SdkStrings.Zones.get -> eQuantic.UI.Primitives.ZoneAnnouncements!
-static eQuantic.UI.Components.UI.DragItem(eQuantic.UI.Primitives.VisualNode! child, string! id, bool enabled = true, string! name = "") -> eQuantic.UI.Primitives.DragItem!
-static eQuantic.UI.Components.UI.DropZone(eQuantic.UI.Primitives.VisualNode! child, string! id, System.Action<eQuantic.UI.Primitives.ZoneDrop!>! onDropped, eQuantic.UI.Primitives.ZoneAnnouncements? announcements = null, string! group = "", eQuantic.UI.Primitives.Size step = default(eQuantic.UI.Primitives.Size), System.Action<eQuantic.UI.Primitives.ZoneDrop?>? onHovered = null, System.Func<eQuantic.UI.Primitives.ZoneDrop!, bool>? accepts = null, System.Func<eQuantic.UI.Primitives.ZoneDrop!, string!>? describes = null, bool enabled = true, string! label = "") -> eQuantic.UI.Primitives.DropZone!
