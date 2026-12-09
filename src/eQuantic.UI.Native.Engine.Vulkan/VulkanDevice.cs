@@ -79,18 +79,25 @@ public sealed unsafe class VulkanDevice : IRhiDevice
     private readonly Stack<ulong> _freeDescriptorSets = new();
     private readonly VulkanValidation? _validation;
 
-    public VulkanDevice() : this(validate: Environment.GetEnvironmentVariable("EQ_VULKAN_VALIDATION") == "1")
+    /// <summary>A device on the first usable GPU. <c>EQ_VULKAN_VALIDATION=1</c> runs it under the Khronos validation
+    /// layer, where it is installed, which prints what it finds as it always has.</summary>
+    public VulkanDevice() : this(layer: Environment.GetEnvironmentVariable("EQ_VULKAN_VALIDATION") == "1", keep: false)
     {
     }
 
-    /// <param name="validate">Whether to run under the Khronos validation layer, where it is installed, and keep what
-    /// it reports in <see cref="Validation"/>: what a test asserts is empty after it drives the device.</param>
-    internal VulkanDevice(bool validate)
+    /// <param name="validate">Whether to run under the Khronos validation layer, where it is installed, and KEEP what
+    /// it reports in <see cref="Validation"/>, for a test to assert empty after it drives the device. A layer that
+    /// reports to a messenger no longer prints, so only this constructor attaches one.</param>
+    internal VulkanDevice(bool validate) : this(layer: validate, keep: validate)
     {
-        _instance = CreateInstance(validate, out var validating);
+    }
+
+    private VulkanDevice(bool layer, bool keep)
+    {
+        _instance = CreateInstance(layer, keep, out var keeping);
         try
         {
-            if (validating) _validation = VulkanValidation.Attach(_instance);
+            if (keeping) _validation = VulkanValidation.Attach(_instance);
 
             (_physicalDevice, var queueFamily) = PickPhysicalDevice(_instance);
             _queueFamilyIndex = queueFamily;
@@ -189,7 +196,7 @@ public sealed unsafe class VulkanDevice : IRhiDevice
     {
         try
         {
-            var instance = CreateInstance(validate: false, out _);
+            var instance = CreateInstance(layer: false, keep: false, out _);
             try
             {
                 _ = PickPhysicalDevice(instance);
@@ -1005,9 +1012,9 @@ public sealed unsafe class VulkanDevice : IRhiDevice
         return (buffer, memory, (IntPtr)mapped);
     }
 
-    private static IntPtr CreateInstance(bool validate, out bool validating)
+    private static IntPtr CreateInstance(bool layer, bool keep, out bool keeping)
     {
-        validating = false;
+        keeping = false;
         var extensions = new List<string>();
         uint flags = 0;
         // Dev hosts running through MoltenVK need portability enumeration; Android/Windows/Linux
@@ -1026,7 +1033,7 @@ public sealed unsafe class VulkanDevice : IRhiDevice
         }
 
         var layers = new List<string>();
-        if (validate && LayerPresent(VulkanValidation.Layer))
+        if (layer && LayerPresent(VulkanValidation.Layer))
         {
             // DEV-ONLY plumbing: the brew layer manifest carries a bare file name, which the
             // loader dlopens against the process's DYLD paths — and a .NET host has no
@@ -1039,12 +1046,14 @@ public sealed unsafe class VulkanDevice : IRhiDevice
                 if (System.Runtime.InteropServices.NativeLibrary.TryLoad(candidate, out _))
                     break;
             layers.Add(VulkanValidation.Layer);
-            // Its messages are kept by a debug-utils messenger the device attaches (VulkanValidation), where the
-            // layer's default printed them to a console no test reads.
-            if (InstanceExtensionPresent(VulkanValidation.Extension) || LayerExtensionPresent(VulkanValidation.Layer, VulkanValidation.Extension))
+            // A device built to keep what the layer reports attaches a debug-utils messenger (VulkanValidation),
+            // where the layer's default prints to a console no test reads; with the environment variable alone it
+            // prints, as it always has.
+            if (keep && (InstanceExtensionPresent(VulkanValidation.Extension)
+                         || LayerExtensionPresent(VulkanValidation.Layer, VulkanValidation.Extension)))
             {
                 extensions.Add(VulkanValidation.Extension);
-                validating = true;
+                keeping = true;
             }
         }
 
