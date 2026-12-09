@@ -425,7 +425,7 @@ public static class UI
     /// glyph and a decoration a builder draws, standing outside any control; wrap no control in it. An empty label names
     /// nothing and the part reads as its child. It draws nothing and adds no geometry.
     /// </summary>
-    public static Semantics Semantics(VisualNode child, string label) => new Semantics(child) { Label = label };
+    public static Semantics Semantics(VisualNode child, string label = "") => new Semantics(child) { Label = label };
 
     /// <summary>
     /// Arrow-key adjustment semantics: one Tab stop, arrows call back with ±1.

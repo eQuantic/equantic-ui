@@ -183,7 +183,7 @@ export class UI {
         return new DescriptionPart(child);
     }
 
-    static semantics(child: VisualNode, label: string) {
+    static semantics(child: VisualNode, label: string = '') {
         return new Semantics(child, { label: label });
     }
 
