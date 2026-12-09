@@ -230,11 +230,70 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
 
     /// <summary>Paint the children where they were laid out. The default arm of the old dispatch,
     /// and still what most nodes want after their own chrome.</summary>
-    private void Descend(EmitState s)
+    private void Descend(EmitState s) => EmitChildren(s);
+
+    /// <summary>
+    /// The children of the node <paramref name="inner"/> stands on, emitted in PAINT order. A pinned header is chrome,
+    /// on a plane above the content it pins over, as the web's sticky header is at <c>z-index: 100</c>, and a floating
+    /// one is on the plane above that (110): the node's other children come first, then its pinned ones, then its
+    /// floating ones, each band in child order. Painted later, a header is drawn over the rows that scroll under it,
+    /// and its regions, registered later, take the press there. Painted in child order, a header, the first child of
+    /// its column, lay under every row and lost its presses to them. A header pins within its parent, sticky's
+    /// containing block, so what it can cover is its parent's content.
+    /// <para>
+    /// What follows the document and not the paint stays at the header's place among its siblings: its focus stops,
+    /// which Tab walks in order, and its shortcuts, of which the last declared answers a chord
+    /// (<see cref="InputSink.ReturnToDocument"/>).
+    /// </para>
+    /// </summary>
+    private void EmitChildren(EmitState inner)
     {
-        foreach (var child in s.Node)
-            Emit(s with { Node = child });
+        List<RaisedChild>? raised = null;
+        var index = 0;
+        foreach (var child in inner.Node)
+        {
+            if (child.Source is Pinned pinned)
+                (raised ??= []).Add(new RaisedChild(child, pinned.Float, index, inner.Input.PlaceInDocument));
+            else
+                Emit(inner with { Node = child });
+            index++;
+        }
+
+        if (raised is null) return;
+        EmitRaised(inner, raised, floating: false);
+        EmitRaised(inner, raised, floating: true);
     }
+
+    /// <summary>Emits the raised children of one band, each returning its stops and shortcuts to its place; a place
+    /// after it (or at it, for a later sibling) moves by what it returned.</summary>
+    private void EmitRaised(EmitState inner, List<RaisedChild> raised, bool floating)
+    {
+        for (var r = 0; r < raised.Count; r++)
+        {
+            var child = raised[r];
+            if (child.Floating != floating) continue;
+            var since = inner.Input.PlaceInDocument;
+            Emit(inner with { Node = child.Node });
+            var moved = inner.Input.ReturnToDocument(child.Place, since);
+            for (var o = 0; o < raised.Count; o++)
+            {
+                if (o == r) continue;
+                var other = raised[o];
+                var stops = other.Place.Stops > child.Place.Stops
+                    || (other.Place.Stops == child.Place.Stops && other.Index > child.Index) ? moved.Stops : 0;
+                var shortcuts = other.Place.Shortcuts > child.Place.Shortcuts
+                    || (other.Place.Shortcuts == child.Place.Shortcuts && other.Index > child.Index) ? moved.Shortcuts : 0;
+                raised[o] = other with
+                {
+                    Place = new InputSink.DocumentPlace(other.Place.Stops + stops, other.Place.Shortcuts + shortcuts),
+                };
+            }
+        }
+    }
+
+    /// <summary>A child painted after its siblings: the node, its band, its place among them, and where its stops and
+    /// shortcuts belong.</summary>
+    private readonly record struct RaisedChild(LayoutNode Node, bool Floating, int Index, InputSink.DocumentPlace Place);
 
     // ---- the box, and the one node that was in both halves ----------------------------------
 

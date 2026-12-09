@@ -71,6 +71,19 @@ internal sealed class FrameRegions
         return this;
     }
 
+    /// <summary>Moves the entries of <paramref name="list"/> from <paramref name="from"/> to its end so they stand at
+    /// <paramref name="to"/>, in their order, and answers how many moved: a subtree emitted later than its place
+    /// returning what it registered there (<see cref="InputSink.ReturnToDocument"/>).</summary>
+    internal static int MoveTail<T>(List<T> list, int from, int to)
+    {
+        var count = list.Count - from;
+        if (count <= 0 || from == to) return Math.Max(count, 0);
+        var tail = list.GetRange(from, count);
+        list.RemoveRange(from, count);
+        list.InsertRange(to, tail);
+        return count;
+    }
+
     public List<HitRegion> Hits { get; }
     public List<HoverRegion> Hovers { get; }
     public List<ScrollRegion> Scrolls { get; }
