@@ -394,7 +394,7 @@ public static class UI
     /// a switch beside its label is heard as the switch. With none, it is a group named by what it says.
     /// It draws nothing and adds no geometry.
     /// </summary>
-    public static MergeSemantics MergeSemantics(VisualNode child) => new MergeSemantics(child);
+    public static MergeSemantics MergeSemantics(VisualNode child, int? headingLevel = null) => new MergeSemantics(child, headingLevel);
 
     /// <summary>
     /// A subtree a reader passes over, on every target: drawn for the eye and heard by no one, for what
@@ -819,18 +819,22 @@ public static class UI
         Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null) =>
         new BottomNavigation(items, selected, onSelect, style, destinationBuilder);
 
-    /// <summary>The same destinations stood on their side for a wide window (spec B4). Hand both
-    /// this and the bar the SAME item list inside an AdaptiveNode and the shell follows the window.</summary>
+    /// <summary>The same destinations stood on their side for a wide window (spec B4). Inside an AdaptiveNode, hand
+    /// this and the bar items built for each arm: an item carries nodes, and a node belongs to one tree.</summary>
     public static NavigationRail NavigationRail(IReadOnlyList<NavItem> items, int selected,
-        Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null) =>
-        new NavigationRail(items, selected, onSelect, style, destinationBuilder);
+        Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null,
+        VisualNode? leading = null) =>
+        new NavigationRail(items, selected, onSelect, style, destinationBuilder, leading);
 
     /// <summary>The sliding panel for everything past a rail's worth of destinations.</summary>
     public static Drawer Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null) =>
         new Drawer(content, open, onDismiss, style);
 
-    /// <summary>The bar across the top of a screen (spec B3) — Leading and Actions are init slots.</summary>
-    public static AppBar AppBar(string title, NavigationTheme? style = null) => new AppBar(title, style);
+    /// <summary>The bar across the top of a screen (spec B3): its title, leading slot and actions are nodes, and the
+    /// title is the screen's one level-1 heading.</summary>
+    public static AppBar AppBar(VisualNode title, VisualNode? leading = null, IReadOnlyList<VisualNode>? actions = null,
+        NavigationTheme? style = null) =>
+        new AppBar(title, leading, actions, style);
 
     /// <summary>WHERE you are in a hierarchy (spec B20), and the way back up: a link for each ancestor, the
     /// current page last.</summary>
@@ -859,6 +863,13 @@ public static class UI
     public static ListView ListView(int count, float itemExtent, Func<int, VisualNode> itemBuilder,
         SizeValue width = default, SizeValue height = default) =>
         new ListView(count, itemExtent, itemBuilder) { Width = width, Height = height };
+
+    /// <summary>A scroll view of slivers along one axis, each building only what is in view: lists one after another,
+    /// and an app's own slivers (#2065). <paramref name="cacheExtent"/> is how far beyond each edge content stays
+    /// built, in points.</summary>
+    public static CustomScrollView CustomScrollView(IReadOnlyList<Sliver> slivers, SizeValue width = default,
+        SizeValue height = default, float cacheExtent = 250) =>
+        new CustomScrollView(slivers) { Width = width, Height = height, CacheExtent = cacheExtent };
 
     /// <summary>A tree of nodes, loaded as they open, walked by the keyboard as the WAI-ARIA tree pattern;
     /// given a height, it scrolls and keeps the keyboard's item in view (#1530). Its nodes are renamed and

@@ -311,7 +311,7 @@ body[data-theme="dark"]{
     <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:4px">
       <span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--sucs);color:var(--onsucs)">B3</span>
       <h3 style="margin:0;font-size:22px;font-weight:800;letter-spacing:-.015em">AppBar</h3>
-      <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--tx3);flex:1 1 320px;min-width:0;overflow-wrap:anywhere">new AppBar(title: string) { Leading, Actions, Scrolled }</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--tx3);flex:1 1 320px;min-width:0;overflow-wrap:anywhere">new AppBar(title: VisualNode, leading?, actions?, style?) { Scrolled }</span>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
       <div style="background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:18px">
@@ -345,7 +345,7 @@ body[data-theme="dark"]{
           <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.8;color:var(--tx2)">
             <li>Bar 56dp + safe-area top painted in the bar's fill (§08). Horizontal padding 4dp; title gets 12dp when no leading.</li>
             <li>Title: 20/600, 1 line ellipsis. Alignment: platform default (iOS center, Android leading) via <span style="font-family:'JetBrains Mono',monospace;font-size:12px">titleAlign: Platform</span>.</li>
-            <li>Leading back button 48×48; actions = Standard IconButtons, max 3 (overflow → ActionSheet C3 — not yet in SDK; interim: BottomSheet C1).</li>
+            <li>Leading back button 48×48; actions = Standard IconButtons by convention, 3 as guidance with no cap in the SDK (overflow → ActionSheet C3 — not yet in SDK; interim: BottomSheet C1).</li>
           </ul>
         </div>
         <div style="background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:16px 18px">
