@@ -18,7 +18,7 @@
  */
 
 import { bookmarkTarget } from './bookmark-target';
-import { PINNED_MARKER } from './markers';
+import { COLLAPSE_MARKER, PINNED_MARKER } from './markers';
 
 const VARIABLE = '--eq-anchor-offset';
 
@@ -31,12 +31,29 @@ function overlappingChrome(): number {
     // Only what actually sits AT the top: a sticky that has not pinned yet, or one pinned to the
     // bottom, covers nothing a bookmark would land under.
     if (box.top > 1 || box.height <= 0) continue;
-    tallest = Math.max(tallest, box.bottom);
+    tallest = Math.max(tallest, collapsedBottom(element, box));
   }
   // CEIL, not round: a bar measured at 55.4 device pixels rounds down to 55 and leaves the target
   // four tenths of a pixel behind it — under-offsetting is visible and over-offsetting by less than
   // one pixel is not, so the error is spent on the harmless side.
   return Math.max(0, Math.ceil(tallest));
+}
+
+/**
+ * Where the chrome ends once it has done all the collapsing it will do. A bookmark scrolls to the viewport's start,
+ * which collapses a collapsing header on the way, so the room it keeps is what is left of the header then (`height -
+ * collapse`), not what is showing now: a 200dp bar that gives up 144 would keep 200dp of room at rest for a header
+ * that only ever shows 56 (#1558).
+ *
+ * What is still to collapse is how far the header is drawn below its pinned position, which its computed `top` says
+ * (`Offset - CollapseExtent`); a `top` that does not read as a length counts as a header at rest.
+ */
+function collapsedBottom(element: HTMLElement, box: DOMRect): number {
+  const collapse = Number(element.getAttribute(COLLAPSE_MARKER));
+  if (!(collapse > 0)) return box.bottom;
+  const pinned = parseFloat(getComputedStyle(element).top);
+  const remaining = Number.isNaN(pinned) ? collapse : Math.min(collapse, Math.max(0, box.top - pinned));
+  return box.bottom - remaining;
 }
 
 /**
