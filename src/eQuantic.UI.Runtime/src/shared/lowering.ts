@@ -15,7 +15,7 @@ import { adoptServerStateFor, awaitsServerState, componentIdentity, nextTree, ru
 import { assertNever } from '../utils/assert-never';
 import { round as dotnetRound } from '../utils/dotnet-math';
 import { Dictionary, plainBag } from '../utils/dictionary';
-import { PINNED_MARKER } from './markers';
+import { COLLAPSE_MARKER, PINNED_MARKER } from './markers';
 import type { EventHandler, HtmlNode, RenderContext } from '../core/types';
 import { CanvasPointer } from './canvas-pointer';
 import { browserPastesOn, ClipboardRefused, CodeSurfaceClipboard } from './code-surface-clipboard';
@@ -6361,10 +6361,13 @@ const PINNED_BASE: BoxStyleValue = { borderSides: 4 } as BoxStyleValue;
 
 function lowerPinned(node: PinnedNode, context: LoweringContext, path: string): HtmlNode {
   const float = node.float === true;
+  // A COLLAPSING header scrolls away by its collapse range before it sticks, so it pins that much above its offset
+  // (C# twin, #1558). A floating header is fixed to the viewport and scrolls nowhere, so it has nothing to give up.
+  const collapseExtent = float ? 0 : (node.collapseExtent ?? 0);
   const wrapper = element('div', {
     // Floating chrome (the fixed header) paints above the page; plain pinned stays in flow.
     position: float ? 'fixed' : 'sticky',
-    top: px(node.offset),
+    top: px(collapseExtent > 0 ? Math.fround(node.offset - collapseExtent) : node.offset),
     left: float ? '0' : undefined,
     right: float ? '0' : undefined,
     // CHROME, above anything the CONTENT can reach (C# twin's PinnedLayer). Plain pinned sat at 1,
@@ -6392,6 +6395,8 @@ function lowerPinned(node: PinnedNode, context: LoweringContext, path: string): 
   // because a bookmark's room above itself is the height of the chrome covering it, and that
   // height is not knowable before layout.
   wrapper.attributes[PINNED_MARKER] = '1';
+  // And how far it collapses, for the runtime to publish the fraction the boxes inside blend by (C# twin, #1558).
+  if (collapseExtent > 0) wrapper.attributes[COLLAPSE_MARKER] = num(collapseExtent);
   return wrapper;
 }
 

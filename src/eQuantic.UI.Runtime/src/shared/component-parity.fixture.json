@@ -1372,6 +1372,27 @@
       ]
     }
   ],
+  "pinned-collapsing": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1yhij0h eq-2jl817 eq-ipveud",
+        "data-eq-collapse": "144",
+        "data-eq-pinned": "1"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1eb13m5 eq-1uxs8ty eq-bo3n4y eq-kngwsg"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
   "box-hover-border-edge": [
     {
       "tag": "div",
