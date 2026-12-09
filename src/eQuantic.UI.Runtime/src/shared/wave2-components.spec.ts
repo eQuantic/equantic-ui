@@ -3,7 +3,7 @@
 import { effectiveStyle } from './style-atomizer';
 import { describe, expect, it } from 'vitest';
 import { Checkbox } from './components/Checkbox';
-import { Icon, IconGlyph } from './vocabulary';
+import { Icon, IconGlyph, VisualNode } from './vocabulary';
 import { IconButton } from './components/IconButton';
 import { List } from './components/List';
 import { ListItem } from './components/ListItem';
@@ -18,7 +18,7 @@ describe('wave-2 transpiled components (real eqc output)', () => {
       () => {
         changed = true;
       },
-      'Agree',
+      VisualNode.fromString('Agree'),
     ).render();
     expect(node.tag).toBe('button');
     (node.events.click as () => void)();
@@ -27,9 +27,9 @@ describe('wave-2 transpiled components (real eqc output)', () => {
 
   it('Switch anchors the thumb by state (on=end, off=start)', () => {
     const on = new Switch(true, () => {}).render();
-    expect(effectiveStyle(on.children[0].children[1])).toContain('right: 3px');
+    expect(effectiveStyle(on.children[0].children[1])).toContain('inset-inline-end: 3px');
     const off = new Switch(false, () => {}).render();
-    expect(effectiveStyle(off.children[0].children[1])).toContain('left: 3px');
+    expect(effectiveStyle(off.children[0].children[1])).toContain('inset-inline-start: 3px');
   });
 
   it('IconButton fires and renders the 40dp default', () => {
@@ -43,7 +43,7 @@ describe('wave-2 transpiled components (real eqc output)', () => {
   });
 
   it('List owns its dividers between items', () => {
-    const node = new List([new ListItem('A'), new ListItem('B')]).render();
+    const node = new List([new ListItem(VisualNode.fromString('A')), new ListItem(VisualNode.fromString('B'))]).render();
     expect(node.children).toHaveLength(3);
   });
 

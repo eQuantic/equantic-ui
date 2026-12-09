@@ -8,6 +8,6 @@
   of an abstract base or a primitive component, and its ordered statics, were never written
   ([#1513](https://github.com/eQuantic/equantic-ui/issues/1513)). One dispatch, `DefaultMemberWriter`,
   now writes the defaults of a class and of a record, the component's members are written on every path,
-  the server skips every accessor (`IsSpecialName`), and EQ2016 refuses a `[ServerAction]` on any
+  the server skips every accessor (`IsSpecialName`), and EQ2019 refuses a `[ServerAction]` on any
   accessor and a `[ServerOnly]` on a property's or an indexer's. Proposed and archived through OpenSpec
   (`openspec/specs/transpiler-interfaces`, `openspec/specs/client-boundary`).

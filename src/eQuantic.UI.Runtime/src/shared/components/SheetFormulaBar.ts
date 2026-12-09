@@ -37,7 +37,7 @@ export class SheetFormulaBar {
     }
 
     requestFocus() {
-        return this._focusVersion++;
+        return (($old) => (this._focusVersion = $old + 1 | 0, $old))(this._focusVersion);
     }
 
     take() {
@@ -53,6 +53,10 @@ export class SheetFormulaBar {
         let claimed = SheetKeymap.handle(this._sheet, key, modifiers, convention, clipboard);
         if (!this._sheet.editing) this._sheet.requestFocus();
         return claimed;
+    }
+
+    claimsEscape(_convention: $KeyboardConventionValue) {
+        return this._sheet.editing;
     }
 
     handleText(text: string) {

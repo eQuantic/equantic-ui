@@ -18,6 +18,26 @@ public sealed class SignUp
 }
 
 /// <summary>
+/// What the server is asked to register. Its annotations are checked by the server before
+/// <see cref="FormScreen.Register"/> runs, and a refusal comes back onto the form's field of the same
+/// name with no line of the page's: <see cref="NotRegisteredAttribute"/> is the rule only the server
+/// can answer.
+/// </summary>
+public sealed class Registration
+{
+    [Required, EmailAddress, NotRegistered] public string Email { get; set; } = "";
+}
+
+/// <summary>Whether an address has no account yet: a question for the server's data, which no rule in
+/// the browser could answer. The demo's one registered address stands in for a database.</summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Parameter)]
+public sealed class NotRegisteredAttribute() : ValidationAttribute("That address is already registered.")
+{
+    public override bool IsValid(object? value) =>
+        value is not string address || address.Trim().ToLowerInvariant() != "ana@equantic.tech";
+}
+
+/// <summary>
 /// A form, end to end: the model from <c>Primitives</c>, the fields bound to it, and a submit that
 /// goes to the server and comes back with a verdict this page could not have known.
 ///
@@ -39,6 +59,11 @@ public sealed class FormScreen : StatefulComponent
     /// point: a condition is ordinary C# that happens to be true or false right now.</summary>
     private bool _callMe;
 
+    /// <summary>Two typed values that are page state, not form fields: an amount kept in cents, as money
+    /// is kept, and a count with its unit. Neither is ever a free text box.</summary>
+    private long? _budget = 25000;
+    private int? _seats = 5;
+
     public FormScreen()
     {
         // Conditional: the phone is not a field with a passing rule while nobody asked to be
@@ -51,16 +76,14 @@ public sealed class FormScreen : StatefulComponent
     }
 
     /// <summary>
-    /// The only validation that counts. The client's rules are a courtesy — this one runs where
-    /// the data lives, and its verdict comes back onto the field it belongs to.
+    /// The only validation that counts. The client's rules are a courtesy: the server checks the
+    /// registration's annotations before this runs, where the data lives, and its verdict comes back
+    /// onto the field it belongs to. Nothing here validates anything.
     /// </summary>
     [ServerAction]
-    public async Task<List<FieldError>> Register(string email)
+    public async Task Register(Registration registration)
     {
         await Task.Delay(400);   // the round trip a real registration would take
-        return email.Trim().ToLowerInvariant() == "ana@equantic.tech"
-            ? [new FieldError("Email", "That address is already registered.")]
-            : [];
     }
 
     public override VisualNode Build(ComponentContext context)
@@ -86,11 +109,19 @@ public sealed class FormScreen : StatefulComponent
             TypeRole.BodyM, theme.TextSecondary, maxLines: 3));
 
         var card = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+        // The kind opens the e-mail keyboard on a phone and offers the browser's autofill for it.
         card.Add(new FormInput(_form, "Email", "Email", placeholder: "you@example.com",
-            helper: "We never share it."));
+            helper: "We never share it.", kind: TextEntryKind.Email));
         card.Add(new FormInput(_form, "Password", "Password", helper: "At least 8 characters")
             { Obscure = true });
         card.Add(new FormInput(_form, "Confirm", "Confirm password") { Obscure = true });
+
+        // Money in cents, written and read in the page's culture, with the decimal keypad on a phone; and
+        // a whole number with its unit. Type 12,5 on a page in English: a phone's keypad may show the comma.
+        card.Add(new MoneyInput(_budget, value => SetState(() => _budget = value), "Monthly budget", Currency.Euro,
+            min: 0, helper: "What you plan to spend each month"));
+        card.Add(new NumberInput(_seats, value => SetState(() => _seats = value), "Team size", "people",
+            min: 1, max: 500));
 
         // The conditional half. The checkbox is page state, so the form is TOLD it changed —
         // the one case a value moving inside the form does not cover.
@@ -101,7 +132,7 @@ public sealed class FormScreen : StatefulComponent
         }), "Call me instead of emailing"));
 
         if (_form.Field("Phone") is { Relevant: true })
-            card.Add(new FormInput(_form, "Phone", "Phone", placeholder: "+351 912 345 678"));
+            card.Add(new FormInput(_form, "Phone", "Phone", placeholder: "+351 912 345 678", kind: TextEntryKind.Phone));
 
         if (_form.SubmitError is { } failure)
             card.Add(new Banner(Variant.Destructive, failure));
@@ -133,19 +164,14 @@ public sealed class FormScreen : StatefulComponent
     }
 
     /// <summary>
-    /// The submit itself, which is ordinary C#: await the server action, and put whatever it says
-    /// back onto the form. The controller has already refused an invalid form and is already
-    /// holding the fields, so neither concern appears here.
+    /// The submit itself, which is ordinary C#: await the server action. The controller has already
+    /// refused an invalid form, and a refusal of the server's lands on the field it names, so neither
+    /// concern appears here.
     /// </summary>
     private async Task Submit()
     {
         var email = _form.Field("Email")!.Value;
-        var verdict = await Register(email);
-        if (verdict.Count > 0)
-        {
-            _form.ApplyServerErrors(verdict);
-            return;
-        }
+        await Register(new Registration { Email = email });
 
         _created = email;
         _form.Accept();

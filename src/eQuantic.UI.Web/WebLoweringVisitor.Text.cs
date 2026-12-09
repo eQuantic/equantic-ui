@@ -45,22 +45,21 @@ internal sealed partial class WebLoweringVisitor
                 ? new Dictionary<string, string> { ["rows"] = entry.Lines.ToString(System.Globalization.CultureInfo.InvariantCulture) }
                 : new Dictionary<string, string>
                 {
-                    ["type"] = entry.Obscure ? "password" : "text",
+                    ["type"] = entry.Obscure ? "password" : entry.Kind == TextEntryKind.Phone ? "tel" : "text",
                     ["value"] = entry.Value,
                 },
         };
         if (multiline) element.InnerHtml = entry.Value;
+        else WriteKind(element.RawAttributes, entry);
         if (entry.Placeholder is { } placeholder) element.RawAttributes["placeholder"] = placeholder;
         // The accessible NAME — a placeholder vanishes under text, so it never substitutes for one.
         if (entry.Label is { Length: > 0 } accessibleName) element.RawAttributes["aria-label"] = accessibleName;
         if (entry.Disabled) element.RawAttributes["disabled"] = "";
-        // NOT DECLARED HERE, and it is a gap rather than a decision: the client twin installs an
-        // `input` handler and this side installs nothing, so the parity fixture — which is
-        // generated from THIS tree — cannot notice the client losing one. Exactly the hole the
-        // grid's keydown had before #12, except that one could be closed in an afternoon because
-        // `OnKeyDown` already existed on HtmlElement. `OnInput` is in the event-name map with no
-        // property behind it, so closing this means a Core API addition and a hydration story for
-        // the value it carries. Filed, not smuggled into a component change.
+        // Typing is the browser's to dispatch: the client twin binds `input` to the change callback of an
+        // entry that takes text. Declared here with nothing to run, as every event only the browser
+        // dispatches is, so the parity fixture, generated from THIS tree, lists it and fails the day the
+        // twin stops wiring it (#1985), the hole the grid's keydown had before #12.
+        if (!entry.Disabled && entry.OnChanged is not null) element.CustomEvents["input"] = ClientDispatches;
         // The attribute alone only acts on the initial parse; the client lowering also focuses on
         // mount, which is what a dialog opened later needs.
         if (entry.Autofocus) element.RawAttributes["autofocus"] = "";
@@ -91,6 +90,40 @@ internal sealed partial class WebLoweringVisitor
         host.Children.Add(description);
         return host;
     }
+
+    /// <summary>
+    /// What a single-line entry's <see cref="TextEntry.Kind"/> says to the browser: the keyboard a phone
+    /// opens (<c>inputmode</c>), the autofill offered (<c>autocomplete</c>) and that a value is not prose: no
+    /// spelling (<c>spellcheck</c>), no capitals (<c>autocapitalize</c>) and no autocorrection
+    /// (<c>autocorrect</c>), which Safari applies, and offers words for in its bar, until it reads
+    /// <c>off</c>, as iOS's <c>UITextAutocorrectionType.No</c> and Android's no-suggestions flag do on Photon.
+    /// <c>inputmode</c> and not <c>type</c>, but for the telephone: <c>type="email"</c> and
+    /// <c>type="number"</c> refuse the selection API the client calls to place an autofocused entry's caret,
+    /// and a number input writes only the invariant decimal point. A signed number asks for the text keyboard,
+    /// <c>inputmode="text"</c>: no <c>inputmode</c> opens a pad with a minus on an iPhone (the digits and the
+    /// decimal pads have none, and a phone's pad would offer the telephone's autofill), and the text keyboard's
+    /// numbers page has the minus on iOS and Android alike. An obscured entry keeps its keyboard and offers no
+    /// autofill of the kind. Written in the order the client twin writes it (lowering.ts).
+    /// </summary>
+    private static void WriteKind(Dictionary<string, string> attributes, TextEntry entry)
+    {
+        (string? mode, string? autofill) = entry.Kind switch
+        {
+            TextEntryKind.Email => ("email", "email"),
+            TextEntryKind.Phone => ("tel", "tel"),
+            TextEntryKind.Url => ("url", "url"),
+            TextEntryKind.Number => ("numeric", null),
+            TextEntryKind.Decimal => ("decimal", null),
+            TextEntryKind.SignedNumber or TextEntryKind.SignedDecimal => ("text", null),
+            _ => (null, null),
+        };
+        if (mode is null) return;
+        attributes["inputmode"] = mode;
+        if (autofill is not null && !entry.Obscure) attributes["autocomplete"] = autofill;
+        attributes["spellcheck"] = "false";
+        attributes["autocapitalize"] = "none";
+        attributes["autocorrect"] = "off";
+    }
     /// <summary>
     /// The sheet's SKELETON, server-side. It rendered as an empty span to anything that does not run
     /// scripts — no arm here, so `_ => null` caught it, from the day it shipped (d8be2bd6).
@@ -106,6 +139,8 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement LowerSheetSurface(
         SheetSurface sheet, bool? horizontalAxis)
     {
+        // The host writes dir="ltr" on itself below, so everything it holds is read left to right.
+        using var reading = ReadAs(TextDirection.LeftToRight);
         // No role of its own (#1081): the table it holds is the grid a reader walks, and the door is the
         // field that takes the sheet's keys, named as the sheet is.
         var sheetFills = Fills(sheet.Child);
@@ -131,6 +166,8 @@ internal sealed partial class WebLoweringVisitor
                 Outline = "none",
                 UserSelect = "none",
             },
+            // The door and the carets stand at the model's physical x: left to right in every language (#1568).
+            Dir = "ltr",
         };
         // The pointer, DECLARED here as well as installed by the client twin, as the Navigable's
         // keyboard is. The server dispatches none of them, so these delegates never run, but the lowered
@@ -230,6 +267,8 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement LowerCodeSurface(CodeSurface surface)
     {
+        // The host writes dir="ltr" on itself below, so everything it holds is read left to right.
+        using var reading = ReadAs(TextDirection.LeftToRight);
         var element = new RealizedElement("div")
         {
             ClassName = "eq-code-surface",
@@ -245,6 +284,8 @@ internal sealed partial class WebLoweringVisitor
                 UserSelect = "none",
                 Cursor = "text",
             },
+            // Code reads left to right in every language, and its carets and its door stand at physical x (#1568).
+            Dir = "ltr",
         };
 
         element.OnMouseDown = static _ => { };
@@ -354,23 +395,26 @@ internal sealed partial class WebLoweringVisitor
 
     private HtmlElement LowerText(Text text)
     {
+        // What it names, else what the boxes above it state (#1577): it is lowered with the role, the
+        // style, the line limit and the alignment it resolved, as if it had named them.
+        var look = text.Under(_content);
         // The face can come from the NODE (this text is code) or from the STYLE (this ROLE is
         // code) — the native side merges the two into the style, and so does this.
         // Only what the NODE said, like the face beside it: a mono ROLE rides its `.eq-type-*`
         // class (TokenCss), because the client's lowering cannot read the theme's type scale and
         // anything SSR emits inline from it is dropped on the first client re-render.
-        var mono = text.Mono || text.StyleOverride?.Mono == true;
+        var mono = text.Mono || look.StyleOverride?.Mono == true;
         // The slant reads the same two places for the same reason: a role may BE italic (a
         // theme's caption), and a node may slant a paragraph of an upright role.
-        var italic = text.Italic || text.StyleOverride?.Italic == true;
+        var italic = text.Italic || look.StyleOverride?.Italic == true;
         // Only what the NODE named. A ROLE's face rides its `.eq-type-*` class instead (TokenCss),
         // because the client's lowering cannot read the theme's type scale and an inline role face
         // would be dropped on the first client re-render — SSR showing the brand and hydration
         // showing the system font is the hydration mismatch, not a cosmetic difference.
-        var face = FaceName.Usable(text.StyleOverride?.Family?.Name);
+        var face = FaceName.Usable(look.StyleOverride?.Family?.Name);
         // A family that ships files is declared in the head of the page the server renders (#1056), as
         // Photon registers it the first time text asks: the server leaves out what the theme declares.
-        if (face is not null && text.StyleOverride?.Family is { Files.Count: > 0 } shipped) _channels?.Faces.Add(shipped);
+        if (face is not null && look.StyleOverride?.Family is { Files.Count: > 0 } shipped) _channels?.Faces.Add(shipped);
         // The OUTLINE, not the type scale: `h1`–`h6` when the author placed this text in the
         // document's structure, and a span when they did not. The heading's own UA margin and
         // size are cancelled in the token sheet (`.eq-type-*` owns the size), so choosing a level
@@ -378,7 +422,7 @@ internal sealed partial class WebLoweringVisitor
         // a designer must not have to pay for it in layout.
         var element = new RealizedElement(text.HeadingLevel > 0 ? $"h{text.HeadingLevel}" : "span")
         {
-            ClassName = $"eq-type-{text.Role.ToString().ToLowerInvariant()}",
+            ClassName = $"eq-type-{look.Role.ToString().ToLowerInvariant()}",
             InnerHtml = text.Spans is null ? text.Content : null,
             Style = new HtmlStyle
             {
@@ -396,7 +440,7 @@ internal sealed partial class WebLoweringVisitor
                 Color = text.Color is { } own ? TokenCss.Value(own) : null,
                 // Line alignment inside the paragraph: wrapped lines of a centered headline must
                 // center too — container alignment only places the block.
-                TextAlign = text.Align switch
+                TextAlign = look.Align switch
                 {
                     TextAlignment.Center => TextAlign.Center,
                     TextAlignment.End => TextAlign.End,
@@ -471,7 +515,7 @@ internal sealed partial class WebLoweringVisitor
         }
 
         // Single line → shaping-style ellipsis (spec A8).
-        if (text.MaxLines == 1)
+        if (look.MaxLines == 1)
         {
             // A line keeps its spaces, as Photon (which draws literal glyph runs) and Flutter's Text
             // keep them: nowrap COLLAPSES runs of spaces, and every indented line of the playground's
@@ -491,16 +535,16 @@ internal sealed partial class WebLoweringVisitor
         // keeps a grid of cards on one baseline when the copy is not the site's to control (a
         // registry description, a user's bio). CSS line-clamp; Photon fence: the shaper truncates
         // at the line the box allows.
-        else if (text.MaxLines > 1)
+        else if (look.MaxLines > 1)
         {
             element.Style!.Display = Display.WebkitBox;
             element.Style.WebkitBoxOrient = "vertical";
-            element.Style.WebkitLineClamp = text.MaxLines.ToString();
+            element.Style.WebkitLineClamp = look.MaxLines.ToString();
             element.Style.Overflow = "hidden";
         }
 
         // System table override (e.g. Button labels) — inline styles beat the role class.
-        if (text.StyleOverride is { } style)
+        if (look.StyleOverride is { } style)
         {
             // A size that follows the window is a `clamp()` and its line box a ratio (#652).
             element.Style!.FontSize = TokenCss.FontSize(style);

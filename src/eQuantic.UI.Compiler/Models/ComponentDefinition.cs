@@ -134,6 +134,11 @@ public class ComponentDefinition
     /// types ride in <see cref="ValueTypeSyntax"/>'s parameter list.</summary>
     public bool IsUnionType { get; set; }
 
+    /// <summary>An interface whose twin can be written (<see cref="CodeGen.InterfaceTwin"/>), emitted as a module holding
+    /// <c>export interface</c> that a type parameter's constraint can name (#1878); its declaration rides in
+    /// <see cref="ValueTypeSyntax"/>.</summary>
+    public bool IsInterfaceTwin { get; set; }
+
     /// <summary>
     /// The record/struct declaration syntax, when <see cref="IsRecordType"/> is true.
     /// </summary>
@@ -225,6 +230,16 @@ public class ServerActionInfo
     public List<ParameterDefinition> Parameters { get; set; } = new();
     public bool IsAsync { get; set; }
     public Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax? SyntaxNode { get; set; }
+
+    /// <summary>
+    /// The seconds the browser waits for the action, as <c>[ServerAction(TimeoutSeconds = …)]</c> states
+    /// them, or null where it states none and the runtime's default holds. A value the build could not
+    /// read as a constant is null too, and <see cref="TimeoutArgument"/> still names it.
+    /// </summary>
+    public int? TimeoutSeconds { get; set; }
+
+    /// <summary>The <c>TimeoutSeconds = …</c> argument as it is written, where the action states one.</summary>
+    public Microsoft.CodeAnalysis.CSharp.Syntax.AttributeArgumentSyntax? TimeoutArgument { get; set; }
 }
 
 /// <summary>

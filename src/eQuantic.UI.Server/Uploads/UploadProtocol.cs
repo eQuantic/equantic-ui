@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.StaticFiles;
@@ -32,6 +33,9 @@ internal sealed class UploadProtocol
     /// <summary>Where the request keeps the place its creation holds until the record is written.</summary>
     private static readonly object Reservation = new();
 
+    /// <summary>How long a page waits before it asks again for a creation the owner's unfinished limit refused.</summary>
+    internal const string RetryAfterSeconds = "5";
+
     /// <summary>The type a file is, read from the extension its policy accepted it by, as ASP.NET Core's
     /// static files read it.</summary>
     private static readonly FileExtensionContentTypeProvider Types = new();
@@ -48,7 +52,7 @@ internal sealed class UploadProtocol
     private readonly TimeProvider _time;
     private readonly ILogger<UploadProtocol> _logger;
 
-    public UploadProtocol(UploadStore store, UploadPolicies policies, AllowedRequestOrigins origins,
+    public UploadProtocol(UploadStore store, TusStorageAdapter adapter, UploadPolicies policies, AllowedRequestOrigins origins,
         IOptions<UploadsOptions> options, TimeProvider time, ILogger<UploadProtocol> logger)
     {
         _store = store;
@@ -59,21 +63,25 @@ internal sealed class UploadProtocol
         _logger = logger;
         Configuration = new DefaultTusConfiguration
         {
-            Store = store.Tus,
-            // The largest file any policy accepts, which the engine announces and holds every upload to;
-            // each policy's own limit is checked when an upload names it.
-            MaxAllowedUploadSizeInBytesLong = policies.LargestSize > 0 ? policies.LargestSize : null,
+            // The engine's store is the app's storage, so every instance over one storage answers every
+            // request of an upload.
+            Store = adapter,
+            // No size of the engine's own: every creation states its size (a deferred length is not offered),
+            // and its policy weighs it when it names it. The engine's limit refused a file past the largest
+            // policy before the policy was asked, in its own English, where the page's row says the policy's
+            // words in the page's culture (#2026).
             Expiration = new AbsoluteExpiration(_options.Expiry),
             // An upload states its size when it starts, so its policy can weigh it, and is one file: a
-            // concatenation of parts would make a file no creation declared.
-            AllowedExtensions = TusExtensions.All.Except(TusExtensions.Concatenation, TusExtensions.CreationDeferLength),
+            // concatenation of parts would make a file no creation declared. A creation that carries data
+            // would append before the record is kept, and a checksum is not something a storage keeps: the
+            // SDK's client sends neither.
+            AllowedExtensions = TusExtensions.All.Except(TusExtensions.Concatenation, TusExtensions.CreationDeferLength,
+                TusExtensions.CreationWithUpload, TusExtensions.Checksum),
             Events = new Events
             {
                 OnAuthorizeAsync = AuthorizeAsync,
                 OnBeforeCreateAsync = BeforeCreateAsync,
                 OnCreateCompleteAsync = CreateCompleteAsync,
-                OnFileCompleteAsync = context => _store.FinishAsync(context.FileId),
-                OnDeleteCompleteAsync = context => _store.ForgetAsync(context.FileId),
             },
         };
     }
@@ -133,26 +141,38 @@ internal sealed class UploadProtocol
         }
 
         // The policy's own rule, in the words the page already showed when it asked first: a format it
-        // does not name, then a size past its largest.
+        // does not name, then a size past its largest. They are the SDK's, in the request's culture, which
+        // the page names in the creation's address as a Server Action's call does (#2026).
         if (policy.RefusalOf(name, context.UploadLength) is { } refusal)
         {
-            context.FailRequest(policy.Accepts(name) ? HttpStatusCode.RequestEntityTooLarge : HttpStatusCode.UnsupportedMediaType,
-                refusal);
+            context.FailRequest(refusal == UploadRefusal.Size ? HttpStatusCode.RequestEntityTooLarge : HttpStatusCode.UnsupportedMediaType,
+                SdkStrings.UploadRefused(policy, refusal));
             return;
         }
 
         // The limits the app set on its uploads, a finished one counted until it expires and everyone's
         // counted together: a visitor without the cookie is a new owner each time (#1287).
-        var (reservation, status, quota) = await _store.ReserveAsync(owner, context.UploadLength);
-        if (reservation is null)
+        // The place the creation holds, or none once the request is refused. UploadPlace is closed, so this switch
+        // names every answer there is: a third kind of place is a build error here (CS8509), never a fall-through.
+        var reservation = await _store.ReserveAsync(owner, context.UploadLength, context.CancellationToken) switch
         {
-            context.FailRequest(status, quota!);
-            return;
-        }
+            UploadPlace.Held held => held.Reservation,
+            UploadPlace.Refused refused => Refuse(context, refused),
+        };
+        if (reservation is null) return;
 
         // Given back when the record is written, or when the request ends without one.
         context.HttpContext.Response.RegisterForDispose(reservation);
         context.HttpContext.Items[Reservation] = reservation;
+    }
+
+    /// <summary>Fails the creation with the limit it met, and holds no place.</summary>
+    private static UploadReservation? Refuse(BeforeCreateContext context, UploadPlace.Refused refused)
+    {
+        // The owner's unfinished uploads free their places as they finish: the page waits and asks again.
+        if (refused.FreesItself) context.HttpContext.Response.Headers.RetryAfter = RetryAfterSeconds;
+        context.FailRequest(refused.Status, refused.Reason);
+        return null;
     }
 
     private async Task CreateCompleteAsync(CreateCompleteContext context)
@@ -160,7 +180,7 @@ internal sealed class UploadProtocol
         var http = context.HttpContext;
         var now = _time.GetUtcNow();
         // BeforeCreateAsync accepted the metadata, so the policy and the name are there.
-        var record = new UploadRecord(
+        var record = new StoredUpload(
             context.FileId,
             UploadOwner.Resolve(http),
             Text(context.Metadata, "policy")!,

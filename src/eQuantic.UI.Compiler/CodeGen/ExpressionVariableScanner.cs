@@ -33,8 +33,10 @@ namespace eQuantic.UI.Compiler.CodeGen;
 public static class ExpressionVariableScanner
 {
     /// <summary>
-    /// <c>let a: any; let b: any; </c> for every variable <paramref name="expression"/> declares, or
-    /// an empty string when there is none.
+    /// <c>let a: any; let b: any; </c> for every one of <paramref name="names"/>, or an empty string when there is
+    /// none: what a writer declares for names no <c>out var</c> types, a pattern's held parts or a lowering's
+    /// temporaries. The variables of an expression go through
+    /// <see cref="Declarations(ExpressionSyntax?, ConversionContext)"/>, which types each <c>out var</c> (#1865).
     /// <para>
     /// <paramref name="typeAnnotations"/> has no default on purpose. The same converter also emits
     /// plain <c>.js</c> — for the conformance harness, the playground and the design host — and
@@ -45,11 +47,6 @@ public static class ExpressionVariableScanner
     /// some locations", which is an error, where an explicit one is a decision.
     /// </para>
     /// </summary>
-    public static string Declarations(ExpressionSyntax? expression, bool typeAnnotations) =>
-        Declarations(Names(expression), typeAnnotations);
-
-    /// <summary>As <see cref="Declarations(ExpressionSyntax?, bool)"/>, for names gathered from more
-    /// than one expression into one scope — a switch expression's arms, a loop's head.</summary>
     public static string Declarations(IEnumerable<string> names, bool typeAnnotations)
     {
         var slot = typeAnnotations ? ": any" : "";
@@ -72,10 +69,141 @@ public static class ExpressionVariableScanner
     /// <see cref="BlockNames"/>). Nothing when the statement stands directly in a switch section: C#
     /// scopes those to the whole switch block, which a later section can assign, so the switch
     /// declares them once for all of its sections. A <c>let</c> in the section it was written in
-    /// was in its temporal dead zone for every other one.
+    /// was in its temporal dead zone for every other one. Each <c>out var</c> is declared by the type the bound tree
+    /// gives it (<see cref="Declarations(ExpressionSyntax?, ConversionContext)"/>).
     /// </summary>
-    public static string InFrontOf(StatementSyntax statement, ExpressionSyntax? expression, bool typeAnnotations) =>
-        statement.Parent is SwitchSectionSyntax ? "" : Declarations(expression, typeAnnotations);
+    internal static string InFrontOf(StatementSyntax statement, ExpressionSyntax? expression, ConversionContext context) =>
+        statement.Parent is SwitchSectionSyntax ? "" : Declarations(expression, context);
+
+    /// <summary>
+    /// The declarations of what <paramref name="expression"/> declares, asking the bound tree: in TypeScript
+    /// an <c>out var</c> of a named type is declared by that type, <c>let arena!: GestureArenaPointer;</c>, every other
+    /// variable as <c>any</c>. An <c>out var</c> declared <c>any</c> made what it reached untyped, and a walk of a list
+    /// read from it, <c>listWalk(arena.members)</c>, inferred <c>unknown</c> elements, which the runtime's tsc refuses at
+    /// the first use (#1858). Definitely assigned (<c>!</c>), since the call that declares it assigns it inside an
+    /// arrow TypeScript does not follow, and a miss writes the null .NET leaves as <c>null!</c>
+    /// (<see cref="Strategies.OutArgument.Missed"/>).
+    /// </summary>
+    internal static string Declarations(ExpressionSyntax? expression, ConversionContext context) =>
+        Declarations(Names(expression), [expression], context, context.TypeAnnotations);
+
+    /// <summary>
+    /// As <see cref="Declarations(ExpressionSyntax?, ConversionContext)"/>, for names gathered into one scope from more
+    /// than one expression, each <c>out var</c> among them typed from the expression that declares it (#1865): a
+    /// switch's sections, a switch expression's arms, a <c>catch</c>'s filters. A name no <c>out var</c> of
+    /// <paramref name="from"/> declares (a pattern's binding, a deconstruction's element) is <c>any</c>.
+    /// </summary>
+    internal static string Declarations(IEnumerable<string> names, IEnumerable<ExpressionSyntax?> from, ConversionContext context) =>
+        Declarations(names, from, context, context.TypeAnnotations);
+
+    /// <summary>As <see cref="Declarations(IEnumerable{string}, IEnumerable{ExpressionSyntax?}, ConversionContext)"/>, written
+    /// with or without types as <paramref name="typeAnnotations"/> says, for a writer whose annotations are its own
+    /// rather than its context's (an initializer, a constructor's base call).</summary>
+    internal static string Declarations(IEnumerable<string> names, IEnumerable<ExpressionSyntax?> from, ConversionContext context,
+        bool typeAnnotations)
+    {
+        if (!typeAnnotations) return Declarations(names, typeAnnotations: false);
+        var typed = OutVariableTypes(from, context);
+        var declared = names.Distinct(StringComparer.Ordinal)
+            .Select(name => typed.TryGetValue(name, out var type) ? $"let {name}!: {type};" : $"let {name}: any;").ToList();
+        return declared.Count == 0 ? "" : string.Join(" ", declared) + " ";
+    }
+
+    /// <summary>
+    /// The names as a declaration LIST for a head that has its own <c>let</c> (a loop's, a switch chain's), each
+    /// <c>out var</c> typed from the expression of <paramref name="from"/> that declares it (#1865). A definite
+    /// assignment is no part of a <c>for</c> head's grammar (<c>for (let n!: T; …)</c> is a syntax error), so a typed
+    /// name starts as <c>undefined!</c>, which the stripped JavaScript writes <c>let n = undefined</c>, as an
+    /// uninitialized <c>let</c> starts. Every other name is <c>any</c>.
+    /// </summary>
+    internal static string List(IEnumerable<string> names, IEnumerable<ExpressionSyntax?> from, ConversionContext context,
+        IEnumerable<string>? untyped = null)
+    {
+        if (!context.TypeAnnotations) return List(names, typeAnnotations: false);
+        var typed = OutVariableTypes(from, context, untyped);
+        return string.Join(", ", names.Distinct(StringComparer.Ordinal)
+            .Select(name => typed.TryGetValue(name, out var type) ? $"{name}: {type} = undefined!" : $"{name}: any"));
+    }
+
+    /// <summary>
+    /// The <c>out var</c> types of several expressions whose names one declaration holds. They may be separate C# scopes
+    /// (a switch expression's arms, a <c>catch</c>'s filters, a switch's guards), each free to declare the same name, so
+    /// a name is typed only when every declaration of it among them is an <c>out var</c> of that one type: declared with
+    /// another type, untyped, as a pattern's binding, or named in <paramref name="untyped"/>, it stays <c>any</c>, which
+    /// every one of them may assign (found by the review of #1865).
+    /// </summary>
+    private static Dictionary<string, string> OutVariableTypes(IEnumerable<ExpressionSyntax?> expressions, ConversionContext context,
+        IEnumerable<string>? untyped = null)
+    {
+        // Agreed by the declarations' types, and only then written: naming a type of the source registers its twin and
+        // records it as a write (#830), and a name the declarations disagree on is written `any`, so its types were
+        // writes the module never made, which kept every name of them on the walk (#2040).
+        var agreed = new Dictionary<string, OutVariable?>(StringComparer.Ordinal);
+        foreach (var expression in expressions)
+        {
+            var declared = OutVariables(expression, context);
+            foreach (var name in Names(expression))
+            {
+                var variable = declared.GetValueOrDefault(name);
+                if (!agreed.TryAdd(name, variable) && !Equals(agreed[name], variable)) agreed[name] = null;
+            }
+        }
+        foreach (var name in untyped ?? []) agreed[name] = null;
+        var typed = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (name, variable) in agreed)
+            if (variable is { } held && TypeOf(held, context) is { } type) typed[name] = type;
+        return typed;
+    }
+
+    /// <summary>An <c>out var</c>'s type, and whether the variable admits a null, which two declarations of one name
+    /// agree on or not. Its TypeScript is asked of it once it is known to be written (<see cref="TypeOf"/>).</summary>
+    private sealed record OutVariable(ITypeSymbol Type, bool AdmitsNull)
+    {
+        public bool Equals(OutVariable? other) =>
+            other is not null && SymbolEqualityComparer.Default.Equals(Type, other.Type) && AdmitsNull == other.AdmitsNull;
+
+        public override int GetHashCode() => HashCode.Combine(SymbolEqualityComparer.Default.GetHashCode(Type), AdmitsNull);
+    }
+
+    /// <summary>What a declaration writes for <paramref name="variable"/>: a named type (<see cref="TsNamedType.For"/>), or
+    /// a list or an array of a named item (<c>GestureRecognizer[]</c>), or null where the type has nothing to say there
+    /// and the name keeps <c>any</c>. Asked only of a variable that is written, since naming a type is a write of it.</summary>
+    private static string? TypeOf(OutVariable variable, ConversionContext context) =>
+        (TsNamedType.For(variable.Type, context) ?? Strategies.Statements.LocalDeclarationStrategy.ListType(variable.Type, context))
+            is { } type && type != "any"
+            ? variable.AdmitsNull ? TypeScriptEmitter.OrNull(type) : type
+            : null;
+
+    /// <summary>Each <c>out var</c> <paramref name="expression"/> declares outside a lambda, by its name: its type and
+    /// whether it admits a null, which <see cref="TypeOf"/> writes once the declaration is known to be written.</summary>
+    private static Dictionary<string, OutVariable> OutVariables(ExpressionSyntax? expression, ConversionContext context)
+    {
+        var typed = new Dictionary<string, OutVariable>(StringComparer.Ordinal);
+        if (expression is null) return typed;
+        // The scopes Names leaves to themselves are left here too: a lambda's body, a switch expression's arm and a
+        // query's body declare their own, and an out var of the same name there is another variable.
+        foreach (var declaration in expression.DescendantNodesAndSelf(node =>
+                     node == expression || node is not (LambdaExpressionSyntax or AnonymousFunctionExpressionSyntax
+                         or SwitchExpressionArmSyntax or QueryBodySyntax))
+                     .OfType<DeclarationExpressionSyntax>())
+        {
+            if (declaration is not { Designation: SingleVariableDesignationSyntax single, Parent: ArgumentSyntax argument }
+                || !argument.RefKindKeyword.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.OutKeyword)
+                || context.SemanticHelper.GetDeclaredSymbol(single) is not ILocalSymbol local)
+                continue;
+            var declared = local.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+            // Whether it holds a null is said by the type the declaration writes, and by the parameter. A `var` local
+            // says nothing, since Roslyn annotates every one nullable and keeps its null-state in the flow, so the
+            // parameter decides it: `out Shape? found` admits a null a later `found = null` writes, and TryGetValue's
+            // `out TValue`, [MaybeNullWhen(false)], does not. A type written nullable (`out Shape? seen` against that
+            // same TryGetValue) admits one whatever the parameter says.
+            var admitsNull = (!declaration.Type.IsVar && local.Type.NullableAnnotation == NullableAnnotation.Annotated)
+                || context.SemanticHelper.GetOperation(argument) is Microsoft.CodeAnalysis.Operations.IArgumentOperation
+                    { Parameter.Type.NullableAnnotation: NullableAnnotation.Annotated };
+            typed.TryAdd(single.Identifier.ValueText.ToJsIdentifier(), new OutVariable(declared, admitsNull));
+        }
+        return typed;
+    }
 
     /// <summary>
     /// The names a statement declares into the block it stands in, which Roslyn measured for each
@@ -84,9 +212,13 @@ public static class ExpressionVariableScanner
     /// <c>switch</c>'s governing expression's. A loop's and a <c>using</c>'s stay inside the
     /// statement, so they are none of the block's.
     /// </summary>
-    public static IReadOnlyList<string> BlockNames(StatementSyntax statement)
-    {
-        IEnumerable<ExpressionSyntax?> expressions = statement switch
+    public static IReadOnlyList<string> BlockNames(StatementSyntax statement) =>
+        BlockExpressions(statement).SelectMany(Names).Distinct(StringComparer.Ordinal).ToList();
+
+    /// <summary>The expressions whose variables <paramref name="statement"/> declares into the block it stands in, as
+    /// <see cref="BlockNames"/> reads them.</summary>
+    internal static IEnumerable<ExpressionSyntax?> BlockExpressions(StatementSyntax statement) =>
+        statement switch
         {
             ExpressionStatementSyntax expressionStatement => [expressionStatement.Expression],
             IfStatementSyntax ifStatement => [ifStatement.Condition],
@@ -99,8 +231,6 @@ public static class ExpressionVariableScanner
             SwitchStatementSyntax switchStatement => [switchStatement.Expression],
             _ => [],
         };
-        return expressions.SelectMany(Names).Distinct(StringComparer.Ordinal).ToList();
-    }
 
     /// <summary>The JavaScript names of the variables <paramref name="expression"/> declares, in the
     /// order they are written, each once. A name goes through

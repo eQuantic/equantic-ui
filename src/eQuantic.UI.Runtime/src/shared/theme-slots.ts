@@ -81,7 +81,7 @@ export class ButtonTheme {
   }
 
   /** C# `ButtonTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: ButtonTheme | null, over: ButtonTheme | null): ButtonTheme | null {
+  static merge(under: ButtonTheme | null | undefined, over: ButtonTheme | null | undefined): ButtonTheme | null {
     return mergeSlot(under, over);
   }
 }
@@ -144,7 +144,7 @@ export class IconButtonTheme {
   }
 
   /** C# `IconButtonTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: IconButtonTheme | null, over: IconButtonTheme | null): IconButtonTheme | null {
+  static merge(under: IconButtonTheme | null | undefined, over: IconButtonTheme | null | undefined): IconButtonTheme | null {
     return mergeSlot(under, over);
   }
 }
@@ -178,7 +178,7 @@ export class InputTheme {
   }
 
   /** C# `InputTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: InputTheme | null, over: InputTheme | null): InputTheme | null {
+  static merge(under: InputTheme | null | undefined, over: InputTheme | null | undefined): InputTheme | null {
     return mergeSlot(under, over);
   }
 }
@@ -213,7 +213,7 @@ export class SelectionControlsTheme {
   }
 
   /** C# `SelectionControlsTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: SelectionControlsTheme | null, over: SelectionControlsTheme | null): SelectionControlsTheme | null {
+  static merge(under: SelectionControlsTheme | null | undefined, over: SelectionControlsTheme | null | undefined): SelectionControlsTheme | null {
     return mergeSlot(under, over);
   }
 }
@@ -236,7 +236,7 @@ export class SegmentedTheme {
   }
 
   /** C# `SegmentedTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: SegmentedTheme | null, over: SegmentedTheme | null): SegmentedTheme | null {
+  static merge(under: SegmentedTheme | null | undefined, over: SegmentedTheme | null | undefined): SegmentedTheme | null {
     return mergeSlot(under, over);
   }
 }
@@ -264,7 +264,7 @@ export class ChipTheme {
   }
 
   /** C# `ChipTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: ChipTheme | null, over: ChipTheme | null): ChipTheme | null {
+  static merge(under: ChipTheme | null | undefined, over: ChipTheme | null | undefined): ChipTheme | null {
     return mergeSlot(under, over);
   }
 }
@@ -294,7 +294,7 @@ export class ModalTheme {
   }
 
   /** C# `ModalTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: ModalTheme | null, over: ModalTheme | null): ModalTheme | null {
+  static merge(under: ModalTheme | null | undefined, over: ModalTheme | null | undefined): ModalTheme | null {
     return mergeSlot(under, over);
   }
 }
@@ -319,7 +319,7 @@ export class MenuTheme {
   }
 
   /** C# `MenuTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: MenuTheme | null, over: MenuTheme | null): MenuTheme | null {
+  static merge(under: MenuTheme | null | undefined, over: MenuTheme | null | undefined): MenuTheme | null {
     return mergeSlot(under, over);
   }
 }
@@ -353,7 +353,7 @@ export class NoticeTheme {
   }
 
   /** C# `NoticeTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: NoticeTheme | null, over: NoticeTheme | null): NoticeTheme | null {
+  static merge(under: NoticeTheme | null | undefined, over: NoticeTheme | null | undefined): NoticeTheme | null {
     return mergeSlot(under, over);
   }
 }
@@ -371,7 +371,7 @@ export class CardTheme {
   }
 
   /** C# `CardTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: CardTheme | null, over: CardTheme | null): CardTheme | null {
+  static merge(under: CardTheme | null | undefined, over: CardTheme | null | undefined): CardTheme | null {
     return mergeSlot(under, over);
   }
 }
@@ -393,7 +393,7 @@ export class ProgressTheme {
   }
 
   /** C# `ProgressTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: ProgressTheme | null, over: ProgressTheme | null): ProgressTheme | null {
+  static merge(under: ProgressTheme | null | undefined, over: ProgressTheme | null | undefined): ProgressTheme | null {
     return mergeSlot(under, over);
   }
 }
@@ -668,6 +668,32 @@ export class MarkdownTheme {
   }
 }
 
+/** A float member as the C# record holds it: a single, or null. */
+const single = (value: number | null | undefined): number | null => (value == null ? null : Math.fround(value));
+
+/** The look of an item carried in a sortable list (#1602), which a list's own `style` comes ahead of: the
+ * defaults where neither sets a member are `SortPlacement`'s (`SortPlacement.look`). */
+export class SortableTheme {
+  liftedOpacity: number | null = null;
+  copyOpacity: number | null = null;
+  copyElevation: number | null = null;
+  maxLean: number | null = null;
+
+  constructor(config?: Partial<SortableTheme>) {
+    if (config) Object.assign(this, config);
+    // The C# record holds singles, and the controller builds one from what a list's element says
+    // (FloatSeamsTests): each float member is one here too.
+    this.liftedOpacity = single(this.liftedOpacity);
+    this.copyOpacity = single(this.copyOpacity);
+    this.maxLean = single(this.maxLean);
+  }
+
+  /** C# `SortableTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: SortableTheme | null | undefined, over: SortableTheme | null | undefined): SortableTheme | null {
+    return mergeSlot(under, over);
+  }
+}
+
 // Records: each hashes by its members, as `equals` compares it (`ValueTwinHashTests` holds this to the C#).
 hashesByValue(SizeLadder);
 hashesByValue(DensityLadder);
@@ -690,6 +716,7 @@ hashesByValue(TableTheme);
 hashesByValue(BadgeTheme);
 hashesByValue(CalendarTheme);
 hashesByValue(MarkdownTheme);
+hashesByValue(SortableTheme);
 
 // ---- from the bridge's JSON (C# `ThemeBridge.SlotJson`) ------------------------------------------
 // The bridge writes every slot by one rule: a member under its camel-cased name, a number as itself, an
@@ -1008,6 +1035,8 @@ export const badgeTheme = (data: SlotData): BadgeTheme => familySlot(new BadgeTh
 export const calendarTheme = (data: SlotData): CalendarTheme => familySlot(new CalendarTheme(), data);
 /** The rendered document's slot the bridge wrote. */
 export const markdownTheme = (data: SlotData): MarkdownTheme => familySlot(new MarkdownTheme(), data);
+/** The look of a carried item the bridge wrote. */
+export const sortableTheme = (data: SlotData): SortableTheme => familySlot(new SortableTheme(), data);
 
 /**
  * Every slot the browser's theme carries, by the name the bridge writes it under and the builder that
@@ -1033,6 +1062,7 @@ export const slotBuilders: Record<string, (data: SlotData) => unknown> = {
   badge: badgeTheme,
   calendar: calendarTheme,
   markdown: markdownTheme,
+  sortable: sortableTheme,
 };
 
 /**
@@ -1062,6 +1092,7 @@ export class AppThemeExtensions {
     badge: BadgeTheme | null = null,
     calendar: CalendarTheme | null = null,
     markdown: MarkdownTheme | null = null,
+    sortable: SortableTheme | null = null,
   ): AppTheme {
     // A map, so a slot's name is never confused with a member every object inherits; each merge once.
     const given = new Map<PropertyKey, object | null>([
@@ -1083,6 +1114,7 @@ export class AppThemeExtensions {
       ['badge', badge],
       ['calendar', calendar],
       ['markdown', markdown],
+      ['sortable', sortable],
     ]);
     const merged = new Map<PropertyKey, unknown>();
     return new Proxy(theme, {

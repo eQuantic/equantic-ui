@@ -11,6 +11,7 @@ export type { ICanvasPainter } from './shared/nodes';
 // name must resolve here exactly as it does in shared/runtime-exports.
 export type { RenderContext as BuildContext } from './core/types';
 export { CalendarNames } from './shared/calendar-names';
+export { CultureCalendar } from './shared/culture-calendar';
 
 export { StatelessComponent, StatefulComponent } from './core/component';
 // The C# `eQuantic.UI.Primitives.UiComponent` base surfaces in transpiled signatures (e.g. the
@@ -88,6 +89,7 @@ export { $eq } from './eq';
 export {
   installCulture,
   activeCulture,
+  activeTextDirection,
   setCulture,
   setCultureInvalidator,
   setCultureCatalogLoader,
@@ -125,6 +127,10 @@ export {
   Grid,
   GridTrack,
   AdaptiveNode,
+  LayoutBuilder,
+  LayoutId,
+  CustomMultiChildLayout,
+  CustomSingleChildLayout,
   Anchored,
   StyleDiff,
   ShadowSpec,
@@ -149,6 +155,8 @@ export {
   Group,
   MergeSemantics,
   ExcludeSemantics,
+  LabelPart,
+  DescriptionPart,
   RangeValue,
   Navigable,
   CameraPreview,
@@ -157,8 +165,11 @@ export {
   DropTarget,
   ContextTarget,
   Listener,
+  RawGestureDetector,
   Sortable,
   SortableItem,
+  DropZone,
+  DragItem,
   Flexible,
   Spacer,
   Stack,
@@ -177,12 +188,25 @@ export {
   Image,
   ScrollView,
   LoopMotion,
+  OpacityMask,
+  GlobalKey,
   GridPattern,
+  Pattern,
+  ArtworkPattern,
+  DrawingPattern,
+  ImagePattern,
+  TileLength,
+  OpacityGradient,
+  LinearOpacityGradient,
+  RadialOpacityGradient,
+  OpacityStop,
+  RadialExtent,
   LinearGradient,
   RadialGradient,
   InFlow,
   InheritedComponent,
   Theme,
+  Directionality,
   InView,
   Simulated,
   TextEntry,
@@ -201,6 +225,7 @@ export {
   ColorToken,
   SizeValue,
   EdgeInsets,
+  BoxConstraints,
   ContextRequest,
   PointerEvent,
   CornerRadii,
@@ -208,6 +233,8 @@ export {
   FluidSize,
   FontFamily,
   FontFile,
+  FrameMessage,
+  FramePost,
   Point,
   Rect,
   ScrollRequest,
@@ -217,14 +244,20 @@ export {
   TableOffset,
   TableRange,
   TableScrollRequest,
+  TextEdit,
+  TextEditingValue,
   TextReading,
   Transform2D,
   TreePlace,
   TypeStyle,
   VariantColors,
   WebContent,
+  ZoneAnnouncements,
+  ZoneDrop,
 } from './shared/value-types';
 export type { AppTheme } from './shared/value-types';
+export { ContentStyle } from './shared/content-style';
+
 export {
   ComponentContext,
   setPhotonTheme,
@@ -264,6 +297,7 @@ export {
   BadgeTheme,
   CalendarTheme,
   MarkdownTheme,
+  SortableTheme,
 } from './shared/theme-slots';
 // The vocabulary's interface defaults, which an app's twin delegates to where eqc has the
 // interface's signature and not its body (#414).
@@ -290,6 +324,7 @@ export {
   PhotonTheme,
 } from './shared/design-system.generated';
 export { Navigator } from './router/navigator';
+export { DevelopmentNotices } from './shared/development-notices';
 export { StyleBuilder } from './utils/style-builder';
 export { ClassBuilder, joinClasses, whenClass } from './utils/class-builder';
 
@@ -377,6 +412,12 @@ export interface EqConfig {
    * with an error that says so, rather than opening a stream nothing answers.
    */
   serverEvents?: boolean;
+  /**
+   * The origins of the pages allowed to frame this one and talk to it (`AllowFrameHostOrigins`,
+   * #2078): `IFrameHost` hears a message from one of them alone, and posts to them alone. Absent when
+   * the app allowed none.
+   */
+  frameHosts?: string[];
 }
 
 declare global {
@@ -413,3 +454,6 @@ export { WebPhotoLibrary } from './shared/devices/photo-library';
 export { WebFilePicker } from './shared/devices/file-picker';
 export { WebBiometrics } from './shared/devices/biometrics';
 export type { PickedImage } from './shared/devices/photo-library';
+
+// The bases an app's custom layout delegate extends (#1556).
+export { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './shared/layout-delegates';

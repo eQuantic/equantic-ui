@@ -179,7 +179,7 @@ internal sealed class TwinConstructor
                 // Declared as the member is: inferred from the value alone, an empty list was an
                 // `any[]` the checker refused (#1307).
                 if (start.RunsCode)
-                    statements.Add(JsStatement.Const(Evaluated(start.Slot), start.Value, _annotations ? $": {start.TsType}" : "")
+                    statements.Add(JsStatement.Const(Evaluated(start.Slot), start.Value, _annotations ? Annotated(start) : "")
                         with { Origin = start.Origin });
             var implicitException = ImplicitExceptionBase(type);
             if (single is not null)
@@ -752,7 +752,7 @@ internal sealed class TwinConstructor
     /// <summary>The declarations of the variables <paramref name="expression"/> declares (`out var n`),
     /// or null for none.</summary>
     private JsStatement? Declarations(ExpressionSyntax expression) =>
-        ExpressionVariableScanner.Declarations(expression, _annotations).Trim() is { Length: > 0 } declared
+        _converter.ExpressionVariables(expression, _annotations).Trim() is { Length: > 0 } declared
             ? JsStatement.Raw(declared)
             : null;
 
@@ -773,6 +773,30 @@ internal sealed class TwinConstructor
 
     /// <summary>The local a member's initializer is evaluated into before its base's constructor runs.</summary>
     private static string Evaluated(string slot) => "$$" + slot;
+
+    /// <summary>
+    /// The member's annotation, written a second time on the local that holds its start before the base's
+    /// constructor runs, and recorded as a write of each type of the source it names, as the member's own
+    /// declaration records it (#830). Unrecorded, the runtime's `NodeElement`, whose `_children` starts as
+    /// a list of `Element`, wrote one more `Element` than its writers recorded, and its import of
+    /// `./Element` was decided by the names its symbols name, the walk the record replaces.
+    /// </summary>
+    private string Annotated(Start start)
+    {
+        var annotation = $": {start.TsType}";
+        if (DeclaredType(start.Origin) is { } declared && _modelFor(declared) is { } model)
+            _converter.WrittenTwins.Wrote(model.GetSymbolInfo(declared).Symbol as ITypeSymbol ?? model.GetTypeInfo(declared).Type, annotation);
+        return annotation;
+    }
+
+    /// <summary>The type a member's declaration spells: a primary constructor's parameter, a property, a field.</summary>
+    private static TypeSyntax? DeclaredType(SyntaxNode? declaration) => declaration switch
+    {
+        ParameterSyntax parameter => parameter.Type,
+        PropertyDeclarationSyntax property => property.Type,
+        VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax declared } => declared.Type,
+        _ => null,
+    };
 
     /// <summary>Where a root stands among the roots.</summary>
     private static int Index(Constructors constructors, Root root) =>

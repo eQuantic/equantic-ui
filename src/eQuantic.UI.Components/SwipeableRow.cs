@@ -19,17 +19,23 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class SwipeableRow : StatelessComponent
 {
-    public SwipeableRow(VisualNode child, string actionLabel, Icons actionIcon,
-        Action? onAction = null)
+    public SwipeableRow(VisualNode child, VisualNode actionTitle, Icons actionIcon,
+        Action? onAction = null, ListTheme? style = null)
     {
         Child = child;
-        ActionLabel = actionLabel;
+        ActionTitle = actionTitle;
         ActionIcon = actionIcon;
         OnAction = onAction;
+        Style = style;
     }
 
     public VisualNode Child { get; init; }
-    public string ActionLabel { get; init; }
+    /// <summary>
+    /// What the revealed action shows under its icon: its words, or a node of the developer's own (#1615). A
+    /// <c>string</c> converts to a node, and a <see cref="Text"/> that names nothing is drawn as a caption on one line,
+    /// in the action's colour. The action is named by the words inside it, on both targets.
+    /// </summary>
+    public VisualNode ActionTitle { get; init; }
     public Icons ActionIcon { get; init; }
     public Action? OnAction { get; init; }
 
@@ -38,13 +44,19 @@ public sealed class SwipeableRow : StatelessComponent
     public bool Open { get; init; }
     public Action<bool>? OnOpenChanged { get; init; }
 
+    /// <summary>
+    /// This row's own style, member by member ahead of the theme's <see cref="IAppTheme.List"/> slot: a member left
+    /// null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public ListTheme? Style { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
         var colors = theme.Colors(ActionVariant);
-        // The theme's List slot, then the component's own (§3.10). The action's width is a comfortable
-        // thumb target, not a whole screen, and it is also how far the row slides open.
-        var slot = theme.List;
+        // The row's own style over the theme's List slot (§3.10). The action's width is a comfortable thumb
+        // target, not a whole screen, and it is also how far the row slides open.
+        var slot = ListTheme.Merge(theme.List, Style);
         var actionWidth = slot?.SwipeActionWidth ?? 96;
 
         var actionContent = new Column(gap: slot?.SwipeActionGap ?? 3)
@@ -55,17 +67,21 @@ public sealed class SwipeableRow : StatelessComponent
             Cross = CrossAlign.Center,
         };
         actionContent.Add(new Icon(ActionIcon, slot?.SwipeIconSize ?? IconSize.Dense, colors.OnBase));
-        actionContent.Add(new Text(ActionLabel, TypeRole.Caption, colors.OnBase, maxLines: 1));
+        // The action's look, stated on the box around its title for whatever it is (#1615).
+        actionContent.Add(new Box(new BoxStyle
+        {
+            Foreground = colors.OnBase,
+            Content = new ContentStyle { Role = TypeRole.Caption, MaxLines = 1 },
+        }, ActionTitle));
 
         var action = new Pressable(new Box(new BoxStyle
         {
             Width = actionWidth,
             Height = SizeValue.Fill,
             Background = colors.Base,
-        }, actionContent), OnAction)
-        {
-            Label = ActionLabel,
-        };
+        }, actionContent), OnAction);
+        // No Label: the action is named by the words of its title, as both targets name a control that states none
+        // (#1615).
 
         var surface = new Box(new BoxStyle
         {

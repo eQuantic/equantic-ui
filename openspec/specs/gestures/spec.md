@@ -46,3 +46,45 @@ transform, the surface's own or an ancestor's, SHALL enter the division.
 
 - **WHEN** the same `Draggable`, unturned, sits in a box turned 90° and is dragged 40px down the screen
 - **THEN** in Chromium its offset is 40px, drawn 40px down the screen, and a release reports 0.2
+
+### Requirement: A drag on the web leaves no text selected
+
+Every pointer gesture on the web's gesture core (a sortable list, a draggable, a sheet dismissed by dragging)
+SHALL clear the text selection its press started once the gesture arms, and SHALL keep any selection
+from starting or growing until the gesture ends, when the page's own `user-select` SHALL be given back. A
+press that never becomes a gesture SHALL leave the selection to the browser.
+
+#### Scenario: A sortable item made of text
+
+- **WHEN** a mouse drags a table's heading, a text with no press of its own, past another heading
+- **THEN** the column moves, and no text of the page is selected
+
+#### Scenario: A press that does not travel
+
+- **WHEN** a mouse presses on text in a sortable item and releases it without travelling past the slop
+- **THEN** whatever the browser selected stays selected
+
+#### Scenario: Text outside any gesture
+
+- **WHEN** a mouse drags across ordinary text after a gesture has ended
+- **THEN** the text is selected as the browser selects it
+
+#### Scenario: Two gestures at once
+
+- **WHEN** two gestures are armed together, two fingers each carrying an item, and the first ends
+- **THEN** no selection starts while the second is armed, and the page has its own `user-select` back
+  once the second ends
+
+### Requirement: A drag's click guard leaves with its click or its owner
+
+On the web, the click a browser sends where an armed drag on the gesture core was released SHALL reach nothing under the pointer. The guard that stops it SHALL be owned by the controller that followed the drag. The guard SHALL go, timer and listener, when it stops that click, and at once when its controller lets go. Otherwise it SHALL go 50 ms after the release. No timer of it SHALL be left once its controller let go.
+
+#### Scenario: The release's click
+
+- **WHEN** a pointer drags a draggable past the slop and lifts, and the browser sends its click
+- **THEN** the click presses nothing, and the guard goes with its timer
+
+#### Scenario: The controller lets go right after a drag
+
+- **WHEN** a pointer drags a draggable past the slop and lifts, and its controller is reset before any click
+- **THEN** no timer of the guard is left, and a click afterwards is the page's

@@ -51,6 +51,25 @@ public class FontWeightWindowsTests
     }
 
     /// <summary>
+    /// A variable file is set at the weight on its <c>wght</c> axis, as on the Mac and as a browser sets it
+    /// from the range an <c>@font-face</c> rule declares (#1061). DirectWrite set every weight from the file's
+    /// default instance, so a SemiBold heading in a shipped variable face drew at 400 on Windows and at 600 on
+    /// the web.
+    /// </summary>
+    [WindowsTheory]
+    [MemberData(nameof(FontWeightPhotonTests.AlongTheAxis), MemberType = typeof(FontWeightPhotonTests))]
+    public void AVariableFile_IsSetAtTheWeightOnItsAxis(FontWeight weight, float em)
+    {
+        using var text = new DirectWriteTextService();
+
+        var measured = text.Measure("Handgloves", Body with { Family = FontWeightPhotonTests.VariableFace, Weight = weight }, 1f,
+            float.PositiveInfinity, 1);
+
+        measured.Width.Should().BeApproximately(10 * 17 * em, 0.5f);
+        FaceResolution.Unresolved.Should().BeEmpty();
+    }
+
+    /// <summary>
     /// The catalog is the one authority on a file's weight: the file it weighs at 700 is drawn as the file
     /// draws, at 700 and at a heavier weight that falls back to it, as a browser draws a bold face a rule
     /// declares, never with a bold DirectWrite lays over it because the file itself says 400.

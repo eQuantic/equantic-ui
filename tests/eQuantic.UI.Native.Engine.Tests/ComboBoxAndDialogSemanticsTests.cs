@@ -1,7 +1,9 @@
 using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -48,7 +50,8 @@ public class ComboBoxAndDialogSemanticsTests
 
         var closed = host.Semantics().Should().ContainSingle().Subject;
         closed.Role.Should().Be(SemanticRole.ComboBox, "the field a listbox hangs from is the combobox, the web's own rule");
-        closed.Label.Should().Be("Lisbon", "it is read by the choice it shows");
+        closed.Label.Should().BeEmpty("a Select has no label, and a combobox is never named from what it shows (#1328)");
+        closed.Value.Should().Be("Lisbon", "the choice it shows is its value, as on the web");
         closed.Expanded.Should().BeFalse();
         closed.Checked.Should().BeNull("a combobox carries no check");
         closed.Selected.Should().BeNull("and no pick of its own; its options carry those");
@@ -56,13 +59,60 @@ public class ComboBoxAndDialogSemanticsTests
         Open(host);
 
         host.Semantics().Select(node => (node.Role, node.Label)).Should().Equal(
-            [(SemanticRole.ComboBox, "Lisbon"), (SemanticRole.Button, "Dismiss"),
+            [(SemanticRole.ComboBox, ""), (SemanticRole.Button, "Dismiss"),
              (SemanticRole.Option, "Lisbon"), (SemanticRole.Option, "Porto")],
             "the open list follows the field with nothing announced between them but the scrim the "
             + "web emits too, and in particular no layer: a listbox is no dialog to anyone");
         host.Semantics()[0].Expanded.Should().BeTrue();
         host.Semantics().Where(node => node.Role == SemanticRole.Option).Select(option => option.Selected)
             .Should().Equal([true, false]);
+    }
+
+    /// <summary>
+    /// A select names its combobox by its title (#1838, #2061): the combobox is announced by the title's words, with the
+    /// choice it shows as its value, and the title is read where it stands, as a field's is. With the title left to the
+    /// form, nothing is drawn above the field and its semantic label names it. A title of nothing but spaces is none
+    /// (#1988). A combobox is never named from its content, so before the label a select had no name on any target.
+    /// </summary>
+    [Theory]
+    [InlineData("City", null, false, "City", true)]
+    [InlineData("City", "Destination city", true, "Destination city", false)]
+    [InlineData("   ", null, false, "", false)]
+    public void ASelect_IsAComboBoxNamedByItsTitle_WithItsChoiceAsItsValue(string title, string? semanticLabel, bool hidden,
+        string named, bool drawn)
+    {
+        var host = Render(new Select(["Lisbon", "Porto"], 0, _ => { }, title: title, semanticLabel: semanticLabel)
+        {
+            TitleHidden = hidden,
+        });
+
+        var stops = host.Semantics();
+        stops.Where(stop => stop.Role == SemanticRole.StaticText).Select(stop => stop.Label).Should()
+            .Equal(drawn ? [title] : [], "a drawn title is read where it stands, and names the combobox");
+        var field = stops.Should().ContainSingle(stop => stop.Role != SemanticRole.StaticText).Subject;
+        field.Role.Should().Be(SemanticRole.ComboBox);
+        field.Label.Should().Be(named);
+        field.Value.Should().Be("Lisbon", "the choice the field shows is its value");
+        // What is drawn above the field: the label's own line, or nothing at all.
+        var labels = Texts(host.LastFrame!.Root).Where(text => text != "Lisbon").ToList();
+        if (drawn) labels.Should().Equal([title], "the title is drawn above the field");
+        else labels.Should().BeEmpty("nothing is drawn above the field: the form draws its own label, or there is none");
+
+        // The web draws the same: the text the realized page holds, beside the name the parity suite compares.
+        using var web = new ComponentTester(Theme, width: 400);
+        web.Pump(new Select(["Lisbon", "Porto"], 0, _ => { }, title: title, semanticLabel: semanticLabel) { TitleHidden = hidden });
+        var drawnOnTheWeb = System.Text.RegularExpressions.Regex.Matches(web.Html, ">([^<]+)<").Select(match => match.Groups[1].Value)
+            .Where(text => text != "Lisbon").ToList();
+        if (drawn) drawnOnTheWeb.Should().Equal([title], "the web draws the title above the field too");
+        else drawnOnTheWeb.Should().BeEmpty("the web draws nothing above the field either");
+    }
+
+    private static IEnumerable<string> Texts(LayoutNode node)
+    {
+        if (node.Source is Text { Content: var content }) yield return content;
+        foreach (var child in node.Children)
+            foreach (var text in Texts(child))
+                yield return text;
     }
 
     /// <summary>A grouped Select's open list names each group and then walks into it (#677): the
@@ -76,7 +126,7 @@ public class ComboBoxAndDialogSemanticsTests
         Open(host);
 
         host.Semantics().Select(node => (node.Role, node.Label)).Should().Equal(
-            [(SemanticRole.ComboBox, "Lisboa"), (SemanticRole.Button, "Dismiss"),
+            [(SemanticRole.ComboBox, ""), (SemanticRole.Button, "Dismiss"),
              (SemanticRole.Option, "Lisboa"), (SemanticRole.Group, "A seguir"), (SemanticRole.Option, "Braga")],
             "the heading is the group's name, read once: as the group, never again as text");
         host.Semantics().Where(node => node.Role == SemanticRole.Option).Select(option => option.Selected)
@@ -191,7 +241,7 @@ public class ComboBoxAndDialogSemanticsTests
     [Fact]
     public void ATimePickersTriggerIsAComboBoxToo()
     {
-        var host = Render(new TimePicker(new TimeOnly(9, 30), _ => { }, label: "Arrival"));
+        var host = Render(new TimePicker(new TimeOnly(9, 30), _ => { }, semanticLabel: "Arrival"));
 
         host.Semantics().Should().ContainSingle(node => node.Role == SemanticRole.ComboBox)
             .Which.Should().Match<SemanticNode>(field => field.Label == "Arrival" && field.Expanded == false);
@@ -223,7 +273,7 @@ public class ComboBoxAndDialogSemanticsTests
     [Fact]
     public void ADatePickersCalendarIsADialog()
     {
-        var host = Render(new DatePicker(new DateOnly(2026, 7, 17), _ => { }, label: "Departure"));
+        var host = Render(new DatePicker(new DateOnly(2026, 7, 17), _ => { }, title: "Departure"));
         host.Semantics().Should().NotContain(node => Dialogs.Contains(node.Role));
 
         Open(host);
@@ -299,13 +349,13 @@ public class ComboBoxAndDialogSemanticsTests
 
         var asComponent = Render(new Anchored(new Button("Pick"), list) { PanelRole = AnchorPanelRole.Listbox });
         asComponent.Semantics().Should().ContainSingle(node => node.Role == SemanticRole.ComboBox)
-            .Which.Label.Should().Be("Pick");
+            .Which.Value.Should().Be("Pick");
 
         var sized = new Box(new BoxStyle { Width = 200 },
             new Pressable(new Text("Size", TypeRole.Label), () => { }) { Expanded = false });
         var wrapped = Render(new Anchored(sized, list) { PanelRole = AnchorPanelRole.Listbox });
         wrapped.Semantics().Should().ContainSingle()
-            .Which.Should().Match<SemanticNode>(field => field.Role == SemanticRole.ComboBox && field.Label == "Size",
+            .Which.Should().Match<SemanticNode>(field => field.Role == SemanticRole.ComboBox && field.Value == "Size",
                 "a box that only sizes the trigger is not what a reader meets in its place");
 
         var row = new Row(gap: Space.S2);
@@ -332,8 +382,8 @@ public class ComboBoxAndDialogSemanticsTests
     {
         Render(new Select(["Lisbon", "Porto"], 0, _ => { }) { Disabled = true }).Semantics().Should().ContainSingle()
             .Which.Should().Match<SemanticNode>(field => field.Role == SemanticRole.ComboBox
-                && field.Disabled && field.Expanded == false && field.Label == "Lisbon");
-        Render(new TimePicker(new TimeOnly(9, 30), _ => { }, label: "Arrival") { Disabled = true }).Semantics()
+                && field.Disabled && field.Expanded == false && field.Label == "" && field.Value == "Lisbon");
+        Render(new TimePicker(new TimeOnly(9, 30), _ => { }, semanticLabel: "Arrival") { Disabled = true }).Semantics()
             .Should().ContainSingle(node => node.Role == SemanticRole.ComboBox)
             .Which.Should().Match<SemanticNode>(field => field.Disabled && field.Label == "Arrival");
     }
@@ -341,7 +391,7 @@ public class ComboBoxAndDialogSemanticsTests
     /// <summary>
     /// A combobox an author LABELLED is named by the label, and what its field shows is its value,
     /// as a select-only combobox's content is on the web: "Country, Brazil", never "Country" alone.
-    /// Unlabelled, what it shows is its name, the way a Select's own field reads.
+    /// Unlabelled, it has no name and what it shows is still its value, as the web reads it (#1328).
     /// </summary>
     [Fact]
     public void ALabelledComboBoxSaysTheChoiceItShowsAsItsValue()
@@ -356,7 +406,7 @@ public class ComboBoxAndDialogSemanticsTests
                 && field.Label == "Country" && field.Value == "Brazil");
 
         Render(new Select(["Lisbon", "Porto"], 0, _ => { })).Semantics().Should().ContainSingle()
-            .Which.Should().Match<SemanticNode>(field => field.Label == "Lisbon" && field.Value == null,
-                "unlabelled, the choice it shows is its name and is not read twice");
+            .Which.Should().Match<SemanticNode>(field => field.Label == "" && field.Value == "Lisbon",
+                "unlabelled, the choice it shows is its value and not a name it does not have");
     }
 }

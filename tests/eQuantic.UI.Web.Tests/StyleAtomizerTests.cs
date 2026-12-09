@@ -42,25 +42,49 @@ public class StyleAtomizerTests
         // the standard name — the class was on the element and did nothing.
         ("backdrop-filter", "blur(8px)"),
         ("-webkit-backdrop-filter", "blur(8px)"),
+        // A declaration whose hash starts as an adaptive gate's name does (vc191n): both twins write its
+        // class outside the gates' namespace, or the runtime takes it for a gate (#2133).
+        ("height", "38px"),
+    ];
+
+    /// <summary>
+    /// A theme an app can write and the shipped palette does not hold, where a role's whole value sits inside another
+    /// role's written colour: the fixture names it (<c>"theme":"shared-pair"</c>) and the twin replays these entries
+    /// under the same theme. A composite value is read once, so each fallback is the role's own pair (#2009).
+    /// </summary>
+    private static readonly SharedPairTheme SharedPair = new(PhotonTheme.Instance);
+
+    private static readonly (string Prop, string Value)[] SharedPairCanonical =
+    [
+        ("border", $"1px solid {TokenCss.Value(SharedPair.BorderStrong)}"),
+        ("border", $"1px solid {TokenCss.Value(SharedPair.Border)}"),
+        ("box-shadow", $"0 0 0 1px {TokenCss.Value(SharedPair.BorderStrong)}, 0 0 0 2px {TokenCss.Value(SharedPair.Border)}"),
     ];
 
     [Fact]
     public void CanonicalDeclarations_MatchTheSharedFixture()
     {
-        var vars = ThemeVarMap.For(PhotonTheme.Instance);
         var sink = new StyleSink();
         var json = new StringBuilder("[\n");
         var first = true;
-        foreach (var (prop, value) in Canonical)
-        {
-            var rewritten = vars.Rewrite(value);
-            var className = sink.ClassFor(prop, rewritten);
-            if (!first) json.Append(",\n");
-            first = false;
-            json.Append($"  {{\"prop\":\"{prop}\",\"value\":{System.Text.Json.JsonSerializer.Serialize(value)}," +
-                        $"\"rewritten\":{System.Text.Json.JsonSerializer.Serialize(rewritten)},\"class\":\"{className}\"}}");
-        }
+        Append(PhotonTheme.Instance, null, Canonical);
+        Append(SharedPair, "shared-pair", SharedPairCanonical);
         json.Append("\n]\n");
+
+        void Append(IAppTheme theme, string? name, (string Prop, string Value)[] declarations)
+        {
+            var vars = ThemeVarMap.For(theme);
+            foreach (var (prop, value) in declarations)
+            {
+                var rewritten = vars.Rewrite(value);
+                var className = sink.ClassFor(prop, rewritten);
+                if (!first) json.Append(",\n");
+                first = false;
+                json.Append(name is null ? "  {" : $"  {{\"theme\":\"{name}\",");
+                json.Append($"\"prop\":\"{prop}\",\"value\":{System.Text.Json.JsonSerializer.Serialize(value)}," +
+                            $"\"rewritten\":{System.Text.Json.JsonSerializer.Serialize(rewritten)},\"class\":\"{className}\"}}");
+            }
+        }
 
         var path = FixturePath();
         if (Environment.GetEnvironmentVariable("EQ_UPDATE_ATOMIC_FIXTURE") == "1")
@@ -134,6 +158,25 @@ public class StyleAtomizerTests
 
         // And a genuine occurrence inside a composite still rewrites.
         vars.Rewrite($"1px solid {surface}").Should().Be($"1px solid var(--eq-color-surface, {surface})");
+    }
+
+    /// <summary>
+    /// The names an adaptive gate takes (<c>eq-v</c> and <c>c</c>, <c>m</c> or <c>x</c>) are the gates' alone:
+    /// the runtime tells a gate by its name, and the sink keeps both under one dictionary of names, so a
+    /// declaration whose hash starts as a gate's does is written after an underscore. <c>height:38px</c>
+    /// hashed to <c>vc191n</c>, and the box that carried it was taken for a gate's arm, which draws no box
+    /// (#2133).
+    /// </summary>
+    [Fact]
+    public void ADeclaration_IsNeverNamedAsAnAdaptiveGateIs()
+    {
+        var sink = new StyleSink();
+
+        StyleAtomizer.Hash("height:38px").Should().Be("vc191n", "the hash spells the start of a compact gate's name");
+        var className = sink.ClassFor("height", "38px");
+
+        className.Should().Be("eq-_vc191n", "an underscore is outside base 36, so no other class is named so");
+        sink.Css.Should().Contain(".eq-_vc191n{height:38px}");
     }
 
     [Fact]

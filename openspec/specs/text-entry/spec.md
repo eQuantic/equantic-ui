@@ -98,3 +98,80 @@ not, on the web as on Photon, so that what is typed first replaces it.
 
 - **WHEN** an autofocused entry with `SelectOnFocus` holding `App.cs` is mounted and `Main.cs` typed
 - **THEN** it holds `Main.cs`
+
+### Requirement: A text entry says what kind of value it takes
+
+A `TextEntry` SHALL take a `Kind`, a `TextEntryKind` of `Text` (the default), `Email`, `Phone`, `Url`,
+`Number`, `Decimal`, `SignedNumber` or `SignedDecimal`. On the web, a single-line entry SHALL lower to the input
+that opens each kind's keyboard and offers its autofill: `Email` to `type="text"`, `inputmode="email"` and
+`autocomplete="email"`; `Phone` to `type="tel"`, `inputmode="tel"` and `autocomplete="tel"`; `Url` to `type="text"`,
+`inputmode="url"` and `autocomplete="url"`; `Number` to `type="text"` and `inputmode="numeric"`;
+`Decimal` to `type="text"` and `inputmode="decimal"`; `SignedNumber` and `SignedDecimal` to `type="text"` and
+`inputmode="text"`, the text keyboard, whose numbers page has the minus, since neither the digits pad nor the
+decimal pad an iPhone opens for `numeric` and `decimal` has one. Every kind but `Text` SHALL say
+`spellcheck="false"`, `autocapitalize="none"` and `autocorrect="off"`, since Safari autocorrects, and offers words
+over the keyboard, until it reads `off`. An obscured entry SHALL stay `type="password"`, with
+its kind's `inputmode` and no `autocomplete`. The server's lowering and the browser's SHALL be the same element. A
+multi-line entry SHALL take no kind's attributes.
+
+#### Scenario: An e-mail field
+
+- **WHEN** an entry of kind `Email` is lowered on the server and in the browser
+- **THEN** both are an `input` with `type="text"`, `inputmode="email"`, `autocomplete="email"`,
+  `spellcheck="false"`, `autocapitalize="none"` and `autocorrect="off"`
+
+#### Scenario: A PIN
+
+- **WHEN** an obscured entry of kind `Number` is lowered
+- **THEN** it is `type="password"` with `inputmode="numeric"`
+
+#### Scenario: A signed decimal
+
+- **WHEN** an entry of kind `SignedDecimal` is lowered on the server and in the browser
+- **THEN** both are an `input` with `type="text"`, `inputmode="text"`, no `autocomplete`, `spellcheck="false"`,
+  `autocapitalize="none"` and `autocorrect="off"`
+
+#### Scenario: Every kind says its keyboard
+
+- **WHEN** an entry of each kind of the enum but `Text` is lowered
+- **THEN** each carries an `inputmode`
+
+#### Scenario: The caret of an autofocused e-mail field
+
+- **WHEN** an autofocused entry of kind `Email` holding `a@b` is mounted in a browser
+- **THEN** its caret is at the end of `a@b` and nothing throws
+
+#### Scenario: No word suggestions over a signed field
+
+- **WHEN** a signed field takes the keyboard in Safari on an iPhone
+- **THEN** the text keyboard opens with no word suggestions over it
+
+### Requirement: A field may leave its label out of the drawing
+
+A `TextInput`, a `DatePicker` or a `DateTimePicker` (its date's field) with `LabelHidden` SHALL draw no
+label above its field, and the field SHALL still be named by the label for assistive technology. A page
+that draws it again with `LabelHidden` changed SHALL see the change.
+
+#### Scenario: A form that draws its own label
+
+- **WHEN** a form draws `Text("Delivery day")` above a `DatePicker` labelled "Delivery day" with
+  `LabelHidden`
+- **THEN** one static text named "Delivery day" is drawn, and the field is named "Delivery day"
+
+#### Scenario: Hidden on a redraw
+
+- **WHEN** the form starts drawing its own label and hands the picker `LabelHidden` on the next drawing
+- **THEN** the picker's label leaves the drawing
+
+### Requirement: A text entry carries a formatter, and the input family hands it on
+
+A `TextEntry` SHALL carry a `Formatter`, an `ITextInputFormatter` that answers each `TextEdit` (the range it
+replaces, the text, and whether it was typed, pasted, or deleted backward or forward) and each `TextCommand` (undo,
+redo, the overwrite toggle) with a `TextEditingValue`, and says whether the field takes prose, whether it
+overwrites, and which characters are its own. `TextInput` and `FormInput` SHALL take a `formatter` and hand it to
+their entry, across a parent's rebuilds.
+
+#### Scenario: A rebuild keeps the formatter
+
+- **WHEN** a parent builds a `TextInput` with a formatter, then builds it again with a second formatter
+- **THEN** the entry carries the first one after the first build and the second one after the second

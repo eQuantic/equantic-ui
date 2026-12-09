@@ -33,7 +33,7 @@ builder.Services.AddUI(options =>
            // the query and the cookie (below), so the alternates carry it the same way — a site
            // serving each language on its own path says PathPrefix() instead, and one whose
            // translations are separate pages answers with its own lambda.
-           .UseAlternateLinks(AlternateUrls.QueryString(), "en", "pt-BR", "es")
+           .UseAlternateLinks(AlternateUrls.QueryString(), "en", "pt-BR", "es", "ar")
            // What the server publishes, heard by the live screen: the topics a page may subscribe
            // to, each with who may hear it. Anyone may hear the console's quotes.
            .UseServerEvents(events => events.Topic("console:{feed}", rule => rule.AllowAnonymous()))
@@ -44,6 +44,10 @@ builder.Services.AddUI(options =>
            // request's nonce, GTM's hosts are the SDK's to add, and nothing here names a source. The
            // e2e suite loads every page under it and fails on a single violation (#1270).
            .UseContentSecurityPolicy()
+           // The pages that may frame this app's pages and talk to them, as the frames screen does from
+           // localhost to the same app at 127.0.0.1. EQuantic:FrameHost:AllowedOrigins adds the e2e
+           // suite's port, and each one joins the policy's frame-ancestors by itself.
+           .AllowFrameHostOrigins("http://localhost:5201")
            // The document (its surface, text, face, selection and scrollbars) is the theme's, so
            // the shell says only what the page is.
            .ConfigureHtmlShell(shell => shell
@@ -66,8 +70,9 @@ var app = builder.Build();
 // next request — the SDK invents no transport of its own.
 app.UseRequestLocalization(options =>
 {
-    options.AddSupportedUICultures("en", "pt-BR", "es");
-    options.AddSupportedCultures("en", "pt-BR", "es");
+    // Arabic reads right to left: the shell says dir="rtl" from .NET's TextInfo, and the pages mirror.
+    options.AddSupportedUICultures("en", "pt-BR", "es", "ar");
+    options.AddSupportedCultures("en", "pt-BR", "es", "ar");
 });
 
 // Serve static files (including compiled JS)

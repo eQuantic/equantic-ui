@@ -11,13 +11,16 @@ namespace eQuantic.UI.Components;
 internal static class MenuPanel
 {
     /// <summary>The panel: one row per item, the highlighted one filled while the menu is open, a disabled one
-    /// dimmed and still announced, each choosing through <paramref name="choose"/>.</summary>
+    /// dimmed and still announced, each choosing through <paramref name="choose"/>. <paramref name="style"/> is
+    /// the menu's own, laid over the theme's slot, and <paramref name="itemBuilder"/>, when given, draws what each
+    /// row shows.</summary>
     public static VisualNode Build(ComponentContext context, IReadOnlyList<MenuItem> items, bool open, int highlight,
-        Action<int> choose)
+        Action<int> choose, MenuTheme? style, Func<int, VisualNode>? itemBuilder)
     {
         var theme = context.Theme;
-        // The menus' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value the theme names, or today's.
-        var slot = theme.Menu;
+        // The menu's own style over the menus' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value either names,
+        // or today's.
+        var slot = MenuTheme.Merge(theme.Menu, style);
 
         var list = new Column(gap: 0) { Width = SizeValue.Fill };
         for (var i = 0; i < items.Count; i++)
@@ -31,15 +34,21 @@ internal static class MenuPanel
                 Width = SizeValue.Fill,
                 Height = SizeValue.Fill,
             };
-            if (item.Icon is { } glyph)
-                row.Add(new Icon(glyph, IconSize.Dense,
-                    item.Destructive ? theme.Colors(Variant.Destructive).Base : theme.TextSecondary));
-            // ONE line: a menu item is a single line on every platform that has menus, and a label
-            // that does not fit ellipsizes rather than growing the row it lives in — a wrapped
-            // label overflowed a fixed-height row and read as broken text.
-            row.Add(new Text(item.Label, TypeRole.BodyM,
-                item.Destructive ? theme.Colors(Variant.Destructive).Base : theme.TextPrimary,
-                maxLines: 1));
+            var tone = item.Destructive ? theme.Colors(Variant.Destructive).Base : theme.TextPrimary;
+            // The builder draws the content and the menu keeps the row: its height, its highlight, its press
+            // and its role. Without one, the item's glyph and its label.
+            if (itemBuilder is { } build)
+                row.Add(build(index));
+            else
+            {
+                if (item.Icon is { } glyph)
+                    row.Add(new Icon(glyph, IconSize.Dense,
+                        item.Destructive ? theme.Colors(Variant.Destructive).Base : theme.TextSecondary));
+                // ONE line: a menu item is a single line on every platform that has menus, and a label
+                // that does not fit ellipsizes rather than growing the row it lives in — a wrapped
+                // label overflowed a fixed-height row and read as broken text.
+                row.Add(new Text(item.Label, TypeRole.BodyM, tone, maxLines: 1));
+            }
 
             var surface = new Box(new BoxStyle
             {
@@ -48,6 +57,8 @@ internal static class MenuPanel
                 Width = SizeValue.Fill,
                 Opacity = item.Disabled ? theme.DisabledOpacity : null,
                 Background = open && index == highlight && !item.Disabled ? theme.SurfaceSubtle : null,
+                // The colour the item's label takes, handed to a builder's content that names none.
+                Foreground = itemBuilder is null ? null : tone,
                 Hover = item.Disabled ? null : new StyleDiff { Background = theme.SurfaceSubtle },
             }, row);
 
@@ -58,6 +69,13 @@ internal static class MenuPanel
             {
                 Disabled = item.Disabled,
                 Role = PressableRole.MenuItem,
+                // The keyboard stays on the trigger while the menu shows (the arrows walk the items as
+                // its aria-activedescendant), and a press on an item leaves it there too. An item that
+                // took the focus left with its menu in the pass its press ran, so a dialog the item
+                // opened recorded nothing to give the focus back to (#1812).
+                CanRequestFocus = false,
+                // The content a builder drew carries no text to name the item by, so its label is said.
+                Label = itemBuilder is null ? null : item.Label,
             });
         }
 

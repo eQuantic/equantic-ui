@@ -20,7 +20,7 @@ namespace eQuantic.UI.Web.Tests;
 public class CalendarNamesFixtureTests
 {
     private static readonly string[] Cultures =
-        ["en-US", "pt-BR", "es-ES", "fr-FR", "de-DE", "ja-JP", "ar-EG", "en-GB", "ru-RU", "zh-CN"];
+        ["en-US", "pt-BR", "pt-PT", "es-ES", "fr-FR", "de-DE", "ja-JP", "ar-EG", "en-GB", "ru-RU", "zh-CN"];
 
     /// <summary>Derived from THIS file's location, not from the build output — the repository's
     /// own convention (StyleAtomizerTests, FormatSubsetTests), and deterministic where a walk up
@@ -79,9 +79,11 @@ public class CalendarNamesFixtureTests
     /// does — and a pin that fails on two of three hosts is measuring the host.
     /// </para>
     /// <para>
-    /// What IS ours is the mapping, and it has already been wrong once: <c>DayNamesShort</c> must
-    /// read <c>AbbreviatedDayNames</c> and never <c>ShortestDayNames</c>, which is the finding
-    /// that shaped <see cref="CalendarNames"/>. That swap is what this catches, on any ICU.
+    /// What IS ours is the mapping, and one table: <c>DayNamesShort</c> heads a day's column, and it reads
+    /// CLDR's short width from the table the SDK carries, never the host's <c>ShortestDayNames</c>, which
+    /// Windows answers with the narrow width (#2032). It read <c>AbbreviatedDayNames</c> until pt-PT's whole
+    /// words were cut to "domi…" in a 44 dp column (#2019). <see cref="TheHeaderNamesItsDaysOneWay_OnEveryHost"/>
+    /// names what that table holds.
     /// </para>
     /// </summary>
     [Fact]
@@ -96,9 +98,6 @@ public class CalendarNamesFixtureTests
             {
                 CultureInfo.CurrentCulture = culture;
 
-                CalendarNames.DayNamesShort.Should().Equal(format.AbbreviatedDayNames,
-                    "{0}'s abbreviations are AbbreviatedDayNames — ShortestDayNames is different "
-                    + "data the twin's Intl has no equivalent for", name);
                 CalendarNames.DayNamesLong.Should().Equal(format.DayNames, "{0}", name);
                 CalendarNames.FirstDayOfWeek.Should().Be((int)format.FirstDayOfWeek, "{0}", name);
                 CalendarNames.ShortDatePattern.Should().Be(format.ShortDatePattern, "{0}", name);
@@ -115,6 +114,64 @@ public class CalendarNamesFixtureTests
             }
         }
     }
+
+    /// <summary>
+    /// What a calendar's header SAYS, the same on every host (#2032). Until the SDK carried CLDR's short width,
+    /// the header was the host .NET's <c>ShortestDayNames</c>: these names on macOS and Linux, and on Windows the
+    /// narrow width, "D S T Q Q S S" for pt-PT and "S M T W T F S" for en-US, measured on the runners of #2029.
+    /// The Windows and Linux runners both run this case, and both read these names. zh-TW is the name .NET uses
+    /// without the script its region implies, which CLDR files under zh-Hant-TW.
+    /// </summary>
+    [Theory]
+    [InlineData("pt-PT", new[] { "dom.", "seg.", "ter.", "qua.", "qui.", "sex.", "sáb." })]
+    [InlineData("pt-BR", new[] { "dom.", "seg.", "ter.", "qua.", "qui.", "sex.", "sáb." })]
+    [InlineData("en-US", new[] { "Su", "Mo", "Tu", "We", "Th", "Fr", "Sa" })]
+    [InlineData("de-DE", new[] { "So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa." })]
+    [InlineData("zh-CN", new[] { "周日", "周一", "周二", "周三", "周四", "周五", "周六" })]
+    [InlineData("zh-TW", new[] { "日", "一", "二", "三", "四", "五", "六" })]
+    public void TheHeaderNamesItsDaysOneWay_OnEveryHost(string culture, string[] names)
+    {
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo(culture);
+            CalendarNames.DayNamesShort.Should().Equal(names, "the header reads CLDR {0}'s short width", CldrDayNamesVersion);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    /// <summary>The invariant culture keeps .NET's own names, which are .NET's constants on every host, and
+    /// what the lookup hands out is a copy, so no caller can write into the table.</summary>
+    [Fact]
+    public void TheInvariantCultureKeepsDotNetsNames_AndTheTableIsNeverHandedOut()
+    {
+        CalendarNames.DayNamesShortFor(CultureInfo.InvariantCulture)
+            .Should().Equal("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa");
+
+        var english = CalendarNames.DayNamesShortFor(new CultureInfo("en-US"));
+        english.Should().NotBeAssignableTo<string[]>("an array could be cast back and written into the table");
+        FluentActions.Invoking(() => ((IList<string>)english)[0] = "written").Should().Throw<NotSupportedException>();
+        CalendarNames.DayNamesShortFor(new CultureInfo("en-US"))[0].Should().Be("Su");
+    }
+
+    /// <summary>A culture whose names the app set itself keeps them: they are the app's choice, and the carried
+    /// table only replaces what the host would have answered.</summary>
+    [Fact]
+    public void ACultureWhoseNamesTheAppSet_KeepsThem()
+    {
+        var culture = (CultureInfo)new CultureInfo("en-US").Clone();
+        culture.DateTimeFormat.ShortestDayNames = ["S1", "M2", "T3", "W4", "T5", "F6", "S7"];
+
+        CalendarNames.DayNamesShortFor(culture).Should().Equal("S1", "M2", "T3", "W4", "T5", "F6", "S7");
+    }
+
+    /// <summary>The CLDR release the table was read from, named by the file the generator writes.</summary>
+    private static string CldrDayNamesVersion =>
+        typeof(CalendarNames).Assembly.GetType("eQuantic.UI.Primitives.CldrDayNames")!
+            .GetField("Version")!.GetValue(null) as string ?? "?";
 
     /// <summary>
     /// The committed fixture is a SAMPLE for <c>calendar-names.spec.ts</c>, not a pin: the twin

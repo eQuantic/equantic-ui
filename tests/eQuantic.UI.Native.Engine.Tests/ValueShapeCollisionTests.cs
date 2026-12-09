@@ -58,15 +58,19 @@ public class ValueShapeCollisionTests
     private static readonly Dictionary<string, (string[] Types, string Reason)> Known = new()
     {
         ["Single,Single,Single,Single"] = (
-            ["CornerRadii", "Curve", "EdgeInsets", "LinearColor", "Rect"],
+            ["CornerRadii", "Curve", "EdgeInsets", "PremultipliedColor", "Rect"],
             "four floats, five unrelated meanings: four corners, a cubic-bezier's two control "
-            + "points, four insets, premultiplied linear RGBA, and a box's origin and extent. "
+            + "points, four insets, premultiplied encoded RGBA, and a box's origin and extent. "
             + "Nothing here composes with anything else here."),
         ["Single,Single"] = (
-            ["FrameTick", "Point", "Size"],
-            "a position, an extent, and a clock reading (seconds and delta). Point and Size are "
-            + "deliberately NOT one type: adding two sizes is meaningless and adding two points is "
-            + "not, which is the distinction dart:ui draws with Offset and Size and we draw here."),
+            ["FrameTick", "OpacityStop", "Point", "Size"],
+            "a position, an extent, a clock reading (seconds and delta), and a mask's stop (#1938). Point "
+            + "and Size are deliberately NOT one type: adding two sizes is meaningless and adding two points "
+            + "is not, which is the distinction dart:ui draws with Offset and Size and we draw here. "
+            + "OpacityStop JOINED this group asked its own reason rather than let in on theirs: it is an "
+            + "opacity (0 to 1) at an offset along a gradient's ray, a pair that is ordered along its "
+            + "list and read nowhere but an OpacityGradient, where a position's and an extent's components are "
+            + "unrelated lengths. It is never added to, converted to or passed as any of them."),
         ["Int32,Int32,Int32"] = (
             ["CodeDiffFold", "TreePlace"],
             "three ints, two unrelated meanings: a folded run of a diff's lines (where it starts on each "
@@ -81,6 +85,11 @@ public class ValueShapeCollisionTests
             "a spreadsheet cell is (row, column) and a caret is (line, character). They look alike "
             + "and are never interchanged: one indexes a grid, the other a text buffer, and one of "
             + "them is 1-based to its user."),
+        ["Single,Boolean"] = (
+            ["MeasuredLine", "TileLength"],
+            "a laid-out line's width and whether it was cut short, and one side of a tile (#1937): a number and "
+            + "whether it is a fraction of the area rather than dp. One is a measurement the text engine answers, "
+            + "the other a request a pattern makes; neither is ever read as the other."),
         ["Single,Single,Single"] = (
             ["FluidSize", "MotionVector", "RangeValue", "SpringSpec"],
             "a device's three axes of acceleration, a spring's stiffness, damping and mass, and "

@@ -72,3 +72,40 @@ A variable a local declaration or a `for` head declares SHALL be written with th
 
 - **WHEN** a method declares `for (EmittedChain? at = this; at != null; at = at.Parent) depth++;`
 - **THEN** the twin writes `for (let at: EmittedChain | null = this; …)`, and the runtime's `tsc` accepts it, where `let at = this` fails with TS2322
+
+### Requirement: A using with no declaration writes the same module on every compile
+
+A `using` whose resource is an expression and no declaration, `using (Open())`, SHALL hold the resource under one
+fixed name the C# source cannot spell, in the block its lowering opens, so the same C# SHALL write the same module on
+every compile, and a nested one SHALL hold and dispose its own.
+
+#### Scenario: Two compiles of one using
+
+- **WHEN** the same `using ((IDisposable?)null) { … }` is compiled twice
+- **THEN** both write the same module, holding the resource as `const $disposable`; a name drawn from a fresh `Guid`
+  wrote another one each time
+
+#### Scenario: Two nested resources with no name
+
+- **WHEN** `using (new Res(log, "a")) using (new Res(log, "b")) { log.Add("body"); }` runs
+- **THEN** the log reads `body,b,a`, as in .NET
+
+### Requirement: A local inferred from this is its class
+
+A local whose type C# infers from `this` SHALL cross typed as the class, by the name its twin has, and SHALL let null
+through only where a value assigned to it later may be null by C#'s flow state.
+
+#### Scenario: A walk to null
+
+- **WHEN** `var n = this` is walked with `n = n.Next`, where `Next` is nullable
+- **THEN** the twin declares `let n: Node | null = this`, and the runtime's `tsc` reads it without TS2322
+
+#### Scenario: A sibling assigned
+
+- **WHEN** `var best = this` is later assigned another instance
+- **THEN** the twin declares `let best: Node = this`
+
+#### Scenario: A closure that reads it
+
+- **WHEN** `var self = this` is only read, by a lambda
+- **THEN** the twin declares `let self: Node = this`, so the lambda reads an instance

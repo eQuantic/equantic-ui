@@ -36,7 +36,7 @@ public class Wave2ComponentTests
     {
         var isChecked = Render(new Checkbox(true, () => { }, "Agree"));
         isChecked.Tag.Should().Be("button", "the whole row is the target");
-        var box = isChecked.Children[0].Children[0];
+        var box = isChecked.Children[0].Children[0].Children[0]; // button → the title's look → row → box
         box.Attributes["style"].Should().Contain("width: 22px");
         box.Attributes["style"].Should().Contain($"background-color: {TokenCss.Value(Theme.Colors(Variant.Primary).Base)}");
 
@@ -51,10 +51,10 @@ public class Wave2ComponentTests
         var on = Render(new Switch(true, () => { }));
         var stack = on.Children[0];
         stack.Children[0].Children[0].Attributes["style"].Should().Contain("width: 52px");
-        stack.Children[1].Attributes["style"].Should().Contain("right: 3px", "on anchors the thumb at the end");
+        stack.Children[1].Attributes["style"].Should().Contain("inset-inline-end: 3px", "on anchors the thumb at the end");
 
         Render(new Switch(false, () => { })).Children[0].Children[1]
-            .Attributes["style"].Should().Contain("left: 3px");
+            .Attributes["style"].Should().Contain("inset-inline-start: 3px");
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public class Wave2ComponentTests
         var sink = new StyleSink();
         WebRealizer.Lower(new Button("Continue"), Theme, 1f, sink).Render();
         // Through its variable, like every theme colour, so it steps up with the fill at More (#340).
-        var midpoint = TokenCss.Value(Theme.Colors(Variant.Primary).Hover);
+        var midpoint = TokenCss.ValueAt(Theme.Colors(Variant.Primary).Hover, ContrastLevel.Standard);
         // The surface sits inside the button, so its hover is the control's (#614), and the whole
         // family stays behind the pointer gate: hover never fires on touch.
         sink.Css.Should().MatchRegex(
@@ -150,22 +150,21 @@ public class Wave2ComponentTests
     [Fact]
     public void AppBar_TitleActionsAndLimits()
     {
-        var node = Render(new AppBar("Portfolio")
-        {
-            Actions = [new IconButton(new Icon(Icons.Search), "Search"), new IconButton(new Icon(Icons.Mail), "Mail")],
-        });
+        var node = Render(new AppBar("Portfolio",
+            actions: [new IconButton(new Icon(Icons.Search), "Search"), new IconButton(new Icon(Icons.Mail), "Mail")]));
         node.Attributes["style"].Should().Contain("height: 56px");
         node.Attributes["style"].Should().Contain("padding: 0 4px 0 4px");
 
-        var overflow = () => Render(new AppBar("X")
-        {
-            Actions =
+        // Spec B3 says three, then an overflow menu, as Material's guidance does: it is guidance, and a
+        // fourth action draws, in the order given, as Flutter's AppBar takes a List<Widget> of any length.
+        var four = Render(new AppBar("X",
+            actions:
             [
                 new IconButton(new Icon(Icons.Search), "1"), new IconButton(new Icon(Icons.Mail), "2"),
                 new IconButton(new Icon(Icons.Close), "3"), new IconButton(new Icon(Icons.Info), "4"),
-            ],
-        });
-        overflow.Should().Throw<ArgumentException>("max 3 actions per spec B3");
+            ]));
+        Walk(four).Where(child => child.Tag == "button").Select(button => button.Attributes["aria-label"])
+            .Should().Equal("1", "2", "3", "4");
     }
 
     [Fact]
@@ -173,9 +172,9 @@ public class Wave2ComponentTests
     {
         var node = Render(new BottomNavigation(
         [
-            new NavItem(Icons.Person, "Home"),
-            new NavItem(Icons.Mail, "Cards") { BadgeCount = 2 },
-            new NavItem(Icons.Search, "Search"),
+            new NavItem(new Icon(Icons.Person), "Home"),
+            new NavItem(new Icon(Icons.Mail), "Cards") { BadgeCount = 2 },
+            new NavItem(new Icon(Icons.Search), "Search"),
         ], selected: 0, _ => { }));
 
         node.Attributes["style"].Should().Contain("height: 56px");
@@ -183,7 +182,7 @@ public class Wave2ComponentTests
         var activeColumn = node.Children[0].Children[0].Children[0];
         activeColumn.Tag.Should().Be("button", "the whole column is the target");
 
-        var tooFew = () => Render(new BottomNavigation([new NavItem(Icons.Person, "A"), new NavItem(Icons.Mail, "B")], 0));
+        var tooFew = () => Render(new BottomNavigation([new NavItem(new Icon(Icons.Person), "A"), new NavItem(new Icon(Icons.Mail), "B")], 0));
         tooFew.Should().Throw<ArgumentException>("2 destinations → Tabs per spec B4");
     }
 
@@ -197,10 +196,10 @@ public class Wave2ComponentTests
     {
         NavItem[] four =
         [
-            new(Icons.Person, "Home"),
-            new(Icons.Mail, "Cards") { BadgeCount = 2 },
-            new(Icons.Search, "Transfer"),
-            new(Icons.Menu, "Profile"),
+            new(new Icon(Icons.Person), "Home"),
+            new(new Icon(Icons.Mail), "Cards") { BadgeCount = 2 },
+            new(new Icon(Icons.Search), "Transfer"),
+            new(new Icon(Icons.Menu), "Profile"),
         ];
 
         var node = Render(new NavigationRail(four, selected: 0, _ => { }));
@@ -213,13 +212,11 @@ public class Wave2ComponentTests
             .Should().Equal("Home", "Cards", "Transfer", "Profile");
 
         // A header is not a destination: it rides above them and never joins the count.
-        var withHeader = Render(new NavigationRail(four, selected: 0, _ => { })
-        {
-            Leading = new IconButton(new Icon(Icons.Plus), "Compose"),
-        });
+        var withHeader = Render(new NavigationRail(four, selected: 0, _ => { },
+            leading: new IconButton(new Icon(Icons.Plus), "Compose")));
         Walk(withHeader).Count(child => child.Tag == "button").Should().Be(5);
 
-        var tooFew = () => Render(new NavigationRail([new NavItem(Icons.Person, "A"), new NavItem(Icons.Mail, "B")], 0));
+        var tooFew = () => Render(new NavigationRail([new NavItem(new Icon(Icons.Person), "A"), new NavItem(new Icon(Icons.Mail), "B")], 0));
         tooFew.Should().Throw<ArgumentException>("2 destinations → Tabs per spec B4");
     }
 

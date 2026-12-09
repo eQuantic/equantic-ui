@@ -49,14 +49,21 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
 
     /// <summary>
     /// The type arguments a value of <paramref name="type"/> is marked with: a generic class, record or
-    /// struct the source declares, closed over types the build knows. A type argument that is a type
-    /// parameter is known only at run time, and the value goes unmarked. <c>typeof</c> of a closed type
-    /// is closed over the same text (<c>RuntimeTypeEqualityStrategy</c>).
+    /// struct the source declares or the runtime library twins, closed over types the build knows. A type
+    /// argument that is a type parameter is known only at run time, and the value goes unmarked.
+    /// <c>typeof</c> of a closed type is closed over the same text (<c>RuntimeTypeEqualityStrategy</c>).
+    /// <para>
+    /// The runtime's own generics count as the source's do (#1863): an app reads the framework from
+    /// metadata, so its <c>new GestureRecognizerFactoryWithHandlers&lt;HoldThenDrag&gt;(…)</c> went
+    /// unmarked though the build knew <c>HoldThenDrag</c>, and the browser took two factories over different
+    /// types for one type. A generic the runtime maps to JavaScript's own types (the BCL's collections) is
+    /// neither, and stays as it was.
+    /// </para>
     /// </summary>
     internal static string? ClosureOf(ITypeSymbol? type) =>
         type is INamedTypeSymbol { IsGenericType: true, IsTupleType: false } named
         && named.TypeKind is TypeKind.Class or TypeKind.Struct
-        && named.Locations.Any(location => location.IsInSource)
+        && (named.Locations.Any(location => location.IsInSource) || named.IsRuntimeProvided())
         && !named.TypeArguments.Any(ContainsTypeParameter)
             ? string.Join(", ", named.TypeArguments.Select(RuntimeName))
             : null;
@@ -210,10 +217,14 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         // A nested type, a component among them, is constructed by its twin's name and imported from
         // there, whichever branch below builds it (#584): `new Host.Page()` constructed `Page`.
         if (createdType is INamedTypeSymbol keptOut && keptOut.ReportIfKeptOut(creation, context)) return Undefined;
+        // Whoever names the type records the write (#830): a name registered as introduced (a nested
+        // type's twin, an alias's type) is recorded there, and every other where `new` writes it, below.
+        var introduced = false;
         if (createdType is INamedTypeSymbol nestedType && nestedType.RenamedTwin() is not null)
         {
             typeName = nestedType.IntroduceTwin(context);
             genericTypeName = null;
+            introduced = true;
         }
 
         // A type named through a using alias is built by its own name and imported by it, as a read of
@@ -223,6 +234,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         {
             aliased.RegisterIntroduced(context);
             typeName = aliased.TwinReference();
+            introduced = true;
         }
 
         // A HOST-ONLY type constructed from client code. `new Matrix2D(...)` compiled, emitted an
@@ -300,7 +312,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             && !IsCollectionLikeTypeName(typeName))
         {
             return AddPerElementConstruction(
-                creation.Initializer, JsExpr.New(JsExpr.Identifier(genericTypeName ?? typeName), arguments), context);
+                creation.Initializer, JsExpr.New(Constructed(createdType, genericTypeName ?? typeName, introduced, context), arguments), context);
         }
 
         // A list built with an element an EXTENSION adds (`new List<string> { 1 }` over
@@ -321,7 +333,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         if (creation.Initializer is { } applied && TwinIsWritten(createdType)
             && applied.IsKind(SyntaxKind.ObjectInitializerExpression) && !ObjectInitializer.OnlyAssigns(applied))
         {
-            return ObjectInitializer.Apply(JsExpr.New(JsExpr.Identifier(genericTypeName ?? typeName), arguments), applied, context);
+            return ObjectInitializer.Apply(JsExpr.New(Constructed(createdType, genericTypeName ?? typeName, introduced, context), arguments), applied, context);
         }
 
         JsExpr? initializer = null;
@@ -333,15 +345,9 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             // site supplied fewer positional arguments than the resolved constructor's arity, the
             // skipped parameters fill from their C# defaults first (`new Stack { Width = … }` must
             // emit `new Stack('topStart', {…})`, never the config in the align slot).
-            // Fill from the slots actually EMITTED, not the syntactic argument count: named
-            // arguments that skip earlier parameters (`new Positioned(x, bottom: 0, start: 0)`)
-            // already emitted the skipped defaults, and counting the call site again would append
-            // them twice — pushing the config past the constructor's arity, where it is silently
-            // dropped.
             if (context.SemanticHelper.GetSymbol(creation) is IMethodSymbol ctor)
             {
-                if (emittedSlots < ctor.Parameters.Length)
-                    arguments.AddRange(ctor.Parameters.Skip(emittedSlots).Select(parameter => DefaultOf(parameter, context)));
+                FillToArity(arguments, ctor, context);
                 arguments.Add(initializer);
             }
             else if (emittedSlots > 0)
@@ -392,8 +398,8 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
 
         if (assignInitializerAfterConstruction)
             return JsExpr.Call(JsExpr.Identifier("Object.assign"),
-                JsExpr.New(JsExpr.Identifier(genericTypeName ?? typeName), arguments), initializer!);
-        return JsExpr.New(JsExpr.Identifier(genericTypeName ?? typeName), arguments);
+                JsExpr.New(Constructed(createdType, genericTypeName ?? typeName, introduced, context), arguments), initializer!);
+        return JsExpr.New(Constructed(createdType, genericTypeName ?? typeName, introduced, context), arguments);
     }
 
     /// <summary>
@@ -540,6 +546,28 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     /// </summary>
     private static JsExpr Spliced(IReadOnlyList<JsExpr> values) =>
         values.Count == 1 ? values[0] : JsExpr.Opaque(string.Join(", ", values.Select(JsExprWriter.Write)));
+
+    /// <summary>
+    /// The defaults of the parameters <paramref name="parts"/> does not reach yet, so the config object that
+    /// follows lands in the twin's trailing slot. Counted from the arguments EMITTED, never from the ones the
+    /// syntax wrote: a named argument fills the parameter it names, wherever it is written, and a count of
+    /// the written ones put the defaults in twice and the config past the constructor's arity, where nothing
+    /// reads it. `new Positioned(x, bottom: 0, start: 0) { … }` met it first, and `new TextRun(code,
+    /// Mono: true) { … }` lost its initializer to it on the vocabulary's own path (#1756). The one rule for
+    /// every construction that hands an initializer to the twin as its config.
+    /// <para>
+    /// Counted over the parameters the twin's constructor HAS, too: a component's dependencies leave its signature
+    /// (<see cref="LeavesOut"/>), and counted over the C# ones `new Quark(clock, mood: "x") { Size = 3 }` put one
+    /// default too many before the config, past the twin's last parameter, and `new Quark(clock) { … }` handed
+    /// `mood` the clock's default, <c>null</c> (#1827).
+    /// </para>
+    /// </summary>
+    private static void FillToArity(List<JsExpr> parts, IMethodSymbol ctor, ConversionContext context)
+    {
+        var declares = DeclaresDependency(ctor);
+        var kept = ctor.Parameters.Where(parameter => !LeavesOut(parameter, declares)).ToList();
+        for (var i = parts.Count; i < kept.Count; i++) parts.Add(DefaultOf(kept[i], context));
+    }
 
     /// <summary>A parameter's C# default as the literal a skipped argument is filled with
     /// (<see cref="DefaultLiteralFor"/>).</summary>
@@ -700,7 +728,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         // A dependency slot is not filled with a default — it is REMOVED, because the parameter
         // it stood in front of is gone from the emitted signature too.
         var keep = Enumerable.Range(0, places.Length)
-            .Where(i => !(dropping && CapabilityRule.IsDependency(ctor.Parameters[i].Type)))
+            .Where(i => !LeavesOut(ctor.Parameters[i], dropping))
             .ToList();
 
         var lastSet = keep.FindLastIndex(i => places[i] != null);
@@ -711,17 +739,22 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
 
     /// <summary>
     /// Whether this constructor belongs to a COMPONENT and declares a dependency — the only case
-    /// where the emitted signature differs from the one the call site was written against.
+    /// where the emitted signature differs from the one the call site was written against. A component is what the
+    /// parser writes one's twin for, asked of the model (<see cref="TypeSymbolExtensions.IsUiComponent"/>): a walk of
+    /// the bases' names here answered beside it, and could not tell an app's own class named <c>UiComponent</c> from the
+    /// vocabulary's. One rule answers for the parser and the construction site now, so the two never disagree (#1839).
     /// </summary>
     private static bool DeclaresDependency(IMethodSymbol ctor) =>
-        IsComponent(ctor.ContainingType) && ctor.Parameters.Any(p => CapabilityRule.IsDependency(p.Type));
+        ctor.ContainingType.IsUiComponent() && ctor.Parameters.Any(p => CapabilityRule.IsDependency(p.Type));
 
-    private static bool IsComponent(INamedTypeSymbol? symbol)
-    {
-        for (var b = symbol; b is not null; b = b.BaseType)
-            if (b.Name is "StatelessComponent" or "StatefulComponent" or "UiComponent") return true;
-        return false;
-    }
+    /// <summary>
+    /// Whether the twin's constructor leaves this parameter out of its signature: a dependency, when its constructor
+    /// is a component's that declares one (<see cref="DeclaresDependency"/>, asked once per construction), which the
+    /// twin resolves in its body from the container. The one rule both the arguments a call passes and the defaults
+    /// before its config are counted by.
+    /// </summary>
+    private static bool LeavesOut(IParameterSymbol parameter, bool declaresDependency) =>
+        declaresDependency && CapabilityRule.IsDependency(parameter.Type);
 
     /// <summary>The TS literal for a parameter's C# default value: the constant it is in the parameter's
     /// type (<see cref="ConstantLiteral"/>), an enum's in the enum's representation. Shared with
@@ -778,6 +811,9 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         if (!TwinIsWritten(type)
             && Services.RuntimeProvidedTypeScanner.IsVocabularyNamespace(type.ContainingNamespace?.ToDisplayString() ?? string.Empty))
         {
+            // Each way out of this branch writes the name once, so it is registered here (#830, #1989); the
+            // construction below names it itself.
+            if (type is INamedTypeSymbol vocabulary) vocabulary.RegisterIntroduced(context);
             var parts = new List<JsExpr>();
             if (creation.ArgumentList != null)
                 parts.AddRange(OrderedArguments(creation, context));
@@ -790,9 +826,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                 // emits the config in the `delayMs` slot and the easing silently reverts to default.
                 if (ctor is not null)
                 {
-                    var supplied = creation.ArgumentList?.Arguments.Count ?? 0;
-                    for (var i = supplied; i < ctor.Parameters.Length; i++)
-                        parts.Add(DefaultOf(ctor.Parameters[i], context));
+                    FillToArity(parts, ctor, context);
                     parts.AddRange(specs);
                     parts.Add(context.Converter.ConvertIr(creation.Initializer));
                     return JsExpr.New(constructed, parts);
@@ -846,7 +880,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                     $"'{type.ToDisplayString()}' is built where its type argument '{argument.ToDisplayString()}' is a type " +
                     "parameter, which JavaScript erases, so what it receives could not be revived as that type. Build it " +
                     "where the type argument is a concrete type, as in a static member of the type that declares the topic.");
-            specs.Add(JsExpr.Opaque(HydrationSpec.Of(argument, context.UsedAppTypes, context.UsedRuntimeTypes) ?? "null"));
+            specs.Add(JsExpr.Opaque(HydrationSpec.Of(argument, context.UsedAppTypes, context.UsedRuntimeTypes, context.WrittenTwins.Wrote) ?? "null"));
         }
         return specs;
     }
@@ -868,12 +902,35 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                     : JsExpr.Call(JsExpr.Identifier(Eq.ExceptionConstruct),
                         [JsExpr.Identifier(TwinOf(type, context)), types, .. ConstructorArguments(creation, ctor, context)]);
 
+    /// <summary>The name <c>new</c> writes, registered as the type it builds where it is a twin a module imports,
+    /// which imports it and records the write (#830, #1989), and recorded as text otherwise, unless the twin that named
+    /// it registered it already.</summary>
+    private static JsExpr Constructed(ITypeSymbol? created, string name, bool introduced, ConversionContext context)
+    {
+        if (!introduced)
+        {
+            if (created is INamedTypeSymbol named && named.TwinReference() == name && Imported(named)) named.RegisterIntroduced(context);
+            else context.WrittenTwins.Wrote(created, name);
+        }
+        return JsExpr.Identifier(name);
+    }
+
+    /// <summary>Whether a module imports <paramref name="named"/>'s twin: one of the source, a renamed twin, or one the
+    /// runtime provides. A .NET class is none of them, and registered it would be taken for the app's own class of its
+    /// name.</summary>
+    private static bool Imported(INamedTypeSymbol named) =>
+        named.RenamedTwin() is not null || named.Locations.Any(location => location.IsInSource) || named.IsRuntimeProvided();
+
     /// <summary>The name a construction calls, its type's twin's: named by its owner where it is nested
     /// (#584), and imported from there, and the type's own name otherwise.</summary>
     private static string TwinOf(ITypeSymbol type, ConversionContext context)
     {
         if (type is not INamedTypeSymbol named) return type.Name;
-        if (named.RenamedTwin() is not null) named.RegisterIntroduced(context);
+        // The construction writes the twin's name, so it registers it: the module imports what it builds, from the
+        // runtime or from a sibling, and the write is on record (#830, #1989). A target-typed `new(0.7f, 0.35f)` has
+        // no type in its syntax, and a `Point` built so was written with nothing importing it. Only a twin a module
+        // imports is registered (Imported).
+        if (Imported(named)) named.RegisterIntroduced(context);
         return named.TwinReference();
     }
 
@@ -1006,8 +1063,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                 // text, a lambda among its arguments lost every line of its block from the map.
                 if (TwinIsWritten(target) && !ObjectInitializer.OnlyAssigns(creation.Initializer))
                     return ObjectInitializer.Apply(JsExpr.New(JsExpr.Identifier(TwinOf(target, context)), ctorArgs), creation.Initializer, context);
-                if (ms != null && ctorArgs.Count < ms.Parameters.Length)
-                    ctorArgs.AddRange(ms.Parameters.Skip(ctorArgs.Count).Select(parameter => DefaultOf(parameter, context)));
+                if (ms != null) FillToArity(ctorArgs, ms, context);
                 ctorArgs.Add(context.Converter.ConvertIr(creation.Initializer));
                 return JsExpr.New(JsExpr.Identifier(TwinOf(target, context)), ctorArgs);
             }

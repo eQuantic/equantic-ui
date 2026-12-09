@@ -33,7 +33,7 @@ Three silent divergences, each measured by a test already in the tree:
   by the other.
 - **An accessor is never a Server Action.** The server's registry and the app's surface skip a
   special-name method, so `[ServerAction]` on an accessor registers nothing and a call naming it is
-  "not found". The build refuses the mark where it is written, with a new diagnostic, **EQ2016**, "a
+  "not found". The build refuses the mark where it is written, with a new diagnostic, **EQ2019**, "a
   server mark on an accessor": `[ServerAction]` on any accessor, and `[ServerOnly]` on an accessor that
   is not an event's. **BREAKING**: an app that marked an accessor now fails to build. Migration line:
   move the code into a `[ServerAction]` (or `[ServerOnly]`) method and have the accessor call it from
@@ -64,7 +64,7 @@ None.
 - `transpiler-classes`: an event's accessor stays on the server only by `[ServerOnly]`; every component
   path writes its indexers, ordered statics and bodied properties.
 - `client-boundary`: a subscription through a contract a server-only accessor fulfils is refused; a
-  server mark on an accessor is refused where it is declared (EQ2016).
+  server mark on an accessor is refused where it is declared (EQ2019).
 - `server-actions`: an accessor is never a Server Action.
 
 ## Impact
@@ -73,7 +73,7 @@ Parts reached:
 
 - eqc: `DefaultInterfaceMembers`, the two emitters' default dispatch (`TypeScriptEmitter`,
   `RecordTypeEmitter`), `OverloadedMethods` (EQ1007), a declaration check run beside EQ1007's in
-  `ComponentCompiler` (EQ2016), `ComponentParser.StaysOnTheServer`, `MethodLowering.EventAccessors`,
+  `ComponentCompiler` (EQ2019), `ComponentParser.StaysOnTheServer`, `MethodLowering.EventAccessors`,
   `ServerOnlyContracts` and `HostOnlySymbolExtensions` (EQ2010), and the component path of
   `TypeScriptEmitter.Emit`;
 - the server: `ServerActionRegistry.ScanAssembly` and `AppSurface.HasActions`;
@@ -82,8 +82,8 @@ Parts reached:
 
 The public surface does not move: every member touched is internal or keeps its signature, and no
 `PublicAPI.Unshipped.txt` changes. The developer surface does not move
-(`developer-surface.baseline.txt` holds no diagnostic). `docs/DIAGNOSTICS.md` gains the EQ2016 row and
-corrects EQ2010's, `diagnostics.baseline.txt` gains EQ2016's reporting site, and the wiki's Diagnostics
+(`developer-surface.baseline.txt` holds no diagnostic). `docs/DIAGNOSTICS.md` gains the EQ2019 row and
+corrects EQ2010's, `diagnostics.baseline.txt` gains EQ2019's reporting site, and the wiki's Diagnostics
 and SupportedFeatures pages change in their five languages.
 
 Principles followed: 9 (the structural fix: one dispatch rather than a third arm in two switches; a

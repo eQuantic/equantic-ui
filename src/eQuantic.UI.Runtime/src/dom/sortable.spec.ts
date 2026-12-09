@@ -9,12 +9,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { photonTheme } from '../shared/design-system.generated';
 import { setPhotonTheme } from '../shared/photon-context';
-import { Column, Row, Sortable, SortableItem, Text } from '../shared/vocabulary';
+import { Column, Directionality, Row, Sortable, SortableItem, Text } from '../shared/vocabulary';
+import type { TextDirectionValue } from '../shared/enums.generated';
 import { SortAnnouncements, type SortDrop } from '../shared/value-types';
 import { SdkStrings } from '../shared/components/SdkStrings';
 import { SortPlacement } from '../shared/components/SortPlacement';
 import { SortWords } from '../shared/components/SortWords';
-import { resetSortableController } from './sortable';
+import { AppThemeExtensions, SortableTheme } from '../shared/theme-slots';
+import { num, tokenValue } from '../shared/css-values';
+import { keepDimmed, resetSortableController } from './sortable';
 
 setPhotonTheme(photonTheme);
 
@@ -34,6 +37,8 @@ class Board extends StatefulComponent {
     private readonly words: SortAnnouncements | null = SdkStrings.sorting,
     // The done column's own words, when a test gives it words of its own.
     private readonly doneWords: SortAnnouncements | null | undefined = undefined,
+    // The todo column's own look of a carried card (#1602).
+    private readonly style: SortableTheme | null = null,
   ) {
     super();
   }
@@ -47,7 +52,7 @@ class Board extends StatefulComponent {
         list.add(item as never);
       }
       const words = id === 'done' && this.doneWords !== undefined ? this.doneWords : this.words;
-      return new Sortable(list as never, id, (drop: SortDrop) => dropped.push(drop), words, {
+      return new Sortable(list as never, id, (drop: SortDrop) => dropped.push(drop), words, id === 'todo' ? this.style : null, {
         group: this.group,
         nests: this.nests,
         label: id === 'todo' ? 'To do' : 'Done',
@@ -58,7 +63,7 @@ class Board extends StatefulComponent {
     row.add(column('todo', ['a', 'b', 'c', 'locked-1']) as never);
     row.add(column('done', this.doneCards) as never);
     row.add(
-      new Sortable(new Column(0) as never, 'other', (drop: SortDrop) => dropped.push(drop), this.words, {
+      new Sortable(new Column(0) as never, 'other', (drop: SortDrop) => dropped.push(drop), this.words, null, {
         group: 'else',
       }) as never,
     );
@@ -77,7 +82,7 @@ function give(element: Element, box: Box): void {
     ({ ...box, right: box.left + box.width, bottom: box.top + box.height, x: box.left, y: box.top, toJSON: () => box }) as DOMRect;
 }
 
-function mount(board: Board): HTMLElement {
+function mount(board: StatefulComponent): HTMLElement {
   const container = document.createElement('div');
   document.body.appendChild(container);
   board.mount(container);
@@ -148,6 +153,26 @@ describe('lists a pointer sorts', () => {
     pressed = [];
   });
 
+  it('leaves no selection after a drag of an item made of text (#1598)', () => {
+    const container = mount(new Board());
+    const from = item(container, 'a');
+    const box = boxes.get(from)!;
+    pointer(from, 'pointerdown', box.left + 10, box.top + 20);
+    // The selection a mouse press on the item's words starts, which jsdom does not make itself.
+    document.getSelection()!.selectAllChildren(from);
+    const path: [number, number][] = [
+      [20, 30],
+      [20, 70],
+      [20, 90],
+    ];
+    for (const [x, y] of path) pointer(document, 'pointermove', x, y);
+    expect(document.getSelection()!.toString()).toBe('');
+    pointer(document, 'pointerup', 20, 90);
+    expect(dropped).toHaveLength(1);
+    expect(document.getSelection()!.toString()).toBe('');
+    expect(document.documentElement.style.userSelect).toBe('');
+  });
+
   it('moves an item down its own list, counting the list without it', () => {
     const container = mount(new Board());
     // From a (0..40) to below b's middle (60) and above c's (100).
@@ -166,6 +191,40 @@ describe('lists a pointer sorts', () => {
     expect([dropped[0].item, dropped[0].from, dropped[0].to, dropped[0].index]).toEqual(['b', 'todo', 'done', 0]);
   });
 
+  it('keeps a carried item dimmed when a build writes its element again, or puts another in its place (#2117)', async () => {
+    const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+    const card = document.createElement('div');
+    card.setAttribute('data-eq-sort-item', 'a');
+    document.body.appendChild(card);
+    const undim = keepDimmed(
+      card,
+      'data-eq-sort-item',
+      'data-eq-sort-lifted',
+      new SortableTheme({ liftedOpacity: 0.3 }),
+    );
+    expect(card.style.opacity).toBe('0.3');
+
+    // A build that writes the element as the app's tree says, which holds neither the opacity nor the mark.
+    card.removeAttribute('style');
+    card.removeAttribute('data-eq-sort-lifted');
+    await settle();
+    expect(card.style.opacity).toBe('0.3');
+    expect(card.hasAttribute('data-eq-sort-lifted')).toBe(true);
+
+    // A build that puts another element in its place.
+    const again = document.createElement('div');
+    again.setAttribute('data-eq-sort-item', 'a');
+    card.replaceWith(again);
+    await settle();
+    expect(again.style.opacity).toBe('0.3');
+
+    undim();
+    again.removeAttribute('style');
+    await settle();
+    expect(again.style.opacity).toBe('');
+    expect(again.hasAttribute('data-eq-sort-lifted')).toBe(false);
+  });
+
   it('reports the place while carrying, then null, and dims the item under a copy that follows', () => {
     const container = mount(new Board());
     const from = item(container, 'c');
@@ -181,6 +240,71 @@ describe('lists a pointer sorts', () => {
     pointer(document, 'pointerup', 20, 10);
     expect(last(hovered)).toBeNull();
     expect(dropped[0].index).toBe(0);
+  });
+
+  describe('the look of a carried card (#1602)', () => {
+    afterEach(() => setPhotonTheme(photonTheme));
+
+    /** The theme's shadow for a level, in the spelling the controller writes. */
+    const shadowFor = (level: number): string => {
+      const spec = photonTheme.elevation(level);
+      return `0 ${num(spec.offsetY)}px ${num(spec.blur)}px ${num(spec.spread)}px ${tokenValue(spec.color)}`;
+    };
+
+    /** Carries card a fast to the right, leaving the pointer down, and answers the copy. */
+    const carryFast = (container: HTMLElement): HTMLElement => {
+      pointer(item(container, 'a'), 'pointerdown', 10, 20);
+      pointer(document, 'pointermove', 20, 20);
+      pointer(document, 'pointermove', 120, 20);
+      return document.body.lastElementChild as HTMLElement;
+    };
+
+    it("takes the defaults where neither the theme nor the list says, the theme's level 4 shadow included", () => {
+      const container = mount(new Board());
+      const copy = carryFast(container);
+      expect(item(container, 'a').style.opacity).toBe('0.4');
+      expect(copy.style.opacity).toBe('0.92');
+      expect(copy.getAttribute('style')).toContain(`box-shadow: ${shadowFor(4)}`);
+      pointer(document, 'pointerup', 120, 20);
+    });
+
+    it("is the theme's, with the list's own laid over it member by member", () => {
+      setPhotonTheme(
+        // Every slot before the sortable one left as the theme has it.
+        AppThemeExtensions.with(photonTheme, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, new SortableTheme({
+          liftedOpacity: 0.25,
+          copyOpacity: 0.7,
+          copyElevation: 5,
+          maxLean: 6,
+        })),
+      );
+      const container = mount(new Board(false, null, 'board', [], null, SdkStrings.sorting, undefined,
+        new SortableTheme({ copyOpacity: 0.5 })));
+      const copy = carryFast(container);
+      expect(item(container, 'a').style.opacity).toBe('0.25');
+      expect(copy.style.opacity).toBe('0.5');
+      expect(copy.getAttribute('style')).toContain(`box-shadow: ${shadowFor(5)}`);
+      // Fast to the right leans the copy back, no further than the theme's most.
+      expect(copy.style.getPropertyValue('rotate')).toBe('-6deg');
+      pointer(document, 'pointerup', 120, 20);
+    });
+
+    it("takes the theme's member where a list's element says no number", () => {
+      const container = mount(new Board(false, null, 'board', [], null, SdkStrings.sorting, undefined,
+        new SortableTheme({ liftedOpacity: 0.25 })));
+      container.querySelector('[data-eq-sort-id="todo"]')!.setAttribute('data-eq-sort-look-lifted', ' ');
+      carryFast(container);
+      expect(item(container, 'a').style.opacity).toBe('0.4');
+      pointer(document, 'pointerup', 120, 20);
+    });
+
+    it("keeps the copy upright where the list's look leans no further", () => {
+      const container = mount(new Board(false, null, 'board', [], null, SdkStrings.sorting, undefined,
+        new SortableTheme({ maxLean: 0 })));
+      const copy = carryFast(container);
+      expect(copy.style.getPropertyValue('rotate')).toBe('0deg');
+      pointer(document, 'pointerup', 120, 20);
+    });
   });
 
   it('asks the guard, and drops nothing on a refused place', () => {
@@ -260,10 +384,10 @@ describe('lists a pointer sorts', () => {
   });
 
   it("leans the copy against the pointer's speed across, up to 12 degrees, as the Space's board does", () => {
-    expect(SortPlacement.tilt(10, 10)).toBe(-8);
-    expect(SortPlacement.tilt(-40, 10)).toBe(12);
-    expect(SortPlacement.tilt(0, 16)).toBe(0);
-    expect(SortPlacement.tilt(5, 0)).toBeNull();
+    expect(SortPlacement.tilt(10, 10, SortPlacement.tiltMax)).toBe(-8);
+    expect(SortPlacement.tilt(-40, 10, SortPlacement.tiltMax)).toBe(12);
+    expect(SortPlacement.tilt(0, 16, SortPlacement.tiltMax)).toBe(0);
+    expect(SortPlacement.tilt(5, 0, SortPlacement.tiltMax)).toBeNull();
 
     let now = 1000;
     const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
@@ -327,6 +451,31 @@ describe('lists a pointer sorts', () => {
       const tab = press('Tab');
       expect(tab.defaultPrevented).toBe(false);
       expect(dropped).toHaveLength(0);
+    });
+
+    it('leaves the next Space to its button once a carry is dropped with Enter or put back', () => {
+      const release = (): KeyboardEvent => {
+        const event = new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true });
+        (document.activeElement ?? document.body).dispatchEvent(event);
+        return event;
+      };
+      const container = mount(new Board());
+      item(container, 'a').focus();
+      press(' ');
+      expect(release().defaultPrevented).toBe(true);
+      press('Enter');
+      expect(release().defaultPrevented).toBe(false);
+
+      press(' ');
+      release();
+      press('Escape');
+      expect(release().defaultPrevented).toBe(false);
+
+      press(' ');
+      release();
+      press(' ');
+      expect(release().defaultPrevented).toBe(true);
+      expect(release().defaultPrevented).toBe(false);
     });
 
     it('takes no refused place, and says so', () => {
@@ -461,3 +610,425 @@ describe('SortWords.fill (#1564)', () => {
     expect(SortWords.fill(text, holes)).toBe(expected);
   });
 });
+
+/**
+ * A list whose items have depths (#1594), an outline of one group with a second list beside it: src (0), App.cs (1),
+ * Program.cs (1), docs (0) and README.md (0), 40 tall from y 0, one depth 16 across; and `next`, holding z. The C# twin
+ * of the arithmetic is `SortPlacementDepthTests`, and Photon carries the same outline in `SortableHostTests`.
+ */
+class Outline extends StatefulComponent {
+  constructor(private readonly guard: ((drop: SortDrop) => boolean) | null = null) {
+    super();
+  }
+
+  build(): Row {
+    const row = new Row(0);
+    const list = new Column(0);
+    for (const [name, depth] of [['src', 0], ['App.cs', 1], ['Program.cs', 1], ['docs', 0], ['README.md', 0]] as const)
+      list.add(new SortableItem(new Text(name) as never, name, { depth }) as never);
+    row.add(
+      new Sortable(list as never, 'files', (drop: SortDrop) => dropped.push(drop), SdkStrings.sorting, null, {
+        group: 'outline',
+        nests: true,
+        indent: 16,
+        label: 'Files',
+        onHovered: (drop: SortDrop | null) => hovered.push(drop),
+        accepts: this.guard,
+      }) as never,
+    );
+    const next = new Column(0);
+    next.add(new SortableItem(new Text('z') as never, 'z') as never);
+    row.add(
+      new Sortable(next as never, 'next', (drop: SortDrop) => dropped.push(drop), SdkStrings.sorting, null, {
+        group: 'outline',
+        label: 'Next',
+        onHovered: (drop: SortDrop | null) => hovered.push(drop),
+      }) as never,
+    );
+    return row as never;
+  }
+}
+
+describe('a list whose items have depths (#1594)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('requestAnimationFrame', () => 0);
+    vi.stubGlobal('cancelAnimationFrame', () => undefined);
+  });
+
+  afterEach(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    resetSortableController();
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+    boxes.clear();
+    dropped.length = 0;
+    hovered.length = 0;
+  });
+
+  const place = (drop: SortDrop | undefined) => [drop?.index, drop?.into, drop?.depth];
+
+  it('writes the indent on the list and each depth on its item, nothing for the top', () => {
+    const container = mount(new Outline());
+    expect(container.querySelector('[data-eq-sort-id="files"]')?.getAttribute('data-eq-sort-indent')).toBe('16');
+    expect(item(container, 'App.cs').getAttribute('data-eq-sort-depth')).toBe('1');
+    expect(item(container, 'docs').hasAttribute('data-eq-sort-depth')).toBe(false);
+    expect(container.querySelector('[data-eq-sort-id="next"]')?.hasAttribute('data-eq-sort-indent')).toBe(false);
+  });
+
+  it("keeps the item's own depth until the pointer travels an indent across, then takes it deeper", () => {
+    const container = mount(new Outline());
+    // README.md (160..200, pressed at x 10) to docs' top quarter, before docs: after Program.cs (1), before docs (0).
+    drag(container, 'README.md', [[10, 170], [10, 125]], false);
+    expect(place(last(hovered)!)).toEqual([3, null, 0]);
+    pointer(document, 'pointermove', 26, 125);
+    expect(place(last(hovered)!)).toEqual([3, null, 1]);
+    pointer(document, 'pointermove', 42, 125);
+    expect(place(last(hovered)!)).toEqual([3, null, 2]);
+    // As deep as one past Program.cs, no further.
+    pointer(document, 'pointermove', 90, 125);
+    expect(place(last(hovered)!)).toEqual([3, null, 2]);
+    pointer(document, 'pointermove', 26, 125);
+    pointer(document, 'pointerup', 26, 125);
+    expect(place(dropped[0])).toEqual([3, null, 1]);
+  });
+
+  it('gives a refused depth way to the nearest the place allows, shallower first', () => {
+    const container = mount(new Outline((drop) => drop.depth !== 1));
+    drag(container, 'README.md', [[10, 170], [26, 125]]);
+    expect(place(dropped[0])).toEqual([3, null, 0]);
+  });
+
+  it('carries the subtree with the item: no place among its own children', () => {
+    const container = mount(new Outline());
+    // src (0..40) over Program.cs (80..120): its children are no places, so this is src's own place, before docs.
+    drag(container, 'src', [[10, 30], [10, 90]]);
+    expect(hovered.filter(Boolean).every((drop) => drop!.index === 0)).toBe(true);
+    expect(place(dropped[0])).toEqual([0, null, 0]);
+  });
+
+  it('reports no depth for a place inside an item', () => {
+    const container = mount(new Outline());
+    drag(container, 'README.md', [[10, 170], [26, 140]]);
+    expect(place(dropped[0])).toEqual([3, 'docs', null]);
+  });
+
+  describe('by the keyboard', () => {
+    const press = (key: string): void => {
+      (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    };
+    const said = (): string => document.querySelector('[data-eq-sort-announcer]')?.textContent ?? '';
+
+    it('steps the depth with the cross arrows and says the level, among its siblings under their holder', () => {
+      const container = mount(new Outline());
+      item(container, 'README.md').focus();
+      press(' ');
+      expect(said()).toBe('Picked up README.md, position 3 of 3 in Files.');
+      // After docs, inside docs, before docs.
+      press('ArrowUp');
+      press('ArrowUp');
+      expect(said()).toBe('README.md is at position 2 of 3 in Files.');
+      press('ArrowRight');
+      expect(said()).toBe('README.md is at position 3 of 3 in src.');
+      expect(place(last(hovered)!)).toEqual([3, null, 1]);
+      press('ArrowRight');
+      expect(said()).toBe('README.md is at position 1 of 1 in Program.cs.');
+      expect(place(last(hovered)!)).toEqual([3, null, 2]);
+      press('ArrowLeft');
+      press('Enter');
+      expect(place(dropped[0])).toEqual([3, null, 1]);
+      expect(said()).toBe('Dropped README.md at position 3 of 3 in src.');
+    });
+
+    it('keeps the depth it chose as the item moves along, within each place', () => {
+      const container = mount(new Outline());
+      item(container, 'README.md').focus();
+      press(' ');
+      press('ArrowUp');
+      press('ArrowUp');
+      press('ArrowRight');
+      press('ArrowRight');
+      // Up into Program.cs, then before it, where the place allows depths 1 and 2: the 2 it chose, not its own 0 kept
+      // in range, which would be 1.
+      press('ArrowUp');
+      press('ArrowUp');
+      expect(place(last(hovered)!)).toEqual([2, null, 2]);
+    });
+
+    it('passes over a refused depth, and says so when none is left that way', () => {
+      const container = mount(new Outline((drop) => drop.depth !== 1));
+      item(container, 'README.md').focus();
+      press(' ');
+      press('ArrowUp');
+      press('ArrowUp');
+      press('ArrowRight');
+      expect(place(last(hovered)!)).toEqual([3, null, 2]);
+      press('ArrowLeft');
+      expect(place(last(hovered)!)).toEqual([3, null, 0]);
+      press('Escape');
+
+      const refusing = mount(new Outline((drop) => drop.depth !== 2));
+      item(refusing, 'README.md').focus();
+      press(' ');
+      press('ArrowUp');
+      press('ArrowUp');
+      press('ArrowRight');
+      press('ArrowRight');
+      expect(said()).toBe('README.md cannot go there.');
+    });
+
+    it('moves to the next list of its group once the place offers no other depth', () => {
+      const container = mount(new Outline());
+      item(container, 'src').focus();
+      press(' ');
+      // src's own place, first: before docs, at the top only.
+      press('ArrowRight');
+      expect(last(hovered)?.to).toBe('next');
+    });
+  });
+});
+
+/**
+ * What is horizontal reads in the READING order, where each list sits (#1569), driven as a mouse and a keyboard drive it
+ * through real `Sortable` and `SortableItem` nodes under a `Directionality`. The direction is the nearest `[dir]` of the
+ * list when the pointer or the key arrives (`reading-direction.ts`). jsdom lays nothing out, so each item is given the box
+ * a row of chips would draw, from the reading start: the right edge under rtl.
+ */
+class Reading extends StatefulComponent {
+  constructor(
+    private readonly direction: TextDirectionValue,
+    private readonly inner: { build(): unknown },
+  ) {
+    super();
+  }
+
+  build(): never {
+    return new Directionality(this.direction, this.inner.build() as never) as never;
+  }
+}
+
+/** Three chips, a, b and c, in one horizontal list. */
+class Chips extends StatefulComponent {
+  build(): Sortable {
+    const row = new Row(0);
+    for (const chip of ['a', 'b', 'c']) row.add(new SortableItem(new Text(chip) as never, chip) as never);
+    return new Sortable(row as never, 'chips', (drop: SortDrop) => dropped.push(drop), SdkStrings.sorting, null, {
+      axis: 'horizontal',
+      label: 'Chips',
+      onHovered: (drop: SortDrop | null) => hovered.push(drop),
+    });
+  }
+}
+
+describe('a sortable list reads in the reading order (#1569)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('requestAnimationFrame', () => 0);
+    vi.stubGlobal('cancelAnimationFrame', () => undefined);
+  });
+
+  afterEach(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    resetSortableController();
+    vi.unstubAllGlobals();
+    document.documentElement.removeAttribute('dir');
+    document.body.innerHTML = '';
+    boxes.clear();
+    dropped.length = 0;
+    hovered.length = 0;
+  });
+
+  /** Gives the elements of a mounted tree the boxes `place` names, and answers `elementsFromPoint` from them. */
+  function lay(container: HTMLElement, place: (element: Element) => Box | undefined): void {
+    for (const element of Array.from(container.querySelectorAll('[data-eq-sort], [data-eq-sort-item]'))) {
+      const box = place(element);
+      if (box) give(element, box);
+    }
+    (document as unknown as { elementsFromPoint: (x: number, y: number) => Element[] }).elementsFromPoint = (x, y) =>
+      Array.from(boxes.entries())
+        .filter(([, b]) => x >= b.left && x < b.left + b.width && y >= b.top && y < b.top + b.height)
+        .map(([element]) => element)
+        .sort((p, q) => (p.contains(q) ? 1 : q.contains(p) ? -1 : 0));
+  }
+
+  const hundred = (at: number): Box => ({ left: at, top: 0, width: 100, height: 40 });
+
+  /** The chips a, b, c standing from the reading start, which is the right edge under rtl: 300 wide, 100 each. */
+  function chips(direction: TextDirectionValue, standing: 'rtl' | 'ltr'): HTMLElement {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    new Reading(direction, new Chips()).mount(container);
+    lay(container, (element) => {
+      const id = element.getAttribute('data-eq-sort-item');
+      if (id === null) return { left: 0, top: 0, width: 300, height: 40 };
+      const index = ['a', 'b', 'c'].indexOf(id);
+      return hundred(standing === 'rtl' ? 200 - index * 100 : index * 100);
+    });
+    return container;
+  }
+
+  /** Carries c from its own middle through `xs`, and answers the index each place offered. */
+  function carried(container: HTMLElement, from: number, xs: number[]): (number | undefined)[] {
+    pointer(item(container, 'c'), 'pointerdown', from, 20);
+    const offered: (number | undefined)[] = [];
+    for (const x of xs) {
+      pointer(document, 'pointermove', x, 20);
+      offered.push(last(hovered)?.index);
+    }
+    return offered;
+  }
+
+  describe('by the pointer', () => {
+    // a stands at the reading start: [200, 300) under rtl, whose middle is 250, and b at [100, 200), whose middle is 150.
+    it('places a carried chip by the order from the right edge under rtl', () => {
+      const container = chips('rightToLeft', 'rtl');
+
+      // Just right of a's middle is before a; just left of it, after a; and past b's middle toward the end, after b.
+      expect(carried(container, 50, [260, 240, 160, 140])).toEqual([0, 1, 1, 2]);
+    });
+
+    it('places it by the order from the left edge under ltr, as in English', () => {
+      const container = chips('leftToRight', 'ltr');
+
+      // a is [0, 100) with its middle at 50, b [100, 200) with its middle at 150, and c is carried from [200, 300).
+      expect(carried(container, 250, [40, 60, 140, 160])).toEqual([0, 1, 1, 2]);
+    });
+
+    it('places it by the English order inside a dir="ltr" surface of an rtl page', () => {
+      document.documentElement.setAttribute('dir', 'rtl');
+      const container = chips('leftToRight', 'ltr');
+
+      expect(carried(container, 250, [40, 60, 140, 160])).toEqual([0, 1, 1, 2]);
+    });
+
+    it('asks a tree for a depth one deeper by a carry toward the end, which is leftwards under rtl', () => {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      new Reading('rightToLeft', new Outline()).mount(container);
+      lay(container, (element) => {
+        const id = element.getAttribute('data-eq-sort-item');
+        if (id === null) return element.getAttribute('data-eq-sort-id') === 'files' ? { left: 0, top: 0, width: 200, height: 400 } : undefined;
+        return { left: 0, top: ['src', 'App.cs', 'Program.cs', 'docs', 'README.md'].indexOf(id) * 40, width: 200, height: 40 };
+      });
+      const place = (drop: SortDrop | undefined) => [drop?.index, drop?.into, drop?.depth];
+
+      // README.md (160..200) pressed at x 100, to docs' top quarter: after Program.cs (1), before docs (0).
+      pointer(item(container, 'README.md'), 'pointerdown', 100, 170);
+      pointer(document, 'pointermove', 100, 125);
+      expect(place(last(hovered)!)).toEqual([3, null, 0]);
+      // One indent LEFT of where it went down is one deeper, and two is two.
+      pointer(document, 'pointermove', 84, 125);
+      expect(place(last(hovered)!)).toEqual([3, null, 1]);
+      pointer(document, 'pointermove', 68, 125);
+      expect(place(last(hovered)!)).toEqual([3, null, 2]);
+      // And an indent RIGHT of it is toward the start: shallower, which is no shallower than the top.
+      pointer(document, 'pointermove', 116, 125);
+      expect(place(last(hovered)!)).toEqual([3, null, 0]);
+    });
+
+    it('asks for the English depth inside a dir="ltr" surface of an rtl page', () => {
+      document.documentElement.setAttribute('dir', 'rtl');
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      new Reading('leftToRight', new Outline()).mount(container);
+      lay(container, (element) => {
+        const id = element.getAttribute('data-eq-sort-item');
+        if (id === null) return element.getAttribute('data-eq-sort-id') === 'files' ? { left: 0, top: 0, width: 200, height: 400 } : undefined;
+        return { left: 0, top: ['src', 'App.cs', 'Program.cs', 'docs', 'README.md'].indexOf(id) * 40, width: 200, height: 40 };
+      });
+
+      pointer(item(container, 'README.md'), 'pointerdown', 100, 170);
+      pointer(document, 'pointermove', 100, 125);
+      pointer(document, 'pointermove', 116, 125);
+      expect(last(hovered)?.depth).toBe(1);
+      pointer(document, 'pointermove', 84, 125);
+      expect(last(hovered)?.depth).toBe(0);
+    });
+  });
+
+  describe('by the keyboard', () => {
+    const press = (key: string): void => {
+      (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    };
+
+    it('moves a chip to the next place on ArrowLeft and to the previous on ArrowRight under rtl', () => {
+      const container = chips('rightToLeft', 'rtl');
+      item(container, 'a').focus();
+      press(' ');
+
+      press('ArrowLeft');
+      expect(last(hovered)?.index).toBe(1);
+      press('ArrowLeft');
+      expect(last(hovered)?.index).toBe(2);
+      press('ArrowRight');
+      expect(last(hovered)?.index).toBe(1);
+      press('Enter');
+      expect([dropped[0].item, dropped[0].index]).toEqual(['a', 1]);
+    });
+
+    it('moves a chip to the next place on ArrowRight under ltr, and inside a dir="ltr" surface of an rtl page', () => {
+      document.documentElement.setAttribute('dir', 'rtl');
+      const container = chips('leftToRight', 'ltr');
+      item(container, 'a').focus();
+      press(' ');
+
+      press('ArrowRight');
+      press('ArrowRight');
+      expect(last(hovered)?.index).toBe(2);
+      press('ArrowLeft');
+      expect(last(hovered)?.index).toBe(1);
+    });
+
+    /** A tree with README.md picked up and moved to before docs, where the place offers depths 0 to 2. */
+    function carriedInTree(direction: TextDirectionValue): HTMLElement {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      new Reading(direction, new Outline()).mount(container);
+      lay(container, () => undefined);
+      item(container, 'README.md').focus();
+      press(' ');
+      press('ArrowUp');
+      press('ArrowUp');
+      return container;
+    }
+    const place = (drop: SortDrop | undefined) => [drop?.index, drop?.into, drop?.depth];
+
+    it('steps a tree item deeper on ArrowLeft and shallower on ArrowRight under rtl', () => {
+      carriedInTree('rightToLeft');
+
+      press('ArrowLeft');
+      expect(place(last(hovered)!)).toEqual([3, null, 1]);
+      press('ArrowLeft');
+      expect(place(last(hovered)!)).toEqual([3, null, 2]);
+      press('ArrowRight');
+      press('Enter');
+      expect(place(dropped[0])).toEqual([3, null, 1]);
+    });
+
+    it('steps a tree item deeper on ArrowRight under ltr, and inside a dir="ltr" surface of an rtl page', () => {
+      document.documentElement.setAttribute('dir', 'rtl');
+      carriedInTree('leftToRight');
+
+      press('ArrowRight');
+      expect(place(last(hovered)!)).toEqual([3, null, 1]);
+      press('ArrowRight');
+      expect(place(last(hovered)!)).toEqual([3, null, 2]);
+      press('ArrowLeft');
+      press('Enter');
+      expect(place(dropped[0])).toEqual([3, null, 1]);
+    });
+
+    it('carries an item across to the neighbouring list on the arrow toward the end', () => {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      new Reading('rightToLeft', new Outline()).mount(container);
+      lay(container, () => undefined);
+      item(container, 'src').focus();
+      press(' ');
+      // src is at the top and has no shallower place, and the other list is the next one: toward the end.
+      press('ArrowRight');
+      expect(last(hovered)?.to).toBe('files');
+      press('ArrowLeft');
+      expect(last(hovered)?.to).toBe('next');
+    });
+  });
+});
+

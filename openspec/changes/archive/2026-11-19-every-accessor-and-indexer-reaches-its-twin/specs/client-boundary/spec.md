@@ -32,7 +32,7 @@ type can be SHALL build.
 
 ### Requirement: A server mark on an accessor is refused where it is declared
 
-eqc SHALL fail the build with EQ2016 where the accessor is declared, naming the type, the member and the
+eqc SHALL fail the build with EQ2019 where the accessor is declared, naming the type, the member and the
 accessor, for `[ServerAction]` on any accessor, of an event, a property or an indexer, in any type it
 writes; and for `[ServerOnly]` on an accessor of a property or an indexer. The mark SHALL be read from
 the accessor's symbol, so an alias marks it too. `[ServerOnly]` on an event's `add` or `remove` SHALL keep
@@ -43,14 +43,14 @@ the accessor on the server, as before, and SHALL NOT be refused.
 - **WHEN** a component declares `public event Action Fired { [ServerAction] add => _f += value; remove => _f -= value; }`
   or `public string Label { [ServerAction] get => "x"; }`, or a class declares an event whose `add` is
   `[ServerAction]`
-- **THEN** the build fails with EQ2016 at the declaring file, naming `Fired` or `Label`, where it built, the
+- **THEN** the build fails with EQ2019 at the declaring file, naming `Fired` or `Label`, where it built, the
   component's `add` was left out of its twin in silence, its getter crossed, and the class's `add` crossed
 
 #### Scenario: A server-only accessor of a property or an indexer
 
 - **WHEN** `record Card(int Id)` declares `public string Note { [ServerOnly] get => "kept on the server"; }`, or
   `class Ledger` declares `public int this[int i] { [ServerOnly] get => i + 42; }`, and client code reads it
-- **THEN** the build fails with EQ2016 at the declaring file, naming the member, where the getter crossed into
+- **THEN** the build fails with EQ2019 at the declaring file, naming the member, where the getter crossed into
   the twin with its body
 
 #### Scenario: A server-only event accessor

@@ -10,7 +10,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <summary>
 /// The half of the unlabelled-radio-group fix that matters most, on the side that does NOT guard.
 /// <para>
-/// <c>RadioGroup.Label</c> is <c>string?</c> and <c>Adjustable.Label</c> is declared <c>string</c>
+/// A radio group's label was a <c>string?</c> and <c>Adjustable.Label</c> is declared <c>string</c>
 /// with an empty default, so a group with no label used to write null over a value its own type
 /// forbids. The web realizer survived that by accident — <c>is { Length: > 0 }</c> rejects null and
 /// empty alike — while <c>Semantics.cs</c> passes the label into the node exactly as it finds it.
@@ -41,9 +41,10 @@ public class UnlabelledGroupSemanticsTests
     }
 
     [Fact]
-    public void ALabelledGroup_CarriesItsNameThrough()
+    public void AGroupWithATitle_IsNamedByIt()
     {
-        var nodes = SemanticsOf(new RadioGroup(["Monthly", "Yearly"], 0, onChanged: _ => { }) { Label = "Billing" });
+        // The title names the group through its part, as a field's label names the field (#1607).
+        var nodes = SemanticsOf(new RadioGroup(["Monthly", "Yearly"], 0, onChanged: _ => { }, title: "Billing"));
 
         nodes.Should().ContainSingle(n => n.Role == SemanticRole.RadioGroup)
             .Which.Label.Should().Be("Billing");

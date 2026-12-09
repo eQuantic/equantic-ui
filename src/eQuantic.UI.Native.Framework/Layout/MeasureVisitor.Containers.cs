@@ -123,11 +123,13 @@ internal sealed partial class MeasureVisitor
             var room = PositionedRoom(anchored, childMaxW, childMaxH, knownW ?? width, knownH ?? height);
             // An axis it spans is decided by the stack now, whatever the parent left open: a row's
             // action under a hugging box filled nothing while that axis still read as the content's.
-            if (measuredChildren[stackIndex] is null || room.SpansWidth || room.SpansHeight)
+            var decidedW = room.SpansWidth || room.BlockWidth;
+            if (measuredChildren[stackIndex] is null || decidedW || room.SpansHeight)
                 measuredChildren[stackIndex] = Measure(
                     child,
-                    constraints.ForChild(room.Width, room.Height).DecidedByContent(
-                        stackIndetW && !room.SpansWidth, stackIndetH && !room.SpansHeight),
+                    constraints.ForChild(room.Width, room.Height)
+                        .DecidedByContent(stackIndetW && !decidedW, stackIndetH && !room.SpansHeight)
+                        .Stretched(room.BlockWidth ? StretchKind.Block : StretchKind.None, StretchKind.None),
                     ctx, at?.ChildAt(stackIndex));
         }
         result.AdoptAll(measuredChildren);
@@ -379,12 +381,35 @@ internal sealed partial class MeasureVisitor
             padding.Bottom + ((sides & BorderSides.Bottom) != 0 ? border : 0));
     }
 
-    private LayoutNode MeasureBox(Box box, LayoutConstraints constraints, LayoutContext ctx, Element? at)
+    /// <summary>
+    /// A box: <paramref name="source"/> laid out with <paramref name="style"/> around
+    /// <paramref name="content"/>, the child at slot 0 of <paramref name="at"/>. A <see cref="Box"/> is
+    /// one, and so is a <see cref="LayoutBuilder"/>, which takes its room as a box that fills and lays
+    /// out the child it built inside it. The child is measured with the box's look laid over the look
+    /// around it (<see cref="BoxStyle.Content"/>, <see cref="ContentStyle.Merge"/>, #1577), and the look
+    /// around it is back after, whatever the child's measurement did.
+    /// </summary>
+    private LayoutNode MeasureBox(VisualNode source, BoxStyle style, VisualNode? content,
+        LayoutConstraints constraints, LayoutContext ctx, Element? at)
+    {
+        var around = _content;
+        _content = ContentStyle.Merge(around, style.Content);
+        try
+        {
+            return MeasureBoxUnderItsLook(source, style, content, constraints, ctx, at);
+        }
+        finally
+        {
+            _content = around;
+        }
+    }
+
+    private LayoutNode MeasureBoxUnderItsLook(VisualNode source, BoxStyle style, VisualNode? content,
+        LayoutConstraints constraints, LayoutContext ctx, Element? at)
     {
         var (maxW, maxH) = (constraints.MaxWidth, constraints.MaxHeight);
         var (stretchW, stretchH) = (constraints.Width.Stretch, constraints.Height.Stretch);
-        var result = ctx.Node(box);
-        var style = box.Style;
+        var result = ctx.Node(source);
 
         // Spec S6, the Size channel: a FIXED width or height that changed glides to its new value
         // under the box's own Transition — measured at the interpolated size, so everything that
@@ -424,7 +449,7 @@ internal sealed partial class MeasureVisitor
             : ResolveForChild(style.Height, selfMaxH)) - insets.Vertical;
 
         LayoutNode? child = null;
-        if (box.Child is not null)
+        if (content is not null)
         {
             // The available space still bounds the child (text has to wrap somewhere), but on an
             // axis this box HUGS there is nothing to fill: say so, and a Fill child measures itself.
@@ -468,7 +493,7 @@ internal sealed partial class MeasureVisitor
             // stops at an inline-block — the same fence the width has always respected.
             var boxStretchH = boxIndetH ? StretchKind.None : StretchKind.Block;
             child = Measure(
-                box.Child,
+                content,
                 constraints.ForChild(MathF.Max(0, childMaxW), MathF.Max(0, childMaxH))
                     .DecidedByContent(boxIndetW, boxIndetH)
                     .Stretched(boxStretchW, boxStretchH),
@@ -503,7 +528,7 @@ internal sealed partial class MeasureVisitor
             // across it, which is what centres a Stepper's reading inside its MinWidth cell.
             result.ReleaseChildren();
             child = Measure(
-                box.Child!,
+                content!,
                 constraints.ForChild(MathF.Max(0, width - insets.Horizontal),
                         MathF.Max(0, height - insets.Vertical))
                     .DecidedByContent(false, clampedIndetH)
@@ -563,16 +588,28 @@ internal sealed partial class MeasureVisitor
     /// web pins the opposite edge (`left: 50%; right: 0`) for exactly this, so a filling child in a
     /// 400dp stack at <c>StartFraction = 0.5</c> is 200 wide on both targets. The stack's extent is
     /// the one its flow children resolved, so a stack that sizes from its content has edges too.
+    /// <para>
+    /// A child that does not fill, anchored at BOTH the start and the end, takes the room between
+    /// them as a block does (#2125): the web's anchor spans its two insets and the block inside it
+    /// takes the anchor's width, so an hour line, a box with a height and no width, is as wide as its
+    /// day there. Measured against that room as a maximum only, it kept its content's width here and
+    /// drew nothing. The stretch is the block's, so an inline boundary (a <see cref="Pressable"/>, a
+    /// <see cref="Link"/>) still stops it, and the height is not stretched, as a block's is not.
+    /// Under a shift the web wraps the child in a <c>fit-content</c> box, so the shift is a fraction
+    /// of the child, and the child keeps its own width there: so it does here.
+    /// </para>
     /// </summary>
-    private (float Width, float Height, bool SpansWidth, bool SpansHeight) PositionedRoom(Positioned positioned,
-        float maxW, float maxH, float knownW, float knownH)
+    private (float Width, float Height, bool SpansWidth, bool SpansHeight, bool BlockWidth) PositionedRoom(
+        Positioned positioned, float maxW, float maxH, float knownW, float knownH)
     {
         var (fillsW, fillsH) = FillsOf(positioned.Child);
         var spansW = fillsW && !float.IsPositiveInfinity(knownW) && (positioned.AnchorsStart || positioned.AnchorsEnd);
         var spansH = fillsH && !float.IsPositiveInfinity(knownH) && (positioned.AnchorsTop || positioned.AnchorsBottom);
+        var blockW = !fillsW && !float.IsPositiveInfinity(knownW) && positioned.AnchorsStart && positioned.AnchorsEnd
+            && positioned.ShiftX == 0 && positioned.ShiftY == 0;
         var width = maxW;
         var height = maxH;
-        if (spansW)
+        if (spansW || blockW)
         {
             var start = positioned.AnchorsStart ? (positioned.Start ?? 0) + (positioned.StartFraction ?? 0) * knownW : 0;
             var end = positioned.AnchorsEnd ? (positioned.End ?? 0) + (positioned.EndFraction ?? 0) * knownW : 0;
@@ -584,7 +621,7 @@ internal sealed partial class MeasureVisitor
             var bottom = positioned.AnchorsBottom ? (positioned.Bottom ?? 0) + (positioned.BottomFraction ?? 0) * knownH : 0;
             height = MathF.Max(0, knownH - top - bottom);
         }
-        return (width, height, spansW, spansH);
+        return (width, height, spansW, spansH, blockW);
     }
 
     /// <summary>
@@ -600,6 +637,10 @@ internal sealed partial class MeasureVisitor
         FlexNode flex => (flex.Width.Kind == SizeKind.Fill, flex.Height.Kind == SizeKind.Fill),
         Stack stack => (stack.Width.Kind == SizeKind.Fill, stack.Height.Kind == SizeKind.Fill),
         Drawing drawing => (drawing.Width.Kind == SizeKind.Fill, false),
+        // A builder's box fills on both axes, whatever it built inside it.
+        LayoutBuilder => (true, true),
+        // A custom layout takes its room as a builder does.
+        CustomMultiChildLayout or CustomSingleChildLayout => (true, true),
         SingleChildNode wrapper when wrapper.IsLayoutTransparent() => FillsOf(wrapper.Child),
         _ => (false, false),
     };

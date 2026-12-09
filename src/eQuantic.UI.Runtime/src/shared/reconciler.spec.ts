@@ -32,8 +32,9 @@ describe('positional reconciler on web (transpiled NestedHost/NestedChild, real 
     expect(container.textContent).toContain('g0:0');
 
     const buttons = () => Array.from(container.querySelectorAll('button'));
+    // A button is named by the words of its child (#1607), so it is found by them.
     const byLabel = (label: string) =>
-      buttons().find((b) => b.getAttribute('aria-label') === label)!;
+      buttons().find((b) => b.textContent?.trim() === label)!;
 
     // The child's OWN setState must reach the HOST, through the owner of the position it marked —
     // without retention this would render g0:0 forever.

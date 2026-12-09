@@ -10,6 +10,7 @@ namespace eQuantic.UI.Primitives;
 /// subtree between this position and its dependents keeps what it built, unless its own nodes changed.
 /// </para>
 /// </summary>
+[TwinIsTranspiled]
 public sealed class InheritedElement : Element
 {
     private Element? _child;
@@ -78,6 +79,16 @@ public sealed class InheritedElement : Element
         if (_child is null) return;
         _child.Deactivate();
         _child = null;
+    }
+
+    internal override void ForgetChild(Element child)
+    {
+        if (ReferenceEquals(_child, child)) _child = null;
+    }
+
+    internal override void FillForgotten()
+    {
+        if (_child is null) _child = UpdateChild(null, Inherited.Child, 0, force: false);
     }
 
     private protected override void OnDeactivated()

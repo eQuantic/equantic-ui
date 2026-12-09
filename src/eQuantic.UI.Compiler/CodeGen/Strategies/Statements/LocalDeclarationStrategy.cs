@@ -27,7 +27,7 @@ public class LocalDeclarationStrategy : IStatementStrategy
             // A reserved JS word takes a trailing underscore — declaration and references go
             // through the same rule, so `var package = …` stays one identifier on both sides.
             var name = variable.Identifier.ValueText.ToJsIdentifier();
-            var declared = ExpressionVariableScanner.InFrontOf(decl, variable.Initializer?.Value, context.TypeAnnotations);
+            var declared = ExpressionVariableScanner.InFrontOf(decl, variable.Initializer?.Value, context);
             var init = variable.Initializer != null
                 ? context.Converter.ConvertIr(variable.Initializer.Value)
                 : JsExpr.Literal("null");
@@ -139,10 +139,66 @@ public class LocalDeclarationStrategy : IStatementStrategy
             && StartingNullAnnotation(declaration, context) is { } startsNull)
             return startsNull;
 
+        // A local inferred from `this` is the class, where TypeScript types it as the polymorphic `this` and refuses
+        // another instance assigned to it, a sibling or a parent (#1995), as it did a declared one (#1483).
+        if (declaration.Type.IsVar && variable.Initializer?.Value is ThisExpressionSyntax
+            && ThisLocalAnnotation(variable, context) is { } self)
+            return self;
+
         if (declaration.Type.IsVar || variable.Initializer is null) return "";
 
         return DeclaredTypeAnnotation(declaration, variable.Initializer.Value, context);
     }
+
+    /// <summary>
+    /// The type of a local inferred from <c>this</c>: the class, by the name its twin has, and the null C# lets it hold
+    /// where a value assigned to it later may be one (<c>n = n.Next</c>), read from the flow state C# gives each value, or
+    /// where it is handed out by <c>out</c> or <c>ref</c>, which may bring one back.
+    /// A local that only ever holds instances is the class alone, so a closure that reads it, where TypeScript narrows
+    /// nothing, reads an instance as C# does. Null where the class has no name to say.
+    /// </summary>
+    private static string? ThisLocalAnnotation(VariableDeclaratorSyntax variable, ConversionContext context)
+    {
+        if (context.SemanticHelper.GetDeclaredSymbol(variable) is not ILocalSymbol local
+            || TsNamedType.For(local.Type, context) is not { } named || named == "any")
+            return null;
+        // A struct's `this` is a value, which no null reaches.
+        if (local.Type.IsValueType) return $": {named}";
+        bool IsTheLocal(ExpressionSyntax expression) =>
+            expression is IdentifierNameSyntax target
+            && target.Identifier.ValueText == variable.Identifier.ValueText
+            && SymbolEqualityComparer.Default.Equals(context.SemanticHelper.GetSymbol(target), local);
+        // A value assigned to it that may be null, its element of a deconstruction included, nested or named twice
+        // (`(n, d) = (n.Next, d + 1)`, `(n, n) = (this, n.Next)`): what a tuple on the right gives each place the local
+        // takes, and whatever anything else does.
+        bool GivesANull(ExpressionSyntax target, ExpressionSyntax? value)
+        {
+            if (IsTheLocal(target)) return value is null || MayBeNull(value, context);
+            if (target is not TupleExpressionSyntax targets) return false;
+            var values = value as TupleExpressionSyntax;
+            for (var i = 0; i < targets.Arguments.Count; i++)
+                if (GivesANull(targets.Arguments[i].Expression,
+                        values is not null && i < values.Arguments.Count ? values.Arguments[i].Expression : null))
+                    return true;
+            return false;
+        }
+        bool AssignsANull(AssignmentExpressionSyntax assignment) =>
+            assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) && GivesANull(assignment.Left, assignment.Right);
+        var scope = (SyntaxNode?)variable.FirstAncestorOrSelf<BlockSyntax>() ?? variable.Parent;
+        var nodes = scope?.DescendantNodes().ToList() ?? [];
+        // A value assigned that may be null, or the local handed out by reference, which may come back holding one.
+        var takesANull = nodes.OfType<AssignmentExpressionSyntax>().Any(AssignsANull)
+            || nodes.OfType<ArgumentSyntax>()
+                .Any(argument => !argument.RefKindKeyword.IsKind(SyntaxKind.None) && !argument.RefKindKeyword.IsKind(SyntaxKind.InKeyword)
+                    && IsTheLocal(argument.Expression));
+        return takesANull ? $": {CodeGen.TypeScriptEmitter.OrNull(named)}" : $": {named}";
+    }
+
+    /// <summary>Whether C# gives <paramref name="value"/> a state that may be null: a null, a nullable member, or one
+    /// nullable annotations are off for. A value the model cannot be asked of may be one.</summary>
+    private static bool MayBeNull(ExpressionSyntax value, ConversionContext context) =>
+        !context.SemanticHelper.Knows(value) || context.SemanticModel is not { } model
+        || model.GetTypeInfo(value).Nullability.FlowState != NullableFlowState.NotNull;
 
     /// <summary>The item of a collection an empty <c>[]</c> writes as an array: an array's, or a list's
     /// (<c>List</c>, <c>IList</c>, <c>IReadOnlyList</c>). Null for any other target.</summary>
@@ -201,9 +257,14 @@ public class LocalDeclarationStrategy : IStatementStrategy
         // The written type mapped by its text, then each type of it eqc writes under another name named by
         // its twin and imported: `Cart.Item c = null;` declared `Item`, and `function f = null;` the word
         // `function`, neither of them a type the module has.
-        else ts = CodeGen.TypeScriptEmitter.NestedTwinsInside(
-            CodeGen.TypeScriptEmitter.CSharpTypeToTypeScript(declaration.Type.ValueText()), underlying,
-            (part, _) => part.IntroduceTwin(context));
+        else
+        {
+            // The text names each top-level type as written, a write of it (#830); a nested one's twin is
+            // introduced below, which records it.
+            var mapped = CodeGen.TypeScriptEmitter.CSharpTypeToTypeScript(declaration.Type.ValueText());
+            context.WrittenTwins.Wrote(underlying, mapped);
+            ts = CodeGen.TypeScriptEmitter.NestedTwinsInside(mapped, underlying, (part, _) => part.IntroduceTwin(context));
+        }
 
         if (ts is "any" or "void") return null;
         if (!ts.EndsWith(" | null", StringComparison.Ordinal)) ts = CodeGen.TypeScriptEmitter.OrNull(ts);
@@ -265,6 +326,14 @@ public class LocalDeclarationStrategy : IStatementStrategy
         if (ts == "Decimal") context.UsedRuntimeTypes.Add("Decimal");
         return ts;
     }
+
+    /// <summary>
+    /// A list's or an array's TypeScript type, <c>GestureRecognizer[]</c>, where its item has a name to say
+    /// (<see cref="ListedItem"/>, <see cref="SimpleItemName"/>), or null. What an <c>out var</c> holding one is declared
+    /// as (#1858): left <c>any</c>, a walk of it inferred <c>unknown</c> elements.
+    /// </summary>
+    internal static string? ListType(ITypeSymbol? type, ConversionContext context) =>
+        ListedItem(type) is { } item && SimpleItemName(item, context) is { } name ? ArrayOf(name) : null;
 
     /// <summary>An array of <paramref name="item"/>, a union parenthesised: <c>string | null[]</c> is a string
     /// or an array of nulls.</summary>

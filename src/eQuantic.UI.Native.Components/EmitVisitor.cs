@@ -57,9 +57,10 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     internal void Emit(in EmitState s)
     {
         var node = s.Node;
-        // The listeners' hit test reads the frame's nodes in paint order from its first listener on (#1562): what
-        // was drawn before it can be neither its child nor above it. A frame with no listener records nothing.
-        if (node.Source is Listener && s.Input.Targets is null) s.Input.StartTargets();
+        // The listeners' hit test reads the frame's nodes in paint order from its first listener on (#1562), and a
+        // gesture detector is hit by the same rule (#1563): what was drawn before the first of them can be neither its
+        // child nor above it. A frame with neither records nothing.
+        if (node.Source is Listener or RawGestureDetector && s.Input.Targets is null) s.Input.StartTargets();
         var targets = s.Input.Targets;
         // Spec S1 — group opacity + static transform wrap the WHOLE box (chrome and children):
         // opacity is one PushLayer composite (overlaps never double-blend); the transform is the
@@ -104,7 +105,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
                 var matrix = CenterAnchored(transformNow, node.Bounds.Center);
                 s.Builder.PushTransform(matrix);
                 // What the box draws transformed takes the pointer where it is drawn (#513).
-                drawn = s with { Input = s.Input.Under(matrix) };
+                // And a window-attached pattern inside is placed in its own box (#1937).
+                drawn = s with { Input = s.Input.Under(matrix), UnderTransform = true };
             }
 
             // Neither the layer nor the transform is paint of the node around this one: settled past both, whatever
@@ -131,7 +133,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     {
         if (targets is null) return;
         var (bounds, visible) = s.Input.Locate(s.Node.Bounds);
-        targets.Enter(bounds, visible, s.Node.Source as Listener, s.Node.Element, s.Builder.CommandCount);
+        targets.Enter(bounds, visible, s.Node.Source, s.Node.Element, s.Builder.CommandCount);
     }
 
     /// <summary>
@@ -207,6 +209,25 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         press.ControlHovered = outerHovered;
     }
 
+    /// <summary>
+    /// The child drawn into ONE masked layer (#1938): the vocabulary's own geometry on the node's laid-out bounds,
+    /// the stop texture from the host's cache, then the child, then the end of the layer. The layer is no paint of
+    /// the nodes around it, so the pointer targets settle past both ends of it, as they do past a box's opacity
+    /// layer. The mask changes no hit test: the child's input is registered by the descent as it always was, and
+    /// nothing here reads the mask.
+    /// </summary>
+    private void EmitOpacityMask(OpacityMask node, in EmitState s)
+    {
+        var bounds = s.Node.Bounds;
+        var targets = s.Input.Targets;
+        s.Builder.PushOpacityMaskLayer(bounds, node.Gradient.Accept(OpacityMaskGeometry.Shared, bounds),
+            (s.Motion.StopCache ?? OpacityStopCache.Shared).For(node.Gradient));
+        targets?.Settle(s.Builder.CommandCount);
+        Descend(s);
+        s.Builder.PopLayer();
+        targets?.Settle(s.Builder.CommandCount);
+    }
+
     /// <summary>Paint the children where they were laid out. The default arm of the old dispatch,
     /// and still what most nodes want after their own chrome.</summary>
     private void Descend(EmitState s)
@@ -224,8 +245,11 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         var style = EffectiveStyle(node, s);
         EmitStyledChrome(style, node, s);
         // The foreground descends to the text and icons inside that name none, in the box's state
-        // (#614); a box that states none hands down the one it was given.
+        // (#614); a box that states none hands down the one it was given. Its look descends beside
+        // it, laid over the look around it (#1577), and is not a state's: a diff changes no look.
         var inner = style.Foreground is { } foreground ? s with { Foreground = foreground } : s;
+        var content = ContentStyle.Merge(s.Content, node.Style.Content);
+        if (!ReferenceEquals(content, s.Content)) inner = inner with { Content = content };
         if (node.Style.Clip) EmitClippedBox(node, inner); else Descend(inner);
         return Nothing.Value;
     }
@@ -238,8 +262,13 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     {
         var chrome = PinnedStyle(node, s.Press.SurfaceScrolled);
         if (chrome is { } drawn) EmitStyledChrome(drawn, box: null, s);
+        // The header's scroll reaches every box under it, which shows its Scrolled diff (#1769), up
+        // to a header nested in it, which sets its own.
+        var outerScrolledHeader = s.Press.InScrolledHeader;
+        s.Press.InScrolledHeader = s.Press.SurfaceScrolled;
         // The scrolled diff's foreground descends like a box's, as the web writes it as `color` (#614).
         Descend(chrome?.Foreground is { } foreground ? s with { Foreground = foreground } : s);
+        s.Press.InScrolledHeader = outerScrolledHeader;
         return Nothing.Value;
     }
 
@@ -289,25 +318,32 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     // they hold — the sink it descends with is part of the decision, so it cannot live here.
     public Nothing Visit(Pressable node, EmitState s) { EmitPressable(node, s); return Nothing.Value; }
     public Nothing Visit(Hoverable node, EmitState s) { EmitHoverable(node, s); Descend(s); return Nothing.Value; }
-    // A DOOR, open on purpose: files reach a desktop window through the system's own drag and drop
-    // (NSDraggingDestination, IDropTarget), which no shell answers yet, so the area is its child and
-    // takes nothing. #1216 closes it; the browser realizes the node already (#1213).
-    public Nothing Visit(DropTarget node, EmitState s) { Descend(s); return Nothing.Value; }
+    // Registers where it was drawn, for the host to answer files carried over the window by (#1216).
+    public Nothing Visit(DropTarget node, EmitState s) { EmitDropTarget(node, s); return Nothing.Value; }
     // Registers where it was drawn, for the host to answer a request for its menu by (#1531).
     public Nothing Visit(ContextTarget node, EmitState s) { EmitContextTarget(node, s); return Nothing.Value; }
 
     // A listener draws nothing and registers nothing of its own: the walk records it as a pointer target (#1562).
     public Nothing Visit(Listener node, EmitState s) { Descend(s); return Nothing.Value; }
 
+    // A detector draws nothing and registers nothing of its own (#1563): the walk records it as a pointer target, by
+    // which the host offers a pointer that goes down on it to its recognizers.
+    public Nothing Visit(RawGestureDetector node, EmitState s) { Descend(s); return Nothing.Value; }
+
     // Each registers where it was drawn for the host to carry an item by, and a carried item is dimmed in
     // its place under the copy that follows the pointer (#1537).
     public Nothing Visit(Sortable node, EmitState s) { EmitSortable(node, s); return Nothing.Value; }
     public Nothing Visit(SortableItem node, EmitState s) { EmitSortableItem(node, s); return Nothing.Value; }
+    // An area items are carried over and its items register where they were drawn, and a carried item is dimmed in its
+    // place under the copy that follows the pointer (#2117).
+    public Nothing Visit(DropZone node, EmitState s) { EmitDropZone(node, s); return Nothing.Value; }
+    public Nothing Visit(DragItem node, EmitState s) { EmitDragItem(node, s); return Nothing.Value; }
     public Nothing Visit(Shortcut node, EmitState s) { EmitShortcut(node, s); Descend(s); return Nothing.Value; }
 
     // ---- nodes that descend themselves, because HOW they descend is the point -----------------
 
     public Nothing Visit(Simulated node, EmitState s) { EmitSimulated(node, s); return Nothing.Value; }
+    public Nothing Visit(OpacityMask node, EmitState s) { EmitOpacityMask(node, s); return Nothing.Value; }
     public Nothing Visit(Primitives.InView node, EmitState s) { EmitInView(node, s); return Nothing.Value; }
     public Nothing Visit(Adjustable node, EmitState s) { EmitAdjustable(node, s); return Nothing.Value; }
     // A Progress paints nothing of its own and takes no focus — it is a name and a number over
@@ -332,6 +368,9 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     // semantics walk says, and a control inside keeps its press and its Tab stop.
     public Nothing Visit(MergeSemantics node, EmitState s) { Descend(s); return Nothing.Value; }
     public Nothing Visit(ExcludeSemantics node, EmitState s) { Descend(s); return Nothing.Value; }
+    // The parts that name and describe a nameable paint nothing and take no focus: the semantics walk reads them.
+    public Nothing Visit(LabelPart node, EmitState s) { Descend(s); return Nothing.Value; }
+    public Nothing Visit(DescriptionPart node, EmitState s) { Descend(s); return Nothing.Value; }
     public Nothing Visit(ScrollView node, EmitState s) { EmitScrollView(node, s); return Nothing.Value; }
     public Nothing Visit(SheetSurface node, EmitState s) { EmitSheet(node, s); return Nothing.Value; }
     public Nothing Visit(Overlay node, EmitState s) { EmitOverlay(node, s); return Nothing.Value; }
@@ -372,6 +411,12 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
 
     /// <summary>Resolved into geometry: the variant IS this node by the time paint runs.</summary>
     public Nothing Visit(AdaptiveNode node, EmitState s) { Descend(s); return Nothing.Value; }
+
+    /// <summary>The builder's child, which the layout built and measured: the node draws nothing of its own.</summary>
+    public Nothing Visit(LayoutBuilder node, EmitState s) { Descend(s); return Nothing.Value; }
+    public Nothing Visit(CustomMultiChildLayout node, EmitState s) { Descend(s); return Nothing.Value; }
+    public Nothing Visit(CustomSingleChildLayout node, EmitState s) { Descend(s); return Nothing.Value; }
+    public Nothing Visit(LayoutId node, EmitState s) { Descend(s); return Nothing.Value; }
 
     /// <summary>Resolved into geometry: a weight the flex pass already spent.</summary>
     public Nothing Visit(Flexible node, EmitState s) { Descend(s); return Nothing.Value; }

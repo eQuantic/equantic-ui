@@ -21,26 +21,36 @@ An app SHALL accept uploads by calling `UseUploads` on `AddUI` with the `UploadP
 
 ### Requirement: The server refuses what a policy does not accept
 
-A creation SHALL name its policy, its file and its type in its metadata (`policy`, `filename`, `filetype`) and state its size. The server SHALL refuse it, with a short reason in English as the body, and keep nothing of it: 400 for a policy it does not accept or none named and for a file not named, 401 for a visitor under a policy that requires a signed-in person, 415 for a file whose name ends in none of the policy's extensions (compared without case; a policy without filters accepts any file), 413 for a size past the policy's largest, and 429 when the owner already has the unfinished uploads `EQuantic:Uploads:MaxUnfinished` allows. A deferred length and a concatenation SHALL NOT be accepted.
+A creation SHALL name its policy, its file and its type in its metadata (`policy`, `filename`, `filetype`) and state its size. The server SHALL refuse it, with a short reason as the body, and keep nothing of it: 400 for a policy it does not accept or none named and for a file not named, 401 for a visitor under a policy that requires a signed-in person, 415 for a file whose name ends in none of the policy's extensions (compared without case; a policy without filters accepts any file), 413 for a size past the policy's largest, and 429 when the owner already has the unfinished uploads `EQuantic:Uploads:MaxUnfinished` allows, with `Retry-After: 5`, since that limit frees itself as the owner's uploads finish. The body of a 415 and of a 413 for the policy's size SHALL be `SdkStrings.UploadRefused(policy, refusal)` under the request's culture, the words the page's row says, for every policy, the largest of the app's included; the others SHALL be in English. A deferred length and a concatenation SHALL NOT be accepted.
 
 #### Scenario: Too large
 
-- **WHEN** a browser creates an upload of 11 bytes under a policy whose largest size is 10
-- **THEN** the answer is 413, its body reads "The file is larger than the 10 bytes accepted here.", and the folder holds no file
+- **WHEN** a browser creates an upload of 11 bytes under a policy whose largest size is 10, naming no culture
+- **THEN** the answer is 413, its body reads "The file is larger than the 10 B accepted here.", and the folder holds no file
 
 #### Scenario: Not one of the formats
 
-- **WHEN** a browser creates an upload of `setup.exe` under a policy of `stl`, `obj` and `3mf`
-- **THEN** the answer is 415 and its body reads "Only .stl, .obj, .3mf files are accepted here."
+- **WHEN** a browser creates an upload of `setup.exe` under a policy of `stl`, `obj` and `3mf`, naming no culture
+- **THEN** the answer is 415 and its body reads "Only STL, OBJ, 3MF files are accepted here."
+
+#### Scenario: In the page's culture
+
+- **WHEN** an app localizes its requests in `en` and `pt-PT`, and a browser creates an upload of `IMG_4972.dng` under a policy of `stl`, `obj` and `3mf` at `/api/_equantic/uploads?culture=pt-PT&ui-culture=pt-PT`
+- **THEN** the answer is 415 and its body reads "Aqui só se aceitam ficheiros STL, OBJ, 3MF."
+
+#### Scenario: Past the largest policy
+
+- **WHEN** the largest of an app's policies takes 1 MB, and a browser creates an upload of 1 048 577 bytes under it at an address that names `pt-PT`
+- **THEN** the answer is 413 and its body reads "O ficheiro tem mais de 1 MB, o máximo aceite aqui."
 
 #### Scenario: Unfinished uploads at once
 
 - **WHEN** `MaxUnfinished` is 3 and one signed-in person sends twelve creations at once
-- **THEN** exactly three are created and nine are answered 429
+- **THEN** exactly three are created and nine are answered 429, each with `Retry-After: 5`
 
 ### Requirement: An upload is its owner's alone
 
-The owner of an upload SHALL be the signed-in person, by `ClaimTypes.NameIdentifier` or else `sub`, or else the browser, by a random id the server writes into the `eq-uploads` cookie (HttpOnly, SameSite=Lax, Secure over HTTPS, path `/`, with the uploads' expiry as its lifetime, written again by each upload the browser starts). A request SHALL speak for the owner as the signed-in person or as the browser whose cookie started the upload, so a visitor who signs in goes on with it in the same browser. Only the owner SHALL continue an upload, ask for its offset, delete it or receive it in a Server Action, and another request SHALL be answered 403 without changing it. The server SHALL keep each upload's record beside its bytes, so the same holds after a restart.
+The owner of an upload SHALL be the signed-in person, by `ClaimTypes.NameIdentifier` or else `sub`, or else the browser, by a random id the server writes into the `eq-uploads` cookie (HttpOnly, SameSite=Lax, Secure over HTTPS, path `/`, with the uploads' expiry as its lifetime, written again by each upload the browser starts). A request SHALL speak for the owner as the signed-in person or as the browser whose cookie started the upload, so a visitor who signs in goes on with it in the same browser. Only the owner SHALL continue an upload, ask for its offset, delete it or receive it in a Server Action, and another request SHALL be answered 403 without changing it. The server SHALL keep each upload's record in its storage beside its bytes, so the same holds after a restart and on every instance that shares the storage.
 
 #### Scenario: Another browser
 
@@ -73,7 +83,7 @@ A Server Action parameter of type `UploadedFile` SHALL be bound from the upload'
 
 ### Requirement: The upload folder is a staging area
 
-`EQuantic:Uploads:Folder` SHALL name the folder the uploads are kept in (a relative one under the content root; by default one of the app's own under the system's temporary folder, logged at start), and `EQuantic:Uploads:Expiry` how long an upload is kept from the moment it starts. The server SHALL remove every upload past its expiry, finished or not, its bytes and its record, when it starts and every ten minutes after.
+The uploads SHALL be kept by the app's `IUploadStorage`, by default one that keeps them in the folder `EQuantic:Uploads:Folder` names (a relative one under the content root; by default one of the app's own under the system's temporary folder, logged at start). `EQuantic:Uploads:Expiry` SHALL say how long an upload is kept from the moment it starts, and the server SHALL remove every upload past its expiry, finished or not, its bytes and its record, from whatever storage keeps it, when it starts and every ten minutes after.
 
 #### Scenario: Expired, finished or not
 
@@ -96,34 +106,54 @@ The upload endpoint SHALL refuse with 403 a request whose `Origin`, or whose `Se
 
 ### Requirement: A page sends a file in resumable parts
 
-`IUploads.Start(file, policy)` SHALL answer at once with an `Upload` that sends the `PickedFile` to the upload endpoint under the policy, in parts of at most 8 MB, and SHALL report its `State`, its `Sent` bytes, counting the part in flight, and its `Size`. Once the last byte arrived its `State` SHALL be `Completed` and its `Result` an `UploadedFile` whose id is the last segment of the upload's address, and the upload SHALL forget the address it remembered. `Subscribe` SHALL call its listener on every change from then on and stop when disposed.
+`IUploads.Start(file, policy)` SHALL answer at once with an `Upload` that sends the `PickedFile` to the upload endpoint under the policy, in parts of at most 8 MB, and SHALL report its `State`, its `Sent` bytes, counting the part in flight, and its `Size`. The uploads one page starts SHALL send at most three files at a time: the others SHALL stay `Waiting`, and SHALL start in the order they were started as one of the three completes, fails, is paused or is cancelled. Until the server first answers one of them, they SHALL go one at a time, so the cookie that names a visitor's browser is written once, by the first. Once the last byte arrived its `State` SHALL be `Completed` and its `Result` an `UploadedFile` whose id is the last segment of the upload's address, and the upload SHALL forget the address it remembered. `Subscribe` SHALL call its listener on every change from then on and stop when disposed.
 
 #### Scenario: Three parts
 
 - **WHEN** a page starts a file of 20 bytes under a policy that accepts it, with parts of 8 bytes
 - **THEN** the browser creates the upload with `Upload-Length: 20` and the policy, the file's name and its type in `Upload-Metadata`, sends parts at the offsets 0, 8 and 16, and the upload completes with an `UploadedFile` of size 20 under the policy's name
 
+#### Scenario: More files than the page sends at once
+
+- **WHEN** a page starts five files at once
+- **THEN** no creation arrives while three uploads are unfinished, the creations arrive in the order the files were started, and all five complete
+
+#### Scenario: A visitor's first files
+
+- **WHEN** a visitor with no upload cookie drops seven files on a page
+- **THEN** the second creation is sent only once the first is answered, and all seven complete for the same browser
+
 ### Requirement: A policy refuses a file before a byte is sent
 
-`UploadPolicy.RefusalOf(fileName, size)` SHALL answer the reason the server gives for the first rule the file breaks, its format and then its size, or null when the policy accepts it, and `UploadPolicy.Accepts(fileName)` SHALL answer whether its name ends in one of the policy's extensions without regard to case. The browser SHALL answer them as .NET does. `Start` SHALL ask the policy first and, for a file it refuses, answer an upload that has `Failed` with that reason and sent nothing.
+`UploadPolicy.RefusalOf(fileName, size)` SHALL answer the `UploadRefusal` of the first rule the file breaks, `Format` and then `Size`, or null when the policy accepts it, and `UploadPolicy.Accepts(fileName)` SHALL answer whether its name ends in one of the policy's extensions without regard to case. The browser SHALL answer them as .NET does. `Start` SHALL ask the policy first and, for a file it refuses, answer an upload that has `Failed`, sent nothing and has a null `Error`. `Upload.Refusal` SHALL answer the policy's refusal of the file once the upload has failed, and null while it has not or when the policy accepts the file. `SdkStrings.UploadRefused(policy, refusal)` SHALL say a refusal in the current UI culture, in every language `SdkResources` keeps, naming the formats as the area's hint names them and the size in the hint's unit.
 
 #### Scenario: Not one of the formats
 
 - **WHEN** a page starts `setup.exe` under a policy of `stl` and `obj`
-- **THEN** the upload has failed with "Only .stl, .obj files are accepted here." and the endpoint received no request
+- **THEN** the upload has failed with the refusal `Format` and no `Error`, and the endpoint received no request
+
+#### Scenario: The words in each language
+
+- **WHEN** a policy of `jpg`, `jpeg`, `png` and `webp` up to 25 MB is refused for its format and for its size, in `pt-PT`
+- **THEN** `SdkStrings.UploadRefused` says "Aqui só se aceitam ficheiros JPG, JPEG, PNG, WEBP." and "O ficheiro tem mais de 25 MB, o máximo aceite aqui."
 
 ### Requirement: An interrupted part is sent again from where the server stands
 
-A part that is not answered, or answered with a server error, an offset conflict (409) or a lock (423), SHALL be sent again after a pause of 0, 1, 3, 5 and then 10 seconds, each try asking the server's offset first, and past the last pause the upload SHALL fail with "The connection to the server was lost." Any other refusal SHALL fail the upload at once with the server's reason as its `Error`.
+A part that is not answered, or answered with a server error, an offset conflict (409) or a lock (423), SHALL be sent again after a pause of 0, 1, 3, 5 and then 10 seconds, each try asking the server's offset first, and past the last pause the upload SHALL fail with "The connection to the server was lost." A creation answered 429 with `Retry-After` SHALL stay `Waiting` and be tried again after that many seconds, for up to ten minutes, and then fail with the server's reason. Any other refusal SHALL fail the upload at once with the server's reason as its `Error`.
 
 #### Scenario: A part that failed
 
 - **WHEN** the first part gets no answer and the next is answered 503
 - **THEN** the browser asks the offset before each new try, and the upload completes with the server holding every byte once
 
+#### Scenario: A limit that frees itself
+
+- **WHEN** the creation is answered 429 with `Retry-After: 5` and "At most 3 uploads may be unfinished at a time.", and the next creation is answered 201
+- **THEN** the upload is `Waiting` in between, creates its upload five seconds later, and completes
+
 #### Scenario: The server refuses
 
-- **WHEN** the creation is answered 429 with "At most 3 uploads may be unfinished at a time."
+- **WHEN** the creation is answered 429 with "At most 100 uploads may be kept at a time." and no `Retry-After`
 - **THEN** the upload has failed with that reason and nothing more was sent
 
 ### Requirement: A reloaded page goes on with the same file
@@ -146,12 +176,17 @@ The browser SHALL remember an unfinished upload's address under the policy and t
 
 ### Requirement: FileUpload is the area, the button and a row per file
 
-`FileUpload` SHALL draw a drop area and a button that asks the picker for the policy's filters, start an upload under its policy for every file chosen or dropped (one when `multiple` is false), draw a row per file with its name, its state, a progress bar labelled with the file, its pause, resume and cancel controls and its error, announce in a live region each file that arrived or failed, and hand each arrival to `onCompleted` once. Its first build SHALL be the server's, and it SHALL be enabled only once mounted where both `IFilePicker` and `IUploads` are available.
+`FileUpload` SHALL draw a drop area and a button that asks the picker for the policy's filters, start an upload under its policy for every file chosen or dropped (one when `multiple` is false), draw a row per file with its name, its state, a progress bar labelled with the file, its pause, resume and cancel controls and why it failed, announce in a live region each file that arrived or failed, and hand each arrival to `onCompleted` once. Why a refused file failed SHALL be `SdkStrings.UploadRefused` for its `Refusal`, in the page's culture, and otherwise the upload's `Error`. Its first build SHALL be the server's, and it SHALL be enabled only once mounted where both `IFilePicker` and `IUploads` are available.
 
 #### Scenario: A file of three parts through the sample
 
 - **WHEN** a person chooses a file of 20 MB on the sample's `/uploads` page
 - **THEN** the page creates one upload and sends three parts, and the Server Action answers the file's exact length and SHA-256
+
+#### Scenario: A refused file on a European Portuguese page
+
+- **WHEN** a person on a `pt-PT` page chooses `IMG_4972.dng` in an area whose policy takes `jpg`, `jpeg`, `png` and `webp`
+- **THEN** its row reads "Aqui só se aceitam ficheiros JPG, JPEG, PNG, WEBP." and nothing is sent
 
 #### Scenario: Where nothing can be sent
 
@@ -187,3 +222,40 @@ and the owner's cookie SHALL be `Secure` but for plain HTTP to this machine, or 
 
 - **WHEN** a file named `page.png` is uploaded with the device's type `text/html`
 - **THEN** the action that receives it reads `image/png`
+
+### Requirement: An app chooses where its uploads are kept
+
+An app SHALL choose where its uploads are kept with `UseUploads(uploads => uploads.UseStorage<TStorage>())`, `TStorage` an `IUploadStorage` registered as a singleton, and without it the server SHALL keep them in the folder. Every request of an upload (its creation, its parts, its offset, its deletion) and the Server Action that receives it SHALL be served from the storage, so several instances over one storage serve one upload whichever instance each request reaches, and the limits SHALL be counted from it. The server SHALL hand the storage only the ids it gives, and SHALL answer any other id as an upload that does not exist without asking the storage. No type of the seam SHALL name the protocol or its library.
+
+#### Scenario: Two instances over one storage
+
+- **WHEN** two instances of an app use one storage, a browser creates an upload on the first, sends its parts to the second, asks its offset on the first, and a Server Action on the second receives it
+- **THEN** every request is answered as on one instance, and the action reads the exact bytes sent
+
+#### Scenario: The limits across instances
+
+- **WHEN** two instances use one storage, an owner may keep two uploads and has created one on each
+- **THEN** a third creation on either instance is answered 429
+
+#### Scenario: An id the server never gave
+
+- **WHEN** a request names the upload `..%2Fsecret` or any id that is not 32 lowercase hexadecimal digits
+- **THEN** it is answered 404, and the storage is never asked for it
+
+### Requirement: A storage appends only where the content stands
+
+`IUploadStorage.AppendAsync(id, offset, content)` SHALL add the content only when `offset` is the length the storage holds for the upload, and SHALL otherwise keep nothing and answer 0. The default storage SHALL hold to it.
+
+#### Scenario: A part for an offset already passed
+
+- **WHEN** the default storage holds 10 bytes of an upload and is asked to append 5 bytes at the offset 5
+- **THEN** it answers 0 and still holds the same 10 bytes
+
+### Requirement: A page names its culture to the upload endpoint
+
+The browser SHALL create an upload at the endpoint's address with the page's format culture in the `culture` query key and its UI culture in `ui-culture`, as a Server Action's call names them, and SHALL name none when the page has no culture installed. The parts SHALL go to the address the server's `Location` answers.
+
+#### Scenario: A European Portuguese page
+
+- **WHEN** a page whose culture is `pt-PT` starts a file the policy accepts
+- **THEN** the creation is sent to `/api/_equantic/uploads?culture=pt-PT&ui-culture=pt-PT`, and its parts to the upload's own address

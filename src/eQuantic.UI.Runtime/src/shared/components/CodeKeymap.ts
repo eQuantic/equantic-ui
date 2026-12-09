@@ -75,22 +75,37 @@ export class CodeKeymap {
         return false;
     }
 
+    static claims(editor: CodeEditorController, chord: KeyChord, convention: $KeyboardConventionValue) {
+        if (CodeKeymap.isModifierKey(chord.key)) return false;
+        let bindings = CodeKeymap.bindings(editor, convention);
+        let waited: any; 
+        if ((waited = editor.pendingChord) != null) {
+            for (const binding of $eq.collections.sequenceWalk(bindings)) { let starts: any; if ((starts = binding.first) != null && CodeKeymap.matches(starts, waited) && CodeKeymap.matches(binding.chord, chord)) return true; }
+        }
+        for (const binding of $eq.collections.sequenceWalk(bindings)) {
+            let starts: any; 
+            if ((starts = binding.first) != null) {
+                if (CodeKeymap.matches(starts, chord) && editor.canExecute(binding.command)) return true;
+                continue;
+            }
+            if (CodeKeymap.matches(binding.chord, chord) && editor.canExecute(binding.command)) return true;
+        }
+        return false;
+    }
+
     static bindings(editor: CodeEditorController, convention: $KeyboardConventionValue) {
         let defaults = CodeKeymap.table(convention);
         let own = editor.keyBindings;
         if ($eq.collections.count(own) === 0) return defaults;
         let bindings: CodeKeyBinding[] = $eq.collections.listCopy(own);
-        for (const binding of $eq.collections.listWalk(defaults)) {
-            let named = false;
+        eachDefault: for (const binding of $eq.collections.listWalk(defaults)) {
             for (const mine of $eq.collections.sequenceWalk(own)) {
                 let sameChord = CodeKeymap.matches(mine.chord, binding.chord) && CodeKeymap.sameFirst(mine.first, binding.first);
                 let starts: any; 
                 let startsOnMine = mine.first == null && (starts = binding.first) != null && CodeKeymap.matches(mine.chord, starts);
-                if (!sameChord && !startsOnMine) continue;
-                named = true;
-                break;
+                if (sameChord || startsOnMine) continue eachDefault;
             }
-            if (!named) $eq.collections.listAdd(bindings, binding);
+            $eq.collections.listAdd(bindings, binding);
         }
         return bindings;
     }

@@ -11,11 +11,14 @@ import { effectiveStyle, hashDeclaration } from './style-atomizer';
 import { describe, expect, it } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { photonTheme } from './design-system.generated';
-import { lowerVisualNode, tokenValue } from './lowering';
+import { lowerVisualNode } from './lowering';
+// A theme colour is read through its variable, whose fallback is its Standard pair (#1951).
+import { standardTokenValue } from './css-values';
 import { setPhotonTheme } from './photon-context';
 import { Column, Text, TextEntry } from './vocabulary';
 import { TextInput } from './components/TextInput';
 import { SearchField } from './components/SearchField';
+import { UI } from './components/UI';
 
 setPhotonTheme(photonTheme);
 
@@ -65,7 +68,7 @@ describe('text entry primitive (C# cross-pin)', () => {
       // No `font-family` here on purpose: the UA's own font for a form control is overridden by
       // `.eq-entry.eq-type-*` in the sheet, so it never competes with the face a theme cut the
       // ROLE in. It used to be inline, and inline won.
-      `background: none; border: none; color: ${tokenValue(photonTheme.textPrimary)}; ` +
+      `background: none; border: none; color: ${standardTokenValue(photonTheme.textPrimary)}; ` +
         `padding: 0; pointer-events: auto; width: 100%`,
     );
 
@@ -126,6 +129,66 @@ describe('text entry primitive (C# cross-pin)', () => {
     expect(disabled.attributes['disabled']).toBe('');
     expect(Object.keys(disabled.events)).toHaveLength(0);
   });
+
+  // C# twin: TextEntryKindRealizerTests — each kind's keyboard, autofill and that a value is no prose (#1761).
+  it.each([
+    ['email', 'text', 'email', 'email'],
+    ['phone', 'tel', 'tel', 'tel'],
+    ['url', 'text', 'url', 'url'],
+    ['number', 'text', 'numeric', undefined],
+    ['decimal', 'text', 'decimal', undefined],
+    // No inputmode opens a pad with a minus on an iPhone: a signed number asks for the text keyboard (#2077).
+    ['signedNumber', 'text', 'text', undefined],
+    ['signedDecimal', 'text', 'text', undefined],
+  ] as const)('a %s entry opens its keyboard and offers its autofill', (kind, type, mode, autofill) => {
+    const { input } = entryParts(lower(new TextEntry('', null, { kind })) as HtmlNode);
+    expect(input.attributes['type']).toBe(type);
+    expect(input.attributes['inputmode']).toBe(mode);
+    expect(input.attributes['autocomplete']).toBe(autofill);
+    expect(input.attributes['spellcheck']).toBe('false');
+    expect(input.attributes['autocapitalize']).toBe('none');
+    // Safari autocorrects, and offers words over the keyboard, until it reads off (#2115).
+    expect(input.attributes['autocorrect']).toBe('off');
+  });
+
+  it('a text entry says nothing of a kind, an obscured number keeps the digits, and a multi-line one is prose', () => {
+    const { input: text } = entryParts(lower(new TextEntry('hello')) as HtmlNode);
+    expect(Object.keys(text.attributes)).not.toContain('inputmode');
+    expect(Object.keys(text.attributes)).not.toContain('spellcheck');
+    expect(Object.keys(text.attributes)).not.toContain('autocorrect');
+
+    const { input: pin } = entryParts(lower(new TextEntry('', null, { kind: 'number', obscure: true })) as HtmlNode);
+    expect(pin.attributes['type']).toBe('password');
+    expect(pin.attributes['inputmode']).toBe('numeric');
+    const { input: phone } = entryParts(lower(new TextEntry('', null, { kind: 'phone', obscure: true })) as HtmlNode);
+    expect(phone.attributes['autocomplete']).toBeUndefined();
+
+    const { input: area } = entryParts(lower(new TextEntry('', null, { kind: 'email', lines: 3 })) as HtmlNode);
+    expect(area.tag).toBe('textarea');
+    expect(Object.keys(area.attributes)).not.toContain('inputmode');
+  });
+});
+
+describe('an autofocused entry of a kind (#1761)', () => {
+  // The reason the kind is the keyboard's and never the type's: `type="email"` refuses the selection API the
+  // client places an autofocused entry's caret with. Measured here on the element the browser makes.
+  it('puts its caret at the end without throwing', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    class Host extends StatefulComponent {
+      override build(): never {
+        return new TextEntry('a@b', () => {}, { kind: 'email', autofocus: true }) as never;
+      }
+    }
+    new Host().mount(container);
+    await nextFrame();
+    const input = container.querySelector('input')!;
+    expect(input.selectionStart).toBe(3);
+    const email = document.createElement('input');
+    email.type = 'email';
+    expect(() => email.setSelectionRange(0, 0)).toThrow();
+    container.remove();
+  });
 });
 
 /** The controlled-form host: app state echoes what the field reports. */
@@ -138,7 +201,7 @@ class FormHost extends StatefulComponent {
       new TextInput(
         this.email,
         (value: string) => this.setState(() => (this.email = value)),
-        'Email',
+        new Text('Email'),
       ) as never,
     );
     column.add(new Text(`echo:${this.email}`, 'caption'));
@@ -267,8 +330,8 @@ describe('TextInput end to end (transpiled component, controlled loop)', () => {
       });
     const containerDiv = () =>
       [...container.querySelectorAll('div')].find((d) => liveStyle(d).includes('border:'))!;
-    const primary = tokenValue(photonTheme.colors('primary').base);
-    const strong = tokenValue(photonTheme.borderStrong);
+    const primary = standardTokenValue(photonTheme.colors('primary').base);
+    const strong = standardTokenValue(photonTheme.borderStrong);
 
     expect(liveStyle(containerDiv())).toContain(`border: 1px solid ${strong}`);
     expect(liveStyle(containerDiv())).toContain('padding: 0 14px 0 14px');
@@ -333,5 +396,39 @@ describe('SearchField end to end (transpiled component)', () => {
     expect(container.textContent).toContain('|s:1');
 
     container.remove();
+  });
+});
+
+describe('a text input hands its formatter to its entry (#1974)', () => {
+  /** Every node of a built tree, through each field that holds a node or a list of them. */
+  const walk = (node: unknown, found: unknown[] = []): unknown[] => {
+    if (node === null || typeof node !== 'object') return found;
+    found.push(node);
+    for (const value of Object.values(node as Record<string, unknown>)) {
+      if (Array.isArray(value)) value.forEach((item) => walk(item, found));
+      else if (value !== null && typeof value === 'object' && 'nodeKind' in (value as object)) walk(value, found);
+    }
+    return found;
+  };
+  const entryOf = (input: TextInput) =>
+    walk(input.build({ theme: photonTheme, typeScale: 1 } as never)).find((node) => node instanceof TextEntry) as TextEntry;
+  const formatter = () => ({
+    format: (current: unknown) => current,
+    command: () => null,
+    prose: false,
+    overwriting: false,
+    isLiteral: () => false,
+  });
+
+  it('on its first build and on a parent\'s second, as the C# TextInputTests do', () => {
+    const first = formatter();
+    const second = formatter();
+    // Through the factory a page calls, which hands the formatter on as the C# one does.
+    const field = (formatter: unknown) =>
+      UI.textInput('', () => {}, Text.fromString('CPF') as never, null, null, null, null, 'large', null, 'text', null, null, null, null, formatter);
+    const kept = field(first);
+    expect(entryOf(kept).formatter).toBe(first);
+    kept.adoptConfig(field(second));
+    expect(entryOf(kept).formatter).toBe(second);
   });
 });

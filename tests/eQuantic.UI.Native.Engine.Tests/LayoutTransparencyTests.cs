@@ -62,18 +62,26 @@ public class LayoutTransparencyTests
         new DropTarget(c, _ => { }),
         new ContextTarget(c, _ => { }),
         new Listener(c),
+        new RawGestureDetector(c, []),
         new Sortable(c, "list", _ => { }),
         new SortableItem(c, "item"),
+        new DropZone(c, "zone", _ => { }),
+        new DragItem(c, "item"),
         new Flexible(c),
         new Hoverable(c, _ => { }),
         new InFlow(c),
         new InView(c, _ => { }),
+        new LayoutId("x", c),
+        new CustomSingleChildLayout(new PlacedAtOrigin(), c),
         new Link("#", c),
         new LiveRegion(c),
         new Group(c),
         new MergeSemantics(c),
         new ExcludeSemantics(c),
+        new LabelPart(c),
+        new DescriptionPart(c),
         new LoopMotion(c, LoopEffect.SlideX, 0, 1, 100),
+        new OpacityMask(new LinearOpacityGradient(90, [new(0, 1), new(1, 0)]), c),
         new Overlay(c),
         new Pinned(c),
         new Positioned(c, top: 0),
@@ -107,17 +115,18 @@ public class LayoutTransparencyTests
     }
 
     /// <summary>
-    /// The statement itself. Three wrappers are not transparent, and each is named with what it
+    /// The statement itself. Five wrappers are not transparent, and each is named with what it
     /// establishes that its child cannot speak for. Pinned as a SET so neither side can grow
-    /// quietly: a fourth exception has to be argued for here.
+    /// quietly: a sixth exception has to be argued for here.
     /// </summary>
     [Fact]
-    public void ExactlyFourWrappers_CarryGeometryOfTheirOwn()
+    public void ExactlyFiveWrappers_CarryGeometryOfTheirOwn()
     {
         Wrappers(new Text("x")).Where(w => !w.IsLayoutTransparent()).Select(w => w.GetType().Name)
-            .Should().BeEquivalentTo(["ScrollView", "Overlay", "Positioned", "TableViewCell"],
+            .Should().BeEquivalentTo(["ScrollView", "Overlay", "Positioned", "TableViewCell", "CustomSingleChildLayout"],
                 "a scroller has its own viewport, an Overlay takes no space in the flow, a "
-                + "Positioned is a contract with a Stack, and a table cell one with its viewport");
+                + "Positioned is a contract with a Stack, a table cell one with its viewport, and a "
+                + "custom layout of one takes its room as a builder does and places its child where its delegate says");
     }
 
     /// <summary>
@@ -207,7 +216,7 @@ public class LayoutTransparencyTests
     /// transparent wrappers all answer 600 here, and that is not the same defect. They emit no host
     /// of their own — the child's element is what reaches the parent, so the child IS the box and
     /// the stretch is its to take — or they have geometry of their own on purpose (`SafeArea` pads,
-    /// `Pinned` sticks, `Flexible` is a flex item). The eight below put an ELEMENT between parent and
+    /// `Pinned` sticks, `Flexible` is a flex item). The ten below put an ELEMENT between parent and
     /// child and give it a width, so what crosses them is theirs to answer for.
     /// </para>
     /// <para>
@@ -215,8 +224,9 @@ public class LayoutTransparencyTests
     /// `MeasureVisitor.Visit(LiveRegion)` cited this test by name and this test did not know about
     /// the node, so removing its `Constraints.Inline()` left 63 tests green. A comment naming its
     /// own guard is worth nothing until the guard is asked. <see cref="Group"/> is the sixth, added
-    /// with the node, and <see cref="MergeSemantics"/> and <see cref="ExcludeSemantics"/> the seventh and the
-    /// eighth, added with theirs.
+    /// with the node, <see cref="MergeSemantics"/> and <see cref="ExcludeSemantics"/> the seventh and the
+    /// eighth, added with theirs, and <see cref="LabelPart"/> and <see cref="DescriptionPart"/> the ninth and the tenth
+    /// (#1916).
     /// </para>
     /// </summary>
     [Fact]
@@ -239,6 +249,8 @@ public class LayoutTransparencyTests
             new Group(HuggingRow()) { Label = "Shipping" },
             new MergeSemantics(HuggingRow()),
             new ExcludeSemantics(HuggingRow()),
+            new LabelPart(HuggingRow()),
+            new DescriptionPart(HuggingRow()),
         ];
 
         var crossed = new List<string>();
@@ -403,7 +415,7 @@ public class LayoutTransparencyTests
         kept.Length.Should().BeLessThan("alphabet".Length, "and a real one at this width");
 
         float Measure(string t) => Ctx.Measurer
-            .Measure(t, new Text(t, TypeRole.BodyL).Resolve(Ctx.Theme), Ctx.TypeScale,
+            .Measure(t, new Text(t, TypeRole.BodyL).Resolve(Ctx.Theme, around: null), Ctx.TypeScale,
                 float.PositiveInfinity, 1).Width;
 
         (Measure("alphabet"[..(kept.Length + 1)]) + mark.Width).Should().BeGreaterThan(room + 0.01f,
@@ -679,4 +691,6 @@ public class LayoutTransparencyTests
         column.Children[0].Text!.Lines.Count.Should().BeGreaterThan(1,
             "the text is in a Column, not directly under the wrapper the row is cutting");
     }
+
+    private sealed class PlacedAtOrigin : SingleChildLayoutDelegate;
 }

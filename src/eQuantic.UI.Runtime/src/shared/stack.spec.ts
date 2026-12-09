@@ -4,8 +4,17 @@ import {
   Box,
   BoxStyle,
   Column,
+  DescriptionPart,
+  Hoverable,
+  LabelPart,
+  LinearOpacityGradient,
   Drawing,
+  OpacityMask,
   Positioned,
+  RadialExtent,
+  RadialOpacityGradient,
+  OpacityStop,
+  Text,
   Pressable,
   ScrollView,
   Stack,
@@ -14,7 +23,7 @@ import {
   VectorShape,
   VisualNode,
 } from './vocabulary';
-import { SizeValue } from './value-types';
+import { CornerRadii, EdgeInsets, Point, SizeValue } from './value-types';
 import { StatelessComponent } from '../core/component';
 
 describe('Stack (spec A3) client lowering', () => {
@@ -39,8 +48,44 @@ describe('Stack (spec A3) client lowering', () => {
     expect(effectiveStyle(node.children[0])).toContain('z-index: 1');
     // The SAME literal StackRealizerTests pins on the C# side (hydration parity).
     expect(effectiveStyle(node.children[1])).toBe(
-      'position: absolute; right: -4px; top: -4px; z-index: 2',
+      'inset-inline-end: -4px; position: absolute; top: -4px; z-index: 2',
     );
+  });
+
+  // C# twin: ALayerThatPaintsNothing_IsIntangible_ThroughTheWrappersAroundIt_AndAPressableStillTakesThePress (#1938).
+  it('makes a layer that paints nothing intangible through the wrappers around it, and a pressable still takes the press', () => {
+    const empty = () => new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }));
+    const mask = new LinearOpacityGradient(90, [new OpacityStop(0, 1), new OpacityStop(1, 0)]);
+    const stack = new Stack();
+    stack.add(new Box(new BoxStyle({ width: 40, height: 40, borderWidth: 1 })));
+    stack.add(new OpacityMask(mask, empty()));
+    stack.add(new OpacityMask(mask, new Hoverable(empty(), () => {})));
+    stack.add(new Pressable(empty(), () => {}));
+    stack.add(new OpacityMask(mask, new Box(new BoxStyle({ width: 10, height: 10, borderWidth: 1 }))));
+
+    const cells = stack.render().children;
+
+    expect(effectiveStyle(cells[0])).not.toContain('pointer-events');
+    expect(effectiveStyle(cells[1])).toContain('pointer-events: none');
+    expect(effectiveStyle(cells[2])).toContain('pointer-events: none');
+    expect(effectiveStyle(cells[3])).toContain('pointer-events: none');
+    expect(effectiveStyle(cells[3].children[0])).toContain('pointer-events: auto');
+    expect(effectiveStyle(cells[4])).not.toContain('pointer-events');
+  });
+
+  // The parts that name or describe their nameable are layout-transparent in C#, so they stand in for their child
+  // here too (#2056): a cell around one kept taking the presses meant for what lies under it, in the browser only.
+  it("sees through a label's and a description's part to a layer that paints nothing", () => {
+    const empty = () => new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }));
+    const stack = new Stack();
+    stack.add(new Box(new BoxStyle({ width: 40, height: 40, borderWidth: 1 })));
+    stack.add(new LabelPart(empty()));
+    stack.add(new DescriptionPart(empty()));
+
+    const cells = stack.render().children;
+
+    expect(effectiveStyle(cells[1])).toContain('pointer-events: none');
+    expect(effectiveStyle(cells[2])).toContain('pointer-events: none');
   });
 
   it('places by fractions of the stack and shifts by fractions of the child', () => {
@@ -56,9 +101,10 @@ describe('Stack (spec A3) client lowering', () => {
 
     const anchor = effectiveStyle(stack.render().children[0]);
     // The SAME literals PositionedSpanTests pins on the C# side (hydration parity).
-    expect(anchor).toContain('left: 50%');
+    expect(anchor).toContain('inset-inline-start: 50%');
     expect(anchor).toContain('top: calc(25% - 16px)');
-    expect(anchor).toContain('transform: translate(-50%, -100%)');
+    // Toward the end, through the token sheet's --eq-inline, which effectiveStyle reads as its fallback (#1568).
+    expect(anchor).toContain('transform: translate(calc(1 * -50%), -100%)');
   });
 
   it('pins the opposite edge for a drawing at its parent width (the C# Fills twin)', () => {
@@ -67,8 +113,8 @@ describe('Stack (spec A3) client lowering', () => {
     stack.add(new Positioned(new Drawing(art, SizeValue.fill), null, null, null, null, { startFraction: 0.5 }));
 
     const anchor = effectiveStyle(stack.render().children[0]);
-    expect(anchor).toContain('left: 50%');
-    expect(anchor).toContain('right: 0');
+    expect(anchor).toContain('inset-inline-start: 50%');
+    expect(anchor).toContain('inset-inline-end: 0');
   });
 
   it('shifts by the child on a wrapper when both edges stretch the anchor (C# twin)', () => {
@@ -79,7 +125,7 @@ describe('Stack (spec A3) client lowering', () => {
     expect(effectiveStyle(anchor)).not.toContain('transform');
     const wrapper = effectiveStyle(anchor.children[0]);
     expect(wrapper).toContain('width: fit-content');
-    expect(wrapper).toContain('transform: translate(-50%, 0)');
+    expect(wrapper).toContain('transform: translate(calc(1 * -50%), 0)');
   });
 
   it('lowers an end fraction alone to a percentage, and no shift to no transform', () => {
@@ -87,7 +133,7 @@ describe('Stack (spec A3) client lowering', () => {
     stack.add(new Positioned(new Box(new BoxStyle({ width: 40, height: 20 })), null, null, null, null, { endFraction: 0.1 }));
 
     const anchor = effectiveStyle(stack.render().children[0]);
-    expect(anchor).toContain('right: 10%');
+    expect(anchor).toContain('inset-inline-end: 10%');
     expect(anchor).not.toContain('translate(');
   });
 
@@ -104,7 +150,7 @@ describe('Stack (spec A3) client lowering', () => {
     expect(anchor.key).toBe('request-card');
     expect(anchor.attributes['data-eq-origin']).toBe('Landing.cs:42');
     // The SAME declarations StackRealizerTests pins on the C# side (hydration parity).
-    expect(effectiveStyle(anchor)).toContain('position: absolute; right: -28px; scroll-margin-top');
+    expect(effectiveStyle(anchor)).toContain('inset-inline-end: -28px; position: absolute; scroll-margin-top');
     expect(effectiveStyle(anchor)).toContain('top: 0; z-index: 1');
   });
 
@@ -174,5 +220,67 @@ describe('Stack (spec A3) client lowering', () => {
     const node = stack.render();
     expect(node.children[0].attributes['id']).toBe('corner');
     expect(node.children[1].children[0].attributes['id']).toBe('layer');
+  });
+
+  describe('a decoration past its surface (#1938)', () => {
+    const field = (size: number) =>
+      new OpacityMask(
+        new RadialOpacityGradient(new Point(0.5, 0.5), RadialExtent.closestSide, [new OpacityStop(0, 1), new OpacityStop(1, 0)]),
+        new Box(new BoxStyle({ width: size, height: size })),
+      );
+
+    it("paints a first child behind the content, inside a surface that clips (the C# StackRealizerTests twin)", () => {
+      const stack = new Stack();
+      stack.add(new Positioned(field(240), -60, -60));
+      stack.add(new Box(new BoxStyle({ padding: EdgeInsets.all(16) }), new Text('slab')));
+      const surface = new Box(new BoxStyle({ cornerRadius: new CornerRadii(20), clip: true }), stack);
+
+      const rendered = surface.render();
+
+      expect(effectiveStyle(rendered)).toContain('overflow: hidden');
+      expect(effectiveStyle(rendered)).toContain('border-radius: 20px');
+      const cells = rendered.children[0].children;
+      expect(cells).toHaveLength(2);
+      // The SAME literal StackRealizerTests pins on the C# side (hydration parity).
+      expect(effectiveStyle(cells[0])).toBe('inset-inline-end: -60px; position: absolute; top: -60px; z-index: 1');
+      expect(effectiveStyle(cells[1])).toContain('z-index: 2');
+    });
+
+    it('writes no overflow for a surface that does not clip', () => {
+      const stack = new Stack();
+      stack.add(new Positioned(field(240), -60, -60));
+      const surface = new Box(new BoxStyle({ cornerRadius: new CornerRadii(20) }), stack);
+
+      expect(effectiveStyle(surface.render())).not.toContain('overflow');
+    });
+
+    it("writes the edges that give the hero's field 92% by 96% of its stack", () => {
+      const stack = new Stack('topStart', { width: SizeValue.fill });
+      stack.add(
+        new Positioned(
+          new OpacityMask(
+            new RadialOpacityGradient(new Point(0.7, 0.35), RadialExtent.fraction(0.7, 0.7), [new OpacityStop(0.35, 1), new OpacityStop(0.76, 0)]),
+            new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill })),
+          ),
+          -64,
+          -80,
+          64,
+          80,
+          { startFraction: 0.08, bottomFraction: 0.04 },
+        ),
+      );
+      stack.add(new Text('profile'));
+
+      const cells = stack.render().children;
+
+      // 100% - (8% + 80px) + 80px = 92% across, and 100% + 64px - (4% + 64px) = 96% down. The SAME literal the C#
+      // StackRealizerTests pins (hydration parity).
+      expect(effectiveStyle(cells[0])).toBe(
+        'bottom: calc(4% + 64px); inset-inline-end: -80px; inset-inline-start: calc(8% + 80px); position: absolute; top: -64px; z-index: 1',
+      );
+      expect(effectiveStyle(cells[0].children[0])).toContain('width: 100%');
+      expect(effectiveStyle(cells[0].children[0])).toContain('height: 100%');
+      expect(effectiveStyle(cells[1])).toContain('z-index: 2');
+    });
   });
 });

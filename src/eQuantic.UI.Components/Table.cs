@@ -7,32 +7,71 @@ namespace eQuantic.UI.Components;
 /// row on a BorderStrong hairline, 44dp body rows separated by hairlines, equal flex columns.
 /// Write-once by construction: the SAME Grid lowers to CSS Grid on web and the track-sizing pass
 /// on Photon. Data changes are the caller's re-render (controlled, like everything).
-/// v1 fences: column widths/alignment, sorting, row selection, rich cells (VisualNode), pinned
+/// A heading and a cell take the developer's content through <see cref="HeaderBuilder"/> and
+/// <see cref="CellBuilder"/> (#1614). v1 fences: column widths/alignment, sorting, row selection, pinned
 /// header (compose with Pinned yourself), virtualization (the List recycling fence).
 /// </summary>
 public sealed class Table : StatelessComponent
 {
-    public Table(IReadOnlyList<string> columns, IReadOnlyList<IReadOnlyList<string>> rows)
+    public Table(IReadOnlyList<string> columns, IReadOnlyList<IReadOnlyList<string>> rows,
+        Func<int, VisualNode>? headerBuilder = null, Func<int, int, VisualNode>? cellBuilder = null,
+        TableTheme? style = null)
     {
         Columns = columns;
         Rows = rows;
+        HeaderBuilder = headerBuilder;
+        CellBuilder = cellBuilder;
+        Style = style;
     }
 
+    /// <summary>The columns' names, drawn as their headings when no <see cref="HeaderBuilder"/> is given.</summary>
     public IReadOnlyList<string> Columns { get; init; }
+
+    /// <summary>The cells' words, row by row, drawn when no <see cref="CellBuilder"/> is given.</summary>
     public IReadOnlyList<IReadOnlyList<string>> Rows { get; init; }
+
+    /// <summary>
+    /// Draws what a column's heading shows, by its index in <see cref="Columns"/>. The table keeps the header row,
+    /// its padding and the hairline under it, and the content takes the heading's colour and type where it names
+    /// none. Null draws the column's name.
+    /// </summary>
+    public Func<int, VisualNode>? HeaderBuilder { get; init; }
+
+    /// <summary>
+    /// Draws what a cell shows, by its row's index in <see cref="Rows"/> and its column's in <see cref="Columns"/>.
+    /// The table keeps the row, its height, its padding and its hover, and the content takes the cell's type where
+    /// it names none. Null draws the cell's words.
+    /// </summary>
+    public Func<int, int, VisualNode>? CellBuilder { get; init; }
+
+    /// <summary>
+    /// This table's own style, member by member ahead of the theme's <see cref="IAppTheme.Table"/> slot: a member
+    /// left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public TableTheme? Style { get; init; }
 
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
         var tracks = GridTrack.Repeat(Columns.Count, GridTrack.Flex());
-        // The theme's Table slot, then the component's own (§3.10).
-        var slot = theme.Table;
+        // The table's own style over the theme's Table slot (§3.10).
+        var slot = TableTheme.Merge(theme.Table, Style);
         var gap = slot?.ColumnGap ?? Space.S3;
         var padding = EdgeInsets.Symmetric(slot?.CellPaddingX ?? Space.S3, slot?.CellPaddingY ?? Space.S2);
 
         var header = new Grid(tracks, gap: gap) { Width = SizeValue.Fill };
-        foreach (var column in Columns)
-            header.Add(new Text(column, TypeRole.Label, slot?.TableHeaderColor ?? theme.TextSecondary, maxLines: 1));
+        var headerColor = slot?.TableHeaderColor ?? theme.TextSecondary;
+        for (var c = 0; c < Columns.Count; c++)
+        {
+            // A builder's heading is drawn in the heading's look, which the box states for whatever it holds.
+            header.Add(HeaderBuilder is { } heading
+                ? new Box(new BoxStyle
+                {
+                    Foreground = headerColor,
+                    Content = new ContentStyle { Role = TypeRole.Label, MaxLines = 1 },
+                }, heading(c))
+                : new Text(Columns[c], TypeRole.Label, headerColor, maxLines: 1));
+        }
 
         var table = new Column(gap: 0) { Width = SizeValue.Fill };
         table.Add(new Box(new BoxStyle
@@ -48,7 +87,12 @@ public sealed class Table : StatelessComponent
             var row = new Grid(tracks, gap: gap) { Width = SizeValue.Fill };
             var cells = Rows[r];
             for (var c = 0; c < Columns.Count; c++)
-                row.Add(new Text(c < cells.Count ? cells[c] : string.Empty, TypeRole.BodyM, maxLines: 1));
+            {
+                row.Add(CellBuilder is { } cell
+                    ? new Box(new BoxStyle { Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 1 } },
+                        cell(r, c))
+                    : new Text(c < cells.Count ? cells[c] : string.Empty, TypeRole.BodyM, maxLines: 1));
+            }
 
             table.Add(new Box(new BoxStyle
             {

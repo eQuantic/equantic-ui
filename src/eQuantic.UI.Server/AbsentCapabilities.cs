@@ -232,6 +232,23 @@ internal static class AbsentCapabilities
         public override IDisposable Subscribe(Action<Upload> onChanged) => NoSubscription.Instance;
     }
 
+    /// <summary>
+    /// No frame around a page the server renders: it is drawn before any page frames it, so it reads
+    /// as unframed, a post goes nowhere and no message arrives. The browser's own takes over when the
+    /// page runs there, and a page that reads <see cref="IFrameHost.IsFramed"/> in <c>OnMount</c> draws
+    /// the same first frame on both sides (#2078).
+    /// </summary>
+    internal sealed class FrameHost : IFrameHost
+    {
+        public bool IsFramed => false;
+
+        public void Post(string kind, string data)
+        {
+        }
+
+        public IDisposable Subscribe(Action<FrameMessage> onMessage) => NoSubscription.Instance;
+    }
+
     /// <summary>Nothing will ever be delivered, so unsubscribing has nothing to undo.</summary>
     private sealed class NoSubscription : IDisposable
     {

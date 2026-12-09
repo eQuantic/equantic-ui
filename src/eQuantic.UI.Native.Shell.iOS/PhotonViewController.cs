@@ -95,7 +95,7 @@ public sealed class PhotonViewController : UIViewController
         var view = (PhotonView)View!;
         var layer = view.MetalLayer;
         layer.Device = Runtime.GetINativeObject<IMTLDevice>(_backend.DeviceHandle, owns: false);
-        layer.PixelFormat = (MTLPixelFormat)MetalBackend.PixelFormatBgra8UnormSrgb;
+        layer.PixelFormat = (MTLPixelFormat)MetalBackend.PixelFormatBgra8Unorm;
         layer.FramebufferOnly = true;
 
         // Rasterise at the panel's own density: layout stays in dp, glyphs and icons land at native
@@ -136,6 +136,14 @@ public sealed class PhotonViewController : UIViewController
 
         _keyboard = new PhotonKeyboard(view, _host);
 
+        // The light or dark mode and the contrast, followed while the screen lives (FollowTraits).
+        // iOS 17 asks for the traits by name; 15 and 16 have only the callback it deprecated. The
+        // handler is static and reaches the screen through the environment UIKit hands it: the
+        // controller keeps the registration, so a handler holding the controller would keep it alive.
+        if (OperatingSystem.IsIOSVersionAtLeast(17))
+            RegisterForTraitChanges<UITraitUserInterfaceStyle, UITraitAccessibilityContrast>(
+                static (environment, _) => (environment as PhotonViewController)?.FollowTraits());
+
         _clock = CADisplayLink.Create(OnFrame);
         _clock.AddToRunLoop(NSRunLoop.Main, NSRunLoopMode.Common);
     }
@@ -165,11 +173,22 @@ public sealed class PhotonViewController : UIViewController
         _host.Resize((float)bounds.Width, (float)bounds.Height);
     }
 
-    /// <summary>Following the system means re-rendering when it changes, not only at launch: the
-    /// mode, unless the app fixed it, and the contrast, which the app never states.</summary>
+    /// <summary>
+    /// How iOS 15 and 16 tell a screen its traits changed. From 17 the registration in
+    /// <see cref="ViewDidLoad"/> tells it instead, naming the two traits this follows, and this callback
+    /// is the one 17 deprecated: it returns there before reaching its base, so the two never both answer.
+    /// </summary>
     public override void TraitCollectionDidChange(UITraitCollection? previous)
     {
+        if (OperatingSystem.IsIOSVersionAtLeast(17)) return;
         base.TraitCollectionDidChange(previous);
+        FollowTraits();
+    }
+
+    /// <summary>Following the system means re-rendering when it changes, not only at launch: the
+    /// mode, unless the app fixed it, and the contrast, which the app never states.</summary>
+    private void FollowTraits()
+    {
         if (_host is null) return;
         var (mode, contrast) = (Mode(), Contrast());
         if (_host.Mode == mode && _host.Contrast == contrast) return;
@@ -284,9 +303,10 @@ public sealed class PhotonViewController : UIViewController
         var forced = MaxFrames > 0;
         if (_startedAt == 0) _startedAt = _clock!.Timestamp;
         var nowMs = (float)((_clock!.Timestamp - _startedAt) * 1000);
-        // Dirty, forced, or DUE — the caret's next blink transition. The vsync tick itself keeps
-        // firing either way; what it skips is the render and the present.
-        if (!_host.NeedsRender && !_host.IsFrameDue(nowMs) && !forced) return;
+        // Dirty, forced, DUE (the caret's next blink transition), or posted work waiting
+        // (PhotonHost.WantsFrame). The vsync tick itself keeps firing either way; what it skips is
+        // the render and the present.
+        if (!_host.WantsFrame(nowMs) && !forced) return;
 
         var drawable = Send(view.MetalLayer.Handle, Sel("nextDrawable"));
         if (drawable == IntPtr.Zero) return;         // the pool is empty this vsync; try the next
@@ -294,7 +314,7 @@ public sealed class PhotonViewController : UIViewController
         var builder = new DisplayListBuilder();
         _host.RenderFrame(builder, nowMs);
         _backend.RenderToDrawable(builder.Build(), Send(drawable, Sel("texture")),
-            MetalBackend.PixelFormatBgra8UnormSrgb, drawable);
+            MetalBackend.PixelFormatBgra8Unorm, drawable);
         FramesPresented++;
         // The screen just changed: if that changed what a screen reader would read, tell it.
         view.Semantics?.FrameRendered();

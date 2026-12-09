@@ -14,9 +14,10 @@ namespace eQuantic.UI.Native.Engine.Vulkan;
 /// </summary>
 public sealed unsafe class VulkanSwapchain : IDisposable
 {
-    /// <summary>sRGB, so the shader's output lands exactly where the offscreen target's does.</summary>
-    private const uint FormatR8G8B8A8Srgb = 43;
-    private const uint FormatB8G8R8A8Srgb = 50;
+    /// <summary>UNORM in the sRGB colour space, as the offscreen targets: the image stores the encoded values the
+    /// engine blends (#1953), so the shader's output lands exactly where the offscreen target's does.</summary>
+    private const uint FormatR8G8B8A8Unorm = 37;
+    private const uint FormatB8G8R8A8Unorm = 44;
     private const uint ColorSpaceSrgbNonlinear = 0;
 
     /// <summary>FIFO — vsync, and the only mode a Vulkan implementation must support.</summary>
@@ -59,10 +60,9 @@ public sealed unsafe class VulkanSwapchain : IDisposable
             _acquired, 0, &index);
         if (!SwapchainStatus.Usable(acquire, "swapchain acquire")) return false;
 
-        var target = _targets[index];
-        var commands = (VulkanCommandList)_device.Begin(target, RhiRenderer.ClearColorOf(displayList));
-        renderer.Encode(displayList, commands);
-        commands.SubmitPresenting(_acquired, _rendered);
+        // The same phases an offscreen frame runs: the layers and the backdrops draw into the
+        // renderer's own targets first, and only the last pass draws into the image (#1952).
+        renderer.Render(displayList, new SwapchainFrame(_device, _targets[index], _acquired, _rendered));
 
         var swapchain = _swapchain;
         var rendered = _rendered;
@@ -147,8 +147,9 @@ public sealed unsafe class VulkanSwapchain : IDisposable
     }
 
     /// <summary>
-    /// sRGB, in whichever channel order the surface offers. Anything else would make the engine's
-    /// output mean something different on screen than it does in a golden.
+    /// 8-bit UNORM in the sRGB colour space, in whichever channel order the surface offers: the encoded values the
+    /// engine blends, shown as sRGB (#1953). Anything else would make the engine's output mean something different
+    /// on screen than it does in a golden.
     /// </summary>
     private VkSurfaceFormatKHR PickFormat()
     {
@@ -162,12 +163,12 @@ public sealed unsafe class VulkanSwapchain : IDisposable
 
         foreach (var candidate in formats)
             if (candidate.ColorSpace == ColorSpaceSrgbNonlinear
-                && candidate.Format is FormatR8G8B8A8Srgb or FormatB8G8R8A8Srgb)
+                && candidate.Format is FormatR8G8B8A8Unorm or FormatB8G8R8A8Unorm)
                 return candidate;
 
         throw new PlatformNotSupportedException(
-            "This surface offers no sRGB format. The engine's colours are defined in sRGB, and a "
-            + "linear surface would show every one of them wrong.");
+            "This surface offers no 8-bit UNORM format in the sRGB colour space. The engine stores and blends "
+            + "sRGB-encoded values, as the web does, and any other surface would show them wrong.");
     }
 
     private void DestroyTargets()

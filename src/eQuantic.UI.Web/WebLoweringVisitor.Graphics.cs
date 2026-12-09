@@ -134,6 +134,15 @@ internal sealed partial class WebLoweringVisitor
             // card behind it and the tooltip never came. On Photon the canvas registers its own
             // region; this is the same statement in the DOM's language (see lowering.ts).
             svg.Style.PointerEvents = "auto";
+            // And a finger's drag is the canvas's, not the page's, when its handlers FOLLOW a drag: a
+            // press and a move (#1786). With the browser's default `touch-action` a phone scrolled the
+            // sheet under the frame editor's drag and cancelled the pointer stream it was following. A
+            // canvas that only hovers (a chart's tooltip) or only takes a press leaves the finger to the
+            // page, or a full-width chart would trap the scroll. Flutter's rule: a GestureDetector with
+            // a pan wins the arena, a MouseRegion and a tap do not. Photon routes the touch to the
+            // canvas's region already. The twin writes the same declaration (lowering.ts).
+            if (canvas.OnPointerDown is not null && canvas.OnPointerMove is not null)
+                svg.Style.TouchAction = "none";
         }
         else
         {
@@ -156,10 +165,14 @@ internal sealed partial class WebLoweringVisitor
     /// <summary>
     /// Spec A10 lowering: inline 24×24-viewBox SVG with the registry's single alpha-mask path and
     /// <c>fill="currentColor"</c> — the tint rides the CSS <c>color</c> property exactly like text
-    /// (token → light-dark()). Null color inherits; null label = decorative (aria-hidden).
+    /// (token → light-dark()). Null color inherits; null label = decorative (aria-hidden). An icon
+    /// that names no size takes the one the boxes above it state (#1577).
     /// </summary>
     private HtmlElement LowerIcon(Icon icon)
-        => LowerGlyph(icon.Glyph, icon.Size, icon.Size, icon.Color, icon.Label);
+    {
+        var side = icon.SizeUnder(_content);
+        return LowerGlyph(icon.Glyph, side, side, icon.Color, icon.Label);
+    }
 
     /// <summary>
     /// Artwork stays VECTOR in the DOM: one inline <c>&lt;svg&gt;</c> carrying the drawing's own
@@ -234,29 +247,12 @@ internal sealed partial class WebLoweringVisitor
             if (defs.Children.Count > 0) svg.Children.Add(defs);
         }
 
-        foreach (var shape in drawing.Artwork.Shapes)
+        var shapes = drawing.Artwork.Shapes;
+        var paths = DrawingElements.Shapes(drawing.Artwork);
+        for (var i = 0; i < paths.Count; i++)
         {
-            var path = new RealizedElement("path");
-            var attributes = new Dictionary<string, string> { ["d"] = shape.Path };
-            attributes["fill"] = WebRealizer.PaintCss(shape.Fill);
-            // `currentColor` has no alpha of its own, so an inherited paint drawn at a fraction
-            // says so beside it — a Solid one carries its alpha in the colour already.
-            if (shape.Fill.Kind == VectorPaintKind.Inherit && shape.Fill.Alpha < 1)
-                attributes["fill-opacity"] = TokenCss.Number(shape.Fill.Alpha);
-            if (shape.Stroke.Paints)
-            {
-                attributes["stroke"] = WebRealizer.PaintCss(shape.Stroke);
-                if (shape.Stroke.Kind == VectorPaintKind.Inherit && shape.Stroke.Alpha < 1)
-                    attributes["stroke-opacity"] = TokenCss.Number(shape.Stroke.Alpha);
-                attributes["stroke-width"] = TokenCss.Number(shape.StrokeWidth);
-                attributes["stroke-linecap"] = "round";
-                attributes["stroke-linejoin"] = "round";
-            }
-            if (shape.EvenOdd) attributes["fill-rule"] = "evenodd";
-            if (shape.Opacity < 1) attributes["opacity"] = TokenCss.Number(shape.Opacity);
-            path.RawAttributes = attributes;
-            if (shape.IsInput) MakeInput(path, shape);
-            svg.Children.Add(path);
+            if (shapes[i].IsInput) MakeInput(paths[i], shapes[i]);
+            svg.Children.Add(paths[i]);
         }
         return svg;
     }
@@ -312,6 +308,12 @@ internal sealed partial class WebLoweringVisitor
                 Width = TokenCss.Px(width),
                 Height = TokenCss.Px(height),
                 Color = color is { } tint ? TokenCss.Value(tint) : null,
+                // A glyph that points along the reading turns where its element reads right to left.
+                // The sign is --eq-inline, inherited from the nearest [dir], so it also stays put
+                // inside a dir="ltr" surface and follows a culture switch with no new build. The
+                // individual `scale` property, which composes with any `transform` the glyph's
+                // author or parent writes (the reason a draggable's offset rides `translate`, #511).
+                Scale = glyph.MatchTextDirection ? "var(--eq-inline, 1) 1" : null,
             },
         };
         svg.RawAttributes = new Dictionary<string, string>
@@ -345,6 +347,7 @@ internal sealed partial class WebLoweringVisitor
 
         var glyphPath = new RealizedElement("path");
         glyphPath.RawAttributes = new Dictionary<string, string> { ["d"] = glyph.Path };
+        if (glyph.EvenOdd) glyphPath.RawAttributes["fill-rule"] = "evenodd";
         svg.Children.Add(glyphPath);
         return svg;
     }
@@ -422,9 +425,33 @@ internal sealed partial class WebLoweringVisitor
     /// The browser's half writes the same two attributes from the same flags (<c>lowering.ts</c>), and
     /// <c>WebFrameRealizerTests</c> pins both against <c>web-frame-attributes.fixture.json</c>.
     /// </para>
+    /// <para>
+    /// A frame that talks (<see cref="WebFrame.OnMessage"/> or <see cref="WebFrame.Post"/>) to a
+    /// document without an origin of its own is refused, naming the fix (#2078): a document handed over
+    /// whole has none, and one framed without <see cref="WebSandbox.SameOrigin"/> is given an opaque one,
+    /// so no message could be traced to it or addressed to it and the channel would be silent. The
+    /// browser's half refuses the same frames with the same words, pinned against
+    /// <c>web-frame-channel.fixture.json</c>. <see cref="WebSandbox.SameOrigin"/> is never added here:
+    /// that would loosen the isolation the developer chose.
+    /// </para>
     /// </summary>
     private HtmlElement LowerWebFrame(WebFrame frame)
     {
+        if (frame.OnMessage is not null || frame.Post is not null)
+        {
+            if (frame.Content.IsInline)
+                throw new InvalidOperationException(
+                    $"The WebFrame \"{frame.Title}\" talks (OnMessage or Post) to a document handed over whole, which has no "
+                    + "origin of its own a message could be traced to or addressed to, so the channel would hear and send "
+                    + "nothing. Load the document by address, with WebContent.Url, or drop OnMessage and Post (#2078).");
+            if (!frame.Sandbox.HasFlag(WebSandbox.SameOrigin))
+                throw new InvalidOperationException(
+                    $"The WebFrame \"{frame.Title}\" talks (OnMessage or Post), and its Sandbox lacks WebSandbox.SameOrigin: "
+                    + "the browser gives its document an opaque origin, so no message could be traced to it or addressed to "
+                    + "it, and the channel would hear and send nothing. Add WebSandbox.SameOrigin to its Sandbox, or drop "
+                    + "OnMessage and Post (#2078).");
+        }
+
         var attributes = new Dictionary<string, string>
         {
             ["sandbox"] = string.Join(' ', SandboxTokens.Where(entry => frame.Sandbox.HasFlag(entry.Flag)).Select(entry => entry.Token)),
@@ -440,26 +467,36 @@ internal sealed partial class WebLoweringVisitor
         {
             Style = new HtmlStyle
             {
-                Width = SizeCss(frame.Width),
-                Height = SizeCss(frame.Height),
+                // A document takes the pointer, as a scroller does, so the frame declares itself a
+                // target: `none` inherits from any transparent row or column above it, and a frame
+                // that is not a target passed every press to the page behind it (#2078).
+                PointerEvents = "auto",
+                // Every size a box takes, as the browser's twin writes it: a frame as tall as the window
+                // less a bar, and a fixed frame that a flex row never squeezes. A size of its own the server
+                // left out was drawn by the browser alone, and the page did not hydrate as it was served (#2097).
+                Width = Size(frame.Width),
+                Height = Size(frame.Height, vertical: true),
+                FlexShrink = Rigid(frame.Width, frame.Height),
                 Border = "0",
                 Display = Display.Block,
                 BorderRadius = frame.CornerRadius.IsZero ? null : TokenCss.Radius(frame.CornerRadius),
             },
             RawAttributes = attributes,
         };
-
-        static string? SizeCss(SizeValue size) => size.Kind switch
-        {
-            SizeKind.Fixed => TokenCss.Px(size.Value),
-            SizeKind.Fill => "100%",
-            _ => null, // hug = the element's own default
-        };
     }
     /// <summary>Spec A11 lowering: an explicitly sized <c>&lt;img&gt;</c> with object-fit and the
     /// rrect clip via border-radius; empty alt = decorative (HTML semantics).</summary>
     private HtmlElement LowerImage(Primitives.Image image)
     {
+        // The focal point and the zoom (#1785) in the browser's own terms: `object-position` holds the
+        // picture's point at the same fraction of the box, and a scale around that point zooms it, which
+        // keeps the point in place and the box covered. A zoomed picture overflows its element, so a
+        // frame of the box's size clips it and carries the radius. The defaults write nothing, so a page
+        // that sets neither is the markup it always was. The twin writes the same declarations.
+        var held = image.FocalPoint != new Point(0.5f, 0.5f) || image.Zoom != 1;
+        var origin = held ? $"{Fraction(image.FocalPoint.X)} {Fraction(image.FocalPoint.Y)}" : null;
+        var zoomed = image.Zoom != 1;
+        var radius = image.CornerRadius.IsZero ? null : TokenCss.Radius(image.CornerRadius);
         var element = new RealizedElement("img")
         {
             Style = new HtmlStyle
@@ -472,7 +509,10 @@ internal sealed partial class WebLoweringVisitor
                     ImageFit.Stretch => "fill",
                     _ => "cover",
                 },
-                BorderRadius = image.CornerRadius.IsZero ? null : TokenCss.Radius(image.CornerRadius),
+                ObjectPosition = origin,
+                Transform = zoomed ? $"scale({TokenCss.Number(image.Zoom)})" : null,
+                TransformOrigin = zoomed ? origin : null,
+                BorderRadius = zoomed ? null : radius,
             },
             RawAttributes = new Dictionary<string, string>
             {
@@ -480,7 +520,7 @@ internal sealed partial class WebLoweringVisitor
                 ["alt"] = image.Label,
             },
         };
-        if (image.DarkSource is not { Length: > 0 } darkSource) return element;
+        if (image.DarkSource is not { Length: > 0 } darkSource) return zoomed ? Framed(image, radius, element) : element;
 
         // A PAIR of artworks, resolved the way a ColorToken is: both ship, CSS shows one. The
         // generated .eq-themed-* rules follow the OS preference AND the app's own forced mode
@@ -502,6 +542,28 @@ internal sealed partial class WebLoweringVisitor
         };
         pair.Children.Add(element);
         pair.Children.Add(dark);
-        return pair;
+        return zoomed ? Framed(image, radius, pair) : pair;
+    }
+
+    /// <summary>A fraction of the box as a CSS percentage, the single product written as every number
+    /// is (<see cref="TokenCss.Number"/>), so the twin's <c>num</c> mints the same atomic class.</summary>
+    private static string Fraction(float value) => TokenCss.Number(value * 100f) + "%";
+
+    /// <summary>The box a zoomed picture is clipped by: its size, its radius, and no overflow.</summary>
+    private static HtmlElement Framed(Primitives.Image image, string? radius, HtmlElement picture)
+    {
+        var frame = new RealizedElement("span")
+        {
+            Style = new HtmlStyle
+            {
+                Display = Display.InlineBlock,
+                Width = TokenCss.Px(image.Width),
+                Height = TokenCss.Px(image.Height),
+                Overflow = "hidden",
+                BorderRadius = radius,
+            },
+        };
+        frame.Children.Add(picture);
+        return frame;
     }
 }

@@ -69,18 +69,38 @@ internal abstract partial class EmailWalk : IVisualNodeVisitor<Nothing, Nothing>
     /// <inheritdoc cref="Visit(MergeSemantics, Nothing)"/>
     public Nothing Visit(ExcludeSemantics node, Nothing state) => node.Child.Accept(this, state);
 
+    /// <summary>The part that names a nameable reaches a message as the child it holds: what a reader makes of a message
+    /// is its mail client's, and the words are the same without the part (#1916).</summary>
+    public Nothing Visit(LabelPart node, Nothing state) => node.Child.Accept(this, state);
+
+    /// <inheritdoc cref="Visit(LabelPart, Nothing)"/>
+    public Nothing Visit(DescriptionPart node, Nothing state) => node.Child.Accept(this, state);
+
     /// <summary>What a person asks the menu of reaches a message as the child it holds: a message has no menu
     /// to ask for, and the content is the same without one (#1531).</summary>
     public Nothing Visit(ContextTarget node, Nothing state) => node.Child.Accept(this, state);
+    /// <summary>A subtree that fades along a mask reaches a message as the child it holds, whole: a mail client
+    /// has no mask to composite it with, and the content is the same without the fade (#1938).</summary>
+    public Nothing Visit(OpacityMask node, Nothing state) => node.Child.Accept(this, state);
     /// <summary>A pointer heard over a subtree is, in a message, the subtree (#1562): nothing in an email has a
     /// pointer to hear.</summary>
     public Nothing Visit(Listener node, Nothing state) => node.Child.Accept(this, state);
+    /// <summary>Gestures of the app's own over a subtree are, in a message, the subtree (#1563): nothing in an
+    /// email has a pointer to recognize.</summary>
+    public Nothing Visit(RawGestureDetector node, Nothing state) => node.Child.Accept(this, state);
     /// <summary>A list a pointer sorts is, in a message, the list as it stands (#1535): nothing in an email is
     /// dragged, and nothing in the list needs it to be read.</summary>
     public Nothing Visit(Sortable node, Nothing state) => node.Child.Accept(this, state);
 
     /// <inheritdoc cref="Visit(Sortable, Nothing)"/>
     public Nothing Visit(SortableItem node, Nothing state) => node.Child.Accept(this, state);
+
+    /// <summary>An area items are carried over is, in a message, the area as it stands (#2117): nothing in an email
+    /// is carried, and nothing in the area needs it to be read.</summary>
+    public Nothing Visit(DropZone node, Nothing state) => node.Child.Accept(this, state);
+
+    /// <inheritdoc cref="Visit(DropZone, Nothing)"/>
+    public Nothing Visit(DragItem node, Nothing state) => node.Child.Accept(this, state);
 
     /// <summary>
     /// The one refusal, loud and naming the node — the repo's rule: never a silent divergence. The

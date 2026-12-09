@@ -9,7 +9,8 @@ namespace eQuantic.UI.Conformance.Tests;
 /// app as its own types are: the constructor the call binds, then the object initializer applied to
 /// what it built (#592). An app reaches them as metadata, and every one was taken for a hand-written
 /// twin, so the initializer rode a trailing config object the transpiled constructor does not take.
-/// Run through the module graph an app's build writes, against the runtime's own twins.
+/// Run through the module graph an app's build writes, against the runtime's own twins. An exception among them
+/// is caught by the type it says it is, the way a page catches a Server Action's refusal.
 /// </summary>
 public class TranspiledVocabularyConformanceTests
 {
@@ -26,6 +27,11 @@ public class TranspiledVocabularyConformanceTests
         ("a class's settable member", "var s = new SheetController(10, 4) { Changed = edit => { } }; return s.Changed is null ? \"none\" : \"set\";"),
         ("a record struct's with", "var c = new CellRef(1, 2) with { Col = 5 }; return c.Row + \"|\" + c.Col;"),
         ("a record struct's zero", "CellRef c = default; return c.Row + \"|\" + c.Col;"),
+        // The refusal a Server Action's validation throws in the page (#1984), caught by its type as a C# catch takes it.
+        ("a server refusal caught by its type",
+            "try { throw new ServerValidationException(\"refused\", [new FieldError(\"Address.PostalCode\", \"too short\")]); } "
+            + "catch (System.InvalidOperationException) { return \"wrong\"; } "
+            + "catch (ServerValidationException e) { return e.Message + \"|\" + e.Errors.Count + \"|\" + e.Errors[0].Field + \"=\" + e.Errors[0].Message; }"),
     ];
 
     [SkippableTheory]

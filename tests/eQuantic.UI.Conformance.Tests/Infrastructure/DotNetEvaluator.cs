@@ -15,7 +15,12 @@ public static class DotNetEvaluator
     // Preview, to match both eqc and the transpiler side of the harness. The .NET side of a
     // conformance case has to ACCEPT everything the JS side is asked to translate, or the
     // comparison is between a compiler error and a value.
-    private static readonly ScriptOptions Options = ScriptOptions.Default
+    //
+    // Every script resolves its references through one ReferencesResolvedOnce: scripting's own
+    // resolver read the framework's metadata again for each script, into native memory the GC never
+    // saw (#1816).
+    internal static readonly ScriptOptions Options = ScriptOptions.Default
+        .WithMetadataResolver(new ReferencesResolvedOnce(ScriptOptions.Default.MetadataResolver))
         .WithLanguageVersion(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview)
         .AddReferences(
             typeof(object).Assembly,
@@ -26,7 +31,9 @@ public static class DotNetEvaluator
             // The vocabulary a component is written in, so a case can hand the .NET side the SAME
             // component source the emitter compiles (ExpressionVariableEmissionTests). A reference
             // brings no name into scope: a case that wants it says `using eQuantic.UI.Primitives;`.
-            typeof(eQuantic.UI.Primitives.VisualNode).Assembly)
+            typeof(eQuantic.UI.Primitives.VisualNode).Assembly,
+            // And the mask engine the SDK hands every app, on the same terms.
+            typeof(eQuantic.UI.Masking.MaskFormatter).Assembly)
         // System.Threading.Tasks so an async case can NAME a Task: without it the .NET side fails
         // to compile while the JS side runs fine, which compares a compiler error to a value.
         .AddImports("System", "System.Linq", "System.Collections.Generic", "System.Text",

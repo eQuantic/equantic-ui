@@ -30,6 +30,10 @@ public class SyntaxReadsTests
             "keeps the files it read beside each answer, and notes them where the answer is taken",
         ["src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueCopies.cs:Mutating"] =
             "keeps the files it read beside each answer, and notes them where the answer is taken",
+        ["src/eQuantic.UI.Compiler/CodeGen/Recursion.cs:Graphs"] =
+            "holds one call graph a compilation: the function names it gathers only narrow which names it binds, every function the compilation declares among them, and each of its answers is the next entry's",
+        ["src/eQuantic.UI.Compiler/CodeGen/Recursion.cs:_calls"] =
+            "keeps the files it read beside each answer, and notes them where the answer is taken",
         ["src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs:Read"] =
             "reads declarations alone (attributes and interface maps), which a save that changed bodies alone leaves as they were",
         ["src/eQuantic.UI.Compiler/CodeGen/Extensions/FieldSlotExtensions.cs:Descendants"] =
@@ -38,6 +42,8 @@ public class SyntaxReadsTests
             "reads declarations alone (the field names of a type, its chain and the types derived from it), which a save that changed bodies alone leaves as they were",
         ["src/eQuantic.UI.Compiler/Services/ResourceClasses.cs:IdCache"] =
             "reads declarations alone (the names of the resource classes), which a save that changed bodies alone leaves as they were",
+        ["src/eQuantic.UI.Compiler/CodeGen/Extensions/CompilationExtensions.cs:NamedLikeTheRuntime"] =
+            "reads declarations alone (the names of the classes and structs of the app and of the runtime), which a save that changed bodies alone leaves as they were",
     };
 
     private static readonly HashSet<string> KeyedBy = new(StringComparer.Ordinal)

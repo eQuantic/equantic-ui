@@ -32,11 +32,14 @@ public sealed class Menu : StatefulComponent
     /// row Enter refuses to run is a lie about what Enter does.</summary>
     private int _highlight;
 
-    public Menu(VisualNode trigger, IReadOnlyList<MenuItem> items, Action<int>? onSelect = null)
+    public Menu(VisualNode trigger, IReadOnlyList<MenuItem> items, Action<int>? onSelect = null,
+        MenuTheme? style = null, Func<int, VisualNode>? itemBuilder = null)
     {
         Trigger = trigger;
         Items = items;
         OnSelect = onSelect;
+        Style = style;
+        ItemBuilder = itemBuilder;
     }
 
     public VisualNode Trigger { get; private set; }
@@ -47,18 +50,34 @@ public sealed class Menu : StatefulComponent
     public AnchorPlacement Placement { get => _placement; init => _placement = value; }
     private AnchorPlacement _placement = AnchorPlacement.BottomStart;
 
+    /// <summary>
+    /// This menu's own style, member by member ahead of the theme's <see cref="IAppTheme.Menu"/> slot: a
+    /// member left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public MenuTheme? Style { get; private set; }
+
+    /// <summary>
+    /// Draws what an item shows, by its index in <see cref="Items"/>. The menu keeps the row: its height, the
+    /// keyboard's highlight, the press and the menu item's role, and the item's <see cref="MenuItem.Label"/>
+    /// stays its accessible name. The content takes the item's colour (the destructive one for a
+    /// <see cref="MenuItem.Destructive"/> item) where it names none. Null draws the item's glyph and label.
+    /// </summary>
+    public Func<int, VisualNode>? ItemBuilder { get; private set; }
+
     public override void AdoptConfig(UiComponent next)
     {
         if (next is not Menu fresh) return;
         Trigger = fresh.Trigger;
         Items = fresh.Items;
         OnSelect = fresh.OnSelect;
+        Style = fresh.Style;
+        ItemBuilder = fresh.ItemBuilder;
         _placement = fresh.Placement;
     }
 
     public override VisualNode Build(ComponentContext context)
     {
-        var panel = MenuPanel.Build(context, Items, _open, _highlight, Choose);
+        var panel = MenuPanel.Build(context, Items, _open, _highlight, Choose, Style, ItemBuilder);
 
         VisualNode menu = new Anchored(new Pressable(Trigger, Toggle) { Expanded = _open }, panel)
         {

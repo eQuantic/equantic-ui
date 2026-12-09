@@ -19,12 +19,19 @@ public static class TokenCss
     /// CSS color function that theme-switches with <c>color-scheme</c>, keeping lowered HTML mode-free
     /// exactly like the abstract tree. Collapses to a plain hex when both modes match.
     /// <para>
-    /// At <see cref="ContrastLevel.Standard"/>, the value every inline style and atomic class is
-    /// written with. A theme colour's More pair reaches the page through its variable, which the
-    /// theme's stylesheet declares again under <c>prefers-contrast: more</c> (<see cref="ValueAt"/>).
+    /// A token with a More pair (<see cref="ColorToken.DiffersAtMore"/>) is written with both pairs,
+    /// each behind the contrast toggle that selects it: <c>var(--eq-on-more, standard)
+    /// var(--eq-on-std, more)</c>. The theme's stylesheet sets <c>--eq-on-more</c> empty and
+    /// <c>--eq-on-std</c> to <c>initial</c> under <c>prefers-contrast: more</c>, the query a theme colour
+    /// steps up under, so an app's own token reaches More as Photon resolves it (#1951). A theme colour
+    /// is written through its variable instead (<see cref="ThemeVarMap"/>), as before. The toggles are
+    /// declared on <c>:root</c> by that stylesheet, which every page carries, as a tile's variants
+    /// already need them (#1937).
     /// </para>
     /// </summary>
-    public static string Value(ColorToken token) => ValueAt(token, ContrastLevel.Standard);
+    public static string Value(ColorToken token) => token.DiffersAtMore
+        ? $"var(--eq-on-more, {ValueAt(token, ContrastLevel.Standard)}) var(--eq-on-std, {ValueAt(token, ContrastLevel.More)})"
+        : ValueAt(token, ContrastLevel.Standard);
 
     /// <summary>The token's pair at <paramref name="contrast"/>, written as <see cref="Value"/> writes
     /// the Standard one.</summary>
@@ -105,9 +112,29 @@ public static class TokenCss
         // CSS order: top-left, top-right, bottom-right, bottom-left — same as the token.
         : $"{Px(radii.TopLeft)} {Px(radii.TopRight)} {Px(radii.BottomRight)} {Px(radii.BottomLeft)}";
 
-    /// <summary>EdgeInsets → CSS padding shorthand (top right bottom left; Start→left in LTR v1).</summary>
-    public static string Padding(EdgeInsets insets) =>
-        $"{Px(insets.Top)} {Px(insets.End)} {Px(insets.Bottom)} {Px(insets.Start)}";
+    /// <summary>
+    /// A padding as the physical shorthand, <c>top right bottom left</c>, when its start and its end are
+    /// equal, so it reads the same in both directions and the classes of a symmetric padding never move
+    /// (#1568); null for none, and when the two differ, which <see cref="PaddingBlock"/> and
+    /// <see cref="PaddingInline"/> write instead. The TS <c>paddingEntries</c> twin writes the same three.
+    /// </summary>
+    public static string? Padding(EdgeInsets insets) =>
+        insets == EdgeInsets.Zero || insets.Start != insets.End
+            ? null
+            : $"{Px(insets.Top)} {Px(insets.End)} {Px(insets.Bottom)} {Px(insets.Start)}";
+
+    /// <summary>A padding whose start and end differ, its top and bottom as <c>padding-block</c>; null otherwise.</summary>
+    public static string? PaddingBlock(EdgeInsets insets) =>
+        insets.Start == insets.End ? null : Pair(insets.Top, insets.Bottom);
+
+    /// <summary>A padding whose start and end differ, as <c>padding-inline</c>, which mirrors under <c>rtl</c>; null otherwise.</summary>
+    public static string? PaddingInline(EdgeInsets insets) =>
+        insets.Start == insets.End ? null : Pair(insets.Start, insets.End);
+
+    /// <summary>The two sides of one axis, as a logical shorthand writes them: one length when they are equal.</summary>
+    internal static string Pair(string first, string second) => first == second ? first : $"{first} {second}";
+
+    private static string Pair(float first, float second) => Pair(Px(first), Px(second));
 
     /// <summary>
     /// The focus ring's place in a box's shadow list (#508). A transparent zero shadow until the
@@ -158,7 +185,8 @@ public static class TokenCss
     /// <summary>
     /// One edge of a positioned box: a point offset, a fraction of the containing box, or both
     /// added (<c>calc(30% - 16px)</c>); null when neither is set. The TS <c>edge()</c> twin writes
-    /// the same string.
+    /// the same string. A start and an end are written as <c>inset-inline-start</c> and
+    /// <c>inset-inline-end</c>, so they are measured from the side the text starts and ends on.
     /// </summary>
     public static string? Edge(float? point, float? fraction) => (point, fraction) switch
     {
@@ -169,9 +197,27 @@ public static class TokenCss
         ({ } p, { } f) => $"calc({Percent(f)} {(p < 0 ? "-" : "+")} {Px(Math.Abs(p))})",
     };
 
-    /// <summary>A shift by fractions of the box's OWN size, or null for none (<c>translate(-50%, -100%)</c>).</summary>
+    /// <summary>
+    /// A shift by fractions of the box's OWN size, or null for none: across, toward the END, so the
+    /// centring idiom (a start at half the stack, a shift of half the box back) stays centred under
+    /// <c>rtl</c>. The token sheet sets <c>--eq-inline</c> to 1 under <c>ltr</c> and -1 under <c>rtl</c>
+    /// (<see cref="ThemeStylesheet"/>): <c>translate(calc(var(--eq-inline, 1) * -50%), -100%)</c>. The TS
+    /// <c>shift()</c> twin writes the same string.
+    /// </summary>
     public static string? Shift(float x, float y) =>
-        x == 0 && y == 0 ? null : $"translate({(x == 0 ? "0" : Percent(x))}, {(y == 0 ? "0" : Percent(y))})";
+        x == 0 && y == 0
+            ? null
+            : $"translate({(x == 0 ? "0" : TowardEnd(Percent(x)))}, {(y == 0 ? "0" : Percent(y))})";
+
+    /// <summary>
+    /// A horizontal length measured toward the END of the direction where its element sits:
+    /// <c>calc(var(--eq-inline, 1) * 25%)</c>. The token sheet sets <c>--eq-inline</c> to 1 under
+    /// <c>ltr</c> and -1 under <c>rtl</c> (<see cref="ThemeStylesheet"/>), so the same string is
+    /// "toward the right" in one and "toward the left" in the other, and follows a direction that
+    /// changes with no lowering again. A shift (<see cref="Shift"/>) and a draggable's horizontal rest
+    /// both write through it; the TS <c>towardEnd()</c> twin writes the same string.
+    /// </summary>
+    internal static string TowardEnd(string length) => $"calc(var(--eq-inline, 1) * {length})";
 
     /// <summary>A bare invariant number ("0.####") — opacity, aspect-ratio, scale factors.</summary>
     public static string Number(float value) => value.ToString("0.####", CultureInfo.InvariantCulture);
@@ -289,21 +335,4 @@ public static class TokenCss
         $"radial-gradient({Px(glow.RadiusX)} {Px(glow.RadiusY)} at "
         + $"{Number(glow.CenterX * 100)}% {Number(glow.CenterY * 100)}%, "
         + $"{Value(glow.From)}, {Value(glow.To)})";
-
-    /// <summary>The grid as its TWO background-image layers (vertical rules, then horizontal) —
-    /// each a hard-stop linear gradient that repeats at <c>background-size</c>.</summary>
-    public static string GridPattern(GridPattern pattern)
-    {
-        var color = Value(pattern.Color);
-        var line = Px(pattern.LineWidth);
-        return $"linear-gradient(to right, {color} {line}, transparent {line}), "
-             + $"linear-gradient(to bottom, {color} {line}, transparent {line})";
-    }
-
-    /// <summary>The <c>background-size</c> entry pair matching <see cref="GridPattern"/>'s layers.</summary>
-    public static string GridPatternSize(GridPattern pattern)
-    {
-        var cell = Px(pattern.Cell);
-        return $"{cell} {cell}, {cell} {cell}";
-    }
 }

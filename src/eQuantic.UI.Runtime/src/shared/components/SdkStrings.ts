@@ -1,4 +1,4 @@
-import { $eq, CalendarNames, SortAnnouncements } from "../runtime-exports";
+import { $eq, $UploadRefusalValue, CalendarNames, SortAnnouncements, UploadPolicy, ZoneAnnouncements } from "../runtime-exports";
 
 export class SdkStrings {
     static get dismiss(): string {
@@ -145,6 +145,14 @@ export class SdkStrings {
         return $eq.str('SdkResources', 'NextMonth');
     }
 
+    static get previousPage(): string {
+        return $eq.str('SdkResources', 'PreviousPage');
+    }
+
+    static get nextPage(): string {
+        return $eq.str('SdkResources', 'NextPage');
+    }
+
     static get today(): string {
         return $eq.str('SdkResources', 'Today');
     }
@@ -155,6 +163,10 @@ export class SdkStrings {
 
     static get chooseTime(): string {
         return $eq.str('SdkResources', 'ChooseTime');
+    }
+
+    static get selectHint(): string {
+        return $eq.str('SdkResources', 'SelectHint');
     }
 
     static get dateFormatHint(): string {
@@ -231,6 +243,10 @@ export class SdkStrings {
 
     static get sorting(): SortAnnouncements {
         return new SortAnnouncements($eq.str('SdkResources', 'SortInstructions'), $eq.str('SdkResources', 'SortPickedUp'), $eq.str('SdkResources', 'SortMoved'), $eq.str('SdkResources', 'SortMovedInto'), $eq.str('SdkResources', 'SortRefused'), $eq.str('SdkResources', 'SortDropped'), $eq.str('SdkResources', 'SortDroppedInto'), $eq.str('SdkResources', 'SortCancelled'));
+    }
+
+    static get zones(): ZoneAnnouncements {
+        return new ZoneAnnouncements($eq.str('SdkResources', 'ZoneInstructions'), $eq.str('SdkResources', 'ZonePickedUp'), $eq.str('SdkResources', 'ZoneMoved'), $eq.str('SdkResources', 'ZoneRefused'), $eq.str('SdkResources', 'ZoneDropped'), $eq.str('SdkResources', 'ZoneCancelled'));
     }
 
     static get uploadWaiting(): string {
@@ -341,6 +357,38 @@ export class SdkStrings {
         return $eq.text.stringFormat($eq.str('SdkResources', 'UnfoldLines'), $eq.text.asNumber(from, 'int32'), $eq.text.asNumber(to, 'int32'));
     }
 
+    static pageNumbered(page: number) {
+        return $eq.text.stringFormat($eq.str('SdkResources', 'PageNumbered'), $eq.text.asNumber(page, 'int32'));
+    }
+
+    static amountExpected(example: string) {
+        return $eq.text.stringFormat($eq.str('SdkResources', 'AmountExpected'), example);
+    }
+
+    static wholeNumberExpected(example: string) {
+        return $eq.text.stringFormat($eq.str('SdkResources', 'WholeNumberExpected'), example);
+    }
+
+    static valueBetween(least: string, most: string) {
+        return $eq.text.stringFormat($eq.str('SdkResources', 'ValueBetween'), least, most);
+    }
+
+    static valueAtLeast(least: string) {
+        return $eq.text.stringFormat($eq.str('SdkResources', 'ValueAtLeast'), least);
+    }
+
+    static valueAtMost(most: string) {
+        return $eq.text.stringFormat($eq.str('SdkResources', 'ValueAtMost'), most);
+    }
+
+    static namedWithAffixes(label: string, affixes: string) {
+        return $eq.text.stringFormat($eq.str('SdkResources', 'NamedWithAffixes'), label, affixes);
+    }
+
+    static valueWithUnit(number: string, unit: string) {
+        return $eq.text.stringFormat($eq.str('SdkResources', 'ValueWithUnit'), number, unit);
+    }
+
     static hint(pattern: string, letters: string) {
         let day = letters.length > 0 ? letters[0] : 'D';
         let month = letters.length > 1 ? letters[1] : 'M';
@@ -350,19 +398,19 @@ export class SdkStrings {
         while (i < pattern.length) {
             let letter = pattern[i];
             if (letter === '\'') {
-                let close = $eq.text.indexOfChar(pattern, '\'', i + 1);
+                let close = $eq.text.indexOfChar(pattern, '\'', i + 1 | 0);
                 if (close < 0) {
-                    hint.append($eq.text.substring(pattern, i + 1));
+                    hint.append($eq.text.substring(pattern, i + 1 | 0));
                     break;
                 }
-                hint.append($eq.text.substring(pattern, i + 1, close - i - 1));
-                i = close + 1;
+                hint.append($eq.text.substring(pattern, i + 1 | 0, (close - i | 0) - 1 | 0));
+                i = close + 1 | 0;
                 continue;
             }
             let run = 1;
-            while (i + run < pattern.length && pattern[i + run] === letter) run++;
+            while ((i + run | 0) < pattern.length && pattern[i + run | 0] === letter) run = run + 1 | 0;
             if (letter === 'd') hint.append(day).append(day); else if (letter === 'M') hint.append(month).append(month); else if (letter === 'y') hint.append(year).append(year).append(year).append(year); else hint.append($eq.text.substring(pattern, i, run));
-            i += run;
+            i = i + run | 0;
         }
         return hint.toString();
     }
@@ -421,6 +469,44 @@ export class SdkStrings {
 
     static uploadAnnounceFailed(fileName: string, reason: string) {
         return $eq.text.stringFormat($eq.str('SdkResources', 'UploadAnnounceFailed'), fileName, reason);
+    }
+
+    static uploadRefused(policy: UploadPolicy, refusal: $UploadRefusalValue) {
+        return refusal === 'size' ? SdkStrings.uploadRefusedSize(SdkStrings.uploadSize(policy.maxSize)) : SdkStrings.uploadRefusedFormat(SdkStrings.uploadFormats(policy));
+    }
+
+    static uploadRefusedFormat(formats: string) {
+        return $eq.text.stringFormat($eq.str('SdkResources', 'UploadRefusedFormat'), formats);
+    }
+
+    static uploadRefusedSize(size: string) {
+        return $eq.text.stringFormat($eq.str('SdkResources', 'UploadRefusedSize'), size);
+    }
+
+    static uploadFormats(policy: UploadPolicy) {
+        let formats: string[] = [];
+        for (const filter of $eq.collections.sequenceWalk(policy.filters)) {
+            for (const extension of filter.extensions) {
+                let format = $eq.text.toUpper($eq.text.trimStart(extension, '.'), true);
+                if (format.length > 0 && !formats.includes(format)) $eq.collections.listAdd(formats, format);
+            }
+        }
+        return $eq.text.join(', ', formats);
+    }
+
+    static uploadSize(bytes: bigint) {
+        if (bytes < 1024n) return $eq.text.format(bytes, null) + ' B';
+        let value = Number(bytes) / 1024.0;
+        let unit = 'KB';
+        if (value >= 1024) {
+            value /= 1024;
+            unit = 'MB';
+        }
+        if (value >= 1024) {
+            value /= 1024;
+            unit = 'GB';
+        }
+        return $eq.text.format(value, '0.#', undefined, undefined, 'double') + ' ' + unit;
     }
 }
 

@@ -46,22 +46,30 @@ public class SharedComponentTranspilationTests
     /// </summary>
     private static string[] SharedModelSources() =>
         EngineSources(RepoRoot())
-            .Concat(Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Primitives", "Forms"), "*.cs"))
-            .Concat(Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Primitives", "Elements"), "*.cs"))
-            // The arithmetic of a sort (#1537): the browser's controller and the Photon host place an item by it.
-            .Concat(Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Primitives", "Sorting"), "*.cs"))
+            .Concat(TranspiledPrimitivesFolders.SelectMany(folder =>
+                Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Primitives", folder), "*.cs")))
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToArray();
 
+    /// <summary>
+    /// The folders of Primitives the runtime transpiles, read here and by <see cref="TwinIsTranspiledTests"/>, which
+    /// holds every type of them to its <c>[TwinIsTranspiled]</c> mark: an app reaches them as metadata, and the mark is
+    /// how its build tells a transpiled twin from a hand-written one. A second copy of this list stopped at Forms, so
+    /// Elements, Sorting and Gestures transpiled unmarked, and an object initializer on one of their classes crossed as a
+    /// configuration their constructors drop (#1993). The forms' model, the element tree (docs/ELEMENT-TREE-PLAN.md 3.9),
+    /// the arithmetic of a sort (#1537) and the gesture arena an app's recognizer joins (#1563).
+    /// </summary>
+    internal static readonly string[] TranspiledPrimitivesFolders = ["Forms", "Elements", "Sorting", "Gestures"];
+
 
     /// <summary>
-    /// The two engines' sources, the code editor's and the spreadsheet's: each project directory,
+    /// The three engines' sources, the code editor's, the spreadsheet's and the mask's: each project directory,
     /// recursively, minus what the build writes. Their folders (Document, Languages, Editing…)
     /// organise them for a reader; the transpiler takes all of it, so a type added to any folder
     /// reaches the runtime without a line here.
     /// </summary>
     internal static IEnumerable<string> EngineSources(string root) =>
-        new[] { "eQuantic.UI.Code", "eQuantic.UI.Sheet" }
+        new[] { "eQuantic.UI.Code", "eQuantic.UI.Sheet", "eQuantic.UI.Masking" }
             .SelectMany(project => Directory.GetFiles(Path.Combine(root, "src", project), "*.cs", SearchOption.AllDirectories))
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                 && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
@@ -172,127 +180,6 @@ public class SharedComponentTranspilationTests
     /// never left of a comma as it is, where TypeScript refuses a value it judges free of effects (TS2695,
     /// Copilot's second review of #1157). Never executed: what it proves is the type-check.
     /// </summary>
-    /// <summary>
-    /// The shapes the element engine is written in that eqc's twin failed the runtime's <c>tsc</c> on
-    /// (#1303 to #1307): a downcast reaching a member of the derived type, abstract members of every
-    /// accessibility called through the base, a constructor chained to one with an argument the first
-    /// supplies, a lambda stored in a static field, and a field's collection initializer beside a base
-    /// constructor call. Written to <c>__fixtures__</c>, where the runtime's <c>tsc</c> reads every line.
-    /// </summary>
-    private const string EmissionShapesSource = """
-        using System;
-        using System.Collections.Generic;
-        using eQuantic.UI.Primitives;
-
-        namespace eQuantic.UI.Web.Tests.Fixtures;
-
-        public abstract class EmittedShape { }
-
-        public sealed class EmittedSquare(int side) : EmittedShape
-        {
-            public int Side { get; } = side;
-        }
-
-        public abstract class EmittedFramed : EmittedShape
-        {
-            public EmittedShape? Child { get; init; }
-        }
-
-        public sealed class EmittedCard : EmittedFramed { }
-
-        public abstract class EmittedFlex : EmittedShape
-        {
-            public List<EmittedShape> Children { get; } = new();
-        }
-
-        public sealed class EmittedRow : EmittedFlex { }
-
-        public static class EmittedShapes
-        {
-            public static int SideOf(EmittedShape shape) => ((EmittedSquare)shape).Side;
-
-            // A member the cast's type inherits, a property and a list (#1396).
-            public static EmittedShape? Inside(EmittedShape shape) => ((EmittedCard)shape).Child;
-
-            public static int Count(EmittedShape shape) => ((EmittedRow)shape).Children.Count;
-
-            // A member declared on a base the cast's type sits under, read through a cast to that base.
-            public static EmittedShape? Framed(EmittedShape shape) => ((EmittedFramed)shape).Child;
-
-            // A node of the vocabulary over a base the server keeps: Pressable's Child is SingleChildNode's, and
-            // Row's Children is FlexNode's, each read off the runtime's twin (#1396).
-            public static VisualNode Pressed(VisualNode node) => ((Pressable)node).Child;
-
-            public static int InARow(VisualNode node) => ((Row)node).Children.Count;
-        }
-
-        public abstract class EmittedStep
-        {
-            public int Run() => Draw() + Measure() + Layout() + Paint();
-            public abstract int Draw();
-            internal abstract int Measure();
-            private protected abstract int Layout();
-            protected abstract int Paint();
-            public abstract System.Threading.Tasks.Task<int> LoadAsync(int from, int count = 10);
-            public abstract System.Threading.Tasks.Task SaveAsync(params int[] values);
-            public abstract T Pick<T>(T first, T second);
-        }
-
-        public sealed class EmittedRunner
-        {
-            private readonly Func<int, int> _step;
-            public EmittedRunner(Func<int, int> step) : this(step, live: true) { }
-            private EmittedRunner(Func<int, int> step, bool live) { _step = step; Live = live; }
-            public bool Live { get; }
-            public int Run(int value) => _step(value);
-        }
-
-        // A for head that declares its variable wider than its initializer: `this`, walked up to null (#1483).
-        public sealed class EmittedChain
-        {
-            public EmittedChain? Parent { get; init; }
-
-            public int Depth()
-            {
-                var depth = 0;
-                for (EmittedChain? at = this; at != null; at = at.Parent) depth++;
-                return depth;
-            }
-        }
-
-        // A context annotated as the runtime's interface and constructed as its class, as the element engine builds
-        // one per position (#1475).
-        public sealed class EmittedContexts
-        {
-            private ComponentContext? _context;
-
-            public ComponentContext For(IAppTheme theme) => _context ??= new ComponentContext(theme);
-        }
-
-        public sealed class EmittedItem(int depth)
-        {
-            public int Depth { get; } = depth;
-        }
-
-        public static class EmittedItems
-        {
-            private static readonly Comparison<EmittedItem> ByDepth = static (a, b) => a.Depth.CompareTo(b.Depth);
-            public static void Order(List<EmittedItem> items) => items.Sort(ByDepth);
-        }
-
-        public class EmittedBase(string name)
-        {
-            public string Name { get; } = name;
-        }
-
-        public sealed class EmittedBag : EmittedBase
-        {
-            private List<string?> _items = new();
-            public EmittedBag(string name) : base(name) { }
-            public int Count => _items.Count;
-        }
-        """;
-
     private const string BoundReceiversSource = """
         using eQuantic.UI.Components;
         using eQuantic.UI.Primitives;
@@ -368,11 +255,13 @@ public class SharedComponentTranspilationTests
     /// (<c>CSharpLanguage</c> from <c>./CurlyBraceLanguage</c>); the element engine's types live in the
     /// vocabulary's namespace, which eqc routes to the runtime, so <c>ComponentElement</c> and
     /// <c>NodeElement</c> read <c>Element</c> through the aggregator, and every spec that entered through
-    /// the barrel failed to load. A base already imported from its module is left as it is.
+    /// the barrel failed to load. A base already imported from its module is left as it is. A generic class's header
+    /// names its type parameters before <c>extends</c> (#1845), and <c>GestureRecognizerFactoryWithHandlers&lt;T&gt;</c>
+    /// read its base off the barrel until the match took them (#1563).
     /// </summary>
     private static string BaseFromItsModule(string typeScript, IReadOnlySet<string> library)
     {
-        var extends = Regex.Match(typeScript, @"export (?:abstract )?class \w+ extends (\w+)");
+        var extends = Regex.Match(typeScript, @"export (?:abstract )?class \w+(?:<[^>]*>)? extends (\w+)");
         if (!extends.Success || !library.Contains(extends.Groups[1].Value)) return typeScript;
         var baseName = extends.Groups[1].Value;
         var import = Regex.Match(typeScript, @"^import \{ ([^}]*) \} from ""\.\./runtime-exports"";", RegexOptions.Multiline);
@@ -406,14 +295,18 @@ public class SharedComponentTranspilationTests
         var counterPath = Path.Combine(root, "tests", "eQuantic.UI.Web.Tests", "Fixtures", "SharedCounter.cs");
         var nestedPath = Path.Combine(root, "tests", "eQuantic.UI.Web.Tests", "Fixtures", "NestedReconciler.cs");
         var boundPath = Path.Combine(root, "tests", "eQuantic.UI.Web.Tests", "Fixtures", "BoundReceivers.cs");
-        var shapesPath = Path.Combine(root, "tests", "eQuantic.UI.Web.Tests", "Fixtures", "EmissionShapes.cs");
+        var shapes = ShapeSources(root);
+        // The arena's members as an app writes them (#1563): real files, compiled into this suite for the C# side of
+        // the arena's fixture, and transpiled here for the browser's.
+        var gestureFixtures = GestureFixtureSources(root);
         var trees = sourcePaths
             .Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), path: path))
             .ToList();
         trees.Add(CSharpSyntaxTree.ParseText(SharedCounterSource, path: counterPath));
         trees.Add(CSharpSyntaxTree.ParseText(NestedReconcilerSource, path: nestedPath));
         trees.Add(CSharpSyntaxTree.ParseText(BoundReceiversSource, path: boundPath));
-        trees.Add(CSharpSyntaxTree.ParseText(EmissionShapesSource, path: shapesPath));
+        trees.AddRange(shapes.Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), path: path)));
+        trees.AddRange(gestureFixtures.Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), path: path)));
         // The shared sources build with <ImplicitUsings> — mirror the generated global usings, or
         // `Action?` fails to bind (CS0246) and the semantic paths silently degrade.
         trees.Add(SdkImplicitUsings.Tree());
@@ -452,7 +345,8 @@ public class SharedComponentTranspilationTests
             .Append((counterPath, compiler.CompileSource(SharedCounterSource, counterPath)))
             .Append((nestedPath, compiler.CompileSource(NestedReconcilerSource, nestedPath)))
             .Append((boundPath, compiler.CompileSource(BoundReceiversSource, boundPath)))
-            .Append((shapesPath, compiler.CompileSource(EmissionShapesSource, shapesPath)));
+            .Concat(shapes.Select(path => (path, compiler.CompileFile(path))))
+            .Concat(gestureFixtures.Select(path => (path, compiler.CompileFile(path))));
         foreach (var (path, results) in compilations)
         {
             foreach (var result in results)
@@ -466,13 +360,28 @@ public class SharedComponentTranspilationTests
         return modules;
     }
 
-    /// <summary>The in-test proofs: they are transpiled and executed, but they are not library
-    /// surface and must not be embedded in the runtime a consumer ships.</summary>
-    private static readonly string[] Fixtures =
+    /// <summary>
+    /// The emission shapes (#1906): one file each under <c>Fixtures/Shapes</c>, read from the folder, so a pull request
+    /// adding one adds its own file and touches nothing another one does. They were one inline source and one list of
+    /// names every pull request appended to, and the merge queue met the conflict there three times. What they hold are
+    /// the shapes eqc's twins failed the runtime's <c>tsc</c> on: the element engine's (#1303 to #1307), the initializers
+    /// of hand-written vocabulary twins (#1823), the generic classes, records and structs (#1845) and those after them.
+    /// The project compiles none of them (its own assembly is a reference of the compilation here, and a shape in both
+    /// would bind twice); they are written to <c>__fixtures__</c>, where the runtime's <c>tsc</c> reads every line.
+    /// </summary>
+    private static string[] ShapeSources(string root) =>
+        Directory.GetFiles(Path.Combine(root, "tests", "eQuantic.UI.Web.Tests", "Fixtures", "Shapes"), "*.cs")
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+    /// <summary>The arena's members as an app writes them (#1563): files of this suite's own, and the dashboard's own
+    /// recognizer, read from the sample that ships it.</summary>
+    private static string[] GestureFixtureSources(string root) =>
     [
-        "SharedCounter", "NestedChild", "NestedHost", "BoundReceivers",
-        "EmittedShape", "EmittedSquare", "EmittedFramed", "EmittedCard", "EmittedFlex", "EmittedRow", "EmittedShapes", "EmittedStep", "EmittedRunner",
-        "EmittedItem", "EmittedItems", "EmittedBase", "EmittedBag", "EmittedContexts", "EmittedChain",
+        Path.Combine(root, "tests", "eQuantic.UI.Web.Tests", "Fixtures", "ArenaProbe.cs"),
+        Path.Combine(root, "tests", "eQuantic.UI.Web.Tests", "Fixtures", "ArenaMember.cs"),
+        Path.Combine(root, "tests", "eQuantic.UI.Web.Tests", "Fixtures", "FactoryTypeChange.cs"),
+        Path.Combine(root, "samples", "DefaultUIDashboard", "Gestures", "HoldThenDrag.cs"),
     ];
 
     /// <summary>The source this asks about, kept HERE rather than pointed at a production class.
@@ -738,13 +647,18 @@ public class SharedComponentTranspilationTests
         // left the repository.
         var fixtureDir = Path.Combine(RepoRoot(), "src", "eQuantic.UI.Runtime", "src", "shared", "__fixtures__");
         var embeddedDir = EmbeddedDir();
-        string Embedded(string typeScript) =>
-            BaseFromItsModule(typeScript.Replace("from \"@equantic/runtime\"", "from \"../runtime-exports\""),
-                modules.Keys.Except(Fixtures).ToHashSet());
         // EVERY module the shared library produces is runtime-provided — a hardcoded roster here
         // meant a new component transpiled fine, never reached runtime.js, and only failed in the
-        // browser with "does not provide an export named X". What the library declares IS the set.
-        var embeddedNames = modules.Keys.Except(Fixtures).ToHashSet();
+        // browser with "does not provide an export named X". What the library declares IS the set,
+        // read from the file each module came from: every other module is an in-test proof, kept out
+        // of the runtime a consumer ships (#1906), where a list of their names was kept by hand.
+        var library = SharedModelSources().Concat(SharedSources()).Select(Path.GetFullPath).ToHashSet(StringComparer.Ordinal);
+        var embeddedNames = transpiled
+            .Where(module => library.Contains(Path.GetFullPath(module.SourcePath)))
+            .Select(module => module.Result.ComponentName)
+            .ToHashSet();
+        string Embedded(string typeScript) =>
+            BaseFromItsModule(typeScript.Replace("from \"@equantic/runtime\"", "from \"../runtime-exports\""), embeddedNames);
         // And every library module's MAP beside it: the Server's build composes the bundle's map with
         // these, so a frame inside the SDK is named by its C# (#1108). A module with no mapping (a
         // record's, which eqc writes on one line) has none.
@@ -752,13 +666,20 @@ public class SharedComponentTranspilationTests
             .Where(module => embeddedNames.Contains(module.Result.ComponentName) && module.Result.SourceMap is not null)
             .ToDictionary(module => module.Result.ComponentName, module => module.Result.SourceMap!);
 
+        // An interface's twin is a type a constraint names (#1878): re-exported as a type, no value of it is reachable
+        // from the runtime's entry, and the bundle drops its module. Re-exported as a value, each twin's
+        // `export const` shipped in the served runtime.
+        var typeOnly = transpiled.Where(module => module.Result.IsInterfaceTwin)
+            .Select(module => module.Result.ComponentName).ToHashSet(StringComparer.Ordinal);
         // The BARREL: what the library exports is what the library CONTAINS. Hand-keeping the
         // roster in runtime-exports.ts had already fallen thirteen components behind — Table,
         // Select, Toast and friends transpiled, embedded, and could not be imported.
         var barrel = "// GENERATED by SharedComponentTranspilationTests — the shared library IS its\n"
             + "// directory, so this file is written from it rather than kept by hand.\n"
             + string.Concat(embeddedNames.OrderBy(name => name, StringComparer.Ordinal)
-                .Select(name => $"export {{ {name} }} from './{name}';\n"));
+                .Select(name => typeOnly.Contains(name)
+                    ? $"export type {{ {name} }} from './{name}';\n"
+                    : $"export {{ {name} }} from './{name}';\n"));
         var barrelPath = Path.Combine(embeddedDir, "index.ts");
 
         if (Environment.GetEnvironmentVariable("EQ_UPDATE_TRANSPILED") == "1")
@@ -846,8 +767,9 @@ public class SharedComponentTranspilationTests
         button.Should().Contain("minWidth: slot?.minWidth ?? 64");
 
         // Each rung read on its own, through the theme's slots in the plan's order (#1241): the
-        // button's own ladder, then the theme's Controls, then Sizing, at the context's density.
-        button.Should().Contain("let slot = theme.button");
+        // button's own ladder, then the theme's Controls, then Sizing, at the context's density. The
+        // instance's own style comes ahead of the theme's slot (#1606).
+        button.Should().Contain("let slot = ButtonTheme.merge(theme.button, this.style)");
         button.Should().Contain("let height = ControlMetrics.height(context, this.size, ladder)");
         button.Should().Contain("let labelSize = ControlMetrics.labelSize(context, this.size, ladder)");
         button.Should().Contain("let gap = ControlMetrics.gap(context, this.size, ladder)");
@@ -900,7 +822,7 @@ public class SharedComponentTranspilationTests
         result.TypeScript.Should().Contain("VisualNodeComponent");
         result.TypeScript.Should().Contain("from \"@equantic/runtime\"");
         result.TypeScript.Should().NotContain("from \"./VisualNodeComponent\"");
-        result.TypeScript.Should().Contain("new VisualNodeComponent(new Card(new Button('Ok'), 'outlined'))");
+        result.TypeScript.Should().Contain("new VisualNodeComponent(new Card(new Button(VisualNode.fromString('Ok')), 'outlined'))");
     }
 
     /// <summary>Compiles a single page source against the full reference set (helper for routing tests).</summary>
@@ -965,8 +887,9 @@ public class SharedComponentTranspilationTests
         counter.Should().Contain("_count: number = 0;");
 
         // The NAMED argument lands at the constructor's real position, with the skipped parameters
-        // filled from their C# defaults — JS has no named arguments.
-        counter.Should().Contain("new Button('Increment', 'primary', 'medium', () => this.setState(() => this._count++))");
+        // filled from their C# defaults — JS has no named arguments. The words cross as the node C# converts
+        // them to, through the conversion's twin (#1607).
+        counter.Should().Contain("new Button(VisualNode.fromString('Increment'), 'primary', 'medium', () => this.setState(() => this._count = this._count + 1 | 0))");
 
         // async void — the modifier drives the emission, not the return type (the site's
         // hover-intent grace timer found this: awaits inside a non-async function don't parse).

@@ -85,8 +85,9 @@ its selectors, as Flutter's do:
   can set it for a subtree too, never as a knob of one component.
 - **All of it is a constructor parameter**, so the factory, which mirrors the constructor, reaches it.
 
-`CatalogCustomizationTests` holds it: a member of the catalog that carries text and a component with
-no style of its own fail unless their family's file under
+`CatalogCustomizationTests` holds it: a member of the catalog that carries text, one that takes only a
+glyph (an `Icons`, an `IconGlyph`, an `Icon` node or an `IconButton`, #2001) and a component with no
+style of its own fail unless their family's file under
 `tests/eQuantic.UI.Web.Tests/Coverage/catalog-customization/` lists them with a reason, and that list
 only shrinks. The design, and why each rule beat its alternative, is #1546's OpenSpec change.
 
@@ -289,7 +290,11 @@ is not the owner's.
    ("Auto merge is not allowed for this repository"). The queue runs CI on it together with every
    pull request ahead of it, merges it
    with a squash when that run is green, and nobody merges `main` into a pull request only to bring
-   it up to date. A pull request's own run skips the four macOS jobs, which hold the scarcest
+   it up to date. The ruleset also requires one approving review, so that a contributor's pull
+   request waits for the owner's: the owner's own pull requests, every session's included, are
+   approved by `.github/workflows/approve-owner-pull-requests.yml` (#1847), which runs on
+   `pull_request_target` as `main` holds it and approves only when the author, the actor of the event and
+   every commit are the owner's account. A pull request's own run skips the four macOS jobs, which hold the scarcest
    runners and report as skipped, satisfying their checks: the queue's run is the one that runs them
    (#1385), and a pull request that changes the Apple track asks for them on its branch first with
    `gh workflow run ci.yml --ref <branch>`. Until the queue is on, when `main` moved after the CI ran, merge `main` into the
@@ -340,8 +345,8 @@ GitHub performs reads no `.gitattributes` that could resolve it (#892). A releas
 into the chronology (`./scripts/fold-ledger.sh`), and `LedgerTests` fails on a file that is not one
 dated entry and on a chronology no fold wrote. Two more files had that shape and take that cure
 (#1489): a change declares its public API in `PublicAPI.Unshipped.<branch>.txt` beside each project,
-the file `./scripts/public-api.sh update` writes, and a change that moves the served runtime past
-its budget writes its own delta under `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/`, and
+the file `./scripts/public-api.sh update` writes, and a change that grows or shrinks the served runtime,
+however little, writes its own delta under `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/` (#1922), and
 a release folds both. A third rewrote itself whenever a cited line moved: a citation in the audits
 names the file and the code, never the line, and `DocsIndexTests` finds the code.
 
@@ -432,6 +437,20 @@ dotnet test --filter "FullyQualifiedName~TestMethodName"
 # Pack NuGet packages
 dotnet pack --configuration Release --output nupkgs
 ```
+
+### The SDK's own code is C# 15, on .NET 10 (#2018)
+
+The SDK's own projects, the ones directly in `src/` and `tests/`, compile with `Microsoft.Net.Compilers.Toolset`
+5.9.0, which restore brings (`Directory.Build.props`): nothing is installed, and `global.json`, the targets and CI
+stay on .NET 10. `LangVersion` is `preview` because 5.9.0 does not know `15` yet (5.12.0, the .NET 11 compiler, does
+not load on the .NET 10 SDK's MSBuild); when a .NET 10 SDK band or a toolset that loads there knows `15`, both move.
+The samples, the templates and `tools/` keep the .NET SDK's own compiler and C# 14, as an app does, and the two
+generators and the MSBuild tasks, which run inside an app's compiler or MSBuild, keep `latest`. A project that
+declares a union or a closed type sets `<EqCSharp15Types>true</EqCSharp15Types>` and gets `IUnion`, `UnionAttribute`
+and `IsClosedTypeAttribute` compiled in, internal (`src/Shared/CSharp15/`). Those shapes stay inside: the contract's
+public surface is C# 14's, and `ContractSurfaceLanguageTests` fails on a union or a closed type an app could see in a
+contract assembly: it reads every one from its `bin/`, knows them by the `eQuantic.Surface` each says, and fails naming
+one that is not built. An IDE whose own Roslyn is older than 5.9 may underline the new syntax while the build passes.
 
 ### TypeScript Runtime (src/eQuantic.UI.Runtime)
 
@@ -648,9 +667,10 @@ translation change must execute identically on both sides.
 
 **Supported C# Features:**
 - Expressions: Arithmetic, Logical, Ternary, Null-coalescing (`??`)
-- Fixed-width integers settle by RESULT type (`IntegerWidth`): byte/sbyte/short/ushort/uint always
-  wrap, int/long wrap only under explicit `unchecked`, a `checked` context throws (read from the
-  bound tree's `IsChecked` — the first IOperation use). A `float` is a single wherever it is
+- Fixed-width integers settle by RESULT type (`IntegerWidth`): every width wraps where C# wraps,
+  int and long in the default context included (#1807), a `checked` context throws (read from the
+  bound tree's `IsChecked` — the first IOperation use), and a constant C#'s compiler folded is left
+  as written (`ArithmeticContext.ProvedInRange`). A `float` is a single wherever it is
   PRODUCED (`SinglePrecision`) — every `+ - * /`, increment and compound, an int past 2^24 on its
   way in, every float answer of the numeric table, a float constant, a hydrated value — because
   RyuJIT rounds each operation; it prints via `$eq.num.single`. What the BROWSER produces enters
@@ -778,7 +798,9 @@ screen composes both identically.
   (two components share a name).
 - A factory SHADOWS its type for types reached by `using` (the framework's, not the app's own):
   `Spacer.Fixed(34)` → use `Gap(34)`, `Badge.AsDot(v)` → `DotBadge(v)`. A conformance test fails
-  naming any new one.
+  naming any new one. An app's component that declares a static member gets a `global using` alias
+  from the generator, so `ProductEditor.Toggled(…)` reads from any namespace (#1781), except where a
+  file imports another type of its name, which the alias would capture.
 - eqc reads FILES, so generated sources must be on disk (`EmitCompilerGeneratedFiles`) and scoped
   to the configuration being built (`--generated`), or types arrive twice and resolve to neither.
   eqc takes that list from `ProjectCompilationHelper.GetCompilationUnits` and walks for nothing
@@ -813,6 +835,16 @@ public class TodoList : StatefulComponent
 async loadTodos() {
     return await this._serverActions.invoke("MyApp.Pages.TodoList/LoadTodos", []);
 }
+```
+
+**How long the browser waits:** 30 seconds, then the call is abandoned and the page's `await` throws.
+A slow but bounded action states its own, read at build time as a constant and handed to the stub
+(#1881); 0 or none keeps the 30, and a value below 0 or above 600 is EQ2017:
+
+```csharp
+[ServerAction(TimeoutSeconds = 120)]
+public async Task<Report> BuildReport(int year) { ... }
+// → invoke("MyApp.Pages.Reports/BuildReport", [year], { timeoutMs: 120000 })
 ```
 
 **Security:**
@@ -970,9 +1002,10 @@ file and records the chronology in `docs/ledger/folded.json`. It writes nothing 
 not an entry. The line that says the release happened is an event like another: a file, written
 after the tag, that the next release folds.
 
-**And the served runtime's budget.** A change that moved the served runtime past its budget wrote a
-delta of its own under `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/`, saying what its
-bytes bought (#1489), and the release folds them into the base in the same commit:
+**And the served runtime's budget.** A change that grows or shrinks the served runtime, however little,
+writes a delta of its own under `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/`, the bytes it moved it by
+against the commit it is measured from and what they bought (#1489, #1922), and the release folds them into
+the base in the same commit, writing each as a row of `docs/SERVED-RUNTIME-GROWTH.md`:
 
 ```bash
 ./scripts/fold-runtime-budget.sh

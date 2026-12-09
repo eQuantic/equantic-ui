@@ -1,8 +1,10 @@
 import { CONTROL_PRESSED, effectiveStyle, stateStyle } from './style-atomizer';
 import { describe, expect, it } from 'vitest';
 import { Button } from './components/Button';
+import { VisualNode } from './vocabulary';
 import { photonTheme } from './design-system.generated';
-import { tokenValue } from './lowering';
+// A theme colour is read through its variable, whose fallback is its Standard pair (#1951).
+import { standardTokenValue } from './css-values';
 import type { HtmlNode } from '../core/types';
 
 const classes = (node: HtmlNode): string[] => (node.attributes['class'] ?? '').split(' ');
@@ -15,26 +17,26 @@ const classes = (node: HtmlNode): string[] => (node.attributes['class'] ?? '').s
  */
 describe('a pressed fill is its surface\'s Pressed diff (#616)', () => {
   it('the transpiled Button presses its surface into Primary.Pressed', () => {
-    const node = new Button('Save', 'primary', 'medium', () => {}).render();
+    const node = new Button(VisualNode.fromString('Save'), 'primary', 'medium', () => {}).render();
     expect(classes(node)).toContain('eq-pressable');
     expect(classes(node)).not.toContain('eq-press-fill');
     expect(effectiveStyle(node)).not.toContain('--eq-pressed-bg');
 
     const surface = node.children[0] as HtmlNode;
     expect(stateStyle(surface, CONTROL_PRESSED)).toBe(
-      `background-color: ${tokenValue(photonTheme.colors('primary').pressed)}`,
+      `background-color: ${standardTokenValue(photonTheme.colors('primary').pressed)}`,
     );
   });
 
   // #508's defect, which lived in the mechanism #616 removed: a control with no pressed fill went
   // transparent while pressed. A link button declares none, so its surface takes no pressed rule.
   it('a button with no pressed fill keeps its surface as it is while pressed', () => {
-    const node = new Button('Docs', 'link', 'medium', () => {}).render();
+    const node = new Button(VisualNode.fromString('Docs'), 'link', 'medium', () => {}).render();
     expect(stateStyle(node.children[0] as HtmlNode, CONTROL_PRESSED)).not.toContain('background');
   });
 
   it('a disabled button takes no pressed state at all', () => {
-    const node = new Button('Save', 'primary', 'medium', () => {}, { disabled: true }).render();
+    const node = new Button(VisualNode.fromString('Save'), 'primary', 'medium', () => {}, null, { disabled: true }).render();
     expect(node.attributes.class ?? '').not.toContain('eq-pressable');
     expect(stateStyle(node.children[0] as HtmlNode, CONTROL_PRESSED)).toBe('');
   });

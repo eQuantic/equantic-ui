@@ -18,7 +18,9 @@ public enum DrawCommandKind : byte
 
     /// <summary>Begin a GROUP-opacity layer (spec S1): commands until the matching
     /// <see cref="EndLayer"/> composite as ONE surface at <see cref="DrawCommand.StrokeWidth"/>
-    /// (the layer ALPHA riding the scalar slot, like blur does for shadows).</summary>
+    /// (the layer ALPHA riding the scalar slot, like blur does for shadows). With a gradient
+    /// <see cref="DrawCommand.Paint"/> it is a MASKED layer (#1938): the surface also multiplies by the
+    /// gradient's opacity at every point, as <see cref="LayerOpacityMask"/> says.</summary>
     BeginLayer = 4,
 
     /// <summary>Composite the current layer onto the surface below at its alpha.</summary>
@@ -47,6 +49,18 @@ public enum DrawCommandKind : byte
     /// 0 along +X, increasing toward +Y (y grows down: clockwise on screen).
     /// </summary>
     FillAnnularSector = 8,
+
+    /// <summary>
+    /// A tile layer (#1937): <see cref="DrawCommand.Shape"/>'s rect is the area the tiles cover, and
+    /// the Rgba8 texture (<see cref="DrawCommand.TextureId"/>) holds ONE tile, repeated over it as
+    /// <see cref="DrawCommand.Tiling"/> says, in one draw however many tiles show. Slot reuse, the
+    /// idiom <see cref="FillAnnularSector"/> set, so the command costs no byte more than before: the
+    /// shape's radii carry the extent and the repeat flags, the paint's two points the origin and the
+    /// period, and <see cref="DrawCommand.StrokeWidth"/> the opacity, unquantized, as
+    /// <see cref="BeginLayer"/> carries its alpha. The rounded clip is the baked
+    /// <see cref="DrawCommand.Clip"/>.
+    /// </summary>
+    TiledTexture = 9,
 }
 
 /// <summary>
@@ -76,6 +90,38 @@ public sealed class TextureData
     public static TextureData Rgba(int width, int height, byte[] rgba) =>
         new(width, height, rgba, TextureFormat.Rgba8);
 
+    /// <summary>
+    /// A DATA texture of 32-bit floats, <paramref name="values"/> row by row (#1938): each is four
+    /// little-endian bytes in <see cref="Alpha"/>, never decoded, read by the shaders only with <c>Load</c>
+    /// and never through a sampler, so no filter can touch a value. What an opacity mask's stops live in.
+    /// </summary>
+    public static TextureData Floats(int width, int height, ReadOnlySpan<float> values)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(width, 0);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(height, 0);
+        if (values.Length != width * height)
+            throw new ArgumentException($"A {width} × {height} texture holds {width * height} values, not {values.Length}.", nameof(values));
+        var bytes = new byte[values.Length * sizeof(float)];
+        for (var i = 0; i < values.Length; i++)
+            System.Buffers.Binary.BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(i * sizeof(float)), values[i]);
+        return new TextureData(width, height, bytes, TextureFormat.R32Float);
+    }
+
+    /// <summary>The float at column <paramref name="x"/> of row <paramref name="y"/> of a
+    /// <see cref="TextureFormat.R32Float"/> texture, exactly as <see cref="Floats"/> stored it. The engine's own read
+    /// (the Reference backend's mask), so internal: a column past the row would read the next row's first value, and
+    /// is refused.</summary>
+    internal float FloatAt(int x, int y)
+    {
+        if (Format != TextureFormat.R32Float)
+            throw new InvalidOperationException($"A {Format} texture holds no floats.");
+        if ((uint)x >= (uint)Width)
+            throw new ArgumentOutOfRangeException(nameof(x), x, $"A column of a texture {Width} wide.");
+        if ((uint)y >= (uint)Height)
+            throw new ArgumentOutOfRangeException(nameof(y), y, $"A row of a texture {Height} high.");
+        return System.Buffers.Binary.BinaryPrimitives.ReadSingleLittleEndian(Alpha.AsSpan((y * Width + x) * sizeof(float)));
+    }
+
     public int Width { get; }
     public int Height { get; }
 
@@ -102,6 +148,12 @@ public enum TextureFormat : byte
 
     /// <summary>Straight sRGB color with alpha (images) — the paint tint is ignored.</summary>
     Rgba8 = 1,
+
+    /// <summary>
+    /// One IEEE 754 single per texel, four little-endian bytes (#1938): DATA, never decoded (no sRGB view, no
+    /// normalization) and read only by <c>Load</c>, never through a sampler. An opacity mask's stops.
+    /// </summary>
+    R32Float = 2,
 }
 
 /// <summary>
@@ -117,14 +169,32 @@ public readonly record struct DrawCommand
     public float StrokeWidth { get; init; }
     public Matrix2D Transform { get; init; }
 
-    /// <summary>Index into <see cref="DisplayList.Textures"/> for <see cref="DrawCommandKind.Texture"/>;
-    /// -1 otherwise.</summary>
+    /// <summary>Index into <see cref="DisplayList.Textures"/> for <see cref="DrawCommandKind.Texture"/>,
+    /// <see cref="DrawCommandKind.TiledTexture"/> and a masked <see cref="DrawCommandKind.BeginLayer"/>, whose texture
+    /// holds the mask's stops (<see cref="OpacityMask"/>); -1 otherwise.</summary>
     public int TextureId { get; init; }
 
     /// <summary>DEVICE-space rounded-rect clip baked by the builder (like the transform), or null =
     /// unclipped. Rasterizers multiply pixel coverage by the clip's SDF coverage — anti-aliased clip
     /// edges by construction.</summary>
     public RRect? Clip { get; init; }
+
+    /// <summary>Whether a <see cref="DrawCommandKind.Texture"/>'s A8 coverage is text's glyphs, whose edges take
+    /// <see cref="GlyphCoverage"/> so text keeps its weight (#1953); an icon's or an artwork's coverage does not.</summary>
+    public bool Glyphs { get; init; }
+
+    /// <summary>How a <see cref="DrawCommandKind.TiledTexture"/> repeats its texture, read from the slots
+    /// its kind reuses; <c>default</c> for every other kind.</summary>
+    public Tiling Tiling => Kind == DrawCommandKind.TiledTexture
+        ? new Tiling(Paint.GradientStart, new Size(Paint.GradientEnd.X, Paint.GradientEnd.Y),
+            new Size(Shape.Radii.TopLeft, Shape.Radii.TopRight), Shape.Radii.BottomRight > 0, Shape.Radii.BottomLeft > 0)
+        : default;
+
+    /// <summary>The mask of a <see cref="DrawCommandKind.BeginLayer"/> that carries one (#1938), read from the slots
+    /// it reuses; null for every other command, and for a plain group layer, whose paint stays solid.</summary>
+    public LayerOpacityMask? OpacityMask => Kind == DrawCommandKind.BeginLayer && Paint.Kind != PaintKind.Solid
+        ? new LayerOpacityMask(Shape.Rect, Paint.Kind, Paint.GradientStart, Paint.GradientEnd, StrokeWidth)
+        : null;
 }
 
 /// <summary>
@@ -148,6 +218,103 @@ public sealed class DisplayList
 
     /// <summary>The frame's texture table (<see cref="DrawCommand.TextureId"/> indexes here).</summary>
     public IReadOnlyList<TextureData> Textures => _textures;
+
+    /// <summary>
+    /// Whether anything the layer that begins at command <paramref name="begin"/> draws can reach a pixel of a
+    /// surface <paramref name="width"/> by <paramref name="height"/> (#2038). A layer that cannot is drawn by no
+    /// renderer: it takes no target and composites nothing, and no pixel changes, because everything it holds
+    /// lands outside the surface. A group-opacity layer, a backdrop's and a masked one alike, scrolled below the
+    /// fold, costs nothing.
+    /// <para>
+    /// The answer is CONSERVATIVE, read from the commands as recorded, so a replayed scope answers with the offset
+    /// its commands carry. Each command reaches the device bounds of its shape under its transform, widened by its
+    /// stroke's half, its shadow's blur (whose falloff ends at three quarters of it) and its edge's anti-aliasing, as
+    /// each renderer ramps it, and cut by its clip; a masked layer reaches no further than its own rect does, so one
+    /// whose rect misses the surface reaches nothing, whatever it holds. A command whose reach is not a number
+    /// reaches everything, and so does any other scope with no end, which no builder makes and the renderers refuse
+    /// on their own.
+    /// </para>
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="begin"/> is not the index of a
+    /// <see cref="DrawCommandKind.BeginLayer"/> of this list.</exception>
+    public bool LayerMeetsSurface(int begin, int width, int height)
+    {
+        var commands = Commands;
+        if ((uint)begin >= (uint)commands.Length || commands[begin].Kind != DrawCommandKind.BeginLayer)
+            throw new ArgumentOutOfRangeException(nameof(begin), begin, "Not the index of a BeginLayer of this list.");
+
+        var limit = new Bounds(0, 0, width, height);
+        if (commands[begin].OpacityMask is not null)
+        {
+            limit = limit.Cut(Reach(in commands[begin]));
+            if (limit.IsEmpty) return false;
+        }
+
+        var depth = 0;
+        for (var i = begin; i < commands.Length; i++)
+        {
+            ref readonly var command = ref commands[i];
+            switch (command.Kind)
+            {
+                case DrawCommandKind.BeginLayer:
+                    depth++;
+                    continue;
+                case DrawCommandKind.EndLayer:
+                    if (--depth == 0) return false;
+                    continue;
+                // Inside a layer both renderers skip a backdrop: it is fenced, and draws nothing there.
+                case DrawCommandKind.BackdropBlur:
+                    continue;
+                case DrawCommandKind.Clear:
+                    return true;
+                default:
+                    if (!limit.Cut(Reach(in command)).IsEmpty) return true;
+                    continue;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>The device pixels <paramref name="command"/> can paint, at most: its shape's bounds under its
+    /// transform, widened by what it paints beyond the shape and by its edge's anti-aliasing, and cut by its clip.
+    /// The anti-aliasing is counted twice over, as each renderer ramps an edge: the Reference over half a pixel at the
+    /// transform's AVERAGE scale, which is a local half-pixel and reaches further than a device pixel along an axis
+    /// stretched past the average, and the GPU over half a device pixel, which the device pixel added after the
+    /// transform covers.</summary>
+    private static Bounds Reach(in DrawCommand command)
+    {
+        var beyond = command.Kind switch
+        {
+            DrawCommandKind.StrokeRRect => MathF.Max(0, command.StrokeWidth) / 2,
+            DrawCommandKind.ShadowRRect => MathF.Max(0, command.StrokeWidth),
+            _ => 0f,
+        };
+        var scale = command.Transform.AverageScale();
+        var ramp = scale > 0 ? 0.5f / scale : 0f;
+        var device = command.Transform.TransformBounds(command.Shape.Rect.Inflate(beyond + ramp));
+        var reach = new Bounds(device.Left - 1, device.Top - 1, device.Right + 1, device.Bottom + 1);
+        if (command.Clip is { } clip)
+            reach = reach.Cut(new Bounds(clip.Rect.Left - 1, clip.Rect.Top - 1, clip.Rect.Right + 1, clip.Rect.Bottom + 1));
+        return reach;
+    }
+
+    /// <summary>
+    /// A device-space box by its edges. Empty only when all four edges are numbers and the box has none of the area
+    /// between them: a box with a NaN edge, on either axis, is never empty, so a command whose transform or clip
+    /// made one reaches everything rather than nothing. A transform carries a NaN into both axes, but a clip, baked
+    /// in device space, can bring one into a single axis, and the other axis then decides nothing.
+    /// </summary>
+    private readonly record struct Bounds(float Left, float Top, float Right, float Bottom)
+    {
+        public bool IsEmpty =>
+            !(float.IsNaN(Left) || float.IsNaN(Top) || float.IsNaN(Right) || float.IsNaN(Bottom))
+            && (Right <= Left || Bottom <= Top);
+
+        public Bounds Cut(Bounds other) => new(
+            MathF.Max(Left, other.Left), MathF.Max(Top, other.Top),
+            MathF.Min(Right, other.Right), MathF.Min(Bottom, other.Bottom));
+    }
 }
 
 /// <summary>
@@ -199,7 +366,65 @@ public sealed class DisplayListBuilder
         Clip = _clip,
     });
 
-    public void FillRRect(in RRect shape, in Paint paint) => _commands.Add(new DrawCommand
+    /// <summary>
+    /// Text: <paramref name="texture"/>, the A8 coverage of its glyphs, drawn into <paramref name="rect"/> with
+    /// <paramref name="tint"/> as <see cref="Texture(in Rect, in Paint, TextureData)"/> draws, its edges corrected
+    /// so text keeps its weight while every other paint blends as the web blends (<see cref="GlyphCoverage"/>, #1953).
+    /// </summary>
+    public void Glyphs(in Rect rect, in Paint tint, TextureData texture) => _commands.Add(new DrawCommand
+    {
+        Kind = DrawCommandKind.Texture,
+        Shape = new RRect(rect, default),
+        Paint = tint,
+        TextureId = RegisterTexture(texture),
+        Transform = _current,
+        Clip = _clip,
+        Glyphs = true,
+    });
+
+    /// <summary>Text in a flat <paramref name="tint"/> (<see cref="Glyphs(in Rect, in Paint, TextureData)"/>).</summary>
+    public void Glyphs(in Rect rect, Color tint, TextureData texture) => Glyphs(rect, Paint.Solid(tint), texture);
+
+    /// <summary>
+    /// A tile layer (#1937): <paramref name="texture"/>, an Rgba8 tile, repeated over
+    /// <paramref name="area"/> as <paramref name="tiling"/> says, at <paramref name="opacity"/>, in ONE
+    /// command. The area's edges land on whole device pixels as a fill's do, so the tiles end where the
+    /// box's background ends; the tiling itself is never moved to a pixel (<see cref="Engine.Tiling"/>).
+    /// </summary>
+    public void TiledTexture(in Rect area, TextureData texture, in Tiling tiling, float opacity)
+    {
+        if (texture.Format != TextureFormat.Rgba8)
+            throw new ArgumentException("A tile layer repeats an Rgba8 texture: the tile carries its own colour.", nameof(texture));
+        _commands.Add(new DrawCommand
+        {
+            Kind = DrawCommandKind.TiledTexture,
+            // NOT Normalized(): the radii slots carry the extent and the repeat flags (see the kind's doc).
+            Shape = new RRect(OnDevicePixels(area, _current), new CornerRadii(
+                tiling.Extent.Width, tiling.Extent.Height, tiling.RepeatX ? 1 : 0, tiling.RepeatY ? 1 : 0)),
+            Paint = new Paint
+            {
+                Kind = PaintKind.Solid,
+                Color = Color.White,
+                GradientStart = tiling.Origin,
+                GradientEnd = new Point(tiling.Period.Width, tiling.Period.Height),
+            },
+            StrokeWidth = Math.Clamp(opacity, 0f, 1f),
+            TextureId = RegisterTexture(texture),
+            Transform = _current,
+            Clip = _clip,
+        });
+    }
+
+    /// <summary>
+    /// A filled rounded rectangle, its EDGES on whole device pixels where the transform keeps it axis-aligned, as a
+    /// browser snaps a box's background (#1344). Two fills that share an edge on a fractional pixel each covered a
+    /// fraction of that pixel, so the one behind showed through the one in front as a hairline: a swipeable row's
+    /// red action under its closed surface, on an Android emulator at 2.625 device pixels a dp. On whole pixels each
+    /// covers the pixel or none of it. The corners keep their antialiasing, as a browser's do.
+    /// </summary>
+    public void FillRRect(in RRect shape, in Paint paint) => Fill(new RRect(OnDevicePixels(shape.Rect, _current), shape.Radii), paint);
+
+    private void Fill(in RRect shape, in Paint paint) => _commands.Add(new DrawCommand
     {
         Kind = DrawCommandKind.FillRRect,
         Shape = shape.Normalized(),
@@ -208,13 +433,59 @@ public sealed class DisplayListBuilder
         Clip = _clip,
     });
 
+    /// <summary>
+    /// <paramref name="rect"/> with each edge moved to the nearest whole device pixel under <paramref name="transform"/>,
+    /// back in local space; unchanged where the transform turns or skews it, which no pixel grid lines up with. A fill
+    /// thinner than a pixel keeps one, so a hairline never vanishes.
+    /// </summary>
+    private static Rect OnDevicePixels(Rect rect, in Matrix2D transform)
+    {
+        if (!AxisAligned(transform)) return rect;
+        var (left, right) = Snap(rect.Left * transform.M11 + transform.M31, rect.Right * transform.M11 + transform.M31);
+        var (top, bottom) = Snap(rect.Top * transform.M22 + transform.M32, rect.Bottom * transform.M22 + transform.M32);
+        return Rect.FromLTRB((left - transform.M31) / transform.M11, (top - transform.M32) / transform.M22,
+            (right - transform.M31) / transform.M11, (bottom - transform.M32) / transform.M22);
+    }
+
+    /// <summary>
+    /// <paramref name="rect"/> in DEVICE space under the current transform, its edges on whole device pixels where the
+    /// transform keeps it axis-aligned: a clip's and a frosted region's, so each lands where the fill it bounds does
+    /// (#1344). A clip that ended on a fractional pixel took the same fraction off every layer under it, the one in
+    /// front and the one behind alike, so a swipeable row's red action still showed through its closed surface after
+    /// the fills were snapped, as a browser snaps an overflow clip too.
+    /// </summary>
+    private Rect DeviceRect(Rect rect)
+    {
+        var device = _current.TransformBounds(rect);
+        if (!AxisAligned(_current)) return device;
+        var (left, right) = Snap(device.Left, device.Right);
+        var (top, bottom) = Snap(device.Top, device.Bottom);
+        return Rect.FromLTRB(left, top, right, bottom);
+    }
+
+    /// <summary>Whether <paramref name="transform"/> keeps a rect's edges on the device's axes: no turn, no skew,
+    /// no mirror. Only then does a whole device pixel mean anything for them.</summary>
+    private static bool AxisAligned(in Matrix2D transform) =>
+        transform.M12 == 0 && transform.M21 == 0 && transform.M11 > 0 && transform.M22 > 0;
+
+    /// <summary>A span's two ends on whole device pixels. Half a pixel goes up, as a browser rounds it, never to the
+    /// even neighbour, and a span thinner than a pixel keeps one.</summary>
+    private static (float From, float To) Snap(float from, float to)
+    {
+        var snappedFrom = MathF.Floor(from + 0.5f);
+        var snappedTo = MathF.Floor(to + 0.5f);
+        if (to > from && snappedTo <= snappedFrom) snappedTo = snappedFrom + 1;
+        return (snappedFrom, snappedTo);
+    }
+
     /// <summary>A filled circle — sugar over <see cref="FillRRect"/> at full radius, here because
     /// the F0 consumer's hub reached for an annular sector with rIn 0 and sweep 2π to draw one.</summary>
     public void FillCircle(Point center, float radius, in Paint paint)
     {
         if (radius <= 0) return;
         var rect = new Rect(center.X - radius, center.Y - radius, radius * 2, radius * 2);
-        FillRRect(new RRect(rect, new CornerRadii(radius)), paint);
+        // A disc is drawn where it is: snapping its box would make it an ellipse a pixel out of round.
+        Fill(new RRect(rect, new CornerRadii(radius)), paint);
     }
 
     /// <summary>
@@ -294,7 +565,7 @@ public sealed class DisplayListBuilder
         var scale = _current.AverageScale();
         if (radius * scale <= 0) return;
         var normalized = shape.Normalized();
-        var deviceRect = _current.TransformBounds(normalized.Rect);
+        var deviceRect = DeviceRect(normalized.Rect);
         var radii = new CornerRadii(
             normalized.Radii.TopLeft * scale, normalized.Radii.TopRight * scale,
             normalized.Radii.BottomRight * scale, normalized.Radii.BottomLeft * scale);
@@ -346,7 +617,9 @@ public sealed class DisplayListBuilder
         var textures = new TextureData?[commands.Length];
         for (var i = 0; i < commands.Length; i++)
         {
-            if (commands[i].Kind == DrawCommandKind.Texture) textures[i] = _textures[commands[i].TextureId];
+            if (commands[i].Kind is DrawCommandKind.Texture or DrawCommandKind.TiledTexture
+                || commands[i].OpacityMask is not null)
+                textures[i] = _textures[commands[i].TextureId];
         }
         return new Picture(commands, textures);
     }
@@ -388,6 +661,16 @@ public sealed class DisplayListBuilder
     /// </summary>
     public void Replay(in DrawCommand command, in Matrix2D offset)
     {
+        // A replayed layer opens and closes as a pushed one does, so Build refuses a replay that leaves
+        // one open: the renderer composites a layer from the target its whole scope drew into (#1952).
+        if (command.Kind == DrawCommandKind.BeginLayer) _openLayers++;
+        else if (command.Kind == DrawCommandKind.EndLayer)
+        {
+            // Checked before the count moves, so a refused replay leaves the builder as it was.
+            if (_openLayers == 0)
+                throw new InvalidOperationException("Replay of an EndLayer with no layer open: the replayed commands are not a whole scope.");
+            _openLayers--;
+        }
         if (offset.IsIdentity)
         {
             _commands.Add(command);
@@ -418,8 +701,52 @@ public sealed class DisplayListBuilder
         });
     }
 
+    /// <summary>
+    /// Begins a MASKED group layer (#1938): everything until <see cref="PopLayer"/> composites as one surface, like
+    /// <see cref="PushLayer"/>'s, multiplied at every device pixel by the opacity <paramref name="geometry"/>'s
+    /// gradient and <paramref name="stops"/> give at that pixel's LOCAL point, and nothing outside
+    /// <paramref name="local"/>. <paramref name="geometry"/> is a linear or a radial <see cref="Paint"/> whose
+    /// points are the mask's axis or its centre and radii, in the current local space, exactly as
+    /// <see cref="Paint.Linear"/> and <see cref="Paint.Radial"/> carry them; its colors are never read.
+    /// <paramref name="stops"/> is the <see cref="TextureFormat.R32Float"/> texture <see cref="MaskStops.Texture"/>
+    /// lays out, whatever the number of stops: rows of at most <see cref="MaskStops.TextureWidth"/> offsets, then as
+    /// many rows of opacities. The node's rect lands on whole device pixels where the transform keeps it
+    /// axis-aligned, as a box's fills do, so the mask cuts where the box ends.
+    /// </summary>
+    /// <exception cref="ArgumentException">A solid geometry, or a texture <see cref="MaskStops"/> does not lay out:
+    /// a caller's mistake, never a count of stops, which <see cref="MaskStops"/> resamples rather than refuses.</exception>
+    public void PushOpacityMaskLayer(Rect local, in Paint geometry, TextureData stops)
+    {
+        if (geometry.Kind == PaintKind.Solid)
+            throw new ArgumentException("A mask is a linear or a radial gradient: a solid paint has no geometry.", nameof(geometry));
+        if (stops.Format != TextureFormat.R32Float || stops.Width is < 1 or > MaskStops.TextureWidth
+            || stops.Height % 2 != 0 || stops.Height is < 2 or > MaskStops.TextureWidth)
+            throw new ArgumentException(
+                $"A mask's stops are the R32Float texture MaskStops lays out: rows of 1 to {MaskStops.TextureWidth} offsets, "
+                + "then as many rows of opacities.",
+                nameof(stops));
+        _openLayers++;
+        _commands.Add(new DrawCommand
+        {
+            Kind = DrawCommandKind.BeginLayer,
+            Shape = new RRect(OnDevicePixels(local, _current)),
+            Paint = geometry,
+            StrokeWidth = 1f,
+            TextureId = RegisterTexture(stops),
+            Transform = _current,
+            Clip = _clip,
+        });
+    }
+
+    /// <summary>
+    /// Ends the layer <see cref="PushLayer"/> began. A pop with no layer open throws: the renderer
+    /// composites each layer from a target its scope drew into, and a scope that ends before it begins
+    /// has none (#1952).
+    /// </summary>
     public void PopLayer()
     {
+        if (_openLayers == 0)
+            throw new InvalidOperationException("PopLayer without an open PushLayer: no layer is open to end.");
         _openLayers--;
         _commands.Add(new DrawCommand { Kind = DrawCommandKind.EndLayer });
     }
@@ -435,7 +762,7 @@ public sealed class DisplayListBuilder
     {
         _clipStack.Push(_clip);
         var normalized = shape.Normalized();
-        var deviceRect = _current.TransformBounds(normalized.Rect);
+        var deviceRect = DeviceRect(normalized.Rect);
         var scale = _current.AverageScale();
         var radii = new CornerRadii(
             normalized.Radii.TopLeft * scale, normalized.Radii.TopRight * scale,

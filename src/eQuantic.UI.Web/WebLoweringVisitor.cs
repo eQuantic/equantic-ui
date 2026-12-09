@@ -46,6 +46,38 @@ internal sealed partial class WebLoweringVisitor(
     /// be an AdaptiveNode, whose arms are that container's to place (see <see cref="Place"/>).</summary>
     private Func<VisualNode, HtmlElement?>? _placing;
 
+    /// <summary>
+    /// The direction the element being lowered reads in, as the browser will read it from the nearest
+    /// <c>dir</c> above it: the UI culture's at the root (what <c>&lt;html dir&gt;</c> is written from), the
+    /// <see cref="Directionality"/>'s under one, and left to right under a host that writes
+    /// <c>dir="ltr"</c> on itself. It is the three sources the markup is written from, tracked while they
+    /// are written, so a handler the server DECLARES (an arrow key) names the direction the browser's
+    /// own handler reads at the key (<see cref="ReadAs"/>).
+    /// <para>
+    /// A field of the visitor and not of a component's context: one visitor lowers the whole tree, a
+    /// component's build is lowered inside the call that expanded it, and a partial render lowers from
+    /// the root again, so it survives a component boundary the way <see cref="_inControl"/> does.
+    /// </para>
+    /// </summary>
+    private TextDirection _direction = context.TextDirection;
+
+    /// <summary>
+    /// Lowers what follows as read in <paramref name="direction"/>, until the scope is disposed and the
+    /// outer direction is back (the same save-and-restore <see cref="_simulated"/> has).
+    /// </summary>
+    private ReadingScope ReadAs(TextDirection direction)
+    {
+        var outer = _direction;
+        _direction = direction;
+        return new ReadingScope(this, outer);
+    }
+
+    /// <summary>Puts <see cref="_direction"/> back to what it was when <see cref="ReadAs"/> was called.</summary>
+    private readonly struct ReadingScope(WebLoweringVisitor visitor, TextDirection outer) : IDisposable
+    {
+        public void Dispose() => visitor._direction = outer;
+    }
+
     /// <summary>True while a DISABLED control's subtree is lowered: its boxes write no focus and no
     /// press, pictured or real, so neither a picture nor a control around it reaches them (#508).</summary>
     private bool _inDisabledControl;
@@ -58,6 +90,18 @@ internal sealed partial class WebLoweringVisitor(
     /// <summary>True while the nearest control around the box being lowered is ENABLED: its hover is
     /// then the control's (#614). A disabled control's boxes keep their own, as before.</summary>
     private bool _inEnabledControl;
+
+    /// <summary>The look the boxes above the node being lowered state, each laid over the one around it
+    /// (<see cref="BoxStyle.Content"/>, <see cref="ContentStyle.Merge"/>, #1577): what a <see cref="Text"/>
+    /// or an <see cref="Icon"/> that names none of its own is lowered in. Set around a box's child
+    /// (<see cref="LowerBox"/>) and restored after it. A text is lowered with the role it resolved, as if
+    /// it had named it, rather than leaving the type to CSS inheritance: a line limit and an icon's size
+    /// are not inherited properties, and two mechanisms answering one question is how targets drift.</summary>
+    private ContentStyle? _content;
+
+    /// <summary>Which nameable each <see cref="LabelPart"/> and <see cref="DescriptionPart"/> reaches, settled as this
+    /// walk unwinds (#1916): every node takes a mark before its subtree and settles after it, in <see cref="Lower(VisualNode, bool?)"/>.</summary>
+    private readonly NamingParts _naming = new();
 
     /// <summary>This node's place in the tree, as the browser's lowering spells it (<see cref="LoweringPath"/>): a
     /// table scopes its cells' ids by it (#1115). Each container steps down by the browser's segment for the same
@@ -105,7 +149,57 @@ internal sealed partial class WebLoweringVisitor(
             }
             if (node is not UiComponent) _placing = null;
         }
-        return Decorate(node, node.Accept(this, horizontalAxis));
+        var mark = _naming.Begin();
+        var lowered = Decorate(node, node.Accept(this, horizontalAxis));
+        if (lowered is not null) Settle(node, lowered, mark);
+        return lowered;
+    }
+
+    /// <summary>
+    /// What <paramref name="node"/> is to the parts lowered under it (#1916, TS twin: <c>settleParts</c>): a part waits for
+    /// the nameable it reaches; a container that names itself, or a nameable control, takes the parts inside it; a layer
+    /// that is no dialog drops them; anything else hands them the one candidate control it holds, or leaves them to the
+    /// node above. An anchored panel is settled where it is built (<see cref="BuildAnchorPanel"/>), since it is no node.
+    /// </summary>
+    private void Settle(VisualNode node, HtmlElement lowered, NamingParts.Mark mark)
+    {
+        switch (node)
+        {
+            case LabelPart part:
+                _naming.Part(mark, describes: false, lowered, $"eq-label-{LoweringPath.Scope(_path)}", part.NamesContainer);
+                break;
+            case DescriptionPart:
+                _naming.Part(mark, describes: true, lowered, $"eq-desc-{LoweringPath.Scope(_path)}", containerOnly: false);
+                break;
+            case Group or LiveRegion:
+                _naming.Container(mark, lowered);
+                break;
+            case Overlay { Modal: true, Open: true }:
+                _naming.Container(mark, lowered);
+                break;
+            case Overlay:
+                _naming.Boundary(mark);
+                break;
+            case TextEntry entry:
+                _naming.Control(mark, TextControlIn(lowered) ?? lowered, named: entry.Label is { Length: > 0 });
+                break;
+            case Pressable { Role: PressableRole.Checkbox or PressableRole.Radio or PressableRole.Switch } pressable:
+                _naming.Control(mark, lowered, named: pressable.Label is { Length: > 0 });
+                break;
+            case Adjustable { Role: AdjustableRole.Radiogroup } group:
+                // A radio group is named as a field is, by the one part beside it, its heading (#1607).
+                _naming.Control(mark, lowered, named: group.Label is { Length: > 0 });
+                break;
+            // A combobox: the trigger a listbox hangs from, whose element took the role when the anchored node was
+            // lowered (#2061). A text entry at the anchor is named through the entry, and is a control already.
+            case Anchored { PanelRole: AnchorPanelRole.Listbox, Anchor: Pressable trigger }
+                when ComboboxIn(lowered) is { } combobox:
+                _naming.Control(mark, combobox, named: trigger.Label is { Length: > 0 });
+                break;
+            default:
+                _naming.Other(mark, node.NodeKind);
+                break;
+        }
     }
 
     /// <summary>
@@ -217,6 +311,29 @@ internal sealed partial class WebLoweringVisitor(
 
     public HtmlElement? Visit(Canvas canvas, bool? horizontalAxis) => LowerCanvas(canvas);
 
+    /// <summary>
+    /// A builder's box, written EMPTY: the server has no box to measure, and a guess would draw a child
+    /// the browser then replaces. The browser's first lowering writes the same box, so hydration adopts
+    /// it; the browser then measures the room the box is given and builds the child into it.
+    /// </summary>
+    public HtmlElement? Visit(LayoutBuilder builder, bool? horizontalAxis) => LowerBox(UnbuiltBuilder);
+
+    /// <summary>A builder's box with nothing built in it: a box that fills on both axes.</summary>
+    private static readonly Box UnbuiltBuilder = new(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill });
+
+    /// <summary>
+    /// A custom layout's box, with every child the server can write already in it: each in a wrapper at the box's
+    /// origin, and the box hidden until the browser runs the delegate and places them (#1556). The browser's first
+    /// lowering writes the same markup, so hydration adopts the children and their server data.
+    /// </summary>
+    public HtmlElement? Visit(CustomMultiChildLayout layout, bool? horizontalAxis) => LowerCustomLayout(layout.Children);
+
+    /// <inheritdoc cref="Visit(CustomMultiChildLayout, bool?)"/>
+    public HtmlElement? Visit(CustomSingleChildLayout layout, bool? horizontalAxis) => LowerCustomLayout([layout.LaidOutChild]);
+
+    /// <summary>Outside a custom layout an id says nothing, and the node is its child's.</summary>
+    public HtmlElement? Visit(LayoutId id, bool? horizontalAxis) => Lower(id.Child, horizontalAxis, LoweringPath.Child);
+
     public HtmlElement? Visit(Spinner spinner, bool? horizontalAxis) => LowerSpinner(spinner);
 
     public HtmlElement? Visit(Primitives.Image image, bool? horizontalAxis) => LowerImage(image);
@@ -238,9 +355,15 @@ internal sealed partial class WebLoweringVisitor(
 
     public HtmlElement? Visit(Listener listener, bool? horizontalAxis) => LowerListener(listener);
 
+    public HtmlElement? Visit(RawGestureDetector detector, bool? horizontalAxis) => LowerRawGestureDetector(detector);
+
     public HtmlElement? Visit(Sortable sortable, bool? horizontalAxis) => LowerSortable(sortable, horizontalAxis);
 
     public HtmlElement? Visit(SortableItem item, bool? horizontalAxis) => LowerSortableItem(item, horizontalAxis);
+
+    public HtmlElement? Visit(DropZone zone, bool? horizontalAxis) => LowerDropZone(zone, horizontalAxis);
+
+    public HtmlElement? Visit(DragItem item, bool? horizontalAxis) => LowerDragItem(item, horizontalAxis);
 
     public HtmlElement? Visit(Adjustable adjustable, bool? horizontalAxis) => LowerAdjustable(adjustable);
 
@@ -253,6 +376,10 @@ internal sealed partial class WebLoweringVisitor(
     public HtmlElement? Visit(MergeSemantics merge, bool? horizontalAxis) => LowerMergeSemantics(merge);
 
     public HtmlElement? Visit(ExcludeSemantics exclude, bool? horizontalAxis) => LowerExcludeSemantics(exclude);
+
+    public HtmlElement? Visit(LabelPart part, bool? horizontalAxis) => LowerPart(part);
+
+    public HtmlElement? Visit(DescriptionPart part, bool? horizontalAxis) => LowerPart(part);
 
     public HtmlElement? Visit(Navigable navigable, bool? horizontalAxis) => LowerNavigable(navigable);
 
@@ -274,12 +401,53 @@ internal sealed partial class WebLoweringVisitor(
 
     public HtmlElement? Visit(InFlow inFlow, bool? horizontalAxis) => LowerInFlow(inFlow, horizontalAxis);
 
-    /// <summary>A value for a subtree lowers as its child: the web builds with no element per position
-    /// until #1395, so nothing below reads it from here.</summary>
-    public HtmlElement? Visit(InheritedComponent inherited, bool? horizontalAxis) => Lower(inherited.Child, horizontalAxis);
+    /// <summary>
+    /// A value for a subtree lowers as its child, one step down, as the browser's lowering steps
+    /// (<c>path + '/0'</c>): who reads the value is the element engine's to track. A
+    /// <see cref="Directionality"/> is the one the page itself has to hear (#1568): it writes <c>dir</c> on
+    /// its child's own element, so every start and end the subtree writes as logical CSS mirrors under
+    /// it, and a direction that changes rewrites one attribute rather than the subtree's classes. It adds
+    /// no element: a host would take what a parent writes on its child (an <c>align-self</c>, a grid span,
+    /// a stretched height, a drag), and a host that draws no box ignores all of it. An element that already
+    /// says its direction keeps it, so the nearest <see cref="Directionality"/> wins, and so does a surface
+    /// that lays out left to right (TS twin: <c>lowerInherited</c>).
+    /// </summary>
+    public HtmlElement? Visit(InheritedComponent inherited, bool? horizontalAxis)
+    {
+        using var reading = ReadAs(inherited is Directionality own ? own.Direction : _direction);
+        var child = inherited is Theme theme && _frame is null
+            ? LowerUnder(theme, horizontalAxis)
+            : Lower(inherited.Child, horizontalAxis, LoweringPath.Child);
+        if (inherited is Directionality directionality && child is { Dir: null })
+            child.Dir = directionality.Direction == TextDirection.RightToLeft ? "rtl" : "ltr";
+        return child;
+    }
+
+    /// <summary>
+    /// A <see cref="Theme"/>'s subtree in a tree drawn without positions, as <see cref="LowerInFlow"/> draws its
+    /// own: a position answers its theme from the tree, so a frame's components already read it, and a tree drawn
+    /// once builds the components below with a context that holds it (#1614). A list with a style of its own
+    /// lays it over its rows this way, and the markup drawn once is the frame's.
+    /// </summary>
+    private HtmlElement? LowerUnder(Theme theme, bool? horizontalAxis)
+    {
+        var outer = _context;
+        _context = new ComponentContext(theme.Value, outer.TypeScale, outer.Density, _measurer.Measure, outer.Route,
+            outer.InFlow);
+        try
+        {
+            return Lower(theme.Child, horizontalAxis, LoweringPath.Child);
+        }
+        finally
+        {
+            _context = outer;
+        }
+    }
 
     public HtmlElement? Visit(Simulated simulated, bool? horizontalAxis) =>
         LowerSimulated(simulated, horizontalAxis);
+
+    public HtmlElement? Visit(OpacityMask opacityMask, bool? horizontalAxis) => LowerOpacityMask(opacityMask);
 
     // ---- the seam ----------------------------------------------------------------------------------
 
@@ -296,12 +464,15 @@ internal sealed partial class WebLoweringVisitor(
         // the KEPT instance, the one whose fields the next frame reads. Whether its build asked for a
         // width is the host's measurer's to say, since the owner built every component of the frame
         // before this lowering began.
+        // What it built is lowered INSIDE its position, so a component found there is the one the
+        // engine placed below this one, even when it is this same instance again (#1544).
         if (_frame is { } frame)
         {
             var (kept, built, position) = frame.At(component);
             _channels?.Expansion?.Name(kept, frame.KeyOf(position));
             if (built is null) return null;
-            var lowered = Lower(built, horizontalAxis, LoweringPath.Built);
+            HtmlElement? lowered;
+            using (frame.Enter(position)) lowered = Lower(built, horizontalAxis, LoweringPath.Built);
             if (lowered is not null && _measurer.BuiltUnmeasured(kept)) MarkUnmeasured(lowered);
             return lowered;
         }
@@ -350,6 +521,10 @@ internal sealed partial class WebLoweringVisitor(
             table.Height.Kind is not (SizeKind.Fixed or SizeKind.WindowMinus)),
         // A drawing at its parent's width fills across; its height follows from its aspect.
         Drawing drawing => (drawing.Width.Kind == SizeKind.Fill, false),
+        // A builder's box fills on both axes, whatever it built inside it.
+        LayoutBuilder => (true, true),
+        // A custom layout takes its room as a builder does.
+        CustomMultiChildLayout or CustomSingleChildLayout => (true, true),
         // Every wrapper the vocabulary calls layout-transparent, by its one rule rather than a list.
         // A wrapper missing from a list does not fail — it answers (false, false), which reads as
         // "the child does not fill" and is indistinguishable from the truth until a child actually
@@ -357,6 +532,8 @@ internal sealed partial class WebLoweringVisitor(
         // filling one, and a SafeArea around a page or a rail hugged on the web while Photon filled.
         // The TypeScript `fills` lists the same kinds, pinned by TheBrowsersFills_WalksEveryTransparentWrapper.
         SingleChildNode wrapper when wrapper.IsLayoutTransparent() => Fills(wrapper.Child),
+        // A value for a subtree draws nothing of its own, as the TypeScript `fills` walks it.
+        InheritedComponent inherited => Fills(inherited.Child),
         _ => (false, false),
     };
     /// <summary>

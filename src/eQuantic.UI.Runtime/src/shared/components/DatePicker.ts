@@ -1,15 +1,22 @@
-import { $eq, Anchored, Box, BoxStyle, BuildContext, Calendar, CornerRadii, DateOnly, EdgeInsets, Icon, IconGlyph, KeyChord, Pressable, SdkStrings, Shortcut, StatefulComponent, TextInput, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, AdaptiveNode, Anchored, BottomSheet, Box, BoxStyle, BuildContext, Calendar, CalendarTheme, CornerRadii, DateOnly, DevelopmentNotices, EdgeInsets, Icon, IconGlyph, KeyChord, Pressable, Row, SdkStrings, Shortcut, SizeValue, StatefulComponent, TextInput, UiComponent, VisualNode } from "../runtime-exports";
 
 export class DatePicker extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.DatePicker';
     _open: boolean = false;
     _typing: any = null;
+    _reported: any = null;
     _disabled: boolean = false;
+    _titleHidden: boolean = false;
+    _composed: boolean = false;
     declare selected: any;
     declare onChanged: ((dateOnly: DateOnly) => void) | null;
     declare min: any;
     declare max: any;
-    declare label: string;
+    declare title: any;
+    declare semanticLabel: any;
+    declare style: any;
+    declare calendarStyle: any;
+    declare firstDayOfWeek: any;
 
     get disabled() {
         return this._disabled;
@@ -19,18 +26,42 @@ export class DatePicker extends StatefulComponent {
         this._disabled = value;
     }
 
-    constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, label: any = '', props?: any) {
+    get titleHidden() {
+        return this._titleHidden;
+    }
+
+    set titleHidden(value) {
+        this._titleHidden = value;
+    }
+
+    get composed() {
+        return this._composed;
+    }
+
+    set composed(value) {
+        this._composed = value;
+    }
+
+    constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, title: any = null, style: any = null, calendarStyle: any = null, firstDayOfWeek: any = null, semanticLabel: any = null, props?: any) {
         super();
         if (selected !== undefined) this.selected = selected;
         if (onChanged !== undefined) this.onChanged = onChanged;
         if (min !== undefined) this.min = min;
         if (max !== undefined) this.max = max;
-        if (label !== undefined) this.label = label;
+        if (title !== undefined) this.title = title;
+        if (style !== undefined) this.style = style;
+        if (calendarStyle !== undefined) this.calendarStyle = calendarStyle;
+        if (firstDayOfWeek !== undefined) this.firstDayOfWeek = firstDayOfWeek;
+        if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
         this.selected = selected;
         this.onChanged = onChanged;
         this.min = min;
         this.max = max;
-        this.label = label;
+        this.title = title;
+        this.semanticLabel = semanticLabel;
+        this.style = style;
+        this.calendarStyle = calendarStyle;
+        this.firstDayOfWeek = firstDayOfWeek;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -40,27 +71,55 @@ export class DatePicker extends StatefulComponent {
         let shown = this._typing ?? ((value = this.selected) != null ? DatePicker.format(value) : '');
         let typed: any; 
         let invalid = (($0) => (($0 != null && $0.length > 0) && (typed = $0, true)))(this._typing) && DatePicker.parse(typed) == null;
-        let slot = theme.calendar;
-        let panel = new Box(new BoxStyle({ background: slot?.panelFill ?? theme.surface, cornerRadius: new CornerRadii(slot?.panelRadius ?? theme.shape('medium')), borderWidth: slot?.panelBorderWidth ?? 1, borderColor: slot?.panelBorderColor ?? theme.border, elevation: slot?.panelElevation ?? 2, padding: EdgeInsets.all(slot?.panelPadding ?? 12) }), new Calendar(this.selected, $eq.delegates.bound(this, this.pick), this.min, this.max));
-        let opener: VisualNode = new Anchored(new Pressable(new Icon(IconGlyph.fromIcons('calendar'), slot?.openerIconSize ?? 20, slot?.openerColor ?? theme.textSecondary), $eq.delegates.bound(this, this.toggle), { label: SdkStrings.chooseDate, expanded: this._open }), panel, { open: this._open && !this.disabled, onDismiss: $eq.delegates.bound(this, this.close).bind(this), panelRole: 'dialog' });
-        opener = new Shortcut(opener, KeyChord.escape, $eq.delegates.bound(this, this.close), { enabled: this._open && !this.disabled });
-        return new TextInput(shown, $eq.delegates.bound(this, this.type), this.label, SdkStrings.dateFormatHint, null, invalid ? SdkStrings.dateFormatHint : null, null, 'large', this.disabled ? null : opener, { disabled: this.disabled });
+        let slot = CalendarTheme.merge(theme.calendar, this.calendarStyle);
+        let panel = new Box(new BoxStyle({ background: slot?.panelFill ?? theme.surface, cornerRadius: new CornerRadii(slot?.panelRadius ?? theme.shape('medium')), borderWidth: slot?.panelBorderWidth ?? 1, borderColor: slot?.panelBorderColor ?? theme.border, elevation: slot?.panelElevation ?? 2, padding: EdgeInsets.all(slot?.panelPadding ?? 12) }), new Calendar(this.selected, $eq.delegates.bound(this, this.pick), this.min, this.max, this.calendarStyle, this.firstDayOfWeek));
+        let opener = new AdaptiveNode(this.sheetOpener(theme, slot), this.dockedOpener(theme, slot, panel));
+        return new TextInput(shown, $eq.delegates.bound(this, this.type), this.title, SdkStrings.dateFormatHint, null, VisualNode.fromString(invalid ? SdkStrings.dateFormatHint : null), null, 'large', this.disabled ? null : opener, 'text', null, null, this.style, this.semanticLabel, { disabled: this.disabled, titleHidden: this.titleHidden });
     }
 
     adoptConfig(next: UiComponent) {
         let fresh: any; 
         if (!((next instanceof DatePicker && (fresh = next, true)))) return;
+        let said: any; 
+        if ((said = this._reported) != null && fresh.selected == null && !this.composed) DevelopmentNotices.say(`A DatePicker reported ${$eq.text.format(said, 'd')} through onChanged and was drawn again with no date, ` + 'so its field emptied: a picker shows the date it is handed. Hand it back the day onChanged reports.');
+        this._reported = null;
         let buffer: any; 
         if ((buffer = this._typing) != null && !$eq.equals(DatePicker.parse(buffer), fresh.selected)) this._typing = null;
         this.selected = fresh.selected;
         this.onChanged = fresh.onChanged;
         this.min = fresh.min;
         this.max = fresh.max;
-        this.label = fresh.label;
+        this.title = fresh.title;
+        this.semanticLabel = fresh.semanticLabel;
+        this.style = fresh.style;
+        this.calendarStyle = fresh.calendarStyle;
+        this.firstDayOfWeek = fresh.firstDayOfWeek;
         this._disabled = fresh.disabled;
+        this._titleHidden = fresh.titleHidden;
+        this._composed = fresh.composed;
+    }
+
+    openerGlyph(theme: any, slot: any) {
+        return new Pressable(new Icon(IconGlyph.fromIcons('calendar'), slot?.openerIconSize ?? 20, slot?.openerColor ?? theme.textSecondary), $eq.delegates.bound(this, this.toggle), { label: SdkStrings.chooseDate, expanded: this._open });
+    }
+
+    dockedOpener(theme: any, slot: any, panel: VisualNode) {
+        let opener: VisualNode = new Anchored(this.openerGlyph(theme, slot), panel, { open: this._open && !this.disabled, onDismiss: $eq.delegates.bound(this, this.close).bind(this), placement: 'bottomEnd', panelRole: 'dialog' });
+        return new Shortcut(opener, KeyChord.escape, $eq.delegates.bound(this, this.close), { enabled: this._open && !this.disabled });
+    }
+
+    sheetOpener(theme: any, slot: any) {
+        let opener = new Row(0);
+        opener.add(this.openerGlyph(theme, slot));
+        if (!this._open || this.disabled) return opener;
+        let centred = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, main: 'center' });
+        centred.add(new Calendar(this.selected, $eq.delegates.bound(this, this.pick), this.min, this.max, this.calendarStyle, this.firstDayOfWeek));
+        opener.add(new BottomSheet(centred, $eq.delegates.bound(this, this.close), true, SdkStrings.chooseDate, null, { fill: (slot?.panelFill ?? null) }));
+        return opener;
     }
 
     pick(day: DateOnly) {
+        if (!(this.onChanged == null)) this._reported = day;
         this.onChanged?.(day);
         this.setState(() => {
             this._open = false;
@@ -71,7 +130,10 @@ export class DatePicker extends StatefulComponent {
     type(text: string) {
         let parsed = DatePicker.parse(text);
         let day: any; 
-        if ((day = parsed) != null && this.inRange(day)) this.onChanged?.(day);
+        if ((day = parsed) != null && this.inRange(day)) {
+            if (!(this.onChanged == null)) this._reported = day;
+            this.onChanged?.(day);
+        }
         this.setState(() => this._typing = text);
     }
 
@@ -93,8 +155,8 @@ export class DatePicker extends StatefulComponent {
     }
 
     static parse(text: string) {
-        let day: any; 
-        return ((day = $eq.time.dateOnly.tryParse(text)) !== undefined || ((day = $eq.time.dateOnly.minValue()), false)) ? day : null;
+        let day!: DateOnly; 
+        return ((day = ($eq.time.dateOnly.tryParse(text))!) !== undefined || ((day = $eq.time.dateOnly.minValue()), false)) ? day : null;
     }
 }
 

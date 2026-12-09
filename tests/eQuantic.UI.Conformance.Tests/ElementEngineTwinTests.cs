@@ -135,13 +135,13 @@ public class ElementEngineTwinTests
 
     /// <summary>The twins of the components above, over the runtime's classes, and the frame helper.</summary>
     private static string Prelude(string runtime) => $$"""
-        import { BuildOwner, StatefulComponent, Column, Row, Text, InFlow, ComponentContext } from '{{runtime}}';
+        import { BuildOwner, Element, StatefulComponent, Column, Row, Text, InFlow, ComponentContext, AdaptiveNode, GlobalKey, DevelopmentNotices } from '{{runtime}}';
         const trace = [];
         // The browser's own context, as a component's build receives it: what it reports is what the
         // C# components read through theirs (InFlow, above all).
         const context = new ComponentContext(null);
         const owner = new BuildOwner((component, context, depth) => component.build(context));
-        const frame = (root, rebuildAll = true) => { const element = owner.build(root, context, 400, rebuildAll); owner.endFrame(); return element; };
+        const frame = (root, rebuildAll = true, width = 400) => { const element = owner.build(root, context, width, rebuildAll); owner.endFrame(); return element; };
         const componentAt = (element) => element.component;
         class Counter extends StatefulComponent {
           constructor(label, builds = null) { super(); this.label = label; this.count = 0; this.builds = 0; this._log = builds; }
@@ -199,13 +199,46 @@ public class ElementEngineTwinTests
           build(context) { this._seen.push(this._name + ':' + context.density); return new Text('x', 'bodyM'); }
         }
         const placed = (first, second) => { const column = new Column(); column.children.push(first, second); return column; };
+        // The drawer template's shell: the screen alone in a column on a phone, beside a rail in a row on a
+        // wide window, each arm building its own screen with the one key.
+        const shell = (log, key) => {
+          const screen = () => { const made = new Logged('screen', log); made.globalKey = key; return made; };
+          const compact = new Column(); compact.children.push(screen());
+          const docked = new Row(); docked.children.push(new Text('rail', 'label'), screen());
+          return new AdaptiveNode(compact, null, docked);
+        };
+        const screenIn = (element) => {
+          if (element.component instanceof Logged) return element;
+          let found = null;
+          element.visitChildren((child) => { found ??= screenIn(child); });
+          return found;
+        };
         """;
 
-    private static Element Frame(BuildOwner owner, VisualNode root, bool rebuildAll = true)
+    private static Element Frame(BuildOwner owner, VisualNode root, bool rebuildAll = true, float width = 400f)
     {
-        var element = owner.Build(root, Context, 400f, rebuildAll);
+        var element = owner.Build(root, Context, width, rebuildAll);
         owner.EndFrame();
         return element;
+    }
+
+    /// <summary>The twin of the prelude's <c>shell</c>.</summary>
+    private static AdaptiveNode Shell(List<string> log, GlobalKey key)
+    {
+        var compact = new Column();
+        compact.Add(new Logged("screen", log) { GlobalKey = key });
+        var docked = new Row();
+        docked.Add(new Text("rail", TypeRole.Label));
+        docked.Add(new Logged("screen", log) { GlobalKey = key });
+        return new AdaptiveNode(compact, expanded: docked);
+    }
+
+    private static ComponentElement? ScreenIn(Element element)
+    {
+        if (element is ComponentElement { Component: Logged } screen) return screen;
+        ComponentElement? found = null;
+        element.VisitChildren(child => found ??= ScreenIn(child));
+        return found;
     }
 
     private static T ComponentAt<T>(Element element) where T : UiComponent => (T)((ComponentElement)element).Component;
@@ -405,36 +438,46 @@ public class ElementEngineTwinTests
     }
 
     /// <summary>
-    /// The transpiled engine's half of <c>KeyedListPerfTests</c>, the one the browser runs: every member
-    /// of 10,000 keyed ones replaced costs what building them costs, whether every key changed or every
-    /// key stayed with a member of another type (#1505). Before the fix, about two thousand times.
+    /// The transpiled engine's half of <c>KeyedListPerfTests</c>, the one the browser runs: every member of a keyed
+    /// list replaced, whether every key changed or every key stayed with a member of another type, is matched by its
+    /// key, and each new member is compared with at most the one old member its key names (#1505). Counted, not
+    /// timed: the engine's comparisons are counted through <c>Element.canUpdate</c>, which every match goes through,
+    /// so the answer is the same on a quiet machine and a loaded one (#2050). Before #1505's fix, a key the old list
+    /// did not hold walked the whole old list, a comparison per old member for each new one: n² for n members. The
+    /// count has a floor as well as a ceiling, so a replacement whose comparisons stopped being counted fails rather
+    /// than reading 0.
     /// </summary>
     [SkippableTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public void EveryMemberReplaced_CostsWhatBuildingTheListCosts_OnTheTranspiledEngine(bool keysKept)
+    public void EveryMemberReplaced_ComparesEachNewMemberWithOneOldMemberAtMost_OnTheTranspiledEngine(bool keysKept)
     {
         SkipUnlessBun();
+        const int members = 2000;
         var trace = OnTheWeb($$"""
             const keysKept = {{(keysKept ? "true" : "false")}};
             const keyed = (prefix, n, row) => { const c = new Column();
               for (let i = 0; i < n; i++) { const m = row ? new Row() : new Text('cell', 'caption'); m.key = prefix + i; c.children.push(m); }
               return c; };
-            const measure = (n) => {
-              const first = keyed('a', n, false), second = keyed(keysKept ? 'a' : 'b', n, keysKept);
-              const owner = new BuildOwner((component, context, depth) => component.build(context));
-              let t = performance.now(); owner.build(first, context, 400, true); owner.endFrame();
-              const build = performance.now() - t;
-              t = performance.now(); owner.build(second, context, 400, true); owner.endFrame();
-              return [build, performance.now() - t]; };
-            measure(200);
-            let best = [Infinity, Infinity];
-            for (let run = 0; run < 3; run++) { const [b, r] = measure(10000); best = [Math.min(best[0], b), Math.min(best[1], r)]; }
-            const ratio = best[1] / best[0];
-            trace.push('ratio:' + ratio.toFixed(1), 'under:' + (ratio < 20 ? 'True' : 'False'));
+            const first = keyed('a', {{members}}, false), second = keyed(keysKept ? 'a' : 'b', {{members}}, keysKept);
+            frame(first);
+            const canUpdate = Element.canUpdate;
+            let compared = 0;
+            Element.canUpdate = (old, node) => { compared++; return canUpdate.call(Element, old, node); };
+            try { frame(second); } finally { Element.canUpdate = canUpdate; }
+            trace.push('compared:' + compared);
             """);
-        trace.Should().HaveCount(2, "the script measures a ratio and says whether it is under the ceiling");
-        trace[1].Should().Be("under:True", $"the replacement measured {trace[0]} of the build, ceiling 20x");
+        trace.Should().HaveCount(1, "the script counts the comparisons of the replacement");
+        var compared = int.Parse(trace[0]["compared:".Length..], System.Globalization.CultureInfo.InvariantCulture);
+        // The count is the guard's only evidence, so it must have been taken: a replacement compares the list with
+        // the list it replaces, and every kept key's member with its old one. A count the engine no longer reports
+        // (a match that stops going through Element.canUpdate) would read 0 and pass any ceiling.
+        compared.Should().BeGreaterThanOrEqualTo(keysKept ? members : 1,
+            "the replacement's comparisons go through Element.canUpdate, where they are counted");
+        // The list itself is compared with the list it replaces, and each new member with the old member its key
+        // names, if any: never a pass over the old list.
+        compared.Should().BeLessThanOrEqualTo(members + 1,
+            $"each of {members:N0} new members is compared with the one old member its key names at most, and {compared:N0} comparisons is a pass over the old list");
     }
 
     [SkippableFact]
@@ -592,6 +635,80 @@ public class ElementEngineTwinTests
             trace.push('then');
             frame(placed(new Text('gone', 'bodyM'), new Text('gone too', 'bodyM')));
             """).Should().Equal(log);
+    }
+
+    /// <summary>A screen that carries a global key crosses an adaptive node's arms with its state, both
+    /// ways, where one arm is held (#797, #1783): the browser runs the very engine Photon runs.</summary>
+    [SkippableFact]
+    public void AKeyedScreen_CrossesTheArmsWithItsState_BothWays()
+    {
+        SkipUnlessBun();
+        var log = new List<string>();
+        var owner = new ComponentBoundary().Owner();
+        var shell = Shell(log, new GlobalKey("screen"));
+        var root = Frame(owner, shell);
+        var first = ScreenIn(root)!;
+        ((Logged)first.Component).Press();
+        Frame(owner, shell, rebuildAll: false);
+        foreach (var width in new[] { 914f, 400f })
+        {
+            root = Frame(owner, shell, width: width);
+            var screen = ScreenIn(root)!;
+            log.Add($"{width}:same={ReferenceEquals(screen, first)},count={((Logged)screen.Component).Count},"
+                + $"slots={screen.SlotsBelow(0)},shown={(root.ChildAt(0) is null ? "-" : "0")}{(root.ChildAt(2) is null ? "-" : "2")}");
+        }
+
+        OnTheWeb("""
+            const shell_ = shell(trace, new GlobalKey('screen'));
+            let root = frame(shell_);
+            const first = screenIn(root);
+            first.component.press();
+            frame(shell_, false);
+            for (const width of [914, 400]) {
+              root = frame(shell_, true, width);
+              const screen = screenIn(root);
+              trace.push(width + ':same=' + (screen === first ? 'True' : 'False') + ',count=' + screen.component.count
+                + ',slots=' + screen.slotsBelow(0) + ',shown=' + (root.childAt(0) === null ? '-' : '0') + (root.childAt(2) === null ? '-' : '2'));
+            }
+            """).Should().Equal(log);
+        log.Should().Equal("mount:screen", "914:same=True,count=1,slots=2.1,shown=-2", "400:same=True,count=1,slots=0.0,shown=0-");
+    }
+
+    /// <summary>A key placed at two positions in one frame fills both, starts one of them again, and says
+    /// so, on both engines.</summary>
+    [SkippableFact]
+    public void AKeyPlacedTwice_FillsBothPositions_AndSaysSo()
+    {
+        SkipUnlessBun();
+        var log = new List<string>();
+        var heard = new List<string>();
+        var key = new GlobalKey("twin-placed-twice");
+        DevelopmentNotices.Sink = heard.Add;
+        try
+        {
+            var owner = new ComponentBoundary().Owner();
+            var root = Frame(owner, Placed(new Logged("a", log) { GlobalKey = key }, new Logged("b", log) { GlobalKey = key }));
+            log.Add($"filled:{root.ChildAt(0) is not null},{root.ChildAt(1) is not null}");
+            log.Add($"apart:{!ReferenceEquals(ComponentAt<Logged>(root.ChildAt(0)!), ComponentAt<Logged>(root.ChildAt(1)!))}");
+            log.AddRange(heard.Where(notice => notice.Contains("twin-placed-twice", StringComparison.Ordinal)));
+        }
+        finally
+        {
+            DevelopmentNotices.Sink = null;
+        }
+
+        OnTheWeb("""
+            const heard = [];
+            DevelopmentNotices.sink = (notice) => heard.push(notice);
+            const key = new GlobalKey('twin-placed-twice');
+            const a = new Logged('a', trace); a.globalKey = key;
+            const b = new Logged('b', trace); b.globalKey = key;
+            const root = frame(placed(a, b));
+            trace.push('filled:' + (root.childAt(0) !== null ? 'True' : 'False') + ',' + (root.childAt(1) !== null ? 'True' : 'False'));
+            trace.push('apart:' + (componentAt(root.childAt(0)) !== componentAt(root.childAt(1)) ? 'True' : 'False'));
+            trace.push(...heard);
+            """).Should().Equal(log);
+        log.Should().HaveCount(5).And.Contain(entry => entry.Contains("two positions in one frame"));
     }
 
     [SkippableFact]

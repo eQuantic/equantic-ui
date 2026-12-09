@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, Button, CodeBlock, CodeDecoration, CodeDiffLayout, CodeDiffSource, CodeEditorController, CodeGrid, CodeLanguages, CodeLineChange, CodePatchFile, CodePosition, CodeRange, CodeRow, CodeSurface, ColorToken, Column, CornerRadii, Flexible, Icon, IconButton, IconGlyph, KeyChord, Point, Row, ScrollView, SdkStrings, Shortcut, Size, SizeValue, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, Button, CodeBlock, CodeDecoration, CodeDiffLayout, CodeDiffSource, CodeEditorController, CodeGrid, CodeLanguages, CodeLineChange, CodePatchFile, CodePosition, CodeRange, CodeRow, CodeSurface, ColorToken, Column, CornerRadii, Directionality, Flexible, Icon, IconButton, IconGlyph, KeyChord, Point, Row, ScrollView, SdkStrings, Shortcut, Size, SizeValue, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
 
 export class CodeDiff extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CodeDiff';
@@ -13,7 +13,7 @@ export class CodeDiff extends StatefulComponent {
     _comparedModified: any = null;
     _layout: any = null;
     _toldDocument: any = null;
-    _expanded: any = $eq.collections.hashSet();
+    _expanded: any = $eq.collections.hashSet<number>();
     _inlineChosen: boolean = false;
     _inlineChoice: boolean = false;
     _offset: number = 0;
@@ -88,7 +88,7 @@ export class CodeDiff extends StatefulComponent {
         }
         if (opened) layout = this.layoutOf(source, inline);
         this._layout = layout;
-        let lastNumber = Math.max(source.originalLineCount > 0 ? source.originalNumber(source.originalLineCount - 1) : 1, source.modifiedLineCount > 0 ? source.modifiedNumber(source.modifiedLineCount - 1) : 1);
+        let lastNumber = Math.max(source.originalLineCount > 0 ? source.originalNumber(source.originalLineCount - 1 | 0) : 1, source.modifiedLineCount > 0 ? source.modifiedNumber(source.modifiedLineCount - 1 | 0) : 1);
         let metrics = CodeBlock.metricsFor(context, this.size, true, lastNumber);
         let origin = new Point(metrics.contentLeft, metrics.contentTop);
         let cell = new Size(metrics.columnWidth, metrics.lineHeight);
@@ -155,7 +155,7 @@ export class CodeDiff extends StatefulComponent {
         shortcuts = new Shortcut(shortcuts, new KeyChord('F5', 2), () => this.stepTo(true), { focusScoped: true });
         shortcuts = new Shortcut(shortcuts, new KeyChord('F5', 2 | 1), () => this.stepTo(false), { focusScoped: true });
         let capped = bounded && this.maxHeight > 0;
-        return new Box(new BoxStyle({ width: SizeValue.fill, height: this.height, maxHeight: capped ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), shortcuts);
+        return new Directionality('leftToRight', new Box(new BoxStyle({ width: SizeValue.fill, height: this.height, maxHeight: capped ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), shortcuts));
     }
 
     static ofPatch(file: CodePatchFile, language: any = null) {
@@ -235,8 +235,8 @@ export class CodeDiff extends StatefulComponent {
     startAtTheFirstChange(source: CodeDiffSource) {
         if ($eq.collections.count(source.changes) === 0) return;
         let change = $eq.collections.item(source.changes, 0);
-        (this._modified!).selection = new CodeRange(new CodePosition(Math.min(change.modifiedStart, this._modified.document.lineCount - 1), 0));
-        (this._original!).selection = new CodeRange(new CodePosition(Math.min(change.originalStart, this._original.document.lineCount - 1), 0));
+        (this._modified!).selection = new CodeRange(new CodePosition(Math.min(change.modifiedStart, this._modified.document.lineCount - 1 | 0), 0));
+        (this._original!).selection = new CodeRange(new CodePosition(Math.min(change.originalStart, this._original.document.lineCount - 1 | 0), 0));
     }
 
     layoutOf(source: CodeDiffSource, inline: boolean) {
@@ -254,18 +254,18 @@ export class CodeDiff extends StatefulComponent {
         let addedLines = 0;
         let removedLines = 0;
         for (const change of $eq.collections.sequenceWalk(source.changes)) {
-            addedLines += change.modifiedCount;
-            removedLines += change.originalCount;
+            addedLines = addedLines + change.modifiedCount | 0;
+            removedLines = removedLines + change.originalCount | 0;
         }
         let bar = new Row(8, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'center' });
         let title = this.modifiedCaption ?? this.originalCaption;
-        bar.add(new Flexible(new Text(title ?? '', 'label', theme.textSecondary, 1, 'start', false, false, null, 0, { mono: true })));
-        bar.add(new Text(`+${$eq.text.format(addedLines, null, undefined, undefined, 'int32')}`, 'labelSmall', theme.colors('success').base, 1, 'start', false, false, null, 0, { tabular: true }));
-        bar.add(new Text(`−${$eq.text.format(removedLines, null, undefined, undefined, 'int32')}`, 'labelSmall', theme.colors('destructive').base, 1, 'start', false, false, null, 0, { tabular: true }));
+        bar.add(new Flexible(new Text(title ?? '', 'label', theme.textSecondary, 1, null, false, false, null, 0, { mono: true })));
+        bar.add(new Text(`+${$eq.text.format(addedLines, null, undefined, undefined, 'int32')}`, 'labelSmall', theme.colors('success').base, 1, null, false, false, null, 0, { tabular: true }));
+        bar.add(new Text(`−${$eq.text.format(removedLines, null, undefined, undefined, 'int32')}`, 'labelSmall', theme.colors('destructive').base, 1, null, false, false, null, 0, { tabular: true }));
         let none = $eq.collections.count(source.changes) === 0;
-        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousChange, 'standard', 'medium', null, { size: 'small', disabled: none, onPressed: () => this.stepTo(false) }));
-        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextChange, 'standard', 'medium', null, { size: 'small', disabled: none, onPressed: () => this.stepTo(true) }));
-        bar.add(new Button(inline ? SdkStrings.showSideBySide : SdkStrings.showInline, 'ghost', 'small', null, { onPressed: () => this.setState(() => {
+        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousChange, 'standard', 'medium', null, null, { size: 'small', disabled: none, onPressed: () => this.stepTo(false) }));
+        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextChange, 'standard', 'medium', null, null, { size: 'small', disabled: none, onPressed: () => this.stepTo(true) }));
+        bar.add(new Button(VisualNode.fromString(inline ? SdkStrings.showSideBySide : SdkStrings.showInline), 'ghost', 'small', null, null, { onPressed: () => this.setState(() => {
             this._inlineChosen = true;
             this._inlineChoice = !inline;
         }) }));
@@ -274,12 +274,12 @@ export class CodeDiff extends StatefulComponent {
 
     stepTo(forward: boolean) {
         const lineOf = (change: CodeLineChange) => {
-            return Math.min(change.modifiedStart, modified.document.lineCount - 1);
+            return Math.min(change.modifiedStart, modified.document.lineCount - 1 | 0);
         };
         let source: any; let modified: any; let original: any; 
         if ((($0) => !((($0 != null && $0.changes != null && $eq.collections.count($0.changes) > 0) && (source = $0, true))))(this._source) || !((modified = this._modified) != null) || !((original = this._original) != null)) return;
         let caret = modified.caret.line;
-        let target = forward ? $eq.collections.item(source.changes, 0) : $eq.collections.item(source.changes, $eq.collections.count(source.changes) - 1);
+        let target = forward ? $eq.collections.item(source.changes, 0) : $eq.collections.item(source.changes, $eq.collections.count(source.changes) - 1 | 0);
         if (forward) {
             for (const change of $eq.collections.sequenceWalk(source.changes)) {
                 if (lineOf(change) <= caret) continue;
@@ -287,7 +287,7 @@ export class CodeDiff extends StatefulComponent {
                 break;
             }
         } else {
-            for (let i = $eq.collections.count(source.changes) - 1; i >= 0; i--) {
+            for (let i = $eq.collections.count(source.changes) - 1 | 0; i >= 0; i = i - 1 | 0) {
                 if (lineOf($eq.collections.item(source.changes, i)) >= caret) continue;
                 target = $eq.collections.item(source.changes, i);
                 break;
@@ -295,7 +295,7 @@ export class CodeDiff extends StatefulComponent {
         }
         this.setState(() => {
             modified.selection = new CodeRange(new CodePosition(lineOf(target), 0));
-            original.selection = new CodeRange(new CodePosition(Math.min(target.originalStart, original.document.lineCount - 1), 0));
+            original.selection = new CodeRange(new CodePosition(Math.min(target.originalStart, original.document.lineCount - 1 | 0), 0));
         });
     }
 
@@ -314,8 +314,8 @@ export class CodeDiff extends StatefulComponent {
         for (const change of $eq.collections.sequenceWalk(source.changes)) {
             let start = modifiedSide ? change.modifiedStart : change.originalStart;
             let count = modifiedSide ? change.modifiedCount : change.originalCount;
-            if (count === 0 || start + count - 1 < first || start > last) continue;
-            let end = Math.min(start + count - 1, document.lineCount - 1);
+            if (count === 0 || ((start + count | 0) - 1 | 0) < first || start > last) continue;
+            let end = Math.min((start + count | 0) - 1 | 0, document.lineCount - 1 | 0);
             let $n5: CodeDecoration; 
             $eq.collections.listAdd(marks, ($n5 = new CodeDecoration(new CodeRange(new CodePosition(start, 0), new CodePosition(end, document.line(end).length)), 'line'), $n5.color = line, $n5));
             for (const inner of $eq.collections.sequenceWalk(change.inner)) {

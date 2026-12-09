@@ -7,7 +7,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
 /// Spec S1 engine primitives. The load-bearing assertion is GROUP semantics: a 50% layer over two
-/// overlapping black fills reads as ONE 50% blend (0.5 linear → sRGB 188), not the 0.25 double-blend
+/// overlapping black fills reads as ONE 50% blend (128, the encoded blend the web draws, #1953), not the 0.25 double-blend
 /// per-command alpha would produce — the difference between CSS opacity and naive alpha.
 /// </summary>
 public class S1StyleEngineTests
@@ -29,8 +29,9 @@ public class S1StyleEngineTests
 
         var pixels = new byte[4 * 4 * 4];
         surface.ReadPixelsSrgb(pixels);
-        // 0.5 linear encodes to sRGB ≈ 188. Double-blending would land at 0.25 linear ≈ 137.
-        pixels[0].Should().BeInRange(186, 190, "the group composites ONCE at the layer alpha");
+        // The engine blends encoded values, as the web does (#1953): black at half opacity over white is 128 once.
+        // Double-blending would land at a quarter of white, 64.
+        pixels[0].Should().BeInRange(126, 130, "the group composites ONCE at the layer alpha");
     }
 
     [Fact]

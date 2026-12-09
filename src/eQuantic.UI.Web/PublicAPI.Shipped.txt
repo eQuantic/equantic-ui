@@ -429,20 +429,30 @@ eQuantic.UI.Web.HtmlStyle.BackdropFilter.get -> string?
 eQuantic.UI.Web.HtmlStyle.BackdropFilter.set -> void
 eQuantic.UI.Web.HtmlStyle.Background.get -> string?
 eQuantic.UI.Web.HtmlStyle.Background.set -> void
+eQuantic.UI.Web.HtmlStyle.BackgroundAttachment.get -> string?
+eQuantic.UI.Web.HtmlStyle.BackgroundAttachment.set -> void
 eQuantic.UI.Web.HtmlStyle.BackgroundClip.get -> string?
 eQuantic.UI.Web.HtmlStyle.BackgroundClip.set -> void
 eQuantic.UI.Web.HtmlStyle.BackgroundColor.get -> string?
 eQuantic.UI.Web.HtmlStyle.BackgroundColor.set -> void
 eQuantic.UI.Web.HtmlStyle.BackgroundImage.get -> string?
 eQuantic.UI.Web.HtmlStyle.BackgroundImage.set -> void
+eQuantic.UI.Web.HtmlStyle.BackgroundOrigin.get -> string?
+eQuantic.UI.Web.HtmlStyle.BackgroundOrigin.set -> void
 eQuantic.UI.Web.HtmlStyle.BackgroundPosition.get -> string?
 eQuantic.UI.Web.HtmlStyle.BackgroundPosition.set -> void
+eQuantic.UI.Web.HtmlStyle.BackgroundRepeat.get -> string?
+eQuantic.UI.Web.HtmlStyle.BackgroundRepeat.set -> void
 eQuantic.UI.Web.HtmlStyle.BackgroundSize.get -> string?
 eQuantic.UI.Web.HtmlStyle.BackgroundSize.set -> void
 eQuantic.UI.Web.HtmlStyle.Border.get -> string?
 eQuantic.UI.Web.HtmlStyle.Border.set -> void
+eQuantic.UI.Web.HtmlStyle.BorderBlockWidth.get -> string?
+eQuantic.UI.Web.HtmlStyle.BorderBlockWidth.set -> void
 eQuantic.UI.Web.HtmlStyle.BorderColor.get -> string?
 eQuantic.UI.Web.HtmlStyle.BorderColor.set -> void
+eQuantic.UI.Web.HtmlStyle.BorderInlineWidth.get -> string?
+eQuantic.UI.Web.HtmlStyle.BorderInlineWidth.set -> void
 eQuantic.UI.Web.HtmlStyle.BorderRadius.get -> string?
 eQuantic.UI.Web.HtmlStyle.BorderRadius.set -> void
 eQuantic.UI.Web.HtmlStyle.BorderStyle.get -> string?
@@ -503,6 +513,10 @@ eQuantic.UI.Web.HtmlStyle.GridTemplateRows.set -> void
 eQuantic.UI.Web.HtmlStyle.Height.get -> string?
 eQuantic.UI.Web.HtmlStyle.Height.set -> void
 eQuantic.UI.Web.HtmlStyle.HtmlStyle() -> void
+eQuantic.UI.Web.HtmlStyle.InsetInlineEnd.get -> string?
+eQuantic.UI.Web.HtmlStyle.InsetInlineEnd.set -> void
+eQuantic.UI.Web.HtmlStyle.InsetInlineStart.get -> string?
+eQuantic.UI.Web.HtmlStyle.InsetInlineStart.set -> void
 eQuantic.UI.Web.HtmlStyle.Isolation.get -> string?
 eQuantic.UI.Web.HtmlStyle.Isolation.set -> void
 eQuantic.UI.Web.HtmlStyle.JustifyContent.get -> eQuantic.UI.Web.JustifyContent?
@@ -525,6 +539,8 @@ eQuantic.UI.Web.HtmlStyle.MarginRight.get -> string?
 eQuantic.UI.Web.HtmlStyle.MarginRight.set -> void
 eQuantic.UI.Web.HtmlStyle.MarginTop.get -> string?
 eQuantic.UI.Web.HtmlStyle.MarginTop.set -> void
+eQuantic.UI.Web.HtmlStyle.MaskImage.get -> string?
+eQuantic.UI.Web.HtmlStyle.MaskImage.set -> void
 eQuantic.UI.Web.HtmlStyle.MaxHeight.get -> string?
 eQuantic.UI.Web.HtmlStyle.MaxHeight.set -> void
 eQuantic.UI.Web.HtmlStyle.MaxWidth.get -> string?
@@ -551,8 +567,12 @@ eQuantic.UI.Web.HtmlStyle.OverflowY.get -> string?
 eQuantic.UI.Web.HtmlStyle.OverflowY.set -> void
 eQuantic.UI.Web.HtmlStyle.Padding.get -> string?
 eQuantic.UI.Web.HtmlStyle.Padding.set -> void
+eQuantic.UI.Web.HtmlStyle.PaddingBlock.get -> string?
+eQuantic.UI.Web.HtmlStyle.PaddingBlock.set -> void
 eQuantic.UI.Web.HtmlStyle.PaddingBottom.get -> string?
 eQuantic.UI.Web.HtmlStyle.PaddingBottom.set -> void
+eQuantic.UI.Web.HtmlStyle.PaddingInline.get -> string?
+eQuantic.UI.Web.HtmlStyle.PaddingInline.set -> void
 eQuantic.UI.Web.HtmlStyle.PaddingLeft.get -> string?
 eQuantic.UI.Web.HtmlStyle.PaddingLeft.set -> void
 eQuantic.UI.Web.HtmlStyle.PaddingRight.get -> string?
@@ -569,6 +589,8 @@ eQuantic.UI.Web.HtmlStyle.Resize.get -> string?
 eQuantic.UI.Web.HtmlStyle.Resize.set -> void
 eQuantic.UI.Web.HtmlStyle.Right.get -> string?
 eQuantic.UI.Web.HtmlStyle.Right.set -> void
+eQuantic.UI.Web.HtmlStyle.Scale.get -> string?
+eQuantic.UI.Web.HtmlStyle.Scale.set -> void
 eQuantic.UI.Web.HtmlStyle.ScrollMarginTop.get -> string?
 eQuantic.UI.Web.HtmlStyle.ScrollMarginTop.set -> void
 eQuantic.UI.Web.HtmlStyle.TextAlign.get -> eQuantic.UI.Web.TextAlign?
@@ -586,6 +608,8 @@ eQuantic.UI.Web.HtmlStyle.TouchAction.get -> string?
 eQuantic.UI.Web.HtmlStyle.TouchAction.set -> void
 eQuantic.UI.Web.HtmlStyle.Transform.get -> string?
 eQuantic.UI.Web.HtmlStyle.Transform.set -> void
+eQuantic.UI.Web.HtmlStyle.TransformOrigin.get -> string?
+eQuantic.UI.Web.HtmlStyle.TransformOrigin.set -> void
 eQuantic.UI.Web.HtmlStyle.Transition.get -> string?
 eQuantic.UI.Web.HtmlStyle.Transition.set -> void
 eQuantic.UI.Web.HtmlStyle.Translate.get -> string?
@@ -822,13 +846,13 @@ static eQuantic.UI.Web.TokenCss.Face(string! family, bool mono) -> string!
 static eQuantic.UI.Web.TokenCss.FontSize(eQuantic.UI.Primitives.TypeStyle style) -> string!
 static eQuantic.UI.Web.TokenCss.Glow(eQuantic.UI.Primitives.RadialGradient glow) -> string!
 static eQuantic.UI.Web.TokenCss.Gradient(eQuantic.UI.Primitives.LinearGradient gradient) -> string!
-static eQuantic.UI.Web.TokenCss.GridPattern(eQuantic.UI.Primitives.GridPattern pattern) -> string!
-static eQuantic.UI.Web.TokenCss.GridPatternSize(eQuantic.UI.Primitives.GridPattern pattern) -> string!
 static eQuantic.UI.Web.TokenCss.Hex(eQuantic.UI.Primitives.Color color) -> string!
 static eQuantic.UI.Web.TokenCss.LetterSpacing(eQuantic.UI.Primitives.TypeStyle style) -> string!
 static eQuantic.UI.Web.TokenCss.LineHeight(eQuantic.UI.Primitives.TypeStyle style) -> string!
 static eQuantic.UI.Web.TokenCss.Number(float value) -> string!
-static eQuantic.UI.Web.TokenCss.Padding(eQuantic.UI.Primitives.EdgeInsets insets) -> string!
+static eQuantic.UI.Web.TokenCss.Padding(eQuantic.UI.Primitives.EdgeInsets insets) -> string?
+static eQuantic.UI.Web.TokenCss.PaddingBlock(eQuantic.UI.Primitives.EdgeInsets insets) -> string?
+static eQuantic.UI.Web.TokenCss.PaddingInline(eQuantic.UI.Primitives.EdgeInsets insets) -> string?
 static eQuantic.UI.Web.TokenCss.Percent(float fraction) -> string!
 static eQuantic.UI.Web.TokenCss.Px(float dp) -> string!
 static eQuantic.UI.Web.TokenCss.Radius(eQuantic.UI.Primitives.CornerRadii radii) -> string!

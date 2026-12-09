@@ -7,6 +7,8 @@
  */
 
 import { round as dotnetRound } from '../utils/dotnet-math';
+import { exception } from '../utils/exceptions';
+import { single as singleText } from '../utils/real-text';
 import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
 import type { DataPalette } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
@@ -28,6 +30,7 @@ import type {
   ProgressTheme,
   SegmentedTheme,
   SelectionControlsTheme,
+  SortableTheme,
   TableTheme,
 } from './theme-slots';
 import { hashesByValue } from '../utils/hash';
@@ -36,6 +39,7 @@ import {
   type FontWeightValue,
   type PointerKindValue,
   type PointerPhaseValue,
+  type TextEditKindValue,
 } from './enums.generated';
 
 /**
@@ -91,16 +95,31 @@ export const StyleChannels = {
 export class ColorToken {
   readonly light: ColorValue;
   readonly dark: ColorValue;
+  /**
+   * The legs at `ContrastLevel.More` (C# `MoreLight` and `MoreDark`), present only where one differs
+   * from its Standard leg, as the C# token keeps them: a token with no More pair is the same value as
+   * one stated with More equal to Standard. A tile reads them to write its contrast variants (#1937).
+   */
+  readonly moreLight?: ColorValue;
+  readonly moreDark?: ColorValue;
 
-  constructor(light: ColorValue, dark: ColorValue = light) {
+  constructor(light: ColorValue, dark: ColorValue = light, moreLight?: ColorValue, moreDark?: ColorValue) {
     this.light = light;
     this.dark = dark;
+    if (moreLight && !sameColor(moreLight, light)) this.moreLight = moreLight;
+    if (moreDark && !sameColor(moreDark, dark)) this.moreDark = moreDark;
+  }
+
+  /** C# twin: this token with its legs at `ContrastLevel.More`. */
+  withMore(light: ColorValue, dark: ColorValue): ColorToken {
+    return new ColorToken(this.light, this.dark, light, dark);
   }
 
   /** Both modes with alpha scaled — the C# token-level disabled 38% group, byte-rounded like `Color.WithOpacity`. */
   withOpacity(opacity: number): ColorToken {
     const scale = (c: ColorValue): ColorValue => ({ ...c, a: dotnetRound(c.a * opacity) });
-    return new ColorToken(scale(this.light), scale(this.dark));
+    return new ColorToken(scale(this.light), scale(this.dark),
+      scale(this.moreLight ?? this.light), scale(this.moreDark ?? this.dark));
   }
 
   /** Per-leg channel midpoint — the §10 hover derivation, byte-exact with C# `ColorToken.MidpointWith`. */
@@ -108,8 +127,14 @@ export class ColorToken {
     return new ColorToken(
       Color.midpointWith(this.light, other.light),
       Color.midpointWith(this.dark, other.dark),
+      Color.midpointWith(this.moreLight ?? this.light, other.moreLight ?? other.light),
+      Color.midpointWith(this.moreDark ?? this.dark, other.moreDark ?? other.dark),
     );
   }
+}
+
+function sameColor(a: ColorValue, b: ColorValue): boolean {
+  return a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a;
 }
 
 export class SizeValue {
@@ -270,6 +295,8 @@ export class PointerEvent {
   readonly modifiers: number;
   readonly pointer: number;
   readonly scrollDelta: Point;
+  /** When the platform saw it, in milliseconds on a monotonic clock (#1563): the DOM event's `timeStamp`. */
+  readonly timeMs: number;
 
   constructor(
     phase: PointerPhaseValue,
@@ -279,6 +306,7 @@ export class PointerEvent {
     modifiers: number,
     pointer: number,
     scrollDelta: Point,
+    timeMs: number,
   ) {
     this.phase = phase;
     this.position = position;
@@ -287,6 +315,7 @@ export class PointerEvent {
     this.modifiers = modifiers;
     this.pointer = pointer;
     this.scrollDelta = scrollDelta;
+    this.timeMs = timeMs;
   }
 }
 
@@ -382,6 +411,130 @@ export class Rect {
       f(this.height + f(by * 2)),
     );
   }
+}
+
+/**
+ * Mirror of the C# `BoxConstraints`: the room a box may take, a minimum and a maximum on each axis, an
+ * unbounded maximum being `Infinity`. What a `LayoutBuilder`'s builder is handed in the browser, and what
+ * the transpiled `ConstrainedBox` applies. Single precision throughout, as every number of its subject is
+ * a C# `float`; its answers are cross-pinned with .NET's by the primitive values fixture.
+ */
+export class BoxConstraints {
+  /** No limit on either axis. */
+  static readonly unbounded = new BoxConstraints();
+
+  readonly minWidth: number;
+  readonly maxWidth: number;
+  readonly minHeight: number;
+  readonly maxHeight: number;
+
+  constructor(minWidth = 0, maxWidth = Infinity, minHeight = 0, maxHeight = Infinity) {
+    const [minW, maxW, minH, maxH] = [f(minWidth), f(maxWidth), f(minHeight), f(maxHeight)];
+    refuseBounds(minW, maxW, 'minWidth', 'maxWidth');
+    refuseBounds(minH, maxH, 'minHeight', 'maxHeight');
+    this.minWidth = minW;
+    this.maxWidth = maxW;
+    this.minHeight = minH;
+    this.maxHeight = maxH;
+  }
+
+  static tight(size: Size): BoxConstraints {
+    return new BoxConstraints(size.width, size.width, size.height, size.height);
+  }
+
+  static loose(size: Size): BoxConstraints {
+    return new BoxConstraints(0, size.width, 0, size.height);
+  }
+
+  get isTight(): boolean {
+    return this.minWidth >= this.maxWidth && this.minHeight >= this.maxHeight;
+  }
+
+  get hasBoundedWidth(): boolean {
+    return this.maxWidth < Infinity;
+  }
+
+  get hasBoundedHeight(): boolean {
+    return this.maxHeight < Infinity;
+  }
+
+  get biggest(): Size {
+    return new Size(this.maxWidth, this.maxHeight);
+  }
+
+  get smallest(): Size {
+    return new Size(this.minWidth, this.minHeight);
+  }
+
+  constrain(size: Size): Size {
+    return new Size(
+      clampBound(size.width, this.minWidth, this.maxWidth),
+      clampBound(size.height, this.minHeight, this.maxHeight),
+    );
+  }
+
+  enforce(parent: BoxConstraints): BoxConstraints {
+    // As the C# method refuses it, before it reads a bound.
+    if (parent == null)
+      throw exception(
+        'System.ArgumentNullException',
+        "Value cannot be null. (Parameter 'parent')",
+      );
+    return new BoxConstraints(
+      clampBound(this.minWidth, parent.minWidth, parent.maxWidth),
+      clampBound(this.maxWidth, parent.minWidth, parent.maxWidth),
+      clampBound(this.minHeight, parent.minHeight, parent.maxHeight),
+      clampBound(this.maxHeight, parent.minHeight, parent.maxHeight),
+    );
+  }
+
+  loosen(): BoxConstraints {
+    return new BoxConstraints(0, this.maxWidth, 0, this.maxHeight);
+  }
+
+  deflate(insets: EdgeInsets): BoxConstraints {
+    // The C# reads `insets.Horizontal`, a float add, so the sum is rounded before it is taken away.
+    const horizontal = f(f(insets.start) + f(insets.end));
+    const vertical = f(f(insets.top) + f(insets.bottom));
+    const minWidth = Math.max(0, f(this.minWidth - horizontal));
+    const minHeight = Math.max(0, f(this.minHeight - vertical));
+    return new BoxConstraints(
+      minWidth,
+      Math.max(minWidth, f(this.maxWidth - horizontal)),
+      minHeight,
+      Math.max(minHeight, f(this.maxHeight - vertical)),
+    );
+  }
+
+  /** The C# record's value equality, which `==` on two of them reads. */
+  equals(other: BoxConstraints | null | undefined): boolean {
+    return (
+      other != null &&
+      other.minWidth === this.minWidth &&
+      other.maxWidth === this.maxWidth &&
+      other.minHeight === this.minHeight &&
+      other.maxHeight === this.maxHeight
+    );
+  }
+}
+
+/** Flutter's `num.clamp`, as the C# writes it: never throws, the ranges being valid by construction. */
+function clampBound(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
+/** As the C# constructor refuses a bound, in its order and with its message. */
+function refuseBounds(min: number, max: number, minName: string, maxName: string): void {
+  if (Number.isNaN(min) || !Number.isFinite(min) || min < 0)
+    throw exception(
+      'System.ArgumentOutOfRangeException',
+      `A minimum is a finite number of points, zero or more. (Parameter '${minName}')\nActual value was ${singleText(min)}.`,
+    );
+  if (Number.isNaN(max) || max < min)
+    throw exception(
+      'System.ArgumentOutOfRangeException',
+      `A maximum is a number of points no smaller than its minimum. (Parameter '${maxName}')\nActual value was ${singleText(max)}.`,
+    );
 }
 
 /** Mirror of the C# `Transform2D` — components applied translate → rotate → scale, center-anchored.
@@ -707,6 +860,8 @@ export interface AppTheme {
   calendar?: CalendarTheme | null;
   /** The rendered document's slot (C# `IAppTheme.Markdown`), absent or null for each component's own defaults. */
   markdown?: MarkdownTheme | null;
+  /** The look of an item carried in a sortable list (#1602); null, `SortPlacement`'s defaults. */
+  sortable?: SortableTheme | null;
   disabledOpacity: number;
   /**
    * The face this theme sets CODE in (C# `IAppTheme.MonoFamily`), or undefined for the platform's
@@ -865,8 +1020,17 @@ export class SortDrop {
   readonly to: string;
   readonly index: number;
   readonly into: string | null = null;
+  /** The depth the carried item takes, in a list whose items have depths (C# `SortDrop.Depth`, #1594). */
+  readonly depth: number | null = null;
 
-  constructor(item = '', from = '', to = '', index = 0, config?: { into?: string | null }) {
+  constructor(
+    item = '',
+    from = '',
+    to = '',
+    index = 0,
+    // The positional four too: an initializer that sets one reaches the config (#1823).
+    config?: { item?: string; from?: string; to?: string; index?: number; into?: string | null; depth?: number | null },
+  ) {
     this.item = item;
     this.from = from;
     this.to = to;
@@ -908,6 +1072,53 @@ export class SortAnnouncements {
   }
 }
 
+/** Mirror of the C# `ZoneDrop` (#2117): where an item carried over a zone lands, the item's id, the zone it left and
+ * the one it lands in, and where in it: its top-start corner from the zone's top and reading start, snapped to the
+ * zone's steps (`position`), and the pointer, unsnapped (`pointer`). */
+export class ZoneDrop {
+  readonly item: string;
+  readonly from: string;
+  readonly to: string;
+  readonly position: Point;
+  /** The pointer in the zone's coordinates, unsnapped; under the keyboard, the item's centre (C# `ZoneDrop.Pointer`). */
+  readonly pointer: Point = Point.zero;
+
+  constructor(
+    item = '',
+    from = '',
+    to = '',
+    position: Point = Point.zero,
+    // The positional four too: an initializer that sets one reaches the config (#1823).
+    config?: { item?: string; from?: string; to?: string; position?: Point; pointer?: Point },
+  ) {
+    this.item = item;
+    this.from = from;
+    this.to = to;
+    this.position = position;
+    if (config) Object.assign(this, config);
+  }
+}
+
+/** Mirror of the C# `ZoneAnnouncements` (#2117): what a reader hears while an item is carried over a zone by the
+ * keyboard, the instructions and each step's words with their numbered holes (`SortWords.fill` fills them). */
+export class ZoneAnnouncements {
+  readonly instructions: string;
+  readonly pickedUp: string;
+  readonly moved: string;
+  readonly refused: string;
+  readonly dropped: string;
+  readonly putBack: string;
+
+  constructor(instructions = '', pickedUp = '', moved = '', refused = '', dropped = '', putBack = '') {
+    this.instructions = instructions;
+    this.pickedUp = pickedUp;
+    this.moved = moved;
+    this.refused = refused;
+    this.dropped = dropped;
+    this.putBack = putBack;
+  }
+}
+
 /** Mirror of the C# `TreePlace`: where one item of a tree stands, its level and its position among its
  * siblings of how many, all from one. Built bare it is the struct's default, three zeros
  * (`[ZeroConstructs]`). */
@@ -930,7 +1141,7 @@ export class TableScrollRequest {
   readonly offset: TableOffset | null = null;
   readonly reveal: TableRange | null = null;
 
-  constructor(version = 0, config?: { offset?: TableOffset | null; reveal?: TableRange | null }) {
+  constructor(version = 0, config?: { version?: number; offset?: TableOffset | null; reveal?: TableRange | null }) {
     this.version = version;
     if (config) Object.assign(this, config);
   }
@@ -951,14 +1162,100 @@ export class TextReading {
   }
 }
 
+/**
+ * Mirror of the C# `TextEditingValue` (#1966): a text field's state, its text, its selection (the end that stays and
+ * the caret) and the composition in it, Flutter's names. A text entry's formatter answers one after each edit.
+ */
+export class TextEditingValue {
+  readonly text: string;
+  readonly selectionBase: number;
+  readonly selectionExtent: number;
+  readonly composingStart: number;
+  readonly composingEnd: number;
+
+  constructor(text = '', selectionBase = 0, selectionExtent = 0, composingStart = -1, composingEnd = -1) {
+    this.text = text;
+    this.selectionBase = selectionBase;
+    this.selectionExtent = selectionExtent;
+    this.composingStart = composingStart;
+    this.composingEnd = composingEnd;
+  }
+
+  /** The selection's low end. */
+  get selectionStart(): number {
+    return Math.min(this.selectionBase, this.selectionExtent);
+  }
+
+  /** The selection's high end; equal to `selectionStart` for a caret. */
+  get selectionEnd(): number {
+    return Math.max(this.selectionBase, this.selectionExtent);
+  }
+
+  /** Whether a composition is marked: a range with something in it, inside the text. */
+  get hasComposing(): boolean {
+    return this.composingStart >= 0 && this.composingEnd > this.composingStart && this.composingEnd <= this.text.length;
+  }
+
+  /** The text with the caret at `caret` and nothing composed. */
+  static collapsed(text: string, caret: number): TextEditingValue {
+    return new TextEditingValue(text, caret, caret);
+  }
+}
+
+/**
+ * Mirror of the C# `TextEdit` (#1966): an edit a host hands a text entry's formatter before it lands, the range of
+ * the text it replaces, what it puts there, and how it was made (`TextEditKind`).
+ */
+export class TextEdit {
+  readonly start: number;
+  readonly end: number;
+  readonly text: string;
+  readonly kind: TextEditKindValue;
+
+  constructor(start = 0, end = 0, text = '', kind: TextEditKindValue = 'typed') {
+    this.start = start;
+    this.end = end;
+    this.text = text;
+    this.kind = kind;
+  }
+}
+
 /** Mirror of the C# `ScrollRequest`: an offset a scroll view is asked to go to, honoured once per version. */
 export class ScrollRequest {
   readonly version: number;
   readonly offset: number = 0;
 
-  constructor(version = 0, config?: { offset?: number }) {
+  constructor(version = 0, config?: { version?: number; offset?: number }) {
     this.version = version;
     if (config) Object.assign(this, config);
+  }
+}
+
+/** Mirror of the C# `FrameMessage` (#2078): one message between a page and the page it frames, what it
+ * is about, what it carries, and the origin the browser stamped on it. */
+export class FrameMessage {
+  readonly kind: string;
+  readonly data: string;
+  readonly origin: string;
+
+  constructor(kind = '', data = '', origin = '') {
+    this.kind = kind;
+    this.data = data;
+    this.origin = origin;
+  }
+}
+
+/** Mirror of the C# `FramePost` (#2078): a message a page posts to the document in a frame, sent once
+ * per version. */
+export class FramePost {
+  readonly version: number;
+  readonly kind: string;
+  readonly data: string;
+
+  constructor(version = 0, kind = '', data = '') {
+    this.version = version;
+    this.kind = kind;
+    this.data = data;
   }
 }
 
@@ -970,18 +1267,25 @@ hashesByValue(
   PointerEvent,
   SortAnnouncements,
   SortDrop,
+  ZoneAnnouncements,
+  ZoneDrop,
   TableOffset,
   TableRange,
   TableScrollRequest,
   TextReading,
+  TextEditingValue,
+  TextEdit,
   TreePlace,
   ScrollRequest,
+  FrameMessage,
+  FramePost,
   SizeValue,
   WebContent,
   EdgeInsets,
   Point,
   Size,
   Rect,
+  BoxConstraints,
   Transform2D,
   CornerRadii,
   TypeStyle,

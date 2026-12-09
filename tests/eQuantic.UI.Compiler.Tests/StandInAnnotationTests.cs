@@ -104,7 +104,9 @@ public class StandInAnnotationTests
         {
             // A record's toString prints its members by their C# names, which is text and no type.
             var code = Regex.Replace(twin, @"toString\(\) \{ return `[^`]*`; \}", "");
+            // A module names its own type, as an interface's twin does (#1878), and nothing else its module lacks.
             Regex.Matches(code, @"(?<![\w$.'])(Exception|IThing|Measure|Shade|DayOfWeek|Action)(?![\w$'])")
+                .Where(match => match.Value != name)
                 .Select(match => code.Substring(Math.Max(0, match.Index - 30), Math.Min(60, code.Length - Math.Max(0, match.Index - 30))))
                 .Should().BeEmpty($"{name} names only what its module has");
         }
@@ -248,6 +250,7 @@ public class StandInAnnotationTests
         probe.Should().Contain("let none: any = null");
         probe.Should().Contain("let last: Error | null = null");
         probe.Should().Contain("let measure: ((text: string) => number) | null = null");
-        probe.Should().Contain("(failure: Error, owner: any, shade: string) =>");
+        probe.Should().Contain("(failure: Error, owner: any, _shade: string) =>",
+            "each parameter says the type its value crosses as, and the one the body never reads takes its underscore (#1992)");
     }
 }

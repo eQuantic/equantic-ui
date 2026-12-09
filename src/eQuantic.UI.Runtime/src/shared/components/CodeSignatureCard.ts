@@ -6,7 +6,7 @@ export class CodeSignatureCard {
         let signature = session.signature!;
         let note = new CodeNoteBuilder(context, metrics, viewWidth);
         let count = $eq.collections.count((session.help!).signatures);
-        let counter = count > 1 ? `${$eq.text.format(session.activeSignature + 1, null, undefined, undefined, 'int32')}/${$eq.text.format(count, null, undefined, undefined, 'int32')}` : null;
+        let counter = count > 1 ? `${$eq.text.format(session.activeSignature + 1 | 0, null, undefined, undefined, 'int32')}/${$eq.text.format(count, null, undefined, undefined, 'int32')}` : null;
         let counterWidth = counter == null ? 0 : Math.fround(context.measureText(counter, note.prose) + 8);
         let active = session.activeParameter;
         let parameter = active >= 0 && active < $eq.collections.count(signature.parameters) ? $eq.collections.item(signature.parameters, active) : null;
@@ -18,17 +18,17 @@ export class CodeSignatureCard {
         let room = note.fit();
         let labelLines = note.linesOf(signature.label, note.code, Math.fround(room - counterWidth));
         let first = new Row(8, 'start', 'start', false, null, null, { width: SizeValue.fill });
-        first.add(new Flexible(new Text(signature.label, 'labelSmall', theme.textPrimary, labelLines, 'start', false, false, null, 0, { mono: true, styleOverride: note.code, spans: CodeSignatureCard.marked(theme, signature, active) })));
-        if (!(counter == null)) first.add(new Text(counter, 'labelSmall', theme.textMuted, 1, 'start', false, false, null, 0, { styleOverride: note.prose }));
+        first.add(new Flexible(new Text(signature.label, 'labelSmall', theme.textPrimary, labelLines, null, false, false, null, 0, { mono: true, styleOverride: note.code, spans: CodeSignatureCard.marked(theme, signature, active) })));
+        if (!(counter == null)) first.add(new Text(counter, 'labelSmall', theme.textMuted, 1, null, false, false, null, 0, { styleOverride: note.prose }));
         note.add(first, Math.max(Math.fround(Math.fround(labelLines) * note.codeLine), counter == null ? 0 : note.proseLine));
         if (!(about == null)) {
             let lines = note.linesOf(about, note.prose, room);
-            note.add(new Text(about, 'labelSmall', theme.textSecondary, lines, 'start', false, false, null, 0, { styleOverride: note.prose, spans: CodeSignatureCard.described(theme, parameter!) }), Math.fround(Math.fround(lines) * note.proseLine));
+            note.add(new Text(about, 'labelSmall', theme.textSecondary, lines, null, false, false, null, 0, { styleOverride: note.prose, spans: CodeSignatureCard.described(theme, parameter!) }), Math.fround(Math.fround(lines) * note.proseLine));
         }
         let documented: any; 
         if ((($0) => (($0 != null && $0.length > 0) && (documented = $0, true)))(signature.documentation)) {
             let lines = note.linesOf(documented, note.prose, room);
-            note.add(new Text(documented, 'labelSmall', theme.textMuted, lines, 'start', false, false, null, 0, { styleOverride: note.prose }), Math.fround(Math.fround(lines) * note.proseLine));
+            note.add(new Text(documented, 'labelSmall', theme.textMuted, lines, null, false, false, null, 0, { styleOverride: note.prose }), Math.fround(Math.fround(lines) * note.proseLine));
         }
         return note.build(true);
     }
@@ -36,10 +36,10 @@ export class CodeSignatureCard {
     static marked(theme: any, signature: CodeSignature, active: number) {
         let start = signature.parameterStart(active);
         if (start < 0) return [new TextRun(signature.label, theme.textPrimary)];
-        let end = start + $eq.collections.item(signature.parameters, active).label.length;
+        let end = start + $eq.collections.item(signature.parameters, active).label.length | 0;
         let runs: TextRun[] = [];
         if (start > 0) $eq.collections.listAdd(runs, new TextRun($eq.text.substring(signature.label, 0, start), theme.textPrimary));
-        $eq.collections.listAdd(runs, new TextRun($eq.text.substring(signature.label, start, end - start), theme.colors('primary').base));
+        $eq.collections.listAdd(runs, new TextRun($eq.text.substring(signature.label, start, end - start | 0), theme.colors('primary').base));
         if (end < signature.label.length) $eq.collections.listAdd(runs, new TextRun($eq.text.substring(signature.label, end), theme.textPrimary));
         return runs;
     }

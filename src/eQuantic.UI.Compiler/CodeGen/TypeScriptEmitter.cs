@@ -61,6 +61,34 @@ public class TypeScriptEmitter
     private JsStatement Contents(BlockSyntax block) =>
         JsStatement.Sequence(((JsBlock)_converter.ConvertBlockIr(block)).Statements);
 
+    /// <summary>A type parameter's constraint as its class header writes it (#1854): a class that is not generic and has a
+    /// twin, as a downcast asks it (<see cref="Strategies.Expressions.CastExpressionStrategy.NamesATwin"/>), named as any
+    /// reference to it is (<see cref="DeclaredType"/>), and null for any other one, which leaves the parameter
+    /// unconstrained. A class the server keeps has no twin to import. An interface with a twin
+    /// (<see cref="InterfaceTwin"/>) is named the same way (#1878). Plain JavaScript writes no type parameter, so it
+    /// names no constraint and imports none: the constraint's import would have been a module plain JavaScript loads for
+    /// nothing.</summary>
+    private string? ConstraintType(TypeSyntax type)
+    {
+        if (!TypeAnnotations) return null;
+        if (ModelFor(type)?.GetTypeInfo(type).Type is not INamedTypeSymbol bound) return null;
+        string name;
+        if (InterfaceTwin.NameOf(bound) is { } face)
+        {
+            // The header writes the interface's twin by its name, a write of it (#830); a class's is DeclaredType's.
+            _converter.WrittenTwins.Wrote(bound);
+            name = face;
+        }
+        else if (bound is { TypeKind: TypeKind.Class, IsGenericType: false } && Strategies.Expressions.CastExpressionStrategy.NamesATwin(bound))
+            name = DeclaredType(type);
+        else return null;
+        // Imported as any other name the module writes: the scan of a class's references reads its members, never its
+        // where clause, so a constraint only the header names reached no import.
+        if (bound.IsRuntimeProvided()) _converter.UsedRuntimeTypes.Add(name);
+        else _converter.UsedAppTypes.Add(name);
+        return name;
+    }
+
     /// <summary>The model that can answer for THIS node's tree — a component and the types it
     /// references may live in different files of one compilation, and Roslyn throws for a node
     /// from another tree.</summary>
@@ -155,7 +183,7 @@ public class TypeScriptEmitter
         var entries = carried
             .Select(value => $"{value.Key}: {(value.Projection is { } projection
                 ? ProjectionSpec(value.Type, projection)
-                : HydrationSpec.Of(value.Type, referenced, _hydrationRuntimeReferences) ?? "'declared'")}")
+                : HydrationSpec.Of(value.Type, referenced, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote) ?? "'declared'")}")
             .ToList();
         if (entries.Count == 0) return;
         // A GETTER, never a field: the map can name a class (`_geometry: BarChartGeometry`), and a
@@ -199,7 +227,7 @@ public class TypeScriptEmitter
         {
             var spec = child.Children.Count > 0
                 ? Members(child)
-                : HydrationSpec.Of(child.Leaf, _hydrationReferences, _hydrationRuntimeReferences);
+                : HydrationSpec.Of(child.Leaf, _hydrationReferences, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote);
             if (spec is not null) entries.Add($"{segment.ToCamelCase()}: {spec}");
         }
         return entries.Count == 0 ? null : $"{{ members: {{ {string.Join(", ", entries)} }} }}";
@@ -224,6 +252,69 @@ public class TypeScriptEmitter
             .OfType<IPropertySymbol>()
             .Select(property => property.Type)
             .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// A constructor parameter as the twin's signature binds it: under the name the constructor BODY reads it by, the
+    /// one IdentifierStrategy gives a parameter, as written and made a legal JS identifier, with its C# default as a
+    /// JS default (<c>variant: any = 'primary'</c>), so <c>new Button("x")</c> runs the body with what C# guarantees.
+    /// Camel-cased instead, <c>string Label</c> was <c>constructor(label…)</c> beside a body reading <c>Label</c>, and
+    /// <c>@default</c> bound <c>default</c>. Through the signature writers, which leave the annotation out in plain
+    /// JavaScript (#1574). A component's twin and an <c>HtmlElement</c>'s write their parameters through this one
+    /// writer (#1837).
+    /// </summary>
+    private string ConstructorParameter(ParameterDefinition parameter) => parameter.DefaultValueNode != null
+        ? Lowering.ParamWithDefault(parameter.Name.ToJsIdentifier(), "any", _converter.ConvertExpression(parameter.DefaultValueNode, parameter.Type))
+        : OptionalParam(parameter.Name.ToJsIdentifier(), "any");
+
+    /// <summary>
+    /// What a constructor's parameters store before its body runs. A PRIMARY constructor's parameters are implicit
+    /// fields, always stored. An explicit constructor with a body stores only a parameter that names a real,
+    /// assignable auto-property, and leaves the rest to the body the author wrote. Shared by a component's twin and
+    /// an <c>HtmlElement</c>'s, whose own rule stored every parameter under its name, a member nothing read
+    /// (<c>this.label</c> beside a body writing <c>_label</c>, #1837).
+    /// </summary>
+    private IEnumerable<JsStatement> ParameterStores(ComponentDefinition component, IEnumerable<ParameterDefinition> passed, bool hasCtorBody)
+    {
+        var statements = new List<JsStatement>();
+        foreach (var param in passed)
+        {
+            var camelName = param.Name.ToCamelCase();
+            var local = param.Name.ToJsIdentifier();
+            var target = component.Properties
+                .FirstOrDefault(pr => !pr.IsStatic && pr.Node?.ExplicitInterfaceSpecifier is null
+                    && pr.Name.ToCamelCase() == camelName);
+            // PRIMARY-constructor params are implicit fields — always assign. With an
+            // EXPLICIT ctor body, only params that map onto a real auto-property assign
+            // here; one that merely feeds a private/state field (`NestedChild(label)` →
+            // `_label`) has no `this.<name>` to write — the C# ctor body does the wiring.
+            if (hasCtorBody && target == null) continue;
+            // Nor does one whose twin is a GETTER: `Series => _series;` beside a `series`
+            // parameter emitted `get series()` and `this.series = series` into one class,
+            // which tsc rejects and which throws at `new` in the browser. The value still
+            // arrives, through the constructor body the author wrote — writing the field
+            // themselves is what a read-only property is FOR. Only the explicit-ctor path
+            // skips: a primary constructor has no body to do that wiring, so dropping the
+            // assignment there would lose the value instead of relocating it.
+            if (hasCtorBody && target != null && !IsAssignableSlot(target)) continue;
+            statements.Add(JsStatement.If(
+                JsExpr.Binary(JsExpr.Identifier(local), "!==", JsExpr.Identifier("undefined")),
+                Assign(JsExpr.ThisMember(camelName), JsExpr.Identifier(local)), null));
+        }
+        return statements;
+    }
+
+    /// <summary>
+    /// A constructor's C# body as statements: its block, or the arrow a one-line constructor is written with, whose
+    /// expression is a statement and returns nothing. Only the block was read once, so
+    /// <c>public Chart(x) => _x = x;</c> assigned nothing. Shared by a component's twin and an
+    /// <c>HtmlElement</c>'s, which ran neither (#1837).
+    /// </summary>
+    private IEnumerable<JsStatement> ConstructorBody(MethodDefinition? constructor)
+    {
+        if (constructor?.BodyNode is { } block) return [Contents(block)];
+        if (constructor?.ExpressionBodyNode is { } expression) return Lowering.ExpressionBody(expression, returns: false).Statements;
+        return [];
     }
 
     /// <summary>A Build method's body as IR: its block, its expression as a return, or the
@@ -282,12 +373,15 @@ public class TypeScriptEmitter
     /// reaches a user as a blank page, never as an error, which is why both import paths consult
     /// this and not just the one that happened to hit it first.
     /// </summary>
-    private static readonly HashSet<string> RuntimeValueTypes = new(StringComparer.Ordinal)
+    internal static readonly IReadOnlySet<string> RuntimeValueTypes = new HashSet<string>(StringComparer.Ordinal)
     {
         "DateTime", "DateOnly", "TimeOnly", "TimeSpan", "DateTimeOffset", "Decimal",
         // The cancellation trio (utils/cancellation.ts): built through `$eq.cancellation`, named by
         // the parameter a provider takes its token in.
         "CancellationToken", "CancellationTokenSource", "CancellationTokenRegistration",
+        // A culture's number format, read through `$eq.text.numberFormat` and named by the parameter a
+        // method takes it in: the culture's data under .NET's names (utils/culture.ts, #1765).
+        "NumberFormatInfo",
     };
 
     /// <summary>
@@ -388,6 +482,9 @@ public class TypeScriptEmitter
             baseClass = baseClass.Substring(0, baseClass.IndexOf('<'));
         }
         
+        // The base is a write of the type it names, recorded with the rest of the module's (#830).
+        if (component.ClassSyntax is { } derived && semanticModel?.GetDeclaredSymbol(derived) is INamedTypeSymbol { BaseType: { } baseType })
+            _converter.WrittenTwins.Wrote(baseType, baseClass);
         _builder.Class(component.Name, baseClass, c =>
             {
                 // WHO THIS IS at the seam with the server: the CLR full name, as a string the compiler
@@ -417,7 +514,7 @@ public class TypeScriptEmitter
                     && TypeInitializer.Orders(staticsOf, ModelFor);
                 _converter.SetCurrentClass(component.Name);
                 var initializedStatics = orderedStatics
-                    ? TypeInitializer.Collect(component.ClassSyntax!, ModelFor, type => DeclarationType(component, type.ValueText()),
+                    ? TypeInitializer.Collect(component.ClassSyntax!, ModelFor, type => Recorded(DeclarationType(component, type.ValueText()), type),
                         type => ValueTypeDefault(type.ValueText(), type) ?? "null", StaticValue)
                     : [];
                 var slots = initializedStatics.Select(member => member.Name).ToHashSet(StringComparer.Ordinal);
@@ -429,7 +526,7 @@ public class TypeScriptEmitter
                         if (component.IsPrimitive && !field.IsStatic) continue;
                         // A static that initializes in order is its slot's, and holds no field.
                         if (field.IsStatic && slots.Contains(field.Slot)) continue;
-                        var tsType = DeclarationType(component, field.Type);
+                        var tsType = Recorded(DeclarationType(component, field.Type), field.TypeNode);
                         var tsDefault = field.DefaultValueNode is not { Parent: EqualsValueClauseSyntax given } ? null
                             : field.IsStatic && field.TypeNode is { } declared ? StaticValue(given, declared)
                             : Initializer(given.Value, field.Type);
@@ -499,35 +596,30 @@ public class TypeScriptEmitter
                     // ALWAYS accept props and pass to super, even if C# constructor has no params
                     // This is critical for Object.assign pattern in Component base class
                     
-                    var ctor = component.IsPrimitive ? component.Constructors.OrderByDescending(ctr => ctr.Parameters.Count).FirstOrDefault() : null;
-                    var hasExplicitParams = ctor?.Parameters.Count > 0;
+                    var ctor = component.Constructors.OrderByDescending(ctr => ctr.Parameters.Count).FirstOrDefault();
+                    var parameters = ctor?.Parameters ?? new List<ParameterDefinition>();
+                    var hasExplicitParams = parameters.Count > 0;
+                    var hasCtorBody = ctor?.BodyNode != null || ctor?.ExpressionBodyNode != null;
+                    _converter.SetCurrentClass(component.Name);
 
-                    string jsParams;
-                    if (hasExplicitParams)
-                    {
-                        // Constructor has explicit params (e.g., Heading(content, level))
-                        var paramList = string.Join(", ", ctor!.Parameters.Select(p => Lowering.Param(p.Name.ToJsIdentifier(), "any")));
-                        jsParams = paramList;
-                    }
-                    else
-                    {
-                        // Constructor has no params - accept generic props for Object.assign
-                        jsParams = OptionalParam("props", "any");
-                    }
+                    // The C# constructor's parameters, each with its default (ConstructorParameter), or the
+                    // generic props a parameterless one takes, applied after its body. An interface among
+                    // them stays a parameter: a construction site passes it as written (#1837). The props are
+                    // named as the component branch names its config (ConfigParameter): `props`, unless the
+                    // body binds that name, which beside the parameter would not parse.
+                    var props = ConfigParameter([], (SyntaxNode?)ctor?.BodyNode ?? ctor?.ExpressionBodyNode);
+                    var jsParams = hasExplicitParams
+                        ? string.Join(", ", parameters.Select(ConstructorParameter))
+                        : OptionalParam(props, "any");
 
-                    // Pass props to super
                     var ctorStatements = new List<JsStatement>
                     {
-                        JsStatement.Expression(JsExpr.Call(JsExpr.Identifier("super"),
-                            hasExplicitParams ? Array.Empty<JsExpr>() : new[] { JsExpr.Identifier("props") })),
+                        JsStatement.Expression(JsExpr.Call(JsExpr.Identifier("super"))),
                     };
 
-                    // Assign explicit parameters as properties
-                    if (hasExplicitParams)
-                    {
-                        foreach (var param in ctor!.Parameters)
-                            ctorStatements.Add(Assign(JsExpr.ThisMember(param.Name.ToCamelCase()), JsExpr.Identifier(param.Name.ToJsIdentifier())));
-                    }
+                    // Each parameter is stored as a component's is (ParameterStores): a primary constructor's
+                    // always, an explicit one's only where it names a property its body leaves to it.
+                    ctorStatements.AddRange(ParameterStores(component, parameters, hasCtorBody));
 
                     // Apply defaults for properties not provided in props (only if still undefined)
                     // A STATIC property's is on the class (StaticInitial): written here, it became
@@ -547,15 +639,16 @@ public class TypeScriptEmitter
                         ctorStatements.Add(DefaultIfUndefined(camelName, tsDefault));
                     }
 
-                    // Execute C# constructor body (e.g., Direction = FlexDirection.Column)
+                    // The C# constructor's body, a block's or an arrow's (ConstructorBody).
                     var ctorBodyLine = ctorStatements.Count + 1;
-                    if (ctor?.SyntaxNode?.Body != null)
-                    {
-                        _converter.SetCurrentClass(component.Name);
-                        ctorStatements.Add(Contents(ctor.SyntaxNode.Body));
-                    }
+                    ctorStatements.AddRange(ConstructorBody(ctor));
+                    // …and the props a parameterless one takes LAST, where C# runs an object initializer, as the
+                    // component branch applies its config: handed to super() first, a body that sets a member
+                    // overwrote what the props carried, once the body ran at all (#1837).
+                    if (!hasExplicitParams)
+                        ctorStatements.Add(JsStatement.Raw($"if ({props} && typeof {props} === 'object') Object.assign(this, {props});"));
                     c.Member(JsClassMember.Constructor(jsParams, JsStatement.Block(ctorStatements)),
-                        bodySource: ctor?.SyntaxNode?.Body, bodyLine: ctorBodyLine);
+                        bodySource: (SyntaxNode?)ctor?.BodyNode ?? ctor?.ExpressionBodyNode, bodyLine: ctorBodyLine);
 
                     // Emit Render method for primitive - ONLY if defined or it's the base primitive
                     if (component.BuildMethodNode != null && component.BuildMethodNode.Body != null)
@@ -656,9 +749,7 @@ public class TypeScriptEmitter
                         // Through the signature writers, which leave the annotation out in plain JavaScript:
                         // spelled here by hand, `tag?: any` and `size: any = 2` reached the `.js` and bun
                         // refused the module (#1574).
-                        var paramList = string.Join(", ", passed.Select(p => p.DefaultValueNode != null
-                            ? Lowering.ParamWithDefault(p.Name.ToJsIdentifier(), "any", _converter.ConvertExpression(p.DefaultValueNode, p.Type))
-                            : OptionalParam(p.Name.ToJsIdentifier(), "any")));
+                        var paramList = string.Join(", ", passed.Select(ConstructorParameter));
                         // The trailing config object is `props`, unless the C# constructor already binds
                         // that name: then `constructor(props, props)`, or a body's `let props` beside the
                         // parameter, did not parse. A `$` in front is a name no C# binding and no renamed
@@ -718,30 +809,7 @@ public class TypeScriptEmitter
                                         + $"or declare the parameter as {service.ServiceKey}? if the component can work without it.');"));
                                 }
                             }
-                            foreach (var param in passed)
-                            {
-                                var camelName = param.Name.ToCamelCase();
-                                var local = param.Name.ToJsIdentifier();
-                                var target = component.Properties
-                                    .FirstOrDefault(pr => !pr.IsStatic && pr.Node?.ExplicitInterfaceSpecifier is null
-                                        && pr.Name.ToCamelCase() == camelName);
-                                // PRIMARY-constructor params are implicit fields — always assign. With an
-                                // EXPLICIT ctor body, only params that map onto a real auto-property assign
-                                // here; one that merely feeds a private/state field (`NestedChild(label)` →
-                                // `_label`) has no `this.<name>` to write — the C# ctor body does the wiring.
-                                if (hasCtorBody && target == null) continue;
-                                // Nor does one whose twin is a GETTER: `Series => _series;` beside a `series`
-                                // parameter emitted `get series()` and `this.series = series` into one class,
-                                // which tsc rejects and which throws at `new` in the browser. The value still
-                                // arrives, through the constructor body the author wrote — writing the field
-                                // themselves is what a read-only property is FOR. Only the explicit-ctor path
-                                // skips: a primary constructor has no body to do that wiring, so dropping the
-                                // assignment there would lose the value instead of relocating it.
-                                if (hasCtorBody && target != null && !IsAssignableSlot(target)) continue;
-                                statements.Add(JsStatement.If(
-                                    JsExpr.Binary(JsExpr.Identifier(local), "!==", JsExpr.Identifier("undefined")),
-                                    Assign(JsExpr.ThisMember(camelName), JsExpr.Identifier(local)), null));
-                            }
+                            statements.AddRange(ParameterStores(component, passed, hasCtorBody));
                             _converter.SetCurrentClass(component.Name);
                             foreach (var p in autoDefaults)
                             {
@@ -756,9 +824,7 @@ public class TypeScriptEmitter
                             foreach (var (slot, value) in guardedStores)
                                 statements.Add(Assign(JsExpr.ThisMember(slot), JsExpr.Opaque(value!)));
                             var bodyLine = statements.Count + 1;
-                            if (ctorDef?.BodyNode is { } ctorBlock) statements.Add(Contents(ctorBlock));
-                            else if (ctorDef?.ExpressionBodyNode is { } ctorExpression)
-                                statements.AddRange(Lowering.ExpressionBody(ctorExpression, returns: false).Statements);
+                            statements.AddRange(ConstructorBody(ctorDef));
                             // …and the initializer last, which is where C# runs it.
                             statements.Add(JsStatement.Raw($"if ({config} && typeof {config} === 'object') Object.assign(this, {config});"));
                             c.Member(JsClassMember.Constructor(signature, JsStatement.Block(statements)),
@@ -833,8 +899,14 @@ public class TypeScriptEmitter
                     // The action's RESULT crosses the typed boundary too: a Task<decimal> arrives
                     // as a string, a Task<List<Todo>> as plain objects — hydrated ONCE here, by
                     // the spec of the C# return type, so the caller computes with runtime types.
-                    var invoke = $"getServerActionsClient().invoke('{action.ActionId}', [{argsList}])";
-                    var resultSpec = HydrationSpec.Of(ActionValueType(action.SyntaxNode), _hydrationReferences, _hydrationRuntimeReferences);
+                    // An action that states how long the browser waits for it hands the runtime its
+                    // own timeout; one that states none keeps the runtime's default, and its old shape.
+                    var options = action.TimeoutSeconds is > 0 and var seconds
+                        ? $", {{ timeoutMs: {seconds * 1000} }}"
+                        : "";
+                    var invoke = $"getServerActionsClient().invoke('{action.ActionId}', [{argsList}]{options})";
+                    var resultSpec = HydrationSpec.Of(ActionValueType(action.SyntaxNode), _hydrationReferences,
+                        _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote);
                     if (resultSpec is not null) component.UsedHelpers.Add(Eq.Import);
 
                     c.Member(JsClassMember.Method("async ", action.MethodName.ToCamelCase(), "", paramsList, "", JsStatement.Block(new[]
@@ -852,7 +924,7 @@ public class TypeScriptEmitter
                 // static member, a method included, and not only before the first read of a static.
                 if (orderedStatics && TypeInitializer.HasStaticConstructor(component.ClassSyntax!))
                     c.Rewrite(member => TypeInitializer.StartedIn(member, component.Name, slots));
-            }, component.TypeParameters);
+            }, component.ClassSyntax?.TwinTypeParameters(ConstraintType) ?? component.TypeParameters);
 
         // Generate component code without imports
         var componentCode = _builder.ToString();
@@ -1676,9 +1748,9 @@ public class TypeScriptEmitter
                         // A store that initializes in order is its slot, and the accessors read it.
                         if (prop.IsStatic && slots.Contains(slot)) { }
                         else if (prop.IsStatic && StaticInitial(component, prop) is { } initial)
-                            c.Field(slot, DeclarationType(component, prop.Type), initial, node, isStatic: true);
+                            c.Field(slot, Recorded(DeclarationType(component, prop.Type), (node as BasePropertyDeclarationSyntax)?.Type), initial, node, isStatic: true);
                         else
-                            c.Field(slot, DeclarationType(component, prop.Type), null, node, isStatic: prop.IsStatic, isDeclare: true);
+                            c.Field(slot, Recorded(DeclarationType(component, prop.Type), (node as BasePropertyDeclarationSyntax)?.Type), null, node, isStatic: prop.IsStatic, isDeclare: true);
                         if (!getterHasBody && getter != null)
                             c.Member(JsClassMember.Getter(stat, name, "", JsStatement.Return(JsExpr.ThisMember(slot))), getter);
                     }
@@ -1712,11 +1784,11 @@ public class TypeScriptEmitter
                 }
                 else if (prop.IsStatic)
                 {
-                    c.Field(name, DeclarationType(component, prop.Type), StaticInitial(component, prop), node, isStatic: true);
+                    c.Field(name, Recorded(DeclarationType(component, prop.Type), (node as BasePropertyDeclarationSyntax)?.Type), StaticInitial(component, prop), node, isStatic: true);
                 }
                 else
                 {
-                    c.Field(name, DeclarationType(component, prop.Type), null, node, isDeclare: true);
+                    c.Field(name, Recorded(DeclarationType(component, prop.Type), (node as BasePropertyDeclarationSyntax)?.Type), null, node, isDeclare: true);
                 }
             }
         }
@@ -1922,7 +1994,8 @@ public class TypeScriptEmitter
             if (ordered)
             {
                 _converter.UsedHelpers.Add(Eq.Import);
-                foreach (var member in TypeInitializer.Members(cls, name, initialized, _converter, Lowering, TypeAnnotations, _converter.Layout))
+                // A static generic class keeps its slots on the closed type its members were reached through (#1855).
+                foreach (var member in TypeInitializer.Members(cls, StaticsHome(cls, name), initialized, _converter, Lowering, TypeAnnotations, _converter.Layout))
                     c.Member(member, member.Origin?.Member);
             }
             foreach (var m in cls.Members.OfType<MethodDeclarationSyntax>())
@@ -2001,7 +2074,30 @@ public class TypeScriptEmitter
             // A static constructor runs before the first instance and the first use of any static
             // member, a method included, and not only before the first read of a static.
             if (ordered && TypeInitializer.HasStaticConstructor(cls))
-                c.Rewrite(member => TypeInitializer.StartedIn(member, name, slots));
+                c.Rewrite(member => TypeInitializer.StartedIn(member, StaticsHome(cls, name), slots));
+    }
+
+    /// <summary>What a class's static members reach its statics through: the class, or <c>this</c> for a static
+    /// generic class, whose statics are the closed type's they were reached through (<see cref="ClosedStatics"/>).</summary>
+    private static string StaticsHome(ClassDeclarationSyntax cls, string name) =>
+        ClosedStatics.KeepsPerClosure(cls) ? ClosedStatics.Own : name;
+
+    /// <summary>
+    /// The type parameters of a static generic class, which its members name, each an alias of <c>any</c> after the
+    /// class (#1855): the class declares none, since TypeScript refuses a static member that reads them (TS2302),
+    /// and every member of a static class is static. One class serves every closed type, so no one type argument is
+    /// the right one. An alias only for a parameter the module names, as one it never reads is refused (TS6133); and
+    /// after the class, so the lines the class's source map records stay where they are.
+    /// </summary>
+    private string ErasedTypeParameters(ClassDeclarationSyntax cls, string emitted)
+    {
+        if (!TypeAnnotations || !ClosedStatics.KeepsPerClosure(cls)) return "";
+        var aliases = cls.TypeParameterList!.Parameters
+            .Select(parameter => parameter.Identifier.ValueText.ToJsIdentifier())
+            .Where(name => NamedIn(emitted, name))
+            .Select(name => $"type {name} = any;")
+            .ToList();
+        return aliases.Count == 0 ? "" : string.Join("\n", aliases) + "\n";
     }
 
     /// <summary>A static's initializer: its VALUE where C# folds it to a constant
@@ -2019,19 +2115,21 @@ public class TypeScriptEmitter
     private bool EmitGetter(PropertyDeclarationSyntax p, TypeScriptCodeBuilder.ClassBuilder c, string qualifier)
     {
         var pn = p.Identifier.ValueText.ToCamelCase();
-        var annotation = Annotation(DeclaredType(p.Type));
+        // Recorded where a getter is written, and only there (#2040): an auto-property has none, and its type
+        // recorded here as well was a write the module never made.
+        var annotation = Annotation(DeclaredTypeOf(p.Type));
         if (p.ExpressionBody != null)
         {
-            c.Member(JsClassMember.Getter(qualifier, pn, annotation,
+            c.Member(JsClassMember.Getter(qualifier, pn, Recorded(annotation, p.Type),
                 Lowering.ExpressionBody(p.ExpressionBody.Expression, returns: true)), p);
             return true;
         }
         var g = p.AccessorList?.Accessors.FirstOrDefault(a => a.Keyword.Text == "get");
         if (g?.ExpressionBody != null)
-            c.Member(JsClassMember.Getter(qualifier, pn, annotation,
+            c.Member(JsClassMember.Getter(qualifier, pn, Recorded(annotation, p.Type),
                 Lowering.ExpressionBody(g.ExpressionBody.Expression, returns: true)), g);
         else if (g?.Body != null)
-            c.Member(JsClassMember.Getter(qualifier, pn, annotation, Lowering.AccessorBody(g.Body)), g);
+            c.Member(JsClassMember.Getter(qualifier, pn, Recorded(annotation, p.Type), Lowering.AccessorBody(g.Body)), g);
         else
             return false;
         return true;
@@ -2066,9 +2164,14 @@ public class TypeScriptEmitter
     /// </summary>
     private void EmitCompilerAccessors(PropertyDeclarationSyntax p, TypeScriptCodeBuilder.ClassBuilder c)
     {
-        var annotation = Annotation(DeclaredType(p.Type));
+        // Each accessor carries the annotation once, the getter's return or the setter's value, so each one written
+        // is a write of the type, and none is where none is written (#2040).
+        var annotation = Annotation(DeclaredTypeOf(p.Type));
         foreach (var accessor in PropertyStore.CompilerAccessors(p, ModelFor(p), annotation, $"value{annotation}"))
+        {
+            Recorded(annotation, p.Type);
             c.Member(accessor, p);
+        }
     }
 
     /// <summary>A method of a class module, or of a component's twin when an interface's default
@@ -2391,7 +2494,9 @@ public class TypeScriptEmitter
     /// (the compiler emits no module for one, so importing the name asks for a file that does not
     /// exist — `Cannot find name 'ICodeLanguage'`).
     /// </summary>
-    private string DeclaredType(TypeSyntax? type)
+    private string DeclaredType(TypeSyntax? type) => Recorded(DeclaredTypeOf(type), type);
+
+    private string DeclaredTypeOf(TypeSyntax? type)
     {
         if (type is null) return "any";
         // Ask about the type ITSELF. `IThing?` is a NullableTypeSyntax WRAPPER: Roslyn answers
@@ -2697,12 +2802,14 @@ public class TypeScriptEmitter
     }
 
     /// <summary>
-    /// Whether the class's base is a HAND-WRITTEN twin of the visual vocabulary (a table's axis,
-    /// <c>TableSpans</c>) rather than a class this compiler writes: a type of the vocabulary's own
-    /// namespace, whose twin <c>[TwinIsTranspiled]</c> does not say is transpiled. The first such base
-    /// was imported from <c>./TableSpans</c>, a module nobody writes, and the runtime failed to build.
+    /// Whether the class's base comes through the runtime rather than from a sibling module. A HAND-WRITTEN twin of
+    /// the visual vocabulary (a table's axis, <c>TableSpans</c>) always does: the first such base was imported from
+    /// <c>./TableSpans</c>, a module nobody writes, and the runtime failed to build. A twin the runtime transpiles
+    /// (<c>[TwinIsTranspiled]</c>, <c>GestureRecognizer</c>) is a sibling of the runtime's own modules, and comes through
+    /// the runtime to every other one, an app's recognizer among them: the mark says how the twin is written, and
+    /// where the module that extends it lives says where it is imported from (#1993).
     /// </summary>
-    private bool BaseIsHandWritten(ClassDeclarationSyntax cls)
+    private bool BaseComesThroughTheRuntime(ClassDeclarationSyntax cls)
     {
         if (cls.BaseList is null || _semanticModel is null) return false;
         foreach (var entry in cls.BaseList.Types)
@@ -2710,9 +2817,13 @@ public class TypeScriptEmitter
             if (_semanticModel.GetSymbolInfo(entry.Type).Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class } resolved)
                 continue;
             var space = resolved.ContainingNamespace?.ToDisplayString() ?? "";
-            return RuntimeProvidedTypeScanner.IsVocabularyNamespace(space)
-                && !RuntimeProvidedTypeScanner.IsTranspiledNamespace(space)
-                && !resolved.GetAttributes().Any(a => a.AttributeClass?.Name == "TwinIsTranspiledAttribute");
+            if (!RuntimeProvidedTypeScanner.IsVocabularyNamespace(space)) return false;
+            // Hand-written: through the runtime, always. Transpiled, by its namespace (the code editor's engine,
+            // `CurlyBraceLanguage`) or by its mark: a sibling of the runtime's own modules, and the runtime's to any other.
+            if (!RuntimeProvidedTypeScanner.IsTranspiledNamespace(space)
+                && !resolved.GetAttributes().Any(a => a.AttributeClass?.Name == "TwinIsTranspiledAttribute"))
+                return true;
+            return _semanticModel.GetDeclaredSymbol(cls) is not INamedTypeSymbol { } self || !self.IsRuntimeProvided();
         }
         return false;
     }
@@ -2751,6 +2862,20 @@ public class TypeScriptEmitter
     /// one is a sibling module too, where a symbol of this module names it (#624). The compiler sets
     /// it for each module, and a build with no referenced project leaves it naming none.</summary>
     internal Services.ReferencedNames Referenced { get; set; } = Services.ReferencedNames.None;
+    /// <summary>Each twin the module's writers wrote, by its symbol (#830): what its sibling imports mean.</summary>
+    internal WrittenTwins WrittenTwins => _converter.WrittenTwins;
+
+    /// <summary>
+    /// <paramref name="ts"/>, the annotation of a declaration of <paramref name="declared"/>, recorded as a
+    /// write of each type of the source it names (#830). Nothing is written, and nothing recorded, where the
+    /// module is JavaScript.
+    /// </summary>
+    private string Recorded(string ts, TypeSyntax? declared)
+    {
+        if (TypeAnnotations && declared is not null && ModelFor(declared) is { } model)
+            _converter.WrittenTwins.Wrote(model.GetSymbolInfo(declared).Symbol as ITypeSymbol ?? model.GetTypeInfo(declared).Type, ts);
+        return ts;
+    }
 
     /// <summary>
     /// The net under every fence (#584): a twin this module would import that the build writes no
@@ -2857,6 +2982,72 @@ public class TypeScriptEmitter
     public string EmitStaticHelperModule(ClassDeclarationSyntax cls, SemanticModel? semanticModel) =>
         EmitClassModule(cls, semanticModel, asStatic: true);
 
+    /// <summary>
+    /// An interface's twin (#1878): a module holding <c>export interface</c>, each member under the name the twin of a class
+    /// implementing it gives it and with the type an annotation writes, <c>readonly</c> where the property has no setter,
+    /// so a type parameter's constraint can name it (<c>T extends IShaped</c>). Beside it a value of the same name, as a
+    /// union's alias module holds one, so a plain import resolves whether or not the bundler elides it, with
+    /// <c>isolatedModules</c> on; plain JavaScript writes the value alone. Its imports are what its text names, read as
+    /// the class module reads them. Which interface gets one is <see cref="InterfaceTwin.CanBeWritten(InterfaceDeclarationSyntax)"/>.
+    /// </summary>
+    public string EmitInterfaceModule(InterfaceDeclarationSyntax face, SemanticModel? semanticModel)
+    {
+        var name = face.TwinTypeName();
+        BeginModule(semanticModel, name);
+        if (!TypeAnnotations) return $"export const {name} = undefined;\n";
+
+        var body = new System.Text.StringBuilder($"export interface {name} {{\n");
+        foreach (var member in face.Members)
+        {
+            if (member is PropertyDeclarationSyntax property)
+            {
+                var settable = property.AccessorList!.Accessors.Any(accessor =>
+                    accessor.Keyword.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SetKeyword)
+                    || accessor.Keyword.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.InitKeyword));
+                body.Append($"    {(settable ? "" : "readonly ")}{property.Identifier.ValueText.ToCamelCase()}: {DeclaredType(property.Type)};\n");
+            }
+            else if (member is MethodDeclarationSyntax method)
+            {
+                var (head, returns) = MethodSignature(method);
+                body.Append($"    {head}: {returns};\n");
+            }
+        }
+        body.Append("}\n\n");
+        body.Append($"export const {name} = undefined;\n");
+        var emitted = body.ToString();
+
+        // What the members' types name, as the class module takes it: the runtime's types the scan and the conversion
+        // found, the value types .NET names, the vocabulary's enum unions, then the app's and its referenced projects'
+        // modules, each only where the text names it.
+        var runtimeProvided = new HashSet<string>(_converter.UsedRuntimeTypes, StringComparer.Ordinal);
+        var referencedEnums = new HashSet<string>(StringComparer.Ordinal);
+        if (semanticModel != null)
+            Services.RuntimeProvidedTypeScanner.Collect(face, semanticModel, asComponent: false, runtimeProvided, referencedEnums);
+        runtimeProvided.Add(Decimal);
+        runtimeProvided.UnionWith(RuntimeValueTypes);
+        SeedEnumUnions(emitted, semanticModel?.Compilation, runtimeProvided);
+        runtimeProvided.Remove(name);
+        runtimeProvided.RemoveWhere(referenced => !NamedIn(emitted, referenced));
+        var imports = new List<JsImport>();
+        if (runtimeProvided.Count > 0)
+            imports.Add(new JsImport(runtimeProvided.OrderBy(n => n, StringComparer.Ordinal).ToList(), "@equantic/runtime"));
+        foreach (var t in CollectComponentTypesFromNode(face, asComponent: false, new HashSet<string> { name })
+                     .Concat(_converter.UsedAppTypes).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+        {
+            var ct = t.Trim().TrimEnd('?');
+            if (ct.Contains('<')) ct = ct.Split('<')[0];
+            if (ct.Contains('.')) ct = ct.Substring(ct.LastIndexOf('.') + 1);
+            if (string.IsNullOrEmpty(ct) || ct == name || runtimeProvided.Contains(ct) || referencedEnums.Contains(ct)
+                || !NamedIn(emitted, ct))
+                continue;
+            if (_dependencyResolver?.IsModule(ct) == true
+                || _dependencyResolver is null && ModulesFor(semanticModel)?.IsModule(ct) == true
+                || Referenced.IsModule(ct))
+                imports.Add(new JsImport([ct], $"./{ct}"));
+        }
+        return JsModuleWriter.Write(new JsModule(imports, emitted));
+    }
+
     private string EmitClassModule(ClassDeclarationSyntax cls, SemanticModel? semanticModel, bool asStatic)
     {
         // Its twin's name, its owners' and its own (#584): a nested class is a module of its own too.
@@ -2868,7 +3059,11 @@ public class TypeScriptEmitter
         // as an empty class that answered "tokenize is not a function" — from very far away from the
         // declaration that lost it.
         var builder = new TypeScriptCodeBuilder { TypeAnnotations = TypeAnnotations, Layout = _converter.Layout };
-        builder.Class(name, BaseClassOf(cls), c =>
+        var baseOf = BaseClassOf(cls);
+        // The base is a write of the type it names (#830).
+        if (_semanticModel?.GetDeclaredSymbol(cls) is INamedTypeSymbol { BaseType: { } plainBase })
+            _converter.WrittenTwins.Wrote(plainBase, baseOf);
+        builder.Class(name, baseOf, c =>
             {
                 // An exception class of the app's says the .NET types it is, which the runtime's base
                 // reads off the class an exception is constructed as, for a typed catch (#611).
@@ -2893,6 +3088,9 @@ public class TypeScriptEmitter
                     c.Member(JsClassMember.Method("", "toString", "", "", TypeAnnotations ? ": string" : "",
                         JsStatement.Block([JsStatement.Return(JsExpr.Literal(JsStringLiteral.Quote(fullName)))])), cls);
             },
+            // A static class has no instance, and TypeScript refuses a static member that reads its class's type
+            // parameters (TS2302), so a static generic class declares none (#1855): ErasedTypeParameters below.
+            typeParameters: ClosedStatics.KeepsPerClosure(cls) ? [] : cls.TwinTypeParameters(ConstraintType),
             isAbstract: cls.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.AbstractKeyword));
         var emitted = builder.ToString();
         // This module used a LOCAL builder, so the mappings it recorded never reached
@@ -2946,12 +3144,12 @@ public class TypeScriptEmitter
         // aggregator's binding is still undefined and the class fails to define at all. A method
         // body is fine through it (it dereferences when called); a base class is not.
         var baseName = BaseClassOf(cls);
-        // …unless it is a HAND-WRITTEN twin of the vocabulary: the runtime's own modules define it
-        // before any transpiled module evaluates, so it comes through the runtime as every other
-        // vocabulary name does, and `./Base` names a module nobody writes.
-        var handWrittenBase = baseName is not null && BaseIsHandWritten(cls);
-        if (baseName is not null && !handWrittenBase) runtimeProvided.Remove(baseName);
-        if (handWrittenBase) runtimeProvided.Add(baseName!);
+        // …unless it comes through the runtime: a HAND-WRITTEN twin of the vocabulary, which the runtime's own modules
+        // define before any transpiled module evaluates, and a twin the runtime transpiles extended by any module but
+        // the runtime's own, an app's recognizer among them. For either, `./Base` names a module nobody writes.
+        var baseThroughTheRuntime = baseName is not null && BaseComesThroughTheRuntime(cls);
+        if (baseName is not null && !baseThroughTheRuntime) runtimeProvided.Remove(baseName);
+        if (baseThroughTheRuntime) runtimeProvided.Add(baseName!);
         // The runtime's exception base is reached through `$eq`, which the module imports, and is no
         // module of its own (#611).
         if (baseName == Eq.ExceptionBase)
@@ -2966,12 +3164,18 @@ public class TypeScriptEmitter
         // A compat value type is not in an eQuantic namespace, so the scanner above never buckets
         // it — but a factory's `DateOnly? selected` annotates with the name all the same.
         foreach (var compat in RuntimeValueTypes) runtimeProvided.Add(compat);
+        // `$eq` is a candidate of every class module, as it is of a record's and a component's, and stays where the
+        // emitted text names it: the import follows from what the module writes, whoever wrote it. It came only from
+        // the strategies that registered it, and `Uri.EscapeDataString` wrote `$eq.uri.escapeData(…)` without doing
+        // so, which a static class whose one runtime call it was shipped with no import: the page threw
+        // "$eq is not defined" the first time the method ran, after hydration (#1882).
+        runtimeProvided.Add(Eq.Import);
         runtimeProvided.RemoveWhere(referenced => !NamedIn(emitted, referenced));
         core.UnionWith(runtimeProvided);
         if (core.Count > 0) imports.Add(new JsImport(core.ToList(), "@equantic/runtime"));
         // The base class is imported whether or not the syntax scanner noticed it: `extends` is the
         // one reference that must resolve before this module's first statement runs.
-        if (baseName is not null && !handWrittenBase) imports.Add(new JsImport([baseName], $"./{baseName}"));
+        if (baseName is not null && !baseThroughTheRuntime) imports.Add(new JsImport([baseName], $"./{baseName}"));
         foreach (var t in CollectComponentTypesFromNode(cls, asComponent: false, new HashSet<string> { name })
                      .Concat(inheritedDefaults.SelectMany(inherited => CollectComponentTypesFromNode(inherited, asComponent: false, new HashSet<string> { name })))
                      .Concat(_converter.UsedAppTypes) // conversion-introduced names (reduced extension calls)
@@ -2996,7 +3200,8 @@ public class TypeScriptEmitter
                 imports.Add(new JsImport([ct], $"./{ct}"));
             else if (!Referenced.IsModule(ct)) ReportIfKeptOut(ct, cls);
         }
-        var module = new JsModule(imports, builder.ToString());
+        var erased = ErasedTypeParameters(cls, emitted);
+        var module = new JsModule(imports, erased.Length == 0 ? builder.ToString() : builder.ToString().TrimEnd('\n') + "\n\n" + erased);
         // The class's mappings were recorded against its own text; the imports stand above it.
         builder.ShiftMappings(JsModuleWriter.BodyLine(module));
         return JsModuleWriter.Write(module);
@@ -3018,8 +3223,13 @@ public class TypeScriptEmitter
 
         // Same resolvability contract as property declarations: a signature must never introduce a
         // name the module cannot import (enums degrade to string — their runtime representation).
-        // Params the body never mentions get the TS underscore convention (noUnusedParameters).
-        var bodyText = method.SyntaxNode?.Body?.ToString() ?? method.SyntaxNode?.ExpressionBody?.ToString() ?? "";
+        // Params the body never mentions get the TS underscore convention (noUnusedParameters), by the
+        // rule every function's parameters take (UnreadParameters).
+        var names = method.SyntaxNode is { } declaredMethod
+            ? UnreadParameters.Of(declaredMethod.ParameterList.Parameters.Where(parameter => !OutParameters.IsOut(parameter)),
+                (SyntaxNode?)declaredMethod.Body ?? declaredMethod.ExpressionBody,
+                node => ModelFor(node)?.GetSymbolInfo(node).Symbol, node => ModelFor(node)?.GetDeclaredSymbol(node))
+            : null;
         // OPTIONAL parameters keep their default in the signature — C# lets a caller omit them, and
         // a call site the compiler cannot see (another module, a callback) would otherwise pass
         // `undefined` straight into the body. The syntax carries the default; the converter turns
@@ -3036,13 +3246,16 @@ public class TypeScriptEmitter
             .Select(entry =>
         {
             var (p, index) = entry;
-            var name = bodyText.Contains(p.Name) ? p.Name.ToJsIdentifier() : "_" + p.Name.ToJsIdentifier();
+            var name = names is not null && syntaxParameters is { } declaredList && index < declaredList.Count
+                ? names.NameOf(declaredList[index])
+                : p.Name.ToJsIdentifier();
             var defaultValue = syntaxParameters is { } list && index < list.Count
                 ? list[index].Default?.Value
                 : null;
             var isRest = syntaxParameters is { } paramList && index < paramList.Count
                 && Strategies.BoundArguments.IsRest(paramList[index], _converter.Compilation);
-            return Lowering.ParamWithDefault(name, DeclarationType(component, p.Type),
+            return Lowering.ParamWithDefault(name,
+                Recorded(DeclarationType(component, p.Type), syntaxParameters is { } typed && index < typed.Count ? typed[index].Type : null),
                 defaultValue is null ? null : _converter.ConvertExpression(defaultValue), isRest);
         }));
         // The name every call bound to it reaches: a method that hides one holds a name of its own (#563).
@@ -3082,7 +3295,7 @@ public class TypeScriptEmitter
             var generics = method.TypeParameters is { } typeParameters && typeParameters.Any()
                 ? $"<{string.Join(", ", typeParameters)}>" : "";
             c.Member(JsClassMember.Method((method.IsStatic ? "static " : "") + asyncPrefix, methodName, generics, parameters,
-                TupleReturn(method.SyntaxNode.ReturnType), body), method.SyntaxNode);
+                Lowering.Returns(method.SyntaxNode, DeclaredType, TupleReturn), body), method.SyntaxNode);
         }
         else
         {
@@ -3109,6 +3322,14 @@ public class TypeScriptEmitter
     /// </summary>
     private JsClassMember AbstractMethod(MethodDeclarationSyntax method)
     {
+        var (head, returns) = MethodSignature(method);
+        return JsClassMember.Field("abstract ", head, $": {returns}");
+    }
+
+    /// <summary>A body-less method's TypeScript signature, as <see cref="AbstractMethod"/> declares it: its name, its
+    /// type parameters and its parameters, then its return. An interface twin's method is declared the same way (#1878).</summary>
+    private (string Head, string Returns) MethodSignature(MethodDeclarationSyntax method)
+    {
         var model = ModelFor(method);
         var outNames = OutParameters.Of(method.ParameterList).Where(OutParameters.IsOut)
             .Select(p => p.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
@@ -3122,7 +3343,7 @@ public class TypeScriptEmitter
             ? $"<{string.Join(", ", list.Parameters.Select(t => t.Identifier.ValueText.ToJsIdentifier()))}>"
             : "";
         var returns = outNames.Count > 0 ? "any" : AbstractReturn(method.ReturnType, model);
-        return JsClassMember.Field("abstract ", TwinMethodName.Of(method, model) + generics + $"({parameters})", $": {returns}");
+        return (TwinMethodName.Of(method, model) + generics + $"({parameters})", returns);
     }
 
     /// <summary>What an abstract method's caller receives: a task as the promise its override answers.</summary>
@@ -3143,7 +3364,8 @@ public class TypeScriptEmitter
     /// crosses as an array literal, which TypeScript reads as an array of the union of its elements,
     /// so a pair of lists of different things destructured into two lists of either and the
     /// runtime's own build refused every use of them. Every other return is left to inference,
-    /// which reads the value it returns right. A nullable tuple may be null. Written the way a
+    /// which reads the value it returns right, but for a method that reaches itself
+    /// (<see cref="MethodLowering.Returns"/>). A nullable tuple may be null. Written the way a
     /// declared type is, which asks what each element IS: an enum among them crosses as its member
     /// string, where the name alone wrote its C# spelling, a type TypeScript does not have.
     /// </summary>
@@ -3336,7 +3558,7 @@ public class TypeScriptEmitter
         // A dictionary is the runtime's dictionary class, which no `Record` describes, so every
         // name for one degrades to `any` alike: the interfaces and the sorted ones reached
         // TypeScript verbatim, naming types that exist nowhere there.
-        else if (IsDictionaryName(tsType))
+        else if (IsDictionaryName(tsType) || IsRuntimeCollectionName(tsType))
         {
             tsType = "any";
         }
@@ -3374,6 +3596,17 @@ public class TypeScriptEmitter
 
     /// <summary>The set family — a JS Set.</summary>
     private static string? SetOf(string tsType) => Unwrap(tsType, ["HashSet<", "ISet<", "IReadOnlySet<"]);
+
+    /// <summary>
+    /// A collection the runtime holds as a class of its own that no module imports by its C# name: a queue,
+    /// a stack, a linked list and its node, a sorted set and a priority queue. A field of one is declared
+    /// <c>any</c>, as a dictionary's is: its C# name reached TypeScript verbatim, `_waiting!: Queue&lt;Shape&gt;`,
+    /// a name the module never imported (#1866), and the runtime's collection stack is exported under
+    /// another name, since the vocabulary's <c>Stack</c> owns it. A local of one keeps its element type
+    /// through its factory's type argument (<see cref="TsNamedType.TypeArguments"/>).
+    /// </summary>
+    internal static bool IsRuntimeCollectionName(string tsType) =>
+        Unwrap(tsType, ["Queue<", "Stack<", "LinkedList<", "LinkedListNode<", "SortedSet<", "PriorityQueue<"]) is not null;
 
     /// <summary>Every C# name for a dictionary: each is a runtime dictionary class on this side.</summary>
     internal static bool IsDictionaryName(string tsType) =>

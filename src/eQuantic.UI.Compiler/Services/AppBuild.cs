@@ -576,6 +576,20 @@ public sealed class AppBuild
     /// </summary>
     public IReadOnlyList<string> CompiledFiles { get; private set; } = [];
 
+    /// <summary>How many files the last compile walked, compiled or taken as the build before compiled
+    /// them: <see cref="CompiledFiles"/> of how many (#1909).</summary>
+    public int FilesWalked { get; private set; }
+
+    /// <summary>How many TypeScript modules the last compile wrote, leaving out the ones whose text was
+    /// already on disk (#1279). The edit-to-view measurement holds a save to it (#1909).</summary>
+    public int ModulesWritten { get; private set; }
+
+    /// <summary>How many files the last bundle wrote, and their bytes (<see cref="ModuleBundler.Written"/>).</summary>
+    public int BundleWritten { get; private set; }
+
+    /// <summary>The bytes of the files the last bundle wrote (#1909).</summary>
+    public long BundleWrittenBytes { get; private set; }
+
     /// <summary>
     /// Compiles every module, writes the string catalogs and bundles. True when it produced an error,
     /// so the process can exit non-zero and fail the build.
@@ -583,6 +597,10 @@ public sealed class AppBuild
     public bool CompileAndBundle()
     {
         BundleElapsed = TimeSpan.Zero;
+        // Counted afresh for every compile, so a second compile of the same build says its own work.
+        ModulesWritten = 0;
+        BundleWritten = 0;
+        BundleWrittenBytes = 0;
         var sourceDirs = _options.SourceDirectories;
         var outputDir = _options.OutputDirectory;
         var bunPath = _options.BunPath;
@@ -605,6 +623,9 @@ public sealed class AppBuild
 
             // Which names are already taken — see EmittedTwins for why a name collision is an error.
             var written = new EmittedTwins();
+            // Each module written, by its name, for the strings each page reads through them (#1782).
+            var writtenModules = new Dictionary<string, CompilationResult>(StringComparer.Ordinal);
+            var pageEntries = new List<string>();
             var entryPoints = new List<string>();
 
             if (!Directory.Exists(_intermediateDir)) Directory.CreateDirectory(_intermediateDir);
@@ -694,13 +715,17 @@ public sealed class AppBuild
                 // The same module already on disk: writing it again would rewrite its map
                 // with one pointing at a different C# file.
                 if (claim == TwinClaim.Repeat) return;
+                writtenModules[result.ComponentName] = result;
+                if (result.IsPage || layoutModules.Contains((result.Namespace, result.ComponentName)))
+                    pageEntries.Add(result.ComponentName);
 
                 // Written only when its text changed (#1279): a save that changes one screen writes that
                 // screen's module and leaves the others, and their times, as they were.
                 var hasMap = !string.IsNullOrEmpty(result.SourceMap);
-                OutputFile.Write(tsPath, hasMap
+                if (OutputFile.Write(tsPath, hasMap
                     ? result.TypeScript + $"\n//# sourceMappingURL={result.ComponentName}.ts.map"
-                    : result.TypeScript);
+                    : result.TypeScript))
+                    ModulesWritten++;
                 if (hasMap) OutputFile.Write(tsPath + ".map", result.SourceMap!);
 
                 // A PAGE is always an entry point, wherever its file sits: the server loads
@@ -717,6 +742,9 @@ public sealed class AppBuild
 
             var compiledFiles = new List<string>();
             var units = 0;
+            // The app's own modules, written once the walk from the roots says which the browser reaches
+            // (AppModules, #1779): what no page reaches is server code, whatever it is marked.
+            var appModules = new AppModules();
             foreach (var group in compileUnits)
             {
                 var dir = group.Key;
@@ -751,12 +779,16 @@ public sealed class AppBuild
                         var identity = string.IsNullOrEmpty(result.Namespace)
                             ? result.ComponentName
                             : $"{result.Namespace}.{result.ComponentName}";
-                        Write(result, file, isEntryCandidate, identity, path => Path.GetRelativePath(dir, path));
+                        appModules.Add(result, file, isEntryCandidate, identity, path => Path.GetRelativePath(dir, path));
                     }
                 }
             }
 
+            foreach (var module in appModules.Reached(result => layoutModules.Contains((result.Namespace, result.ComponentName))))
+                Write(module.Result, module.File, module.IsEntryCandidate, module.Identity, module.Describe);
+
             CompiledFiles = compiledFiles;
+            FilesWalked = units;
             if (_reusable.Count > 0)
                 _output.WriteLine($"   Compiled {compiledFiles.Count} of {units} file(s): the others read nothing the save changed");
 
@@ -783,7 +815,9 @@ public sealed class AppBuild
             if (hasErrors) return true;
 
             StringCatalogs.Write(_compiler, outputDir, _primarySourceDir,
-                file => _referenced?.ProjectOf(file) is not null, _output, _errors);
+                file => _referenced?.ProjectOf(file) is not null, _output, _errors,
+                writtenModules.Values.SelectMany(module => module.StringKeys).ToHashSet(StringComparer.Ordinal),
+                PageStrings.Of(writtenModules, pageEntries));
 
             if (!hasBun && entryPoints.Count > 0)
             {
@@ -813,6 +847,8 @@ public sealed class AppBuild
                     if (_bundler is null) bundler.Dispose();
                 }
                 BundleElapsed = bundling.Elapsed;
+                BundleWritten = bundler.Written;
+                BundleWrittenBytes = bundler.WrittenBytes;
                 if (bunError is not null)
                 {
                     _errors.WriteLine("❌ Bun compilation failed:");

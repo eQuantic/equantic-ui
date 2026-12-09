@@ -159,6 +159,15 @@ public static class SdkStrings
     /// <summary>The calendar's step-forward affordance.</summary>
     public static string NextMonth => SdkResources.NextMonth;
 
+    // Pagination: the steps either side of the page list, and how a page announces itself (#1874).
+    public static string PreviousPage => SdkResources.PreviousPage;
+    public static string NextPage => SdkResources.NextPage;
+
+    /// <summary>A page's accessible name: "Page 3". The culture is named, as <see cref="LineNumbered"/>
+    /// says why.</summary>
+    public static string PageNumbered(int page) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.PageNumbered, page);
+
     /// <summary>What today's cell is called beyond its date — the ring is paint, this is the word.</summary>
     public static string Today => SdkResources.Today;
 
@@ -167,6 +176,39 @@ public static class SdkStrings
 
     /// <summary>A time picker's accessible name when the app supplies none.</summary>
     public static string ChooseTime => SdkResources.ChooseTime;
+
+    /// <summary>What a select's closed field shows before a choice, when the app hands no hint.</summary>
+    public static string SelectHint => SdkResources.SelectHint;
+
+    // MoneyInput and NumberInput: what the field wants, when what was typed is not it.
+
+    /// <summary>What a money field says of text that is no amount, with one written as the field writes it.</summary>
+    public static string AmountExpected(string example) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.AmountExpected, example);
+
+    /// <summary>What a number field says of text that is no whole number, with one as the field writes it.</summary>
+    public static string WholeNumberExpected(string example) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.WholeNumberExpected, example);
+
+    /// <summary>What a field says of a value outside its range, its bounds written as the field writes them.</summary>
+    public static string ValueBetween(string least, string most) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.ValueBetween, least, most);
+
+    /// <summary>What a field with only a least value says of one under it.</summary>
+    public static string ValueAtLeast(string least) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.ValueAtLeast, least);
+
+    /// <summary>What a field with only a greatest value says of one over it.</summary>
+    public static string ValueAtMost(string most) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.ValueAtMost, most);
+
+    /// <summary>A field's accessible name with what is drawn beside its text: <c>Price (€)</c>.</summary>
+    public static string NamedWithAffixes(string label, string affixes) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.NamedWithAffixes, label, affixes);
+
+    /// <summary>A number with its unit, in the language's order: <c>30 days</c>.</summary>
+    public static string ValueWithUnit(string number, string unit) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.ValueWithUnit, number, unit);
 
     /// <summary>
     /// What shape the typed row expects: <c>MM/DD/YYYY</c> in the United States,
@@ -328,6 +370,16 @@ public static class SdkStrings
         SdkResources.SortDroppedInto,
         SdkResources.SortCancelled);
 
+    /// <summary>What a reader hears while an item is carried over a zone by the keyboard, in the reader's culture: the
+    /// words <c>UI.DropZone</c> gives a zone when the app gives none (#2117).</summary>
+    public static ZoneAnnouncements Zones => new(
+        SdkResources.ZoneInstructions,
+        SdkResources.ZonePickedUp,
+        SdkResources.ZoneMoved,
+        SdkResources.ZoneRefused,
+        SdkResources.ZoneDropped,
+        SdkResources.ZoneCancelled);
+
     public static string UploadWaiting => SdkResources.UploadWaiting;
 
     /// <summary>How far a file got: "3.2 MB of 12 MB".</summary>
@@ -352,4 +404,61 @@ public static class SdkStrings
     /// <summary>What an upload area announces when a file did not arrive, with why.</summary>
     public static string UploadAnnounceFailed(string fileName, string reason) =>
         string.Format(CultureInfo.CurrentCulture, SdkResources.UploadAnnounceFailed, fileName, reason);
+
+    /// <summary>
+    /// Why <paramref name="policy"/> refuses a file, in the page's culture: the formats it takes, named as
+    /// the area's hint names them ("Only STL, OBJ files are accepted here."), or its largest size, in the
+    /// hint's unit ("The file is larger than the 250 MB accepted here."). An upload area's row says it, and
+    /// the server answers a refused file with the same words, in the culture the page names to it (#2026).
+    /// </summary>
+    public static string UploadRefused(UploadPolicy policy, UploadRefusal refusal) =>
+        refusal == UploadRefusal.Size
+            ? UploadRefusedSize(UploadSize(policy.MaxSize))
+            : UploadRefusedFormat(UploadFormats(policy));
+
+    /// <summary>A format refused: "Only STL, OBJ files are accepted here."</summary>
+    public static string UploadRefusedFormat(string formats) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.UploadRefusedFormat, formats);
+
+    /// <summary>A size refused: "The file is larger than the 250 MB accepted here."</summary>
+    public static string UploadRefusedSize(string size) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.UploadRefusedSize, size);
+
+    /// <summary>The formats a policy takes, as an upload area names them: "STL, OBJ", each once, empty for
+    /// a policy that takes any file.</summary>
+    internal static string UploadFormats(UploadPolicy policy)
+    {
+        var formats = new List<string>();
+        foreach (var filter in policy.Filters)
+        {
+            foreach (var extension in filter.Extensions)
+            {
+                var format = extension.TrimStart('.').ToUpperInvariant();
+                if (format.Length > 0 && !formats.Contains(format)) formats.Add(format);
+            }
+        }
+
+        return string.Join(", ", formats);
+    }
+
+    /// <summary>A size as a person reads it, in the page's culture: "512 B", "3.2 MB".</summary>
+    internal static string UploadSize(long bytes)
+    {
+        if (bytes < 1024) return bytes.ToString(CultureInfo.CurrentCulture) + " B";
+        var value = bytes / 1024.0;
+        var unit = "KB";
+        if (value >= 1024)
+        {
+            value /= 1024;
+            unit = "MB";
+        }
+
+        if (value >= 1024)
+        {
+            value /= 1024;
+            unit = "GB";
+        }
+
+        return value.ToString("0.#", CultureInfo.CurrentCulture) + " " + unit;
+    }
 }

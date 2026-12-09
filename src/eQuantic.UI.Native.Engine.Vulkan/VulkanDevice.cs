@@ -24,7 +24,11 @@ public sealed unsafe class VulkanDevice : IRhiDevice
     internal const uint LayoutPresentSrc = 1000001002;
 
     internal const uint FormatR8Unorm = 9;        // VK_FORMAT_R8_UNORM (A8 coverage — linear)
-    internal const uint FormatR8G8B8A8Srgb = 43;  // VK_FORMAT_R8G8B8A8_SRGB (targets + images)
+    // Every target the engine draws into stores ENCODED values, so the hardware blends them as the browser does
+    // (#1953). An image keeps its _SRGB view, so a Load hands the shader linear light, where an image is filtered.
+    internal const uint FormatR8G8B8A8Unorm = 37; // VK_FORMAT_R8G8B8A8_UNORM (targets and layers)
+    internal const uint FormatR8G8B8A8Srgb = 43;  // VK_FORMAT_R8G8B8A8_SRGB (images)
+    internal const uint FormatR32Sfloat = 100;    // VK_FORMAT_R32_SFLOAT (a mask's stops, #1938: sampled, never filtered)
 
     /// <summary>Ring stride: the spec caps <c>minUniformBufferOffsetAlignment</c> at 256.</summary>
     private const int UniformStride = 256;
@@ -35,7 +39,8 @@ public sealed unsafe class VulkanDevice : IRhiDevice
 
     private static readonly RhiPipelineKind[] RegistryKinds =
         [RhiPipelineKind.Sdf, RhiPipelineKind.TexturedA8, RhiPipelineKind.TexturedRgba,
-         RhiPipelineKind.LayerComposite, RhiPipelineKind.BlurDown, RhiPipelineKind.BlurUp];
+         RhiPipelineKind.LayerComposite, RhiPipelineKind.BlurDown, RhiPipelineKind.BlurUp,
+         RhiPipelineKind.TiledRgba, RhiPipelineKind.OpacityMaskComposite];
 
     private readonly IntPtr _instance;
     private readonly IntPtr _physicalDevice;
@@ -115,7 +120,7 @@ public sealed unsafe class VulkanDevice : IRhiDevice
             // swapchain format joins the registry with the Android shell, plan W5). First launch
             // compiles through the pipeline cache and persists it; later launches build from it.
             foreach (var kind in RegistryKinds)
-                CreatePipeline(FormatR8G8B8A8Srgb, kind);
+                CreatePipeline(FormatR8G8B8A8Unorm, kind);
             SavePipelineCache();
         }
         catch
@@ -184,17 +189,16 @@ public sealed unsafe class VulkanDevice : IRhiDevice
     {
         // COLOR_ATTACHMENT (written) | TRANSFER_SRC (readback) | SAMPLED (composited as a layer).
         const uint usage = 0x10 | 0x1 | 0x4;
-        var (image, memory, view) = CreateImage(width, height, FormatR8G8B8A8Srgb, usage);
-        var renderPass = RenderPass(FormatR8G8B8A8Srgb);
+        var (image, memory, view) = CreateImage(width, height, FormatR8G8B8A8Unorm, usage);
+        var renderPass = RenderPass(FormatR8G8B8A8Unorm);
         var framebuffer = CreateFramebuffer(renderPass, view, width, height);
         return new VulkanRenderTarget(this, image, memory, view, framebuffer, renderPass,
-            FormatR8G8B8A8Srgb, width, height);
+            FormatR8G8B8A8Unorm, width, height);
     }
 
     public IRhiTexture CreateTexture(TextureData data)
     {
-        var rgba = data.Format == TextureFormat.Rgba8;
-        var format = rgba ? FormatR8G8B8A8Srgb : FormatR8Unorm;
+        var format = FormatOf(data.Format);
         const uint usage = 0x2 | 0x4; // TRANSFER_DST | SAMPLED
         var (image, memory, view) = CreateImage(data.Width, data.Height, format, usage);
 
@@ -229,6 +233,16 @@ public sealed unsafe class VulkanDevice : IRhiDevice
         return new VulkanTexture(this, image, memory, view, data.Width, data.Height);
     }
 
+    /// <summary>The Vulkan format a texture of <paramref name="format"/> is created in: the one table every upload
+    /// reads, keyed by what the bytes MEAN. Each is sampled; none is asked to filter but the images' own.</summary>
+    private static uint FormatOf(TextureFormat format) => format switch
+    {
+        TextureFormat.A8 => FormatR8Unorm,
+        TextureFormat.Rgba8 => FormatR8G8B8A8Srgb,
+        TextureFormat.R32Float => FormatR32Sfloat,
+        _ => throw new NotSupportedException($"No Vulkan format for a {format} texture."),
+    };
+
     public IRhiCommandList Begin(IRhiRenderTarget target, Color clearColor)
     {
         if (_encoding)
@@ -253,9 +267,9 @@ public sealed unsafe class VulkanDevice : IRhiDevice
         };
         Vk.Check(Vk.vkBeginCommandBuffer(command, &beginInfo), "command buffer begin");
 
-        // Clear colors are written pre-encoding (linear) — mirror ColorSpace.ToPremultipliedLinear.
-        var linear = ColorSpace.ToPremultipliedLinear(clearColor);
-        var clearValue = new VkClearValue { R = linear.R, G = linear.G, B = linear.B, A = linear.A };
+        // The clear color is stored as every draw stores, encoded and premultiplied (ColorSpace.ToPremultiplied).
+        var clear = ColorSpace.ToPremultiplied(clearColor);
+        var clearValue = new VkClearValue { R = clear.R, G = clear.G, B = clear.B, A = clear.A };
         var passBegin = new VkRenderPassBeginInfo
         {
             SType = VkStructureType.RenderPassBeginInfo,
@@ -822,6 +836,8 @@ public sealed unsafe class VulkanDevice : IRhiDevice
         RhiPipelineKind.LayerComposite => "layer_composite",
         RhiPipelineKind.BlurDown => "blur_down",
         RhiPipelineKind.BlurUp => "blur_up",
+        RhiPipelineKind.TiledRgba => "tiled_rgba_fragment",
+        RhiPipelineKind.OpacityMaskComposite => "opacity_mask_composite",
         _ => "sdf_fragment",
     };
 

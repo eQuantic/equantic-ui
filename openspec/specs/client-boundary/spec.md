@@ -395,6 +395,30 @@ A comparison the compiler lowers SHALL ask the server-only fence of the equality
 - **WHEN** client code compares values whose `Equals` is not server-only by the same routes
 - **THEN** the build succeeds
 
+### Requirement: A type of the app no component reaches is server code
+
+The build SHALL write a module for a class, a record, a static class or a generated type of the app's own
+only when it is reached from the app's components (its pages and its layout among them) through the
+imports of sibling modules each written module holds, as a referenced project's type is. It SHALL say
+nothing a type never reached reported, and SHALL write no module for it. A component SHALL be a module
+wherever its file sits.
+
+#### Scenario: A class that reads a file, named by no component
+
+- **WHEN** an app declares `public static class Disk { public static bool Has(string path) => File.Exists(path); }` and no component names it
+- **THEN** the build succeeds, says nothing, and writes no module `Disk`
+
+#### Scenario: The same class, named by a page
+
+- **WHEN** a page shows `App.Model.Disk.Has("x") ? "kept" : "gone"`
+- **THEN** the build fails with EQ2112 at `Disk`'s file
+
+#### Scenario: A middleware and a generated regex
+
+- **WHEN** the dashboard sample holds a middleware that reads `HttpContext` and `System.IO.Path`, with no
+  `[ServerOnly]`, and a `[ServerOnly]` static class with a `[GeneratedRegex]`, and no component names either
+- **THEN** the sample builds with no error, and its served JavaScript is what it was without them
+
 ### Requirement: A subscription through a contract a server-only accessor fulfils is refused where it is written
 
 Client code whose `+=` or `-=` binds to an interface's event, or to an event that can be overridden, SHALL
@@ -427,7 +451,7 @@ type can be SHALL build.
 
 ### Requirement: A server mark on an accessor is refused where it is declared
 
-eqc SHALL fail the build with EQ2016 where the accessor is declared, naming the type, the member and the
+eqc SHALL fail the build with EQ2019 where the accessor is declared, naming the type, the member and the
 accessor, for `[ServerAction]` on any accessor, of an event, a property or an indexer, in any type it
 writes; and for `[ServerOnly]` on an accessor of a property or an indexer. The mark SHALL be read from
 the accessor's symbol, so an alias marks it too. `[ServerOnly]` on an event's `add` or `remove` SHALL keep
@@ -438,14 +462,14 @@ the accessor on the server, as before, and SHALL NOT be refused.
 - **WHEN** a component declares `public event Action Fired { [ServerAction] add => _f += value; remove => _f -= value; }`
   or `public string Label { [ServerAction] get => "x"; }`, or a class declares an event whose `add` is
   `[ServerAction]`
-- **THEN** the build fails with EQ2016 at the declaring file, naming `Fired` or `Label`, where it built, the
+- **THEN** the build fails with EQ2019 at the declaring file, naming `Fired` or `Label`, where it built, the
   component's `add` was left out of its twin in silence, its getter crossed, and the class's `add` crossed
 
 #### Scenario: A server-only accessor of a property or an indexer
 
 - **WHEN** `record Card(int Id)` declares `public string Note { [ServerOnly] get => "kept on the server"; }`, or
   `class Ledger` declares `public int this[int i] { [ServerOnly] get => i + 42; }`, and client code reads it
-- **THEN** the build fails with EQ2016 at the declaring file, naming the member, where the getter crossed into
+- **THEN** the build fails with EQ2019 at the declaring file, naming the member, where the getter crossed into
   the twin with its body
 
 #### Scenario: A server-only event accessor

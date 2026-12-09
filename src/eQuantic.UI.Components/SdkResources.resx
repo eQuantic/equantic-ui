@@ -129,6 +129,15 @@
   <data name="NextMonth" xml:space="preserve">
     <value>Next month</value>
   </data>
+  <data name="PreviousPage" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="NextPage" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="PageNumbered" xml:space="preserve">
+    <value>Page {0}</value>
+  </data>
   <data name="Today" xml:space="preserve">
     <value>Today</value>
   </data>
@@ -137,6 +146,9 @@
   </data>
   <data name="ChooseTime" xml:space="preserve">
     <value>Choose a time</value>
+  </data>
+  <data name="SelectHint" xml:space="preserve">
+    <value>Select…</value>
   </data>
   <data name="DateFormatLetters" xml:space="preserve">
     <value>DMY</value>
@@ -304,6 +316,12 @@
   <data name="UploadAnnounceFailed" xml:space="preserve">
     <value>{0} was not uploaded: {1}</value>
   </data>
+  <data name="UploadRefusedFormat" xml:space="preserve">
+    <value>Only {0} files are accepted here.</value>
+  </data>
+  <data name="UploadRefusedSize" xml:space="preserve">
+    <value>The file is larger than the {0} accepted here.</value>
+  </data>
   <data name="SortInstructions" xml:space="preserve">
     <value>Press Space to pick it up, the arrow keys to move it, and Space again to drop it.</value>
   </data>
@@ -328,6 +346,24 @@
   <data name="SortCancelled" xml:space="preserve">
     <value>Put {0} back where it was.</value>
   </data>
+  <data name="ZoneInstructions" xml:space="preserve">
+    <value>Press Space to pick it up, the arrow keys to move it, and Enter to drop it.</value>
+  </data>
+  <data name="ZonePickedUp" xml:space="preserve">
+    <value>Picked up {0}, {1}.</value>
+  </data>
+  <data name="ZoneMoved" xml:space="preserve">
+    <value>{0}, {1}.</value>
+  </data>
+  <data name="ZoneRefused" xml:space="preserve">
+    <value>{0} cannot go to {1}.</value>
+  </data>
+  <data name="ZoneDropped" xml:space="preserve">
+    <value>Dropped {0}, {1}.</value>
+  </data>
+  <data name="ZoneCancelled" xml:space="preserve">
+    <value>Put {0} back where it was.</value>
+  </data>
   <data name="TreeLoading" xml:space="preserve">
     <value>Loading…</value>
   </data>
@@ -345,5 +381,26 @@
   </data>
   <data name="TableColumns" xml:space="preserve">
     <value>Columns</value>
+  </data>
+  <data name="AmountExpected" xml:space="preserve">
+    <value>Enter an amount, such as {0}</value>
+  </data>
+  <data name="WholeNumberExpected" xml:space="preserve">
+    <value>Enter a whole number, such as {0}</value>
+  </data>
+  <data name="ValueBetween" xml:space="preserve">
+    <value>Enter a value from {0} to {1}</value>
+  </data>
+  <data name="ValueAtLeast" xml:space="preserve">
+    <value>Enter at least {0}</value>
+  </data>
+  <data name="ValueAtMost" xml:space="preserve">
+    <value>Enter at most {0}</value>
+  </data>
+  <data name="NamedWithAffixes" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="ValueWithUnit" xml:space="preserve">
+    <value>{0} {1}</value>
   </data>
 </root>

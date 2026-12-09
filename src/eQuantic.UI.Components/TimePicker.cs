@@ -18,14 +18,17 @@ public sealed class TimePicker : StatefulComponent
     private int _highlight;
 
     public TimePicker(TimeOnly? selected = null, Action<TimeOnly>? onChanged = null,
-        int stepMinutes = 30, TimeOnly? min = null, TimeOnly? max = null, string label = "")
+        int stepMinutes = 30, TimeOnly? min = null, TimeOnly? max = null, VisualNode? title = null,
+        InputTheme? style = null, string? semanticLabel = null)
     {
         Selected = selected;
         OnChanged = onChanged;
         StepMinutes = Step(stepMinutes);
         Min = min;
         Max = max;
-        Label = label;
+        Title = title;
+        SemanticLabel = semanticLabel;
+        Style = style;
     }
 
     public TimeOnly? Selected { get; private set; }
@@ -33,22 +36,52 @@ public sealed class TimePicker : StatefulComponent
     public int StepMinutes { get; private set; }
     public TimeOnly? Min { get; private set; }
     public TimeOnly? Max { get; private set; }
-    public string Label { get; private set; }
+    /// <summary>
+    /// What is drawn above the picker, in the label role and the secondary colour when it names neither, as a
+    /// field's title is (<see cref="TextInput.Title"/>), and what names the picker's combobox through its part (#2061).
+    /// </summary>
+    public VisualNode? Title { get; private set; }
+
+    /// <summary>The picker's name when it is not the title's words, never drawn; with neither, the SDK's word for
+    /// choosing a time names it.</summary>
+    public string? SemanticLabel { get; private set; }
+
+    /// <summary>This picker's own look, laid over the theme's <see cref="IAppTheme.Input"/> slot with
+    /// <see cref="InputTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
+    public InputTheme? Style { get; private set; }
+
     /// <summary>Backed by a field, so <see cref="AdoptConfig"/> can carry it: this instance is kept
     /// across the parent's rebuilds, and an <c>init</c> accessor cannot be written from there.</summary>
     public bool Disabled { get => _disabled; init => _disabled = value; }
     private bool _disabled;
 
+    /// <summary>The time this picker last reported, until its parent draws it again (#1780).</summary>
+    private TimeOnly? _reported;
+
+    /// <summary>A half of a picker that says the notice for the whole (<see cref="DateTimePicker"/>), so
+    /// this one says none: the halves only follow the whole, and the page made one mistake (#1780).</summary>
+    internal bool Composed { get => _composed; init => _composed = value; }
+    private bool _composed;
+
     public override void AdoptConfig(UiComponent next)
     {
         if (next is not TimePicker fresh) return;
+        // Drawn again with no time after it reported one, it shows none while the page keeps the time
+        // (DatePicker says why this is said).
+        if (_reported is { } said && fresh.Selected is null && !Composed)
+            DevelopmentNotices.Say($"A TimePicker reported {said:t} through onChanged and was drawn again with no time, "
+                + "so its field emptied: a picker shows the time it is handed. Hand it back the time onChanged reports.");
+        _reported = null;
         Selected = fresh.Selected;
         OnChanged = fresh.OnChanged;
         StepMinutes = Step(fresh.StepMinutes);
         Min = fresh.Min;
         Max = fresh.Max;
-        Label = fresh.Label;
+        Title = fresh.Title;
+        SemanticLabel = fresh.SemanticLabel;
+        Style = fresh.Style;
         _disabled = fresh.Disabled;
+        _composed = fresh.Composed;
     }
 
     /// <summary>The step both doors agree on — the constructor's and the adopt's. A step under a
@@ -58,11 +91,13 @@ public sealed class TimePicker : StatefulComponent
 
     public override VisualNode Build(ComponentContext context)
     {
+        var named = !string.IsNullOrWhiteSpace(SemanticLabel);
+        var title = TextInput.Drawn(Title);
         var theme = context.Theme;
-        // The theme's Input slot, then its control ladder, then the component's own (§3.10): the field
+        // The instance's style over the theme's Input slot, then its control ladder, then the component's own (§3.10): the field
         // and each row of its panel share the padding and the gap, and a row is the field's height
         // unless the slot names its own.
-        var input = theme.Input;
+        var input = InputTheme.Merge(theme.Input, Style);
         var height = ControlMetrics.Height(context, SizeVariant.Medium, input?.Controls);
         var paddingX = input?.PickerPaddingX ?? Space.S3;
         var gap = input?.PickerGap ?? Space.S2;
@@ -148,7 +183,8 @@ public sealed class TimePicker : StatefulComponent
             new Pressable(box, Disabled ? null : Toggle)
             {
                 Disabled = Disabled,
-                Label = Label.Length > 0 ? Label : SdkStrings.ChooseTime,
+                // Its semantic label names it, or else its drawn title through its part, or else the SDK's word (#2061).
+                Label = named ? SemanticLabel : title is null ? SdkStrings.ChooseTime : null,
                 Expanded = _open && !Disabled,
             },
             panel)
@@ -175,7 +211,20 @@ public sealed class TimePicker : StatefulComponent
         picker = new Shortcut(picker, KeyChord.ArrowUp,
             () => SetState(() => _highlight = Math.Max(0, highlight - 1))) { Enabled = moving };
         picker = new Shortcut(picker, KeyChord.Enter, () => Pick(times[highlight])) { Enabled = moving };
-        return picker;
+        if (title is null) return picker;
+
+        // The title above the picker, in a field's look and at a field's gap, naming the combobox through its part as a
+        // field's title names its entry, the two in one column, unless a semantic label names it (#2061).
+        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var drawn = new Box(new BoxStyle
+        {
+            Foreground = theme.TextSecondary,
+            Content = new ContentStyle { Role = input?.LabelRole ?? TypeRole.Label },
+            Padding = new EdgeInsets(0, 0, 0, input?.LabelGap ?? 6),
+        }, title);
+        column.Add(named ? drawn : new LabelPart(drawn));
+        column.Add(picker);
+        return column;
     }
 
     /// <summary>Every slot the step lands on, inside the allowed span.</summary>
@@ -195,6 +244,7 @@ public sealed class TimePicker : StatefulComponent
 
     private void Pick(TimeOnly time)
     {
+        if (OnChanged is not null) _reported = time;
         OnChanged?.Invoke(time);
         SetState(() => _open = false);
     }

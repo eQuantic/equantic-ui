@@ -9,7 +9,7 @@ event through its type or through an interface. An event declared with accessors
 record, a struct or a component, a primitive and an abstract base among the components, SHALL run its own, an
 explicit interface's and a static one included. An accessor marked `[ServerOnly]` SHALL stay on the server,
 written into no twin, and a subscription from client code that calls it SHALL be refused with EQ2010; a
-`[ServerAction]` on an accessor is refused where it is declared (EQ2016), in every type, and makes no action.
+`[ServerAction]` on an accessor is refused where it is declared (EQ2019), in every type, and makes no action.
 `+=` and `-=` on a delegate, a field,
 a local or a property of one, SHALL compose its invocation list as on an event.
 

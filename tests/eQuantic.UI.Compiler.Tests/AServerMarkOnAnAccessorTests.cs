@@ -168,11 +168,11 @@ public sealed class AServerMarkOnAnAccessorTests
 
         built.Failed.Should().BeTrue($"{name}: the mark makes no action and keeps nothing on the server");
         built.ErrorsIn("App").Should().Contain(line => line.StartsWith(solution.FileOf("App", declaredIn) + "(")
-                && line.Contains("error EQ2016") && line.Contains(member),
+                && line.Contains("error EQ2019") && line.Contains(member),
             $"{name}: the refusal is told at the accessor, naming its member:\n{built.Errors}");
     }
     /// <summary>
-    /// <c>[ServerOnly]</c> on an event's accessor is what keeps it on the server (#1445), and is no EQ2016: the
+    /// <c>[ServerOnly]</c> on an event's accessor is what keeps it on the server (#1445), and is no EQ2019: the
     /// build succeeds, the subscription through the accessor that crosses runs, and no twin holds the server-only
     /// body. A refusal widened to every <c>[ServerOnly]</c> accessor broke this, and only a conformance row,
     /// which skips without a bun, said so.
@@ -196,7 +196,7 @@ public sealed class AServerMarkOnAnAccessorTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse($"a [ServerOnly] event accessor stays on the server and is refused nowhere:\n{built.Errors}");
-        built.ErrorsIn("App").Should().NotContain(line => line.Contains("EQ2016"));
+        built.ErrorsIn("App").Should().NotContain(line => line.Contains("EQ2019"));
         built.Module("Vault").Should().Contain("$add$opened").And.NotContain("$remove$opened").And.NotContain("\"vault\"");
     }
 }

@@ -16,15 +16,22 @@ namespace EQuanticNativeApp;
 /// </summary>
 public sealed class AppShell : StatefulComponent
 {
-    private static readonly NavItem[] Destinations =
+    // Plain data, not nodes: the panel is built once for the phone and once for the docked layout, and a node
+    // belongs to ONE tree, so each build draws its own icon from the glyph.
+    private static readonly (Icons Icon, string Label)[] Destinations =
     [
-        new(Icons.Notifications, "Activity"),
-        new(Icons.Search, "Search"),
-        new(Icons.Person, "Profile"),
+        (Icons.Notifications, "Activity"),
+        (Icons.Search, "Search"),
+        (Icons.Person, "Profile"),
     ];
 
     private int _destination;
     private bool _open;
+
+    // The screen is built in both variants, and the key is what makes it ONE screen: when the window
+    // crosses 840dp (a phone turning to landscape, a window resized) its position moves into the other
+    // tree, and what it holds comes with it.
+    private readonly GlobalKey _screen = new("screen");
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -32,9 +39,9 @@ public sealed class AppShell : StatefulComponent
 
         VisualNode Screen() => _destination switch
         {
-            1 => new SearchScreen(),
-            2 => new ProfileScreen(),
-            _ => new ActivityScreen(),
+            1 => new SearchScreen { GlobalKey = _screen },
+            2 => new ProfileScreen { GlobalKey = _screen },
+            _ => new ActivityScreen { GlobalKey = _screen },
         };
 
         // Built fresh for each variant: the modal panel and the docked one are two trees, and a
@@ -63,15 +70,13 @@ public sealed class AppShell : StatefulComponent
 
         VisualNode Content(bool withMenuButton) =>
             new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill }
-                .With(new AppBar(Destinations[_destination].Label)
-                {
-                    // Docked, the bar has nothing to open — an affordance that opens what is
-                    // already open is exactly how an adaptive shell reads as broken.
-                    Leading = withMenuButton
+                // Docked, the bar has nothing to open — an affordance that opens what is
+                // already open is exactly how an adaptive shell reads as broken.
+                .With(AppBar(Destinations[_destination].Label,
+                    leading: withMenuButton
                         ? IconButton(Icon(Icons.Menu), "Open navigation",
                             onPressed: () => SetState(() => _open = true))
-                        : null,
-                })
+                        : null))
                 .With(Flexible(Screen()));
 
         // Compact: the content, with the panel as a LAYER over it. The Stack IS the layering.

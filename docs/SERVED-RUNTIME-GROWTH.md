@@ -70,12 +70,16 @@ of its own that the boot imports only when the server says it is on.
 The runtime is one bundle, so a feature added to it is paid by every page of every app, whether the app
 uses it or not. #1341's file saver is the plainest case: in proportion with what it delivered, and loaded
 by pages that never offer a file. That is the design, not a defect of any one pull request, and the
-budget is what makes each such cost a decision: past 1% of the record a change fails the test and has
-to record the budget again, saying what the bytes bought. Since #1489 it records a delta of its own,
+budget is what makes each such cost a decision. Since #1489 a change records a delta of its own,
 `Budgets/served-runtime/<branch>.json` with `deltaBytes` and `bought`, beside the base the last release
 folded, and the test holds the runtime to the base and every delta: two changes that each crossed the
-ceiling used to rewrite the one number and conflict on it, as the sections below show. A release
-folds the deltas into the base (`./scripts/fold-runtime-budget.sh`).
+ceiling used to rewrite the one number and conflict on it, as the sections below show. Since #1922 every
+change that grows the runtime records one, however small, and so does one that shrinks it, and what it records
+is the bytes it moved it by against the commit it is measured from, built there as BundleRuntime builds it: growth under the 1% margin
+passed unrecorded, and the first change past it was handed everyone's bytes, as the section since #1852
+shows. The 1% stays as the margin for measurement noise. A release folds the deltas into the base
+(`./scripts/fold-runtime-budget.sh`) and writes each as a row of this page, under its version, with the pull
+request that added it.
 
 ## Since the record of #1405
 
@@ -153,6 +157,7 @@ at 62e5680d2 measures 357,984, inside that base's 1%.
 | Pull request | Merge | Before | After | Gzip | Raw | What it delivered | In proportion |
 |---|---|---:|---:|---:|---:|---|---|
 | #1584 | | 357,984 | 361,698 | +3,714 | +29,011 | a LINQ query runs when it is walked, and a list changed while it is walked throws, as .NET's do | yes |
+| #1620 | | 370,922 | 372,479 | +1,557 | +5,069 | a date is written and read in the calendar of its culture, th-TH's Thai Buddhist years, fa-IR's Persian calendar and ar-SA's Um Al Qura, as .NET counts them | yes |
 
 It records a delta of 3,996 bytes, measured against the base rather than against `main`, which had grown
 282 bytes past it. It is the largest single growth the runtime has had, so it answers the three
@@ -186,3 +191,153 @@ forms they replaced, measured by writing them back and bundling again.
   a call per element, for `ToList`, `Count`, `First` and the others. A chain of generators cost five to
   nine times what the array methods did, measured when the walker was written, so the pushed half is what
   keeps a query's cost near theirs.
+
+#1620 is measured against `main` at 84e9b1381. Its 1,557 bytes are `utils/calendar.ts` (1,629 gzipped on its
+own, the Gregorian arithmetic `datetime.ts` already carried included) and the reader's and the writer's
+calls into it. The calendars' data is not in the runtime: a culture's format data carries its own
+calendar, measured by the server from .NET's (`CalendarBridge`), so only a page in a Persian or an Um Al
+Qura culture pays for that calendar's months: 385 bytes gzipped of fa-IR's data and 516 of ar-SA's. The
+Persian calendar's arithmetic in .NET computes each year from the equinox; carried in the runtime, every
+page would pay for it.
+
+## Since the record of #1852
+
+`main` grew 3,907 bytes past the base and its deltas from #1852's record to f79bec9da without a change recording
+them: each merge stayed inside the ceiling of its day, floor(390,447 × 1.01) = 394,351 before #1884's delta and
+floor(395,786 × 1.01) = 399,743 after it, until #1913, whose own 106 bytes met the second (#1922). #1852's merge (187ac4540) measures 390,447, the base and its own delta exactly, so the
+rows start there, measured as this page's tables are, at every first-parent merge that touched a source of the bundle.
+The method reproduces `main` at f79bec9da byte for byte: 399,693. #1880 and #1901 changed no byte of it.
+
+| Pull request | Merge | Before | After | Gzip | Raw | What it delivered | In proportion |
+|---|---|---:|---:|---:|---:|---|---|
+| #1871 | b7490b4fb | 390,447 | 390,955 | +508 | +2,212 | a month grid stops at its calendar's range | yes |
+| #1879 | 5d6ec6a1c | 390,955 | 391,019 | +64 | +324 | a pager speaks the reader's language | yes |
+| #1891 | 4ddb84f60 | 391,019 | 391,611 | +592 | +1,808 | uploads hold many files at once and several instances of an app | yes |
+| #1888 | a53d40924 | 391,611 | 391,673 | +62 | +232 | a table pan's click guard leaves with its click or its table | yes |
+| #1895 | 2dda360cc | 391,673 | 393,360 | +1,687 | +7,177 | a component builds its child against the box its parent gives it | yes |
+| #1884 | 3187a51df | 393,360 | 398,769 | +5,409 | +21,893 | a gesture of the app's own is recognized, in one arena with the SDK's | yes |
+| #1896 | f9b004ca6 | 398,769 | 398,836 | +67 | -111 | a hold's, a drag's, a lost press's and a pan's click guards are one owned guard | yes |
+| #1902 | 90f1d61fa | 398,836 | 399,183 | +347 | +1,065 | content takes the look its component hands down, and a string is a node | yes |
+| #1908 | 96323817f | 399,183 | 399,202 | +19 | +91 | Photon fills an even-odd shape by its rule, as the web does | yes |
+| #1917 | 525c9bf3f | 399,202 | 399,693 | +491 | +2,571 | inputs and pickers take a style of their own, and builders for what they repeat | yes |
+| **all** | | **390,447** | **399,693** | **+9,246** | **+37,262** | | |
+
+#1884 grew 5,409 bytes and recorded 5,339, so 70 of its bytes are among the 3,907. The rest is the nine other merges'
+growth, and the 3,907 are recorded as an entry of their own, `Budgets/served-runtime/main-growth-to-f79bec9da.json`,
+rather than inside the delta of the change that met the ceiling, so each delta says what its own change bought.
+
+Two older facts the same measurement shows. #1852's record held growth that was not its own: its 4,530 bytes, measured
+against the base, took in the 3,685 that the merges before it had grown past the base, since its own merge grew the
+bundle by 845. And 0.2.0-preview.72 (a27703d6a), whose release folded the base of 385,917, already measured 388,072,
+2,155 bytes over it.
+
+## The record of #1913
+
+| Pull request | Merge | Before | After | Gzip | Raw | What it delivered | In proportion |
+|---|---|---:|---:|---:|---:|---|---|
+| #1913 | e4f1de44e | 399,693 | 399,799 | +106 | +301 | a static generic class keeps its statics per closed type | yes |
+
+#1913 is measured against `main` at f79bec9da, which stood 50 bytes under the ceiling of the base and its two
+deltas, floor(395,786 × 1.01) = 399,743. Its 106 bytes are `statics` in `utils/closures.ts`, the object it makes
+once per closed type of a static generic class, which keeps that type's statics and its type initializer apart
+from every other closed type's, as .NET does (#1855). They are the helper's least shape: a mark of the closed type
+on that object, which nothing reads, was dropped to reach them. It records its own 106 bytes as its delta. The 3,907
+bytes `main` had grown past the base and its deltas without crossing the ceiling are other pull requests' growth,
+recorded as the entry of their own above.
+
+## The deltas 0.2.0-preview.73 folded
+
+The base went from 385,917 to 399,799 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-gesture-of-the-apps-own-is-recognized` | #1884 | +5,339 | An app's own gesture recognizers (#1563): the arena and its router written once in C# and run transpiled, the recognizer and its factories, RawGestureDetector's lowering, and the document's arena controller with the SDK's gestures as members |
+| `feat-text-runs-right-to-left-and-the-web-mirrors` | #1852 | +4,530 | Text direction on the web (#1568): TextDirection and Directionality in the vocabulary, the direction a component reads from its context, start and end written as logical CSS by the browser's lowering, and a culture switch that sets the document's dir. |
+| `fix-a-generic-classs-statics-are-kept-per-closure` | #1913 | +106 | A static generic class's statics per closed type (#1855): the runtime's statics, one object per closed type made from the class on first use, with its own type initializer state, measured over main at f79bec9da. |
+| `main-growth-to-f79bec9da` | #1923 | +3,907 | The growth main made past the base and its deltas without recording it, by first-parent merge from #1852's record (187ac4540) to f79bec9da, each measured as docs/SERVED-RUNTIME-GROWTH.md builds its tables: #1871 508, #1879 64, #1891 592, #1888 62, #1895 1,687, #1884 70 (of its 5,409, past the 5,339 it recorded), #1896 67, #1902 347, #1908 19, #1917 491. |
+
+## The deltas 0.2.0-preview.74 folded
+
+The base went from 399,799 to 404,333 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-texture-tiles-behind-a-surface` | #1950 | +3,203 | A box paints a list of patterns (#1937): the pattern classes and their refusals, the tile's SVG writer and data URL table, the seven background lists and the mode and contrast variants, and the More legs the twin's colour tokens now carry. |
+| `feat-icons-gestures-and-keys-follow-the-direction` | #1921 | +390 | The browser reads the direction where an element sits (readsRightToLeft): a horizontal drag, a sortable list, the arrow keys of an adjustable and a grid, and a horizontal scroll offset follow it, and a glyph that matches the direction turns (#1569) |
+| `feat-navigation-takes-a-style-and-builders` | #2000 | +449 | a navigation component takes a style of its own and builders for its parts |
+| `fix-a-date-pickers-calendar-stays-in-the-viewport` | #1944 | +355 | An anchored panel stays inside the viewport on the web (#1933): the runtime measures the panel CSS placed after each pass, on reach and on resize, and moves it by its translate, 8dp from the edge. |
+| `fix-a-select-is-named-by-its-label` | #1936 | +119 | a Select's label: drawn above the field and the combobox's name on every target (#1838) |
+| `fix-a-select-label-of-spaces-names-nothing` | #1994 | +20 | a Select's blank label names nothing, and UI.select hands labelHidden on (#1988) |
+| `fix-a-twin-passes-the-runtimes-strict-tsc` | #2007 | -2 | a twin passes the runtime's strict tsc, and an unread parameter already led by an underscore keeps its one (#1991, #1992) |
+
+## The deltas 0.2.0-preview.75 folded
+
+The base went from 404,333 to 410,272 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `build-the-sdk-writes-csharp-15-on-dotnet-10` | #2028 | -1 | the code keymap leaves a default out with a labeled continue instead of a flag (#2018) |
+| `feat-a-component-lays-out-its-children-in-csharp` | #2046 | +2,148 | A component lays out its children with a delegate written in C#, which the browser runs after its layout (#1556) |
+| `feat-a-part-names-or-describes-its-nameable` | #2041 | +1,153 | the parts that name and describe a dialog, a group or a field, on every target (#1916) |
+| `feat-a-server-action-validates-its-arguments` | #2036 | +578 | A Server Action refused by its arguments throws ServerValidationException, and a form puts its messages on its fields (#1984) |
+| `feat-a-subtree-fades-along-a-gradient` | #2042 | +1,153 | the twin of the opacity mask: OpacityMask with OpacityGradient, LinearOpacityGradient, RadialOpacityGradient, OpacityStop and RadialExtent, which an app names to fade a subtree along a gradient (#1938), and the lowering that writes its mask-image |
+| `feat-buttons-selection-and-progress-take-a-style-of-their-own` | #1999 | +207 | eleven components of the buttons, selection controls and progress family take a style of their own, and a radio group takes an option builder |
+| `fix-a-calendar-header-fits-its-column-and-starts-where-the-app-says` | #2029 | +386 | A calendar's short day names in the culture data (shortestDayNames), a leaving modal layer dropping its trap markers so the focus goes back to its opener, and the date picker's sheet arm (#2019, #2020) |
+| `fix-a-cast-of-an-enum-typed-any-passes-strict-tsc` | #2039 | +22 | A calendar reads its week start as (int)day again, a number no day has falling back to the culture's week, where it was a switch over the seven days (#2025) |
+| `fix-a-theme-colour-is-rewritten-once-in-a-composite-value` | #2049 | +65 | The atomizer's map reads a composite value once, start to end, so a theme colour's fallback is never rewritten again into another role's variable (#2009) |
+| `fix-an-app-tokens-higher-contrast-colours-reach-the-web` | #2013 | +228 | An app token's More pair behind the contrast toggles: tokenValue, the atomizer's map (whole values first, colours with a More pair first) and the canvas painter's Standard pair (#1951) |
+
+## The deltas 0.2.0-preview.75 folded
+
+The base went from 410,272 to 410,386 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `fix-the-browser-vocabulary-carries-the-custom-layouts` | #2059 | +114 | the custom layouts' factories and node kinds, which #1556 recorded but whose generated twins reached main from main's side of a merge, and the three wrappers the browser's layerCore did not see through (#2056) |
+
+## The deltas 0.2.0-preview.76 folded
+
+The base went from 410,386 to 421,453 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-framed-page-speaks-to-its-host` | #2079 | +1,525 | A WebFrame and the page in it talk: the frame's channel, its envelope, the browser's IFrameHost, and the refusal of a frame that talks without its origin (#2078) |
+| `feat-a-mask-engine-answers-what-dotnet-answers` | #2075 | +7,080 | the mask engine held to .NET's MaskedTextProvider, its editing and history, and a text entry's formatter (#1966) |
+| `feat-a-picker-is-named-by-its-drawn-title` | #2064 | +1,144 | a combobox is named by the part beside it, so a picker and a select are named by their drawn title (#2061) |
+| `feat-buttons-selection-and-progress-take-the-developers-content` | #2076 | +202 | buttons, chips, checkboxes and radio groups take the developer's own content (#1607): the content look of five controls, a chip's avatar and the words crossing as nodes |
+| `feat-inputs-and-pickers-take-the-developers-content` | #2063 | +820 | the fields name and describe their entry through the title and caption parts, take a semantic label, refuse a hidden title without one, and read a text through its plain content; the naming parts claim a self-named control against the naming parts alone (#1609) |
+| `feat-lists-and-tables-take-a-style-of-their-own` | #2084 | +296 | lists and tables take a style of their own (#1614): nine components read their family's slot under their own, a list lays its style over its rows, and a table's headings and cells take builders |
+
+## The deltas 0.2.0-preview.76 folded
+
+The base went from 421,453 to 421,473 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-lists-and-tables-take-the-developers-content` | #2089 | +20 | lists take the developer's own content (#1615): a row's title and subtitle, an accordion's header and a revealed action are nodes drawn in the look their component states |
+
+## The deltas 0.2.0-preview.77 folded
+
+The base went from 421,473 to 421,762 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-dialogs-menus-and-notices-take-a-style-of-their-own` | #2071 | +289 | thirteen components of the dialogs, menus and notices family take a style of their own, and a menu takes an item builder |
+
+## The deltas 0.2.0-preview.78 folded
+
+The base went from 421,762 to 421,881 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-number-field-can-take-a-sign` | #2107 | +42 | two signed kinds of entry, their keyboard on the web, and the money and number inputs asking for them below zero (#2077) |
+| `fix-an-uploads-refusal-speaks-the-pages-language` | #2106 | +77 | An upload's refusal in the page's culture: SdkStrings.uploadRefused with the formats and size helpers it shares with the hint, an upload's refusal kind, and the creation's address naming the page's culture (#2026) |
+
+## The deltas 0.2.0-preview.79 folded
+
+The base went from 421,881 to 424,700 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-block-lands-where-it-is-dropped` | #2121 | +2,810 | DropZone and DragItem (#2117): the zone controller that carries a block over a grid by pointer, finger and keyboard, the zone lowering, the transpiled ZonePlacement, and keeping a carried item dimmed across the app's builds |
+| `fix-a-field-that-takes-a-negative-always-opens-the-minus` | #2116 | +9 | autocorrect off on every value field, and the inputs' sign read from a minimum of zero or more (#2115) |

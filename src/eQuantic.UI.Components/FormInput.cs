@@ -19,17 +19,23 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class FormInput : StatelessComponent
 {
-    public FormInput(FormController form, string name, string label = "",
-        string? placeholder = null, string? helper = null, Icons? leading = null,
-        SizeVariant size = SizeVariant.Large)
+    public FormInput(FormController form, string name, VisualNode? title = null,
+        string? placeholder = null, VisualNode? helper = null, Icons? leading = null,
+        SizeVariant size = SizeVariant.Large, TextEntryKind kind = TextEntryKind.Text,
+        string? prefix = null, string? suffix = null, InputTheme? style = null, string? semanticLabel = null)
     {
         Form = form;
         Name = name;
-        Label = label;
+        Title = title;
+        SemanticLabel = semanticLabel;
         Placeholder = placeholder;
         Helper = helper;
         Leading = leading;
         Size = size;
+        Kind = kind;
+        Prefix = prefix;
+        Suffix = suffix;
+        Style = style;
     }
 
     public FormController Form { get; init; }
@@ -38,15 +44,36 @@ public sealed class FormInput : StatelessComponent
     /// form rebuilds and the name is the part that does not change.</summary>
     public string Name { get; init; }
 
-    public string Label { get; init; }
+    /// <summary>What is drawn above the field, naming it through its part: <see cref="TextInput.Title"/>.</summary>
+    public VisualNode? Title { get; init; }
+
+    /// <summary>The field's name when it is not the title's words, never drawn: <see cref="TextInput.SemanticLabel"/>.</summary>
+    public string? SemanticLabel { get; init; }
     public string? Placeholder { get; init; }
 
     /// <summary>The hint under the field while nothing is wrong. The error replaces it when there
     /// is one, and the line is always reserved, so a swap never shifts the form.</summary>
-    public string? Helper { get; init; }
+    public VisualNode? Helper { get; init; }
 
     public Icons? Leading { get; init; }
     public SizeVariant Size { get; init; }
+
+    /// <summary>What the field takes, as <see cref="TextInput.Kind"/>: a form's e-mail or phone field
+    /// opens that keyboard.</summary>
+    public TextEntryKind Kind { get; init; }
+
+    /// <summary>Drawn before the field's text and announced with its name, as <see cref="TextInput.Prefix"/>.</summary>
+    public string? Prefix { get; init; }
+
+    /// <summary>Drawn after the field's text and announced with its name, as <see cref="TextInput.Suffix"/>.</summary>
+    public string? Suffix { get; init; }
+
+    /// <summary>The field's own look, handed to the <see cref="TextInput"/> it draws.</summary>
+    public InputTheme? Style { get; init; }
+
+    /// <summary>The rule every edit passes through, handed to the <see cref="TextInput"/> it draws: <see cref="TextInput.Formatter"/>.</summary>
+    public ITextInputFormatter? Formatter { get; init; }
+
     public bool Obscure { get; init; }
     public bool Autofocus { get; init; }
     public bool Disabled { get; init; }
@@ -59,9 +86,11 @@ public sealed class FormInput : StatelessComponent
         // correct — a blank field is a visible, survivable answer.
         if (field is null) return new Box();
 
-        return new TextInput(field.Value, value => Form.Set(Name, value), Label,
-            Placeholder, Helper, field.VisibleError, Leading, Size)
+        return new TextInput(field.Value, value => Form.Set(Name, value), Title,
+            Placeholder, Helper, field.VisibleError, Leading, Size, kind: Kind, prefix: Prefix, suffix: Suffix,
+            style: Style, semanticLabel: SemanticLabel)
         {
+            Formatter = Formatter,
             Obscure = Obscure,
             Autofocus = Autofocus,
             Disabled = Disabled || Form.Submitting,
@@ -88,18 +117,21 @@ public sealed class FormInput : StatelessComponent
 /// </summary>
 public sealed class FormSubmit : StatelessComponent
 {
-    public FormSubmit(FormController form, string label, Func<Task> onSubmit,
-        Variant variant = Variant.Primary, SizeVariant size = SizeVariant.Medium)
+    public FormSubmit(FormController form, VisualNode child, Func<Task> onSubmit,
+        Variant variant = Variant.Primary, SizeVariant size = SizeVariant.Medium, ButtonTheme? style = null)
     {
         Form = form;
-        Label = label;
+        Child = child;
         OnSubmit = onSubmit;
         Variant = variant;
         Size = size;
+        Style = style;
     }
 
     public FormController Form { get; init; }
-    public string Label { get; init; }
+
+    /// <summary>What the submit button shows, handed to the <see cref="Button"/> it draws (#1607).</summary>
+    public VisualNode Child { get; init; }
     public Func<Task> OnSubmit { get; init; }
     public Variant Variant { get; init; }
     public SizeVariant Size { get; init; }
@@ -107,8 +139,14 @@ public sealed class FormSubmit : StatelessComponent
     /// <summary>Fills the row it sits in — what a dialog's confirm button does.</summary>
     public bool Wide { get; init; }
 
+    /// <summary>
+    /// The submit button's own style, which the <see cref="Button"/> it builds lays over the theme's
+    /// <see cref="IAppTheme.Button"/> slot.
+    /// </summary>
+    public ButtonTheme? Style { get; init; }
+
     public override VisualNode Build(ComponentContext context) =>
-        new Button(Label, Variant, Size)
+        new Button(Child, Variant, Size, style: Style)
         {
             Loading = Form.Submitting,
             Expand = Wide,

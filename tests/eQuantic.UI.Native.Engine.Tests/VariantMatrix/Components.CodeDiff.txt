@@ -1,6 +1,6 @@
 ## Small · Comfortable
 ### web
-<div data-eq-unmeasured="" class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl">
+<div data-eq-unmeasured="" dir="ltr" class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl">
 <div class="eq-11yg588 eq-19dgm5h eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp" data-eq-shortcut="f7 shift+f7 alt+f5 alt+shift+f5">
 <div class="eq-19dgm5h eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-5ew4ww">
@@ -12,7 +12,7 @@
 <button disabled="" aria-label="Previous change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -22,17 +22,17 @@
 <button disabled="" aria-label="Next change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
 </div>
 </div>
 </button>
-<button aria-label="Show inline" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-g7fowl eq-hw1jqi eq-a51p1u eq-teoc5m">
+<button class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
+<div class="eq-1eb13m5 eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi eq-a51p1u eq-teoc5m">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-y9mhin">Show inline</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-y9mhin">Show inline</span>
 </div>
 </div>
 </button>
@@ -44,7 +44,7 @@
 <div class="eq-11yg588 eq-1eb13m5 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-15y68qx eq-1eb13m5 eq-1tab6xc eq-bo3n4y eq-g7fowl eq-w67arb">
+<div class="eq-15y68qx eq-1eb13m5 eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1x60j26 eq-5augbd eq-a53ok4 eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
@@ -52,8 +52,8 @@
 </div>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
-<div class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
+<div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
+<div dir="ltr" aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl eq-q6da9m">
 <div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-15y68qx eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -82,7 +82,7 @@
 <div class="eq-11yg588 eq-1eb13m5 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-15y68qx eq-1eb13m5 eq-1tab6xc eq-bo3n4y eq-g7fowl eq-w67arb">
+<div class="eq-15y68qx eq-1eb13m5 eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1x60j26 eq-5augbd eq-a53ok4 eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
@@ -90,8 +90,8 @@
 </div>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
-<div class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
+<div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
+<div dir="ltr" aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl eq-q6da9m">
 <div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-15y68qx eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -143,7 +143,9 @@
 .eq-1o1uad7{border-radius:10px}
 .eq-1o3sr2w{cursor:text}
 .eq-1or4gpz{height:16px}
+.eq-1p0bb5o{padding-block:0}
 .eq-1rghpwu{color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
+.eq-1s3y8t{padding-inline:0 12px}
 .eq-1su9m49{height:32px}
 .eq-1tab6xc{width:12px}
 .eq-1uhnwvg{flex-direction:row}
@@ -152,12 +154,12 @@
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1x60j26{line-height:16px}
 .eq-1xtjgfe{width:32px}
-.eq-1xwp9fx{color:light-dark(#4b556361, #c7d1dc61)}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
 .eq-6gdbvu{justify-content:center}
+.eq-6mv1cu{color:var(--eq-on-more, light-dark(#4b556361, #c7d1dc61)) var(--eq-on-std, light-dark(#2b344161, #dee9f461))}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-a486u3{-webkit-user-select:none}
@@ -191,7 +193,6 @@
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-v9un6z{gap:6px}
-.eq-w67arb{padding:0 12px 0 0}
 .eq-y9mhin{font-weight:600}
 .eq-yjvyu6{background-color:var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 ### semantics
@@ -206,73 +207,76 @@ StaticText "1"
 TextField "Modified" (value "")
 ### photon
 CodeDiff 0 0 480x82
-  Box 0 0 480x82
-    Shortcut 0 0 480x82
+  Directionality 0 0 480x82
+    Box 0 0 480x82
       Shortcut 0 0 480x82
         Shortcut 0 0 480x82
           Shortcut 0 0 480x82
-            Column 0 0 480x82
-              Row 0 0 480x32
-                Flexible 0 8 261.58x16
-                  Text 0 8 261.58x16 1 line(s)
-                Text 269.58 8.5 11.64x15 1 line(s)
-                Text 289.22 8.5 11.64x15 1 line(s)
-                IconButton 308.86 0 32x32
-                  Pressable 308.86 0 32x32
-                    Box 308.86 0 32x32
-                      Row 308.86 0 32x32
-                        Icon 316.86 8 16x16
-                IconButton 348.86 0 32x32
-                  Pressable 348.86 0 32x32
-                    Box 348.86 0 32x32
-                      Row 348.86 0 32x32
-                        Icon 356.86 8 16x16
-                Button 388.86 0 91.14x32
-                  Pressable 388.86 0 91.14x32
-                    Box 388.86 0 91.14x32
-                      Row 400.86 0 67.14x32
-                        Text 400.86 8 67.14x16 1 line(s)
-              Box 0 40 480x42
-                Row 0 40 480x42
-                  Flexible 0 40 239.5x42
-                    Row 0 40 239.5x42
-                      Column 0 40 26x30
-                        Box 0 52 26x18
-                          Row 0 52 14x18
-                            Text 7.24 53 6.76x16 1 line(s)
-                      Flexible 26 40 213.5x42
-                        ScrollView 26 40 213.5x42
-                          CodeSurface 26 40 6.76x42
-                            CodeBlock 26 40 6.76x42
-                              Box 26 40 6.76x42
-                                Box 26 40 6.76x42
-                                  Column 26 52 6.76x18
-                                    Row 26 52 6.76x18
-                                      Box 26 53 24x16
-                                        Row 38 53 0x16
-                                          Text 38 53 0x16 1 line(s)
-                  Box 239.5 40 1x42
-                  Flexible 240.5 40 239.5x42
-                    Row 240.5 40 239.5x42
-                      Column 240.5 40 26x30
-                        Box 240.5 52 26x18
-                          Row 240.5 52 14x18
-                            Text 247.74 53 6.76x16 1 line(s)
-                      Flexible 266.5 40 213.5x42
-                        ScrollView 266.5 40 213.5x42
-                          CodeSurface 266.5 40 6.76x42
-                            CodeBlock 266.5 40 6.76x42
-                              Box 266.5 40 6.76x42
-                                Box 266.5 40 6.76x42
-                                  Column 266.5 52 6.76x18
-                                    Row 266.5 52 6.76x18
-                                      Box 266.5 53 24x16
-                                        Row 278.5 53 0x16
-                                          Text 278.5 53 0x16 1 line(s)
+            Shortcut 0 0 480x82
+              Column 0 0 480x82
+                Row 0 0 480x32
+                  Flexible 0 8 261.58x16
+                    Text 0 8 261.58x16 1 line(s)
+                  Text 269.58 8.5 11.64x15 1 line(s)
+                  Text 289.22 8.5 11.64x15 1 line(s)
+                  IconButton 308.86 0 32x32
+                    Pressable 308.86 0 32x32
+                      Box 308.86 0 32x32
+                        Row 308.86 0 32x32
+                          Icon 316.86 8 16x16
+                  IconButton 348.86 0 32x32
+                    Pressable 348.86 0 32x32
+                      Box 348.86 0 32x32
+                        Row 348.86 0 32x32
+                          Icon 356.86 8 16x16
+                  Button 388.86 0 91.14x32
+                    Pressable 388.86 0 91.14x32
+                      Box 388.86 0 91.14x32
+                        Row 400.86 0 67.14x32
+                          Text 400.86 8 67.14x16 1 line(s)
+                Box 0 40 480x42
+                  Row 0 40 480x42
+                    Flexible 0 40 239.5x42
+                      Row 0 40 239.5x42
+                        Column 0 40 26x30
+                          Box 0 52 26x18
+                            Row 0 52 14x18
+                              Text 7.24 53 6.76x16 1 line(s)
+                        Flexible 26 40 213.5x42
+                          ScrollView 26 40 213.5x42
+                            CodeSurface 26 40 6.76x42
+                              CodeBlock 26 40 6.76x42
+                                Directionality 26 40 6.76x42
+                                  Box 26 40 6.76x42
+                                    Box 26 40 6.76x42
+                                      Column 26 52 6.76x18
+                                        Row 26 52 6.76x18
+                                          Box 26 53 24x16
+                                            Row 38 53 0x16
+                                              Text 38 53 0x16 1 line(s)
+                    Box 239.5 40 1x42
+                    Flexible 240.5 40 239.5x42
+                      Row 240.5 40 239.5x42
+                        Column 240.5 40 26x30
+                          Box 240.5 52 26x18
+                            Row 240.5 52 14x18
+                              Text 247.74 53 6.76x16 1 line(s)
+                        Flexible 266.5 40 213.5x42
+                          ScrollView 266.5 40 213.5x42
+                            CodeSurface 266.5 40 6.76x42
+                              CodeBlock 266.5 40 6.76x42
+                                Directionality 266.5 40 6.76x42
+                                  Box 266.5 40 6.76x42
+                                    Box 266.5 40 6.76x42
+                                      Column 266.5 52 6.76x18
+                                        Row 266.5 52 6.76x18
+                                          Box 266.5 53 24x16
+                                            Row 278.5 53 0x16
+                                              Text 278.5 53 0x16 1 line(s)
 
 ## Small · Compact
 ### web
-<div data-eq-unmeasured="" class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl">
+<div data-eq-unmeasured="" dir="ltr" class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl">
 <div class="eq-11yg588 eq-19dgm5h eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp" data-eq-shortcut="f7 shift+f7 alt+f5 alt+shift+f5">
 <div class="eq-19dgm5h eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-5ew4ww">
@@ -284,7 +288,7 @@ CodeDiff 0 0 480x82
 <button disabled="" aria-label="Previous change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eb13m5 eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -294,17 +298,17 @@ CodeDiff 0 0 480x82
 <button disabled="" aria-label="Next change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eb13m5 eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
 </div>
 </div>
 </button>
-<button aria-label="Show inline" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-11kg7e8 eq-1eb13m5 eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-g7fowl eq-a51p1u eq-teoc5m">
+<button class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
+<div class="eq-11kg7e8 eq-1eb13m5 eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-a51p1u eq-teoc5m">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-7gvrt4 eq-eo53tp eq-epaxs4 eq-mbtjfn eq-quo2cj eq-y9mhin">Show inline</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-eo53tp eq-epaxs4 eq-mbtjfn eq-quo2cj eq-y9mhin">Show inline</span>
 </div>
 </div>
 </button>
@@ -316,7 +320,7 @@ CodeDiff 0 0 480x82
 <div class="eq-11yg588 eq-1eb13m5 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-1eb13m5 eq-1tab6xc eq-bo3n4y eq-g7fowl eq-u2glnw eq-w67arb">
+<div class="eq-1eb13m5 eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-g7fowl eq-u2glnw">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-5augbd eq-eo53tp eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-quo2cj eq-swcwi">1</span>
 </div>
@@ -324,8 +328,8 @@ CodeDiff 0 0 480x82
 </div>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
-<div class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
+<div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
+<div dir="ltr" aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl eq-q6da9m">
 <div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-u2glnw">
@@ -354,7 +358,7 @@ CodeDiff 0 0 480x82
 <div class="eq-11yg588 eq-1eb13m5 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-1eb13m5 eq-1tab6xc eq-bo3n4y eq-g7fowl eq-u2glnw eq-w67arb">
+<div class="eq-1eb13m5 eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-g7fowl eq-u2glnw">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-5augbd eq-eo53tp eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-quo2cj eq-swcwi">1</span>
 </div>
@@ -362,8 +366,8 @@ CodeDiff 0 0 480x82
 </div>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
-<div class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
+<div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
+<div dir="ltr" aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl eq-q6da9m">
 <div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-u2glnw">
@@ -416,19 +420,21 @@ CodeDiff 0 0 480x82
 .eq-1o1uad7{border-radius:10px}
 .eq-1o3sr2w{cursor:text}
 .eq-1or4gpz{height:16px}
+.eq-1p0bb5o{padding-block:0}
 .eq-1rghpwu{color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
+.eq-1s3y8t{padding-inline:0 12px}
 .eq-1tab6xc{width:12px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1uykvw{padding:0}
 .eq-1vzw3dm{min-width:64px}
 .eq-1w1wt6p{align-items:flex-start}
-.eq-1xwp9fx{color:light-dark(#4b556361, #c7d1dc61)}
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
 .eq-6gdbvu{justify-content:center}
+.eq-6mv1cu{color:var(--eq-on-more, light-dark(#4b556361, #c7d1dc61)) var(--eq-on-std, light-dark(#2b344161, #dee9f461))}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-a486u3{-webkit-user-select:none}
@@ -464,7 +470,6 @@ CodeDiff 0 0 480x82
 }
 .eq-u2glnw{height:17px}
 .eq-v9un6z{gap:6px}
-.eq-w67arb{padding:0 12px 0 0}
 .eq-y9mhin{font-weight:600}
 .eq-yjvyu6{background-color:var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 ### semantics
@@ -479,73 +484,76 @@ StaticText "1"
 TextField "Modified" (value "")
 ### photon
 CodeDiff 0 0 480x75
-  Box 0 0 480x75
-    Shortcut 0 0 480x75
+  Directionality 0 0 480x75
+    Box 0 0 480x75
       Shortcut 0 0 480x75
         Shortcut 0 0 480x75
           Shortcut 0 0 480x75
-            Column 0 0 480x75
-              Row 0 0 480x26
-                Flexible 0 5 289.2x16
-                  Text 0 5 289.2x16 1 line(s)
-                Text 297.2 5.5 11.64x15 1 line(s)
-                Text 316.84 5.5 11.64x15 1 line(s)
-                IconButton 336.48 0 26x26
-                  Pressable 336.48 0 26x26
-                    Box 336.48 0 26x26
-                      Row 336.48 0 26x26
-                        Icon 341.48 5 16x16
-                IconButton 370.48 0 26x26
-                  Pressable 370.48 0 26x26
-                    Box 370.48 0 26x26
-                      Row 370.48 0 26x26
-                        Icon 375.48 5 16x16
-                Button 404.48 0 75.52x26
-                  Pressable 404.48 0 75.52x26
-                    Box 404.48 0 75.52x26
-                      Row 412.48 0 59.52x26
-                        Text 412.48 5.75 59.52x14.5 1 line(s)
-              Box 0 34 480x41
-                Row 0 34 480x41
-                  Flexible 0 34 239.5x41
-                    Row 0 34 239.5x41
-                      Column 0 34 24x29
-                        Box 0 46 24x17
-                          Row 0 46 12x17
-                            Text 6.02 47.25 5.98x14.5 1 line(s)
-                      Flexible 24 34 215.5x41
-                        ScrollView 24 34 215.5x41
-                          CodeSurface 24 34 5.98x41
-                            CodeBlock 24 34 5.98x41
-                              Box 24 34 5.98x41
-                                Box 24 34 5.98x41
-                                  Column 24 46 5.98x17
-                                    Row 24 46 5.98x17
-                                      Box 24 47.25 24x14.5
-                                        Row 36 47.25 0x14.5
-                                          Text 36 47.25 0x14.5 1 line(s)
-                  Box 239.5 34 1x41
-                  Flexible 240.5 34 239.5x41
-                    Row 240.5 34 239.5x41
-                      Column 240.5 34 24x29
-                        Box 240.5 46 24x17
-                          Row 240.5 46 12x17
-                            Text 246.52 47.25 5.98x14.5 1 line(s)
-                      Flexible 264.5 34 215.5x41
-                        ScrollView 264.5 34 215.5x41
-                          CodeSurface 264.5 34 5.98x41
-                            CodeBlock 264.5 34 5.98x41
-                              Box 264.5 34 5.98x41
-                                Box 264.5 34 5.98x41
-                                  Column 264.5 46 5.98x17
-                                    Row 264.5 46 5.98x17
-                                      Box 264.5 47.25 24x14.5
-                                        Row 276.5 47.25 0x14.5
-                                          Text 276.5 47.25 0x14.5 1 line(s)
+            Shortcut 0 0 480x75
+              Column 0 0 480x75
+                Row 0 0 480x26
+                  Flexible 0 5 289.2x16
+                    Text 0 5 289.2x16 1 line(s)
+                  Text 297.2 5.5 11.64x15 1 line(s)
+                  Text 316.84 5.5 11.64x15 1 line(s)
+                  IconButton 336.48 0 26x26
+                    Pressable 336.48 0 26x26
+                      Box 336.48 0 26x26
+                        Row 336.48 0 26x26
+                          Icon 341.48 5 16x16
+                  IconButton 370.48 0 26x26
+                    Pressable 370.48 0 26x26
+                      Box 370.48 0 26x26
+                        Row 370.48 0 26x26
+                          Icon 375.48 5 16x16
+                  Button 404.48 0 75.52x26
+                    Pressable 404.48 0 75.52x26
+                      Box 404.48 0 75.52x26
+                        Row 412.48 0 59.52x26
+                          Text 412.48 5.75 59.52x14.5 1 line(s)
+                Box 0 34 480x41
+                  Row 0 34 480x41
+                    Flexible 0 34 239.5x41
+                      Row 0 34 239.5x41
+                        Column 0 34 24x29
+                          Box 0 46 24x17
+                            Row 0 46 12x17
+                              Text 6.02 47.25 5.98x14.5 1 line(s)
+                        Flexible 24 34 215.5x41
+                          ScrollView 24 34 215.5x41
+                            CodeSurface 24 34 5.98x41
+                              CodeBlock 24 34 5.98x41
+                                Directionality 24 34 5.98x41
+                                  Box 24 34 5.98x41
+                                    Box 24 34 5.98x41
+                                      Column 24 46 5.98x17
+                                        Row 24 46 5.98x17
+                                          Box 24 47.25 24x14.5
+                                            Row 36 47.25 0x14.5
+                                              Text 36 47.25 0x14.5 1 line(s)
+                    Box 239.5 34 1x41
+                    Flexible 240.5 34 239.5x41
+                      Row 240.5 34 239.5x41
+                        Column 240.5 34 24x29
+                          Box 240.5 46 24x17
+                            Row 240.5 46 12x17
+                              Text 246.52 47.25 5.98x14.5 1 line(s)
+                        Flexible 264.5 34 215.5x41
+                          ScrollView 264.5 34 215.5x41
+                            CodeSurface 264.5 34 5.98x41
+                              CodeBlock 264.5 34 5.98x41
+                                Directionality 264.5 34 5.98x41
+                                  Box 264.5 34 5.98x41
+                                    Box 264.5 34 5.98x41
+                                      Column 264.5 46 5.98x17
+                                        Row 264.5 46 5.98x17
+                                          Box 264.5 47.25 24x14.5
+                                            Row 276.5 47.25 0x14.5
+                                              Text 276.5 47.25 0x14.5 1 line(s)
 
 ## Medium · Comfortable
 ### web
-<div data-eq-unmeasured="" class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl">
+<div data-eq-unmeasured="" dir="ltr" class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl">
 <div class="eq-11yg588 eq-19dgm5h eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp" data-eq-shortcut="f7 shift+f7 alt+f5 alt+shift+f5">
 <div class="eq-19dgm5h eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-5ew4ww">
@@ -557,7 +565,7 @@ CodeDiff 0 0 480x75
 <button disabled="" aria-label="Previous change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -567,17 +575,17 @@ CodeDiff 0 0 480x75
 <button disabled="" aria-label="Next change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
 </div>
 </div>
 </button>
-<button aria-label="Show inline" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-g7fowl eq-hw1jqi eq-a51p1u eq-teoc5m">
+<button class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
+<div class="eq-1eb13m5 eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi eq-a51p1u eq-teoc5m">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-y9mhin">Show inline</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-y9mhin">Show inline</span>
 </div>
 </div>
 </button>
@@ -589,7 +597,7 @@ CodeDiff 0 0 480x75
 <div class="eq-11yg588 eq-1eb13m5 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-1eb13m5 eq-1tab6xc eq-bo3n4y eq-g7fowl eq-iuiqgs eq-w67arb">
+<div class="eq-1eb13m5 eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-g7fowl eq-iuiqgs">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1cb9own eq-5augbd eq-epaxs4 eq-jsw0f2 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
@@ -597,8 +605,8 @@ CodeDiff 0 0 480x75
 </div>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
-<div class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
+<div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
+<div dir="ltr" aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl eq-q6da9m">
 <div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-iuiqgs eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -627,7 +635,7 @@ CodeDiff 0 0 480x75
 <div class="eq-11yg588 eq-1eb13m5 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-1eb13m5 eq-1tab6xc eq-bo3n4y eq-g7fowl eq-iuiqgs eq-w67arb">
+<div class="eq-1eb13m5 eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-g7fowl eq-iuiqgs">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1cb9own eq-5augbd eq-epaxs4 eq-jsw0f2 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
@@ -635,8 +643,8 @@ CodeDiff 0 0 480x75
 </div>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
-<div class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
+<div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
+<div dir="ltr" aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl eq-q6da9m">
 <div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-iuiqgs eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -688,7 +696,9 @@ CodeDiff 0 0 480x75
 .eq-1o1uad7{border-radius:10px}
 .eq-1o3sr2w{cursor:text}
 .eq-1or4gpz{height:16px}
+.eq-1p0bb5o{padding-block:0}
 .eq-1rghpwu{color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
+.eq-1s3y8t{padding-inline:0 12px}
 .eq-1su9m49{height:32px}
 .eq-1tab6xc{width:12px}
 .eq-1uhnwvg{flex-direction:row}
@@ -697,12 +707,12 @@ CodeDiff 0 0 480x75
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1x60j26{line-height:16px}
 .eq-1xtjgfe{width:32px}
-.eq-1xwp9fx{color:light-dark(#4b556361, #c7d1dc61)}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
 .eq-6gdbvu{justify-content:center}
+.eq-6mv1cu{color:var(--eq-on-more, light-dark(#4b556361, #c7d1dc61)) var(--eq-on-std, light-dark(#2b344161, #dee9f461))}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-a486u3{-webkit-user-select:none}
@@ -738,7 +748,6 @@ CodeDiff 0 0 480x75
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-v9un6z{gap:6px}
-.eq-w67arb{padding:0 12px 0 0}
 .eq-y9mhin{font-weight:600}
 .eq-yjvyu6{background-color:var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 ### semantics
@@ -753,73 +762,76 @@ StaticText "1"
 TextField "Modified" (value "")
 ### photon
 CodeDiff 0 0 480x86
-  Box 0 0 480x86
-    Shortcut 0 0 480x86
+  Directionality 0 0 480x86
+    Box 0 0 480x86
       Shortcut 0 0 480x86
         Shortcut 0 0 480x86
           Shortcut 0 0 480x86
-            Column 0 0 480x86
-              Row 0 0 480x32
-                Flexible 0 8 261.58x16
-                  Text 0 8 261.58x16 1 line(s)
-                Text 269.58 8.5 11.64x15 1 line(s)
-                Text 289.22 8.5 11.64x15 1 line(s)
-                IconButton 308.86 0 32x32
-                  Pressable 308.86 0 32x32
-                    Box 308.86 0 32x32
-                      Row 308.86 0 32x32
-                        Icon 316.86 8 16x16
-                IconButton 348.86 0 32x32
-                  Pressable 348.86 0 32x32
-                    Box 348.86 0 32x32
-                      Row 348.86 0 32x32
-                        Icon 356.86 8 16x16
-                Button 388.86 0 91.14x32
-                  Pressable 388.86 0 91.14x32
-                    Box 388.86 0 91.14x32
-                      Row 400.86 0 67.14x32
-                        Text 400.86 8 67.14x16 1 line(s)
-              Box 0 40 480x46
-                Row 0 40 480x46
-                  Flexible 0 40 239.5x46
-                    Row 0 40 239.5x46
-                      Column 0 40 28x34
-                        Box 0 52 28x22
-                          Row 0 52 16x22
-                            Text 8.2 53.5 7.8x19 1 line(s)
-                      Flexible 28 40 211.5x46
-                        ScrollView 28 40 211.5x46
-                          CodeSurface 28 40 7.8x46
-                            CodeBlock 28 40 7.8x46
-                              Box 28 40 7.8x46
-                                Box 28 40 7.8x46
-                                  Column 28 52 7.8x22
-                                    Row 28 52 7.8x22
-                                      Box 28 53.5 24x19
-                                        Row 40 53.5 0x19
-                                          Text 40 53.5 0x19 1 line(s)
-                  Box 239.5 40 1x46
-                  Flexible 240.5 40 239.5x46
-                    Row 240.5 40 239.5x46
-                      Column 240.5 40 28x34
-                        Box 240.5 52 28x22
-                          Row 240.5 52 16x22
-                            Text 248.7 53.5 7.8x19 1 line(s)
-                      Flexible 268.5 40 211.5x46
-                        ScrollView 268.5 40 211.5x46
-                          CodeSurface 268.5 40 7.8x46
-                            CodeBlock 268.5 40 7.8x46
-                              Box 268.5 40 7.8x46
-                                Box 268.5 40 7.8x46
-                                  Column 268.5 52 7.8x22
-                                    Row 268.5 52 7.8x22
-                                      Box 268.5 53.5 24x19
-                                        Row 280.5 53.5 0x19
-                                          Text 280.5 53.5 0x19 1 line(s)
+            Shortcut 0 0 480x86
+              Column 0 0 480x86
+                Row 0 0 480x32
+                  Flexible 0 8 261.58x16
+                    Text 0 8 261.58x16 1 line(s)
+                  Text 269.58 8.5 11.64x15 1 line(s)
+                  Text 289.22 8.5 11.64x15 1 line(s)
+                  IconButton 308.86 0 32x32
+                    Pressable 308.86 0 32x32
+                      Box 308.86 0 32x32
+                        Row 308.86 0 32x32
+                          Icon 316.86 8 16x16
+                  IconButton 348.86 0 32x32
+                    Pressable 348.86 0 32x32
+                      Box 348.86 0 32x32
+                        Row 348.86 0 32x32
+                          Icon 356.86 8 16x16
+                  Button 388.86 0 91.14x32
+                    Pressable 388.86 0 91.14x32
+                      Box 388.86 0 91.14x32
+                        Row 400.86 0 67.14x32
+                          Text 400.86 8 67.14x16 1 line(s)
+                Box 0 40 480x46
+                  Row 0 40 480x46
+                    Flexible 0 40 239.5x46
+                      Row 0 40 239.5x46
+                        Column 0 40 28x34
+                          Box 0 52 28x22
+                            Row 0 52 16x22
+                              Text 8.2 53.5 7.8x19 1 line(s)
+                        Flexible 28 40 211.5x46
+                          ScrollView 28 40 211.5x46
+                            CodeSurface 28 40 7.8x46
+                              CodeBlock 28 40 7.8x46
+                                Directionality 28 40 7.8x46
+                                  Box 28 40 7.8x46
+                                    Box 28 40 7.8x46
+                                      Column 28 52 7.8x22
+                                        Row 28 52 7.8x22
+                                          Box 28 53.5 24x19
+                                            Row 40 53.5 0x19
+                                              Text 40 53.5 0x19 1 line(s)
+                    Box 239.5 40 1x46
+                    Flexible 240.5 40 239.5x46
+                      Row 240.5 40 239.5x46
+                        Column 240.5 40 28x34
+                          Box 240.5 52 28x22
+                            Row 240.5 52 16x22
+                              Text 248.7 53.5 7.8x19 1 line(s)
+                        Flexible 268.5 40 211.5x46
+                          ScrollView 268.5 40 211.5x46
+                            CodeSurface 268.5 40 7.8x46
+                              CodeBlock 268.5 40 7.8x46
+                                Directionality 268.5 40 7.8x46
+                                  Box 268.5 40 7.8x46
+                                    Box 268.5 40 7.8x46
+                                      Column 268.5 52 7.8x22
+                                        Row 268.5 52 7.8x22
+                                          Box 268.5 53.5 24x19
+                                            Row 280.5 53.5 0x19
+                                              Text 280.5 53.5 0x19 1 line(s)
 
 ## Medium · Compact
 ### web
-<div data-eq-unmeasured="" class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl">
+<div data-eq-unmeasured="" dir="ltr" class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl">
 <div class="eq-11yg588 eq-19dgm5h eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp" data-eq-shortcut="f7 shift+f7 alt+f5 alt+shift+f5">
 <div class="eq-19dgm5h eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-5ew4ww">
@@ -831,7 +843,7 @@ CodeDiff 0 0 480x86
 <button disabled="" aria-label="Previous change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eb13m5 eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -841,17 +853,17 @@ CodeDiff 0 0 480x86
 <button disabled="" aria-label="Next change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eb13m5 eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
 </div>
 </div>
 </button>
-<button aria-label="Show inline" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-11kg7e8 eq-1eb13m5 eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-g7fowl eq-a51p1u eq-teoc5m">
+<button class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
+<div class="eq-11kg7e8 eq-1eb13m5 eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-a51p1u eq-teoc5m">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-7gvrt4 eq-eo53tp eq-epaxs4 eq-mbtjfn eq-quo2cj eq-y9mhin">Show inline</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-eo53tp eq-epaxs4 eq-mbtjfn eq-quo2cj eq-y9mhin">Show inline</span>
 </div>
 </div>
 </button>
@@ -863,7 +875,7 @@ CodeDiff 0 0 480x86
 <div class="eq-11yg588 eq-1eb13m5 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-15y68qx eq-1eb13m5 eq-1tab6xc eq-bo3n4y eq-g7fowl eq-w67arb">
+<div class="eq-15y68qx eq-1eb13m5 eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1x60j26 eq-5augbd eq-a53ok4 eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
@@ -871,8 +883,8 @@ CodeDiff 0 0 480x86
 </div>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
-<div class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
+<div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
+<div dir="ltr" aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl eq-q6da9m">
 <div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-15y68qx eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -901,7 +913,7 @@ CodeDiff 0 0 480x86
 <div class="eq-11yg588 eq-1eb13m5 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-15y68qx eq-1eb13m5 eq-1tab6xc eq-bo3n4y eq-g7fowl eq-w67arb">
+<div class="eq-15y68qx eq-1eb13m5 eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1x60j26 eq-5augbd eq-a53ok4 eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
@@ -909,8 +921,8 @@ CodeDiff 0 0 480x86
 </div>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
-<div class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
+<div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
+<div dir="ltr" aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl eq-q6da9m">
 <div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-15y68qx eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -964,20 +976,22 @@ CodeDiff 0 0 480x86
 .eq-1o1uad7{border-radius:10px}
 .eq-1o3sr2w{cursor:text}
 .eq-1or4gpz{height:16px}
+.eq-1p0bb5o{padding-block:0}
 .eq-1rghpwu{color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
+.eq-1s3y8t{padding-inline:0 12px}
 .eq-1tab6xc{width:12px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1uykvw{padding:0}
 .eq-1vzw3dm{min-width:64px}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1x60j26{line-height:16px}
-.eq-1xwp9fx{color:light-dark(#4b556361, #c7d1dc61)}
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
 .eq-6gdbvu{justify-content:center}
+.eq-6mv1cu{color:var(--eq-on-more, light-dark(#4b556361, #c7d1dc61)) var(--eq-on-std, light-dark(#2b344161, #dee9f461))}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-a486u3{-webkit-user-select:none}
@@ -1013,7 +1027,6 @@ CodeDiff 0 0 480x86
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-v9un6z{gap:6px}
-.eq-w67arb{padding:0 12px 0 0}
 .eq-y9mhin{font-weight:600}
 .eq-yjvyu6{background-color:var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 ### semantics
@@ -1028,73 +1041,76 @@ StaticText "1"
 TextField "Modified" (value "")
 ### photon
 CodeDiff 0 0 480x76
-  Box 0 0 480x76
-    Shortcut 0 0 480x76
+  Directionality 0 0 480x76
+    Box 0 0 480x76
       Shortcut 0 0 480x76
         Shortcut 0 0 480x76
           Shortcut 0 0 480x76
-            Column 0 0 480x76
-              Row 0 0 480x26
-                Flexible 0 5 289.2x16
-                  Text 0 5 289.2x16 1 line(s)
-                Text 297.2 5.5 11.64x15 1 line(s)
-                Text 316.84 5.5 11.64x15 1 line(s)
-                IconButton 336.48 0 26x26
-                  Pressable 336.48 0 26x26
-                    Box 336.48 0 26x26
-                      Row 336.48 0 26x26
-                        Icon 341.48 5 16x16
-                IconButton 370.48 0 26x26
-                  Pressable 370.48 0 26x26
-                    Box 370.48 0 26x26
-                      Row 370.48 0 26x26
-                        Icon 375.48 5 16x16
-                Button 404.48 0 75.52x26
-                  Pressable 404.48 0 75.52x26
-                    Box 404.48 0 75.52x26
-                      Row 412.48 0 59.52x26
-                        Text 412.48 5.75 59.52x14.5 1 line(s)
-              Box 0 34 480x42
-                Row 0 34 480x42
-                  Flexible 0 34 239.5x42
-                    Row 0 34 239.5x42
-                      Column 0 34 26x30
-                        Box 0 46 26x18
-                          Row 0 46 14x18
-                            Text 7.24 47 6.76x16 1 line(s)
-                      Flexible 26 34 213.5x42
-                        ScrollView 26 34 213.5x42
-                          CodeSurface 26 34 6.76x42
-                            CodeBlock 26 34 6.76x42
-                              Box 26 34 6.76x42
-                                Box 26 34 6.76x42
-                                  Column 26 46 6.76x18
-                                    Row 26 46 6.76x18
-                                      Box 26 47 24x16
-                                        Row 38 47 0x16
-                                          Text 38 47 0x16 1 line(s)
-                  Box 239.5 34 1x42
-                  Flexible 240.5 34 239.5x42
-                    Row 240.5 34 239.5x42
-                      Column 240.5 34 26x30
-                        Box 240.5 46 26x18
-                          Row 240.5 46 14x18
-                            Text 247.74 47 6.76x16 1 line(s)
-                      Flexible 266.5 34 213.5x42
-                        ScrollView 266.5 34 213.5x42
-                          CodeSurface 266.5 34 6.76x42
-                            CodeBlock 266.5 34 6.76x42
-                              Box 266.5 34 6.76x42
-                                Box 266.5 34 6.76x42
-                                  Column 266.5 46 6.76x18
-                                    Row 266.5 46 6.76x18
-                                      Box 266.5 47 24x16
-                                        Row 278.5 47 0x16
-                                          Text 278.5 47 0x16 1 line(s)
+            Shortcut 0 0 480x76
+              Column 0 0 480x76
+                Row 0 0 480x26
+                  Flexible 0 5 289.2x16
+                    Text 0 5 289.2x16 1 line(s)
+                  Text 297.2 5.5 11.64x15 1 line(s)
+                  Text 316.84 5.5 11.64x15 1 line(s)
+                  IconButton 336.48 0 26x26
+                    Pressable 336.48 0 26x26
+                      Box 336.48 0 26x26
+                        Row 336.48 0 26x26
+                          Icon 341.48 5 16x16
+                  IconButton 370.48 0 26x26
+                    Pressable 370.48 0 26x26
+                      Box 370.48 0 26x26
+                        Row 370.48 0 26x26
+                          Icon 375.48 5 16x16
+                  Button 404.48 0 75.52x26
+                    Pressable 404.48 0 75.52x26
+                      Box 404.48 0 75.52x26
+                        Row 412.48 0 59.52x26
+                          Text 412.48 5.75 59.52x14.5 1 line(s)
+                Box 0 34 480x42
+                  Row 0 34 480x42
+                    Flexible 0 34 239.5x42
+                      Row 0 34 239.5x42
+                        Column 0 34 26x30
+                          Box 0 46 26x18
+                            Row 0 46 14x18
+                              Text 7.24 47 6.76x16 1 line(s)
+                        Flexible 26 34 213.5x42
+                          ScrollView 26 34 213.5x42
+                            CodeSurface 26 34 6.76x42
+                              CodeBlock 26 34 6.76x42
+                                Directionality 26 34 6.76x42
+                                  Box 26 34 6.76x42
+                                    Box 26 34 6.76x42
+                                      Column 26 46 6.76x18
+                                        Row 26 46 6.76x18
+                                          Box 26 47 24x16
+                                            Row 38 47 0x16
+                                              Text 38 47 0x16 1 line(s)
+                    Box 239.5 34 1x42
+                    Flexible 240.5 34 239.5x42
+                      Row 240.5 34 239.5x42
+                        Column 240.5 34 26x30
+                          Box 240.5 46 26x18
+                            Row 240.5 46 14x18
+                              Text 247.74 47 6.76x16 1 line(s)
+                        Flexible 266.5 34 213.5x42
+                          ScrollView 266.5 34 213.5x42
+                            CodeSurface 266.5 34 6.76x42
+                              CodeBlock 266.5 34 6.76x42
+                                Directionality 266.5 34 6.76x42
+                                  Box 266.5 34 6.76x42
+                                    Box 266.5 34 6.76x42
+                                      Column 266.5 46 6.76x18
+                                        Row 266.5 46 6.76x18
+                                          Box 266.5 47 24x16
+                                            Row 278.5 47 0x16
+                                              Text 278.5 47 0x16 1 line(s)
 
 ## Large · Comfortable
 ### web
-<div data-eq-unmeasured="" class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl">
+<div data-eq-unmeasured="" dir="ltr" class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl">
 <div class="eq-11yg588 eq-19dgm5h eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp" data-eq-shortcut="f7 shift+f7 alt+f5 alt+shift+f5">
 <div class="eq-19dgm5h eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-5ew4ww">
@@ -1106,7 +1122,7 @@ CodeDiff 0 0 480x76
 <button disabled="" aria-label="Previous change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -1116,17 +1132,17 @@ CodeDiff 0 0 480x76
 <button disabled="" aria-label="Next change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
 </div>
 </div>
 </button>
-<button aria-label="Show inline" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-g7fowl eq-hw1jqi eq-a51p1u eq-teoc5m">
+<button class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
+<div class="eq-1eb13m5 eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi eq-a51p1u eq-teoc5m">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-y9mhin">Show inline</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-y9mhin">Show inline</span>
 </div>
 </div>
 </button>
@@ -1138,7 +1154,7 @@ CodeDiff 0 0 480x76
 <div class="eq-11yg588 eq-1eb13m5 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-1dj6liv eq-1eb13m5 eq-1tab6xc eq-bo3n4y eq-g7fowl eq-w67arb">
+<div class="eq-1dj6liv eq-1eb13m5 eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1o5c7c3 eq-5augbd eq-da01c7 eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
@@ -1146,8 +1162,8 @@ CodeDiff 0 0 480x76
 </div>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
-<div class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
+<div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
+<div dir="ltr" aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl eq-q6da9m">
 <div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-1dj6liv eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -1176,7 +1192,7 @@ CodeDiff 0 0 480x76
 <div class="eq-11yg588 eq-1eb13m5 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-1dj6liv eq-1eb13m5 eq-1tab6xc eq-bo3n4y eq-g7fowl eq-w67arb">
+<div class="eq-1dj6liv eq-1eb13m5 eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1o5c7c3 eq-5augbd eq-da01c7 eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
@@ -1184,8 +1200,8 @@ CodeDiff 0 0 480x76
 </div>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
-<div class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
+<div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
+<div dir="ltr" aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl eq-q6da9m">
 <div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-1dj6liv eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -1238,7 +1254,9 @@ CodeDiff 0 0 480x76
 .eq-1o3sr2w{cursor:text}
 .eq-1o5c7c3{font-size:16px}
 .eq-1or4gpz{height:16px}
+.eq-1p0bb5o{padding-block:0}
 .eq-1rghpwu{color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
+.eq-1s3y8t{padding-inline:0 12px}
 .eq-1su9m49{height:32px}
 .eq-1tab6xc{width:12px}
 .eq-1uhnwvg{flex-direction:row}
@@ -1247,12 +1265,12 @@ CodeDiff 0 0 480x76
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1x60j26{line-height:16px}
 .eq-1xtjgfe{width:32px}
-.eq-1xwp9fx{color:light-dark(#4b556361, #c7d1dc61)}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
 .eq-6gdbvu{justify-content:center}
+.eq-6mv1cu{color:var(--eq-on-more, light-dark(#4b556361, #c7d1dc61)) var(--eq-on-std, light-dark(#2b344161, #dee9f461))}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-a486u3{-webkit-user-select:none}
@@ -1287,7 +1305,6 @@ CodeDiff 0 0 480x76
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-v9un6z{gap:6px}
-.eq-w67arb{padding:0 12px 0 0}
 .eq-y9mhin{font-weight:600}
 .eq-yjvyu6{background-color:var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 ### semantics
@@ -1302,73 +1319,76 @@ StaticText "1"
 TextField "Modified" (value "")
 ### photon
 CodeDiff 0 0 480x87
-  Box 0 0 480x87
-    Shortcut 0 0 480x87
+  Directionality 0 0 480x87
+    Box 0 0 480x87
       Shortcut 0 0 480x87
         Shortcut 0 0 480x87
           Shortcut 0 0 480x87
-            Column 0 0 480x87
-              Row 0 0 480x32
-                Flexible 0 8 261.58x16
-                  Text 0 8 261.58x16 1 line(s)
-                Text 269.58 8.5 11.64x15 1 line(s)
-                Text 289.22 8.5 11.64x15 1 line(s)
-                IconButton 308.86 0 32x32
-                  Pressable 308.86 0 32x32
-                    Box 308.86 0 32x32
-                      Row 308.86 0 32x32
-                        Icon 316.86 8 16x16
-                IconButton 348.86 0 32x32
-                  Pressable 348.86 0 32x32
-                    Box 348.86 0 32x32
-                      Row 348.86 0 32x32
-                        Icon 356.86 8 16x16
-                Button 388.86 0 91.14x32
-                  Pressable 388.86 0 91.14x32
-                    Box 388.86 0 91.14x32
-                      Row 400.86 0 67.14x32
-                        Text 400.86 8 67.14x16 1 line(s)
-              Box 0 40 480x47
-                Row 0 40 480x47
-                  Flexible 0 40 239.5x47
-                    Row 0 40 239.5x47
-                      Column 0 40 29x35
-                        Box 0 52 29x23
-                          Row 0 52 17x23
-                            Text 8.68 53.5 8.32x20 1 line(s)
-                      Flexible 29 40 210.5x47
-                        ScrollView 29 40 210.5x47
-                          CodeSurface 29 40 8.32x47
-                            CodeBlock 29 40 8.32x47
-                              Box 29 40 8.32x47
-                                Box 29 40 8.32x47
-                                  Column 29 52 8.32x23
-                                    Row 29 52 8.32x23
-                                      Box 29 53.5 24x20
-                                        Row 41 53.5 0x20
-                                          Text 41 53.5 0x20 1 line(s)
-                  Box 239.5 40 1x47
-                  Flexible 240.5 40 239.5x47
-                    Row 240.5 40 239.5x47
-                      Column 240.5 40 29x35
-                        Box 240.5 52 29x23
-                          Row 240.5 52 17x23
-                            Text 249.18 53.5 8.32x20 1 line(s)
-                      Flexible 269.5 40 210.5x47
-                        ScrollView 269.5 40 210.5x47
-                          CodeSurface 269.5 40 8.32x47
-                            CodeBlock 269.5 40 8.32x47
-                              Box 269.5 40 8.32x47
-                                Box 269.5 40 8.32x47
-                                  Column 269.5 52 8.32x23
-                                    Row 269.5 52 8.32x23
-                                      Box 269.5 53.5 24x20
-                                        Row 281.5 53.5 0x20
-                                          Text 281.5 53.5 0x20 1 line(s)
+            Shortcut 0 0 480x87
+              Column 0 0 480x87
+                Row 0 0 480x32
+                  Flexible 0 8 261.58x16
+                    Text 0 8 261.58x16 1 line(s)
+                  Text 269.58 8.5 11.64x15 1 line(s)
+                  Text 289.22 8.5 11.64x15 1 line(s)
+                  IconButton 308.86 0 32x32
+                    Pressable 308.86 0 32x32
+                      Box 308.86 0 32x32
+                        Row 308.86 0 32x32
+                          Icon 316.86 8 16x16
+                  IconButton 348.86 0 32x32
+                    Pressable 348.86 0 32x32
+                      Box 348.86 0 32x32
+                        Row 348.86 0 32x32
+                          Icon 356.86 8 16x16
+                  Button 388.86 0 91.14x32
+                    Pressable 388.86 0 91.14x32
+                      Box 388.86 0 91.14x32
+                        Row 400.86 0 67.14x32
+                          Text 400.86 8 67.14x16 1 line(s)
+                Box 0 40 480x47
+                  Row 0 40 480x47
+                    Flexible 0 40 239.5x47
+                      Row 0 40 239.5x47
+                        Column 0 40 29x35
+                          Box 0 52 29x23
+                            Row 0 52 17x23
+                              Text 8.68 53.5 8.32x20 1 line(s)
+                        Flexible 29 40 210.5x47
+                          ScrollView 29 40 210.5x47
+                            CodeSurface 29 40 8.32x47
+                              CodeBlock 29 40 8.32x47
+                                Directionality 29 40 8.32x47
+                                  Box 29 40 8.32x47
+                                    Box 29 40 8.32x47
+                                      Column 29 52 8.32x23
+                                        Row 29 52 8.32x23
+                                          Box 29 53.5 24x20
+                                            Row 41 53.5 0x20
+                                              Text 41 53.5 0x20 1 line(s)
+                    Box 239.5 40 1x47
+                    Flexible 240.5 40 239.5x47
+                      Row 240.5 40 239.5x47
+                        Column 240.5 40 29x35
+                          Box 240.5 52 29x23
+                            Row 240.5 52 17x23
+                              Text 249.18 53.5 8.32x20 1 line(s)
+                        Flexible 269.5 40 210.5x47
+                          ScrollView 269.5 40 210.5x47
+                            CodeSurface 269.5 40 8.32x47
+                              CodeBlock 269.5 40 8.32x47
+                                Directionality 269.5 40 8.32x47
+                                  Box 269.5 40 8.32x47
+                                    Box 269.5 40 8.32x47
+                                      Column 269.5 52 8.32x23
+                                        Row 269.5 52 8.32x23
+                                          Box 269.5 53.5 24x20
+                                            Row 281.5 53.5 0x20
+                                              Text 281.5 53.5 0x20 1 line(s)
 
 ## Large · Compact
 ### web
-<div data-eq-unmeasured="" class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl">
+<div data-eq-unmeasured="" dir="ltr" class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl">
 <div class="eq-11yg588 eq-19dgm5h eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp" data-eq-shortcut="f7 shift+f7 alt+f5 alt+shift+f5">
 <div class="eq-19dgm5h eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-5ew4ww">
@@ -1380,7 +1400,7 @@ CodeDiff 0 0 480x87
 <button disabled="" aria-label="Previous change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eb13m5 eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -1390,17 +1410,17 @@ CodeDiff 0 0 480x87
 <button disabled="" aria-label="Next change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eb13m5 eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
 </div>
 </div>
 </button>
-<button aria-label="Show inline" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-11kg7e8 eq-1eb13m5 eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-g7fowl eq-a51p1u eq-teoc5m">
+<button class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
+<div class="eq-11kg7e8 eq-1eb13m5 eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-a51p1u eq-teoc5m">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-7gvrt4 eq-eo53tp eq-epaxs4 eq-mbtjfn eq-quo2cj eq-y9mhin">Show inline</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-eo53tp eq-epaxs4 eq-mbtjfn eq-quo2cj eq-y9mhin">Show inline</span>
 </div>
 </div>
 </button>
@@ -1412,7 +1432,7 @@ CodeDiff 0 0 480x87
 <div class="eq-11yg588 eq-1eb13m5 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-13vgh9p eq-1eb13m5 eq-1tab6xc eq-bo3n4y eq-g7fowl eq-w67arb">
+<div class="eq-13vgh9p eq-1eb13m5 eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
 <span class="eq-type-labelsmall eq-1566de eq-15cxjk8 eq-16x7aca eq-5augbd eq-epaxs4 eq-gxup24 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
@@ -1420,8 +1440,8 @@ CodeDiff 0 0 480x87
 </div>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
-<div class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
+<div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
+<div dir="ltr" aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl eq-q6da9m">
 <div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-13vgh9p eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -1450,7 +1470,7 @@ CodeDiff 0 0 480x87
 <div class="eq-11yg588 eq-1eb13m5 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-13vgh9p eq-1eb13m5 eq-1tab6xc eq-bo3n4y eq-g7fowl eq-w67arb">
+<div class="eq-13vgh9p eq-1eb13m5 eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
 <span class="eq-type-labelsmall eq-1566de eq-15cxjk8 eq-16x7aca eq-5augbd eq-epaxs4 eq-gxup24 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
@@ -1458,8 +1478,8 @@ CodeDiff 0 0 480x87
 </div>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
-<div class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
+<div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
+<div dir="ltr" aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl eq-q6da9m">
 <div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-13vgh9p eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -1514,19 +1534,21 @@ CodeDiff 0 0 480x87
 .eq-1o1uad7{border-radius:10px}
 .eq-1o3sr2w{cursor:text}
 .eq-1or4gpz{height:16px}
+.eq-1p0bb5o{padding-block:0}
 .eq-1rghpwu{color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
+.eq-1s3y8t{padding-inline:0 12px}
 .eq-1tab6xc{width:12px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1uykvw{padding:0}
 .eq-1vzw3dm{min-width:64px}
 .eq-1w1wt6p{align-items:flex-start}
-.eq-1xwp9fx{color:light-dark(#4b556361, #c7d1dc61)}
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
 .eq-6gdbvu{justify-content:center}
+.eq-6mv1cu{color:var(--eq-on-more, light-dark(#4b556361, #c7d1dc61)) var(--eq-on-std, light-dark(#2b344161, #dee9f461))}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-a486u3{-webkit-user-select:none}
@@ -1562,7 +1584,6 @@ CodeDiff 0 0 480x87
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-v9un6z{gap:6px}
-.eq-w67arb{padding:0 12px 0 0}
 .eq-y9mhin{font-weight:600}
 .eq-yjvyu6{background-color:var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 ### semantics
@@ -1577,73 +1598,76 @@ StaticText "1"
 TextField "Modified" (value "")
 ### photon
 CodeDiff 0 0 480x79
-  Box 0 0 480x79
-    Shortcut 0 0 480x79
+  Directionality 0 0 480x79
+    Box 0 0 480x79
       Shortcut 0 0 480x79
         Shortcut 0 0 480x79
           Shortcut 0 0 480x79
-            Column 0 0 480x79
-              Row 0 0 480x26
-                Flexible 0 5 289.2x16
-                  Text 0 5 289.2x16 1 line(s)
-                Text 297.2 5.5 11.64x15 1 line(s)
-                Text 316.84 5.5 11.64x15 1 line(s)
-                IconButton 336.48 0 26x26
-                  Pressable 336.48 0 26x26
-                    Box 336.48 0 26x26
-                      Row 336.48 0 26x26
-                        Icon 341.48 5 16x16
-                IconButton 370.48 0 26x26
-                  Pressable 370.48 0 26x26
-                    Box 370.48 0 26x26
-                      Row 370.48 0 26x26
-                        Icon 375.48 5 16x16
-                Button 404.48 0 75.52x26
-                  Pressable 404.48 0 75.52x26
-                    Box 404.48 0 75.52x26
-                      Row 412.48 0 59.52x26
-                        Text 412.48 5.75 59.52x14.5 1 line(s)
-              Box 0 34 480x45
-                Row 0 34 480x45
-                  Flexible 0 34 239.5x45
-                    Row 0 34 239.5x45
-                      Column 0 34 28x33
-                        Box 0 46 28x21
-                          Row 0 46 16x21
-                            Text 8.46 47.5 7.54x18 1 line(s)
-                      Flexible 28 34 211.5x45
-                        ScrollView 28 34 211.5x45
-                          CodeSurface 28 34 7.54x45
-                            CodeBlock 28 34 7.54x45
-                              Box 28 34 7.54x45
-                                Box 28 34 7.54x45
-                                  Column 28 46 7.54x21
-                                    Row 28 46 7.54x21
-                                      Box 28 47.5 24x18
-                                        Row 40 47.5 0x18
-                                          Text 40 47.5 0x18 1 line(s)
-                  Box 239.5 34 1x45
-                  Flexible 240.5 34 239.5x45
-                    Row 240.5 34 239.5x45
-                      Column 240.5 34 28x33
-                        Box 240.5 46 28x21
-                          Row 240.5 46 16x21
-                            Text 248.96 47.5 7.54x18 1 line(s)
-                      Flexible 268.5 34 211.5x45
-                        ScrollView 268.5 34 211.5x45
-                          CodeSurface 268.5 34 7.54x45
-                            CodeBlock 268.5 34 7.54x45
-                              Box 268.5 34 7.54x45
-                                Box 268.5 34 7.54x45
-                                  Column 268.5 46 7.54x21
-                                    Row 268.5 46 7.54x21
-                                      Box 268.5 47.5 24x18
-                                        Row 280.5 47.5 0x18
-                                          Text 280.5 47.5 0x18 1 line(s)
+            Shortcut 0 0 480x79
+              Column 0 0 480x79
+                Row 0 0 480x26
+                  Flexible 0 5 289.2x16
+                    Text 0 5 289.2x16 1 line(s)
+                  Text 297.2 5.5 11.64x15 1 line(s)
+                  Text 316.84 5.5 11.64x15 1 line(s)
+                  IconButton 336.48 0 26x26
+                    Pressable 336.48 0 26x26
+                      Box 336.48 0 26x26
+                        Row 336.48 0 26x26
+                          Icon 341.48 5 16x16
+                  IconButton 370.48 0 26x26
+                    Pressable 370.48 0 26x26
+                      Box 370.48 0 26x26
+                        Row 370.48 0 26x26
+                          Icon 375.48 5 16x16
+                  Button 404.48 0 75.52x26
+                    Pressable 404.48 0 75.52x26
+                      Box 404.48 0 75.52x26
+                        Row 412.48 0 59.52x26
+                          Text 412.48 5.75 59.52x14.5 1 line(s)
+                Box 0 34 480x45
+                  Row 0 34 480x45
+                    Flexible 0 34 239.5x45
+                      Row 0 34 239.5x45
+                        Column 0 34 28x33
+                          Box 0 46 28x21
+                            Row 0 46 16x21
+                              Text 8.46 47.5 7.54x18 1 line(s)
+                        Flexible 28 34 211.5x45
+                          ScrollView 28 34 211.5x45
+                            CodeSurface 28 34 7.54x45
+                              CodeBlock 28 34 7.54x45
+                                Directionality 28 34 7.54x45
+                                  Box 28 34 7.54x45
+                                    Box 28 34 7.54x45
+                                      Column 28 46 7.54x21
+                                        Row 28 46 7.54x21
+                                          Box 28 47.5 24x18
+                                            Row 40 47.5 0x18
+                                              Text 40 47.5 0x18 1 line(s)
+                    Box 239.5 34 1x45
+                    Flexible 240.5 34 239.5x45
+                      Row 240.5 34 239.5x45
+                        Column 240.5 34 28x33
+                          Box 240.5 46 28x21
+                            Row 240.5 46 16x21
+                              Text 248.96 47.5 7.54x18 1 line(s)
+                        Flexible 268.5 34 211.5x45
+                          ScrollView 268.5 34 211.5x45
+                            CodeSurface 268.5 34 7.54x45
+                              CodeBlock 268.5 34 7.54x45
+                                Directionality 268.5 34 7.54x45
+                                  Box 268.5 34 7.54x45
+                                    Box 268.5 34 7.54x45
+                                      Column 268.5 46 7.54x21
+                                        Row 268.5 46 7.54x21
+                                          Box 268.5 47.5 24x18
+                                            Row 280.5 47.5 0x18
+                                              Text 280.5 47.5 0x18 1 line(s)
 
 ## XLarge · Comfortable
 ### web
-<div data-eq-unmeasured="" class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl">
+<div data-eq-unmeasured="" dir="ltr" class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl">
 <div class="eq-11yg588 eq-19dgm5h eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp" data-eq-shortcut="f7 shift+f7 alt+f5 alt+shift+f5">
 <div class="eq-19dgm5h eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-5ew4ww">
@@ -1655,7 +1679,7 @@ CodeDiff 0 0 480x79
 <button disabled="" aria-label="Previous change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -1665,17 +1689,17 @@ CodeDiff 0 0 480x79
 <button disabled="" aria-label="Next change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
 </div>
 </div>
 </button>
-<button aria-label="Show inline" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-g7fowl eq-hw1jqi eq-a51p1u eq-teoc5m">
+<button class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
+<div class="eq-1eb13m5 eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi eq-a51p1u eq-teoc5m">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-y9mhin">Show inline</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-y9mhin">Show inline</span>
 </div>
 </div>
 </button>
@@ -1687,7 +1711,7 @@ CodeDiff 0 0 480x79
 <div class="eq-11yg588 eq-1eb13m5 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-1eb13m5 eq-1tab6xc eq-bo3n4y eq-g7fowl eq-rwnvja eq-w67arb">
+<div class="eq-1eb13m5 eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-g7fowl eq-rwnvja">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1hme0ng eq-5augbd eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi eq-tgoca0">1</span>
 </div>
@@ -1695,8 +1719,8 @@ CodeDiff 0 0 480x79
 </div>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
-<div class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
+<div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
+<div dir="ltr" aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl eq-q6da9m">
 <div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-rwnvja">
@@ -1725,7 +1749,7 @@ CodeDiff 0 0 480x79
 <div class="eq-11yg588 eq-1eb13m5 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-1eb13m5 eq-1tab6xc eq-bo3n4y eq-g7fowl eq-rwnvja eq-w67arb">
+<div class="eq-1eb13m5 eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-g7fowl eq-rwnvja">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1hme0ng eq-5augbd eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi eq-tgoca0">1</span>
 </div>
@@ -1733,8 +1757,8 @@ CodeDiff 0 0 480x79
 </div>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
-<div class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
+<div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
+<div dir="ltr" aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl eq-q6da9m">
 <div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-rwnvja">
@@ -1786,7 +1810,9 @@ CodeDiff 0 0 480x79
 .eq-1o1uad7{border-radius:10px}
 .eq-1o3sr2w{cursor:text}
 .eq-1or4gpz{height:16px}
+.eq-1p0bb5o{padding-block:0}
 .eq-1rghpwu{color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
+.eq-1s3y8t{padding-inline:0 12px}
 .eq-1su9m49{height:32px}
 .eq-1tab6xc{width:12px}
 .eq-1uhnwvg{flex-direction:row}
@@ -1795,12 +1821,12 @@ CodeDiff 0 0 480x79
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1x60j26{line-height:16px}
 .eq-1xtjgfe{width:32px}
-.eq-1xwp9fx{color:light-dark(#4b556361, #c7d1dc61)}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
 .eq-6gdbvu{justify-content:center}
+.eq-6mv1cu{color:var(--eq-on-more, light-dark(#4b556361, #c7d1dc61)) var(--eq-on-std, light-dark(#2b344161, #dee9f461))}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-a486u3{-webkit-user-select:none}
@@ -1836,7 +1862,6 @@ CodeDiff 0 0 480x79
 }
 .eq-tgoca0{font-size:17px}
 .eq-v9un6z{gap:6px}
-.eq-w67arb{padding:0 12px 0 0}
 .eq-y9mhin{font-weight:600}
 .eq-yjvyu6{background-color:var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 ### semantics
@@ -1851,73 +1876,76 @@ StaticText "1"
 TextField "Modified" (value "")
 ### photon
 CodeDiff 0 0 480x88
-  Box 0 0 480x88
-    Shortcut 0 0 480x88
+  Directionality 0 0 480x88
+    Box 0 0 480x88
       Shortcut 0 0 480x88
         Shortcut 0 0 480x88
           Shortcut 0 0 480x88
-            Column 0 0 480x88
-              Row 0 0 480x32
-                Flexible 0 8 261.58x16
-                  Text 0 8 261.58x16 1 line(s)
-                Text 269.58 8.5 11.64x15 1 line(s)
-                Text 289.22 8.5 11.64x15 1 line(s)
-                IconButton 308.86 0 32x32
-                  Pressable 308.86 0 32x32
-                    Box 308.86 0 32x32
-                      Row 308.86 0 32x32
-                        Icon 316.86 8 16x16
-                IconButton 348.86 0 32x32
-                  Pressable 348.86 0 32x32
-                    Box 348.86 0 32x32
-                      Row 348.86 0 32x32
-                        Icon 356.86 8 16x16
-                Button 388.86 0 91.14x32
-                  Pressable 388.86 0 91.14x32
-                    Box 388.86 0 91.14x32
-                      Row 400.86 0 67.14x32
-                        Text 400.86 8 67.14x16 1 line(s)
-              Box 0 40 480x48
-                Row 0 40 480x48
-                  Flexible 0 40 239.5x48
-                    Row 0 40 239.5x48
-                      Column 0 40 30x36
-                        Box 0 52 30x24
-                          Row 0 52 18x24
-                            Text 9.16 53.5 8.84x21 1 line(s)
-                      Flexible 30 40 209.5x48
-                        ScrollView 30 40 209.5x48
-                          CodeSurface 30 40 8.84x48
-                            CodeBlock 30 40 8.84x48
-                              Box 30 40 8.84x48
-                                Box 30 40 8.84x48
-                                  Column 30 52 8.84x24
-                                    Row 30 52 8.84x24
-                                      Box 30 53.5 24x21
-                                        Row 42 53.5 0x21
-                                          Text 42 53.5 0x21 1 line(s)
-                  Box 239.5 40 1x48
-                  Flexible 240.5 40 239.5x48
-                    Row 240.5 40 239.5x48
-                      Column 240.5 40 30x36
-                        Box 240.5 52 30x24
-                          Row 240.5 52 18x24
-                            Text 249.66 53.5 8.84x21 1 line(s)
-                      Flexible 270.5 40 209.5x48
-                        ScrollView 270.5 40 209.5x48
-                          CodeSurface 270.5 40 8.84x48
-                            CodeBlock 270.5 40 8.84x48
-                              Box 270.5 40 8.84x48
-                                Box 270.5 40 8.84x48
-                                  Column 270.5 52 8.84x24
-                                    Row 270.5 52 8.84x24
-                                      Box 270.5 53.5 24x21
-                                        Row 282.5 53.5 0x21
-                                          Text 282.5 53.5 0x21 1 line(s)
+            Shortcut 0 0 480x88
+              Column 0 0 480x88
+                Row 0 0 480x32
+                  Flexible 0 8 261.58x16
+                    Text 0 8 261.58x16 1 line(s)
+                  Text 269.58 8.5 11.64x15 1 line(s)
+                  Text 289.22 8.5 11.64x15 1 line(s)
+                  IconButton 308.86 0 32x32
+                    Pressable 308.86 0 32x32
+                      Box 308.86 0 32x32
+                        Row 308.86 0 32x32
+                          Icon 316.86 8 16x16
+                  IconButton 348.86 0 32x32
+                    Pressable 348.86 0 32x32
+                      Box 348.86 0 32x32
+                        Row 348.86 0 32x32
+                          Icon 356.86 8 16x16
+                  Button 388.86 0 91.14x32
+                    Pressable 388.86 0 91.14x32
+                      Box 388.86 0 91.14x32
+                        Row 400.86 0 67.14x32
+                          Text 400.86 8 67.14x16 1 line(s)
+                Box 0 40 480x48
+                  Row 0 40 480x48
+                    Flexible 0 40 239.5x48
+                      Row 0 40 239.5x48
+                        Column 0 40 30x36
+                          Box 0 52 30x24
+                            Row 0 52 18x24
+                              Text 9.16 53.5 8.84x21 1 line(s)
+                        Flexible 30 40 209.5x48
+                          ScrollView 30 40 209.5x48
+                            CodeSurface 30 40 8.84x48
+                              CodeBlock 30 40 8.84x48
+                                Directionality 30 40 8.84x48
+                                  Box 30 40 8.84x48
+                                    Box 30 40 8.84x48
+                                      Column 30 52 8.84x24
+                                        Row 30 52 8.84x24
+                                          Box 30 53.5 24x21
+                                            Row 42 53.5 0x21
+                                              Text 42 53.5 0x21 1 line(s)
+                    Box 239.5 40 1x48
+                    Flexible 240.5 40 239.5x48
+                      Row 240.5 40 239.5x48
+                        Column 240.5 40 30x36
+                          Box 240.5 52 30x24
+                            Row 240.5 52 18x24
+                              Text 249.66 53.5 8.84x21 1 line(s)
+                        Flexible 270.5 40 209.5x48
+                          ScrollView 270.5 40 209.5x48
+                            CodeSurface 270.5 40 8.84x48
+                              CodeBlock 270.5 40 8.84x48
+                                Directionality 270.5 40 8.84x48
+                                  Box 270.5 40 8.84x48
+                                    Box 270.5 40 8.84x48
+                                      Column 270.5 52 8.84x24
+                                        Row 270.5 52 8.84x24
+                                          Box 270.5 53.5 24x21
+                                            Row 282.5 53.5 0x21
+                                              Text 282.5 53.5 0x21 1 line(s)
 
 ## XLarge · Compact
 ### web
-<div data-eq-unmeasured="" class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl">
+<div data-eq-unmeasured="" dir="ltr" class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl">
 <div class="eq-11yg588 eq-19dgm5h eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp" data-eq-shortcut="f7 shift+f7 alt+f5 alt+shift+f5">
 <div class="eq-19dgm5h eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-5ew4ww">
@@ -1929,7 +1957,7 @@ CodeDiff 0 0 480x88
 <button disabled="" aria-label="Previous change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eb13m5 eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -1939,17 +1967,17 @@ CodeDiff 0 0 480x88
 <button disabled="" aria-label="Next change" class="eq-14ehxct eq-1esejbi eq-1etnzxl eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eb13m5 eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-1xwp9fx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-6mv1cu" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
 </div>
 </div>
 </button>
-<button aria-label="Show inline" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-11kg7e8 eq-1eb13m5 eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-g7fowl eq-a51p1u eq-teoc5m">
+<button class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
+<div class="eq-11kg7e8 eq-1eb13m5 eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-a51p1u eq-teoc5m">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-7gvrt4 eq-eo53tp eq-epaxs4 eq-mbtjfn eq-quo2cj eq-y9mhin">Show inline</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-eo53tp eq-epaxs4 eq-mbtjfn eq-quo2cj eq-y9mhin">Show inline</span>
 </div>
 </div>
 </button>
@@ -1961,7 +1989,7 @@ CodeDiff 0 0 480x88
 <div class="eq-11yg588 eq-1eb13m5 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-1eb13m5 eq-1tab6xc eq-bo3n4y eq-g7fowl eq-iuiqgs eq-w67arb">
+<div class="eq-1eb13m5 eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-g7fowl eq-iuiqgs">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1w14u2f eq-5augbd eq-79lkgi eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
@@ -1969,8 +1997,8 @@ CodeDiff 0 0 480x88
 </div>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
-<div class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
+<div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
+<div dir="ltr" aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl eq-q6da9m">
 <div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-iuiqgs eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -1999,7 +2027,7 @@ CodeDiff 0 0 480x88
 <div class="eq-11yg588 eq-1eb13m5 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-1eb13m5 eq-1tab6xc eq-bo3n4y eq-g7fowl eq-iuiqgs eq-w67arb">
+<div class="eq-1eb13m5 eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-g7fowl eq-iuiqgs">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1w14u2f eq-5augbd eq-79lkgi eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
@@ -2007,8 +2035,8 @@ CodeDiff 0 0 480x88
 </div>
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
-<div class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
+<div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
+<div dir="ltr" aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2l5nkt eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl eq-q6da9m">
 <div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-iuiqgs eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -2061,20 +2089,22 @@ CodeDiff 0 0 480x88
 .eq-1o1uad7{border-radius:10px}
 .eq-1o3sr2w{cursor:text}
 .eq-1or4gpz{height:16px}
+.eq-1p0bb5o{padding-block:0}
 .eq-1rghpwu{color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
+.eq-1s3y8t{padding-inline:0 12px}
 .eq-1tab6xc{width:12px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1uykvw{padding:0}
 .eq-1vzw3dm{min-width:64px}
 .eq-1w14u2f{font-size:15.5px}
 .eq-1w1wt6p{align-items:flex-start}
-.eq-1xwp9fx{color:light-dark(#4b556361, #c7d1dc61)}
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
 .eq-6gdbvu{justify-content:center}
+.eq-6mv1cu{color:var(--eq-on-more, light-dark(#4b556361, #c7d1dc61)) var(--eq-on-std, light-dark(#2b344161, #dee9f461))}
 .eq-79lkgi{line-height:19.5px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
@@ -2111,7 +2141,6 @@ CodeDiff 0 0 480x88
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-v9un6z{gap:6px}
-.eq-w67arb{padding:0 12px 0 0}
 .eq-y9mhin{font-weight:600}
 .eq-yjvyu6{background-color:var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 ### semantics
@@ -2126,67 +2155,70 @@ StaticText "1"
 TextField "Modified" (value "")
 ### photon
 CodeDiff 0 0 480x80
-  Box 0 0 480x80
-    Shortcut 0 0 480x80
+  Directionality 0 0 480x80
+    Box 0 0 480x80
       Shortcut 0 0 480x80
         Shortcut 0 0 480x80
           Shortcut 0 0 480x80
-            Column 0 0 480x80
-              Row 0 0 480x26
-                Flexible 0 5 289.2x16
-                  Text 0 5 289.2x16 1 line(s)
-                Text 297.2 5.5 11.64x15 1 line(s)
-                Text 316.84 5.5 11.64x15 1 line(s)
-                IconButton 336.48 0 26x26
-                  Pressable 336.48 0 26x26
-                    Box 336.48 0 26x26
-                      Row 336.48 0 26x26
-                        Icon 341.48 5 16x16
-                IconButton 370.48 0 26x26
-                  Pressable 370.48 0 26x26
-                    Box 370.48 0 26x26
-                      Row 370.48 0 26x26
-                        Icon 375.48 5 16x16
-                Button 404.48 0 75.52x26
-                  Pressable 404.48 0 75.52x26
-                    Box 404.48 0 75.52x26
-                      Row 412.48 0 59.52x26
-                        Text 412.48 5.75 59.52x14.5 1 line(s)
-              Box 0 34 480x46
-                Row 0 34 480x46
-                  Flexible 0 34 239.5x46
-                    Row 0 34 239.5x46
-                      Column 0 34 29x34
-                        Box 0 46 29x22
-                          Row 0 46 17x22
-                            Text 8.94 47.25 8.06x19.5 1 line(s)
-                      Flexible 29 34 210.5x46
-                        ScrollView 29 34 210.5x46
-                          CodeSurface 29 34 8.06x46
-                            CodeBlock 29 34 8.06x46
-                              Box 29 34 8.06x46
-                                Box 29 34 8.06x46
-                                  Column 29 46 8.06x22
-                                    Row 29 46 8.06x22
-                                      Box 29 47.25 24x19.5
-                                        Row 41 47.25 0x19.5
-                                          Text 41 47.25 0x19.5 1 line(s)
-                  Box 239.5 34 1x46
-                  Flexible 240.5 34 239.5x46
-                    Row 240.5 34 239.5x46
-                      Column 240.5 34 29x34
-                        Box 240.5 46 29x22
-                          Row 240.5 46 17x22
-                            Text 249.44 47.25 8.06x19.5 1 line(s)
-                      Flexible 269.5 34 210.5x46
-                        ScrollView 269.5 34 210.5x46
-                          CodeSurface 269.5 34 8.06x46
-                            CodeBlock 269.5 34 8.06x46
-                              Box 269.5 34 8.06x46
-                                Box 269.5 34 8.06x46
-                                  Column 269.5 46 8.06x22
-                                    Row 269.5 46 8.06x22
-                                      Box 269.5 47.25 24x19.5
-                                        Row 281.5 47.25 0x19.5
-                                          Text 281.5 47.25 0x19.5 1 line(s)
+            Shortcut 0 0 480x80
+              Column 0 0 480x80
+                Row 0 0 480x26
+                  Flexible 0 5 289.2x16
+                    Text 0 5 289.2x16 1 line(s)
+                  Text 297.2 5.5 11.64x15 1 line(s)
+                  Text 316.84 5.5 11.64x15 1 line(s)
+                  IconButton 336.48 0 26x26
+                    Pressable 336.48 0 26x26
+                      Box 336.48 0 26x26
+                        Row 336.48 0 26x26
+                          Icon 341.48 5 16x16
+                  IconButton 370.48 0 26x26
+                    Pressable 370.48 0 26x26
+                      Box 370.48 0 26x26
+                        Row 370.48 0 26x26
+                          Icon 375.48 5 16x16
+                  Button 404.48 0 75.52x26
+                    Pressable 404.48 0 75.52x26
+                      Box 404.48 0 75.52x26
+                        Row 412.48 0 59.52x26
+                          Text 412.48 5.75 59.52x14.5 1 line(s)
+                Box 0 34 480x46
+                  Row 0 34 480x46
+                    Flexible 0 34 239.5x46
+                      Row 0 34 239.5x46
+                        Column 0 34 29x34
+                          Box 0 46 29x22
+                            Row 0 46 17x22
+                              Text 8.94 47.25 8.06x19.5 1 line(s)
+                        Flexible 29 34 210.5x46
+                          ScrollView 29 34 210.5x46
+                            CodeSurface 29 34 8.06x46
+                              CodeBlock 29 34 8.06x46
+                                Directionality 29 34 8.06x46
+                                  Box 29 34 8.06x46
+                                    Box 29 34 8.06x46
+                                      Column 29 46 8.06x22
+                                        Row 29 46 8.06x22
+                                          Box 29 47.25 24x19.5
+                                            Row 41 47.25 0x19.5
+                                              Text 41 47.25 0x19.5 1 line(s)
+                    Box 239.5 34 1x46
+                    Flexible 240.5 34 239.5x46
+                      Row 240.5 34 239.5x46
+                        Column 240.5 34 29x34
+                          Box 240.5 46 29x22
+                            Row 240.5 46 17x22
+                              Text 249.44 47.25 8.06x19.5 1 line(s)
+                        Flexible 269.5 34 210.5x46
+                          ScrollView 269.5 34 210.5x46
+                            CodeSurface 269.5 34 8.06x46
+                              CodeBlock 269.5 34 8.06x46
+                                Directionality 269.5 34 8.06x46
+                                  Box 269.5 34 8.06x46
+                                    Box 269.5 34 8.06x46
+                                      Column 269.5 46 8.06x22
+                                        Row 269.5 46 8.06x22
+                                          Box 269.5 47.25 24x19.5
+                                            Row 281.5 47.25 0x19.5
+                                              Text 281.5 47.25 0x19.5 1 line(s)
 

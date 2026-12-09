@@ -79,8 +79,8 @@ public class NavigationAndCollectionSlotsTests
                 missing.Add($"{what} {width?.ToString() ?? "any"}x{height}");
         }
 
-        Expect("the navigation bar", new BottomNavigation([new NavItem(Icons.Search, "Search"), new NavItem(Icons.Mail, "Inbox"), new NavItem(Icons.Person, "Profile")], 0), null, 80);
-        Expect("the navigation bar's indicator", new BottomNavigation([new NavItem(Icons.Search, "Search"), new NavItem(Icons.Mail, "Inbox"), new NavItem(Icons.Person, "Profile")], 0), 64, 32);
+        Expect("the navigation bar", new BottomNavigation([new NavItem(new Icon(Icons.Search), "Search"), new NavItem(new Icon(Icons.Mail), "Inbox"), new NavItem(new Icon(Icons.Person), "Profile")], 0), null, 80);
+        Expect("the navigation bar's indicator", new BottomNavigation([new NavItem(new Icon(Icons.Search), "Search"), new NavItem(new Icon(Icons.Mail), "Inbox"), new NavItem(new Icon(Icons.Person), "Profile")], 0), 64, 32);
         Expect("the top app bar", new AppBar("Wallet"), null, 64);
         Expect("the one-line list item", new ListItem("Ana", onPressed: () => { }), null, 56);
         Expect("the small badge", new Badge(3) { Dot = true }, 6, 6);

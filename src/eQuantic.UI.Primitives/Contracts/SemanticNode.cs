@@ -185,6 +185,18 @@ public enum SemanticRole : byte
     /// element. Appended (#1538), by the rule above.
     /// </summary>
     Splitter,
+
+    /// <summary>
+    /// A text field with a list of choices under it, which a reader types into while the arrows walk
+    /// the list: the web's <c>&lt;input role="combobox"&gt;</c>, Core-AAM's editable combobox
+    /// (<c>AXComboBox</c>, <c>android.widget.EditText</c>). Its name is its label, or its placeholder
+    /// without one, its value the text it holds, and whether its list is open rides
+    /// <see cref="SemanticNode.Expanded"/>. The host announces the option the arrows reach from it as it
+    /// changes, as the web's reader follows <c>aria-activedescendant</c>; the Apple shells speak it, and
+    /// Android does not yet. A <see cref="ComboBox"/> is the select-only
+    /// one, a field that only opens the list. Appended (#1088), by the rule above.
+    /// </summary>
+    EditableComboBox,
 }
 
 /// <summary>A check's state, in ARIA's own three words. Mixed exists for checkboxes and nothing
@@ -298,6 +310,25 @@ public enum SemanticCheck : byte
 /// their count, all from one, as <see cref="Pressable.TreePlace"/> declares them. Null for everything
 /// else. AppKit takes the level as an outline row's disclosure level, from zero (#1529).
 /// </param>
+/// <param name="Invalid">
+/// The value this field holds FAILS its validation: a STATE, as the web's <c>aria-invalid</c> says it,
+/// never words in the name (#1967). False for everything else. A reader who comes back to a field hears
+/// that it is wrong; the message that says why is the component's own, announced when it appears.
+/// <para>AppKit reads it as <c>AXInvalid</c>, the attribute WebKit reports for <c>aria-invalid</c>, and
+/// Android as the node's content-invalid flag. UIKit has no invalid state in its public API, so VoiceOver on
+/// iOS hears the message and not the state, as it hears no third state of a check.</para>
+/// </param>
+/// <param name="Description">
+/// What a reader hears after the stop's name and state: the words of the <see cref="DescriptionPart"/>s that reach it,
+/// joined in reading order, or a <see cref="TextEntry"/>'s own <see cref="TextEntry.Description"/> beside them, and then,
+/// for a keyboard stop inside an enabled <see cref="SortableItem"/> or an enabled <see cref="DragItem"/> of an enabled
+/// <see cref="DropZone"/>, how to pick the item up, in its list's or its zone's words (#1596).
+/// Null when nothing describes it. The web says the same with <c>aria-describedby</c> (#1916), and Windows as UI
+/// Automation's help text (#310).
+/// <para>AppKit reads it as the element's help, where WebKit puts <c>aria-describedby</c>, UIKit as its hint, and
+/// Android as a text field's hint, after the label it carries, and as any other node's tooltip, from API 28 (#1920).
+/// Appended, as every parameter before it.</para>
+/// </param>
 [ServerOnly]
 public readonly record struct SemanticNode(
     SemanticRole Role,
@@ -315,4 +346,6 @@ public readonly record struct SemanticNode(
     RangeValue? Range = null,
     TableRange? Place = null,
     TableRange? Extent = null,
-    TreePlace? TreePlace = null);
+    TreePlace? TreePlace = null,
+    bool Invalid = false,
+    string? Description = null);

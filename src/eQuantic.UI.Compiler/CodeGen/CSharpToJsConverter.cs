@@ -210,6 +210,9 @@ public class CSharpToJsConverter
     /// <summary>See <see cref="ConversionContext.UsedAppTypes"/> — output-introduced app-type names.</summary>
     public HashSet<string> UsedAppTypes => _context.UsedAppTypes;
 
+    /// <summary>See <see cref="ConversionContext.WrittenTwins"/>: each twin a writer wrote, by its symbol.</summary>
+    internal WrittenTwins WrittenTwins => _context.WrittenTwins;
+
     /// <summary>See <see cref="ConversionContext.RefusedTwins"/>: the twins a fence already refused in
     /// this module.</summary>
     internal IReadOnlySet<string> RefusedTwins => _context.RefusedTwins;
@@ -352,6 +355,8 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<TextElementStrategy>();     // StringInfo: grapheme clusters, from the platform
         _strategyRegistry.Register<UnicodeCategoryStrategy>(); // a character's general category, from the platform
         _strategyRegistry.Register<CollectionIsReadOnlyStrategy>(); // ICollection<T>.IsReadOnly, of what it holds
+        _strategyRegistry.Register<NumberFormatInfoStrategy>(); // a culture's NumberFormatInfo, the object it travels as
+        _strategyRegistry.Register<DateTimeFormatInfoStrategy>(); // a culture's DateTimeFormatInfo, read for its separators
         _strategyRegistry.Register<PrimitiveEqualsStrategy>(); // a primitive's Equals, by the other value's type
         _strategyRegistry.Register<BclSurfaceTailStrategy>();  // instance tail: Equals/String/Dictionary/List QoL
         _strategyRegistry.Register<ReverseStrategy>();
@@ -535,10 +540,33 @@ public class CSharpToJsConverter
     public string ConvertInitializer(ExpressionSyntax expression, Func<string> convert, bool typeAnnotations)
     {
         var (converted, bound) = _context.Temporaries.In(convert);
-        var declared = ExpressionVariableScanner.Declarations(expression, typeAnnotations)
+        var declared = ExpressionVariables(expression, typeAnnotations)
             + _context.Temporaries.Declarations(bound, typeAnnotations);
         return declared.Length == 0 ? converted : $"(() => {{ {declared}return {converted}; }})()";
     }
+
+    /// <summary>
+    /// The TypeScript type a method's own <c>out</c> parameter is declared by in the body that assigns it, where its
+    /// type has one to say: a named type, or a list of a named item, as an <c>out var</c> is (#1865), and null for any
+    /// other, which keeps <c>any</c>. A parameter declared nullable admits its null.
+    /// </summary>
+    internal string? OutParameterType(ParameterSyntax parameter)
+    {
+        if (_context.SemanticHelper.GetDeclaredSymbol(parameter) is not IParameterSymbol symbol) return null;
+        var declared = symbol.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+        if ((TsNamedType.For(declared, _context) ?? Strategies.Statements.LocalDeclarationStrategy.ListType(declared, _context))
+            is not { } type || type == "any")
+            return null;
+        return symbol.Type.NullableAnnotation == NullableAnnotation.Annotated ? TypeScriptEmitter.OrNull(type) : type;
+    }
+
+    /// <summary>
+    /// The declarations of what <paramref name="expression"/> declares, for a writer outside any statement (an
+    /// initializer's arrow, a constructor's base call), with or without types as that writer's own annotations say:
+    /// an <c>out var</c> of a named type is declared by it in TypeScript, as a statement's is (#1865).
+    /// </summary>
+    internal string ExpressionVariables(ExpressionSyntax expression, bool typeAnnotations) =>
+        ExpressionVariableScanner.Declarations(ExpressionVariableScanner.Names(expression), [expression], _context, typeAnnotations);
 
     public string Convert(SyntaxNode node)
     {
@@ -785,7 +813,7 @@ public class CSharpToJsConverter
         IReadOnlyList<string> temporaries, bool returns) =>
         new([
             JsStatement.Hoisted(
-                ExpressionVariableScanner.Declarations(expression, _context.TypeAnnotations)
+                ExpressionVariableScanner.Declarations(expression, _context)
                     + _context.Temporaries.Declarations(temporaries, _context.TypeAnnotations),
                 returns ? JsStatement.Return(converted) : JsStatement.Expression(converted)) with { Origin = expression },
         ]);

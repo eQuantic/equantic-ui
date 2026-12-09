@@ -100,6 +100,26 @@ public class RecordTypeEmitter
         type.ReadDeclarations().Any(reference =>
             reference.GetSyntax() is TypeDeclarationSyntax declaration && CanEmit(declaration, type));
 
+    /// <summary>A type parameter's constraint as the header writes it (#1854): a class that is not generic and has a twin,
+    /// as a downcast asks it, or an interface with a twin (#1878), and null for any other one, a class the server keeps
+    /// included.</summary>
+    private string? ConstraintType(TypeSyntax type)
+    {
+        if (ModelFor(type)?.GetTypeInfo(type).Type is not INamedTypeSymbol bound) return null;
+        // An interface's twin is named by its own name, which no annotation writes (it writes an interface as any), and
+        // imported as a name the conversion introduced (#1878).
+        if (InterfaceTwin.NameOf(bound) is { } face)
+        {
+            (bound.IsRuntimeProvided() ? _converter.UsedRuntimeTypes : _converter.UsedAppTypes).Add(face);
+            // And a write of it, recorded (#830).
+            _converter.WrittenTwins.Wrote(bound);
+            return face;
+        }
+        return bound is { TypeKind: TypeKind.Class, IsGenericType: false } && Strategies.Expressions.CastExpressionStrategy.NamesATwin(bound)
+            ? TsTypeOf(type)
+            : null;
+    }
+
     /// <summary>A model that can answer about THIS declaration. Roslyn throws for a node from
     /// another tree, so the COMPILATION is asked for that tree's own model; when even it does not
     /// know the tree, the literal rules still apply.</summary>
@@ -180,6 +200,10 @@ public class RecordTypeEmitter
         // rest, kept only where the emitted text names it (TypeScriptEmitter.Annotate is the class
         // path's twin).
         runtimeProvided.Add(TypeScriptEmitter.Decimal);
+        // The .NET-compat value types the runtime exports by .NET's names, as the class path takes them:
+        // the scan above routes by namespace and never buckets one, and a record's method that takes a
+        // culture's NumberFormatInfo annotated a name it never imported (#1765).
+        runtimeProvided.UnionWith(TypeScriptEmitter.RuntimeValueTypes);
         // A vocabulary enum member is annotated with its UNION, a name that exists only in the
         // emitted TypeScript — the scanner above walks C# syntax and could never have seen it.
         TypeScriptEmitter.SeedEnumUnions(body, ModelFor(type)?.Compilation, runtimeProvided);
@@ -274,12 +298,29 @@ public class RecordTypeEmitter
             : $": {TypeScriptEmitter.OrNull(ts)}";
     }
 
+    /// <summary>The type a member's declaration declares: a positional parameter's, a property's or a field's.</summary>
+    private ITypeSymbol? DeclaredTypeOf(SyntaxNode declaration) => ModelFor(declaration)?.GetDeclaredSymbol(declaration) switch
+    {
+        IParameterSymbol parameter => parameter.Type,
+        IPropertySymbol property => property.Type,
+        IFieldSymbol field => field.Type,
+        _ => null,
+    };
+
     /// <summary>The TS annotation for a declared type, by the rule a member's type takes
     /// (<see cref="TypeDeclarationExtensions.TsTypeFor"/>): a parameter's and a member's were two
     /// rules, and the parameter's called every enum a string, a [Flags] one included, and named an
     /// exception by its C# name.</summary>
-    private string TsTypeOf(TypeSyntax? type) =>
-        type is null ? "any" : TypeDeclarationExtensions.TsTypeFor(type, ModelFor(type));
+    private string TsTypeOf(TypeSyntax? type)
+    {
+        if (type is null) return "any";
+        var model = ModelFor(type);
+        var ts = TypeDeclarationExtensions.TsTypeFor(type, model);
+        // An annotation is a write of each type of the source it names, where the module is TypeScript (#830).
+        if (_annotations && model is not null)
+            _converter.WrittenTwins.Wrote(model.GetSymbolInfo(type).Symbol as ITypeSymbol ?? model.GetTypeInfo(type).Type, ts);
+        return ts;
+    }
 
     /// <param name="type">The record/struct declaration to emit.</param>
     /// <param name="tsTypeDeclarations">Emit the TYPE-ONLY <c>declare</c> member declarations. They are
@@ -300,14 +341,33 @@ public class RecordTypeEmitter
         var (baseName, clause) = BaseInfo(type);
 
         var sb = new StringBuilder();
-        sb.Append($"class {name}{(baseName != null ? $" extends {baseName}" : "")} {{ ");
+        // Its type parameters, in TypeScript only, from the list every class's module reads (#1845): the members name
+        // them, and a class that declares none is one the runtime's tsc refuses.
+        var classTypeParameters = _annotations ? type.TwinTypeParameters() : [];
+        var generics = classTypeParameters.Count > 0 ? $"<{string.Join(", ", classTypeParameters)}>" : "";
+        // The header declares each parameter with the constraint it can name (#1854); a member names the closure by the
+        // names alone.
+        var declaredTypeParameters = _annotations ? type.TwinTypeParameters(ConstraintType) : [];
+        var headerGenerics = declaredTypeParameters.Count > 0 ? $"<{string.Join(", ", declaredTypeParameters)}>" : "";
+        // What a member's annotation names the type by: the instance's own closure, and on a static member, which
+        // TypeScript forbids to read a class's type parameters, every one of them open.
+        var instanceType = name + generics;
+        var staticType = classTypeParameters.Count > 0 ? $"{name}<{string.Join(", ", classTypeParameters.Select(_ => "any"))}>" : name;
+        // The base is a write of the type it names (#830).
+        if (baseName is not null && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol { BaseType: { } writtenBase })
+            _converter.WrittenTwins.Wrote(writtenBase, baseName);
+        sb.Append($"class {name}{headerGenerics}{(baseName != null ? $" extends {baseName}" : "")} {{ ");
 
         // TYPE-ONLY member declarations: they restore checking on `record.x` without emitting any runtime
         // code (the constructor below does the assigning). Only OWN members are declared — a positional
         // parameter its base already has a property for is the base's, declared by the base module.
         if (tsTypeDeclarations)
             foreach (var m in members)
+            {
+                // A write of each type of the source the annotation names (#830).
+                _converter.WrittenTwins.Wrote(DeclaredTypeOf(m.Declaration), m.TsType);
                 sb.Append($"declare {m.Store}: {m.TsType}; ");
+            }
 
         // The C# constructors, as the one the twin has (TwinConstructor, #413): the same builder a plain
         // class's constructor comes from, so the two reach, chain and base alike.
@@ -405,12 +465,12 @@ public class RecordTypeEmitter
                 && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol copied && ChainDeclaresCopy(copied))
             {
                 sb.Append(tsTypeDeclarations
-                    ? $"with(patch: any): {name} {{ const $copied: any = {Closed("Object.create(Object.getPrototypeOf(this))")}; $copied.$copy(this); return Object.assign($copied, patch); }} "
+                    ? $"with(patch: any): {instanceType} {{ const $copied: any = {Closed("Object.create(Object.getPrototypeOf(this))")}; $copied.$copy(this); return Object.assign($copied, patch); }} "
                     : $"with(patch) {{ const $copied = {Closed("Object.create(Object.getPrototypeOf(this))")}; $copied.$copy(this); return Object.assign($copied, patch); }} ");
                 _converter.InFileOf(record, () => sb.Append(Written(CopyStep(copied, members, baseName is not null))));
             }
             else
-                sb.Append(tsTypeDeclarations ? $"with(patch: any): {name} {{ return {Eq.With}(this, patch); }} "
+                sb.Append(tsTypeDeclarations ? $"with(patch: any): {instanceType} {{ return {Eq.With}(this, patch); }} "
                     : $"with(patch) {{ return {Eq.With}(this, patch); }} ");
 
             // The twin of a record or a struct SAYS so, which no method can: `with` and `equals` are
@@ -454,7 +514,7 @@ public class RecordTypeEmitter
                 && Strategies.ValueCopies.IsMutableValue(valueType))
             {
                 sb.Append(tsTypeDeclarations
-                    ? $"$clone(): {name} {{ const $copied: any = {Closed($"Object.create({name}.prototype)")}; "
+                    ? $"$clone(): {instanceType} {{ const $copied: any = {Closed($"Object.create({name}.prototype)")}; "
                     : $"$clone() {{ const $copied = {Closed($"Object.create({name}.prototype)")}; ");
                 foreach (var m in members) sb.Append($"$copied.{m.Store} = this.{m.Store}; ");
                 sb.Append("return $copied; } ");
@@ -466,7 +526,7 @@ public class RecordTypeEmitter
                 var zeros = string.Join(", ", typeParameters.Select(parameter =>
                     $"$z{parameter}{(tsTypeDeclarations ? ": any" : "")} = null"));
                 sb.Append(tsTypeDeclarations
-                    ? $"static $zero({zeros}): {name} {{ const $self: any = Object.create({name}.prototype); "
+                    ? $"static $zero({zeros}): {staticType} {{ const $self: any = Object.create({name}.prototype); "
                     : $"static $zero({zeros}) {{ const $self = Object.create({name}.prototype); ");
                 foreach (var m in members)
                     sb.Append($"$self.{m.Store} = {ZeroOf(m, typeParameters.Count == 0 ? null : parameter => typeParameters.Contains(parameter.Name) && parameter.TypeParameterKind == TypeParameterKind.Type ? $"$z{parameter.Name}" : null)}; ");
@@ -494,7 +554,7 @@ public class RecordTypeEmitter
             // The twin's own TYPED BOUNDARY: which members hydrate off the wire, and as what —
             // `$eq.hydrate` rebuilds a payload object on this prototype and coerces by this map.
             if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol symbol
-                && HydrationSpec.Members(symbol, new HashSet<string>(), new HashSet<string>()) is { } hydration)
+                && HydrationSpec.Members(symbol, new HashSet<string>(), new HashSet<string>(), _converter.WrittenTwins.Wrote) is { } hydration)
                 // A getter, for the reason TypeScriptEmitter's map is one: a static initializer
                 // naming another class runs before an import cycle has defined it.
                 sb.Append($"static get $hydration() {{ return {hydration}; }} ");

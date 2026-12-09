@@ -29,6 +29,9 @@
     <!-- The spreadsheet engine, which the module graph hands every app it compiles: a case builds its
          types as an app does (TranspiledVocabularyConformanceTests). -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Sheet\eQuantic.UI.Sheet.csproj" />
+    <!-- The mask engine, held to the corpus measured from .NET on its C# side (Masks/), whose internals it
+         reaches, and handed to every app the module graph compiles. -->
+    <ProjectReference Include="..\..\src\eQuantic.UI.Masking\eQuantic.UI.Masking.csproj" />
     <!-- The harness imports the runtime helpers from the bundle the Server serves
          (src/eQuantic.UI.Server/wwwroot/runtime.js), and that bundle is a build output of the Server
          now (#273). Building the Server first means every conformance case runs against the runtime of
@@ -54,6 +57,7 @@
     <Compile Include="..\Shared\TestReferences.cs" Link="Shared\TestReferences.cs" />
     <!-- How a test starts a program: one deadline over the exit and both streams (#971). -->
     <Compile Include="..\Shared\ChildProcess.cs" Link="Shared\ChildProcess.cs" />
+    <Compile Include="..\Shared\EmbeddedBun.cs" Link="Shared\EmbeddedBun.cs" />
     <!-- A solution written to disk and built as the SDK builds it, an app over the projects it
          references (#624). The compiler's tests read what such a build WROTE, and this suite runs it:
          one fixture, so the two cannot describe two different builds. -->

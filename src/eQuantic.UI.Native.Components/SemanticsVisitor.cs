@@ -37,12 +37,122 @@ namespace eQuantic.UI.Native.Components;
 /// </para>
 /// </para>
 /// </summary>
-internal sealed partial class SemanticsVisitor(List<SemanticNode> nodes)
+internal sealed partial class SemanticsVisitor(List<SemanticNode> nodes,
+    IReadOnlyDictionary<Element, LayoutNode>? panels = null, NamedByParts? named = null)
     : IVisualNodeVisitor<LayoutNode, bool>
 {
+    /// <summary>The words the frame's <see cref="LabelPart"/>s and <see cref="DescriptionPart"/>s name and describe each
+    /// nameable by (#1916). Null for the walk over a live region's content alone (<see cref="SemanticsTree.CollectChildren"/>),
+    /// which compares what the region says from one frame to the next and has no frame to settle.</summary>
+    private readonly NamedByParts? _named = named;
+
+    /// <summary>The name of <paramref name="nameable"/>: what its label parts say, over <paramref name="own"/>, and
+    /// <paramref name="own"/> when they say nothing, the browser's order for <c>aria-labelledby</c> and
+    /// <c>aria-label</c>.</summary>
+    private string? NameOf(LayoutNode nameable, string? own) => _named?.LabelOf(nameable) ?? own;
+
+    /// <summary>What the description parts that reach <paramref name="nameable"/> say, after <paramref name="own"/>,
+    /// the nameable's own description, as the web lists the parts after the ids the element already lists. Null when
+    /// neither says anything, as <see cref="SemanticNode.Description"/> promises.</summary>
+    private string? DescriptionOf(LayoutNode nameable, string? own = null) =>
+        _named?.DescriptionOf(nameable) is { } parts ? own is { Length: > 0 } ? $"{own} {parts}" : parts
+        : own is { Length: > 0 } ? own : null;
     /// <summary>The frame's semantic nodes, in reading order — fixed for the pass, so it lives here
     /// rather than travelling down with each visit.</summary>
     private readonly List<SemanticNode> _nodes = nodes;
+
+    /// <summary>The look the boxes above the node being read state (<see cref="BoxStyle.Content"/>,
+    /// #1577), the one the layout measured it in and the paint drew it in: set around a box's children
+    /// (<c>Visit(Box)</c>) and around an overlay layer's root (<see cref="WalkUnder"/>).</summary>
+    private ContentStyle? _content;
+
+    /// <summary>The sortable list whose children are being read (#1596): set around a list's children
+    /// (<c>Visit(Sortable)</c>), so an item reads its own list's words, and an item of a list nested in it reads the
+    /// nested one's.</summary>
+    private Sortable? _list;
+
+    /// <summary>The drop zone whose children are being read, set around a zone's children (<c>Visit(DropZone)</c>), so
+    /// a block reads the nearest zone's words, as the web's controller finds them.</summary>
+    private DropZone? _zone;
+
+    /// <summary>How to sort the sortable item being read, which every keyboard stop inside it is described with: its
+    /// list's instructions, set around an enabled item's children (<c>Visit(SortableItem)</c>), and null elsewhere.</summary>
+    private string? _sortInstructions;
+
+    /// <summary>How to carry the zone's block being read, as <see cref="_sortInstructions"/> for a sortable item: set
+    /// around an enabled block of an enabled zone (<c>Visit(DragItem)</c>). The two are apart because the web's two
+    /// controllers describe a control apart, so a block inside a sortable item takes both, and each kind of item
+    /// decides only its own.</summary>
+    private string? _zoneInstructions;
+
+    /// <summary>A keyboard stop as it is read here: described by the instructions of the items it stands in, when there
+    /// are any (#1596), after the words that describe it already, as the web appends them to the focused control's
+    /// <c>aria-describedby</c>. A field takes none, there as here, because Space types into it.</summary>
+    private SemanticNode Stop(SemanticNode node)
+    {
+        var said = _sortInstructions is null ? _zoneInstructions
+            : _zoneInstructions is null ? _sortInstructions : $"{_sortInstructions} {_zoneInstructions}";
+        return said is null ? node
+            : node with { Description = node.Description is { Length: > 0 } own ? $"{own} {said}" : said };
+    }
+
+    /// <summary>Walks an item's children with <paramref name="instructions"/> in <paramref name="channel"/>, its kind's,
+    /// and consumes the item: the nearest item of a kind decides, so an item nested in another one says its own.</summary>
+    private bool DescribedBy(ref string? channel, string? instructions, LayoutNode item)
+    {
+        var around = channel;
+        channel = instructions is { Length: > 0 } ? instructions : null;
+        try
+        {
+            foreach (var child in item) SemanticsTree.Walk(child, this);
+        }
+        finally
+        {
+            channel = around;
+        }
+        return Consumed;
+    }
+
+    /// <summary>A visitor over a subtree read on its own, a merge's or a table cell's, into <paramref name="into"/>, that
+    /// stands where this one stands: the list, the zone and the instructions around it carry on, so a control a merge
+    /// or a cell reads is described as it would be here (#1596).</summary>
+    private SemanticsVisitor Within(List<SemanticNode> into, IReadOnlyDictionary<Element, LayoutNode>? panels = null,
+        NamedByParts? named = null) =>
+        new(into, panels, named)
+        {
+            _list = _list,
+            _zone = _zone,
+            _sortInstructions = _sortInstructions,
+            _zoneInstructions = _zoneInstructions,
+        };
+
+    /// <summary>Walks a root laid out on its own, an overlay layer's, under <paramref name="around"/>,
+    /// the look where the layer was queued.</summary>
+    internal void WalkUnder(LayoutNode root, ContentStyle? around)
+    {
+        var outer = _content;
+        _content = around;
+        try
+        {
+            SemanticsTree.Walk(root, this);
+        }
+        finally
+        {
+            _content = outer;
+        }
+    }
+
+    /// <summary>The layer each anchored node's panel was laid out in, by the anchored node's position: read
+    /// in place, right after the anchor (#1868). Empty for a walk over one subtree.</summary>
+    private readonly IReadOnlyDictionary<Element, LayoutNode> _panels =
+        panels ?? new Dictionary<Element, LayoutNode>();
+
+    /// <summary>The layers this walk read in place, which the frame's walk does not read again after the
+    /// page.</summary>
+    private readonly HashSet<LayoutNode> _readInPlace = [];
+
+    /// <summary>Whether this walk read <paramref name="layer"/> in place, after its anchor.</summary>
+    internal bool ReadInPlace(LayoutNode layer) => _readInPlace.Contains(layer);
 
     /// <summary>The id a bridge names a node by: its position's. Every node the build made has one,
     /// and a node a reader can land on that has none is the engine gone wrong, refused here as the
@@ -139,11 +249,18 @@ internal sealed partial class SemanticsVisitor(List<SemanticNode> nodes)
     /// its PANEL is one (<c>EmitAnchored</c> says which): the web has no layer there at all, and a
     /// menu's, a listbox's and a tooltip's are no dialog to anyone.
     /// </para>
+    /// <para>
+    /// Its NAME is what the <see cref="LabelPart"/>s that reach the layer say, joined in reading order, over its
+    /// <see cref="Overlay.Label"/>, and the label when the parts say nothing: the web names the same layer by the parts'
+    /// ids in <c>aria-labelledby</c>, which the browser takes over <c>aria-label</c> only when it gathers some text. Its
+    /// <see cref="DescriptionPart"/>s describe it, as <c>aria-describedby</c> does (#1916).
+    /// </para>
     /// </summary>
     internal void AnnounceOverlay(Overlay overlay, LayoutNode root)
     {
         if (overlay is not { Modal: true, Open: true }) return;
         AnnounceGroup(new(overlay.Alert ? SemanticRole.AlertDialog : SemanticRole.Dialog,
-            IdOf(root), root.Bounds, overlay.Label ?? "", null, false));
+            IdOf(root), root.Bounds, NameOf(root, overlay.Label) ?? "", null, false,
+            Description: DescriptionOf(root)));
     }
 }

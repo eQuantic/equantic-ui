@@ -48,6 +48,10 @@ public class AssemblyLayeringTests
         // engine beside it: a cell's entry IS the code engine's document (#983).
         ["eQuantic.UI.Sheet"] = ["eQuantic.UI.Primitives", "eQuantic.UI.Code"],
 
+        // The mask engine — what a text entry's formatter is, on the same terms: it implements the
+        // vocabulary's ITextInputFormatter and knows nothing of a host (#1966).
+        ["eQuantic.UI.Masking"] = ["eQuantic.UI.Primitives"],
+
         // Written once, against the vocabulary and nothing else — plus, for the code editor, the
         // engine it is a view of.
         ["eQuantic.UI.Components"] = ["eQuantic.UI.Primitives", "eQuantic.UI.Code"],
@@ -63,9 +67,12 @@ public class AssemblyLayeringTests
         ["eQuantic.UI.Native.Components"] =
             ["eQuantic.UI.Primitives", "eQuantic.UI.Native.Engine", "eQuantic.UI.Native.Framework"],
 
-        // The web host sits on the web realizer alone. Its edge to eqc is a BUILD tool's, not code's
-        // (ReferenceOutputAssembly=false): eqc composes the map of the runtime the Server bundles (#1108).
-        ["eQuantic.UI.Server"] = ["eQuantic.UI.Web", "eQuantic.Build"],
+        // The web host sits on the web realizer, and on the component library for the SDK's own words,
+        // which it says too: an upload its policy refuses is answered with the sentence the page shows, from
+        // SdkStrings under the request's culture (#2026). The host is not a realizer, so nothing inverts.
+        // Its edge to eqc is a BUILD tool's, not code's (ReferenceOutputAssembly=false): eqc composes the
+        // map of the runtime the Server bundles (#1108).
+        ["eQuantic.UI.Server"] = ["eQuantic.UI.Web", "eQuantic.UI.Components", "eQuantic.Build"],
 
         // Photon: engine, its backends, the layout framework, the host.
         ["eQuantic.UI.Native.Engine"] = ["eQuantic.UI.Primitives"],

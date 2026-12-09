@@ -24,6 +24,7 @@ namespace eQuantic.UI.Primitives;
 /// as the web's does, gives each arm a slot of its own instead.
 /// </para>
 /// </summary>
+[TwinIsTranspiled]
 internal static class ChildSlots
 {
     internal static NodeSlots Of(VisualNode node, float windowWidth, bool everyArm) => node.NodeKind switch
@@ -31,8 +32,9 @@ internal static class ChildSlots
         // A component builds its one child; its element never asks this.
         "component" => NodeSlots.None,
         // Every arm at a slot of its own where the realizer draws them all (BuildOwner.HoldsEveryArm),
-        // the one the window's width resolves, at the node's own thresholds, where it draws one.
-        "adaptive" => everyArm ? EveryArm((AdaptiveNode)node) : NodeSlots.One(((AdaptiveNode)node).ResolveWidth(windowWidth)),
+        // and where it draws one, the one the window's width resolves, at the node's own thresholds, at
+        // the SAME slot it holds beside the others (#1783).
+        "adaptive" => everyArm ? EveryArm((AdaptiveNode)node) : OneArm((AdaptiveNode)node, windowWidth),
         "adjustable" => NodeSlots.One(((Adjustable)node).Child),
         // The panel is not a child of the anchor: the realizer shows it in a layer of its own, made when
         // the anchored node is painted and only while it is open, so that slot is built when it is shown.
@@ -48,13 +50,18 @@ internal static class ChildSlots
         "dropTarget" => NodeSlots.One(((DropTarget)node).Child),
         "contextTarget" => NodeSlots.One(((ContextTarget)node).Child),
         "listener" => NodeSlots.One(((Listener)node).Child),
+        "rawGestureDetector" => NodeSlots.One(((RawGestureDetector)node).Child),
         "sortable" => NodeSlots.One(((Sortable)node).Child),
         "sortableItem" => NodeSlots.One(((SortableItem)node).Child),
+        "dropZone" => NodeSlots.One(((DropZone)node).Child),
+        "dragItem" => NodeSlots.One(((DragItem)node).Child),
         "flexible" => NodeSlots.One(((Flexible)node).Child),
         "grid" => NodeSlots.Listed(((Grid)node).Children),
         "group" => NodeSlots.One(((Group)node).Child),
         "mergeSemantics" => NodeSlots.One(((MergeSemantics)node).Child),
         "excludeSemantics" => NodeSlots.One(((ExcludeSemantics)node).Child),
+        "labelPart" => NodeSlots.One(((LabelPart)node).Child),
+        "descriptionPart" => NodeSlots.One(((DescriptionPart)node).Child),
         "hoverable" => NodeSlots.One(((Hoverable)node).Child),
         "icon" => NodeSlots.None,
         "image" => NodeSlots.None,
@@ -62,8 +69,16 @@ internal static class ChildSlots
         // A value for a subtree holds its one child through an element of its own; that never asks this.
         "inherited" => NodeSlots.None,
         "inView" => NodeSlots.One(((InView)node).Child),
+        // The child is what the builder answers for the room the node has, which only the realizer knows,
+        // in its layout pass or right after it: the slot is built when the realizer shows it.
+        "layoutBuilder" => NodeSlots.WithDeferred(NodeSlots.One(null), 0),
+        // The children are built in the build phase, as a stack's are: only their places wait for the layout.
+        "customMultiChildLayout" => NodeSlots.Listed(((CustomMultiChildLayout)node).Children),
+        "customSingleChildLayout" => NodeSlots.One(((CustomSingleChildLayout)node).LaidOutChild),
+        "layoutId" => NodeSlots.One(((LayoutId)node).Child),
         "link" => NodeSlots.One(((Link)node).Child),
         "loopMotion" => NodeSlots.One(((LoopMotion)node).Child),
+        "opacityMask" => NodeSlots.One(((OpacityMask)node).Child),
         "navigable" => NodeSlots.Listed(((Navigable)node).Rows),
         // An overlay takes no place in the flow; its child is laid out in the realizer's overlay pass,
         // and not at all while it is closed with motion, so it is built when its layer is shown.
@@ -96,6 +111,16 @@ internal static class ChildSlots
     // Each arm at its own slot whether or not the node declares the ones before it, so an arm keeps its
     // slot, and its position, when a build declares another.
     private static NodeSlots EveryArm(AdaptiveNode node) => NodeSlots.Three(node.Compact, node.Medium, node.Expanded);
+
+    // The arm the width shows, at its own slot, and the other two empty: a position in it is named as the
+    // web's every-arm tree names it, so the server's data reaches it, and the browser switching from every
+    // arm to one after hydration keeps the instances of the arm it shows.
+    private static NodeSlots OneArm(AdaptiveNode node, float windowWidth)
+    {
+        var shown = node.ResolveIndex(windowWidth);
+        return NodeSlots.Three(shown == 0 ? node.Compact : null, shown == 1 ? node.Medium : null,
+            shown == 2 ? node.Expanded : null);
+    }
 
     // The code, what it offers at its caret when it offers anything, then each note it explains with:
     // the order the layout measures them in.

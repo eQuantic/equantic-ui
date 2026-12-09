@@ -34,11 +34,11 @@ public class DestinationSemanticsTests
             .Where(candidate => candidate.Attributes.ContainsKey("aria-label"))
             .ToList();
 
-    private static readonly NavItem[] Items =
+    private static NavItem[] Items() =>
     [
-        new(Icons.Notifications, "Activity"),
-        new(Icons.Search, "Search"),
-        new(Icons.Person, "Profile"),
+        new(new Icon(Icons.Notifications), "Activity"),
+        new(new Icon(Icons.Search), "Search"),
+        new(new Icon(Icons.Person), "Profile"),
     ];
 
     /// <summary>What a screen reader announces for the three destinations, in reading order, read
@@ -47,7 +47,7 @@ public class DestinationSemanticsTests
     {
         using var tester = new ComponentTester(Theme);
         tester.Pump(node);
-        return tester.Semantics.Where(stop => Items.Any(item => item.Label == stop.Name)).ToList();
+        return tester.Semantics.Where(stop => Items().Any(item => item.Label == stop.Name)).ToList();
     }
 
     [Theory]
@@ -55,7 +55,7 @@ public class DestinationSemanticsTests
     [InlineData(2)]
     public void OnlyTheCurrentDestinationCarriesTheAttribute(int selected)
     {
-        var bar = new BottomNavigation(Items, selected);
+        var bar = new BottomNavigation(Items(), selected);
         Announced(bar).Select(stop => stop.Current).Should().Equal(Enumerable.Range(0, 3).Select(index => index == selected),
             "a reader hears where the user is on the one destination that is it");
 
@@ -78,7 +78,7 @@ public class DestinationSemanticsTests
     {
         // Everything a reader hears of the destinations, compared whole: one attribute pair at one
         // index could agree while the rest differed.
-        Announced(new NavigationRail(Items, 1)).Should().Equal(Announced(new BottomNavigation(Items, 1)));
+        Announced(new NavigationRail(Items(), 1)).Should().Equal(Announced(new BottomNavigation(Items(), 1)));
     }
 
     /// <summary>A destination keeps its Tab stop, unlike a tab or a radio: a navigation is a list of
@@ -86,7 +86,7 @@ public class DestinationSemanticsTests
     [Fact]
     public void ADestinationStaysInTheTabOrder()
     {
-        var destination = Destinations(new BottomNavigation(Items, 0))[0];
+        var destination = Destinations(new BottomNavigation(Items(), 0))[0];
 
         destination.Attributes.GetValueOrDefault("tabindex", "0").Should().NotBe("-1");
         destination.Attributes.Should().NotContainKey("aria-pressed",
@@ -105,7 +105,7 @@ public class DestinationSemanticsTests
     [InlineData(MainAlign.End, "flex-end")]
     public void TheRailsDestinationsSitWhereTheAppSays(MainAlign alignment, string css)
     {
-        var html = WebRealizer.Lower(new NavigationRail(Items, 0) { Alignment = alignment },
+        var html = WebRealizer.Lower(new NavigationRail(Items(), 0) { Alignment = alignment },
             Theme).Render();
 
         // The alignment rides the column that owns the rail's full height — the only one with slack.
@@ -156,10 +156,27 @@ public class DestinationSemanticsTests
     [Fact]
     public void AListRowIsADestinationOnlyWhenItSaysSo()
     {
-        var current = Destinations(new ListItem("Activity", onPressed: () => { }) { Selected = true });
-        var plain = Destinations(new ListItem("Activity", onPressed: () => { }));
+        // A row states no label of its own since #1615, its words naming it, so it is found as the button it lowers to.
+        static IReadOnlyList<HtmlNode> Rows(VisualNode node) =>
+            Walk(WebRealizer.Lower(node, Theme).Render()).Where(candidate => candidate.Tag == "button").ToList();
+        var current = Rows(new ListItem("Activity", onPressed: () => { }) { Selected = true });
+        var plain = Rows(new ListItem("Activity", onPressed: () => { }));
 
         current.Should().ContainSingle().Which.Attributes["aria-current"].Should().Be("page");
         plain.Should().ContainSingle().Which.Attributes.Should().NotContainKey("aria-current");
+    }
+
+    /// <summary>A link that opens beside the page (#941) is a new tab cut from this one, written by the
+    /// server exactly as the browser's lowering writes it (<c>destination-semantics.spec.ts</c>), so the
+    /// first hydration rewrites nothing; the router leaves a <c>_blank</c> anchor to the browser.</summary>
+    [Fact]
+    public void ALinkThatOpensBeside_IsANewTabCutFromThePage()
+    {
+        var beside = WebRealizer.Lower(Components.UI.Link("/terms", new Text("Terms of use", TypeRole.Label), opensBeside: true), Theme).Render();
+        var inPlace = WebRealizer.Lower(new Link("/terms", new Text("Terms of use", TypeRole.Label)), Theme).Render();
+
+        beside.Tag.Should().Be("a");
+        beside.Attributes.Should().Contain("target", "_blank").And.Contain("rel", "noopener noreferrer");
+        inPlace.Attributes.Should().NotContainKey("target").And.NotContainKey("rel");
     }
 }

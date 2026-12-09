@@ -1,11 +1,21 @@
-import { describe, it, expect } from 'vitest';
-import { atomizeEntries, declarationFor, hashDeclaration } from './style-atomizer';
+import { afterEach, describe, it, expect } from 'vitest';
+import {
+  atomicClass,
+  atomizeEntries,
+  declarationFor,
+  hashDeclaration,
+  isAdaptiveGate,
+} from './style-atomizer';
+import { getPhotonTheme, setPhotonTheme } from './photon-context';
+import { sharedPairTheme } from './shared-pair-theme';
 // The SAME fixture the C# StyleAtomizerTests pins (EQ_UPDATE_ATOMIC_FIXTURE=1): declaration →
 // rewritten value → class. Replaying it here proves the two atomizers hash identically — the
 // guarantee behind hydration-by-class-identity (SSR markup classes == client lowering classes).
 import fixture from './style-atomizer.fixture.json';
 
 interface FixtureEntry {
+  /** The theme the entry is written under, when it is not Photon's (C# StyleAtomizerTests.SharedPairCanonical). */
+  theme?: 'shared-pair';
   prop: string;
   value: string;
   rewritten: string;
@@ -13,20 +23,31 @@ interface FixtureEntry {
 }
 
 describe('style atomizer: C# ↔ TS twin (fixture cross-pin)', () => {
+  const photon = getPhotonTheme();
+  afterEach(() => setPhotonTheme(photon));
+
   it('hashes every canonical declaration to the C# class name', () => {
     for (const entry of fixture as FixtureEntry[]) {
       // Through declarationFor, not string concatenation: a vendor pair is ONE declaration written
       // twice, and the C# twin hashes the same paired text.
-      expect(`eq-${hashDeclaration(declarationFor(entry.prop, entry.rewritten))}`).toBe(
-        entry.class,
-      );
+      expect(atomicClass(declarationFor(entry.prop, entry.rewritten))).toBe(entry.class);
+    }
+  });
+
+  it('names no declaration as an adaptive gate is named (#2133)', () => {
+    // `height:38px` hashes to `vc191n`, and `eq-vc191n` read as a compact gate's name.
+    expect(hashDeclaration('height:38px')).toBe('vc191n');
+    expect(atomizeEntries({ height: '38px' }).class).toBe('eq-_vc191n');
+    for (const entry of fixture as FixtureEntry[]) {
+      expect(isAdaptiveGate(entry.class), entry.class).toBe(false);
     }
   });
 
   it('rewrites theme colors to the same var(--eq-color-*, fallback) as C#', () => {
     for (const entry of fixture as FixtureEntry[]) {
+      setPhotonTheme(entry.theme === 'shared-pair' ? sharedPairTheme() : photon);
       const atomized = atomizeEntries({ [entry.prop]: entry.value });
-      expect(atomized.class).toBe(entry.class);
+      expect(atomized.class, `${entry.prop}: ${entry.rewritten}`).toBe(entry.class);
     }
   });
 
@@ -43,13 +64,13 @@ describe('style atomizer: C# ↔ TS twin (fixture cross-pin)', () => {
     // site dogfood. The class is the hash of `prop:rewrittenValue`, so an intact value proves it.
     const extended = `${tokenCss}0a`;
     expect(atomizeEntries({ 'background-color': extended }).class).toBe(
-      `eq-${hashDeclaration(`background-color:${extended}`)}`,
+      atomicClass(`background-color:${extended}`),
     );
 
     // Same rule inside a composite value (the grid pattern's gradient layers).
     const gradient = `linear-gradient(to right, ${extended} 1px, transparent 1px)`;
     expect(atomizeEntries({ 'background-image': gradient }).class).toBe(
-      `eq-${hashDeclaration(`background-image:${gradient}`)}`,
+      atomicClass(`background-image:${gradient}`),
     );
   });
 

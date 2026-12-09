@@ -56,7 +56,13 @@ import {
   log2Of64,
 } from './utils/bits';
 import {
+  abs,
+  absLong,
+  addInt,
+  addLong,
   checked,
+  copySign,
+  copySignLong,
   mapGet,
   mapSet,
   divRem,
@@ -89,7 +95,10 @@ import {
   integerFromDouble,
   integerFromObject,
   realFromObject,
+  truncatedFromDecimal,
 } from './utils/number-convert';
+import { clamp as decClamp } from './utils/decimal-math';
+import { clamp, clampLong } from './utils/clamp';
 import {
   intConvert,
   intParse,
@@ -138,6 +147,8 @@ import {
 import {
   asNumber,
   format,
+  numberFormatInfo,
+  dateTimeFormatInfo,
   recordText,
   recordTextGroup,
   stringFormat,
@@ -152,6 +163,7 @@ import { nextTextElementLength, textElementStarts } from './utils/text-elements'
 import { unicodeCategory } from './utils/unicode-category';
 import { hasNonWhiteSpace, isWhiteSpace, trim, trimEnd, trimStart } from './utils/white-space';
 import { toLower, toUpper } from './utils/casing';
+import { escapeData, escapeUri, unescapeData } from './utils/uri-escaping';
 import { split, splitAny } from './utils/string-split';
 import { str } from './utils/culture';
 import { dateTime, timeSpan, dateOnly, timeOnly, dateTimeOffset } from './utils/datetime';
@@ -255,7 +267,7 @@ import {
   tryParse as enumTryParse,
   zero as enumZero,
 } from './utils/enums';
-import { closing, closingLike, sameClosure } from './utils/closures';
+import { closing, closingLike, sameClosure, statics } from './utils/closures';
 import {
   throwIfEqual,
   throwIfGreaterThan,
@@ -397,6 +409,8 @@ export const $eq = {
   /** A generic record's closed type, by value, and the comparison of two — see `closing`. */
   closing,
   closingLike,
+  /** A static generic class's statics for one closed type — see `statics`. */
+  statics,
   sameClosure,
   /** A twin's JSON, a property's store under the property's name — see utils/twin-json. */
   json: twinJson,
@@ -429,6 +443,12 @@ export const $eq = {
     integerFromDouble,
     integerFromDecimal,
     integerFromObject,
+    /** A decimal cast to an integer or a char, toward zero from its own digits, and its Clamp (#1766, #1767). */
+    truncatedFromDecimal,
+    decClamp,
+    /** A number's and a long's Clamp, in .NET's order, refusing a minimum above the maximum (#1824). */
+    clamp,
+    clampLong,
     realFromObject,
     charFrom,
     charFromText,
@@ -445,6 +465,14 @@ export const $eq = {
     intRem,
     longDiv,
     longRem,
+    /** An int and a long added as Enumerable.Sum adds them, checked whatever the context (#1808). */
+    addInt,
+    addLong,
+    /** A signed integer's Abs and CopySign, which throw for its MinValue's magnitude (#1808). */
+    abs,
+    absLong,
+    copySign,
+    copySignLong,
     single,
     double,
     singleFromLong,
@@ -491,6 +519,8 @@ export const $eq = {
     trailingZeroCount64,
     log2Of64,
   },
+  /** `Uri.EscapeDataString`, `EscapeUriString` and `UnescapeDataString` as .NET escapes and unescapes (#1805). */
+  uri: { escapeData, escapeUri, unescapeData },
   /** Text: number/string formatting, StringBuilder, StringInfo's text elements (grapheme clusters,
    * from the platform's segmenter), a character's general category, string's comparisons and
    * ranged join, a string's own searches by a comparison, its split, .NET's white space, and its
@@ -543,6 +573,10 @@ export const $eq = {
     /** A text's case and a char's, as .NET changes them, in the page's culture or the invariant one. */
     toUpper,
     toLower,
+    /** `NumberFormatInfo`: the page's culture's, or the invariant one's, as .NET's own object (#1765). */
+    numberFormat: numberFormatInfo,
+    /** `DateTimeFormatInfo`: the page's culture's, or the invariant one's, read by .NET's names (#1969). */
+    dateTimeFormat: dateTimeFormatInfo,
   },
   /** A dictionary's indexer read, which fails on a missing key the way .NET does, and its write,
    * which answers the value written as C#'s assignment does. */

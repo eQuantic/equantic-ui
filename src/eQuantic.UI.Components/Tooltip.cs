@@ -17,28 +17,46 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Tooltip : StatelessComponent
 {
-    public Tooltip(VisualNode child, string text)
+    public Tooltip(VisualNode child, VisualNode message, MenuTheme? style = null)
     {
         Child = child;
-        Text = text;
+        Message = message;
+        Style = style;
     }
 
     public VisualNode Child { get; init; }
-    public string Text { get; init; }
+
+    /// <summary>
+    /// What the pill says: its words, or a node of the developer's own (#1613), Flutter's <c>Tooltip.message</c> and
+    /// <c>richMessage</c> in one. A <c>string</c> converts to a node, and a <see cref="Text"/> that names nothing is
+    /// drawn in <see cref="TypeRole.Caption"/> on one line, in the pill's text colour. A reader hears it after the
+    /// anchor's own name.
+    /// </summary>
+    public VisualNode Message { get; init; }
     public AnchorPlacement Placement { get; init; } = AnchorPlacement.TopCenter;
+
+    /// <summary>
+    /// This tooltip's own style, member by member ahead of the theme's <see cref="IAppTheme.Menu"/> slot: a
+    /// member left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public MenuTheme? Style { get; init; }
 
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        // The menus' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value the theme names, or today's.
-        var slot = theme.Menu;
+        // Its own style over the menus' slot (docs/ELEMENT-TREE-PLAN.md §3.10): each value either names, or
+        // today's.
+        var slot = MenuTheme.Merge(theme.Menu, Style);
 
         var pill = new Box(new BoxStyle
         {
             Background = slot?.TooltipFill ?? theme.TextPrimary,
             CornerRadius = new CornerRadii(theme.Shape(slot?.TooltipShape ?? ShapeScale.Small)),
             Padding = slot?.TooltipPadding ?? EdgeInsets.Symmetric(Space.S2, Space.S1),
-        }, new Text(Text, TypeRole.Caption, slot?.TooltipText ?? theme.TextInverse, maxLines: 1));
+            // The message's look is stated on the pill, for whatever the developer handed.
+            Foreground = slot?.TooltipText ?? theme.TextInverse,
+            Content = new ContentStyle { Role = TypeRole.Caption, MaxLines = 1 },
+        }, Message);
 
         return new Anchored(Child, pill)
         {

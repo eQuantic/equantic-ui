@@ -40,6 +40,21 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     /// <summary>The theme, the text metrics and the node pool this pass runs against — fixed for it.</summary>
     private readonly LayoutContext _ctx;
 
+    /// <summary>
+    /// The look the boxes above the node being measured state (<see cref="BoxStyle.Content"/>, #1577):
+    /// what a <see cref="Text"/> or an <see cref="Icon"/> that names none of its own is measured in.
+    /// <para>
+    /// A FIELD rather than a member of <see cref="MeasureState"/>, as <c>WebLoweringVisitor</c> scopes
+    /// its <c>_inControl</c>: it changes only where a box states a look, which is rare, while the state
+    /// is built once per node of every frame and is pinned to allocate nothing. It is set around a
+    /// box's child measurement (<see cref="MeasureBox"/>) and restored after it, on a throw too, so
+    /// every re-measure the flex pass makes inside the box's measurement reads the box's look, and a
+    /// root measured on its own (an overlay layer) starts from the look where its layer stands
+    /// (<see cref="MeasureRoot"/>).
+    /// </para>
+    /// </summary>
+    private ContentStyle? _content;
+
     internal MeasureVisitor(LayoutContext context)
     {
         _ctx = context;
@@ -73,6 +88,27 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     }
 
     /// <summary>
+    /// Measures a ROOT — the page, or an overlay layer laid out against the viewport — under
+    /// <paramref name="around"/>, the look in effect where that root stands in the vocabulary tree:
+    /// <c>null</c> for the page, and for a layer the look of the boxes above the <see cref="Overlay"/>
+    /// or <see cref="Anchored"/> node that queued it, so a panel shown in a layer of its own is drawn
+    /// in the look it would have had in place, as the web lowers it in place (#1577).
+    /// </summary>
+    internal LayoutNode MeasureRoot(VisualNode root, LayoutConstraints constraints, Element? at, ContentStyle? around)
+    {
+        var outer = _content;
+        _content = around;
+        try
+        {
+            return Measure(root, constraints, _ctx, at);
+        }
+        finally
+        {
+            _content = outer;
+        }
+    }
+
+    /// <summary>
     /// Where a position sits, for a message: the node its parent holds, which a reader finds in the
     /// tree they wrote, where a path was a string of slot numbers.
     /// </summary>
@@ -83,7 +119,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
 
     // Only the nodes that can HAVE an auto size worth stretching take the flags; for the rest
     // (text, images, fixed primitives) the parent's decision changes nothing.
-    public LayoutNode Visit(Box node, MeasureState s) => MeasureBox(node, s.Constraints, _ctx, s.At);
+    public LayoutNode Visit(Box node, MeasureState s) => MeasureBox(node, node.Style, node.Child, s.Constraints, _ctx, s.At);
 
     // Row and Column are ONE algorithm and two doors, the way S4 gave them two lowerings over one
     // LowerFlex: the switch bound them together as `FlexNode flex`, and a reader looking for where a
@@ -101,7 +137,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     // (LaidOutChildren); every other parent measures the node through this door, a Stack included,
     // which reads the arm off the node it measured (PositionedOf).
     public LayoutNode Visit(AdaptiveNode node, MeasureState s) =>
-        Measure(_ctx.ArmOf(node), s.Constraints, _ctx, s.At?.ChildAt(0));
+        Measure(_ctx.ArmOf(node), s.Constraints, _ctx, s.At?.ChildAt(_ctx.ArmSlotOf(node)));
 
     // Spec S7: Pinned renders IN FLOW on native until engine scrolling lands (correct at scroll
     // offset 0); the pinning joins the scroll compositor (fence on the node's doc).
@@ -139,7 +175,12 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         _ctx.Node(node, new Rect(0, 0, node.Width, node.Height));
 
     // Icons are a fixed square em-box (§07 whitelist) and ignore Dynamic Type (spec A10).
-    public LayoutNode Visit(Icon node, MeasureState s) => _ctx.Node(node, new Rect(0, 0, node.Size, node.Size));
+    // An icon that names no size takes the one the boxes above it state (#1577).
+    public LayoutNode Visit(Icon node, MeasureState s)
+    {
+        var side = node.SizeUnder(_content);
+        return _ctx.Node(node, new Rect(0, 0, side, side));
+    }
 
     // A vector is the same em-box at the size the author asked for — square unless they gave it an
     // aspect, which is what a diagram's connector or a banner rule needs.
@@ -214,6 +255,13 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     public LayoutNode Visit(SortableItem node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
+    // An area items are carried over, and an item of one, add no box (#2117), as a sortable's do.
+    public LayoutNode Visit(DropZone node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+
+    public LayoutNode Visit(DragItem node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+
     public LayoutNode Visit(DropTarget node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
@@ -225,8 +273,16 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     public LayoutNode Visit(Listener node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
+    // A detector only recognizes the pointer over its child (#1563): the child's box is its box.
+    public LayoutNode Visit(RawGestureDetector node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+
     // A simulated state changes only what is DRAWN, so it takes no space of its own.
     public LayoutNode Visit(Simulated node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+
+    // A mask changes only what is DRAWN, so it takes no space of its own (#1938).
+    public LayoutNode Visit(OpacityMask node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
     // Reports presence; it neither takes space nor draws.
@@ -263,6 +319,14 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
 
     public LayoutNode Visit(ExcludeSemantics node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
+
+    // The parts that name and describe a nameable are the web's semantics hosts too (`LowerPart`), so Photon lays them
+    // out as the web sizes those hosts.
+    public LayoutNode Visit(LabelPart node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
+
+    public LayoutNode Visit(DescriptionPart node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
 
     // INLINED like the three wrappers above it, and the reason this comment once said otherwise is

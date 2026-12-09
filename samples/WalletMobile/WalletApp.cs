@@ -281,7 +281,7 @@ public sealed class WalletApp : StatefulComponent
     private VisualNode TabBar(IAppTheme theme)
     {
         var bar = new BottomNavigation(
-            WalletData.Tabs.Select(t => new NavItem(t.Icon, t.Label) { BadgeCount = t.Badge }).ToArray(),
+            WalletData.Tabs.Select(t => new NavItem(new Icon(t.Icon), t.Label) { BadgeCount = t.Badge }).ToArray(),
             _tab,
             Go);
 
@@ -300,7 +300,7 @@ public sealed class WalletApp : StatefulComponent
     private VisualNode Rail(IAppTheme theme)
     {
         var rail = new NavigationRail(
-            WalletData.Tabs.Select(t => new NavItem(t.Icon, t.Label) { BadgeCount = t.Badge }).ToArray(),
+            WalletData.Tabs.Select(t => new NavItem(new Icon(t.Icon), t.Label) { BadgeCount = t.Badge }).ToArray(),
             _tab,
             Go);
 
@@ -322,11 +322,9 @@ public sealed class WalletApp : StatefulComponent
 
     private VisualNode Transactions(IAppTheme theme)
     {
-        var bar = new AppBar("Transactions")
-        {
-            Leading = new IconButton(new Icon(Icons.ChevronLeft), "Back"),
-            Actions = [new IconButton(new Icon(Icons.Search), "Filter")],
-        };
+        var bar = new AppBar("Transactions",
+            leading: new IconButton(new Icon(Icons.ChevronLeft), "Back"),
+            actions: [new IconButton(new Icon(Icons.Search), "Filter")]);
 
         var search = new Box(new BoxStyle
         {
@@ -431,7 +429,7 @@ public sealed class WalletApp : StatefulComponent
         }
 
         var content = new Column(gap: Space.S4) { Width = SizeValue.Fill };
-        content.Add(new AppBar("") { Leading = new IconButton(new Icon(Icons.ChevronLeft), "Back") });
+        content.Add(new AppBar("", leading: new IconButton(new Icon(Icons.ChevronLeft), "Back")));
         content.Add(identity);
         content.Add(Grouped(theme, rows));
         content.Add(new Accordion([
@@ -626,17 +624,15 @@ public sealed class WalletApp : StatefulComponent
         };
 
         var page = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
-        page.Add(new AppBar("Cards")
-        {
-            Leading = new IconButton(new Icon(Icons.ChevronLeft), "Back"),
-            Actions = [new IconButton(new Icon(Icons.Plus), "Add card")],
-        });
+        page.Add(new AppBar("Cards",
+            leading: new IconButton(new Icon(Icons.ChevronLeft), "Back"),
+            actions: [new IconButton(new Icon(Icons.Plus), "Add card")]));
         page.Add(new Flexible(empty, 1));
         page.Add(new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S4),
-        }, new Toast("Card removed", Variant.Info) { ActionLabel = "Undo" }));
+        }, new Toast("Card removed", Variant.Info) { Action = "Undo" }));
 
         var stack = new Stack();
         stack.Add(new SafeArea(page));

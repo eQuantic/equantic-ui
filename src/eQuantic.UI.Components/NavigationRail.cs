@@ -5,9 +5,9 @@ namespace eQuantic.UI.Components;
 /// <summary>
 /// The design system's NavigationRail (spec B4, the wide half): the SAME destinations a
 /// <see cref="BottomNavigation"/> shows on a phone, stood on their side for a tablet or a desktop
-/// window. It takes the very same <see cref="NavItem"/> list, so a shell hands one collection to an
-/// <c>AdaptiveNode</c> and the bar becomes a rail when the window gets wide — which is the whole
-/// point of having both.
+/// window. It takes the same <see cref="NavItem"/> shape, built ONCE PER ARM of an <c>AdaptiveNode</c>
+/// (a method the shell calls for each, never one list): an item carries nodes and a node belongs to
+/// one tree (#2043). The bar becomes a rail when the window gets wide, the point of having both.
 /// <para>
 /// 80dp wide, destinations from the top, each one a 56×26 pill + label exactly as the bar draws it:
 /// a destination that changed shape between the two would read as a different app after a rotation.
@@ -28,11 +28,15 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class NavigationRail : StatelessComponent
 {
-    public NavigationRail(IReadOnlyList<NavItem> items, int selected, Action<int>? onSelect = null)
+    public NavigationRail(IReadOnlyList<NavItem> items, int selected, Action<int>? onSelect = null,
+        NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null, VisualNode? leading = null)
     {
         Items = items;
         Selected = selected;
         OnSelect = onSelect;
+        Style = style;
+        DestinationBuilder = destinationBuilder;
+        Leading = leading;
     }
 
     /// <summary>
@@ -53,9 +57,21 @@ public sealed class NavigationRail : StatelessComponent
     public int Selected { get; init; }
     public Action<int>? OnSelect { get; init; }
 
+    /// <summary>This component's own look, laid over the theme's <see cref="IAppTheme.Navigation"/> slot with
+    /// <see cref="NavigationTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
+    public NavigationTheme? Style { get; init; }
+
+    /// <summary>
+    /// Draws a destination's LABEL, by its index in <see cref="Items"/>, under the pill. The rail keeps the
+    /// chrome (the pill with the destination's glyph, its badge and the selection) and hands the content the
+    /// colour and the type the label is drawn in; the item's text stays the destination's accessible name.
+    /// Null draws the text.
+    /// </summary>
+    public Func<int, VisualNode>? DestinationBuilder { get; init; }
+
     /// <summary>The rail's header — a FAB or a menu IconButton by convention. It sits ABOVE the
     /// destinations rather than among them, whatever <see cref="Alignment"/> says.</summary>
-    public VisualNode? Leading { get; init; }
+    public VisualNode? Leading { get; }
 
     /// <summary>
     /// Where the destinations sit along the rail. <see cref="MainAlign.Start"/> (the top) is
@@ -69,8 +85,8 @@ public sealed class NavigationRail : StatelessComponent
     {
         var theme = context.Theme;
         var primary = theme.Colors(Variant.Primary);
-        // The theme's Navigation slot, then the component's own (§3.10).
-        var slot = theme.Navigation;
+        // The instance's style over the theme's Navigation slot, then the component's own (§3.10).
+        var slot = NavigationTheme.Merge(theme.Navigation, Style);
         var gap = slot?.RailGap ?? Space.S2;
 
         // C16's own gap, not the bar's: a rail stacks its cells 8 apart.
@@ -85,18 +101,21 @@ public sealed class NavigationRail : StatelessComponent
             var isActive = i == Selected;
             var index = i;
 
-            var glyph = isActive && item.SelectedIcon is { } filled ? filled : item.Icon;
+            var icon = isActive ? item.SelectedIcon ?? item.Icon : item.Icon;
             var tint = isActive ? primary.OnSubtle : slot?.InactiveColor ?? theme.TextMuted;
 
             // C16's figures, which are NOT the bar's: a rail's glyph is Dense 20 in a 52×30 pill
             // under a Caption 12 label, where the bar draws Md 24 in 56×26 under an 11/700 one.
             // Built from the bar, the rail was the bar stood on its side — the same class of
             // mistake as reading a sibling's spec for a component that has its own.
-            var icon = new Icon(glyph, slot?.RailIconSize ?? IconSize.Dense, tint);
-            var iconNode = item.BadgeCount > 0 ? Badge.Over(icon, item.BadgeCount) : (VisualNode)icon;
+            var iconNode = item.BadgeCount > 0 ? Badge.Over(icon, item.BadgeCount) : icon;
 
             var pill = new Box(new BoxStyle
             {
+                // The selection's tint and the rail's own icon size, handed down to the developer's node
+                // (see BottomNavigation): the destination's icon is drawn where the glyph was.
+                Foreground = tint,
+                Content = new ContentStyle { IconSize = slot?.RailIconSize ?? IconSize.Dense },
                 Width = slot?.RailPillWidth ?? 52,
                 Height = slot?.RailPillHeight ?? 30,
                 Background = isActive ? primary.Subtle : null,
@@ -118,15 +137,21 @@ public sealed class NavigationRail : StatelessComponent
                 Cross = CrossAlign.Center,
             };
             column.Add(pill);
-            column.Add(new Text(item.Label, TypeRole.Caption,
-                tint, maxLines: 1)
-            {
-                // Selection is also a WEIGHT here (C16: label 700 when selected), not only a tint.
-                StyleOverride = isActive
-                    ? new TypeStyle(slot?.RailSelectedLabelSize ?? 12, slot?.RailSelectedLabelLineHeight ?? 16,
-                        slot?.RailSelectedLabelWeight ?? FontWeight.Bold, 0, 1.3f)
-                    : null,
-            });
+            // Selection is also a WEIGHT here (C16: label 700 when selected), not only a tint.
+            TypeStyle? type = isActive
+                ? new TypeStyle(slot?.RailSelectedLabelSize ?? 12, slot?.RailSelectedLabelLineHeight ?? 16,
+                    slot?.RailSelectedLabelWeight ?? FontWeight.Bold, 0, 1.3f)
+                : null;
+            // The developer's content, when they drew it, in the colour and the type the label takes;
+            // the item's text otherwise.
+            if (DestinationBuilder is { } builder)
+                column.Add(new Box(new BoxStyle
+                {
+                    Foreground = tint,
+                    Content = new ContentStyle { Role = TypeRole.Caption, Type = type, MaxLines = 1 },
+                }, builder(index)));
+            else
+                column.Add(new Text(item.Label, TypeRole.Caption, tint, maxLines: 1) { StyleOverride = type });
 
             destinations.Add(new Pressable(column, OnSelect is null ? null : () => OnSelect(index))
             {

@@ -3,7 +3,7 @@ import { Element } from "./Element";
 
 export class InheritedElement extends Element {
     constructor(inherited: InheritedComponent) {
-        const $$_dependents: Set<ComponentElement> = $eq.collections.hashSet('item');
+        const $$_dependents: Set<ComponentElement> = $eq.collections.hashSet<ComponentElement>('item');
         super(inherited);
         this._child = null;
         this._dependents = $$_dependents;
@@ -59,6 +59,14 @@ export class InheritedElement extends Element {
         if (this._child == null) return;
         this._child.deactivate();
         this._child = null;
+    }
+
+    forgetChild(child: Element) {
+        if ((this._child === child)) this._child = null;
+    }
+
+    fillForgotten() {
+        if (this._child == null) this._child = this.updateChild(null, this.inherited.child, 0, false);
     }
 
     onDeactivated() {

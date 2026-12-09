@@ -24,6 +24,8 @@ internal sealed partial class WebLoweringVisitor
 
     private HtmlElement LowerTableViewport(TableViewport viewport)
     {
+        // The host writes dir="ltr" on itself below, so everything it holds is read left to right.
+        using var reading = ReadAs(TextDirection.LeftToRight);
         var rows = viewport.Rows;
         var columns = viewport.Columns;
         var pinnedRows = Math.Clamp(viewport.PinnedRows, 0, rows.Count);
@@ -47,6 +49,9 @@ internal sealed partial class WebLoweringVisitor
                 PointerEvents = "auto",
                 TouchAction = "none",
             },
+            // Its cells and bands stand at physical x and it scrolls by scrollLeft, whose origin moves
+            // under rtl: it lays out left to right in every language until a table mirrors (#1568).
+            Dir = "ltr",
         };
         // A table or a grid reads as rows of cells (TS twin: lowerTableViewport, #1081). A group has no rows,
         // and is still read row by row, as Photon reads it, whichever band draws a cell (#1331).

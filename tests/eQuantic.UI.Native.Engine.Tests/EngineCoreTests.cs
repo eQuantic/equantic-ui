@@ -161,9 +161,9 @@ public class ColorSpaceTests
     [Fact]
     public void Premultiply_ScalesByAlphaAndCoverage()
     {
-        var lin = ColorSpace.ToPremultipliedLinear(Color.FromRgba(255, 255, 255, 128), alphaScale: 0.5f);
-        lin.A.Should().BeApproximately(128f / 255f * 0.5f, 1e-4f);
-        lin.R.Should().BeApproximately(lin.A, 1e-4f); // white: R == A after premultiply
+        var premultiplied = ColorSpace.ToPremultiplied(Color.FromRgba(255, 255, 255, 128), alphaScale: 0.5f);
+        premultiplied.A.Should().BeApproximately(128f / 255f * 0.5f, 1e-4f);
+        premultiplied.R.Should().BeApproximately(premultiplied.A, 1e-4f); // white: R == A after premultiply
     }
 }
 

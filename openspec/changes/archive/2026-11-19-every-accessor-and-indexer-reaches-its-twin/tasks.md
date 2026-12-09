@@ -60,18 +60,18 @@ runtime: its `addToEvent` already calls `$add$<e>` where a twin holds it, so no 
 - [x] 5.1 A declaration check run beside EQ1007's in `ComponentCompiler` (`DeclarationOf(component)`), a
       class of its own imitating `OverloadedMethods.Check`: each `AccessorDeclarationSyntax` of the type,
       through its symbol (`PlainClassModule.IsServerAction` / `IsServerOnly`), refuses `[ServerAction]` on
-      any accessor and `[ServerOnly]` on a property's or an indexer's, with EQ2016 at the accessor, naming
+      any accessor and `[ServerOnly]` on a property's or an indexer's, with EQ2019 at the accessor, naming
       the type, the member, the accessor and the `[ServerAction]`/`[ServerOnly]` method to write instead
 - [x] 5.2 The accessor rule reads `[ServerOnly]` alone: `ComponentParser.StaysOnTheServer`'s accessor arm and
       `IsServerOnlyAccessor` lose `inAComponent`; `MethodLowering.EventAccessors` and
       `HostOnlySymbolExtensions.ReportIfAccessorStaysOnTheServer` lose their `IsUiComponent()`; their XML
       documentation and EQ2010's message drop "or a component's [ServerAction]"
 - [x] 5.3 Move the two #1445 rows: `Meter.Served`'s `[ServerAction] remove` leaves `KeptAccessors` (its row
-      becomes an EQ2016 case of `AServerMarkOnAnAccessorTests`), and the third `InlineData` of
+      becomes an EQ2019 case of `AServerMarkOnAnAccessorTests`), and the third `InlineData` of
       `ASubscriptionToAServerOnlyAccessor_IsRefused` leaves that theory for the same file
-- [x] 5.4 Pin `AServerMarkOnAnAccessorTests` to `EQ2016` (it asserts `error EQ` and the member today), and
+- [x] 5.4 Pin `AServerMarkOnAnAccessorTests` to `EQ2019` (it asserts `error EQ` and the member today), and
       regenerate `tests/eQuantic.UI.Compiler.Tests/Coverage/diagnostics.baseline.txt` with
-      `EQ_UPDATE_DIAGNOSTICS_BASELINE=1`, reading the diff: EQ2016 gains one file and nothing else moves
+      `EQ_UPDATE_DIAGNOSTICS_BASELINE=1`, reading the diff: EQ2019 gains one file and nothing else moves
 - [x] 5.5 Prove it: `AServerMarkOnAnAccessorTests` 5 of 5 (plus the moved rows), the event-accessor
       conformance suite with `EQ_REQUIRE_JS=1` (the `[ServerOnly]` rows still run as in .NET), and
       `DiagnosticsDocumentedTests` after 7.1
@@ -90,13 +90,13 @@ runtime: its `addToEvent` already calls `$add$<e>` where a twin holds it, so no 
 
 ## 7. Documentation and the whole proof
 
-- [x] 7.1 `docs/DIAGNOSTICS.md`: the EQ2016 row (both cases, what to write instead) and the section's range
-      `EQ2001–EQ2016`; EQ2010's row drops "or `[ServerAction]`, on a component's" and gains the
+- [x] 7.1 `docs/DIAGNOSTICS.md`: the EQ2019 row (both cases, what to write instead) and the section's range
+      `EQ2001–EQ2019`; EQ2010's row drops "or `[ServerAction]`, on a component's" and gains the
       subscription through a contract; EQ1007's row says a default event takes its accessors' two names
 - [x] 7.2 The wiki, on a branch named `fix/every-accessor-and-indexer-reaches-its-twin`, in all five
       languages: Diagnostics (the same three rows), SupportedFeatures (the Interfaces row: a default event;
       the server-only fence: a subscription through a contract), and Upgrading's "To 0.2.0-preview.69" in
-      English and Portuguese (the EQ2016 break and its migration line); `WikiDiagnosticsTests` passes
+      English and Portuguese (the EQ2019 break and its migration line); `WikiDiagnosticsTests` passes
       against that branch through `EQ_WIKI_DIR`
 - [x] 7.3 One ledger entry under `docs/ledger/` citing #1511, #1512 and #1513
 - [x] 7.4 File under #1174 the class's own accessor event that claims `<e>` in EQ1007 (design, Open)

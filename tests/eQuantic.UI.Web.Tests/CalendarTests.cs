@@ -16,7 +16,7 @@ namespace eQuantic.UI.Web.Tests;
 public class CalendarTests
 {
     private static readonly IAppTheme Theme = PhotonTheme.Instance;
-    /// <summary>The culture <see cref="Render"/> pins, so an expectation built here reads the same
+    /// <summary>The culture <see cref="Render(VisualNode, string)"/> pins, so an expectation built here reads the same
     /// day and month names the tree does.</summary>
     private static readonly CultureInfo Culture = new("en-US");
 
@@ -42,7 +42,9 @@ public class CalendarTests
 
     /// <summary>Renders under a fixed culture, so a machine in São Paulo and one in Berlin assert
     /// the same tree.</summary>
-    private static HtmlNode Render(VisualNode node, string culture = "en-US")
+    private static HtmlNode Render(VisualNode node, string culture = "en-US") => Render(node, new CultureInfo(culture));
+
+    private static HtmlNode Render(VisualNode node, CultureInfo culture)
     {
         var previousFormat = CultureInfo.CurrentCulture;
         var previousUi = CultureInfo.CurrentUICulture;
@@ -51,8 +53,8 @@ public class CalendarTests
             // BOTH: the day and month names follow the FORMAT culture, and the chevron labels come
             // from SdkStrings through a ResourceManager, which reads the UI culture. Pinning only
             // the first passes here and fails on a machine whose language is not English.
-            CultureInfo.CurrentCulture = new CultureInfo(culture);
-            CultureInfo.CurrentUICulture = new CultureInfo(culture);
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = culture;
             return WebRealizer.Lower(node, Theme).Render();
         }
         finally
@@ -81,7 +83,8 @@ public class CalendarTests
 
         var grid = Walk(tree).Single(n => n.Attributes.GetValueOrDefault("role") == "grid");
         grid.Attributes["aria-label"].Should().Be("July 2026");
-        Headers(tree).Should().Equal("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat");
+        // CLDR's short width, from the table the SDK carries, on every host (#2032).
+        Headers(tree).Should().Equal(CalendarNames.DayNamesShortFor(Culture));
         // Six weeks always: a five-week month must not change the grid's height as the user pages.
         Walk(tree).Count(n => n.Attributes.GetValueOrDefault("role") == "row").Should().Be(7);
     }
@@ -111,9 +114,48 @@ public class CalendarTests
     public void TheWeekStartsWhereTheCultureSaysItDoes()
     {
         // en-US starts on Sunday, fr-FR on Monday — the same array, rotated exactly once.
-        Headers(Render(new Calendar(July17))).First().Should().Be("Sun");
-        Headers(Render(new Calendar(July17), "fr-FR")).First().Should().Be("lun.");
+        Headers(Render(new Calendar(July17))).First().Should().Be(CalendarNames.DayNamesShortFor(Culture)[0]);
+        Headers(Render(new Calendar(July17), "fr-FR")).First()
+            .Should().Be(CalendarNames.DayNamesShortFor(new CultureInfo("fr-FR"))[1]);
         Headers(Render(new Calendar(July17), "fr-FR")).Should().HaveCount(7);
+    }
+
+    /// <summary>
+    /// A pt-PT header reads the culture's SHORT names, which fit a 44 dp column, where its abbreviated
+    /// ones are whole words that were cut to "domi…" (#2019); and an app that counts its week from
+    /// Monday says so, without changing its culture.
+    /// </summary>
+    [Fact]
+    public void APtPtCalendar_HeadsItsColumnsWithTheShortNames_AndStartsWhereTheAppSays()
+    {
+        // CLDR's short width, which `CalendarNamesFixtureTests` pins: "dom.", "seg.", on every host (#2032).
+        var names = CalendarNames.DayNamesShortFor(new CultureInfo("pt-PT")).ToArray();
+        var december = new DateOnly(2026, 12, 1);
+        Headers(Render(new Calendar(december), "pt-PT")).Should().Equal(names);
+
+        var monday = Render(new Calendar(december, firstDayOfWeek: DayOfWeek.Monday), "pt-PT");
+        Headers(monday).Should().Equal(names.Skip(1).Append(names[0]));
+        // The 1st of December 2026 is a Tuesday: the second column of the first week, under "ter.".
+        var firstWeek = Walk(monday).Where(n => n.Attributes.GetValueOrDefault("role") == "row").ElementAt(1);
+        // The row's seven columns are the first node in it that holds seven children.
+        var columns = Walk(firstWeek).First(node => node.Children.Count == 7).Children.ToList();
+        columns.Should().HaveCount(7);
+        TextOf(columns[1]).Should().Be("1", "Tuesday is the second day of a week that starts on Monday");
+        TextOf(columns[0]).Should().BeEmpty("the Monday before it is November's, a hole");
+    }
+
+    /// <summary>
+    /// A number no day has, cast to a <see cref="DayOfWeek"/>, starts the week where the culture does, as
+    /// an app that names no day: read as its number, it put each day in a column the grid does not have.
+    /// </summary>
+    [Fact]
+    public void ADayOfWeekNoDayHas_StartsTheWeekWhereTheCultureDoes()
+    {
+        var december = new DateOnly(2026, 12, 1);
+        var culture = Headers(Render(new Calendar(december), "pt-PT"));
+        foreach (var number in new[] { 7, 9, -1 })
+            Headers(Render(new Calendar(december, firstDayOfWeek: (DayOfWeek)number), "pt-PT"))
+                .Should().Equal(culture, $"{number} is no day, so the culture's week stands");
     }
 
     [Fact]
@@ -276,6 +318,148 @@ public class CalendarTests
 
         cells.Should().NotBeEmpty();
         cells.Should().OnlyContain(cell => cell.Attributes["aria-selected"] == "false");
+    }
+
+    // ---- the culture's calendar (#1617) ------------------------------------------------------------
+
+    private static readonly DateOnly January17 = new(2024, 1, 17);
+
+    /// <summary>Runs <paramref name="act"/> in a format culture, as a press under that page's culture.</summary>
+    private static void InCulture(string culture, Action act) => InCulture(new CultureInfo(culture), act);
+
+    private static void InCulture(CultureInfo culture, Action act)
+    {
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = culture;
+            act();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    private static string? GridName(HtmlNode tree) =>
+        Walk(tree).Single(n => n.Attributes.GetValueOrDefault("role") == "grid").Attributes["aria-label"];
+
+    [Fact]
+    public void InAPersianCulture_TheGridIsThePersianMonth()
+    {
+        // January 17th 2024 is the 27th of Dey 1402, a month of 30 days from December 22nd to January 20th.
+        var tree = Render(new Calendar(January17), "fa-IR");
+        var cells = Cells(tree);
+
+        GridName(tree).Should().Be("دی 1402");
+        cells.Select(TextOf).Should().Equal(Enumerable.Range(1, 30).Select(d => d.ToString()));
+        var wednesday = new CultureInfo("fa-IR").DateTimeFormat.DayNames[(int)DayOfWeek.Wednesday];
+        cells.Single(c => c.Attributes.GetValueOrDefault("aria-selected") == "true")
+            .Attributes["aria-label"].Should().Be($"{wednesday}, 27 دی 1402");
+    }
+
+    [Fact]
+    public void InAThaiCulture_TheYearIsTheBuddhistOne()
+    {
+        var tree = Render(new Calendar(January17), "th-TH");
+
+        GridName(tree).Should().Be("มกราคม 2567");
+        Cells(tree).Should().HaveCount(31);
+    }
+
+    [Fact]
+    public void InAPersianCulture_TheChevronPagesAPersianMonth()
+    {
+        var calendar = new Calendar(January17);
+        var next = Walk(Render(calendar, "fa-IR")).First(n =>
+            n.Attributes.GetValueOrDefault("aria-label") == UnderCulture(() => SdkStrings.NextMonth, "fa-IR"));
+
+        InCulture("fa-IR", () => Press(next));
+        var after = Render(calendar, "fa-IR");
+
+        // Bahman 1402: 30 days, from January 21st to February 19th 2024.
+        GridName(after).Should().Be("بهمن 1402");
+        Cells(after).Should().HaveCount(30);
+    }
+
+    [Fact]
+    public void ACultureSwitchedAfterTheMonthWasStored_CountsItsOwnMonth()
+    {
+        // Built in a Gregorian culture, the month is stored as January 1st 2024, the 11th of Dey 1402:
+        // drawn in fa-IR, the grid is still the whole of Dey, from its 1st.
+        Calendar calendar = null!;
+        InCulture("en-US", () => calendar = new Calendar(January17));
+        var cells = Cells(Render(calendar, "fa-IR"));
+
+        cells.Should().HaveCount(30);
+        cells[0].Attributes["aria-label"].Should().EndWith(", 1 دی 1402");
+    }
+
+    [Theory]
+    [InlineData(1900, 5, 15)]
+    [InlineData(2077, 11, 1)]
+    public void ABoundedCalendarsFirstAndLastMonth_Draw(int year, int month, int day)
+    {
+        // The Um Al Qura calendar writes from April 30th 1900 to November 16th 2077, its first month's first
+        // day and its last month's last: the grid's leading and trailing weeks reach days it does not write,
+        // and the grid draws without asking them their month. Set explicitly, on whichever culture the host
+        // offers it to, because Linux's ar-SA counts Gregorian by default.
+        var shown = new DateOnly(year, month, day);
+        var culture = UmAlQura();
+
+        Cells(Render(new Calendar(shown), culture)).Should().HaveCount(year == 1900 ? 29 : 30,
+            "Muharram 1318 has 29 days and Dhu al-Hijjah 1500 has 30");
+    }
+
+    /// <summary>The chevron that pages <paramref name="direction"/>, named in <paramref name="culture"/>'s language.</summary>
+    private static HtmlNode Chevron(HtmlNode tree, CultureInfo culture, int direction) =>
+        Walk(tree).First(n => n.Attributes.GetValueOrDefault("aria-label")
+            == UnderCulture(() => direction > 0 ? SdkStrings.NextMonth : SdkStrings.PreviousMonth, culture.Name));
+
+    [Theory]
+    [InlineData(2077, 11, 1, 1)]
+    [InlineData(1900, 5, 15, -1)]
+    public void ABoundedCalendarsChevron_StopsAtItsRange(int year, int month, int day, int direction)
+    {
+        // The chevron past Um Al Qura's last month (November 2077) or before its first (April 1900) has no
+        // month to page to: the grid stays where it is, where it asked a month .NET refuses (#1849).
+        var culture = UmAlQura();
+        var calendar = new Calendar(new DateOnly(year, month, day));
+        var before = Render(calendar, culture);
+
+        InCulture(culture, () => Press(Chevron(before, culture, direction)));
+        var after = Render(calendar, culture);
+
+        GridName(after).Should().Be(GridName(before));
+        Cells(after).Should().HaveCount(Cells(before).Count);
+    }
+
+    [Theory]
+    [InlineData(9999, 12, 15, 1)]
+    [InlineData(1, 1, 15, -1)]
+    public void TheGregorianCalendarsFirstAndLastMonth_DrawAndStop(int year, int month, int day, int direction)
+    {
+        // December 9999's last week and January 1's first reach days no date names: they are holes, and
+        // the chevron past them stays (#1849), where both failed to build.
+        var culture = new CultureInfo("en-US");
+        var calendar = new Calendar(new DateOnly(year, month, day));
+        var before = Render(calendar, culture);
+        Cells(before).Should().HaveCount(31);
+
+        InCulture(culture, () => Press(Chevron(before, culture, direction)));
+        GridName(Render(calendar, culture)).Should().Be(GridName(before));
+    }
+
+    /// <summary>A culture counting in the Um Al Qura calendar: whichever one its host's data offers it to.</summary>
+    private static CultureInfo UmAlQura()
+    {
+        var calendar = new UmAlQuraCalendar();
+        var culture = (CultureInfo)CultureInfo.GetCultures(CultureTypes.SpecificCultures)
+            .OrderBy(candidate => candidate.Name != "ar-SA")
+            .First(candidate => candidate.OptionalCalendars.Any(optional => optional is UmAlQuraCalendar))
+            .Clone();
+        culture.DateTimeFormat.Calendar = calendar;
+        return culture;
     }
 
     [Fact]

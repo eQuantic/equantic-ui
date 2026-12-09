@@ -5,23 +5,31 @@ namespace eQuantic.UI.Components;
 /// <summary>
 /// The design system's Checkbox (spec B11), CONTROLLED: the owner holds the value and passes
 /// <see cref="Checked"/> + <see cref="OnChanged"/>. Box 22×22 · Radius.Xs — unchecked: 2dp
-/// BorderStrong; checked: Primary fill + 16dp check glyph. The WHOLE row (box + 15/400 label,
+/// BorderStrong; checked: Primary fill + 16dp check glyph. The WHOLE row (box + 15/400 title,
 /// gap 12) is the target, hit ≥ 48 via the Pressable contract. Tristate is real: a "select all"
 /// that is only partly true shows the DASH, never a tick. v1 fence: the scale-pop motion joins
 /// later; Error tints the border Destructive.
 /// </summary>
 public sealed class Checkbox : StatelessComponent
 {
-    public Checkbox(bool @checked, Action? onChanged = null, string? label = null)
+    public Checkbox(bool @checked, Action? onChanged = null, VisualNode? title = null,
+        SelectionControlsTheme? style = null)
     {
         Checked = @checked;
         OnChanged = onChanged;
-        Label = label;
+        Title = title;
+        Style = style;
     }
 
     public bool Checked { get; init; }
     public Action? OnChanged { get; init; }
-    public string? Label { get; init; }
+    /// <summary>
+    /// What is drawn beside the box: its words, or a node of the developer's own (#1607), Flutter's
+    /// <c>CheckboxListTile.title</c>. A <c>string</c> converts to a node, and a <see cref="Text"/> that names
+    /// nothing is drawn in <see cref="TypeRole.BodyM"/> on up to two lines, muted while disabled. The checkbox is
+    /// named by the words inside it, on both targets.
+    /// </summary>
+    public VisualNode? Title { get; init; }
     public bool Disabled { get; init; }
 
     /// <summary>Validation state (e.g. required terms) — Destructive border while unchecked.</summary>
@@ -35,12 +43,19 @@ public sealed class Checkbox : StatelessComponent
     /// </summary>
     public bool Indeterminate { get; init; }
 
+    /// <summary>
+    /// This checkbox's own style, member by member ahead of the theme's <see cref="IAppTheme.SelectionControls"/>
+    /// slot: a member left null is the slot's, and one the slot leaves null is the default.
+    /// </summary>
+    public SelectionControlsTheme? Style { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
         var primary = theme.Colors(Variant.Primary);
-        // The theme's Selection slot, then the component's own (§3.10); the box varies by density alone.
-        var slot = theme.SelectionControls;
+        // The checkbox's own style over the theme's Selection slot, then the component's own (§3.10);
+        // the box varies by density alone.
+        var slot = SelectionControlsTheme.Merge(theme.SelectionControls, Style);
         var side = ControlMetrics.AtDensity(slot?.Box, context.Density) ?? Sizing.SelectionBox(context.Density);
 
         var borderColor = Error ? theme.Colors(Variant.Destructive).Base : slot?.BorderColor ?? theme.BorderStrong;
@@ -62,19 +77,33 @@ public sealed class Checkbox : StatelessComponent
 
         var row = new Row(gap: slot?.LabelGap ?? Space.S3) { Cross = CrossAlign.Center };
         row.Add(box);
-        if (Label is { } label)
-            row.Add(new Text(label, TypeRole.BodyM, Disabled ? theme.TextMuted : theme.TextPrimary, maxLines: 2));
+        VisualNode content = row;
+        if (Title is { } title)
+        {
+            // The title is the checkbox's label part, inside it, so it names the checkbox on both targets and a
+            // heading beside the checkbox is no label it could take: that heading names the group around it, as it
+            // did when the checkbox carried its words in a string. The part adds no geometry, so a long title still
+            // shrinks and wraps inside the row.
+            row.Add(new LabelPart(title));
+            // The title's look, stated around the row for whatever the title is (#1607): a string or a bare Text
+            // is drawn as the label always was. A checkbox with no title states no look, having no words to draw.
+            content = new Box(new BoxStyle
+            {
+                Foreground = Disabled ? theme.TextMuted : theme.TextPrimary,
+                Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 2 },
+            }, row);
+        }
 
         // The STATE goes in aria-checked, never in the name. A label-less checkbox announcing
         // "Checked" twice over was noise, and a name that CHANGED with the state read as a
         // different control to assistive tech every time it toggled.
-        return new Pressable(row, Disabled ? null : OnChanged)
+        return new Pressable(content, Disabled ? null : OnChanged)
         {
             Disabled = Disabled,
             Role = PressableRole.Checkbox,
             Selected = Checked,
             Mixed = Indeterminate,
-            Label = Label,
+            // No Label: the checkbox is named by its title, through the part around it (#1607).
         };
     }
 }

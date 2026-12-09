@@ -36,6 +36,9 @@
     <ProjectReference Include="..\..\src\eQuantic.UI.Components\eQuantic.UI.Components.csproj" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Charts\eQuantic.UI.Charts.csproj" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Spreadsheets\eQuantic.UI.Spreadsheets.csproj" />
+    <!-- The mask engine, which the vocabulary's pins read beside the other engines, and whose formatter the
+         factory arguments hand a text input (#1966). No component references it yet. -->
+    <ProjectReference Include="..\..\src\eQuantic.UI.Masking\eQuantic.UI.Masking.csproj" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Primitives\eQuantic.UI.Primitives.csproj" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Compiler\eQuantic.UI.Compiler.csproj" />
     <!-- Referenced as a LIBRARY, not an analyzer: these tests RUN the generator through a driver
@@ -48,6 +51,22 @@
     <ProjectReference Include="..\..\src\eQuantic.UI.Server\eQuantic.UI.Server.csproj" />
   </ItemGroup>
 
+  <!--
+    EVERY project of src/ that declares a public API is built before this suite, and none of the ones above is
+    referenced a second time: ContractSurfaceLanguageTests reads each one's own assembly from its bin/, and fails
+    naming one that is not there (#2018). Built, never referenced: the suite compiles against none of them. The
+    native track is left out, whose shells need workloads this host may not have; it is experimental, never the
+    contract. Derived from the tree, so a project added to src/ is built here the day it declares its API.
+  -->
+  <ItemGroup>
+    <_EqApiProject Include="..\..\src\*\*.csproj" Exclude="@(ProjectReference);..\..\src\eQuantic.UI.Native.*\*.csproj">
+      <DeclaresApi>$([System.IO.File]::Exists('%(RootDir)%(Directory)PublicAPI.Shipped.txt'))</DeclaresApi>
+    </_EqApiProject>
+    <_EqDeclaresNoApi Include="no API" DeclaresApi="false" />
+    <_EqApiProject Remove="@(_EqDeclaresNoApi)" MatchOnMetadata="DeclaresApi" MatchOnMetadataOptions="CaseInsensitive" />
+    <ProjectReference Include="@(_EqApiProject)" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- The v3 mappings decoder the compiler's own map tests read with, for the shared components'
          maps (LambdaStatementMapTests): one decoder, not a second copy of it. -->
@@ -58,9 +77,16 @@
     <!-- One metadata reference per assembly for the whole test process, shared by every compilation
          a test creates: a new one per compilation held tens of gigabytes (#481). -->
     <Compile Include="..\Shared\TestReferences.cs" Link="Shared\TestReferences.cs" />
+    <!-- The dashboard's own recognizer (#1563), run by the arena fixture on both sides. -->
+    <Compile Include="..\..\samples\DefaultUIDashboard\Gestures\HoldThenDrag.cs" Link="Fixtures\HoldThenDrag.cs" />
+    <!-- The emission shapes are sources the transpilation test reads from disk, one file each, and never this suite's
+         code: its own assembly is a reference of that compilation, and a shape compiled into both binds twice (#1906). -->
+    <Compile Remove="Fixtures\Shapes\**" />
+    <None Include="Fixtures\Shapes\**" />
     <!-- How a test starts a program: one deadline over the exit and both streams, and for dotnet a
          build that leaves nothing holding its output (#971). -->
     <Compile Include="..\Shared\ChildProcess.cs" Link="Shared\ChildProcess.cs" />
+    <Compile Include="..\Shared\ResxAccessors.cs" Link="Shared\ResxAccessors.cs" />
     <Compile Include="..\Shared\SheetSlotTheme.cs" Link="Shared\SheetSlotTheme.cs" />
   </ItemGroup>
 </Project>

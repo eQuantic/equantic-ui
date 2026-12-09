@@ -37,6 +37,18 @@ concurrency:
   group: ${{ github.event_name == 'pull_request' && format('ci-pull-request-{0}', github.event.pull_request.number) || (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'ci-main' || format('ci-run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
 
+# The workload set every `dotnet workload install` of this workflow installs, the one place its version
+# is written (#2151). An install without a version takes the newest set of the SDK's feature band, so
+# the set moved under an unchanged tree: on 2026-12-09 10.0.405.1 replaced 10.0.404 (the iOS manifests
+# 27.2.10029 for 27.2.10000), and every macOS samples build failed the iOS simulator head's codesign on
+# a dylib of the Mono runtime pack. A set belongs to one feature band, so this one holds while
+# `setup-dotnet` installs a 10.0.4xx SDK, and a newer band fails the install loudly rather than taking
+# a set nobody chose. It is not written in global.json's `workloadVersion`: measured, that makes every
+# build on a machine without exactly this set installed fail in the SDK's workload resolver, a plain
+# console project's included (MSB4242), the Linux and Windows jobs and a 10.0.3xx machine among them.
+env:
+  EQ_WORKLOAD_SET: 10.0.404
+
 jobs:
   # What the change can affect (#1421), read once and handed to the jobs below as three switches,
   # each "false" only when that job's work cannot fail because of the change: `code` (the build, the
@@ -148,6 +160,12 @@ jobs:
       - name: The forecast's arithmetic holds
         run: python3 -m unittest discover -s scripts -p 'roadmap_*_test.py' -v
 
+      # scripts/new-issue.py run whole against a board that answers in memory (#1752): an issue the
+      # board's own workflow adds at the same moment still gets its points, and any other refusal of
+      # the add is still reported.
+      - name: An issue is still created whole
+        run: python3 -m unittest discover -s scripts -p 'new_issue_test.py' -v
+
       # A session creates an issue only through scripts/new-issue.py (#1430): the hook that refuses
       # the other ways still tells a creation from a read, a comment and a quoted phrase.
       - name: The session hook still tells an issue's creation apart
@@ -158,7 +176,8 @@ jobs:
       - name: The session hook still tells a branch's creation apart
         run: python3 .claude/hooks/a-branch-is-named-for-its-change.py --self-test
       # Parallel pipeline deliveries queue their builds on this host lock (#1526): the self-test runs
-      # three holders and fails when they overlap.
+      # three holders and fails when they overlap, serves five waiters in the order they arrived, and
+      # fails when a killed waiter keeps the next one waiting (#1990).
       - name: The host's build lock still holds one build at a time
         run: python3 scripts/one-build-at-a-time.py --self-test
 
@@ -254,6 +273,12 @@ jobs:
       # against stubs, since none of it runs on its own before the day a release depends on it.
       - name: Each change's API and budget fold whole at a release
         run: ./scripts/check-release-folds.sh
+
+      # The README's phone pictures are taken on a developer's Mac and never here, so this is where the
+      # script's refusals are proven: a picture that cannot be taken says why at once (#1198). Run
+      # against stubs of the simulator, the checker and the build, beside the other script checks.
+      - name: A README capture that cannot be taken says why
+        run: ./scripts/check-capture-readme.sh
 
   # The runtime's TypeScript, proven once: the command a developer runs, through the embedded bun
   # (bun.lock as pinned, tsc, vitest). It hands nothing on. The bundle an app runs is written by
@@ -390,7 +415,7 @@ jobs:
           scope: ${{ github.job }}
 
       - name: Install mobile workloads (iOS/Android shells)
-        run: dotnet workload install ios android
+        run: dotnet workload install ios android --version "$EQ_WORKLOAD_SET"
 
       - name: Download Platform Runtime Packages
         uses: actions/download-artifact@v4
@@ -556,8 +581,14 @@ jobs:
         if: env.EQ_RUN != 'true'
         run: echo "This group cannot be affected by this change (see the changes job), so its projects do not run and this check reports success."
 
+      # Two commits deep: the served runtime's budget measures a change against the checkout's first parent, main
+      # in a pull request's merge ref and what the queue holds in its run, and builds that commit's bundle (#1922).
+      # A run asked for on a branch (`gh workflow run ci.yml --ref <branch>`) checks out the branch itself, which is
+      # measured from its fork from origin/main, so it fetches the whole history (found by the review).
       - uses: actions/checkout@v4
         if: env.EQ_RUN == 'true'
+        with:
+          fetch-depth: ${{ github.event_name == 'workflow_dispatch' && 0 || 2 }}
 
       - name: Setup .NET
         if: env.EQ_RUN == 'true'
@@ -573,13 +604,16 @@ jobs:
           scope: ${{ github.job }}
 
       # The version-mark guard compares each release's tree with the one before it, so it needs the
-      # release tags and none of the history between them: depth one is enough. Without them it
-      # would answer "unreleased" for everything and pass having checked nothing. The release tags
-      # only, not every branch as well, which the guard never reads (#999).
+      # release tags and none of the history between them. Without them it would answer "unreleased"
+      # for everything and pass having checked nothing. The release tags only, not every branch as
+      # well, which the guard never reads (#999). Two deep, as the checkout: on a shallow clone a fetch
+      # sets each tip's history to its depth, and a release commit is its own tag's tip, so a fetch one
+      # deep cut it to a root and the served runtime's budget lost the parent it measures from (#1930,
+      # held by ReleaseCheckoutTests).
       - name: Fetch the release tags (for the version-mark guard)
         if: env.EQ_RUN == 'true'
         shell: bash
-        run: git fetch --force --no-tags --depth=1 origin '+refs/tags/v*:refs/tags/v*'
+        run: git fetch --force --no-tags --depth=2 origin '+refs/tags/v*:refs/tags/v*'
 
       - name: Check out the wiki (for the docs guards)
         if: env.EQ_RUN == 'true'
@@ -693,14 +727,14 @@ jobs:
       # The native suite's workload facts (an Android font packed once, the iOS platform version)
       # skip without them, as they did nowhere while this suite ran in build-packages, which installs them.
       - name: Install mobile workloads (the native suite's workload facts)
-        run: dotnet workload install ios android
+        run: dotnet workload install ios android --version "$EQ_WORKLOAD_SET"
 
       # Web.Tests is one of the projects that run here, whole, and its docs guards read the release
       # tags and the wiki exactly as on the other legs: without them the guards FAIL on CI by design
       # rather than pass having read nothing. The same two steps as `test` above, for the same reasons.
       - name: Fetch the release tags (for the version-mark guard)
         shell: bash
-        run: git fetch --force --no-tags --depth=1 origin '+refs/tags/v*:refs/tags/v*'
+        run: git fetch --force --no-tags --depth=2 origin '+refs/tags/v*:refs/tags/v*'
 
       - name: Check out the wiki (for the docs guards)
         shell: bash
@@ -759,7 +793,7 @@ jobs:
           scope: ${{ github.job }}
 
       - name: Install mobile workloads (the samples' ios and android heads)
-        run: dotnet workload install ios android
+        run: dotnet workload install ios android --version "$EQ_WORKLOAD_SET"
 
       - name: Build every sample
         shell: bash
@@ -857,6 +891,23 @@ jobs:
             fi
           done
           exit $status
+
+      # One golden, two targets (#1938): the Reference backend draws Cura's azulejo from the same C# the
+      # dashboard transpiles (AzulejoGoldenTests), and a headless Chrome opens the dashboard's /azulejo at
+      # a device scale of 2 and is held to the same PNGs: the masks themselves within 2/255, the hero's
+      # field and the three dark slabs within 4/255 at 99% of pixels, both targets blending alike (#1953).
+      # It serves the Debug build above, as it was built.
+      - name: The browser draws the azulejo as Photon's goldens do
+        shell: bash
+        run: dotnet run scripts/check-cross-target-goldens.cs -- --out obj/cross-target-goldens
+
+      - name: Keep the azulejo's pictures when they differ
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cross-target-goldens
+          path: obj/cross-target-goldens
+          if-no-files-found: ignore
 
       # A map carries C# only in Debug, and names the project's files rather than the machine's
       # (#352). A Release publish takes no map, and nothing it serves holds a [ServerAction]'s body:

@@ -90,6 +90,9 @@
          its reading of a call is asked here as the panel asks it (LedgerSignaturesTests). The web
          sample is no project this one can reference: it is an app over the web SDK. -->
     <Compile Include="..\..\samples\DefaultUIDashboard\Screens\LedgerSignatures.cs" Link="Samples\LedgerSignatures.cs" />
+    <!-- The dashboard's own gesture recognizer (#1563), compiled in rather than copied: the class the browser runs
+         transpiled is the class RawGestureDetectorHostTests drives through the Photon host. -->
+    <Compile Include="..\..\samples\DefaultUIDashboard\Gestures\HoldThenDrag.cs" Link="Samples\HoldThenDrag.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -99,6 +102,7 @@
     <!-- How a test starts a program: one deadline over the exit and both streams, and for dotnet a
          build that leaves nothing holding its output (#971). -->
     <Compile Include="..\Shared\ChildProcess.cs" Link="Shared\ChildProcess.cs" />
+    <Compile Include="..\Shared\ResxAccessors.cs" Link="Shared\ResxAccessors.cs" />
     <Compile Include="..\Shared\SheetSlotTheme.cs" Link="Shared\SheetSlotTheme.cs" />
     <!-- A TrueType font built in code: a face no machine has installed, with no file to licence. -->
     <Compile Include="..\Shared\TestFont.cs" Link="Shared\TestFont.cs" />

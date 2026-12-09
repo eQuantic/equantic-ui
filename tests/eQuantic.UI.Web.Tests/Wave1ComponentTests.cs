@@ -22,7 +22,7 @@ public class Wave1ComponentTests
 
         // Leading inset pads the WRAPPER so the line itself is inset (spec A7: inset leading 16).
         var inset = Render(new Divider(DividerInset.Leading));
-        inset.Attributes["style"].Should().Contain("padding: 0 0 0 16px");
+        inset.Attributes["style"].Should().Contain("padding-inline: 16px 0");
     }
 
     [Fact]
@@ -106,7 +106,8 @@ public class Wave1ComponentTests
         node.Attributes["style"].Should().Contain("width: 40px");
         node.Attributes["style"].Should().Contain("height: 40px");
         node.Attributes["style"].Should().Contain("border-radius: 999px");
-        node.Children[0].Children[0].Children[0].TextContent.Should().Be("AB");
+        static IEnumerable<HtmlNode> All(HtmlNode at) => at.Children.SelectMany(All).Prepend(at);
+        All(node).Single(n => n.Tag == "#text").TextContent.Should().Be("AB", "the initials, drawn whole");
     }
 
     [Fact]

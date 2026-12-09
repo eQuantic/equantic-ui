@@ -37,8 +37,8 @@ public class PressedFillPlacementTests
         public override string ToString() => Name;
     }
 
-    private static readonly NavItem[] Items =
-        [new NavItem(Icons.CheckCircle, "Home"), new NavItem(Icons.Mail, "Cards"), new NavItem(Icons.Person, "Profile")];
+    private static NavItem[] Items() =>
+        [new NavItem(new Icon(Icons.CheckCircle), "Home"), new NavItem(new Icon(Icons.Mail), "Cards"), new NavItem(new Icon(Icons.Person), "Profile")];
 
     public static TheoryData<Case> Cases => new()
     {
@@ -52,9 +52,9 @@ public class PressedFillPlacementTests
         new Case("list item", () => new ListItem("Wallet", onPressed: () => { }), Theme.SurfaceSubtle, Place.Control),
         new Case("search field's clear button", () => new SearchField("query", _ => { }), Theme.Border, Place.Control),
         new Case("tab", () => new Tabs(["Overview", "Activity", "Settings"], 1, _ => { }), Theme.SurfaceSubtle, Place.Control),
-        new Case("navigation bar item", () => new BottomNavigation(Items, 0, _ => { }), Primary.Subtle.WithOpacity(0.4f),
+        new Case("navigation bar item", () => new BottomNavigation(Items(), 0, _ => { }), Primary.Subtle.WithOpacity(0.4f),
             Place.Pill, 56, 26),
-        new Case("navigation rail destination", () => new NavigationRail(Items, 0, _ => { }), Primary.Subtle.WithOpacity(0.4f),
+        new Case("navigation rail destination", () => new NavigationRail(Items(), 0, _ => { }), Primary.Subtle.WithOpacity(0.4f),
             Place.Pill, 52, 30),
     };
 
@@ -83,9 +83,14 @@ public class PressedFillPlacementTests
         return found;
     }
 
+    /// <summary>
+    /// The same rect, edge by edge, within half a pixel: a fill's edges land on whole device pixels, as a browser
+    /// rounds a box's background (#1344), so each edge of a control at a fractional position moves up to half a pixel
+    /// and its width up to a whole one. Comparing the width alone failed a tab whose two edges rounded apart.
+    /// </summary>
     private static bool Same(Rect a, Rect b) =>
-        MathF.Abs(a.X - b.X) < 0.5f && MathF.Abs(a.Y - b.Y) < 0.5f
-        && MathF.Abs(a.Width - b.Width) < 0.5f && MathF.Abs(a.Height - b.Height) < 0.5f;
+        MathF.Abs(a.Left - b.Left) <= 0.51f && MathF.Abs(a.Top - b.Top) <= 0.51f
+        && MathF.Abs(a.Right - b.Right) <= 0.51f && MathF.Abs(a.Bottom - b.Bottom) <= 0.51f;
 
     [Theory]
     [MemberData(nameof(Cases))]
@@ -169,17 +174,20 @@ public class PressedFillPlacementTests
     }
 
     /// <summary>The ink of every text and glyph Photon laid out, in order. Read from the layout tree:
-    /// a glyph's raster needs the platform's rasterizer, which only the Mac's suite has.</summary>
-    private static List<ColorToken?> Inks(LayoutNode node, List<ColorToken?>? found = null)
+    /// a glyph's raster needs the platform's rasterizer, which only the Mac's suite has. A text or a glyph
+    /// that names no colour takes the nearest box's foreground at rest, else TextPrimary, as the emitter
+    /// inks it (<c>EmitState.Ink</c>): a control states its label's colour on its box (#1607).</summary>
+    private static List<ColorToken?> Inks(LayoutNode node, ColorToken? foreground = null, List<ColorToken?>? found = null)
     {
         found ??= [];
         switch (node.Source)
         {
-            case Text text: found.Add(text.Color); break;
-            case Icon icon: found.Add(icon.Color); break;
-            case Vector vector: found.Add(vector.Color); break;
+            case Box { Style.Foreground: { } stated }: foreground = stated; break;
+            case Text text: found.Add(text.Color ?? foreground ?? Theme.TextPrimary); break;
+            case Icon icon: found.Add(icon.Color ?? foreground ?? Theme.TextPrimary); break;
+            case Vector vector: found.Add(vector.Color ?? foreground ?? Theme.TextPrimary); break;
         }
-        foreach (var child in node.Children) Inks(child, found);
+        foreach (var child in node.Children) Inks(child, foreground, found);
         return found;
     }
 

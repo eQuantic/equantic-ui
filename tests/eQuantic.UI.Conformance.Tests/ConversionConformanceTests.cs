@@ -85,8 +85,8 @@ public class ConversionConformanceTests
         "string s = \"a\"; int? q = null; s += q; return s;",                         // "a"
         "string s = \"a\"; s += 'b'; return s;",                                      // "ab"
         "string s = \"a\"; s += 1.5; return s;",                                      // "a1.5"
-        // The author's word decides for int and long: `unchecked` wraps, `checked` throws, and the
-        // default keeps the double's count (a documented limit — see IntegerWidth).
+        // int and long wrap as C# wraps them, in `unchecked` and in the default context alike
+        // (CheckedConformanceTests holds the default's cases), and `checked` throws.
         "return unchecked(int.MaxValue + 1);",                                      // -2147483648
         "int big = int.MaxValue; unchecked { big++; } return big;",                 // -2147483648
         "int a = 65536; return unchecked(a * a);",                                  // 0 — Math.imul
@@ -115,6 +115,10 @@ public class ConversionConformanceTests
         "var v = DayOfWeek.Wednesday; return (int)v;",                             // 3
         "var v = DayOfWeek.Wednesday; return v + 1 == DayOfWeek.Thursday;",         // true
         "int n = 3; return ((DayOfWeek)n).ToString();",                            // "Wednesday"
+        // a BCL enum the twin types any, read from a nullable by a pattern, and its hash (#2025)
+        "DayOfWeek? f = DayOfWeek.Monday; return f is { } day ? (int)day : -1;",   // 1
+        "DayOfWeek? f = null; return f is { } day ? (int)day : -1;",               // -1
+        "var v = DayOfWeek.Saturday; return v.GetHashCode();",                      // 6
         "var v = DayOfWeek.Monday; return v.CompareTo(DayOfWeek.Friday) < 0;",     // true
         // nullable lifting
         "int? a = null; int? b = 3; return a + b;",                                // null

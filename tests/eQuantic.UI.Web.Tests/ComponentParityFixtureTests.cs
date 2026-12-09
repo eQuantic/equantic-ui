@@ -47,6 +47,8 @@ public class ComponentParityFixtureTests
         ("progress-determinate", new ProgressBar(0.42f), NoPresses),
         ("progress-indeterminate", new ProgressBar(), NoPresses),
         ("avatar", new Avatar("EM", SizeVariant.Large, "Edgar"), NoPresses),
+        // Empty initials fall back to the person glyph on both sides (#1613).
+        ("avatar-empty-initials", new Avatar("", SizeVariant.Large), NoPresses),
         ("column-of-text", Stack(Space.S3, new Text("one", TypeRole.BodyM, Theme.TextPrimary),
                                            new Text("two", TypeRole.Label, Theme.TextPrimary)), NoPresses),
         ("button-in-column", Stack(Space.S2, new Button("A"), new Button("B", Variant.Outline)), NoPresses),
@@ -76,6 +78,14 @@ public class ComponentParityFixtureTests
         ("box-hover-lift", HoverLift(), NoPresses),
         ("box-hover-lift-simulated",
             new Simulated(SimulatedState.Hovered | SimulatedState.Focused, HoverLift()), NoPresses),
+        // A box's PATTERNS (#1937): a grid, a three-shape drawing tile (solid, inherited at 55%, a
+        // two-stop run) and an image tile, under a gradient and a glow, with every member each kind
+        // has set away from its default. The seven background lists and the data URL are written by
+        // both producers, and their class hashes are what hydration recognises the server's markup by.
+        ("box-patterns", BoxPatterns(), NoPresses),
+        // A tile whose image differs by mode and by contrast, and an image tile with a dark source:
+        // the variants are custom properties of the element, inline on both sides.
+        ("box-pattern-themed", BoxPatternThemed(), NoPresses),
         // A CONTROL in every state (#508): its box's hover, and its focus and press in the families
         // that select under the control, with the ring's slot leading every shadow list. Simulated,
         // the press and the focus land on the base and the control is marked eq-focused.
@@ -99,6 +109,22 @@ public class ComponentParityFixtureTests
             Transition = new TransitionSpec(StyleChannels.Colors),
             Hover = new StyleDiff { Transform = Transform2D.Translate(0, -2) },
         }), _ => { }) { Axis = DragAxis.Horizontal, Min = -80, Max = 0, RestOffset = -80 }, NoPresses),
+        // What only the SDK draws or hears follows the direction (#1569), each under a right to left page and
+        // each written the same on both producers: a glyph that matches the direction turns through the
+        // sign the nearest [dir] sets, and one that does not is drawn as before; a horizontal rest is
+        // written toward the END through the same sign, in pixels and normalized, and a vertical one is not.
+        ("icon-matching-glyph-rtl", new Directionality(TextDirection.RightToLeft, new Icon(Icons.ChevronLeft)), NoPresses),
+        ("icon-pack-glyph-rtl", new Directionality(TextDirection.RightToLeft,
+            new Icon(new IconGlyph("arrowLeft", "M19 12H5m7-7-7 7 7 7", IconGlyphStyle.Stroke))), NoPresses),
+        ("draggable-rest-px-rtl", new Directionality(TextDirection.RightToLeft,
+            new Draggable(new Box(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface }), _ => { })
+            { Axis = DragAxis.Horizontal, Min = -96, Max = 0, RestOffset = -96 }), NoPresses),
+        ("draggable-rest-normalized-rtl", new Directionality(TextDirection.RightToLeft,
+            new Draggable(new Box(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface }), _ => { })
+            { Axis = DragAxis.Horizontal, Min = 0, Max = 1, RestOffset = 0.25f, Normalized = true }), NoPresses),
+        ("draggable-rest-vertical-rtl", new Directionality(TextDirection.RightToLeft,
+            new Draggable(new Box(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface }), _ => { })
+            { Axis = DragAxis.Vertical, Min = 0, Max = 100, RestOffset = 40 }), NoPresses),
         // A drop area over a box that fills across: the same transparent div on both producers, the
         // fill passed through, and the four drag events declared by the server and attached by the client.
         ("drop-target", new DropTarget(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }), _ => { }), NoPresses),
@@ -112,6 +138,31 @@ public class ComponentParityFixtureTests
         ("listener", new Listener(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 })), NoPresses),
         ("listener-opaque", new Listener(new Box(new BoxStyle { Height = 40 })) { Behavior = HitTestBehavior.Opaque }, NoPresses),
         ("listener-translucent", new Listener(new Box(new BoxStyle { Height = 40 })) { Behavior = HitTestBehavior.Translucent }, NoPresses),
+        // Gestures of the app's own (#1563): the same transparent div, its child's box being its box, on both producers.
+        ("raw-gesture-detector", new RawGestureDetector(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }), []), NoPresses),
+        // A subtree faded along a gradient (#1938): the one wrapper with its mask-image, for each kind and each
+        // size of an ellipse, a single stop (written twice), stops CSS moves up (written resolved), a hard step,
+        // and a Fill child whose 100% and cap the wrapper carries. The strings are written by the server's OpacityGradientCss
+        // and the twin's opacityGradientCss, and the atomic class names pin them to each other.
+        ("opacity-mask-linear", new OpacityMask(new LinearOpacityGradient(135, [new(0, 1), new(1, 0)]),
+            new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 })), NoPresses),
+        ("opacity-mask-radial-hero", new OpacityMask(
+            new RadialOpacityGradient(new(0.7f, 0.35f), RadialExtent.Fraction(0.7f, 0.7f), [new(0.35f, 1), new(0.76f, 0)]),
+            new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 320, Height = SizeValue.Fill })), NoPresses),
+        ("opacity-mask-closest-side", new OpacityMask(new RadialOpacityGradient(new(0.5f, 0.5f), RadialExtent.ClosestSide, [new(0, 1), new(1, 0)]),
+            new Box(new BoxStyle { Width = 120, Height = 80 })), NoPresses),
+        ("opacity-mask-farthest-side", new OpacityMask(new RadialOpacityGradient(new(0.2f, 0.9f), RadialExtent.FarthestSide, [new(0, 1), new(1, 0)]),
+            new Box(new BoxStyle { Width = 120, Height = 80 })), NoPresses),
+        ("opacity-mask-closest-corner", new OpacityMask(new RadialOpacityGradient(new(0.25f, 0.5f), RadialExtent.ClosestCorner, [new(0, 1), new(1, 0)]),
+            new Box(new BoxStyle { Width = 120, Height = 80 })), NoPresses),
+        ("opacity-mask-farthest-corner", new OpacityMask(new RadialOpacityGradient(new(0.5f, 0.5f), default, [new(0.055f, 1), new(0.325f, 0.2f)]),
+            new Box(new BoxStyle { Width = 120, Height = 80 })), NoPresses),
+        ("opacity-mask-dp-single-stop", new OpacityMask(new RadialOpacityGradient(new(0.5f, 0.5f), RadialExtent.Dp(120, 80.5f), [new(0.3f, 0.5f)]),
+            new Box(new BoxStyle { Width = 120, Height = 80 })), NoPresses),
+        ("opacity-mask-resolved-stops", new OpacityMask(new LinearOpacityGradient(90, [new(0.6f, 1), new(0.3f, 0)]),
+            new Box(new BoxStyle { Width = 120, Height = 80 })), NoPresses),
+        ("opacity-mask-hard-step", new OpacityMask(new LinearOpacityGradient(200.5f, [new(0, 1), new(0.5f, 0.75f), new(0.5f, 0.25f), new(1, 0)]),
+            new Box(new BoxStyle { Width = 120, Height = 80 })), NoPresses),
         ("anchored-at", new Anchored(new Box(new BoxStyle { Width = 200, Height = 40 }), new Box(new BoxStyle { Width = 120, Height = 80 }))
         {
             At = new Point(120, 30),
@@ -129,6 +180,21 @@ public class ComponentParityFixtureTests
             },
             Transition = new TransitionSpec(StyleChannels.Colors),
         }, NoPresses),
+        // The boxes inside a header follow its scroll (#1769), on a header with no scrolled style of
+        // its own: the header-scrolled family, beside a hover on the same fill.
+        ("header-scrolled-boxes", new Pinned(Stack(0,
+            new Box(new BoxStyle
+            {
+                Width = 96, Height = 96,
+                Transition = new TransitionSpec(StyleChannels.Opacity | StyleChannels.Transform),
+                Scrolled = new StyleDiff { Opacity = 0, Transform = Transform2D.Scale(0.6f) },
+            }),
+            new Box(new BoxStyle
+            {
+                Width = 80, Height = 32, Background = Theme.SurfaceSubtle,
+                Scrolled = new StyleDiff { Background = Theme.Surface },
+                Hover = new StyleDiff { Background = Theme.SurfaceHighlight },
+            }))), NoPresses),
         // The same builder writes a hover border along the edges the box draws, and a width alone
         // in the base's colour, as Photon draws them (#506).
         ("box-hover-border-edge", new Box(new BoxStyle
@@ -151,6 +217,14 @@ public class ComponentParityFixtureTests
             Width = 40, Height = 40, Elevation = 2,
             Hover = new StyleDiff { Elevation = 0 },
         }), NoPresses),
+        // A subtree that reads RIGHT TO LEFT (#1568): its host draws no box and says dir, a padding larger at
+        // its start and a border at its start alone are written as logical CSS, a symmetric one keeps the
+        // physical shorthand, and a child positioned at its start is measured from the inline start.
+        ("directionality-rtl", new Directionality(TextDirection.RightToLeft, StartAndEnd()), NoPresses),
+        ("directionality-ltr", new Directionality(TextDirection.LeftToRight, StartAndEnd()), NoPresses),
+        // A child centred by a start at half the stack and a shift of half itself back: the shift moves
+        // toward the end through the token sheet's --eq-inline, so it stays centred in both directions.
+        ("shifted-centre", ShiftedCentre(), NoPresses),
 
         // A BROAD sweep of the library. Every one of these has a twin whose constructor mirrors
         // the C# one parameter for parameter, so the same arguments build the same component on
@@ -174,11 +248,44 @@ public class ComponentParityFixtureTests
         ("pagination", new Pagination(5, 2), NoPresses),
         ("page-indicator", new PageIndicator(4, 1), NoPresses),
         ("tooltip", new Tooltip(new Text("hover", TypeRole.BodyM, Theme.TextPrimary), "the tip"), NoPresses),
+        // A message the markup escapes (#1613): the server hashes the words as they are, never as escaped, so its id is the browser's.
+        ("tooltip-escaped-message", new Tooltip(new Text("save", TypeRole.BodyM, Theme.TextPrimary), "Save & close <now>"), NoPresses),
+        // Two tooltips whose messages are components (#1613): the id hashes the words of the LOWERED panel, which a
+        // component says only once built, so the server's ids are the ones the client writes and neither shares one.
+        ("tooltips-component-messages", Stack(Space.S2,
+            new Tooltip(new Text("one", TypeRole.BodyM, Theme.TextPrimary), new Button("Save")),
+            new Tooltip(new Text("two", TypeRole.BodyM, Theme.TextPrimary), new Button("Discard"))), NoPresses),
+        // A panel with no words is named by its place in the tree, the same step on both sides.
+        ("tooltip-empty-message", Stack(Space.S2,
+            new Tooltip(new Text("one", TypeRole.BodyM, Theme.TextPrimary), new Box(new BoxStyle { Width = 8 })),
+            new Tooltip(new Text("two", TypeRole.BodyM, Theme.TextPrimary), new Box(new BoxStyle { Width = 8 }))), NoPresses),
         ("tabs", new Tabs(["One", "Two", "Three"], 1), NoPresses),
         ("search-field", new SearchField("term"), NoPresses),
         ("text-input", new TextInput("value", null, "Label"), NoPresses),
+        // A kind and the affixes beside the entry (#1761), and the two fields built on them (#1764). Each with a
+        // helper, so the line under it is not the empty one `text-input` is a known divergence for.
+        ("text-input-kind", new TextInput("a@b", null, "E-mail", helper: "Where the receipt goes",
+            kind: TextEntryKind.Email, prefix: "to", suffix: "@work"), NoPresses),
+        // A field that takes text: its input is declared on the server, so the twin must wire it (#1985).
+        ("text-input-typed", new TextInput("value", _ => { }, "Label", helper: "Typed into"), NoPresses),
+        ("money-input", new MoneyInput(123450, null, "Price", Currency.Euro, helper: "VAT included"), NoPresses),
+        ("number-input", new NumberInput(3, null, "Lead time", "days", 1, 30, helper: "Working days"), NoPresses),
         ("radio-group", new RadioGroup(["a", "b"], 0), NoPresses),
+        // A group named by its title (#1607): the title is a part beside the group, which both producers take as a
+        // nameable control, so the group's aria-labelledby names the part's id.
+        ("radio-group-named-by-its-title", new RadioGroup(["a", "b"], 0, _ => { }, "Plan"), NoPresses),
+        // A titled checkbox is named by its title's part inside it, so a heading beside two of them names the group
+        // around them; and a disabled radio group is no group, so its heading is no part and leaves the group's name
+        // alone (#1607).
+        ("titled-checkboxes-beside-a-heading", new Group(Stack(8,
+            new LabelPart(new Text("Notifications", TypeRole.Label, Theme.TextPrimary)),
+            new Checkbox(false, () => { }, "Email"), new Checkbox(true, () => { }, "SMS"))), NoPresses),
+        ("disabled-radio-group-beside-a-heading", new Group(Stack(8,
+            new LabelPart(new Text("Delivery", TypeRole.Label, Theme.TextPrimary)),
+            new RadioGroup(["a", "b"], 0, _ => { }, "Shipping") { Disabled = true })), NoPresses),
         ("empty-state", new EmptyState(new Icon(Icons.Search), "Nothing here", "Try another term"), NoPresses),
+        // A glyph that fills by the even-odd rule says so on its path, on both sides (#1210).
+        ("icon-even-odd", new Icon(new IconGlyph("ring", "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10z", EvenOdd: true)), NoPresses),
 
         // COMPOSITES: the components that build a tree rather than a control. They have the most
         // structure, so the most surface on which two lowerings can quietly disagree — and every
@@ -196,6 +303,29 @@ public class ComponentParityFixtureTests
             [new DataColumn("Name", GridTrack.Flex()), new DataColumn("Size", GridTrack.Fixed(80), TextAlignment.End)],
             [new DataRow("a", [new Text("alpha", TypeRole.BodyM, Theme.TextPrimary),
                                new Text("1", TypeRole.BodyM, Theme.TextPrimary)])]), NoPresses),
+        // A list and tables with a style of their own and builders (#1614): the list lays its style over its rows
+        // through a theme for the subtree and a row's own wins, the builders draw the headings and the cells, and a
+        // builder's heading with no colour takes the heading's, the sorted one for the sorted column.
+        ("list-with-a-style", new List([new ListItem("Inbox"), new ListItem("Sent", style: new ListTheme { ItemHeight = 71 })],
+            style: new ListTheme { ItemHeight = 61 }), NoPresses),
+        ("table-with-builders", new Table(["Name", "Size"], [["a", "1"]],
+            headerBuilder: i => new Text(i == 0 ? "Who" : "How much", TypeRole.BodyM, Theme.TextPrimary),
+            cellBuilder: (_, column) => column == 1
+                ? new Icon(Icons.Check)
+                : new Text("alpha", TypeRole.BodyM, Theme.TextPrimary),
+            style: new TableTheme { RowMinHeight = 53 }), NoPresses),
+        ("data-table-header-builder", new DataTable(
+            [new DataColumn("Name", GridTrack.Flex(), Sortable: true),
+             new DataColumn("Size", GridTrack.Fixed(80), TextAlignment.End, Sortable: true)],
+            [new DataRow("a", [new Text("alpha", TypeRole.BodyM, Theme.TextPrimary),
+                               new Text("1", TypeRole.BodyM, Theme.TextPrimary)])],
+            headerBuilder: i => new Text(i == 0 ? "Who" : "How much"),
+            style: new TableTheme { DataRowHeight = 59 })
+        {
+            SortColumn = 1,
+            SortDirection = SortDirection.Ascending,
+            OnSort = _ => { },
+        }, NoPresses),
         // A table whose app keeps its columns' order and widths (#1538): the columns drawn in the app's order and
         // the cells under them, the header a horizontal sortable of its headings in the SDK's words, and a
         // separator around a draggable edge at the fixed column's heading, beside its item.
@@ -261,16 +391,60 @@ public class ComponentParityFixtureTests
         // A subtree heard as one stop, or passed over (#1567): the parts a merge hides and the ids its stop is
         // named by, and the host an exclusion marks, written alike by both producers.
         ("merge-a-checkbox-and-its-description", new MergeSemantics(Line(false,
-            new Checkbox(true, label: "Agree"), new Text("to the terms", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+            new Checkbox(true, title: "Agree"), new Text("to the terms", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         ("merge-read-content", new MergeSemantics(Line(false,
             new Text("Total", TypeRole.BodyM, Theme.TextPrimary),
             new ExcludeSemantics(new Text("JD", TypeRole.BodyM, Theme.TextPrimary)),
             new Text("42 EUR", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        // A merge that is a HEADING (#1611): the host is an h{level} while everything inside is phrasing and a div
+        // with role="heading" when it is not, and the two producers decide it alike, from the markup they wrote.
+        ("merge-a-heading-over-a-text", new MergeSemantics(new Text("Inbox", TypeRole.Title, Theme.TextPrimary), 1), NoPresses),
+        ("merge-a-heading-over-a-row", new MergeSemantics(Line(false,
+            new Text("Acme", TypeRole.Title, Theme.TextPrimary), new Text("beta", TypeRole.Caption, Theme.TextPrimary)), 1), NoPresses),
+        ("merge-a-heading-over-an-image", new MergeSemantics(new Image("/logo.png", 96, 24, label: "Acme"), 1), NoPresses),
+        ("merge-a-heading-keeps-a-control", new MergeSemantics(Line(false,
+            new Text("Inbox", TypeRole.Title, Theme.TextPrimary), new Pressable(new Text("Close", TypeRole.BodyM, Theme.TextPrimary), () => { })), 2), NoPresses),
+        // The navigation's content half (#1611): a title that is not a string, and destinations that are nodes.
+        ("app-bar-row-title", new AppBar(Line(false, new Text("Acme"), new Text("beta", TypeRole.Caption)),
+            actions: [new IconButton(new Icon(Icons.Search), "Search"), new Text("Help")]), NoPresses),
+        ("bottom-navigation-node-icons", new BottomNavigation(
+        [
+            new(new Icon(Icons.Person), "Home", new Icon(Icons.Heart)) { BadgeCount = 2 },
+            new(new Icon(new IconGlyph("pack", "M1 1h3v3H1z")), "Pack"),
+            new(new Icon(Icons.Mail, color: Theme.TextPrimary), "Mail"),
+        ], 0), NoPresses),
         ("exclude-a-subtree", Line(false,
             new ExcludeSemantics(new Text("Decoration", TypeRole.BodyM, Theme.TextPrimary)),
             new Text("Shown", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
         ("exclude-not-excluding",
             new ExcludeSemantics(new Text("Read", TypeRole.BodyM, Theme.TextPrimary)) { Excluding = false }, NoPresses),
+        // A dialog named by the part that titles it (#1916): the part's host, its id scoped by its path, and the
+        // layer's aria-labelledby beside its label, written alike by both producers. A part outside every layer
+        // takes no id.
+        ("layer-titled-by-its-part", new Overlay(Stack(8,
+            new LabelPart(new Text("Rename file", TypeRole.Title, Theme.TextPrimary)),
+            new Text("The name is shared.", TypeRole.BodyM, Theme.TextPrimary))) { Label = "Settings" }, NoPresses),
+        ("part-outside-every-layer", new LabelPart(new Text("Orders", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
+        // A part inside a part is words of the outer one, so the layer lists the outer part alone.
+        ("layer-titled-by-a-part-inside-a-part", new Overlay(new LabelPart(Line(false,
+            new LabelPart(new Text("Rename", TypeRole.Title, Theme.TextPrimary)),
+            new Text("file", TypeRole.Title, Theme.TextPrimary)))), NoPresses),
+        // The other nameables (#1916): a field named by the label beside it and described after its own description, a
+        // group named by its part, and a checkbox named by the part beside it.
+        ("field-named-and-described-by-its-parts", Stack(8,
+            new LabelPart(new Text("Email", TypeRole.Label, Theme.TextPrimary)),
+            new TextEntry("", _ => { }) { Description = "Required" },
+            new DescriptionPart(new Text("We never share it.", TypeRole.Caption, Theme.TextPrimary))), NoPresses),
+        ("group-named-by-its-part", new Group(Stack(8,
+            new LabelPart(new Text("Shipping", TypeRole.Title, Theme.TextPrimary)),
+            new Text("Two days", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        ("checkbox-named-by-the-part-beside-it", Line(false,
+            new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { })
+            {
+                Role = PressableRole.Checkbox,
+                Selected = true,
+            },
+            new LabelPart(new Text("I accept", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         // A LIST A POINTER SORTS (#1535): no element of its own, its column marked, and the reports the
         // browser's controller dispatches declared by the server. Its words (#1564) are attributes both sides
         // write, escaped alike.
@@ -282,6 +456,10 @@ public class ComponentParityFixtureTests
             Group = "board",
             OnHovered = _ => { },
         }, NoPresses),
+        // A list with a look of its own (#1602): each member it sets on its element, for the controller to lay over
+        // the browser's theme.
+        ("sortable-styled", new Sortable(Stack(0, new SortableItem(new Text("a", TypeRole.BodyM, Theme.TextPrimary), "a")),
+            "todo", _ => { }, style: new SortableTheme { LiftedOpacity = 0.25f, CopyElevation = 5, MaxLean = 0 }), NoPresses),
         ("accordion-switches", new Accordion([
             new AccordionItem("One") { Content = new Text("body one", TypeRole.BodyM, Theme.TextPrimary) },
             new AccordionItem("Two") { Content = new Text("body two", TypeRole.BodyM, Theme.TextPrimary) },
@@ -438,7 +616,7 @@ public class ComponentParityFixtureTests
         Shadow = new ShadowSpec(0, 24, 0, Theme.FocusRing),
         Shadows = [new ShadowSpec(2, 4, 0, Theme.Border), new ShadowSpec(0, 0, 0, Theme.Border)],
         InsetHighlight = Theme.SurfaceSubtle,
-        Pattern = new GridPattern(16, Theme.Border),
+        Patterns = [new GridPattern(16, Theme.Border)],
         Transform = Transform2D.Rotate(2),
         Hover = new StyleDiff
         {
@@ -451,6 +629,88 @@ public class ComponentParityFixtureTests
         },
         Focus = new StyleDiff { Elevation = 0, Transform = Transform2D.Scale(1) },
     });
+
+    /// <summary>The tile of the pattern cases: a solid shape, an inherited one at 55% and a two-stop run.</summary>
+    private static readonly VectorDrawing TileArt = new(0, 0, 24, 16,
+    [
+        new VectorShape("M0 0H12V8H0Z", VectorPaint.Solid(Color.FromRgb(0xC8, 0x79, 0x6B))),
+        new VectorShape("M12 0H24V8H12Z", new VectorPaint(VectorPaintKind.Inherit, Color.Black.WithOpacity(0.55f))),
+        new VectorShape("M0 8H24V16H0Z", VectorPaint.Gradients(VectorPaintKind.LinearGradient,
+            new VectorGradient(0, 0, 1, 0, 0, false,
+                [new VectorStop(0, Color.FromRgb(255, 0, 0)), new VectorStop(1, Color.FromRgb(0, 0, 255))]))),
+    ]);
+
+    private static Box BoxPatterns() => new(new BoxStyle
+    {
+        Width = 320,
+        Height = 200,
+        BorderWidth = 2,
+        BorderColor = Theme.Border,
+        Gradient = new LinearGradient(Theme.Scrim, new ColorToken(Color.Transparent)),
+        Glow = new RadialGradient(Theme.Colors(Variant.Info).Base, new ColorToken(Color.Transparent), 0.5f, 0.5f, 200, 120),
+        Patterns =
+        [
+            new GridPattern(24, Theme.Border, 2) { Area = BoxArea.Border, ClipTo = BoxArea.Padding, Attachment = TileAttachment.Window },
+            new DrawingPattern(TileArt, TileLength.Fraction(0.25f), 40, new ColorToken(Color.FromRgb(0x33, 0x44, 0x55)))
+            {
+                HorizontalRepeat = TileRepeat.Once,
+                VerticalRepeat = TileRepeat.Spaced,
+                Anchor = new Point(0.5f, 1),
+                Offset = new Point(12, -8),
+                Area = BoxArea.Content,
+                ClipTo = BoxArea.Padding,
+                Attachment = TileAttachment.Window,
+                Opacity = 0.5f,
+            },
+            new ImagePattern("img/a\"b.png")
+            {
+                Fit = ImageFit.Cover,
+                HorizontalRepeat = TileRepeat.Fitted,
+                Anchor = new Point(1, 0),
+                Area = BoxArea.Border,
+                ClipTo = BoxArea.Content,
+            },
+        ],
+    });
+
+    private static Box BoxPatternThemed() => new(new BoxStyle
+    {
+        Width = 320,
+        Height = 200,
+        Patterns =
+        [
+            new DrawingPattern(TileArt, 48),
+            new DrawingPattern(TileArt, 48, tint: Theme.TextMuted),
+            new ImagePattern("img/linen.png", 120) { DarkSource = "img/linen-dark.png" },
+        ],
+    });
+
+    /// <summary>The stack of the directionality cases: a box with more padding at its start and a border at its
+    /// start, a box padded alike on both sides, and a child positioned at the start.</summary>
+    private static Primitives.Stack StartAndEnd()
+    {
+        var stack = new Primitives.Stack();
+        stack.Add(new Box(new BoxStyle
+        {
+            Width = 200, Height = 100, Padding = new EdgeInsets(24, 8, 8, 4),
+            BorderWidth = 2, BorderColor = Theme.Border, BorderSides = BorderSides.Start,
+        }, new Box(new BoxStyle { Width = 40, Height = 40, Padding = new EdgeInsets(8, 4, 8, 4) })));
+        stack.Add(new Positioned(new Text("start", TypeRole.BodyM, Theme.TextPrimary), top: 8, start: 16));
+        return stack;
+    }
+
+    /// <summary>The stack of the shifted-centre case: a child at half the stack's width, moved back half its own.</summary>
+    private static Primitives.Stack ShiftedCentre()
+    {
+        var stack = new Primitives.Stack();
+        stack.Add(new Box(new BoxStyle { Width = 200, Height = 100 }));
+        stack.Add(new Positioned(new Text("centre", TypeRole.BodyM, Theme.TextPrimary), top: 8)
+        {
+            StartFraction = 0.5f,
+            ShiftX = -0.5f,
+        });
+        return stack;
+    }
 
     /// <summary>The card of the pressable-through-wrappers case.</summary>
     private static Box LiftCard() => new(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface });

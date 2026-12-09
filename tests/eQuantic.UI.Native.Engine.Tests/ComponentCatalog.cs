@@ -16,23 +16,36 @@ internal static class ComponentCatalog
     /// vocabulary, in the order of its full name.</summary>
     public static IReadOnlyList<Type> Components { get; } = Derive();
 
-    private static readonly NavItem[] Destinations =
-        [new(Icons.Person, "Profile"), new(Icons.Search, "Search"), new(Icons.Heart, "Saved")];
+    private static NavItem[] Destinations() =>
+        [new(new Icon(Icons.Person), "Profile"), new(new Icon(Icons.Search), "Search"), new(new Icon(Icons.Heart), "Saved")];
 
     /// <summary>
     /// The components plausible arguments cannot read, and how each is built instead: a navigation refuses
     /// an empty list of destinations, a dialog an empty row of actions, a list beside a detail a list that
     /// builds nothing; and a calendar left without a date shows the month the clock says, so what it reads
-    /// would name another month every month.
+    /// would name another month every month; an avatar draws its initials only when it is given a child, and an
+    /// empty state's picture is a node (#1613), so each is built with what the pins always showed.
     /// </summary>
     public static IReadOnlyDictionary<Type, Func<VisualNode>> Overrides { get; } = new Dictionary<Type, Func<VisualNode>>
     {
-        [typeof(BottomNavigation)] = () => new BottomNavigation(Destinations, 1, _ => { }),
-        [typeof(NavigationRail)] = () => new NavigationRail(Destinations, 0, _ => { }),
+        [typeof(BottomNavigation)] = () => new BottomNavigation(Destinations(), 1, _ => { }),
+        [typeof(NavigationRail)] = () => new NavigationRail(Destinations(), 0, _ => { }),
         [typeof(ListDetail)] = () => new ListDetail(() => new Text("Inbox"), () => new Text("Message")),
         [typeof(Dialog)] = () => Page(new Dialog("Sign out?", "You can sign back in anytime.",
             [new DialogAction("Stay", null, Variant.Ghost), new DialogAction("Sign out")])),
+        [typeof(Avatar)] = () => new Avatar("x"),
+        [typeof(EmptyState)] = () => new EmptyState(new Icon(default(IconGlyph)), "x"),
         [typeof(eQuantic.UI.Components.Calendar)] = () => new eQuantic.UI.Components.Calendar(new DateOnly(2026, 7, 17), _ => { }),
+        // A scroll view of no slivers draws an empty frame: a list of a fixed extent, then one of an extent by item,
+        // each item a box of the extent its list states.
+        [typeof(CustomScrollView)] = () => new CustomScrollView(
+        [
+            new SliverList(3, i => Item($"Inbox {i}", 40), itemExtent: 40),
+            new SliverList(3, i => Item($"Archive {i}", ArchiveExtent(i)), itemExtentBuilder: ArchiveExtent),
+        ])
+        {
+            Height = SizeValue.Fixed(240),
+        },
         // An empty tree draws nothing to compare: an open folder, a picked file and a closed one.
         [typeof(TreeView)] = () => new TreeView(
         [
@@ -47,6 +60,12 @@ internal static class ComponentCatalog
             ExpandedKeys = ["src"],
         },
     };
+
+    /// <summary>A sliver list's item: its words in a box of the extent the list states for it.</summary>
+    private static VisualNode Item(string words, float extent) =>
+        new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(extent) }, new Text(words));
+
+    private static float ArchiveExtent(int index) => index == 0 ? 56 : 40;
 
     /// <summary>A layer over the page it opens on, as a dialog is shown.</summary>
     public static VisualNode Page(VisualNode layer)

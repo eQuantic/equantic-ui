@@ -17,6 +17,12 @@ namespace eQuantic.UI.Web;
 /// </para>
 ///
 /// <para>
+/// A merge that is a HEADING reads differently in one way: the host is the stop, whatever is inside, named
+/// by the parts it hides, and a control inside is left as it is and is no part of the name, since a heading
+/// is not pressed. The host's tag and role are written by the lowering, which knows what the child lowered to.
+/// </para>
+///
+/// <para>
 /// THE NAME IS THE BROWSER'S TO COMPUTE, never a string written here. A part named by
 /// <c>aria-labelledby</c> is read however hidden, so what it says reaches the name while it is no stop of
 /// its own, and when its text changes the name changes with it: nothing here goes stale. Only the parts
@@ -47,10 +53,11 @@ internal static class MergedReading
         "menuitem", "menuitemcheckbox", "menuitemradio", "option", "combobox", "treeitem",
     };
 
-    /// <summary>Writes the merged reading of <paramref name="child"/>, lowered under <paramref name="host"/>.</summary>
-    public static void Merge(RealizedElement host, IComponent child, string idPrefix)
+    /// <summary>Writes the merged reading of <paramref name="child"/>, lowered under <paramref name="host"/>.
+    /// A <paramref name="heading"/> is named by its parts and names itself, never a control inside it.</summary>
+    public static void Merge(RealizedElement host, IComponent child, string idPrefix, bool heading = false)
     {
-        var control = FirstControl(child);
+        var control = heading ? null : FirstControl(child);
         var ids = new List<string>();
         var next = 0;
         Collect(child, control, ids, idPrefix, ref next);
@@ -61,7 +68,7 @@ internal static class MergedReading
         }
         else if (ids.Count > 0)
         {
-            Set(host, "role", "group");
+            if (!heading) Set(host, "role", "group");
             Set(host, "aria-labelledby", string.Join(" ", ids));
         }
     }
@@ -71,8 +78,10 @@ internal static class MergedReading
         if (node is not RealizedElement element || Hidden(element)) return;
         if (ReferenceEquals(element, control))
         {
-            // A control an inner merge already named keeps the parts it was named by, its own id among them.
-            if (Attribute(element, "aria-labelledby") is { Length: > 0 } inner) ids.AddRange(Ids(inner));
+            // A control an inner merge already named keeps the parts it was named by, its own id among them, and so
+            // does one a part names, whose ids the part wrote on the element's own member rather than as a raw
+            // attribute (a titled checkbox, named by its title's part, #1607). The TS twin reads both alike.
+            if ((Attribute(element, "aria-labelledby") ?? element.AriaLabelledBy) is { Length: > 0 } inner) ids.AddRange(Ids(inner));
             else ids.Add(IdOf(element, $"{prefix}-c"));
             return;
         }
@@ -83,6 +92,8 @@ internal static class MergedReading
             // is no stop of its own any more, as Photon's outer merge consumes the inner one's stop.
             ids.AddRange(Ids(merged));
             element.RawAttributes?.Remove("aria-labelledby");
+            // An inner merge that was a heading is no heading any more: the outer one is the stop.
+            if (Attribute(element, "role") == "heading") element.RawAttributes?.Remove("aria-level");
             element.RawAttributes?.Remove("role");
             return;
         }

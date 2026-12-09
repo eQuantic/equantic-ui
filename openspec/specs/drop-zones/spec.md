@@ -1,0 +1,131 @@
+# drop-zones Specification
+
+## Purpose
+How a `DragItem` is carried over a `DropZone` and lands where it is dropped, by a pointer, a finger and the
+keyboard, on the web and on Photon: the place a drop reports, snapped to the zone's steps and kept inside it,
+the zones of a group that take each other's items, the app's guard, and the words a reader hears at each step.
+
+## Requirements
+
+### Requirement: A block lands where it is dropped in its zone, snapped to the zone's steps
+
+A `DragItem` inside a `DropZone` SHALL be picked up by a mouse that presses it and travels more than 5 px, and by a
+finger held still on it for 250 ms. While it is carried, a copy of it SHALL follow the pointer and the item SHALL be
+dimmed in place. On release over a zone that takes it, that zone's `OnDropped` SHALL receive a `ZoneDrop` whose `Item`
+is the item's id, whose `From` is the id of the zone it was picked up from, whose `To` is the id of the zone it lands
+in, and whose `Position` is where the item's top-start corner stands in that zone, measured from the zone's top and
+its reading start, snapped to the nearest multiple of the zone's `Step` on each axis whose step is above 0 (to a whole
+pixel on an axis whose step is 0), and kept between 0 and the last step at which the item still fits inside the zone.
+`Pointer` SHALL be the pointer's place in the same coordinates, unsnapped.
+
+#### Scenario: An event moved later the same day
+
+- **WHEN** Monday's zone has a step of 24 down, the dentist's block stands 48 down and is 48 tall, and the person
+  presses it 12 below its top and releases it with the pointer 110 down the zone
+- **THEN** Monday's `OnDropped` receives `ZoneDrop("dentist", "mon", "mon", (0, 96))` with `Pointer` 110 down
+
+#### Scenario: A place kept inside the zone
+
+- **WHEN** the person carries the dentist's block below the bottom of Monday's zone, 480 tall
+- **THEN** the drop's `Position.Y` is 432, the last step at which a block 48 tall still fits
+
+### Requirement: A block moves across the zones of a group
+
+Zones with the same `Group` SHALL take each other's items; the drop SHALL be reported by the zone it lands in, with
+`From` the zone it left. A zone of another group, and with an empty group every zone but the item's own, SHALL offer no
+place to the item.
+
+#### Scenario: An event moved to another day
+
+- **WHEN** the person carries the dentist's block from Monday's zone and releases it over Tuesday's zone of the same
+  group
+- **THEN** Tuesday's `OnDropped` receives a drop with `From` "mon" and `To` "tue"
+
+### Requirement: The place is reported while the block is carried, and the app may refuse it
+
+While an item is carried over a zone, the zone's `OnHovered` SHALL receive the `ZoneDrop` it would make, each time
+its snapped place or its zone changes and not otherwise, and `null` when the item leaves the zone or the carry ends.
+Before a place is offered, the zone's `Accepts` SHALL be asked, once per place; a place it refuses SHALL be neither
+reported nor dropped on.
+
+#### Scenario: A report a half hour, not a pixel
+
+- **WHEN** a zone's step is 24 down and the pointer travels three pixels within the same half hour
+- **THEN** `OnHovered` received no new report for those moves
+
+#### Scenario: A closed day
+
+- **WHEN** the zone's `Accepts` refuses every drop whose `To` is "wed", and the person releases the block over
+  Wednesday
+- **THEN** no `OnDropped` runs, and `OnHovered` received `null` when the block left Tuesday for Wednesday
+
+### Requirement: A press that does not travel still activates the block
+
+A press, or a tap, that does not pick the item up SHALL reach the item's own press and start no carry, and the click
+that ends a carry SHALL NOT reach it. Escape during a carry SHALL put the item back with no drop.
+
+#### Scenario: A block that is a link
+
+- **WHEN** the person presses the dentist's block and lifts the pointer without travelling
+- **THEN** the block's click runs, and no place is reported
+
+### Requirement: The keyboard carries a block by the zone's steps
+
+With the focus on an item, Space SHALL pick it up, dimming it, with its own place reported and asked of no guard.
+ArrowDown and ArrowUp SHALL move it one step of its zone down and up, and the arrows toward the reading end and its
+start one step across, each from the step its corner stands nearest; on an axis whose step is 0, or where the step
+would leave the zone, the arrow SHALL take it to the nearest zone of its group that way, the corner kept and snapped
+there. A place the guard refuses SHALL be passed over to the next one that way; when every place that way is refused,
+the item SHALL stay. Enter or Space SHALL drop it at the place it holds, reporting the drop as a pointer's, with
+`Pointer` the item's centre; Escape, Tab and a press SHALL put it back with no drop.
+
+#### Scenario: An event moved a half hour later and to the next day
+
+- **WHEN** the person focuses the dentist's block on Monday, presses Space, ArrowDown, the arrow toward the reading
+  end and Enter, in a week of one zone a day with a step of 24 down
+- **THEN** Tuesday's `OnDropped` receives `ZoneDrop("dentist", "mon", "tue", (0, 72))`
+
+### Requirement: A reader hears each step in the app's words
+
+Each step of a keyboard's carry SHALL be said through one polite live region in the words of the zone the item was
+picked up from (`ZoneAnnouncements`), `{0}` filled with the item's `Name` or what its subtree says, and `{1}` with the
+place in the app's words, from the zone's `Describes`, or the zone's `Label` when it describes none. The focused item
+SHALL be described by the zone's `Instructions`. A zone with no words SHALL say nothing.
+
+#### Scenario: The steps said
+
+- **WHEN** a zone describes a place as its id and its corner's y, gives the SDK's English words, and the person picks
+  the dentist's block up on Monday at 48 and moves it one step down
+- **THEN** the reader hears "Picked up dentist, mon 48." and then "dentist, mon 72."
+
+### Requirement: Photon carries a block as the web does
+
+On Photon, the host SHALL pick a block up by mouse past 5 px and by touch after a hold of 250 ms, draw its copy over
+the frame and dim it in place, report each place to the zone with its guard asked first, and the drop on release, by
+the arithmetic the web runs (`ZonePlacement`); and it SHALL carry a block by the keyboard with the same keys, steps,
+neighbours and words.
+
+#### Scenario: The same drop on both targets
+
+- **WHEN** the dentist's block is carried as in the first scenario on Photon
+- **THEN** Monday's `OnDropped` receives `ZoneDrop("dentist", "mon", "mon", (0, 96))`
+
+### Requirement: On Photon a block's stops say how to carry it
+
+On Photon every keyboard stop inside an enabled `DragItem` of an enabled `DropZone`, the stop of a `Pressable`, a `Link`
+or an `Adjustable`, SHALL be described by the `Instructions` of the nearest zone's `Announcements`, after the words that
+describe it already, as the web appends them to the focused control's `aria-describedby`. A text field inside a block
+SHALL take none, and neither SHALL a block outside every zone, a disabled block, a block of a zone that is off, or a
+block of a zone with no words. The zone's words SHALL describe nothing past the zone.
+
+#### Scenario: The SDK's instructions on a block
+
+- **WHEN** a zone built with the SDK's words holds a block whose child is a pressable named `a`
+- **THEN** the semantics tree's node for `a` is described as "Press Space to pick it up, the arrow keys to move it, and
+  Enter to drop it."
+
+#### Scenario: Nothing more where nothing carries
+
+- **WHEN** a pressable stands in a block outside every zone, in a disabled block, in a block of a zone that is off, or
+  after the zone
+- **THEN** its node is not described

@@ -8,9 +8,18 @@ and suite of every delivery goes through this one lock, whichever worktree it ru
     python3 scripts/one-build-at-a-time.py -- dotnet test tests/eQuantic.UI.Web.Tests
 
 It waits for the lock, saying so on stderr every minute it waits, runs the command and exits with
-its exit code (128 + N when a signal N ended it). The command inherits the locked file, so the lock
-stays held while the command runs even if the wrapper is killed. SIGTERM and SIGHUP to the wrapper
-are passed on to the command; SIGINT is not, since a terminal already sends it to the whole group.
+its exit code (128 + N when a signal N ended it). Waiters take the lock IN THE ORDER THEY ARRIVED
+(#1990): each one leaves a ticket in a queue beside the lock (`<lock>.queue/`, named by its arrival)
+and holds a lock on its own ticket while it waits, and only the oldest live ticket tries the build
+lock. A ticket whose wrapper is gone is unlocked, since the system lets go of a dead process's locks,
+and it is skipped and removed, so a killed waiter never blocks the queue. A non-blocking `flock`
+retried every second used to hand the lock to whichever waiter tried next, and the first to arrive
+waited 2h21m while later ones took their turns. A holder between the wrapper and the command keeps
+the locked file for exactly the command's run, so the lock stays held while the command runs even if
+the wrapper is killed, and ends with the command: the command and what it starts never get the file,
+so a compiler server or a reusable MSBuild node a build leaves running holds no lock (#1570).
+SIGTERM and SIGHUP to the wrapper are passed on to the command; SIGINT is not, since a terminal
+already sends it to the whole group.
 The lock is a file under the user's cache (`EQ_BUILD_LOCK` names another, as an absolute path),
 held with `flock`. A command with shell syntax is one argument to a shell:
 
@@ -46,8 +55,66 @@ def lock_path():
     return os.path.join(cache, "equantic-ui", "one-build-at-a-time.lock")
 
 
-def guarded(command, handle):
-    """The command's exit code. It inherits the locked file, so the lock outlives a killed wrapper."""
+# How often a waiter looks at the queue and tries the lock.
+POLL_SECONDS = 0.25
+
+
+def queue_dir(path):
+    return path + ".queue"
+
+
+def tickets(queue):
+    """The queue's tickets, oldest first. A name that starts with a dot is a ticket still being made."""
+    try:
+        return sorted(name for name in os.listdir(queue) if not name.startswith("."))
+    except FileNotFoundError:
+        return []
+
+
+def take_ticket(queue):
+    """This waiter's ticket, named by its arrival and locked for as long as it waits. It is locked under a
+    hidden name and then renamed, so no waiter ever finds it unlocked and removes it as a dead one's."""
+    os.makedirs(queue, exist_ok=True)
+    name = f"{time.time_ns():020d}-{os.getpid()}"
+    making = os.path.join(queue, "." + name)
+    ticket = open(making, "a+")
+    fcntl.flock(ticket, fcntl.LOCK_EX)
+    os.replace(making, os.path.join(queue, name))
+    return name, ticket
+
+
+def is_live(queue, name):
+    """Whether the ticket's waiter still holds it: a lock it cannot take is a waiter still there."""
+    try:
+        # Read-only, so a ticket removed since the queue was listed is not made again by the probe.
+        with open(os.path.join(queue, name), "rb") as probe:
+            try:
+                fcntl.flock(probe, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return True
+            fcntl.flock(probe, fcntl.LOCK_UN)
+            return False
+    except FileNotFoundError:
+        return False
+
+
+def first_live(queue, mine):
+    """The oldest ticket whose waiter is still there, removing the dead ones older than this waiter's."""
+    for name in tickets(queue):
+        if name == mine:
+            return name
+        if is_live(queue, name):
+            return name
+        try:
+            os.remove(os.path.join(queue, name))
+        except FileNotFoundError:
+            pass
+    return mine
+
+
+def forwarded(argv, **popen):
+    """Runs argv and answers its exit code (128 + N when a signal N ended it). SIGTERM and SIGHUP are passed
+    on to it; SIGINT is not, since a terminal already sends it to the whole group, and argv takes it again."""
     child = None
     pending = []
 
@@ -60,12 +127,31 @@ def guarded(command, handle):
     for number in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(number, forward)
     signal.signal(signal.SIGINT, signal.SIG_IGN)
-    child = subprocess.Popen(command, pass_fds=(handle.fileno(),),
-                             preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+    child = subprocess.Popen(argv, preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL), **popen)
     for number in pending:
         child.send_signal(number)
     code = child.wait()
     return 128 - code if code < 0 else code
+
+
+def guarded(command, handle):
+    """The command's exit code. Between this wrapper and the command runs a holder, this script with --hold,
+    which keeps the locked file for exactly the command's run: a wrapper killed outright leaves the holder
+    holding it until the command ends, and the command and every process it starts never get it. A build
+    leaves its compiler server and its reusable MSBuild nodes running, and when the command inherited the
+    locked file they kept the lock after the build had ended, until someone killed them (#1570)."""
+    return forwarded([sys.executable, os.path.abspath(__file__), "--hold", str(handle.fileno()), "--", *command],
+                     pass_fds=(handle.fileno(),))
+
+
+def hold(descriptor, command):
+    """The holder: it keeps the locked file it was handed open while the command runs, and starts the command
+    with every other descriptor closed, so the lock ends with the command and not with what it leaves."""
+    try:
+        os.fstat(descriptor)
+    except OSError:
+        raise SystemExit(f"one-build-at-a-time: the holder was handed no open lock (descriptor {descriptor})")
+    return forwarded(command, close_fds=True)
 
 
 def run(command):
@@ -74,22 +160,44 @@ def run(command):
         return subprocess.call(command)
     path = lock_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    queue = queue_dir(path)
     with open(path, "a+") as handle:
-        waited = 0
-        while True:
-            try:
-                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                if waited % 60 == 0:
-                    print(f"one-build-at-a-time: another build holds {path}, waiting ({waited}s)",
-                          file=sys.stderr, flush=True)
+        name, ticket = take_ticket(queue)
+        started = time.monotonic()
+        said = -60
+        try:
+            while True:
+                # Only the oldest waiter still there tries the lock: the others wait their turn.
+                if first_live(queue, name) == name:
+                    try:
+                        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        break
+                    except BlockingIOError:
+                        pass
+                waited = int(time.monotonic() - started)
+                if waited - said >= 60:
+                    said = waited
+                    waiting = tickets(queue)
+                    ahead = waiting.index(name) if name in waiting else 0
+                    print(f"one-build-at-a-time: another build holds {path}, waiting ({waited}s, "
+                          f"{ahead} ahead)", file=sys.stderr, flush=True)
                 try:
-                    time.sleep(1)
+                    time.sleep(POLL_SECONDS)
                 except KeyboardInterrupt:
                     return 128 + signal.SIGINT
-                waited += 1
+        finally:
+            # Taken or given up, the ticket goes: the next waiter is the oldest one left.
+            try:
+                os.remove(os.path.join(queue, name))
+            except FileNotFoundError:
+                pass
+            ticket.close()
         return guarded(command, handle)
+
+
+def has_ticket(queue, pid):
+    """Whether the waiter of this pid has left its ticket in the queue."""
+    return any(name.endswith(f"-{pid}") for name in tickets(queue))
 
 
 def wait_for(condition, seconds=10):
@@ -152,6 +260,109 @@ def self_test():
         subprocess.call([sys.executable, me, "--", "true"], env=env, stderr=subprocess.DEVNULL)
         if time.monotonic() - started < 0.8:
             failures.append("with its wrapper killed, the command no longer held the lock")
+        # What a command leaves running holds no lock once the command ends (#1570): a build leaves its
+        # compiler server and its reusable MSBuild nodes, which outlive it under launchd or init, and while
+        # they held the locked file every later build waited for someone to kill them. The command here
+        # leaves a sleep behind, detached from its output, and exits at once.
+        left = os.path.join(scratch, "left-behind")
+        code = subprocess.call([sys.executable, me, "--", "sh", "-c",
+                                'sleep 30 </dev/null >/dev/null 2>&1 & echo $! > "$1"', "sh", left], env=env)
+        try:
+            with open(env["EQ_BUILD_LOCK"], "a+") as probe:
+                try:
+                    fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    fcntl.flock(probe, fcntl.LOCK_UN)
+                except BlockingIOError:
+                    failures.append("a process the command left running still held the lock after the command ended")
+            if code != 0:
+                failures.append(f"the command that left a process running came back as {code}")
+        finally:
+            if os.path.exists(left):
+                try:
+                    os.kill(int(open(left).read()), signal.SIGKILL)
+                except (ProcessLookupError, ValueError):
+                    pass
+        # Waiters take the lock in the order they arrived (#1990). Five arrive 0.8s apart while the lock is
+        # held. A loop that tries the lock every second hands it to whichever tries next, and these arrivals
+        # try at phases 0, 0.8, 0.6, 0.4 and 0.2 of a second, so after any release it serves them in a
+        # rotation of A E D C B: never in the order they came.
+        # The holder holds until the test lets it go, so a slow host cannot end the hold before the last one
+        # arrives, and a wrapper slow to start cannot be overtaken by the next: where the queue exists, the
+        # next one starts only once this one's ticket is in it. Without a queue the cadence is the spacing.
+        queue = queue_dir(env["EQ_BUILD_LOCK"])
+        order = os.path.join(scratch, "order")
+        ready = os.path.join(scratch, "ready-order")
+        release = os.path.join(scratch, "release-order")
+        spacing = 0.8
+        holder = subprocess.Popen([sys.executable, me, "--", "sh", "-c",
+                                   f"touch {ready}; while [ ! -e {release} ]; do sleep 0.05; done"], env=env)
+        wait_for(lambda: os.path.exists(ready))
+        waiters = []
+        for name in "ABCDE":
+            arrived = time.monotonic()
+            waiters.append(subprocess.Popen([sys.executable, me, "--", "sh", "-c", f"echo {name} >> {order}"],
+                                            env=env, stderr=subprocess.DEVNULL))
+            wait_for(lambda: has_ticket(queue, waiters[-1].pid)
+                     or (not os.path.isdir(queue) and time.monotonic() - arrived >= spacing))
+            time.sleep(max(0.0, spacing - (time.monotonic() - arrived)))
+        open(release, "w").close()
+        codes = [w.wait() for w in waiters] + [holder.wait()]
+        served = open(order).read().split() if os.path.exists(order) else []
+        if served != list("ABCDE"):
+            failures.append(f"waiters that arrived as A B C D E were served as {' '.join(served)}")
+        if codes != [0] * 6:
+            failures.append(f"the ordered waiters' exit codes were {codes}")
+        # A waiter killed while it waits, and a ticket left from a wrapper long gone, block nobody.
+        # The holder holds until both waiters are in the queue, so neither can find the lock free first.
+        ready = os.path.join(scratch, "ready-dead")
+        release = os.path.join(scratch, "release-dead")
+        after = os.path.join(scratch, "after-dead")
+        holder = subprocess.Popen([sys.executable, me, "--", "sh", "-c",
+                                   f"touch {ready}; while [ ! -e {release} ]; do sleep 0.05; done"], env=env)
+        wait_for(lambda: os.path.exists(ready))
+        dying = subprocess.Popen([sys.executable, me, "--", "sh", "-c", f"echo dead >> {after}"], env=env,
+                                 stderr=subprocess.DEVNULL)
+        wait_for(lambda: has_ticket(queue, dying.pid))
+        dying.kill()
+        dying.wait()
+        os.makedirs(queue, exist_ok=True)
+        open(os.path.join(queue, f"{1:020d}-1"), "w").close()
+        nextone = subprocess.Popen([sys.executable, me, "--", "sh", "-c", f"echo next >> {after}"], env=env,
+                                   stderr=subprocess.DEVNULL)
+        wait_for(lambda: has_ticket(queue, nextone.pid))
+        open(release, "w").close()
+        holder.wait()
+        if not wait_for(lambda: nextone.poll() is not None, seconds=5):
+            nextone.kill()
+            failures.append("a dead waiter's ticket kept the next one waiting after the lock was free")
+        ran = open(after).read().split() if os.path.exists(after) else []
+        if ran != ["next"]:
+            failures.append(f"after a dead waiter, the commands that ran were {ran}, where only the next one should")
+        # A ticket is never in the queue under its name before it is locked: a newer waiter would take it
+        # for a dead one's and remove it, and its waiter would then wait until the queue was empty.
+        made = os.path.join(scratch, "made.queue")
+        listed = []
+        flock = fcntl.flock
+
+        def watched(handle, operation):
+            if operation == fcntl.LOCK_EX:
+                listed.append(tickets(made))
+            return flock(handle, operation)
+
+        fcntl.flock = watched
+        try:
+            name, ticket = take_ticket(made)
+        finally:
+            fcntl.flock = flock
+        if any(name in names for names in listed):
+            failures.append("a ticket was in the queue under its name before it was locked")
+        if not is_live(made, name):
+            failures.append("a ticket its waiter holds read as dead")
+        ticket.close()
+        # A probe of a ticket removed since the queue was listed does not make it again.
+        gone = f"{2:020d}-2"
+        if is_live(made, gone) or os.path.exists(os.path.join(made, gone)):
+            failures.append("probing a ticket that was gone made it again")
         relative = subprocess.run([sys.executable, me, "--", "true"], cwd=scratch, text=True,
                                   env=dict(os.environ, EQ_BUILD_LOCK="relative.lock"),
                                   capture_output=True)
@@ -166,6 +377,8 @@ def self_test():
 def main(argv):
     if argv[:1] == ["--self-test"]:
         return self_test()
+    if argv[:1] == ["--hold"] and len(argv) >= 4 and argv[2] == "--" and argv[1].isdigit():
+        return hold(int(argv[1]), argv[3:])
     if argv[:1] != ["--"] or len(argv) < 2:
         print(__doc__.strip().splitlines()[0], file=sys.stderr)
         print("usage: one-build-at-a-time.py -- <command> [args...] | --self-test", file=sys.stderr)

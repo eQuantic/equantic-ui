@@ -9,7 +9,7 @@
 
 import type { AppTheme, ColorToken } from './value-types';
 import { getPhotonTheme } from './photon-context';
-import { SCROLLED_MARKER } from './markers';
+import { PINNED_MARKER, SCROLLED_MARKER } from './markers';
 import { createStyleElement } from '../utils/page-nonce';
 import type { HtmlNode } from '../core/types';
 import { reachedInto } from './lowered-records';
@@ -23,6 +23,19 @@ export function hashDeclaration(text: string): string {
     hash = (hash + ((hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24))) >>> 0;
   }
   return hash.toString(36);
+}
+
+/**
+ * The class an atomic declaration is drawn by, keyed by its declaration after its pseudo or scroll
+ * family — the exact C# `StyleAtomizer.AtomicClass`: `eq-` and its hash. The names that start `eq-v`
+ * and a gate's kind (`c`, `m` or `x`) are the adaptive gates' alone, so a hash that starts as one does
+ * is written after an underscore, which base 36 never spells: no declaration is named as a gate is,
+ * nor looks like one. `height:38px`, whose hash is `vc191n`, was read as a compact gate's name, and
+ * its box as one that draws none (#2133).
+ */
+export function atomicClass(key: string): string {
+  const hash = hashDeclaration(key);
+  return /^v[cmx]/.test(hash) ? `eq-_${hash}` : `eq-${hash}`;
 }
 
 // ---- theme variable map (mirror of C# ThemeVarMap — same names, same registration order) ---------
@@ -59,13 +72,22 @@ function hex(color: { r: number; g: number; b: number; a: number }): string {
   return color.a === 255 ? base : base + channel(color.a);
 }
 
-function tokenCss(token: ColorToken): string {
-  const light = hex(token.light);
-  const dark = hex(token.dark);
+/** A pair of legs as CSS: one hex when both modes agree, else `light-dark(…)`. */
+function pairCss(lightLeg: ColorToken['light'], darkLeg: ColorToken['dark']): string {
+  const light = hex(lightLeg);
+  const dark = hex(darkLeg);
   return light === dark ? light : `light-dark(${light}, ${dark})`;
 }
 
-type VarEntry = readonly [tokenValue: string, varName: string];
+/** The token as the realizer writes it, the C# `TokenCss.Value`: a More pair behind the contrast toggles (#1951). */
+function tokenCss(token: ColorToken): string {
+  const standard = pairCss(token.light, token.dark);
+  if (!token.moreLight && !token.moreDark) return standard;
+  return `var(--eq-on-more, ${standard}) var(--eq-on-std, ${pairCss(token.moreLight ?? token.light, token.moreDark ?? token.dark)})`;
+}
+
+/** The value the realizer writes, and the theme variable it is read through with its Standard pair as the fallback. */
+type VarEntry = readonly [tokenValue: string, variable: string];
 
 const varMaps = new WeakMap<AppTheme, VarEntry[]>();
 
@@ -79,7 +101,7 @@ function varMapFor(theme: AppTheme): VarEntry[] {
     const value = tokenCss(token);
     if (!seen.has(value)) {
       seen.add(value);
-      entries!.push([value, `--eq-color-${name}`]);
+      entries!.push([value, `var(--eq-color-${name}, ${pairCss(token.light, token.dark)})`]);
     }
   };
 
@@ -101,33 +123,61 @@ function varMapFor(theme: AppTheme): VarEntry[] {
 }
 
 /**
- * Substring replacement is WRONG for hex colors: they are variable-length, so an opaque token
- * (`#ffffff`) is a PREFIX of its own translucent form (`#ffffff0a`). Replacing the prefix strands
- * the alpha OUTSIDE the var — `var(--x, #ffffff)0a` — which is invalid CSS, so the browser drops
- * the declaration and the style silently vanishes. A match only counts when the next character
- * cannot extend the color literal. Mirrors C# ThemeVarMap.ReplaceAtTokenBoundary.
+ * Whether the character at `after` extends a colour literal that ended just before it. Substring replacement is
+ * WRONG for hex colors: they are variable-length, so an opaque token (`#ffffff`) is a PREFIX of its own translucent
+ * form (`#ffffff0a`). Replacing the prefix strands the alpha OUTSIDE the var — `var(--x, #ffffff)0a` — which is
+ * invalid CSS, so the browser drops the declaration and the style silently vanishes. A match only counts when the
+ * next character cannot extend the color literal. Mirrors C# ThemeVarMap.ExtendsLiteral.
  */
-function replaceAtTokenBoundary(value: string, token: string, replacement: string): string {
-  let out = '';
-  let index = 0;
-  for (;;) {
-    const found = value.indexOf(token, index);
-    if (found < 0) return out + value.slice(index);
-    const after = found + token.length;
-    const extendsLiteral = after < value.length && /[0-9a-fA-F]/.test(value[after]);
-    out += value.slice(index, found) + (extendsLiteral ? token : replacement);
-    index = after;
+function extendsLiteral(value: string, after: number): boolean {
+  return after < value.length && /[0-9a-fA-F]/.test(value[after]);
+}
+
+/** The entries in the order a composite value tries them at each position: the colours written with a More pair
+ * before the plain ones, each group in the order the theme's roles registered (C# ThemeVarMap's `_steppedFirst`). */
+const steppedFirst = new WeakMap<VarEntry[], VarEntry[]>();
+
+function inSteppedOrder(entries: VarEntry[]): VarEntry[] {
+  let ordered = steppedFirst.get(entries);
+  if (!ordered) {
+    const stepped = (entry: VarEntry): boolean => entry[0].startsWith('var(--eq-on-more');
+    ordered = [...entries.filter(stepped), ...entries.filter((entry) => !stepped(entry))];
+    steppedFirst.set(entries, ordered);
   }
+  return ordered;
 }
 
 function rewrite(value: string, entries: VarEntry[]): string {
-  if (!value.includes('light-dark(') && !value.startsWith('#')) return value;
-  for (const [token, varName] of entries) {
-    if (value === token) return `var(${varName}, ${token})`;
-    if (value.includes(token))
-      value = replaceAtTokenBoundary(value, token, `var(${varName}, ${token})`);
+  if (!value.includes('light-dark(') && !value.startsWith('#') && !value.includes('var(--eq-on-more')) return value;
+  // A value that IS a token's is its variable, before any token is looked for inside it: a colour written with its
+  // More pair holds its Standard pair, which can be another role's whole value (C# ThemeVarMap.Rewrite). A value that
+  // holds no token passes through as it is, before it is read position by position.
+  let holdsOne = false;
+  for (const [token, variable] of entries) {
+    if (value === token) return variable;
+    holdsOne ||= value.includes(token);
   }
-  return value;
+  if (!holdsOne) return value;
+  // A composite value is read ONCE, start to end (#2009): at each position the colours written with a More pair are
+  // tried before the plain ones, and a replacement is passed over whole, so no later entry matches inside the
+  // fallback an earlier one just wrote (C# ThemeVarMap.Rewrite).
+  const ordered = inSteppedOrder(entries);
+  let out = '';
+  let index = 0;
+  while (index < value.length) {
+    let matched = false;
+    for (const [token, variable] of ordered) {
+      if (!value.startsWith(token, index)) continue;
+      const after = index + token.length;
+      if (extendsLiteral(value, after)) continue;
+      out += variable;
+      index = after;
+      matched = true;
+      break;
+    }
+    if (!matched) out += value[index++];
+  }
+  return out;
 }
 
 // ---- the rule registry (insert-once CSSOM) --------------------------------------------------------
@@ -371,6 +421,17 @@ function spellGateUnits(units: number, point: string): string {
     : `${whole}${point}${String(fraction).padStart(4, '0').replace(/0+$/, '')}`;
 }
 
+/**
+ * A threshold as a NAME spells it, or null when the text is not one: digits, then an underscore and at
+ * most four more when the threshold is not whole, spelled exactly as `spellGateUnits` spells it back (no
+ * leading zero, no trailing one). A class that merely starts as a gate's name does reads as none.
+ */
+function readGateName(spelled: string): number | null {
+  if (!/^\d+(_\d{1,4})?$/.test(spelled)) return null;
+  const units = readGateUnits(spelled);
+  return spellGateUnits(units, '_') === spelled ? units : null;
+}
+
 /** A threshold as a NAME spells it — the inverse of `spellGateUnits` with an underscore. */
 function readGateUnits(spelled: string): number {
   const point = spelled.indexOf('_');
@@ -395,11 +456,15 @@ function gatePx(units: number): string {
  * by default and hides from its threshold up, so its condition is the one it is hidden under.
  */
 function gateCondition(gate: string): { media: string; shownOutside: boolean } | null {
-  if (!gate.startsWith('eq-v') || gate.length < 6) return null;
-  const kind = gate[4];
-  const range = gate.slice(5).split('-');
-  const first = readGateUnits(range[0]);
-  const second = range.length > 1 ? readGateUnits(range[1]) : 0;
+  // Only a name the gates' writers spell: `eq-vc600`, `eq-vm600-840`, `eq-vm600`, `eq-vx840`. Anything
+  // else that starts `eq-v` and a kind (an atomic class's hash, #2133) is no gate, and has no condition.
+  const named = /^eq-v([cmx])([^-]+)(?:-([^-]+))?$/.exec(gate);
+  if (!named) return null;
+  const [, kind, from, until] = named;
+  if (until !== undefined && kind !== 'm') return null;
+  const first = readGateName(from);
+  const second = until === undefined ? 0 : readGateName(until);
+  if (first === null || second === null) return null;
   if (kind === 'c') return { media: `(min-width: ${gatePx(first)})`, shownOutside: true };
   // A middle range closes 0.02dp short of the next threshold (the C# `Below`).
   if (kind === 'm' && second > 0)
@@ -410,6 +475,12 @@ function gateCondition(gate: string): { media: string; shownOutside: boolean } |
   if (kind === 'm' || kind === 'x')
     return { media: `(min-width: ${gatePx(first)})`, shownOutside: false };
   return null;
+}
+
+/** The media condition under which a window is at least `dp` wide, spelled as the gates spell it, so a
+ *  reader of the window's width and the gates' CSS cross a threshold at the same width (#1783). */
+export function adaptiveThresholdMedia(dp: number): string {
+  return `(min-width: ${gatePx(gateUnits(dp))})`;
 }
 
 /** Whether a class is an Adaptive arm's gate (`eq-vc600`, `eq-vm600-840`, `eq-vx840`). */
@@ -483,10 +554,19 @@ export const CONTROL_FOCUS = 'focus';
 export const CONTROL_PRESSED = 'pressed';
 
 /**
+ * The family of a HEADER's scroll: a box's `scrolled` diff applies while the nearest pinned header
+ * around it carries SCROLLED_MARKER (C# `StyleSink.HeaderScrolled`, #1769). Not `scrolled`, the
+ * header's own rule's hash (atomizeScrolled): one class names one rule.
+ */
+export const HEADER_SCROLLED = 'header-scrolled';
+
+/**
  * The C# `StyleSink.StateSelector`: a hover is the box's own pseudo-class, and a focus and a press
  * are its control's, selecting every box inside an enabled control in that state and not a box of a
  * control nested in it (#616). Specificity orders them (hover 0,2,0 under focus 0,3,0 under pressed
  * 0,4,0), never their order in the sheet; the nesting rule rides in a `:where()`, which weighs nothing.
+ * A header's scroll is (0,1,1), over the resting class and under all three, and is the nearest
+ * header's: exact for a header nested in another, as the C# twin says (#1769).
  */
 export function stateSelector(family: string, className: string): string {
   // (0,2,0), the weight of the box's own :hover it stands for (C# twin, #614).
@@ -502,6 +582,11 @@ export function stateSelector(family: string, className: string): string {
       `.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .${className}` +
       `:not(:where(.eq-pressable:not(:active) .${className}))`
     );
+  if (family === HEADER_SCROLLED)
+    return (
+      `html :where([${SCROLLED_MARKER}]) .${className}` +
+      `:not(:where([${SCROLLED_MARKER}] [${PINNED_MARKER}]:not([${SCROLLED_MARKER}]) .${className}))`
+    );
   return `.${className}${family}`;
 }
 
@@ -515,7 +600,7 @@ export function atomizePseudo(pseudo: string, entries: Record<string, string | u
     if (value === undefined) continue;
     const rewritten = rewrite(value, vars);
     const declaration = declarationFor(name, rewritten);
-    const className = `eq-${hashDeclaration(`${pseudo}|${declaration}`)}`;
+    const className = atomicClass(`${pseudo}|${declaration}`);
     // Stored with the pseudo tag (the C# sink's own \u0001 convention): the class must stay in
     // the map so mergeAtomicDeclaration classifies it as atomic, but effectiveStyle describes
     // the RESTING style and skips the tagged family.
@@ -558,7 +643,7 @@ export function atomizeScrolled(entries: Record<string, string | undefined>): st
     if (value === undefined) continue;
     const rewritten = rewrite(value, vars);
     const declaration = declarationFor(name, rewritten);
-    const className = `eq-${hashDeclaration(`scrolled|${declaration}`)}`;
+    const className = atomicClass(`scrolled|${declaration}`);
     // TAGGED, for the reason the pseudo family is: a scroll-linked declaration is not the resting
     // style, so the class must stay in the map (mergeAtomicDeclaration classifies it as atomic)
     // while effectiveStyle, which describes what the element looks like AT REST, skips it. Stored
@@ -630,7 +715,7 @@ export function atomizeEntries(entries: Record<string, string | undefined>): Ato
     }
     const rewritten = rewrite(value, vars);
     const declaration = declarationFor(name, rewritten);
-    const className = `eq-${hashDeclaration(declaration)}`;
+    const className = atomicClass(declaration);
     ensureRule(className, declaration);
     addOnce(classes, className);
   }

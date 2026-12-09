@@ -90,7 +90,7 @@ internal sealed partial class EmitVisitor
     // built there, in the overlay's own deferred slot, and only when the layer is shown.
     private void EmitOverlay(Overlay overlay, EmitState s)
     {
-        s.Overlays.Add(new QueuedLayer(overlay, s.Node.Element as NodeElement));
+        s.Overlays.Add(new QueuedLayer(overlay, s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Content));
     }
 
     // Wave 3 anchored overlay: the anchor renders in flow; while Open, a SYNTHETIC overlay
@@ -113,7 +113,15 @@ internal sealed partial class EmitVisitor
             // rebuild its own opening causes.
             hoverOpen = s.Press.IsHovered(s.Node, anchored);
         }
-        if (!anchored.Open && !hoverOpen) return;
+        // A text field a listbox hangs from is an editable combobox, whose list says the option the keyboard is
+        // on from the field (#1088); a closed list says nothing, so its option is news when it opens.
+        var comboField = anchored.PanelRole == AnchorPanelRole.Listbox ? ComboAnnouncement.FieldOf(s.Node)?.Element : null;
+        if (!anchored.Open && !hoverOpen)
+        {
+            if (comboField is not null)
+                s.Input.Add(ComboAnnouncement.Silent(PositionOf(s.Node), comboField, s.Node));
+            return;
+        }
 
         // Mega-menu dimming: ScrimStyle paints the outside-tap scrim (a full Box — veil
         // gradient, backdrop blur) instead of the invisible filler.
@@ -169,8 +177,11 @@ internal sealed partial class EmitVisitor
         // always was, so a component in an open menu keeps its state from frame to frame and one in a
         // closed menu leaves the tree.
         s.Overlays.Add(new QueuedLayer(new Overlay(layer) { Modal = anchored.PanelRole == AnchorPanelRole.Dialog },
-            s.Node.Element as NodeElement));
+            s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Content,
+            comboField is null ? null : new ComboAnnouncement(PositionOf(s.Node), comboField, s.Node, anchored.ActiveIndex),
+            KeptInside: panel));
     }
+
 
     // Loop motion: translate the subtree by the frame-clock offset (spec §06 transform-only).
     // Offsets are fractions of the node's OWN laid-out width — parity with CSS translateX(%).
@@ -181,14 +192,16 @@ internal sealed partial class EmitVisitor
         if (s.Motion.Reduced && loop.HideAtRest) return;
         var offset = ResolveLoopOffset(loop, s.Node.Bounds.Width, s.Motion);
         var input = s.Input;
+        var moved = s.UnderTransform;
         if (offset != 0)
         {
             var matrix = Matrix2D.Translation(offset, 0);
             s.Builder.PushTransform(matrix);
             input = input.Under(matrix);
+            moved = true;
         }
         foreach (var child in s.Node)
-            Emit(s with { Node = child, Input = input });
+            Emit(s with { Node = child, Input = input, UnderTransform = moved });
         if (offset != 0) s.Builder.Pop();
     }
 
@@ -207,15 +220,17 @@ internal sealed partial class EmitVisitor
             ? (1f - s.Node.Presence) * Presence.SlideDistance
             : 0f;
         var input = s.Input;
+        var moved = s.UnderTransform;
         if (rise != 0)
         {
             var matrix = Matrix2D.Translation(0, rise);
             s.Builder.PushTransform(matrix);
             input = input.Under(matrix);
+            moved = true;
         }
         if (entering) s.Builder.PushLayer(s.Node.Presence);
         foreach (var child in s.Node)
-            Emit(s with { Node = child, Input = input });
+            Emit(s with { Node = child, Input = input, UnderTransform = moved });
         if (entering) s.Builder.PopLayer();
         if (rise != 0) s.Builder.Pop();
         if (s.Motion.Presences is { } presences && s.Node.Element is { } at)

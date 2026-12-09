@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Strategies;
 using eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 
@@ -29,15 +30,17 @@ public static class HydrationSpec
 {
     /// <summary>The JS spec literal for <paramref name="type"/>, or null when hydration is the
     /// identity. Record/struct names the spec references are added to <paramref name="referenced"/>
-    /// so the caller can import their modules.</summary>
-    public static string? Of(ITypeSymbol? type, ISet<string> referenced, ISet<string> runtime) =>
-        Of(type, new References(referenced, runtime), new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default));
+    /// so the caller can import their modules, and <paramref name="wrote"/> is told of each type of the
+    /// source the spec writes by name, once for each time it writes it, for a caller that writes the spec
+    /// into a module (#830).</summary>
+    public static string? Of(ITypeSymbol? type, ISet<string> referenced, ISet<string> runtime, Action<INamedTypeSymbol>? wrote = null) =>
+        Of(type, new References(referenced, runtime, wrote), new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default));
 
     /// <summary>Where the names a spec mentions come from: <c>InSource</c> are this compilation's
     /// own twins, sibling modules; <c>Runtime</c> are the vocabulary's, which only
     /// <c>@equantic/runtime</c> exports. A caller that imported a runtime twin from a sibling module
     /// emitted `import { Rect } from "./Rect"`, a module that exists nowhere.</summary>
-    private readonly record struct References(ISet<string> InSource, ISet<string> Runtime);
+    private readonly record struct References(ISet<string> InSource, ISet<string> Runtime, Action<INamedTypeSymbol>? Wrote);
 
     private static string? Of(ITypeSymbol? type, References referenced, HashSet<INamedTypeSymbol> visiting)
     {
@@ -121,6 +124,7 @@ public static class HydrationSpec
         if (IsEmittedValueType(named) && !named.IsHostOnly())
         {
             referenced.InSource.Add(named.TwinTypeName());
+            referenced.Wrote?.Invoke(named);
             // A CONSTRUCTED generic record shares its twin with the open declaration, whose
             // `$hydration` cannot know what T is: `Box<long>`'s value arrived as the text the wire
             // writes. Its own members, T substituted, describe it on that twin. A record that holds
@@ -155,6 +159,24 @@ public static class HydrationSpec
         if (named.IsRuntimeProvided() && !named.TwinIsData() && named.HydratedTypeArguments() is { Count: > 0 } arguments)
             return TypedTwinSpec(named, arguments, referenced, visiting);
 
+        // A CLOSED vocabulary hierarchy reached by its base (an OpacityGradient, a Pattern) crosses as the KIND it
+        // is, which the base declares as an enum member and the wire carries as data, never as a type: the base's
+        // twin says which twin a payload's kind is ($kindOf), and each kind is described here by its own members, so
+        // the value is rebuilt on its own twin. Described by the base alone, it was rebuilt on the abstract twin with
+        // no kind, and a mask held in a page's state threw where its CSS is written (#1938).
+        if (named.IsAbstract && named.IsRuntimeProvided() && !named.TwinIsData() && DeclaresItsKind(named)
+            && visiting.Add(named))
+        {
+            try
+            {
+                if (KindsSpec(named, referenced, visiting) is { } kinds) return kinds;
+            }
+            finally
+            {
+                visiting.Remove(named);
+            }
+        }
+
         // A data type from a REFERENCED assembly has no twin to name — a page library's domain
         // record is the ordinary case — but the model still knows its members, so the boundary
         // stays typed STRUCTURALLY: `{ members: { downloads: 'long' } }` coerces the named members
@@ -173,9 +195,12 @@ public static class HydrationSpec
             // of the same foreign record silently got no spec at all.
             try
             {
-                // A data twin's export is a companion of functions, never a prototype to build on.
+                // A data twin's export is a companion of functions, never a prototype to build on, and an interface
+                // has no twin at all: the runtime exports no value of its name to build on.
                 return MembersSpec(named, referenced, visiting,
-                    twin: named.IsRuntimeProvided() && !named.TwinIsData() ? named.Name : null);
+                    twin: named.IsRuntimeProvided() && !named.TwinIsData() && named.TypeKind != TypeKind.Interface
+                        ? named.Name
+                        : null);
             }
             finally
             {
@@ -186,8 +211,47 @@ public static class HydrationSpec
         return null;
     }
 
-    /// <summary>The structural member map for a type from a referenced assembly, or null when no
-    /// member needs coercion. Names are camelCased exactly as EqJson writes them. A type the
+    /// <summary>Whether an abstract base names the kind of each of its types as data: a public abstract property of
+    /// an enum type, which every kind answers and EqJson writes, as <c>OpacityGradient.GradientKind</c> does.</summary>
+    private static bool DeclaresItsKind(INamedTypeSymbol named) =>
+        named.GetMembers().OfType<IPropertySymbol>().Any(property => property is
+            { IsAbstract: true, IsStatic: false, DeclaredAccessibility: Accessibility.Public, Type.TypeKind: TypeKind.Enum });
+
+    /// <summary>
+    /// <c>{ of: Base, members: { … }, kinds: [{ of: Kind, members: { … } }, …] }</c>: every concrete type of the base's
+    /// own assembly that derives from it, each on its own twin with its members and its bases' coerced, in the order
+    /// of their names. Null when the assembly declares none.
+    /// </summary>
+    private static string? KindsSpec(INamedTypeSymbol named, References referenced, HashSet<INamedTypeSymbol> visiting)
+    {
+        var kinds = TypesOf(named.ContainingAssembly.GlobalNamespace)
+            .Where(type => type is { IsAbstract: false, TypeKind: TypeKind.Class } && DerivesFrom(type, named)
+                && type.IsRuntimeProvided() && !type.IsHostOnly())
+            .OrderBy(type => type.Name, System.StringComparer.Ordinal)
+            .ToList();
+        if (kinds.Count == 0) return null;
+        referenced.Runtime.Add(named.Name);
+        var cases = kinds.Select(kind =>
+        {
+            referenced.Runtime.Add(kind.Name);
+            return $"{{ of: {kind.Name}, members: {MemberMap(MemberEntries(kind, referenced, visiting))} }}";
+        });
+        return $"{{ of: {named.Name}, members: {MemberMap(MemberEntries(named, referenced, visiting))}, "
+            + $"kinds: [{string.Join(", ", cases)}] }}";
+    }
+
+    private static bool DerivesFrom(INamedTypeSymbol type, INamedTypeSymbol root)
+    {
+        for (var at = type.BaseType; at is not null; at = at.BaseType)
+            if (SymbolEqualityComparer.Default.Equals(at, root)) return true;
+        return false;
+    }
+
+    private static IEnumerable<INamedTypeSymbol> TypesOf(INamespaceSymbol space) =>
+        space.GetTypeMembers().Concat(space.GetNamespaceMembers().SelectMany(TypesOf));
+
+    /// <summary>The structural member map for a type from a referenced assembly, or null when it has no
+    /// twin and no member needs coercion. Names are camelCased exactly as EqJson writes them. A type the
     /// RUNTIME ships (a vocabulary value type such as <c>Rect</c>) names its twin as <c>of</c>, so
     /// the copy is built on that prototype: a structural copy alone arrived as a plain object, and
     /// a Rect in a payload lost its getters and methods, which is what the typed boundary replaced
@@ -196,19 +260,27 @@ public static class HydrationSpec
         string? twin)
     {
         var entries = MemberEntries(named, referenced, visiting);
-        if (entries.Count == 0) return null;
-        if (twin is null) return $"{{ members: {{ {string.Join(", ", entries)} }} }}";
+        // A twin is named even when no member needs coercion: the value is rebuilt on its prototype, as an in-source
+        // record always is (#647). A plain copy of a plain object is the identity, so a type with no twin needs none.
+        if (twin is null) return entries.Count == 0 ? null : $"{{ members: {MemberMap(entries)} }}";
         referenced.Runtime.Add(twin);
-        return $"{{ of: {twin}, members: {{ {string.Join(", ", entries)} }} }}";
+        return $"{{ of: {twin}, members: {MemberMap(entries)} }}";
     }
 
-    /// <summary>The <c>name: spec</c> entries of the members that need coercion, named as EqJson writes them.</summary>
-    private static List<string> MemberEntries(INamedTypeSymbol named, References referenced, HashSet<INamedTypeSymbol> visiting) =>
-        DataMembers(named)
+    /// <summary>The <c>name: spec</c> entries of the members that need coercion, named as EqJson writes them: the
+    /// type's own and those it inherits from bases outside the platform, as EqJson writes them too. A kind held as
+    /// itself lost the members its base declares (<c>RadialOpacityGradient</c>'s <c>Stops</c>, #1938).</summary>
+    private static List<string> MemberEntries(INamedTypeSymbol named, References referenced, HashSet<INamedTypeSymbol> visiting)
+    {
+        var members = new List<(string Name, ITypeSymbol Type)>();
+        for (var type = named; type is not null && !BoundaryShape.IsPlatform(type); type = type.BaseType)
+            members.AddRange(DataMembers(type, named).Where(member => !members.Any(known => known.Name == member.Name)));
+        return members
             .Select(member => (member.Name, Spec: Of(member.Type, referenced, visiting)))
             .Where(member => member.Spec is not null)
             .Select(member => $"{member.Name.ToCamelCase()}: {member.Spec}")
             .ToList();
+    }
 
     /// <summary>
     /// <c>{ of: Twin, members: { … }, typeArguments: [ … ] }</c>: a vocabulary twin rebuilt on its
@@ -332,24 +404,32 @@ public static class HydrationSpec
         && (named.IsRecord || named.TypeKind == TypeKind.Struct);
 
     /// <summary>The members a twin carries as DATA — public instance settable properties
-    /// (positional record parameters included) and fields. A get-only computed property is a
-    /// method on the twin, never a payload slot.</summary>
-    private static IEnumerable<(string Name, ITypeSymbol Type)> DataMembers(INamedTypeSymbol named) =>
+    /// (positional record parameters included), get-only ones that hold what the value was built with
+    /// (<see cref="StoredPropertyExtensions.HoldsWhatItWasBuiltWith"/>), and fields. A get-only computed property is a
+    /// method on the twin, never a payload slot. Left out, a vocabulary value built in its constructor
+    /// (<c>RadialOpacityGradient</c>, <c>RadialExtent</c>, <c>DrawingPattern</c>) crossed with every member as the
+    /// plain JSON the wire wrote, and one held as itself, not by its base, named no twin at all (#1938). A get-only
+    /// member is matched to the constructor of <paramref name="builtAs"/>, the type the value is built as, which may
+    /// inherit it from <paramref name="named"/> (#2073).</summary>
+    private static IEnumerable<(string Name, ITypeSymbol Type)> DataMembers(INamedTypeSymbol named, INamedTypeSymbol builtAs) =>
         named.GetMembers().Where(m => m is { DeclaredAccessibility: Accessibility.Public, IsStatic: false })
             .Select(m => m switch
             {
                 IPropertySymbol { IsIndexer: false, SetMethod: not null } property => (property.Name, property.Type),
+                IPropertySymbol { IsIndexer: false } property when property.HoldsWhatItWasBuiltWith(builtAs) =>
+                    (property.Name, property.Type),
                 IFieldSymbol { IsImplicitlyDeclared: false } field => (field.Name, field.Type),
                 _ => default((string, ITypeSymbol)?),
             })
             .OfType<(string, ITypeSymbol)>();
 
     /// <summary>The member map for a record/struct twin — <c>{ id: 'long', price: Money }</c> with
-    /// the twin's camelCased member names — or null when no member needs hydration.</summary>
-    public static string? Members(INamedTypeSymbol type, ISet<string> referenced, ISet<string> runtime)
+    /// the twin's camelCased member names — or null when no member needs hydration. <paramref name="wrote"/>
+    /// is told of what it writes, as <see cref="Of(ITypeSymbol?, ISet{string}, ISet{string}, Action{INamedTypeSymbol}?)"/> tells it.</summary>
+    public static string? Members(INamedTypeSymbol type, ISet<string> referenced, ISet<string> runtime, Action<INamedTypeSymbol>? wrote = null)
     {
-        var entries = DataMembers(type)
-            .Select(m => (m.Name, Spec: Of(m.Type, referenced, runtime)))
+        var entries = DataMembers(type, type)
+            .Select(m => (m.Name, Spec: Of(m.Type, referenced, runtime, wrote)))
             .Where(m => m.Spec is not null)
             .Select(m => $"{m.Name.ToCamelCase()}: {m.Spec}")
             .ToList();

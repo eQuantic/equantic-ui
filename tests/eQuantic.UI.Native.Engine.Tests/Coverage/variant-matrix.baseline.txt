@@ -27,11 +27,15 @@ Components.Chip: no SizeVariant  a chip is always as tall as a small control (sp
 Components.CodeBlock: no Variant  code is coloured by the theme's code palette (IAppTheme.Code), not by a variant
 Components.CodeDiff: no Variant  code is coloured by the theme's code palette (IAppTheme.Code), not by a variant
 Components.CodeEditor: no Variant  code is coloured by the theme's code palette (IAppTheme.Code), not by a variant
+Components.ConstrainedBox: no SizeVariant  a layout component: its size is the constraints' bounds and what it holds, not the control ladder
+Components.ConstrainedBox: no Variant  a layout component: it draws nothing of its own, so a variant would choose nothing
 Components.ContextMenu: no SizeVariant  its items are the Menu's own rows, not the control ladder, and what it wraps is the app's
 Components.ContextMenu: no Variant  a surface: it is drawn in the theme's roles, and no variant chooses its colours
 Components.CookieConsent: no SizeVariant  it fills the width it is given and grows with what it holds, so the control ladder has no rung for it
 Components.CookieConsent: no Variant  a surface: it is drawn in the theme's roles, and no variant chooses its colours; its two actions are buttons of their own
 Components.CultureSwitcher: no Variant  a menu of cultures, drawn in the theme's roles: there is no variant to choose
+Components.CustomScrollView: no SizeVariant  its slivers' items stand at their own extents, not the control ladder
+Components.CustomScrollView: no Variant  a layout of other components: the colours are theirs
 Components.DataTable: no SizeVariant  rows at their family's own heights (the List and Table slots), not the control ladder
 Components.DataTable: no Variant  a layout of other components: the colours are theirs, and a selected row takes the primary subtle fill
 Components.DatePicker: no SizeVariant  a field stands at one rung of the control ladder, and density sizes it
@@ -64,8 +68,12 @@ Components.Menu: no SizeVariant  its items are the Menu's own rows, not the cont
 Components.Menu: no Variant  a surface: it is drawn in the theme's roles, and no variant chooses its colours
 Components.Mermaid: no SizeVariant  it fills the width it is given and grows with what it holds, so the control ladder has no rung for it
 Components.Mermaid: no Variant  a diagram in the theme's roles, never a variant
+Components.MoneyInput · Small: refused (ArgumentOutOfRangeException)  a text field has no small size: its text and padding cannot fit 32dp (spec B9)
+Components.MoneyInput: no Variant  a field: its colours follow its state (primary while focused, destructive on an error), never a variant
 Components.NavigationRail: no SizeVariant  a navigation is sized by its own specification and the Navigation slot, not by the control ladder
 Components.NavigationRail: no Variant  a navigation: the selection takes the primary colours and nothing else, so there is no variant to choose
+Components.NumberInput · Small: refused (ArgumentOutOfRangeException)  a text field has no small size: its text and padding cannot fit 32dp (spec B9)
+Components.NumberInput: no Variant  a field: its colours follow its state (primary while focused, destructive on an error), never a variant
 Components.PageIndicator: no SizeVariant  dots at the Navigation slot's size, not the control ladder
 Components.Pagination: no SizeVariant  a navigation is sized by its own specification and the Navigation slot, not by the control ladder; its steps are small buttons
 Components.Pagination: no Variant  a navigation: the selection takes the primary colours and nothing else, so there is no variant to choose

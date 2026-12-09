@@ -15,5 +15,11 @@
         <PublishTrimmed>true</PublishTrimmed>
     </PropertyGroup>
 
+    <ItemGroup>
+        <!-- Cura's azulejo (#1938), written once: the dashboard transpiles this file for its /azulejo page and this
+             app compiles the same file, so both targets draw one tree. MSBuild's own way to compile a file twice. -->
+        <Compile Include="../DefaultUIDashboard/Screens/Azulejo.cs" Link="Studio/Azulejo.cs" />
+    </ItemGroup>
+
     <Import Project="../../src/eQuantic.UI.Sdk.Native/Sdk/Sdk.targets" />
 </Project>

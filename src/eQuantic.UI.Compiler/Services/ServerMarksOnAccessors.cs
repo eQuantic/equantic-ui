@@ -5,7 +5,7 @@ using eQuantic.UI.Compiler.CodeGen.Extensions;
 namespace eQuantic.UI.Compiler.Services;
 
 /// <summary>
-/// A server mark on an accessor, refused where it is declared (EQ2016, #1512). C# takes <c>[ServerAction]</c>
+/// A server mark on an accessor, refused where it is declared (EQ2019, #1512). C# takes <c>[ServerAction]</c>
 /// and <c>[ServerOnly]</c>, a method's attributes, on any accessor, and neither means there what it means on a
 /// method. A <c>[ServerAction]</c> accessor is no action: the server registers none (an event's handler and a
 /// getter's answer cannot cross the wire, and no stub calls one), and the twin wrote its body all the same, or
@@ -45,7 +45,7 @@ internal static class ServerMarksOnAccessors
                 var position = at.GetLocation().GetLineSpan().StartLinePosition;
                 errors.Add(new CompilationError
                 {
-                    Code = "EQ2016",
+                    Code = "EQ2019",
                     Message = Message(owner, name, accessor, action),
                     SourcePath = path,
                     Line = position.Line + 1,

@@ -112,10 +112,10 @@ property (CS0592, measured). Written on the getter, reflection gives `get_Label`
 component's (read, not run), so an `[Authorize]` on the getter or on the component would be asked before
 the body. Unmarked, nothing is asked. After this change the id is not found either way.
 
-### 5. EQ2016, a server mark on an accessor (H2)
+### 5. EQ2019, a server mark on an accessor (H2)
 
 A new code, not EQ2012 widened: EQ2012 is an action nothing can address on an abstract component, and
-`[ServerOnly]` on a property's accessor is no action at all. EQ2016 is free (`docs/DIAGNOSTICS.md`
+`[ServerOnly]` on a property's accessor is no action at all. EQ2019 is free (`docs/DIAGNOSTICS.md`
 documents up to EQ2015 and nothing raises 2016). Its two cases, in every type eqc writes:
 
 - `[ServerAction]` on any accessor, of an event, a property or an indexer: the mark makes no action
@@ -140,8 +140,8 @@ their messages say `[ServerOnly]` alone. That dissolves H3c (four answers to "is
 accessor path) without reconciling them. Two #1445 rows move to the refusal:
 `EventAccessorConformanceTests.KeptAccessors`' `Meter.Served` (`[ServerAction] remove`), whose module now
 fails to build, so the row leaves `AnEventsServerOnlyAccessor_StaysOnTheServer` and its case becomes an
-EQ2016 row; and the third `InlineData` of `ASubscriptionToAServerOnlyAccessor_IsRefused`, whose
-`[ServerAction] add` is now EQ2016 at the declaration, not EQ2010 at the subscription.
+EQ2019 row; and the third `InlineData` of `ASubscriptionToAServerOnlyAccessor_IsRefused`, whose
+`[ServerAction] add` is now EQ2019 at the declaration, not EQ2010 at the subscription.
 
 ### 6. A subscription through a contract (H3a)
 
@@ -182,7 +182,7 @@ clobbered.
   `field`-backed property's store starts `undefined` there. The conformance rows avoid both, so each fails
   for one reason.
 - **A primitive's `Render()`** override is not taken (filed separately); no row here calls `render`.
-- **EQ2016 is a break** for an app that marked an accessor; in preview it is the cheapest form, and the
+- **EQ2019 is a break** for an app that marked an accessor; in preview it is the cheapest form, and the
   message carries the migration.
 - **The dispatch refactor** touches the record emitter's string path. The pins and the record suites are
   the net: a whitespace or order change in a record's default is a defect of the refactor.

@@ -33,16 +33,23 @@ internal sealed partial class MeasureVisitor
         Text text => LongestWordWidth(text, ctx),
         Box box => box.Style.Width.Kind == SizeKind.Fixed
             ? box.Style.Width.Value
-            : (box.Child is null ? 0 : MinContentWidth(box.Child, element?.ChildAt(0), ctx)) + InsetsOf(box.Style).Horizontal,
+            : BoxMinContent(box, element, ctx),
         Row row => RowMinContent(row, element, ctx),
         Column column => ColumnMinContent(column, element, ctx),
         Image image => image.Width,
-        Icon icon => icon.Size,
+        Icon icon => icon.SizeUnder(_content),
         Vector vector => vector.Size,
         // A drawing's floor is its dp width, or nothing when it fills — a canvas's rule.
         Drawing drawing => drawing.Width.Kind == SizeKind.Fixed ? drawing.Width.Value : 0,
         // A canvas's floor is whatever it was told to be, or nothing when it fills.
         Canvas canvas => canvas.Width.Kind == SizeKind.Fixed ? canvas.Width.Value : 0,
+        // A builder's floor is nothing, as a filling canvas's is, and not what it built: a floor at its
+        // child's would keep it as wide as the child it built for a wider room, and the builder would
+        // never be told the narrower room it is in, which is the one thing it exists to hear.
+        LayoutBuilder => 0,
+        // A custom layout's floor is nothing, as a builder's: its room is a filling box's, and a floor at what
+        // its delegate answered would keep it from ever being told a narrower room.
+        CustomMultiChildLayout or CustomSingleChildLayout => 0,
         Spinner spinner => spinner.Size,
         CameraPreview camera => camera.Width,
         Spacer spacer => spacer.FixedLength,
@@ -61,6 +68,23 @@ internal sealed partial class MeasureVisitor
                 $"The floor of {component.GetType().Name} was asked with no subtree built for it."),
         _ => 0,
     };
+
+    /// <summary>A box's floor: its child's under the box's look (#1577), as <see cref="MeasureBox"/>
+    /// measures it, plus its padding and border.</summary>
+    private float BoxMinContent(Box box, Element? element, LayoutContext ctx)
+    {
+        if (box.Child is null) return InsetsOf(box.Style).Horizontal;
+        var around = _content;
+        _content = ContentStyle.Merge(around, box.Style.Content);
+        try
+        {
+            return MinContentWidth(box.Child, element?.ChildAt(0), ctx) + InsetsOf(box.Style).Horizontal;
+        }
+        finally
+        {
+            _content = around;
+        }
+    }
 
     private float RowMinContent(Row row, Element? element, LayoutContext ctx)
     {
@@ -83,7 +107,7 @@ internal sealed partial class MeasureVisitor
     /// <summary>The widest single word — text wraps between words and never inside one.</summary>
     private float LongestWordWidth(Text text, LayoutContext ctx)
     {
-        var style = text.Resolve(ctx.Theme).AtWindow(ctx.WindowWidth);
+        var style = text.Resolve(ctx.Theme, _content).AtWindow(ctx.WindowWidth);
         var widest = 0f;
         foreach (var word in text.PlainContent.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             widest = MathF.Max(widest,
@@ -151,6 +175,8 @@ internal sealed partial class MeasureVisitor
                 (MathF.Max(box.Style.MinHeight, InsetsOf(box.Style).Vertical), InsetsOf(box.Style).Vertical),
             FlexNode { Height.Kind: SizeKind.Fill, Width.Kind: not SizeKind.Fixed } flex =>
                 (flex.Padding.Vertical, flex.Padding.Vertical),
+            LayoutBuilder => (0, 0),
+            CustomMultiChildLayout or CustomSingleChildLayout => (0, 0),
             ScrollView { Height.Kind: not (SizeKind.Fixed or SizeKind.WindowMinus) } => (0, 0),
             TableViewport { Height.Kind: not (SizeKind.Fixed or SizeKind.WindowMinus) } => (0, 0),
             _ => null,
@@ -250,6 +276,10 @@ internal sealed partial class MeasureVisitor
             ? (horizontal ? table.Width : table.Height).Kind
             : SizeKind.Fill,
         Canvas canvas => (horizontal ? canvas.Width : canvas.Height).Kind,
+        // A builder's box fills on both axes, whatever it built inside it.
+        LayoutBuilder => SizeKind.Fill,
+        // A custom layout takes its room as a builder does.
+        CustomMultiChildLayout or CustomSingleChildLayout => SizeKind.Fill,
         WebFrame frame => (horizontal ? frame.Width : frame.Height).Kind,
         Image or Icon or Vector or Spinner or CameraPreview => SizeKind.Fixed,
         // A drawing's width is dp or a fill of what its parent offers; its height always follows

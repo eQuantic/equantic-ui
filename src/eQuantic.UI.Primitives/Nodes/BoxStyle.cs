@@ -49,16 +49,46 @@ public readonly record struct BoxStyle
     /// </summary>
     public ColorToken? Foreground { get; init; }
 
+    /// <summary>
+    /// The rest of what the text and the icons inside take when they name none of their own: the role, the type
+    /// style, the line limit and the alignment of a <see cref="Text"/>, and the size of an <see cref="Icon"/>
+    /// (Flutter's <c>DefaultTextStyle</c> and <c>IconTheme</c> beside <see cref="Foreground"/>, #1577). Laid over the
+    /// look of the box above it member by member; <c>null</c> = take the one above.
+    /// </summary>
+    public ContentStyle? Content { get; init; }
+
     /// <summary>2-stop linear gradient fill (the engine fence's exact gradient primitive) — draws
     /// OVER <see cref="Background"/> when both are set (translucent stops show the solid through,
     /// the CSS background-image/background-color composition). <c>null</c> = no gradient.</summary>
     public LinearGradient? Gradient { get; init; }
 
-    /// <summary>Repeating hairline grid drawn BELOW <see cref="Gradient"/> and above
-    /// <see cref="Background"/> — the "engineering graph paper" backdrop. <c>null</c> = none.</summary>
-    public GridPattern? Pattern { get; init; }
+    /// <summary>
+    /// Repeating artwork behind the content (#1937): a grid, a vector tile or a raster tile, each a
+    /// <see cref="Pattern"/>. The list paints IN ORDER, the last on top, as a <see cref="Stack"/>
+    /// orders its children, and every pattern sits above <see cref="Background"/> and below
+    /// <see cref="Glow"/> and <see cref="Gradient"/>: from the bottom, the background colour, the
+    /// patterns, the glow, the gradient. <c>null</c> or empty = none.
+    /// <para>Equality is the list's reference, as for <see cref="Shadows"/>.</para>
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A tile with neither a width, a height nor a fit,
+    /// which a pattern's own initializer cannot refuse, since its fit is set after its constructor.</exception>
+    public IReadOnlyList<Pattern>? Patterns
+    {
+        get => _patterns;
+        init
+        {
+            if (value is not null)
+                foreach (var pattern in value)
+                    if (pattern is null) throw new ArgumentNullException(nameof(Patterns), "A pattern of the list is null.");
+                    else if (pattern is ArtworkPattern { IsSized: false } unsized)
+                        throw new ArgumentOutOfRangeException(nameof(ArtworkPattern.Fit), unsized, ArtworkPattern.Unsized);
+            _patterns = value;
+        }
+    }
 
-    /// <summary>Elliptical "spotlight" glow, painted ABOVE the grid and the solid background and
+    private readonly IReadOnlyList<Pattern>? _patterns;
+
+    /// <summary>Elliptical "spotlight" glow, painted ABOVE the patterns and the solid background and
     /// below <see cref="Gradient"/>. <c>null</c> = none.</summary>
     public RadialGradient? Glow { get; init; }
 
@@ -128,8 +158,8 @@ public readonly record struct BoxStyle
 
     /// <summary>
     /// The 1px INNER TOP highlight (the design's glossy <c>inset 0 1px 0 white/25</c> on primary
-    /// buttons). Web = an inset box-shadow entry; Photon = a hairline fill clipped to the rrect's
-    /// top edge. <c>null</c> = none.
+    /// buttons). Web = an inset box-shadow entry; Photon = a hairline fill clipped to the top edge
+    /// of the inner rrect, the padding box the inset shadow paints in. <c>null</c> = none.
     /// </summary>
     public ColorToken? InsetHighlight { get; init; }
 
@@ -183,6 +213,19 @@ public readonly record struct BoxStyle
     /// the button leaves the row (#616).
     /// </summary>
     public StyleDiff? Pressed { get; init; }
+
+    /// <summary>
+    /// Style DIFF applied while the HEADER this box is inside is scrolled: the nearest
+    /// <see cref="Pinned"/> around it, from the moment its own <see cref="Pinned.ScrolledStyle"/>
+    /// would apply (its surface past <see cref="Pinned.ScrolledThreshold"/>). A header that swaps
+    /// what it shows as the page scrolls (a large badge giving way to a small mark) draws both
+    /// layers and gives each one, and <see cref="Transition"/> glides the swap; nothing is rebuilt.
+    /// Inside no header it never applies. A control's states are laid over it: the box's own
+    /// style, then this, then <see cref="Hover"/>, <see cref="Focus"/> and <see cref="Pressed"/>,
+    /// member by member. On the web a rule selecting on the header's <c>data-eq-scrolled</c>; on
+    /// Photon the header's state, carried to its subtree. <c>null</c> = none (#1769).
+    /// </summary>
+    public StyleDiff? Scrolled { get; init; }
 
     /// <summary>What the mouse pointer looks like over this box — the CSS <c>cursor</c> mirror.
     /// Web emits the declaration; Photon registers a cursor region the host answers from.

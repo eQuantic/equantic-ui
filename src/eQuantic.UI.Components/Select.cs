@@ -22,6 +22,12 @@ namespace eQuantic.UI.Components;
 /// <c>optgroup</c>s; the arrows walk the same one list and never stop on a heading. A group whose
 /// label is empty draws no heading and wraps no group: a group with no name is noise to a reader.
 /// </para>
+/// <para>
+/// NAME: <see cref="Title"/> is drawn above the field, as a <see cref="TextInput"/>'s is, and names the combobox
+/// through its part (#2061): it is announced by the title's words, with the choice it shows as its value. A combobox
+/// is never named from its content, so a select with no title had no name on any target (#1838). A form that draws
+/// its own label beside the field names the select by <see cref="SemanticLabel"/> and sets <see cref="TitleHidden"/>.
+/// </para>
 /// v1 fences: typeahead, multi-select, disabled options.
 /// </summary>
 public sealed class Select : StatefulComponent
@@ -37,13 +43,19 @@ public sealed class Select : StatefulComponent
     private IReadOnlyList<string> _choices;
 
     public Select(IReadOnlyList<string>? options = null, int selectedIndex = -1,
-        Action<int>? onChanged = null, string? placeholder = null, IReadOnlyList<OptionGroup>? groups = null)
+        Action<int>? onChanged = null, VisualNode? hint = null, IReadOnlyList<OptionGroup>? groups = null,
+        InputTheme? style = null, Func<int, VisualNode>? optionBuilder = null, VisualNode? title = null,
+        string? semanticLabel = null)
     {
         Options = options ?? [];
+        Title = title;
+        SemanticLabel = semanticLabel;
         SelectedIndex = selectedIndex;
         OnChanged = onChanged;
-        Placeholder = placeholder;
+        Hint = hint;
         Groups = groups ?? [];
+        Style = style;
+        OptionBuilder = optionBuilder;
         _choices = Flatten(Options, Groups);
     }
 
@@ -53,7 +65,42 @@ public sealed class Select : StatefulComponent
     public IReadOnlyList<OptionGroup> Groups { get; private set; }
     public int SelectedIndex { get; private set; }
     public Action<int>? OnChanged { get; private set; }
-    public string? Placeholder { get; private set; }
+
+    /// <summary>
+    /// What the closed field shows before a choice, drawn in the field's role and muted colour when it names
+    /// neither: <c>"Choose a country"</c>, or a row with an icon. Flutter's <c>DropdownButton.hint</c>. Null
+    /// shows the SDK's own word, in the app's culture.
+    /// </summary>
+    public VisualNode? Hint { get; private set; }
+
+    /// <summary>What is drawn above the field, in the label role and the secondary colour when it names neither: a
+    /// string, or a node of the app's own. It names the combobox through its part (#2061), as a field's title names its
+    /// entry (<see cref="TextInput.Title"/>).</summary>
+    public VisualNode? Title { get; private set; }
+
+    /// <summary>The combobox's name when it is not the title's words, a string never drawn
+    /// (<see cref="TextInput.SemanticLabel"/>). A name of nothing but spaces is none (#1988).</summary>
+    public string? SemanticLabel { get; private set; }
+
+    /// <summary>
+    /// Whether the title is left out of the drawing, for a form that lays its labels out itself; the select is then
+    /// named by <see cref="SemanticLabel"/>, which it refuses to be without (<see cref="TextInput.TitleHidden"/>).
+    /// Backed by a field, so <see cref="AdoptConfig"/> can carry it.
+    /// </summary>
+    public bool TitleHidden { get => _titleHidden; init => _titleHidden = value; }
+    private bool _titleHidden;
+
+    /// <summary>This select's own look, laid over the theme's <see cref="IAppTheme.Input"/> slot with
+    /// <see cref="InputTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
+    public InputTheme? Style { get; private set; }
+
+    /// <summary>
+    /// Draws an option's CONTENT, by the index <see cref="SelectedIndex"/> and <see cref="OnChanged"/> count
+    /// (the ungrouped options, then each group's in order). The select keeps the row's chrome (the
+    /// selected fill and check, the hover and the keyboard's highlight), and the option's text stays its
+    /// accessible name and what the closed field shows. Null draws the text.
+    /// </summary>
+    public Func<int, VisualNode>? OptionBuilder { get; private set; }
     /// <summary>Backed by a field, so <see cref="AdoptConfig"/> can carry it: this instance is kept
     /// across the parent's rebuilds, and an <c>init</c> accessor cannot be written from there.</summary>
     public bool Disabled { get => _disabled; init => _disabled = value; }
@@ -65,8 +112,13 @@ public sealed class Select : StatefulComponent
         Options = fresh.Options;
         SelectedIndex = fresh.SelectedIndex;
         OnChanged = fresh.OnChanged;
-        Placeholder = fresh.Placeholder;
+        Hint = fresh.Hint;
+        Title = fresh.Title;
+        SemanticLabel = fresh.SemanticLabel;
+        _titleHidden = fresh.TitleHidden;
         Groups = fresh.Groups;
+        Style = fresh.Style;
+        OptionBuilder = fresh.OptionBuilder;
         _choices = fresh._choices;
         // The list can shrink under an open panel: the keyboard stays on an option that exists.
         _highlight = Math.Max(0, Math.Min(_highlight, _choices.Count - 1));
@@ -75,11 +127,19 @@ public sealed class Select : StatefulComponent
 
     public override VisualNode Build(ComponentContext context)
     {
+        // A name of nothing but spaces is none (#1988), and a hidden title with no name would leave the combobox named
+        // by nothing: refused, as a field refuses it (#1609).
+        var named = !string.IsNullOrWhiteSpace(SemanticLabel);
+        if (TitleHidden && !named)
+            throw new InvalidOperationException(
+                "A select whose title is hidden is named by its semanticLabel: give it one, with the words the form "
+                + "draws beside it, or show the title (#2061).");
+        var title = TextInput.Drawn(Title);
         var theme = context.Theme;
-        // The theme's Input slot, then its control ladder, then the component's own (§3.10): the field
+        // The instance's style over the theme's Input slot, then its control ladder, then the component's own (§3.10): the field
         // and each row of its panel share the padding and the gap, and a row is the field's height
         // unless the slot names its own.
-        var slot = theme.Input;
+        var slot = InputTheme.Merge(theme.Input, Style);
         var height = ControlMetrics.Height(context, SizeVariant.Medium, slot?.Controls);
         var paddingX = slot?.PickerPaddingX ?? Space.S3;
         var gap = slot?.PickerGap ?? Space.S2;
@@ -90,8 +150,8 @@ public sealed class Select : StatefulComponent
         var hasValue = SelectedIndex >= 0 && SelectedIndex < choices.Count;
 
         var fieldRow = new Row(gap: gap) { Cross = CrossAlign.Center, Width = SizeValue.Fill, Height = SizeValue.Fill };
-        fieldRow.Add(new Text(hasValue ? choices[SelectedIndex] : Placeholder ?? "Select…",
-            TypeRole.BodyM, hasValue ? theme.TextPrimary : theme.TextMuted, maxLines: 1));
+        // The chosen option's text, or the hint: either takes the look the field states below when it names none.
+        fieldRow.Add(hasValue ? new Text(choices[SelectedIndex]) : Hint ?? new Text(SdkStrings.SelectHint));
         fieldRow.Add(new Flexible(new Spacer()));
         fieldRow.Add(new Icon(Icons.ChevronDown, IconSize.Sm, theme.TextSecondary));
 
@@ -106,6 +166,10 @@ public sealed class Select : StatefulComponent
             BorderColor = slot?.BorderColor ?? theme.BorderStrong,
             Opacity = Disabled ? theme.DisabledOpacity : null,
             Hover = Disabled ? null : new StyleDiff { BorderColor = theme.Colors(Variant.Primary).Base },
+            // The look the field hands what it shows: the choice in the primary colour, the hint in the muted
+            // one, both in the field's role on one line.
+            Foreground = hasValue ? theme.TextPrimary : theme.TextMuted,
+            Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 1 },
         }, fieldRow);
 
         // One index across the groups: a row is numbered in reading order wherever it stands.
@@ -144,7 +208,14 @@ public sealed class Select : StatefulComponent
 
         // A disabled field is still the combobox, one that says it is disabled: a plain box there was
         // static text to every reader on Photon, its role and its state gone.
-        var trigger = new Pressable(field, Disabled ? null : Toggle) { Disabled = Disabled, Expanded = _open && !Disabled };
+        var trigger = new Pressable(field, Disabled ? null : Toggle)
+        {
+            Disabled = Disabled,
+            Expanded = _open && !Disabled,
+            // The combobox's own name is its semantic label, and none without one: a drawn title names it through its
+            // part, and what the field shows is its value, never its name.
+            Label = named ? SemanticLabel : null,
+        };
 
         VisualNode select = new Anchored(trigger, panel)
         {
@@ -158,6 +229,22 @@ public sealed class Select : StatefulComponent
             // No option, no active one: an empty listbox names nothing.
             ActiveIndex = _open && _choices.Count > 0 ? _highlight : -1,
         };
+
+        // The title above the field, as a TextInput draws its own, and only when the form has not drawn one itself. It
+        // names the combobox through its part, the two in one column, unless a semantic label names it (#2061).
+        if (title is not null && !TitleHidden)
+        {
+            var titled = new Column(gap: 0) { Width = SizeValue.Fill };
+            var drawn = new Box(new BoxStyle
+            {
+                Foreground = theme.TextSecondary,
+                Content = new ContentStyle { Role = slot?.LabelRole ?? TypeRole.Label },
+                Padding = new EdgeInsets(0, 0, 0, slot?.LabelGap ?? 6),
+            }, title);
+            titled.Add(named ? drawn : new LabelPart(drawn));
+            titled.Add(select);
+            select = titled;
+        }
 
         // The keyboard, exactly while the panel is up. Nested Shortcuts share one child root — the
         // realizers LIST the chords on it — and one that is not enabled binds nothing, so a closed
@@ -180,8 +267,12 @@ public sealed class Select : StatefulComponent
         var selected = index == SelectedIndex;
 
         var row = new Row(gap: gap) { Cross = CrossAlign.Center, Width = SizeValue.Fill, Height = SizeValue.Fill };
-        row.Add(new Text(option, TypeRole.BodyM,
-            selected ? theme.Colors(Variant.Primary).OnSubtle : theme.TextPrimary, maxLines: 1));
+        // The developer's content, when they drew it; the option's text otherwise.
+        if (OptionBuilder is { } builder)
+            row.Add(builder(index));
+        else
+            row.Add(new Text(option, TypeRole.BodyM,
+                selected ? theme.Colors(Variant.Primary).OnSubtle : theme.TextPrimary, maxLines: 1));
         if (selected)
         {
             row.Add(new Flexible(new Spacer()));
@@ -198,6 +289,8 @@ public sealed class Select : StatefulComponent
             // whichever hand is steering.
             Background = selected ? theme.Colors(Variant.Primary).Subtle
                 : highlighted ? theme.SurfaceSubtle : null,
+            // The colour the option's text takes, handed to a builder's content that names none.
+            Foreground = selected ? theme.Colors(Variant.Primary).OnSubtle : theme.TextPrimary,
             Hover = selected ? null : new StyleDiff { Background = theme.SurfaceSubtle },
         }, row), () => Choose(index))
         {
@@ -205,6 +298,8 @@ public sealed class Select : StatefulComponent
             // the answer.
             Role = PressableRole.Option,
             Selected = selected,
+            // The content the developer drew carries no text to name the option by, so the name is said.
+            Label = OptionBuilder is null ? null : option,
         };
     }
 

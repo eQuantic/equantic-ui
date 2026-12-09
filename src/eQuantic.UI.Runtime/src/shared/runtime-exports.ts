@@ -36,8 +36,11 @@ export {
   DropTarget,
   ContextTarget,
   Listener,
+  RawGestureDetector,
   Sortable,
   SortableItem,
+  DropZone,
+  DragItem,
   Flexible,
   Spacer,
   Stack,
@@ -50,6 +53,8 @@ export {
   Group,
   MergeSemantics,
   ExcludeSemantics,
+  LabelPart,
+  DescriptionPart,
   RangeValue,
   Navigable,
   CameraPreview,
@@ -57,6 +62,7 @@ export {
   Image,
   ScrollView,
   LoopMotion,
+  OpacityMask,
   LinearGradient,
   TextEntry,
   Overlay,
@@ -81,6 +87,10 @@ export {
   SafeArea,
   Pinned,
   AdaptiveNode,
+  LayoutBuilder,
+  LayoutId,
+  CustomMultiChildLayout,
+  CustomSingleChildLayout,
   Vector,
   Canvas,
   CanvasPointer,
@@ -93,6 +103,7 @@ export {
 } from './vocabulary';
 export { DynamicElement } from '../core/dynamic-element';
 export { Navigator } from '../router/navigator';
+export { DevelopmentNotices } from './development-notices';
 export {
   Color,
   ColorToken,
@@ -106,6 +117,8 @@ export {
   VariantColors,
 } from './value-types';
 export { ComponentContext } from './photon-context';
+export { ContentStyle } from './content-style';
+
 export { DataPalette, DivergingScale, StatusScale } from './data-palette';
 export { SheetTheme } from './sheet-theme';
 export {
@@ -131,6 +144,7 @@ export {
   BadgeTheme,
   CalendarTheme,
   MarkdownTheme,
+  SortableTheme,
 } from './theme-slots';
 // Primitives types route to @equantic/runtime implicitly, so a page reading its route needs this
 // name to resolve here or it dies at hydration on an unresolvable import.
@@ -138,9 +152,13 @@ export { RouteValues } from './route-values';
 // Same promise, same failure shape: a page writing BoxStyle.Transform / .Pattern / .Glow names
 // these, and eqc routes every Primitives name here.
 export {
+  BoxConstraints,
   ContextRequest,
   PointerEvent,
   FaceName,
+  // A page hearing a frame, or posting to one, names these (#2078).
+  FrameMessage,
+  FramePost,
   Point,
   Rect,
   ScrollRequest,
@@ -150,13 +168,37 @@ export {
   TableOffset,
   TableRange,
   TableScrollRequest,
+  TextEdit,
+  TextEditingValue,
   TextReading,
   Transform2D,
   TreePlace,
+  ZoneAnnouncements,
+  ZoneDrop,
 } from './value-types';
 // A page placing a WebFrame names this to say WHICH form its content is; same implicit promise.
 export { WebContent } from './value-types';
-export { GridPattern, InFlow, InheritedComponent, InView, RadialGradient, Simulated, Theme } from './vocabulary';
+export {
+  ArtworkPattern,
+  Directionality,
+  DrawingPattern,
+  GlobalKey,
+  GridPattern,
+  ImagePattern,
+  InFlow,
+  InheritedComponent,
+  InView,
+  LinearOpacityGradient,
+  OpacityGradient,
+  OpacityStop,
+  Pattern,
+  RadialExtent,
+  RadialGradient,
+  RadialOpacityGradient,
+  Simulated,
+  Theme,
+  TileLength,
+} from './vocabulary';
 export { VisualNodeExtensions } from './visual-node-extensions';
 // The Primitives VALUE types a page can name — same implicit promise, see primitive-values.ts.
 export {
@@ -204,6 +246,8 @@ export { VisualNodeComponent } from './visual-node-component';
 // does not compile — and a page that does not compile is a page that does not render.
 export { DateTime, DateOnly, TimeOnly, TimeSpan, DateTimeOffset } from '../utils/datetime';
 export { Decimal } from '../utils/decimal';
+// A culture's `NumberFormatInfo` is its data under .NET's names, which a transpiled method names as a type (#1765).
+export type { NumberFormatData as NumberFormatInfo } from '../utils/culture';
 // The cancellation pair, built through `$eq.cancellation` and NAMED by a twin's annotations.
 export {
   CancellationToken,
@@ -213,6 +257,7 @@ export {
 // The builder, built through `$eq.text.stringBuilder` and NAMED by a field or a parameter that holds one.
 export { StringBuilder } from '../utils/string-builder';
 export { CalendarNames } from './calendar-names';
+export { CultureCalendar } from './culture-calendar';
 // The vocabulary's interface defaults (#414): a twin that relies on one delegates to it by the
 // interface's name, and an embedded twin imports from this barrel, not from index (found in review,
 // #418). export-parity.spec.ts holds every one of them here.
@@ -223,6 +268,13 @@ export * from './components';
 import { BuildOwner, ComponentElement, ElementIds, NodeElement } from './components';
 import { registerElementEngine } from './element-engine';
 registerElementEngine({ BuildOwner, ComponentElement, ElementIds, NodeElement });
+// The refusal a Server Action's validation answers with (#1984), built as the vocabulary's twin: the
+// bridge sits in core, under the twins, so they are handed to it here, once loaded.
+import { FieldError, ServerValidationException } from './components';
+import { registerValidationRefusal } from '../core/server-actions';
+registerValidationRefusal(
+  (title, errors) => new ServerValidationException(title, errors.map(([path, message]) => new FieldError(path, message))),
+);
 
 // ---- Device capabilities ---------------------------------------------------------------------
 // A capability is a service on both sides: C# takes it through a constructor, and here it is
@@ -232,3 +284,6 @@ export { registerDeviceCapabilities } from './devices/register';
 // The process's dispatcher, null where there is one thread: a twin that asks for it runs at once.
 export { UiDispatcher } from './devices/ui-dispatcher';
 export type { PickedImage } from './devices/photo-library';
+
+// The bases an app's custom layout delegate extends (#1556).
+export { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';
