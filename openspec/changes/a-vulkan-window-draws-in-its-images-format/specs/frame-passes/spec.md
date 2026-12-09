@@ -5,8 +5,9 @@
 A Vulkan pass SHALL bind the pipelines made for the format of the target it draws into, and every pipeline SHALL be
 made at device init for each format a pass may draw into, the offscreen RGBA and each format a swapchain may pick. A
 presented image's render pass SHALL be compatible with every pipeline, and each swapchain image SHALL have its own
-semaphore for the present to wait on. A window's frames, driven on a real device under the Khronos validation layer,
-SHALL leave the layer with nothing to report.
+semaphore for the present to wait on. A swapchain SHALL let go of its images only once its presents are done. A
+window's frames, driven on a real device under the Khronos validation layer, SHALL leave the layer with nothing to
+report.
 
 #### Scenario: A BGRA image
 
@@ -17,6 +18,11 @@ SHALL leave the layer with nothing to report.
 
 - **WHEN** a swapchain on a surface with no window presents three frames
 - **THEN** each is presented, and the validation layer reports nothing
+
+#### Scenario: A swapchain rebuilt right after it presented
+
+- **WHEN** a swapchain presents twice, is rebuilt at another size, presents again and is disposed
+- **THEN** every frame is presented, and the validation layer reports nothing
 
 ### Requirement: A frame that throws leaves the device and the window ready for the next one
 

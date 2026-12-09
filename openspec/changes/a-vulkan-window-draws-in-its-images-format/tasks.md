@@ -7,7 +7,7 @@
 
 - [x] 2.1 A pass binds the pipeline made for its target's format, and the registry makes every pipeline for each format a pass may draw into
 - [x] 2.2 One subpass dependency for a sampled target's pass and a presented image's
-- [x] 2.3 A render semaphore per swapchain image
+- [x] 2.3 A render semaphore per swapchain image, and a swapchain waits for its presents before its images go
 
 ## 3. Survive a frame that throws
 
