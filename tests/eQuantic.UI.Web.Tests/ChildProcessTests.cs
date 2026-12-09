@@ -139,6 +139,41 @@ public class ChildProcessTests
     }
 
     /// <summary>
+    /// The guard of #2011, on a target that writes nothing: MSBuild runs <c>GetTargetPath</c> on the
+    /// checkout's own <c>eQuantic.UI.Primitives</c>, whose outputs are the checkout's, and the run fails
+    /// naming the project and its <c>obj</c>, so a build that would have compiled it there is stopped by
+    /// the same record. Handed a folder of the test's own with <c>-p:ArtifactsPath=</c>, the same run
+    /// passes, and the project's output is in that folder.
+    /// </summary>
+    [Fact]
+    public void ARunOnAProjectThatKeepsItsOutputsInTheCheckout_FailsNamingThem_UntilItHandsAFolderOfItsOwn()
+    {
+        var root = SdkProbe.RepoRoot();
+        var primitives = Path.Combine(root, "src", "eQuantic.UI.Primitives", "eQuantic.UI.Primitives.csproj");
+        string[] run = ["msbuild", primitives, "-nologo", "-v:q", "-getTargetResult:GetTargetPath"];
+
+        var shared = () => ChildProcess.Dotnet(run, TimeSpan.FromMinutes(3), root);
+        shared.Should().Throw<InvalidOperationException>()
+            .WithMessage($"*{primitives}: BaseIntermediateOutputPath = {Path.Combine(root, "src", "eQuantic.UI.Primitives", "obj")}*")
+            .WithMessage("*-p:ArtifactsPath=*", "the failure says what to hand the build instead");
+
+        var own = Directory.CreateTempSubdirectory("eq-own-outputs-").FullName;
+        try
+        {
+            var (exitCode, output, error) = ChildProcess.Dotnet([.. run, $"-p:ArtifactsPath={own}"], TimeSpan.FromMinutes(3), root);
+            exitCode.Should().Be(0, output + error);
+            using var result = System.Text.Json.JsonDocument.Parse(output);
+            result.RootElement.GetProperty("TargetResults").GetProperty("GetTargetPath").GetProperty("Items")[0]
+                .GetProperty("Identity").GetString().Should().StartWith(Path.Combine(own, "bin", "eQuantic.UI.Primitives"),
+                    "every output of the project goes to the test's own folder");
+        }
+        finally
+        {
+            Directory.Delete(own, recursive: true);
+        }
+    }
+
+    /// <summary>
     /// The places <paramref name="source"/> starts a process, by the syntax tree: a
     /// <c>Process.Start</c>, a <c>Process</c> or a <c>ProcessStartInfo</c> created, by its type's name
     /// or, for a target-typed <c>new</c>, by the type of the variable it is written into. A mention in a

@@ -10,7 +10,8 @@ namespace eQuantic.Samples;
 /// One file, compiled into both samples: the dashboard transpiles it for the browser and PhotonDesktop links it
 /// (<c>&lt;Compile Include … Link&gt;</c>), so the web's <c>/azulejo</c> and the Studio's screen draw the same tree, and
 /// the native tests draw it through the Studio's assembly into the goldens both targets are compared with
-/// (<c>scripts/check-cross-target-goldens.cs</c>).
+/// (<c>scripts/check-cross-target-goldens.cs</c>): the fade's probe, the hero and the three slabs, whose faint white
+/// over a dark ground both targets blend in the same space (#1953).
 /// </para>
 /// <para>
 /// The tile is CSS's seven gradient layers as shapes. A <c>circle</c> gradient with no size is <c>farthest-corner</c>,
@@ -109,6 +110,19 @@ public static class Azulejo
         }, Hero(Box(new BoxStyle { Width = 500, Height = 400 })));
 
     /// <summary>
+    /// The scene <c>azulejo-quote</c>: the caregivers' quote, 520 × 220 dp, at (64, 64) on Cura's cream, its content a
+    /// box that draws nothing, with the room its field would reach into. 648 × 348 dp. Both targets draw it and are
+    /// compared with one PNG.
+    /// </summary>
+    public static VisualNode QuoteScene() => SlabScene(QuoteSlab(SlabContent(220)), 520, 220);
+
+    /// <summary>The scene <c>azulejo-pre-registration</c>: the pre-registration, 640 × 360 dp, as the quote's. 768 × 488 dp.</summary>
+    public static VisualNode PreRegistrationScene() => SlabScene(PreRegistrationSlab(SlabContent(360)), 640, 360);
+
+    /// <summary>The scene <c>azulejo-get-started</c>: the final call, 640 × 360 dp, as the quote's. 768 × 488 dp.</summary>
+    public static VisualNode GetStartedScene() => SlabScene(GetStartedSlab(SlabContent(360)), 640, 360);
+
+    /// <summary>
     /// The masks of the scene <c>fade-probe</c>, one a cell: every extent of a radial mask, two linear angles,
     /// each of CSS's stop rules (out of order, repeated, outside 0..1, one stop, eight), and radial masks centred outside
     /// the box. Every step falls between two
@@ -182,6 +196,20 @@ public static class Azulejo
             CornerRadius = new CornerRadii(20),
             Clip = true,
         }, Stack(width: SizeValue.Fill, children: [field, content]));
+
+    /// <summary>A slab's scene: the slab, <paramref name="width"/> wide, 64 dp in from every side of Cura's cream.</summary>
+    private static VisualNode SlabScene(VisualNode slab, float width, float height) =>
+        Box(new BoxStyle
+        {
+            Width = width + 128,
+            Height = height + 128,
+            Padding = EdgeInsets.All(64),
+            Background = new ColorToken(Cream),
+        }, slab);
+
+    /// <summary>A slab's content in a scene: a box that draws nothing, <paramref name="height"/> dp tall.</summary>
+    private static VisualNode SlabContent(float height) =>
+        Box(new BoxStyle { Width = SizeValue.Fill, Height = height });
 
     /// <summary>A slab's field: <paramref name="size"/> dp square, tiled, fading from its centre.</summary>
     private static VisualNode SlabField(VectorDrawing tile, float size) =>

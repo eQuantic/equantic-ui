@@ -1179,6 +1179,8 @@ export interface ExcludeSemanticsNode extends VisualNodeValue {
 export interface LabelPartNode extends VisualNodeValue {
   nodeKind: 'labelPart';
   child: VisualNodeValue;
+  /** Whether it names only the container around it, never a control beside it; absent reads as false. */
+  namesContainer?: boolean;
 }
 
 /** The part that describes its nearest nameable (C# twin: DescriptionPart, #1916). */

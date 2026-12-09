@@ -46,7 +46,8 @@ public sealed class VulkanTexture : IRhiTexture, IVulkanBindable
 }
 
 /// <summary>
-/// An offscreen Vulkan render target (<c>R8G8B8A8_SRGB</c>, device-local). The render pass leaves
+/// An offscreen Vulkan render target (<c>R8G8B8A8_UNORM</c>, storing the encoded values the engine blends, #1953;
+/// device-local). The render pass leaves
 /// it in <c>TRANSFER_SRC_OPTIMAL</c>, so readback is one copy-to-buffer away; the stored pixels
 /// are PREMULTIPLIED sRGB-encoded (blending output) and funnel through
 /// <see cref="RhiReadback.UnpremultiplySrgb"/> — the same conversion as the Metal target, so the
