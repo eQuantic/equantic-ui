@@ -58,9 +58,9 @@ public class ValueShapeCollisionTests
     private static readonly Dictionary<string, (string[] Types, string Reason)> Known = new()
     {
         ["Single,Single,Single,Single"] = (
-            ["CornerRadii", "Curve", "EdgeInsets", "LinearColor", "Rect"],
+            ["CornerRadii", "Curve", "EdgeInsets", "PremultipliedColor", "Rect"],
             "four floats, five unrelated meanings: four corners, a cubic-bezier's two control "
-            + "points, four insets, premultiplied linear RGBA, and a box's origin and extent. "
+            + "points, four insets, premultiplied encoded RGBA, and a box's origin and extent. "
             + "Nothing here composes with anything else here."),
         ["Single,Single"] = (
             ["FrameTick", "OpacityStop", "Point", "Size"],

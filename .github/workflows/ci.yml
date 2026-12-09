@@ -37,6 +37,18 @@ concurrency:
   group: ${{ github.event_name == 'pull_request' && format('ci-pull-request-{0}', github.event.pull_request.number) || (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'ci-main' || format('ci-run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
 
+# The workload set every `dotnet workload install` of this workflow installs, the one place its version
+# is written (#2151). An install without a version takes the newest set of the SDK's feature band, so
+# the set moved under an unchanged tree: on 2026-12-09 10.0.405.1 replaced 10.0.404 (the iOS manifests
+# 27.2.10029 for 27.2.10000), and every macOS samples build failed the iOS simulator head's codesign on
+# a dylib of the Mono runtime pack. A set belongs to one feature band, so this one holds while
+# `setup-dotnet` installs a 10.0.4xx SDK, and a newer band fails the install loudly rather than taking
+# a set nobody chose. It is not written in global.json's `workloadVersion`: measured, that makes every
+# build on a machine without exactly this set installed fail in the SDK's workload resolver, a plain
+# console project's included (MSB4242), the Linux and Windows jobs and a 10.0.3xx machine among them.
+env:
+  EQ_WORKLOAD_SET: 10.0.404
+
 jobs:
   # What the change can affect (#1421), read once and handed to the jobs below as three switches,
   # each "false" only when that job's work cannot fail because of the change: `code` (the build, the
@@ -403,7 +415,7 @@ jobs:
           scope: ${{ github.job }}
 
       - name: Install mobile workloads (iOS/Android shells)
-        run: dotnet workload install ios android
+        run: dotnet workload install ios android --version "$EQ_WORKLOAD_SET"
 
       - name: Download Platform Runtime Packages
         uses: actions/download-artifact@v4
@@ -715,7 +727,7 @@ jobs:
       # The native suite's workload facts (an Android font packed once, the iOS platform version)
       # skip without them, as they did nowhere while this suite ran in build-packages, which installs them.
       - name: Install mobile workloads (the native suite's workload facts)
-        run: dotnet workload install ios android
+        run: dotnet workload install ios android --version "$EQ_WORKLOAD_SET"
 
       # Web.Tests is one of the projects that run here, whole, and its docs guards read the release
       # tags and the wiki exactly as on the other legs: without them the guards FAIL on CI by design
@@ -781,7 +793,7 @@ jobs:
           scope: ${{ github.job }}
 
       - name: Install mobile workloads (the samples' ios and android heads)
-        run: dotnet workload install ios android
+        run: dotnet workload install ios android --version "$EQ_WORKLOAD_SET"
 
       - name: Build every sample
         shell: bash
@@ -883,7 +895,7 @@ jobs:
       # One golden, two targets (#1938): the Reference backend draws Cura's azulejo from the same C# the
       # dashboard transpiles (AzulejoGoldenTests), and a headless Chrome opens the dashboard's /azulejo at
       # a device scale of 2 and is held to the same PNGs: the masks themselves within 2/255, the hero's
-      # field within 4/255 at 99% of pixels. The slabs are fenced until both targets blend alike (#1953).
+      # field and the three dark slabs within 4/255 at 99% of pixels, both targets blending alike (#1953).
       # It serves the Debug build above, as it was built.
       - name: The browser draws the azulejo as Photon's goldens do
         shell: bash

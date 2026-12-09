@@ -25,6 +25,19 @@ export function hashDeclaration(text: string): string {
   return hash.toString(36);
 }
 
+/**
+ * The class an atomic declaration is drawn by, keyed by its declaration after its pseudo or scroll
+ * family — the exact C# `StyleAtomizer.AtomicClass`: `eq-` and its hash. The names that start `eq-v`
+ * and a gate's kind (`c`, `m` or `x`) are the adaptive gates' alone, so a hash that starts as one does
+ * is written after an underscore, which base 36 never spells: no declaration is named as a gate is,
+ * nor looks like one. `height:38px`, whose hash is `vc191n`, was read as a compact gate's name, and
+ * its box as one that draws none (#2133).
+ */
+export function atomicClass(key: string): string {
+  const hash = hashDeclaration(key);
+  return /^v[cmx]/.test(hash) ? `eq-_${hash}` : `eq-${hash}`;
+}
+
 // ---- theme variable map (mirror of C# ThemeVarMap — same names, same registration order) ---------
 
 const SURFACE_VARS: ReadonlyArray<readonly [keyof AppTheme & string, string]> = [
@@ -408,6 +421,17 @@ function spellGateUnits(units: number, point: string): string {
     : `${whole}${point}${String(fraction).padStart(4, '0').replace(/0+$/, '')}`;
 }
 
+/**
+ * A threshold as a NAME spells it, or null when the text is not one: digits, then an underscore and at
+ * most four more when the threshold is not whole, spelled exactly as `spellGateUnits` spells it back (no
+ * leading zero, no trailing one). A class that merely starts as a gate's name does reads as none.
+ */
+function readGateName(spelled: string): number | null {
+  if (!/^\d+(_\d{1,4})?$/.test(spelled)) return null;
+  const units = readGateUnits(spelled);
+  return spellGateUnits(units, '_') === spelled ? units : null;
+}
+
 /** A threshold as a NAME spells it — the inverse of `spellGateUnits` with an underscore. */
 function readGateUnits(spelled: string): number {
   const point = spelled.indexOf('_');
@@ -432,11 +456,15 @@ function gatePx(units: number): string {
  * by default and hides from its threshold up, so its condition is the one it is hidden under.
  */
 function gateCondition(gate: string): { media: string; shownOutside: boolean } | null {
-  if (!gate.startsWith('eq-v') || gate.length < 6) return null;
-  const kind = gate[4];
-  const range = gate.slice(5).split('-');
-  const first = readGateUnits(range[0]);
-  const second = range.length > 1 ? readGateUnits(range[1]) : 0;
+  // Only a name the gates' writers spell: `eq-vc600`, `eq-vm600-840`, `eq-vm600`, `eq-vx840`. Anything
+  // else that starts `eq-v` and a kind (an atomic class's hash, #2133) is no gate, and has no condition.
+  const named = /^eq-v([cmx])([^-]+)(?:-([^-]+))?$/.exec(gate);
+  if (!named) return null;
+  const [, kind, from, until] = named;
+  if (until !== undefined && kind !== 'm') return null;
+  const first = readGateName(from);
+  const second = until === undefined ? 0 : readGateName(until);
+  if (first === null || second === null) return null;
   if (kind === 'c') return { media: `(min-width: ${gatePx(first)})`, shownOutside: true };
   // A middle range closes 0.02dp short of the next threshold (the C# `Below`).
   if (kind === 'm' && second > 0)
@@ -572,7 +600,7 @@ export function atomizePseudo(pseudo: string, entries: Record<string, string | u
     if (value === undefined) continue;
     const rewritten = rewrite(value, vars);
     const declaration = declarationFor(name, rewritten);
-    const className = `eq-${hashDeclaration(`${pseudo}|${declaration}`)}`;
+    const className = atomicClass(`${pseudo}|${declaration}`);
     // Stored with the pseudo tag (the C# sink's own \u0001 convention): the class must stay in
     // the map so mergeAtomicDeclaration classifies it as atomic, but effectiveStyle describes
     // the RESTING style and skips the tagged family.
@@ -615,7 +643,7 @@ export function atomizeScrolled(entries: Record<string, string | undefined>): st
     if (value === undefined) continue;
     const rewritten = rewrite(value, vars);
     const declaration = declarationFor(name, rewritten);
-    const className = `eq-${hashDeclaration(`scrolled|${declaration}`)}`;
+    const className = atomicClass(`scrolled|${declaration}`);
     // TAGGED, for the reason the pseudo family is: a scroll-linked declaration is not the resting
     // style, so the class must stay in the map (mergeAtomicDeclaration classifies it as atomic)
     // while effectiveStyle, which describes what the element looks like AT REST, skips it. Stored
@@ -687,7 +715,7 @@ export function atomizeEntries(entries: Record<string, string | undefined>): Ato
     }
     const rewritten = rewrite(value, vars);
     const declaration = declarationFor(name, rewritten);
-    const className = `eq-${hashDeclaration(declaration)}`;
+    const className = atomicClass(declaration);
     ensureRule(className, declaration);
     addOnce(classes, className);
   }
