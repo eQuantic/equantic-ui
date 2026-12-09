@@ -16,6 +16,61 @@
     <!-- The embedded bun of this machine, unpacked where the SDK unpacks it: ResolveEmbeddedBun. -->
     <Import Project="../Shared/EmbeddedBun.targets" />
 
+    <!--
+        THE TWINS' MAPS (#2164). The modules under src/shared/components are committed and pinned; their maps are
+        written here, a build output, and the Server's build composes the served runtime's map with them. They were
+        committed too, and a map holds all of its mappings on one line, so any two pull requests that moved a line of
+        a library's C# conflicted on its map and could never merge cleanly.
+
+        The libraries the twins are transpiled from are referenced here for their assemblies, which the transpilation
+        binds against as the pins were bound, and eqc for the tool that writes them; this project ships nothing, so no
+        reference here reaches a package. The maps are written only when a source or the tool changed.
+    -->
+    <ItemGroup>
+        <ProjectReference Include="../eQuantic.UI.Components/eQuantic.UI.Components.csproj" />
+        <ProjectReference Include="../eQuantic.UI.Charts/eQuantic.UI.Charts.csproj" />
+        <ProjectReference Include="../eQuantic.UI.Spreadsheets/eQuantic.UI.Spreadsheets.csproj" />
+        <ProjectReference Include="../eQuantic.UI.Sheet/eQuantic.UI.Sheet.csproj" />
+        <ProjectReference Include="../eQuantic.UI.Masking/eQuantic.UI.Masking.csproj" />
+        <ProjectReference Include="../eQuantic.Build/eQuantic.Build.csproj"
+          ReferenceOutputAssembly="false" Private="false" PrivateAssets="All" SkipGetTargetFrameworkProperties="true"
+          GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier;RuntimeIdentifiers;SelfContained;PublishAot;PublishTrimmed" />
+    </ItemGroup>
+
+    <PropertyGroup>
+        <EqTwinMapsDirectory>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)twin-maps/</EqTwinMapsDirectory>
+    </PropertyGroup>
+
+    <Target Name="_EqTwinMapInputs" DependsOnTargets="ResolveReferences">
+        <ItemGroup>
+            <_EqTwinSource Include="../eQuantic.UI.Components/*.cs;../eQuantic.UI.Charts/*.cs;../eQuantic.UI.Spreadsheets/*.cs" />
+            <_EqTwinSource Include="../eQuantic.UI.Code/**/*.cs;../eQuantic.UI.Sheet/**/*.cs;../eQuantic.UI.Masking/**/*.cs"
+                           Exclude="../*/obj/**;../*/bin/**" />
+            <_EqTwinSource Include="../eQuantic.UI.Primitives/Forms/*.cs;../eQuantic.UI.Primitives/Elements/*.cs;../eQuantic.UI.Primitives/Sorting/*.cs;../eQuantic.UI.Primitives/Gestures/*.cs" />
+        </ItemGroup>
+        <PropertyGroup>
+            <_EqTwinMapsTool>$(MSBuildThisFileDirectory)../eQuantic.Build/bin/$(Configuration)/net10.0/eqc.dll</_EqTwinMapsTool>
+            <_EqTwinMapsReferences>$(IntermediateOutputPath)twin-maps.references</_EqTwinMapsReferences>
+            <_EqTwinMapsStamp>$(EqTwinMapsDirectory).written</_EqTwinMapsStamp>
+        </PropertyGroup>
+        <WriteLinesToFile File="$(_EqTwinMapsReferences)" Lines="@(ReferencePath->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    </Target>
+
+    <Target Name="WriteTwinMaps" DependsOnTargets="_EqTwinMapInputs"
+        Inputs="@(_EqTwinSource);$(_EqTwinMapsTool);$(_EqTwinMapsReferences)" Outputs="$(_EqTwinMapsStamp)">
+        <Error Condition="!Exists('$(_EqTwinMapsTool)')"
+          Text="eQuantic.UI.Runtime: eqc was not built at '$(_EqTwinMapsTool)', and the twins' maps cannot be written. The ProjectReference to eQuantic.Build orders it; a build that skipped it is a broken graph." />
+        <ItemGroup>
+            <_EqTwinMapsArgument Include="tool" Value="$(_EqTwinMapsTool)" />
+            <_EqTwinMapsArgument Include="command" Value="twin-maps" />
+            <_EqTwinMapsArgument Include="src" Option="--src" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))" />
+            <_EqTwinMapsArgument Include="refs" Option="--refs" Value="$(_EqTwinMapsReferences)" />
+            <_EqTwinMapsArgument Include="out" Option="--out" Value="$(EqTwinMapsDirectory)" />
+        </ItemGroup>
+        <RunProgram Program="dotnet" Arguments="@(_EqTwinMapsArgument)" />
+        <Touch Files="$(_EqTwinMapsStamp)" AlwaysCreate="true" />
+    </Target>
+
     <!-- The runtime's own proof, through the same embedded bun — one command on every OS, no Node:
              dotnet build src/eQuantic.UI.Runtime -t:TestRuntime
          Dependencies come from bun.lock as pinned (a drift fails, it is not repaired in passing); tsc
