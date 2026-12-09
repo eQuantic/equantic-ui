@@ -139,8 +139,8 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     public LayoutNode Visit(AdaptiveNode node, MeasureState s) =>
         Measure(_ctx.ArmOf(node), s.Constraints, _ctx, s.At?.ChildAt(_ctx.ArmSlotOf(node)));
 
-    // Spec S7: Pinned renders IN FLOW on native until engine scrolling lands (correct at scroll
-    // offset 0); the pinning joins the scroll compositor (fence on the node's doc).
+    // Spec S7: a Pinned is measured in flow, like the wrapper it is; where it is DRAWN is decided after
+    // the scroll view's measure (PinSticky), once the offset is known.
     public LayoutNode Visit(Pinned node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 

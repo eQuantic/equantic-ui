@@ -2,10 +2,9 @@ namespace eQuantic.UI.Primitives;
 
 /// <summary>
 /// Spec S7 — scroll-anchored chrome (section headers): the child renders in flow, but PINS to the
-/// start of the scroll viewport once scrolling would push it out, offset by <see cref="Offset"/>.
-/// v1 scope: vertical scrolling (CSS <c>position: sticky; top</c>); the Photon pinning joins the
-/// native scroll compositor when engine scrolling lands — until then it renders in flow (correct
-/// at scroll offset 0).
+/// start of the scroll viewport once scrolling would push it out, offset by <see cref="Offset"/>, and is
+/// let go at the end of its parent. Vertical scrolling, CSS <c>position: sticky; top</c> on the web and the
+/// layout's own pin on Photon, which draws it where the web does at every scroll offset.
 /// </summary>
 public sealed class Pinned : SingleChildNode
 {
