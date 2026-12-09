@@ -95,6 +95,20 @@ public class PinnedHeaderLayoutTests
         TopsAt(content, 730).Should().Equal(30);
     }
 
+    [Fact]
+    public void AHeaderDirectlyInsideAHeader_IsHeldByIt()
+    {
+        // A header is the sticky box, so it is the containing block of what it holds, through a component too: the
+        // inner one, 40 tall in a header 40 tall, has no room to move toward its Offset of 100 and stays at the outer
+        // one's top. Read through the outer header to the column, it would stand at 100.
+        var content = Content(null, null,
+            Block(100),
+            new Pinned(new SectionHeader(new Pinned(Block(40), offset: 100))),
+            Block(1500));
+
+        TopsAt(content, 200).Should().Equal(0, 0);
+    }
+
     private sealed class SectionHeader(VisualNode header) : StatelessComponent
     {
         public override VisualNode Build(ComponentContext context) => header;
