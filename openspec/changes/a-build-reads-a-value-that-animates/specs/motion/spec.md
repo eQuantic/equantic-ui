@@ -3,9 +3,9 @@
 ### Requirement: A build reads a value that animates
 
 `AnimatedBuilder` SHALL hand its builder a value that moves toward its `value` on every frame, on the web and on Photon,
-on the curve and duration of its `motion` (`Motion.State` by default) or on its `spring` when one is given. It SHALL
-start at `from` when it first appears, and at `value` when `from` is null. Each frame SHALL rebuild the builder's
-subtree alone, and SHALL build no component around it.
+on the curve and duration of its `motion` (`Motion.State` by default). It SHALL start at `from` when it first appears,
+and at `value` when `from` is null. Each frame SHALL rebuild the builder's subtree alone, and SHALL build no component
+around it.
 
 #### Scenario: A value moves on its curve
 
@@ -25,25 +25,23 @@ subtree alone, and SHALL build no component around it.
 
 ### Requirement: A new target starts from where the value is
 
-When a build hands an `AnimatedBuilder` a different `value`, it SHALL start a new run from the current position, and, on
-a spring, with the current velocity. A build that hands the same `value` SHALL leave the run as it is.
+When a build hands an `AnimatedBuilder` a different `value`, it SHALL start a new run from the current position, over the
+full duration of its `motion`. A build that hands the same `value` SHALL leave the run as it is.
 
 #### Scenario: A curve retargets mid-run
 
 - **WHEN** a run from 0 to 1 over 200 ms is at 0.5 and a build hands it `value: 0`
 - **THEN** the next frames move from 0.5 to 0 over 200 ms, and never jump to 1 or to 0
 
-#### Scenario: A spring keeps its velocity
+#### Scenario: The same target changes nothing
 
-- **WHEN** a spring run toward 1 is moving at a positive velocity and a build hands it `value: 0`
-- **THEN** the value keeps rising for a moment before it turns toward 0, as `SpringSimulation` from that position and
-  velocity answers
+- **WHEN** a run from 0 to 1 over 200 ms is at 0.5 and a build hands it `value: 1` again
+- **THEN** the run goes on as it was and reaches 1 at 200 ms
 
 ### Requirement: A run repeats and ends as asked
 
 With `repeat: Restart` or `Reverse`, an `AnimatedBuilder` SHALL move from `from` to `value` again without end, from the
-start or back and forth. A spring with a repeat SHALL be refused when the node is built. A run that comes to rest SHALL
-tell `onEnd` once, after the frame that drew the resting value.
+start or back and forth. A run that comes to rest SHALL tell `onEnd` once, after the frame that drew the resting value.
 
 #### Scenario: A restarting run loops
 
@@ -69,13 +67,13 @@ With Reduce Motion on, an `AnimatedBuilder` SHALL hand its builder its `value` o
 ### Requirement: Simulations answer the same on both targets
 
 `Simulation` SHALL answer a position (`X`), a velocity (`Dx`) and whether it is done (`IsDone`) at a time in seconds.
-`CurveSimulation` and `SpringSimulation` SHALL be written once in C#, and the browser's transpiled twins SHALL answer the
-same numbers as .NET for the same arguments. `CurveEvaluator` SHALL answer in the browser as it does in .NET.
+`CurveSimulation` SHALL be written once in C#, and the browser's transpiled twin SHALL answer the same numbers as .NET for
+the same arguments. `CurveEvaluator` SHALL answer in the browser as it does in .NET.
 
-#### Scenario: A spring's position, both sides
+#### Scenario: A curve simulation, both sides
 
-- **WHEN** `new SpringSimulation(SpringSpec.Default, 0, 1, 0)` is asked `X(0.05)`, `Dx(0.05)` and `IsDone(1)` in .NET
-  and in the browser
+- **WHEN** `new CurveSimulation(0, 1, 200, Curve.Standard, AnimationRepeat.None)` is asked `X(0.05)`, `Dx(0.05)` and
+  `IsDone(0.2)` in .NET and in the browser
 - **THEN** both sides answer the same three values
 
 #### Scenario: A curve's eased value, both sides

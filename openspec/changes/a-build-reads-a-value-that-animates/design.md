@@ -40,21 +40,18 @@ that we keep only the declarative layer: there is no controller to leak and no `
 
 ### 1. A node that holds a target, named `AnimatedBuilder`
 
-`AnimatedBuilder(double value, Func<double, VisualNode> builder, MotionSpec? motion = null, SpringSpec? spring = null,
-double? from = null, AnimationRepeat repeat = AnimationRepeat.None, Action? onEnd = null)` is a node and a factory
+`AnimatedBuilder(double value, Func<double, VisualNode> builder, MotionSpec? motion = null, double? from = null,
+AnimationRepeat repeat = AnimationRepeat.None, Action? onEnd = null)` is a node and a factory
 of the same shape. Its behaviour is `TweenAnimationBuilder`'s. Its name is the one a Flutter developer reaches for when
 a build must read a moving value, and the one the parity table's row carries. `TweenAnimationBuilder` would promise a
 `Tween` that does not exist here.
 
-- **The target is `value`.** A build that hands a different `value` starts a new run from the current position and
-  velocity. A build that hands the same one changes nothing, so a component can rebuild freely while its value moves.
+- **The target is `value`.** A build that hands a different `value` starts a new run from the current position. A build that hands the same one changes nothing, so a component can rebuild freely while its value moves.
 - **The motion.** `motion:` is a `MotionSpec`, the duration and the curve the motion tokens already name, with
-  `Motion.State` by default. `spring:` is a `SpringSpec`, and given it wins over `motion:`. A run on a curve lasts its
-  duration whatever the distance, and a run on a spring lasts until it settles.
+  `Motion.State` by default. A run lasts its duration whatever the distance. A spring is not an option yet (decision 8).
 - **`from:` is the arrival value.** It is used once, when the node first appears. Left null, the node starts at
   `value`, so nothing moves on arrival unless the developer asks.
-- **`repeat:`** is `None`, `Restart` (from `from` to `value`, again) or `Reverse` (there and back). It applies to a
-  curve, and a spring with a repeat is refused when the node is built, since a spring settles.
+- **`repeat:`** is `None`, `Restart` (from `from` to `value`, again) or `Reverse` (there and back).
 - **`onEnd:`** is told once when a run comes to rest, after the frame that drew the resting value, so a `SetState` in it
   builds normally. A repeating run never ends.
 - **No `child:`.** Flutter's `child` spares a subtree that the component's build re-creates. Here the builder closes
@@ -79,25 +76,26 @@ public abstract class Simulation
 }
 ```
 
-- **The names and the unit are Flutter's.** A `SpringSpec`'s stiffness and damping are per-second quantities, so
-  seconds keep the physics as written. A `MotionSpec`'s milliseconds convert at the edge.
+- **The names and the unit are Flutter's.** Physics is written per second (a spring's stiffness and damping, a
+  friction's drag, gravity), so seconds keep the simulations #1560 adds as their formulas read. A `MotionSpec`'s
+  milliseconds convert at the edge.
 - **`CurveSimulation(from, to, durationMs, curve, repeat)`** eases `from` to `to` on the curve. Its velocity is the
   curve's slope, scaled. With a repeat it is never done.
-- **`SpringSimulation(spring, start, end, velocity)`** uses Flutter's closed forms (critically, under- and
-  over-damped). It is done when both the distance to `end` and the velocity are within a tolerance, Flutter's 10⁻³ by
-  default.
 - **Written once, run on both targets.** They live in `eQuantic.UI.Primitives` as client code, so eqc writes them into
   the runtime the way it writes the code editor's and the sheet's engines. The browser and Photon then compute the same
   number at the same time, and the conformance suite executes both sides.
-- **The base for #1560 and #1561.** #1560 adds `FrictionSimulation` and `GravitySimulation` and hands a release's
-  velocity to them where a gesture needs one. #1561 runs a `CurveSimulation` from 0 to 1 over a route change and lerps
-  a Hero's rect from it.
+- **The base for #1560 and #1561.** The shape holds a velocity-carrying simulation as it is: `Dx` is what a spring
+  needs to continue a run, and `IsDone` is what a spring, a friction or a fall answers instead of a duration. #1560 adds
+  `SpringSimulation`, `FrictionSimulation` and `GravitySimulation` as kinds of it, and widens the node with a `spring:`
+  once the open question is answered. #1561 runs a `CurveSimulation` from 0 to 1 over a route change and lerps a Hero's
+  rect from it.
 
 ### 4. A change of target starts from where the value is
 
-At the moment a new `value` arrives, the clock reads the running simulation's `X` and `Dx`. A curve starts a new
-`CurveSimulation` from that position to the new target over the full duration, which is `TransitionClock`'s rule for a
-style. A spring starts a `SpringSimulation` from that position with that velocity, so it bends instead of stopping.
+At the moment a new `value` arrives, the clock reads the running simulation's `X` and `Dx`, and hands both to the
+motion that makes the next run. A curve starts a new `CurveSimulation` from that position to the new target over the
+full duration, which is `TransitionClock`'s rule for a style, and has no use for the velocity. A spring will start from
+that position with that velocity, so it bends instead of stopping, and the clock already hands it what it needs.
 
 ### 5. Each target keeps a clock per node, and rebuilds only the builder's subtree
 
@@ -127,13 +125,13 @@ With Reduce Motion on (the platform's setting on Photon, `prefers-reduced-motion
 once. `from:` is ignored, a repeating run holds at `value`, and `onEnd:` is told on that frame. This is the rule styles
 follow on Photon (a transition snaps), and it keeps a reader of the number from waiting on motion they asked to remove.
 
-### 8. The spring and the design handoff
+### 8. The spring waits for the handoff (open question, owned by #1560)
 
 `docs/design/status.json` records the spring as a request: the handoff says not to spec springs yet, and its probe
-fails when `SpringSpec` is read outside `Tokens.cs`. This change reads it as a value the developer passes, and adds no
-spring role and no token: `SpringSpec.Default` stays the one declared, and the roles `proposals.json` asks for (settle,
-snap) stay a request. The probe's entry is updated to say exactly that, so it still fails if anything else starts
-reading the type. The owner confirms this in the review, since the handoff is the authority (principle 7).
+fails when `SpringSpec` is read outside `Tokens.cs`. A guard is not relaxed so a slice can pass, so this slice reads no
+`SpringSpec` and leaves the probe as it is. Whether a spring may be a value the developer passes before the handoff
+specs a spring role is with Edgar (principle 7). #1560 owns the answer and brings `SpringSimulation` and the node's
+`spring:` with friction and gravity.
 
 ## Rejected
 
