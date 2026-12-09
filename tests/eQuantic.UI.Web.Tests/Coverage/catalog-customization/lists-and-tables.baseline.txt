@@ -1,5 +1,6 @@
 # Lists and tables. Their slice is #1551. The format is README.md's.
-# owns: Accordion Card DataTable Divider List ListDetail ListItem ListView SwipeableRow Table TableView DataColumn DataRow
+# owns: Accordion Card CustomScrollView DataTable Divider List ListDetail ListItem ListView SwipeableRow Table TableView DataColumn DataRow
+CustomScrollView  style  kept: a scroll view of slivers draws what its slivers build and has no look of its own (#2065)
 DataColumn.Header  text  kept: a column's name, the name its sort press and its moved column are read by; the header builder draws the heading (#1614)
 DataRow.Key  text  kept: the row's identity for selection, never drawn
 DataTable.Selection  text  kept: the selected rows' keys, never drawn

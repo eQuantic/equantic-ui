@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CustomScrollView.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/CustomScrollView.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;;;;;IAsBmD;IAyBlB;;;IAGE;IArB/B;;IAS2B;QAAO;;;IAAc;QAAQ;;;IAE/B;QAAO;;;IAAQ;QAAQ;;;IACtB;QAAO;;;IAAS;QAAQ;;;IAInB;QAAO;;;IAAgB;QAAQ;;;;;;QAnB1D;;;;;QAwFA;QACA;QACA,qDAA6B;QAC7B;QAGA;QACA,+CAAwB;YAGpB;YACA,wEACI;YACJ;;QAGJ;;;IA9EJ;QAEI;QAAA,mEAAwC;QACxC;QACA;QACA;QACA;QACA;;;IAKJ;QAEI;QACA;QACA;YAII;YACA;YAMA;YACA;YACA;;QAEJ;;;IAGJ;QAA4B;;;IAE5B;QAEI;QACA;QAEA,2BAAsB;QACtB;;;IAGJ;QAEI,wDAAgC;QAChC,gDACI,0JACI;QACR;;;IAGJ;QAEI,4DAA2C;QAC3C"
+}

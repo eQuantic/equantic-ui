@@ -1,0 +1,4 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.DragFilesLeft() -> void
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.DragFilesOver(eQuantic.UI.Primitives.Point point) -> bool
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.DropFiles(eQuantic.UI.Primitives.Point point, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.PickedFile!>! files) -> bool
