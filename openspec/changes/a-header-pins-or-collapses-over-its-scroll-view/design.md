@@ -177,6 +177,7 @@ semantics walk reads layout order, so the header would be heard after its rows.
 | `Pinned.CollapseExtent` | Primitives | the realizer twin of Flutter's `maxExtent - minExtent`; `Pinned` stays the one node every header lowers to, so the web's sticky and Photon's pin are written once each |
 | `BoxStyle.Collapsed` | Primitives | beside `Scrolled`: one more diff a box lays over its base; the word is Flutter's (`collapsedHeight`, `CollapseMode`) |
 | `CollapseMode { Parallax, Pin, None }` | Primitives | Flutter's enum, in its order; append-only from birth (`EnumValueAbiTests`) |
+| `SliverContext(IAppTheme Theme)` | Components | handed beside the constraints to `Layout` and `Build` (decision 7 of the open questions): what a Flutter sliver reads from its `BuildContext` |
 | `SliverConstraints.Overlap` | Components | Flutter's `overlap`: here the extent the pinned headers BEFORE the sliver keep over the viewport's start, which is constant per configuration, so it changes no built range. A section header pins at it, under the app bar |
 | `SliverGeometry.MaxScrollObstructionExtent` | Components | Flutter's: what a pinned header keeps over the start (`minExtent`); the view adds it to the overlap of the slivers after it. A group reports 0 outward, since its header lets go at its end |
 | `SliverGeometry.Inner` | Components | the geometries of the slivers a group lays out. The view's "did a built range move" compares it recursively, because record equality compares a list by reference (measured) |
@@ -332,3 +333,14 @@ floating design below in #2158's body.
 5. **The collapsed members stay out of the box's transition**, so the look follows the finger.
 6. **`AppBar.Scrolled` goes**, under the preview rule, with one Upgrading line under "To 0.2.0-preview.80" pointing to
    `BoxStyle.Scrolled`.
+7. **A sliver is handed the view's context beside its constraints**: `Layout(SliverConstraints, SliverContext)` and
+   `Build(SliverConstraints, SliverContext)`, `SliverContext` a sealed record carrying `IAppTheme Theme` (and the place
+   for text direction and text scale later). `SliverAppBar`'s geometry needs the slot's toolbar height
+   (`MaterialTheme` sets 64), and a `Sliver` has no `ComponentContext`. The theme is NOT a member of
+   `SliverConstraints`: those are per sliver and geometric, computed from each sliver's position, while the theme is
+   ambient and the same for all; Flutter keeps the two apart too (its `SliverAppBar` reads `Theme.of(context)` at build
+   and bakes the extents into its delegate), and in the record the theme's identity would join its equality.
+   `CustomScrollView` keeps the context of its last `Build` for `OnScrolled`. An app's own sliver meets the break; one
+   Upgrading line says so.
+8. **The title's heading**: a `Text` title becomes the bar's level-1 heading, as `AppBar`'s string does; any other node
+   is drawn as given and states its own semantics (the vocabulary has no heading wrapper).
