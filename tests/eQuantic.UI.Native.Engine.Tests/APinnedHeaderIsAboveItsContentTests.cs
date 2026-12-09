@@ -134,4 +134,41 @@ public class APinnedHeaderIsAboveItsContentTests
         host.Tap(100, 20).Should().BeTrue();
         pressed.Should().Equal(["floating"]);
     }
+
+    /// <summary>A pinned header's status line and a row's, both changing on the same frame.</summary>
+    private sealed class Statuses : StatefulComponent
+    {
+        private string _header = "Header idle";
+        private string _row = "Row idle";
+
+        public void Change() => SetState(() =>
+        {
+            _header = "Header saved";
+            _row = "Row saved";
+        });
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var content = new Column(gap: 0) { Width = SizeValue.Fill };
+            content.Add(new Pinned(new LiveRegion(new Text(_header, TypeRole.BodyM)) { Label = "Header status" }));
+            content.Add(new LiveRegion(new Text(_row, TypeRole.BodyM)) { Label = "Row status" });
+            return new ScrollView(content) { Width = SizeValue.Fill, Height = 200 };
+        }
+    }
+
+    /// <summary>A reader hears two regions that change together in the document's order, as the web announces them:
+    /// the header's first, painted after the rows or not.</summary>
+    [Fact]
+    public void TwoRegionsThatChangeTogether_AreSaidInTheDocumentsOrder()
+    {
+        var page = new Statuses();
+        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        host.TakeAnnouncements();
+
+        page.Change();
+        host.RenderFrame(new DisplayListBuilder(), 2000);
+
+        host.TakeAnnouncements().Select(said => said.Label).Should().Equal(["Header status", "Row status"]);
+    }
 }

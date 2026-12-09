@@ -242,8 +242,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// containing block, so what it can cover is its parent's content.
     /// <para>
     /// What follows the document and not the paint stays at the header's place among its siblings: its focus stops,
-    /// which Tab walks in order, and its shortcuts, of which the last declared answers a chord
-    /// (<see cref="InputSink.ReturnToDocument"/>).
+    /// which Tab walks in order, its shortcuts, of which the last declared answers a chord, and its live regions, said
+    /// in their order (<see cref="InputSink.ReturnToDocument"/>).
     /// </para>
     /// </summary>
     private void EmitChildren(EmitState inner)
@@ -283,9 +283,12 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
                     || (other.Place.Stops == child.Place.Stops && other.Index > child.Index) ? moved.Stops : 0;
                 var shortcuts = other.Place.Shortcuts > child.Place.Shortcuts
                     || (other.Place.Shortcuts == child.Place.Shortcuts && other.Index > child.Index) ? moved.Shortcuts : 0;
+                var lives = other.Place.Lives > child.Place.Lives
+                    || (other.Place.Lives == child.Place.Lives && other.Index > child.Index) ? moved.Lives : 0;
                 raised[o] = other with
                 {
-                    Place = new InputSink.DocumentPlace(other.Place.Stops + stops, other.Place.Shortcuts + shortcuts),
+                    Place = new InputSink.DocumentPlace(other.Place.Stops + stops, other.Place.Shortcuts + shortcuts,
+                        other.Place.Lives + lives),
                 };
             }
         }
