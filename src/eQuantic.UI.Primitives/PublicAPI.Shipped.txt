@@ -822,6 +822,14 @@ eQuantic.UI.Primitives.DragDismiss
 eQuantic.UI.Primitives.DragDismiss.DragDismiss(eQuantic.UI.Primitives.VisualNode! child, System.Action? onDismiss = null) -> void
 eQuantic.UI.Primitives.DragDismiss.OnDismiss.get -> System.Action?
 eQuantic.UI.Primitives.DragDismiss.OnDismiss.init -> void
+eQuantic.UI.Primitives.DragItem
+eQuantic.UI.Primitives.DragItem.DragItem(eQuantic.UI.Primitives.VisualNode! child, string! id) -> void
+eQuantic.UI.Primitives.DragItem.Enabled.get -> bool
+eQuantic.UI.Primitives.DragItem.Enabled.init -> void
+eQuantic.UI.Primitives.DragItem.Id.get -> string!
+eQuantic.UI.Primitives.DragItem.Id.init -> void
+eQuantic.UI.Primitives.DragItem.Name.get -> string!
+eQuantic.UI.Primitives.DragItem.Name.init -> void
 eQuantic.UI.Primitives.Draggable
 eQuantic.UI.Primitives.Draggable.Axis.get -> eQuantic.UI.Primitives.DragAxis
 eQuantic.UI.Primitives.Draggable.Axis.init -> void
@@ -866,6 +874,28 @@ eQuantic.UI.Primitives.DropTarget.OnDragOverChanged.get -> System.Action<bool>?
 eQuantic.UI.Primitives.DropTarget.OnDragOverChanged.init -> void
 eQuantic.UI.Primitives.DropTarget.OnDropped.get -> System.Action<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.PickedFile!>!>!
 eQuantic.UI.Primitives.DropTarget.OnDropped.init -> void
+eQuantic.UI.Primitives.DropZone
+eQuantic.UI.Primitives.DropZone.Accepts.get -> System.Func<eQuantic.UI.Primitives.ZoneDrop!, bool>?
+eQuantic.UI.Primitives.DropZone.Accepts.init -> void
+eQuantic.UI.Primitives.DropZone.Announcements.get -> eQuantic.UI.Primitives.ZoneAnnouncements?
+eQuantic.UI.Primitives.DropZone.Announcements.init -> void
+eQuantic.UI.Primitives.DropZone.Describes.get -> System.Func<eQuantic.UI.Primitives.ZoneDrop!, string!>?
+eQuantic.UI.Primitives.DropZone.Describes.init -> void
+eQuantic.UI.Primitives.DropZone.DropZone(eQuantic.UI.Primitives.VisualNode! child, string! id, System.Action<eQuantic.UI.Primitives.ZoneDrop!>! onDropped, eQuantic.UI.Primitives.ZoneAnnouncements? announcements = null) -> void
+eQuantic.UI.Primitives.DropZone.Enabled.get -> bool
+eQuantic.UI.Primitives.DropZone.Enabled.init -> void
+eQuantic.UI.Primitives.DropZone.Group.get -> string!
+eQuantic.UI.Primitives.DropZone.Group.init -> void
+eQuantic.UI.Primitives.DropZone.Id.get -> string!
+eQuantic.UI.Primitives.DropZone.Id.init -> void
+eQuantic.UI.Primitives.DropZone.Label.get -> string!
+eQuantic.UI.Primitives.DropZone.Label.init -> void
+eQuantic.UI.Primitives.DropZone.OnDropped.get -> System.Action<eQuantic.UI.Primitives.ZoneDrop!>!
+eQuantic.UI.Primitives.DropZone.OnDropped.init -> void
+eQuantic.UI.Primitives.DropZone.OnHovered.get -> System.Action<eQuantic.UI.Primitives.ZoneDrop?>?
+eQuantic.UI.Primitives.DropZone.OnHovered.init -> void
+eQuantic.UI.Primitives.DropZone.Step.get -> eQuantic.UI.Primitives.Size
+eQuantic.UI.Primitives.DropZone.Step.init -> void
 eQuantic.UI.Primitives.EdgeInsets
 eQuantic.UI.Primitives.EdgeInsets.Bottom.get -> float
 eQuantic.UI.Primitives.EdgeInsets.Bottom.init -> void
@@ -1439,9 +1469,11 @@ eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Pri
 eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.CustomSingleChildLayout! node, TState state) -> TResult
 eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.DescriptionPart! node, TState state) -> TResult
 eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.DragDismiss! node, TState state) -> TResult
+eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.DragItem! node, TState state) -> TResult
 eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.Draggable! node, TState state) -> TResult
 eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.Drawing! node, TState state) -> TResult
 eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.DropTarget! node, TState state) -> TResult
+eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.DropZone! node, TState state) -> TResult
 eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.ExcludeSemantics! node, TState state) -> TResult
 eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.Flexible! node, TState state) -> TResult
 eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.Grid! node, TState state) -> TResult
@@ -3868,6 +3900,39 @@ eQuantic.UI.Primitives.WindowSizeClasses
 eQuantic.UI.Primitives.ZeroConstructsAttribute
 eQuantic.UI.Primitives.ZeroConstructsAttribute.Reason.get -> string!
 eQuantic.UI.Primitives.ZeroConstructsAttribute.ZeroConstructsAttribute(string! reason) -> void
+eQuantic.UI.Primitives.ZoneAnnouncements
+eQuantic.UI.Primitives.ZoneAnnouncements.<Clone>$() -> eQuantic.UI.Primitives.ZoneAnnouncements!
+eQuantic.UI.Primitives.ZoneAnnouncements.Deconstruct(out string! Instructions, out string! PickedUp, out string! Moved, out string! Refused, out string! Dropped, out string! PutBack) -> void
+eQuantic.UI.Primitives.ZoneAnnouncements.Dropped.get -> string!
+eQuantic.UI.Primitives.ZoneAnnouncements.Dropped.init -> void
+eQuantic.UI.Primitives.ZoneAnnouncements.Equals(eQuantic.UI.Primitives.ZoneAnnouncements? other) -> bool
+eQuantic.UI.Primitives.ZoneAnnouncements.Instructions.get -> string!
+eQuantic.UI.Primitives.ZoneAnnouncements.Instructions.init -> void
+eQuantic.UI.Primitives.ZoneAnnouncements.Moved.get -> string!
+eQuantic.UI.Primitives.ZoneAnnouncements.Moved.init -> void
+eQuantic.UI.Primitives.ZoneAnnouncements.PickedUp.get -> string!
+eQuantic.UI.Primitives.ZoneAnnouncements.PickedUp.init -> void
+eQuantic.UI.Primitives.ZoneAnnouncements.PutBack.get -> string!
+eQuantic.UI.Primitives.ZoneAnnouncements.PutBack.init -> void
+eQuantic.UI.Primitives.ZoneAnnouncements.Refused.get -> string!
+eQuantic.UI.Primitives.ZoneAnnouncements.Refused.init -> void
+eQuantic.UI.Primitives.ZoneAnnouncements.ZoneAnnouncements(string! Instructions, string! PickedUp, string! Moved, string! Refused, string! Dropped, string! PutBack) -> void
+eQuantic.UI.Primitives.ZoneDrop
+eQuantic.UI.Primitives.ZoneDrop.<Clone>$() -> eQuantic.UI.Primitives.ZoneDrop!
+eQuantic.UI.Primitives.ZoneDrop.Deconstruct(out string! Item, out string! From, out string! To, out eQuantic.UI.Primitives.Point Position) -> void
+eQuantic.UI.Primitives.ZoneDrop.Equals(eQuantic.UI.Primitives.ZoneDrop? other) -> bool
+eQuantic.UI.Primitives.ZoneDrop.From.get -> string!
+eQuantic.UI.Primitives.ZoneDrop.From.init -> void
+eQuantic.UI.Primitives.ZoneDrop.Item.get -> string!
+eQuantic.UI.Primitives.ZoneDrop.Item.init -> void
+eQuantic.UI.Primitives.ZoneDrop.Pointer.get -> eQuantic.UI.Primitives.Point
+eQuantic.UI.Primitives.ZoneDrop.Pointer.init -> void
+eQuantic.UI.Primitives.ZoneDrop.Position.get -> eQuantic.UI.Primitives.Point
+eQuantic.UI.Primitives.ZoneDrop.Position.init -> void
+eQuantic.UI.Primitives.ZoneDrop.To.get -> string!
+eQuantic.UI.Primitives.ZoneDrop.To.init -> void
+eQuantic.UI.Primitives.ZoneDrop.ZoneDrop(string! Item, string! From, string! To, eQuantic.UI.Primitives.Point Position) -> void
+eQuantic.UI.Primitives.ZonePlacement
 override abstract eQuantic.UI.Primitives.ArtworkPattern.<Clone>$() -> eQuantic.UI.Primitives.ArtworkPattern!
 override eQuantic.UI.Primitives.AdaptiveNode.NodeKind.get -> string!
 override eQuantic.UI.Primitives.Adjustable.NodeKind.get -> string!
@@ -3930,6 +3995,7 @@ override eQuantic.UI.Primitives.DensityPair.ToString() -> string!
 override eQuantic.UI.Primitives.DescriptionPart.NodeKind.get -> string!
 override eQuantic.UI.Primitives.DivergingScale.GetHashCode() -> int
 override eQuantic.UI.Primitives.DragDismiss.NodeKind.get -> string!
+override eQuantic.UI.Primitives.DragItem.NodeKind.get -> string!
 override eQuantic.UI.Primitives.Draggable.NodeKind.get -> string!
 override eQuantic.UI.Primitives.DrawingPattern.<Clone>$() -> eQuantic.UI.Primitives.DrawingPattern!
 override eQuantic.UI.Primitives.DrawingPattern.Equals(object? obj) -> bool
@@ -3937,6 +4003,7 @@ override eQuantic.UI.Primitives.DrawingPattern.GetHashCode() -> int
 override eQuantic.UI.Primitives.DrawingPattern.PatternKind.get -> eQuantic.UI.Primitives.PatternKind
 override eQuantic.UI.Primitives.DrawingPattern.ToString() -> string!
 override eQuantic.UI.Primitives.DropTarget.NodeKind.get -> string!
+override eQuantic.UI.Primitives.DropZone.NodeKind.get -> string!
 override eQuantic.UI.Primitives.EdgeInsets.GetHashCode() -> int
 override eQuantic.UI.Primitives.ExcludeSemantics.NodeKind.get -> string!
 override eQuantic.UI.Primitives.FieldError.Equals(object? obj) -> bool
@@ -4146,6 +4213,12 @@ override eQuantic.UI.Primitives.VectorSegment.GetHashCode() -> int
 override eQuantic.UI.Primitives.VectorShape.GetHashCode() -> int
 override eQuantic.UI.Primitives.VectorStop.GetHashCode() -> int
 override eQuantic.UI.Primitives.WebContent.GetHashCode() -> int
+override eQuantic.UI.Primitives.ZoneAnnouncements.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.ZoneAnnouncements.GetHashCode() -> int
+override eQuantic.UI.Primitives.ZoneAnnouncements.ToString() -> string!
+override eQuantic.UI.Primitives.ZoneDrop.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.ZoneDrop.GetHashCode() -> int
+override eQuantic.UI.Primitives.ZoneDrop.ToString() -> string!
 override sealed eQuantic.UI.Primitives.AdaptiveNode.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
 override sealed eQuantic.UI.Primitives.Adjustable.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
 override sealed eQuantic.UI.Primitives.Anchored.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
@@ -4164,11 +4237,13 @@ override sealed eQuantic.UI.Primitives.CustomSingleChildLayout.Accept<TState, TR
 override sealed eQuantic.UI.Primitives.CustomSingleChildLayout.NodeKind.get -> string!
 override sealed eQuantic.UI.Primitives.DescriptionPart.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
 override sealed eQuantic.UI.Primitives.DragDismiss.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
+override sealed eQuantic.UI.Primitives.DragItem.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
 override sealed eQuantic.UI.Primitives.Draggable.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
 override sealed eQuantic.UI.Primitives.Drawing.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
 override sealed eQuantic.UI.Primitives.Drawing.NodeKind.get -> string!
 override sealed eQuantic.UI.Primitives.DrawingPattern.Equals(eQuantic.UI.Primitives.ArtworkPattern? other) -> bool
 override sealed eQuantic.UI.Primitives.DropTarget.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
+override sealed eQuantic.UI.Primitives.DropZone.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
 override sealed eQuantic.UI.Primitives.ExcludeSemantics.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
 override sealed eQuantic.UI.Primitives.Flexible.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
 override sealed eQuantic.UI.Primitives.Grid.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
@@ -4610,6 +4685,15 @@ static eQuantic.UI.Primitives.WebContent.Url(string! address) -> eQuantic.UI.Pri
 static eQuantic.UI.Primitives.WebContent.operator !=(eQuantic.UI.Primitives.WebContent left, eQuantic.UI.Primitives.WebContent right) -> bool
 static eQuantic.UI.Primitives.WebContent.operator ==(eQuantic.UI.Primitives.WebContent left, eQuantic.UI.Primitives.WebContent right) -> bool
 static eQuantic.UI.Primitives.WindowSizeClasses.FromWidth(float dp) -> eQuantic.UI.Primitives.WindowSizeClass
+static eQuantic.UI.Primitives.ZoneAnnouncements.operator !=(eQuantic.UI.Primitives.ZoneAnnouncements? left, eQuantic.UI.Primitives.ZoneAnnouncements? right) -> bool
+static eQuantic.UI.Primitives.ZoneAnnouncements.operator ==(eQuantic.UI.Primitives.ZoneAnnouncements? left, eQuantic.UI.Primitives.ZoneAnnouncements? right) -> bool
+static eQuantic.UI.Primitives.ZoneDrop.operator !=(eQuantic.UI.Primitives.ZoneDrop? left, eQuantic.UI.Primitives.ZoneDrop? right) -> bool
+static eQuantic.UI.Primitives.ZoneDrop.operator ==(eQuantic.UI.Primitives.ZoneDrop? left, eQuantic.UI.Primitives.ZoneDrop? right) -> bool
+static eQuantic.UI.Primitives.ZonePlacement.Furthest(float extent, float size, float step) -> float
+static eQuantic.UI.Primitives.ZonePlacement.KeyStep(float at, int direction, float extent, float size, float step) -> float?
+static eQuantic.UI.Primitives.ZonePlacement.Neighbour(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.Rect>! zones, int from, int across, int down) -> int
+static eQuantic.UI.Primitives.ZonePlacement.Place(float x, float y, eQuantic.UI.Primitives.Size item, eQuantic.UI.Primitives.Size zone, eQuantic.UI.Primitives.Size step) -> eQuantic.UI.Primitives.Point
+static eQuantic.UI.Primitives.ZonePlacement.Snap(float at, float extent, float size, float step) -> float
 static readonly eQuantic.UI.Primitives.BoxConstraints.Unbounded -> eQuantic.UI.Primitives.BoxConstraints!
 static readonly eQuantic.UI.Primitives.Color.Black -> eQuantic.UI.Primitives.Color
 static readonly eQuantic.UI.Primitives.Color.Transparent -> eQuantic.UI.Primitives.Color
