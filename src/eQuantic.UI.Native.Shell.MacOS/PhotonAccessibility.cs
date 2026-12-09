@@ -310,6 +310,11 @@ internal static class PhotonAccessibility
         // What it says now, and nothing it said before: a value it no longer has is taken away (nil),
         // as are bounds a range no longer gives.
         SendVoid(element, Sel("setAccessibilityValue:"), node.Value is { } value ? NSString(value) : IntPtr.Zero);
+        // What describes it, which VoiceOver reads after its name and state (AXHelp, where WebKit puts aria-describedby):
+        // a field's helper or error, or how to sort the item it stands in (#1920, #1596). A node with none takes away
+        // what it said before.
+        SendVoid(element, Sel("setAccessibilityHelp:"),
+            node.Description is { Length: > 0 } described ? NSString(described) : IntPtr.Zero);
         if (node.Range is null && said?.Range is not null)
         {
             SendVoid(element, Sel("setAccessibilityMinValue:"), IntPtr.Zero);
