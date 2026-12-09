@@ -270,7 +270,7 @@ public class FlutterParityPinTests
         // Box's is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
-            && Descendants("SingleChildNode") == 39 && Has("FlexNode")
+            && Descendants("SingleChildNode") == 40 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),
 
         // 2 — layout
@@ -421,6 +421,11 @@ public class FlutterParityPinTests
         ["Semantics(namesRoute: true)"] = () => Has("LabelPart") && Has("DescriptionPart")
             && HasMember("SemanticNode", "Description")
             && WebRealizerCode().Contains("\"aria-describedby\"", StringComparison.Ordinal),
+        // A part named by its author: the node, and the web's lowering of it to the role that takes the name it writes
+        // (#1935). The lowering is named, since the img role alone is already the graphics'.
+        ["Semantics(label:)"] = () => Has("Semantics") && HasMember("Semantics", "Label")
+            && WebRealizerCode().Contains("HtmlElement LowerSemantics(Semantics part)", StringComparison.Ordinal)
+            && WebRealizerCode().Contains("{ [\"role\"] = \"img\" }", StringComparison.Ordinal),
         ["Localizations"] = () => Has("ICultureController") && Nothing("LocalizationsDelegate"),
         // The enum, the inherited node that sets it for a subtree, and the context member that reads it;
         // the web's half (the shell's dir, the logical CSS) is held by the Web and Server suites (#1568).
