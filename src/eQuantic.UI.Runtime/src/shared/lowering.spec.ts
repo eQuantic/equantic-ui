@@ -303,6 +303,25 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
     expect(effectiveStyle(node)).not.toContain('cursor');
   });
 
+  /** C# twin: HitSlopTests (#622), where the lift goes through a child that draws no box and stops at one that does. */
+  it('Pressable lifts nothing under a child that draws a box, whatever its classes are called (#2133)', () => {
+    // `height:38px` hashes to `vc191n`: as `eq-vc191n`, the child read as an adaptive gate, which draws
+    // no box, and the box under it was lifted in the browser and not on the server.
+    const pressable: VisualNodeValue = {
+      nodeKind: 'pressable',
+      child: box(
+        { width: { kind: 'fixed', value: 36 }, height: { kind: 'fixed', value: 38 } },
+        box({ width: { kind: 'fixed', value: 16 } }),
+      ),
+      onPressed: () => {},
+    } as VisualNodeValue;
+
+    const node = lowerVisualNode(pressable, ctx);
+    const child = node.children[0];
+    expect(effectiveStyle(child)).toContain('height: 38px');
+    expect(child.children[0].attributes['class'] ?? '').not.toContain('eq-lift');
+  });
+
   it('Flexible lowers to basis-zero grow with min-width 0 (truncation contract)', () => {
     const row: VisualNodeValue = {
       nodeKind: 'row',
