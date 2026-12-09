@@ -164,6 +164,19 @@ public class ListDetailTests
         (heading.Role, heading.Label, heading.HeadingLevel).Should().Be((SemanticRole.StaticText, "Inbox", 1));
     }
 
+    /// <summary>A string still reads through the builder, and the bar makes it the screen's one heading, as it
+    /// makes any title.</summary>
+    [Fact]
+    public void AStringTitle_ThroughItsBuilder_IsTheScreensOneHeading()
+    {
+        var host = new PhotonHost(new ListDetail(Inbox) { ListTitle = () => "Inbox" },
+            PhotonTheme.Instance, ThemeMode.Light, 390, 700);
+        host.RenderFrame(new DisplayListBuilder());
+
+        var heading = host.Semantics().Where(node => node.HeadingLevel > 0).Should().ContainSingle().Subject;
+        (heading.Role, heading.Label, heading.HeadingLevel).Should().Be((SemanticRole.StaticText, "Inbox", 1));
+    }
+
     private sealed class Probe(string marker) : StatefulComponent
     {
         public int Builds { get; private set; }

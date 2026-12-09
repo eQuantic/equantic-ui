@@ -10,8 +10,9 @@ builder SHALL draw no bar, as a null string did. No node of the built tree SHALL
 #### Scenario: A string title, through the builder
 
 - **WHEN** an app writes `ListDetail(list) { ListTitle = () => "Inbox" }`
-- **THEN** on both targets the list pane's bar reads `StaticText "Inbox" (level 1)` in each shape that shows it,
-  and the transpiled module converts the string through the twin's `VisualNode.fromString`
+- **THEN** the list pane's bar holds the words as the level-1 heading in each shape that shows it (an `h1` on the
+  web, `StaticText "Inbox"` at level 1 on Photon), and the transpiled module converts the string through the twin's
+  `VisualNode.fromString`
 
 #### Scenario: A title of the app's own
 

@@ -222,6 +222,20 @@ public class ListDetailTests
             "the glyph and the words are one level-1 heading, as the bar makes any title");
     }
 
+    /// <summary>A string still reads through the builder: the words are phrasing content, so the bar's heading is
+    /// an <c>h1</c> in each shape, as it was when the title was a string.</summary>
+    [Fact]
+    public void AStringTitle_ThroughItsBuilder_IsAnH1_InEachShape()
+    {
+        var html = Render(new ListDetail(Inbox) { ListTitle = () => "Inbox" });
+
+        var headings = Walk(html).Where(node => node.Tag == "h1").ToList();
+
+        headings.Should().HaveCount(2, "nothing is chosen, so the list's bar is in both shapes");
+        headings.Should().OnlyContain(heading => TextsIn(heading).SequenceEqual(new[] { "Inbox" }),
+            "each shape's bar holds its own heading of the words");
+    }
+
     /// <summary>Nothing chosen on a phone means the LIST is the screen: no detail bar, and no back
     /// affordance to a place the reader never left.</summary>
     [Fact]

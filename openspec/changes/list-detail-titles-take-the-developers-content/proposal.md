@@ -35,7 +35,8 @@ defect #366 measured. Passing would mean narrowing the guard, and a guard does n
 - **The catalog baseline**: `ListDetail.ListTitle` and `ListDetail.Title` leave
   `tests/eQuantic.UI.Web.Tests/Coverage/catalog-customization/lists-and-tables.baseline.txt`, regenerated with
   `EQ_UPDATE_CATALOG_CUSTOMIZATION=1`, and only those two entries leave.
-- **The twins**: `ListDetail.ts` and `UI.ts` are regenerated, never hand-edited.
+- **The twin**: `ListDetail.ts` is regenerated, never hand-edited. The `UI` factory mirrors the constructor, which the
+  titles are not part of (they are init slots), so it does not change.
 - **The `equantic-native` template's list-detail shell** sets its titles through builders, in the same pull request.
 - **Documentation**: the wiki's Components page (five languages) shows the builder form, and Upgrading (English and
   Portuguese) carries one migration line under "To 0.2.0-preview.80", `Title = "Inbox"` becoming
@@ -43,8 +44,8 @@ defect #366 measured. Passing would mean narrowing the guard, and a guard does n
 
 ## Proof
 
-- `Title = () => "Inbox"` crosses to the twin's `VisualNode.fromString`: read in the transpiled module, and executed
-  on both sides.
+- `Title = () => "Inbox"` crosses to the twin's `VisualNode.fromString`: read in the transpiled module of a page that
+  sets it, while the twin's pinned `ListDetail` calls the builder in each pane.
 - A stateful title of the app's own mounts once per shape, on the web and on Photon, and the test fails on a version
   that builds the title once and hands the one instance to both shapes.
 
@@ -56,7 +57,7 @@ defect #366 measured. Passing would mean narrowing the guard, and a guard does n
 
 ## Impact
 
-- `src/eQuantic.UI.Components/ListDetail.cs`, its factory in `UI`, and `PublicAPI.Unshipped` of Components.
+- `src/eQuantic.UI.Components/ListDetail.cs` and `PublicAPI.Unshipped` of Components.
 - Tests: `ListDetailTests` on both targets gain a title that is a node of the app's own (a `Row` of a glyph and a
   text) and a stateful title probe built once per shape, and keep `NoNodeIsReachableByTwoPaths` unchanged.
 - Call sites that set the titles today: the tests on both targets and the `equantic-native` template's list-detail
