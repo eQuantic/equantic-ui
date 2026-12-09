@@ -22,3 +22,5 @@ eQuantic.UI.Components.SliverPersistentHeader.MinExtent.get -> float
 eQuantic.UI.Components.SliverPersistentHeader.Pinned.get -> bool
 override eQuantic.UI.Components.SliverPersistentHeader.Layout(eQuantic.UI.Components.SliverConstraints! constraints) -> eQuantic.UI.Components.SliverGeometry!
 override eQuantic.UI.Components.SliverPersistentHeader.Build(eQuantic.UI.Components.SliverConstraints! constraints) -> eQuantic.UI.Primitives.VisualNode!
+*REMOVED*eQuantic.UI.Components.AppBar.Scrolled.get -> bool
+*REMOVED*eQuantic.UI.Components.AppBar.Scrolled.init -> void

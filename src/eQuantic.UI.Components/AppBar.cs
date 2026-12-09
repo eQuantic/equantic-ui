@@ -6,9 +6,10 @@ namespace eQuantic.UI.Components;
 /// The design system's AppBar (spec B3): a 56dp bar — title 20/600 single-line ellipsis, optional
 /// leading (48×48 back IconButton by convention), up to THREE trailing Standard IconButtons
 /// (overflow goes to an ActionSheet, Phase C — more than 3 throws). Horizontal padding 4dp; the
-/// title gets 12dp when there is no leading slot. v1 fences: the scrolled Surface+E2 elevation
-/// swap joins the scroll-linking system; safe-area top painting joins the host insets; titleAlign
-/// Platform (iOS center) joins the platform services — v1 renders leading-aligned.
+/// title gets 12dp when there is no leading slot. The scrolled Surface+E2 elevation swap is
+/// declared in the bar's <see cref="BoxStyle.Scrolled"/>, so a bar inside a header follows that header's scroll. v1
+/// fences: safe-area top painting joins the host insets; titleAlign Platform (iOS center) joins the platform
+/// services — v1 renders leading-aligned.
 /// <para>
 /// The title is the screen's LEVEL-1 HEADING (spec B3 a11y). Nothing checks that a screen has only
 /// one — that assert is the handoff's and is still missing — but the bar is the screen's name, so a
@@ -47,51 +48,26 @@ public sealed class AppBar : StatelessComponent
             : value;
     }
 
-    /// <summary>Scrolled state (owner-driven until scroll linking): Surface fill under the content.</summary>
-    public bool Scrolled { get; init; }
-
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
         // The instance's style over the theme's Navigation slot, then the component's own (§3.10).
         var slot = NavigationTheme.Merge(theme.Navigation, Style);
-        var row = new Row(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Cross = CrossAlign.Center,
-        };
-        if (Leading is { } leading) row.Add(leading);
-
-        // The SCREEN's heading (spec B3 a11y), not a size: the bar names where you are, so it is the
-        // one level-1 on the page and the anchor a reader jumps to. The level is independent of the
-        // type scale — the StyleOverride beside it is what the title LOOKS like — so declaring it
-        // moves nothing on screen and gives the web its `h1` and the bridges their heading trait.
-        var title = new Text(Title, TypeRole.Title, slot?.TitleColor ?? theme.TextPrimary, maxLines: 1)
-        {
-            HeadingLevel = 1,
-            StyleOverride = new TypeStyle(slot?.TitleSize ?? 20, slot?.TitleLineHeight ?? 26,
-                slot?.TitleWeight ?? FontWeight.SemiBold, 0, 1.3f),
-        };
-        var titleGap = slot?.TitleGap ?? Space.S2;
-        var titlePad = new Box(new BoxStyle
-        {
-            Padding = new EdgeInsets(Leading is null ? slot?.TitleInset ?? Space.S3 : titleGap, 0, titleGap, 0),
-        }, title);
-        row.Add(new Flexible(titlePad));
-
-        if (Actions is { } actions)
-        {
-            foreach (var action in actions) row.Add(action);
-        }
+        var toolbar = new NavigationToolbar(theme, slot, Leading, Actions);
+        var row = toolbar.Build(toolbar.Title(Title));
 
         return new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
             Height = slot?.AppBarHeight ?? 56,
             Padding = EdgeInsets.Symmetric(slot?.AppBarPaddingX ?? 4, 0),
-            Background = Scrolled ? slot?.Background ?? theme.Surface : null,
-            Elevation = Scrolled ? slot?.ScrolledElevation ?? 2 : 0,
+            // The scrolled look is the bar's to declare, not an owner's to flip: inside a header (a Pinned, or the bar
+            // of a SliverAppBar) it follows that header's scroll by itself (#1770).
+            Scrolled = new StyleDiff
+            {
+                Background = slot?.Background ?? theme.Surface,
+                Elevation = slot?.ScrolledElevation ?? 2,
+            },
         }, row);
     }
 }

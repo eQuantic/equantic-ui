@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "NavigationToolbar.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/NavigationToolbar.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;;IAaA;QAE+B;QACO;QACL;QACe;QASxC;QACA;QACA;QACA;;;IAfuB;IACO;IACL;IACe;;IAoB5C;QACI;;;IAUJ;QAEI;QAMA;QAAA,uCAA6B;QAE7B;YAEI;;YAIA;YACA;YAIA;;QAGJ;QAAA;YAEI,4DAAgC;;QAEpC;;;IAhER"
+}

@@ -206,6 +206,7 @@ export { MoneyInput } from './MoneyInput';
 export { NameBox } from './NameBox';
 export { NavItem } from './NavItem';
 export { NavigationRail } from './NavigationRail';
+export { NavigationToolbar } from './NavigationToolbar';
 export { NodeElement } from './NodeElement';
 export { NodeSlots } from './NodeSlots';
 export { NumberInput } from './NumberInput';
