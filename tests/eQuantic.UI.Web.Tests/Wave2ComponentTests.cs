@@ -27,7 +27,8 @@ public class Wave2ComponentTests
         {
             Selected = true,
         });
-        selected.Children[0].Children[0].Children[0].Children[0].Attributes["d"]
+        // The glyph's path wherever the button draws it: the icon is a node now, in a box that states its look (#2091).
+        Walk(selected).Single(element => element.Tag == "path").Attributes["d"]
             .Should().Be(IconRegistry.Path(Icons.HeartFilled), "selected swaps outline → filled glyph");
     }
 
