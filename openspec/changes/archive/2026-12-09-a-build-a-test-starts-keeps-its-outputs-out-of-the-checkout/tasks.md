@@ -16,5 +16,5 @@
 
 ## 4. Proof and documentation
 
-- [ ] 4.1 The full local suites: Compiler, Web, Server, Design, native engine and Conformance whole
+- [x] 4.1 The full local suites: Compiler, Web, Server, Design, native engine and Conformance whole
 - [x] 4.2 One ledger entry under `docs/ledger/` citing #2011
