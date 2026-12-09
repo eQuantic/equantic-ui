@@ -1,0 +1,4 @@
+{
+  "deltaBytes": 6111,
+  "bought": "one focus manager written once for both targets, the Focus and FocusScope nodes and the web driver that walks Tab with it, in place of the focus trap\u0027s own walk (#1897)"
+}
