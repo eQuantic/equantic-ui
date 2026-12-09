@@ -9,12 +9,16 @@
 //                 draws it over black, so the browser's red channel is the mask (the browsers blend sRGB-encoded
 //                 values, so white at a over black is a), and the PNG, drawn on nothing, holds it as alpha. Compared at every pixel within 2/255: the browsers draw the
 //                 geometry within 0.5 and the stop rules within 0.95 (measured), the Reference within 1.
-//   azulejo-hero  the hero's field over Cura's cream, every channel. Within 4/255 at 99% of pixels: Photon blends in
-//                 linear light and the browsers in sRGB-encoded values, which over these pale colours differs by 3 at
-//                 most (computed), and the PNG quantizes by 1. At any pixel within the edge bound below, measured on
-//                 the antialiased edges of the tile's circles, where two rasterizers differ.
-//   the slabs     FENCED, not compared: a translucent white over a dark ground differs by up to 56/255 between the two
-//                 blending spaces, which is Bug #1953. Each target's own golden holds them.
+//   azulejo-hero  the hero's field over Cura's cream, every channel. Within 4/255 at 99% of pixels, the bound the
+//                 design recorded while Photon still blended in linear light (#1953): both targets blend the encoded
+//                 values now, and Chrome is 0.07% of the pixels beyond 4 and 0.22% beyond 2. At any pixel within the
+//                 edge bound below, measured on the antialiased edges of the tile's circles, where two rasterizers
+//                 differ.
+//   the slabs     azulejo-quote, azulejo-pre-registration and azulejo-get-started, each on the cream, every channel, as
+//                 the hero: a faint white over a dark ground, which both targets blend in the same space (#1953). The
+//                 goldens Photon drew while it blended in linear light were up to 55/255 from Chrome, 7% to 29% of the
+//                 pixels beyond 4. At any pixel within the slab's edge bound, measured on the arc of a slab's rounded
+//                 corner.
 //
 // A scene that does not match fails the run, naming the scene, its worst pixel and where the browser's picture and an
 // amplified diff were written.
@@ -47,6 +51,15 @@ const double HeroShare = 0.99;
 // the first run was 7/255 in Chrome 157 and 5/255 in Firefox 159, on Apple silicon, so 8 leaves one step of rounding to
 // the next browser (the design allowed up to 24).
 const int HeroEdge = 8;
+// ...and a slab's, the arc of its rounded corner, where Chrome's coverage and Photon's differ most near 45 degrees: the
+// worst measured was 10/255 in Chrome 157, on the quote's top end corner, so 11 leaves one step of rounding.
+const int SlabEdge = 11;
+// A viewport tall enough for the whole page, so no scroller moves a scene and every scene is on the surface the capture
+// reads: a scene past its bottom is photographed as the page's ground, so that is a failure of its own.
+const int ViewportWidth = 1600;
+const int ViewportHeight = 4000;
+// The slabs, each held as the hero is, with its own edge bound.
+string[] Slabs = ["azulejo-quote", "azulejo-pre-registration", "azulejo-get-started"];
 
 string? url = null;
 string? outDir = null;
@@ -86,24 +99,23 @@ try
     await WaitForAnswer($"{url}/azulejo", TimeSpan.FromMinutes(3));
 
     (chrome, page) = await OpenBrowser();
-    // A viewport tall enough for the whole page, so no scroller moves a scene, at the device scale the PNGs were drawn at.
-    await page.Send("Emulation.setDeviceMetricsOverride", new { width = 1600, height = 2400, deviceScaleFactor = DeviceScale, mobile = false });
+    // The viewport, at the device scale the PNGs were drawn at.
+    await page.Send("Emulation.setDeviceMetricsOverride", new { width = ViewportWidth, height = ViewportHeight, deviceScaleFactor = DeviceScale, mobile = false });
     await page.Send("Page.enable");
     await page.Send("Page.navigate", new { url = $"{url}/azulejo" });
-    await Until(async () => await page.Evaluate(
-            "document.readyState === 'complete' && !!document.getElementById('fade-probe') && !!document.getElementById('azulejo-hero')")
+    var scenes = string.Join(" && ", new[] { "fade-probe", "azulejo-hero" }.Concat(Slabs)
+        .Select(scene => $"!!document.getElementById('{scene}')"));
+    await Until(async () => await page.Evaluate($"document.readyState === 'complete' && {scenes}")
         is JsonValue loaded && loaded.GetValue<bool>(), TimeSpan.FromMinutes(1), "/azulejo did not load");
     // Two frames after the load, so what the page drew is on the surface the capture reads.
     await page.Evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))", awaitPromise: true);
 
     var probe = await Photograph(page, "fade-probe");
-    Compare("fade-probe", probe, Golden("fade-probe"), alpha: true);
+    Compare("fade-probe", probe, Golden("fade-probe"), alpha: true, edge: ProbeTolerance);
     var hero = await Photograph(page, "azulejo-hero");
-    Compare("azulejo-hero", hero, Golden("azulejo-hero"), alpha: false);
-
-    Console.WriteLine("fenced, not compared across targets: azulejo-quote, azulejo-pre-registration, azulejo-get-started. "
-        + "A translucent white over a dark ground blends in linear light on Photon and in sRGB-encoded values in a browser, "
-        + "up to 56/255 apart: Bug #1953. Photon's own goldens and the web's component pins hold them.");
+    Compare("azulejo-hero", hero, Golden("azulejo-hero"), alpha: false, edge: HeroEdge);
+    foreach (var slab in Slabs)
+        Compare(slab, await Photograph(page, slab), Golden(slab), alpha: false, edge: SlabEdge);
 }
 catch (Exception ex) when (ex is TimeoutException or InvalidOperationException or HttpRequestException)
 {
@@ -139,6 +151,9 @@ async Task<Image> Photograph(Cdp cdp, string scene)
         .AsArray().Select(v => v!.GetValue<double>()).ToArray();
     if (box.Any(v => Math.Abs(v - Math.Round(v)) > 1e-6))
         throw new InvalidOperationException($"{scene}: the page placed it at ({string.Join(", ", box)}), not on whole pixels");
+    if (box[0] < 0 || box[1] < 0 || box[0] + box[2] > ViewportWidth || box[1] + box[3] > ViewportHeight)
+        throw new InvalidOperationException($"{scene}: the page placed it at ({string.Join(", ", box)}), past the "
+            + $"{ViewportWidth}x{ViewportHeight} viewport the capture reads");
     var shot = await cdp.Send("Page.captureScreenshot", new
     {
         format = "png",
@@ -148,7 +163,7 @@ async Task<Image> Photograph(Cdp cdp, string scene)
     return Png.Decode(Convert.FromBase64String(shot["data"]!.GetValue<string>()));
 }
 
-void Compare(string scene, Image web, Image golden, bool alpha)
+void Compare(string scene, Image web, Image golden, bool alpha, int edge)
 {
     if ((web.Width, web.Height) != (golden.Width, golden.Height))
     {
@@ -183,7 +198,7 @@ void Compare(string scene, Image web, Image golden, bool alpha)
     var measured = $"{scene}: worst {worst}/255 at ({x}, {y}), {said}; {beyond} of {pixels} pixels ({share:P2}) beyond "
         + $"{(alpha ? ProbeTolerance : HeroTolerance)}/255";
 
-    var fails = alpha ? worst > ProbeTolerance : share > 1 - HeroShare || worst > HeroEdge;
+    var fails = alpha ? worst > ProbeTolerance : share > 1 - HeroShare || worst > edge;
     if (!fails)
     {
         Console.WriteLine(measured);
@@ -197,7 +212,7 @@ void Compare(string scene, Image web, Image golden, bool alpha)
     File.WriteAllBytes(diffPath, Png.Encode(web.Width, web.Height, diff));
     var bound = alpha
         ? $"the mask within {ProbeTolerance}/255 at every pixel"
-        : $"within {HeroTolerance}/255 at {HeroShare:P0} of pixels and {HeroEdge}/255 at any";
+        : $"within {HeroTolerance}/255 at {HeroShare:P0} of pixels and {edge}/255 at any";
     failures.Add($"{measured}, where it must be {bound}. The browser's picture: {webPath}; the diff (x8): {diffPath}");
 }
 
@@ -245,7 +260,7 @@ async Task<(Process, Cdp)> OpenBrowser()
     // sRGB as the output's colour space, whatever display the machine has: the PNG is sRGB.
     foreach (var argument in new[] { "--headless=new", "--remote-debugging-port=0", $"--user-data-dir={profile}",
         "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--force-color-profile=srgb",
-        "--window-size=1600,2400", "about:blank" })
+        $"--window-size={ViewportWidth},{ViewportHeight}", "about:blank" })
         start.ArgumentList.Add(argument);
     var process = Process.Start(start) ?? throw new InvalidOperationException($"{executable} did not start");
     // Until it is handed back, the browser is this method's to stop: a failure on the way (DevTools never listening,

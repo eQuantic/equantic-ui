@@ -5,7 +5,7 @@
  * clipped track, mirrored gradient halves, the 1.4s loop.
  */
 
-import { declarationFor, effectiveStyle, hashDeclaration, stateStyle } from './style-atomizer';
+import { atomicClass, declarationFor, effectiveStyle, stateStyle } from './style-atomizer';
 import { describe, expect, it } from 'vitest';
 import { photonTheme } from './design-system.generated';
 import { lowerVisualNode } from './lowering';
@@ -234,7 +234,8 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
   // fallback, which would hide the chain itself.
   const classesOf = (...patterns: (Grid | Drawn | Imaged)[]): string[] =>
     (lower(new Box(new BoxStyle({ width: 200, height: 200, patterns }))).attributes['class'] ?? '').split(' ');
-  const imageClass = (value: string): string => `eq-${hashDeclaration(declarationFor('background-image', value))}`;
+  const imageClass = (value: string): string =>
+    atomicClass(declarationFor('background-image', value));
 
   it('a default grid writes no list but the images and the sizes', () => {
     const style = styleOf(new GridPattern(56, photonTheme.border));

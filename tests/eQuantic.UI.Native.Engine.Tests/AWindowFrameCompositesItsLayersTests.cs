@@ -164,7 +164,7 @@ public class AWindowFrameCompositesItsLayersTests
     {
         var one = Pixel(pixels, InOneSquare);
         var both = Pixel(pixels, InBothSquares);
-        one.G.Should().BeInRange(150, 200, "half of a red square over white keeps half of the white's green");
+        one.G.Should().BeInRange(126, 130, "half of a red square over white keeps half of the white's green, 128 as the web blends it (#1953)");
         foreach (var (channel, alone, overlapped) in new[] { ("R", one.R, both.R), ("G", one.G, both.G), ("B", one.B, both.B) })
             Math.Abs(alone - overlapped).Should().BeLessThanOrEqualTo(1,
                 $"the overlap's {channel} is the group's, composited once, not the squares blended over each other " +
@@ -209,7 +209,7 @@ public class AWindowFrameCompositesItsLayersTests
         using var offscreen = backend.CreateSurface(Side, Side);
         var texture = ((MetalRenderTarget)((RhiSurface)drawable).Target).Texture;
 
-        backend.RenderToDrawable(frame, texture, MetalDevice.PixelFormatRgba8UnormSrgb, drawable: IntPtr.Zero);
+        backend.RenderToDrawable(frame, texture, MetalDevice.PixelFormatRgba8Unorm, drawable: IntPtr.Zero);
         // Waits, and the queue runs in order: the window's frame, committed unwaited, is drawn too.
         backend.Render(frame, offscreen);
 
