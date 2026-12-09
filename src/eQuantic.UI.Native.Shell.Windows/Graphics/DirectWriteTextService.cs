@@ -226,6 +226,7 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         var family = mono ? _monoFamily : _textFamily;
         var collection = _collection;
         var asked = (int)weight;
+        FontFile? variable = null;
         if (named is { Name.Length: > 0 })
         {
             // A family that ships files is set from the collection of the ONE file ShippedFaces.FileFor
@@ -247,6 +248,10 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
                     // weighs heavier than the file says. A heavier weight than a lighter file sets is
                     // asked for as it is, and DirectWrite emboldens what the family lacks.
                     if (ShippedFaces.IsDrawnAsItIs(file, weight)) asked = face.Weight;
+                    // A variable file is set on its weight axis below. Measured on Windows 11: asked at
+                    // the weight or at the file's own instance, its widths and its coverage are the same
+                    // once the axis is set, so no bold is laid over it.
+                    if (file.MinWeight < file.MaxWeight) variable = file;
                 }
                 else Primitives.FaceResolution.Missing(named.Name);
             }
@@ -262,6 +267,7 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
                 DWrite.StretchNormal, size, locale, &format), "text format creation");
         }
         Com.Check(DWrite.SetWordWrapping(format, DWrite.WordWrappingWrap), "word wrapping");
+        if (variable is not null) SetWeightAxis(format, variable, weight);
 
         // The face's ascent and descent at this size, so the line box centres the glyph run on
         // OUR grid exactly as the Mac does — layout and raster agree on where a baseline is.
@@ -272,6 +278,32 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         var created = new Format { Handle = format, Ascent = ascent, Descent = descent };
         _formats[key] = created;   // per-process cache (the documented lifetime fence)
         return created;
+    }
+
+    /// <summary>
+    /// Sets a variable file's <c>wght</c> axis at <paramref name="weight"/>, clamped to the range the family's
+    /// catalog gives the file, as CoreText's variation attribute does on the Mac and as a browser does from
+    /// an <c>@font-face</c> range (#1061). The axis is the format's (<c>IDWriteTextFormat3</c>, Windows 10
+    /// 1809 on), so every layout made from it is set there. Where the system predates it, the file's own
+    /// instance is drawn, as before.
+    /// </summary>
+    private static void SetWeightAxis(void* format, FontFile file, FontWeight weight)
+    {
+        var format3 = DWrite.QueryTextFormat3(format);
+        if (format3 is null) return;
+        try
+        {
+            var value = new DWrite.FontAxisValue
+            {
+                AxisTag = DWrite.AxisTagWeight,
+                Value = Math.Clamp((int)weight, file.MinWeight, file.MaxWeight),
+            };
+            Com.Check(DWrite.SetFontAxisValues(format3, &value, 1), "weight axis");
+        }
+        finally
+        {
+            Com.Release(format3);
+        }
     }
 
     private static (float Ascent, float Descent) FaceMetrics(void* collection, string family, int weight, uint style, float size)
