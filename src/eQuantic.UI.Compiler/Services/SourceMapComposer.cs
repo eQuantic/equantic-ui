@@ -93,11 +93,26 @@ public static class SourceMapComposer
     /// runtime's (#1108): every source named from that folder (a source outside it by its file name,
     /// never by the machine's layout), no source's text, and a position its module's map leads nowhere
     /// kept at the module, since one line of the bundle holds hundreds of them.
+    /// <para>
+    /// With <paramref name="mapsOf"/>, a source under its <c>Modules</c> folder carries its map in its <c>Maps</c> folder
+    /// instead, at the same place under it: the runtime's twins, whose maps are a build output and not committed beside
+    /// them (#2164).
+    /// </para>
     /// </summary>
-    public static void ComposeFile(string mapFile, string? namesFrom = null)
+    public static void ComposeFile(string mapFile, string? namesFrom = null, (string Modules, string Maps)? mapsOf = null)
     {
         var mapDirectory = Path.GetDirectoryName(Path.GetFullPath(mapFile))!;
         string Resolved(string source) => Path.GetFullPath(Path.Combine(mapDirectory, source));
+        string MapOf(string path)
+        {
+            if (mapsOf is var (modules, maps))
+            {
+                var relative = Path.GetRelativePath(Path.GetFullPath(modules), path);
+                if (!relative.StartsWith("..", StringComparison.Ordinal) && !Path.IsPathRooted(relative))
+                    return Path.Combine(Path.GetFullPath(maps), relative) + ".map";
+            }
+            return path + ".map";
+        }
         Func<string, string>? nameOf = namesFrom is null ? null : source =>
         {
             var path = Resolved(source);
@@ -108,7 +123,7 @@ public static class SourceMapComposer
         };
         File.WriteAllText(mapFile, Compose(File.ReadAllText(mapFile), source =>
         {
-            var inner = Resolved(source) + ".map";
+            var inner = MapOf(Resolved(source));
             return File.Exists(inner) ? File.ReadAllText(inner) : null;
         }, nameOf, carryText: namesFrom is null, stayWhenUntraced: namesFrom is not null));
     }

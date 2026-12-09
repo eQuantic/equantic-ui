@@ -56,7 +56,7 @@
         <WriteLinesToFile File="$(_EqTwinMapsReferences)" Lines="@(ReferencePath->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 
-    <Target Name="WriteTwinMaps" DependsOnTargets="_EqTwinMapInputs"
+    <Target Name="WriteTwinMaps" DependsOnTargets="_EqTwinMapInputs" Returns="$(EqTwinMapsDirectory)"
         Inputs="@(_EqTwinSource);$(_EqTwinMapsTool);$(_EqTwinMapsReferences)" Outputs="$(_EqTwinMapsStamp)">
         <Error Condition="!Exists('$(_EqTwinMapsTool)')"
           Text="eQuantic.UI.Runtime: eqc was not built at '$(_EqTwinMapsTool)', and the twins' maps cannot be written. The ProjectReference to eQuantic.Build orders it; a build that skipped it is a broken graph." />

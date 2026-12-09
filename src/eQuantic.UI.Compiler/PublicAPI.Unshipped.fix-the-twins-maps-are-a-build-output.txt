@@ -1,0 +1,15 @@
+#nullable enable
+eQuantic.UI.Compiler.Services.RuntimeTwins
+static readonly eQuantic.UI.Compiler.Services.RuntimeTwins.TranspiledPrimitivesFolders -> System.Collections.Generic.IReadOnlyList<string!>!
+const eQuantic.UI.Compiler.Services.RuntimeTwins.ImplicitUsings = "global using System;\nglobal using System.Collections.Generic;\nglobal using System.IO;\nglobal using System.Linq;\nglobal using System.Net.Http;\nglobal using System.Threading;\nglobal using System.Threading.Tasks;" -> string!
+static eQuantic.UI.Compiler.Services.RuntimeTwins.EngineSources(string! srcRoot) -> System.Collections.Generic.IEnumerable<string!>!
+static eQuantic.UI.Compiler.Services.RuntimeTwins.ModelSources(string! srcRoot) -> System.Collections.Generic.IReadOnlyList<string!>!
+static eQuantic.UI.Compiler.Services.RuntimeTwins.LibrarySources(string! srcRoot) -> System.Collections.Generic.IReadOnlyList<string!>!
+static eQuantic.UI.Compiler.Services.RuntimeTwins.Sources(string! srcRoot) -> System.Collections.Generic.IReadOnlyList<string!>!
+static eQuantic.UI.Compiler.Services.RuntimeTwins.ModulesDirectory(string! srcRoot) -> string!
+static eQuantic.UI.Compiler.Services.RuntimeTwins.Trees(string! srcRoot) -> System.Collections.Generic.IReadOnlyList<Microsoft.CodeAnalysis.SyntaxTree!>!
+static eQuantic.UI.Compiler.Services.RuntimeTwins.ImplicitUsingsTree(Microsoft.CodeAnalysis.CSharp.CSharpParseOptions? options = null) -> Microsoft.CodeAnalysis.SyntaxTree!
+static eQuantic.UI.Compiler.Services.RuntimeTwins.Compilation(System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.SyntaxTree!>! trees, System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.MetadataReference!>! references) -> Microsoft.CodeAnalysis.CSharp.CSharpCompilation!
+static eQuantic.UI.Compiler.Services.RuntimeTwins.Compiler(Microsoft.CodeAnalysis.Compilation! compilation, string! srcRoot) -> eQuantic.UI.Compiler.ComponentCompiler!
+*REMOVED*static eQuantic.UI.Compiler.Services.SourceMapComposer.ComposeFile(string! mapFile, string? namesFrom = null) -> void
+static eQuantic.UI.Compiler.Services.SourceMapComposer.ComposeFile(string! mapFile, string? namesFrom = null, (string! Modules, string! Maps)? mapsOf = null) -> void

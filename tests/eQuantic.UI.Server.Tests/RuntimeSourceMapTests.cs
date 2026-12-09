@@ -12,8 +12,9 @@ namespace eQuantic.UI.Server.Tests;
 /// The served runtime carries a map that leads a frame inside the SDK to the SDK's own C# (#1108).
 /// The runtime holds modules eqc transpiled from the SDK's C# beside the hand-written TypeScript, and
 /// it shipped no map, so the development overlay could only show a developer the runtime's
-/// JavaScript. The Server's build writes the map with the bundle and has eqc compose it with the map
-/// committed beside each transpiled module; the Server embeds it and answers it in Development.
+/// JavaScript. The Server's build writes the map with the bundle and has eqc compose it with each
+/// transpiled module's map, which the runtime's project writes (#2164); the Server embeds it and answers it in
+/// Development.
 /// </summary>
 public class RuntimeSourceMapTests
 {
@@ -26,7 +27,7 @@ public class RuntimeSourceMapTests
     /// <summary>
     /// End to end, against the bytes the Server serves: a statement of <c>SheetController</c>'s
     /// constructor, found in the served runtime, leads through the embedded map to the C# line the
-    /// module's own committed map gives that statement.
+    /// module's own map gives that statement.
     /// </summary>
     [Fact]
     public void TheServedRuntimesMap_LeadsATranspiledModulesCode_ToItsCSharp()
@@ -36,7 +37,10 @@ public class RuntimeSourceMapTests
         var module = File.ReadAllLines(Path.Combine(components, "SheetController.ts"));
         var tsLine = Array.FindIndex(module, line => line.Trim() == "this.revealVersion = 0;");
         tsLine.Should().BeGreaterThan(0, "the anchor is a statement SheetController's constructor holds");
-        using var stageOne = JsonDocument.Parse(File.ReadAllText(Path.Combine(components, "SheetController.ts.map")));
+        // The module's map is the runtime's project's build output (#2164), written when the Server's build composed
+        // the served runtime's map with it.
+        var maps = Path.Combine(root, "src", "eQuantic.UI.Runtime", "obj", "twin-maps");
+        using var stageOne = JsonDocument.Parse(File.ReadAllText(Path.Combine(maps, "SheetController.ts.map")));
         var expected = Mappings(stageOne.RootElement)[tsLine].Should().NotBeEmpty("eqc maps the statement").And.Subject.First();
 
         var runtime = Embedded("eQuantic.UI.Server.runtime.js");

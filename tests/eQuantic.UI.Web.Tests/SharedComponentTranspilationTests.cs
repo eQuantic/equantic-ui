@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using eQuantic.UI.Compiler;
+using eQuantic.UI.Compiler.Services;
 using FluentAssertions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -27,15 +28,7 @@ public class SharedComponentTranspilationTests
     /// never reach runtime.js, and fail only in the browser with "does not provide an export named
     /// X" — so the set is discovered, and adding a component to the library is the whole ceremony.
     /// </summary>
-    private static string[] SharedSources() =>
-        Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Components"), "*.cs")
-            // The chart library is the second shared library, runtime-provided the same way
-            // (docs/CHARTS-PLAN.md): its directory IS its roster too.
-            .Concat(Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Charts"), "*.cs"))
-            // And the spreadsheet family, the third (docs/SPREADSHEET-PLAN.md).
-            .Concat(Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Spreadsheets"), "*.cs"))
-            .OrderBy(path => path, StringComparer.Ordinal)
-            .ToArray();
+    private static IReadOnlyList<string> SharedSources() => RuntimeTwins.LibrarySources(SrcRoot());
 
     /// <summary>
     /// Pure MODEL that the components are written against and that has no platform in it — the two
@@ -44,12 +37,10 @@ public class SharedComponentTranspilationTests
     /// reconciler, is exactly the thing this framework exists not to do, so it transpiles with
     /// everything else and the same emission runs on both targets.
     /// </summary>
-    private static string[] SharedModelSources() =>
-        EngineSources(RepoRoot())
-            .Concat(TranspiledPrimitivesFolders.SelectMany(folder =>
-                Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Primitives", folder), "*.cs")))
-            .OrderBy(path => path, StringComparer.Ordinal)
-            .ToArray();
+    private static IReadOnlyList<string> SharedModelSources() => RuntimeTwins.ModelSources(SrcRoot());
+
+    /// <summary>The source tree, which the build that writes the twins' maps reads as this suite does (#2164).</summary>
+    private static string SrcRoot() => Path.Combine(RepoRoot(), "src");
 
     /// <summary>
     /// The folders of Primitives the runtime transpiles, read here and by <see cref="TwinIsTranspiledTests"/>, which
@@ -59,7 +50,7 @@ public class SharedComponentTranspilationTests
     /// configuration their constructors drop (#1993). The forms' model, the element tree (docs/ELEMENT-TREE-PLAN.md 3.9),
     /// the arithmetic of a sort (#1537) and the gesture arena an app's recognizer joins (#1563).
     /// </summary>
-    internal static readonly string[] TranspiledPrimitivesFolders = ["Forms", "Elements", "Sorting", "Gestures"];
+    internal static readonly IReadOnlyList<string> TranspiledPrimitivesFolders = RuntimeTwins.TranspiledPrimitivesFolders;
 
 
     /// <summary>
@@ -68,11 +59,7 @@ public class SharedComponentTranspilationTests
     /// organise them for a reader; the transpiler takes all of it, so a type added to any folder
     /// reaches the runtime without a line here.
     /// </summary>
-    internal static IEnumerable<string> EngineSources(string root) =>
-        new[] { "eQuantic.UI.Code", "eQuantic.UI.Sheet", "eQuantic.UI.Masking" }
-            .SelectMany(project => Directory.GetFiles(Path.Combine(root, "src", project), "*.cs", SearchOption.AllDirectories))
-            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
-                && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
+    internal static IEnumerable<string> EngineSources(string root) => RuntimeTwins.EngineSources(Path.Combine(root, "src"));
 
     /// <summary>
     /// The stateful write-once proof — the SAME authoring shape as the native CounterAppTests
@@ -299,9 +286,8 @@ public class SharedComponentTranspilationTests
         // The arena's members as an app writes them (#1563): real files, compiled into this suite for the C# side of
         // the arena's fixture, and transpiled here for the browser's.
         var gestureFixtures = GestureFixtureSources(root);
-        var trees = sourcePaths
-            .Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), path: path))
-            .ToList();
+        // The library's trees as the build that writes the twins' maps parses them (RuntimeTwins, #2164).
+        var trees = RuntimeTwins.Trees(SrcRoot()).ToList();
         trees.Add(CSharpSyntaxTree.ParseText(SharedCounterSource, path: counterPath));
         trees.Add(CSharpSyntaxTree.ParseText(NestedReconcilerSource, path: nestedPath));
         trees.Add(CSharpSyntaxTree.ParseText(BoundReceiversSource, path: boundPath));
@@ -309,7 +295,7 @@ public class SharedComponentTranspilationTests
         trees.AddRange(gestureFixtures.Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), path: path)));
         // The shared sources build with <ImplicitUsings> — mirror the generated global usings, or
         // `Action?` fails to bind (CS0246) and the semantic paths silently degrade.
-        trees.Add(SdkImplicitUsings.Tree());
+        trees.Add(RuntimeTwins.ImplicitUsingsTree());
         // Full TPA references, INCLUDING eQuantic.UI.Web.Components: since the merge the legacy
         // web set lives outside the eQuantic.UI.Components namespace chain, so the old
         // enclosing-namespace rebinding gotcha is structurally impossible.
@@ -318,26 +304,11 @@ public class SharedComponentTranspilationTests
             .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
             .Select(path => (MetadataReference)TestReferences.Of(path))
             .ToList();
-        var compilation = CSharpCompilation.Create("SharedComponents", trees, references,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,
-                nullableContextOptions: NullableContextOptions.Enable));
+        var compilation = RuntimeTwins.Compilation(trees, references);
 
-        // NOT authoritative, deliberately: this pipeline transpiles the LIBRARY's own sources with
-        // the library's dll among the references, so the file being compiled is source while its
-        // dependencies resolve from metadata — a `theme.Code(token.Kind)` whose argument is the
-        // source-tree type can never bind against the dll's overload. The model is structurally
-        // incomplete here; heuristics stay legal, and the byte-pins below are what guard emission.
-        var compiler = new ComponentCompiler
-        {
-            SymbolsAreAuthoritative = false,
-            // Each runtime module carries its map beside it, which the Server's build composes the
-            // bundle's map with, so the overlay names a frame inside the SDK by its C# (#1108): the
-            // lines without the text, the sources named from src/ as the tree names them.
-            SourceMaps = SourceMapMode.External,
-            SourceRoot = Path.Combine(root, "src"),
-            SourceMapDirectory = EmbeddedDir(),
-        };
-        compiler.SetProjectCompilation(compilation);
+        // Not authoritative, and each module carries its map: the settings the build that writes the twins' maps
+        // uses (RuntimeTwins.Compiler), so the maps it writes are the ones this pipeline would (#2164).
+        var compiler = RuntimeTwins.Compiler(compilation, SrcRoot());
 
         var modules = new List<(string, CompilationResult)>();
         var compilations = sourcePaths
@@ -659,12 +630,10 @@ public class SharedComponentTranspilationTests
             .ToHashSet();
         string Embedded(string typeScript) =>
             BaseFromItsModule(typeScript.Replace("from \"@equantic/runtime\"", "from \"../runtime-exports\""), embeddedNames);
-        // And every library module's MAP beside it: the Server's build composes the bundle's map with
-        // these, so a frame inside the SDK is named by its C# (#1108). A module with no mapping (a
-        // record's, which eqc writes on one line) has none.
-        var maps = transpiled
-            .Where(module => embeddedNames.Contains(module.Result.ComponentName) && module.Result.SourceMap is not null)
-            .ToDictionary(module => module.Result.ComponentName, module => module.Result.SourceMap!);
+        // The library modules' MAPS are not written here: they are the build's (#2164), written by the runtime's project
+        // through the same RuntimeTwins as this pipeline, and the Server's build composes the bundle's map with them.
+        // Committed, a map that holds all of its mappings on one line made any two pull requests that moved a line of
+        // the library's C# conflict there.
 
         // An interface's twin is a type a constraint names (#1878): re-exported as a type, no value of it is reachable
         // from the runtime's entry, and the bundle drops its module. Re-exported as a value, each twin's
@@ -693,8 +662,6 @@ public class SharedComponentTranspilationTests
                 else
                     File.WriteAllText(Path.Combine(fixtureDir, $"{name}.ts"), typeScript);
             }
-            foreach (var stale in Directory.GetFiles(embeddedDir, "*.ts.map")) File.Delete(stale);
-            foreach (var (name, map) in maps) File.WriteAllText(Path.Combine(embeddedDir, $"{name}.ts.map"), map);
             File.WriteAllText(barrelPath, barrel);
             return;
         }
@@ -715,15 +682,6 @@ public class SharedComponentTranspilationTests
                 $"the committed transpiled {name} must be regenerated (EQ_UPDATE_TRANSPILED=1) after compiler/component changes");
         }
 
-        foreach (var (name, map) in maps)
-        {
-            var path = Path.Combine(embeddedDir, $"{name}.ts.map");
-            File.Exists(path).Should().BeTrue(
-                $"the runtime's map leads into {name} through the map beside it — generate once with EQ_UPDATE_TRANSPILED=1");
-            File.ReadAllText(path).Should().Be(map,
-                $"the committed map of {name} must be regenerated with its module (EQ_UPDATE_TRANSPILED=1)");
-        }
-
         // Nothing but the barrel and the modules: a file left behind by a component that was renamed
         // or removed would go on being executed by a spec that still imports it, and the comparison
         // above cannot see a file it never looks for.
@@ -736,14 +694,22 @@ public class SharedComponentTranspilationTests
         string.Join(", ", stray!).Should().BeEmpty(
             "these modules are in shared/components and the library no longer declares them — delete "
             + "them, or the runtime keeps embedding a component nothing produces");
-        var strayMaps = Directory.GetFiles(embeddedDir, "*.ts.map")
-            .Select(path => Path.GetFileName(path)[..^".ts.map".Length])
-            .Where(name => !maps.ContainsKey(name))
-            .OrderBy(name => name, StringComparer.Ordinal)
-            .ToArray();
-        string.Join(", ", strayMaps).Should().BeEmpty(
-            "these maps are in shared/components and no module carries them — a stale map leads the "
-            + "runtime's frames to C# that is no longer there");
+    }
+
+    /// <summary>
+    /// No source map is committed (#2164). A map holds all of its mappings on one line, so a committed one made any two
+    /// pull requests that moved a line of the C# it maps conflict on it, and neither could merge until it was written
+    /// again: four of the five conflicts that stopped the merge queue on 2026-12-09 were the twins' UI.ts.map. The
+    /// twins' maps are the runtime's project's build output, and git's index is what says nothing came back.
+    /// </summary>
+    [Fact]
+    public void NoSourceMapIsCommitted()
+    {
+        var (exitCode, output, error) = ChildProcess.Run("git", ["ls-files", "--", "*.ts.map", "*.js.map"],
+            TimeSpan.FromMinutes(1), RepoRoot());
+
+        exitCode.Should().Be(0, error);
+        output.Trim().Should().BeEmpty("a source map is a build output, and committed it conflicts on every line it maps");
     }
 
     [Fact]

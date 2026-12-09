@@ -65,6 +65,9 @@ src/eQuantic.UI.Server/wwwroot/runtime.js
 src/eQuantic.UI.Server/wwwroot/runtime.js.map
 src/eQuantic.UI.Server/wwwroot/runtime.dev.js
 src/eQuantic.UI.Server/wwwroot/runtime.dev.js.map
+# The runtime's twins are committed and their maps are not (#2164): the runtime's project writes them into its obj, and
+# a map that holds all of its mappings on one line made any two pull requests touching the same C# conflict on it.
+src/eQuantic.UI.Runtime/src/shared/components/*.ts.map
 
 # Playwright e2e output
 tests/e2e/playwright-report/
