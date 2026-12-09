@@ -21,11 +21,16 @@ its glyph.
 
 ## What Changes
 
-- **A glyph slot is a node.** Each of the seven takes a `VisualNode`:
-  - `Button.Leading`, `TextInput`'s `leading` and `Leading`, `FormInput`'s `leading` and `Leading`, and
-    `CultureSwitcher.Icon` keep their names, which name the slot and not what fills it.
-  - `IconButton`'s `glyph` becomes `icon` and its `SelectedGlyph` becomes `SelectedIcon`, as Flutter's `IconButton`
-    names them: the member holds a node now, and a node is not a glyph.
+- **A glyph slot is a node, handed to the constructor.** Each of the seven takes a `VisualNode` as an optional
+  parameter of its component's constructor, which the factory mirrors, read back through a property with no setter.
+  This is the shape #2122 settles for every knob, so the members this change touches take it now rather than an
+  `init` property that #2142 and #2143 would move again:
+  - `Button`'s `leading`, `CultureSwitcher`'s `icon` and `IconButton`'s `selectedIcon` were `init` properties and
+    become constructor parameters. `TextInput`'s, `FormInput`'s and `SwipeableRow`'s already were.
+  - `Button.Leading`, `TextInput.Leading`, `FormInput.Leading` and `CultureSwitcher.Icon` keep their names, which
+    name the slot and not what fills it.
+  - `IconButton`'s `glyph` becomes `icon` and its `SelectedGlyph` becomes `selectedIcon` and `SelectedIcon`, as
+    Flutter's `IconButton` names them: the member holds a node now, and a node is not a glyph.
   - `SwipeableRow`'s `actionIcon` keeps its name, beside the `actionTitle` #1615 made a node.
 - **The node takes the size and the colour the glyph took.** Each component states, on the box around the node, the
   icon size and the colour it gave its glyph: the button's size-table step in the label's colour, the icon button's
@@ -39,8 +44,8 @@ its glyph.
 What a developer writes:
 
 ```csharp
-Button("New invoice", onPressed: Create) { Leading = Icon(Icons.Plus) }
-IconButton(Icon(Icons.Heart), "Favourite", onPressed: Toggle) { Selected = liked, SelectedIcon = Icon(Icons.HeartFilled) }
+Button("New invoice", onPressed: Create, leading: Icon(Icons.Plus))
+IconButton(Icon(Icons.Heart), "Favourite", onPressed: Toggle, selectedIcon: Icon(Icons.HeartFilled)) { Selected = liked }
 TextInput(value, onChanged, "Phone", leading: Row(gap: 4, children: [Text("🇧🇷"), Text("+55")]))
 new SwipeableRow(row, actionTitle: "Archive", Icon(Icons.Check), onAction: Archive)
 ```
@@ -49,11 +54,13 @@ Parts reached: the components (`eQuantic.UI.Components`) and their transpiled tw
 shells, eqc, the SDKs and the templates do not change. The public surface moves: the members and constructors named
 above take nodes. The developer surface (csproj, appsettings, templates) does not move.
 
-**Breaks, preview.** A glyph does not convert to a node, so a call that handed one writes `Icon(...)` around it:
-`Leading = Icons.Plus` is `Leading = Icon(Icons.Plus)`, and so for `leading:`, `CultureSwitcher.Icon` and
-`SwipeableRow`'s `actionIcon`. A call that names `glyph:` on `IconButton` names `icon:`, and code that read
-`IconButton.Glyph` or `SelectedGlyph` reads `Icon` or `SelectedIcon`, a node. `IconButton(Icon(Icons.Close), "Close")`
-compiles unchanged.
+**Breaks, preview.** A glyph does not convert to a node, so a call that handed one writes `Icon(...)` around it, and
+the three that were `init` properties move into the constructor's arguments: `{ Leading = Icons.Plus }` on a button is
+`leading: Icon(Icons.Plus)`, `{ Icon = LucideIcons.Globe }` on a culture switcher is `icon: Icon(LucideIcons.Globe)`,
+and `{ SelectedGlyph = Icon(Icons.HeartFilled) }` on an icon button is `selectedIcon: Icon(Icons.HeartFilled)`. A
+field's `leading: Icons.Mail` is `leading: Icon(Icons.Mail)`, and a swipeable row's `Icons.Check` is
+`Icon(Icons.Check)`. A call that names `glyph:` on `IconButton` names `icon:`, and code that read `IconButton.Glyph` or
+`SelectedGlyph` reads `Icon` or `SelectedIcon`, a node. `IconButton(Icon(Icons.Close), "Close")` compiles unchanged.
 
 Principles followed (`docs/PRINCIPLES.md`): 15, composed from the base and customized all the way; the preview rule,
 a signature widens and the old one goes; and the vocabulary speaks no target's language. None is bent.

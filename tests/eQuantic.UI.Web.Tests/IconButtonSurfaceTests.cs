@@ -49,11 +49,15 @@ public class IconButtonSurfaceTests
             "the twin is JavaScript — a second constructor is a delegation that disappears");
     }
 
+    /// <summary>It takes any node, an icon of the developer's own included (#2091): the box around it states the look an
+    /// icon that names none takes.</summary>
     [Fact]
-    public void ItTakesTheGlyphAsANode()
+    public void ItTakesItsIconAsANode()
     {
-        typeof(IconButton).GetConstructors().Single()
-            .GetParameters()[0].ParameterType.Should().Be<Icon>();
+        var icon = typeof(IconButton).GetConstructors().Single().GetParameters()[0];
+
+        icon.Name.Should().Be("icon");
+        icon.ParameterType.Should().Be<VisualNode>();
     }
 
     /// <summary>The label is positional and required — an icon-only button is the one control with
@@ -73,6 +77,6 @@ public class IconButtonSurfaceTests
         var button = Components.UI.IconButton(Components.UI.Icon(Icons.Close), "Close");
 
         button.Label.Should().Be("Close");
-        button.Glyph.Should().NotBeNull();
+        button.Icon.Should().BeOfType<Icon>();
     }
 }

@@ -10,20 +10,24 @@
 <button aria-label="Previous month" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl eq-a51p1u eq-teoc5m">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-115fhry eq-1eb13m5 eq-g7fowl">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z">
 </path>
 </svg>
+</div>
 </div>
 </div>
 </button>
 <button aria-label="Next month" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl eq-a51p1u eq-teoc5m">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-115fhry eq-1eb13m5 eq-g7fowl">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
 </path>
 </svg>
+</div>
 </div>
 </div>
 </button>
@@ -436,12 +440,14 @@ Calendar 0 0 480x332
         Pressable 412 0 32x32
           Box 412 0 32x32
             Row 412 0 32x32
-              Icon 420 8 16x16
+              Box 420 8 16x16
+                Icon 420 8 16x16
       IconButton 448 0 32x32
         Pressable 448 0 32x32
           Box 448 0 32x32
             Row 448 0 32x32
-              Icon 456 8 16x16
+              Box 456 8 16x16
+                Icon 456 8 16x16
     Navigable 0 40 480x292
       Row 0 40 480x28
         Box 0 40 44x28
@@ -619,20 +625,24 @@ Calendar 0 0 480x332
 <button aria-label="Previous month" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-a51p1u eq-teoc5m">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-115fhry eq-1eb13m5 eq-g7fowl">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z">
 </path>
 </svg>
+</div>
 </div>
 </div>
 </button>
 <button aria-label="Next month" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw">
 <div class="eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-a51p1u eq-teoc5m">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-115fhry eq-1eb13m5 eq-g7fowl">
+<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
 </path>
 </svg>
+</div>
 </div>
 </div>
 </button>
@@ -1045,12 +1055,14 @@ Calendar 0 0 480x326
         Pressable 424 0 26x26
           Box 424 0 26x26
             Row 424 0 26x26
-              Icon 429 5 16x16
+              Box 429 5 16x16
+                Icon 429 5 16x16
       IconButton 454 0 26x26
         Pressable 454 0 26x26
           Box 454 0 26x26
             Row 454 0 26x26
-              Icon 459 5 16x16
+              Box 459 5 16x16
+                Icon 459 5 16x16
     Navigable 0 34 480x292
       Row 0 34 480x28
         Box 0 34 44x28

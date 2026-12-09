@@ -577,8 +577,9 @@ public static class UI
 
     /// <summary>The design-system Button (spec A12) without <c>new</c>.</summary>
     public static Button Button(VisualNode child, Variant variant = Variant.Primary,
-        SizeVariant size = SizeVariant.Medium, Action? onPressed = null, ButtonTheme? style = null) =>
-        new Button(child, variant, size, onPressed, style);
+        SizeVariant size = SizeVariant.Medium, Action? onPressed = null, ButtonTheme? style = null,
+        VisualNode? leading = null) =>
+        new Button(child, variant, size, onPressed, style, leading);
 
     /// <summary>The GDPR/LGPD consent card — drawn while the visitor's answer is unknown, gone after
     /// it; <paramref name="policyHref"/> adds the privacy-policy link the card should never lack.</summary>
@@ -737,7 +738,7 @@ public static class UI
     /// <paramref name="semanticLabel"/> names the field then (#1780, #1609).</summary>
     public static TextInput TextInput(string value, Action<string>? onChanged = null, VisualNode? title = null,
         string? placeholder = null, VisualNode? helper = null, VisualNode? error = null,
-        Icons? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
+        VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, ITextInputFormatter? formatter = null,
         bool titleHidden = false) =>
@@ -776,24 +777,26 @@ public static class UI
 
     /// <summary>The language switch — swaps the app's culture through the host's own controller
     /// (re-render on web, repaint on native), no reload either way.</summary>
-    public static CultureSwitcher CultureSwitcher(IReadOnlyList<CultureOption> options, SegmentedTheme? style = null) =>
-        new CultureSwitcher(options, style);
+    public static CultureSwitcher CultureSwitcher(IReadOnlyList<CultureOption> options, SegmentedTheme? style = null,
+        VisualNode? icon = null) =>
+        new CultureSwitcher(options, style, icon);
 
     /// <summary>
     /// Icon-only button; the label is what assistive tech announces and is never optional — an
     /// icon-only button is the one control with no text of its own to fall back on.
     /// <para>
-    /// Takes the glyph as a NODE, and mirrors the constructor exactly, because both rules that
+    /// Takes its icon as a NODE, and mirrors the constructor exactly, because both rules that
     /// govern this surface point the same way: a transpiled component gets ONE JS constructor, and
     /// a factory mirrors its constructor parameter-for-parameter so named arguments carry between
     /// the two forms. `Icon(Icons.Close)` and `Icon(LucideIcons.Search)` are how a glyph becomes
-    /// one, which is the same shape every other node uses.
+    /// one, which is the same shape every other node uses, and any node of the developer's own
+    /// serves as well (#2091).
     /// </para>
     /// </summary>
-    public static IconButton IconButton(Icon glyph, string label,
+    public static IconButton IconButton(VisualNode icon, string label,
         IconButtonKind kind = IconButtonKind.Standard, SizeVariant size = SizeVariant.Medium,
-        Action? onPressed = null, IconButtonTheme? style = null) =>
-        new IconButton(glyph, label, kind, size, onPressed, style);
+        Action? onPressed = null, IconButtonTheme? style = null, VisualNode? selectedIcon = null) =>
+        new IconButton(icon, label, kind, size, onPressed, style, selectedIcon);
 
     /// <summary>The nothing-here state (spec B12).</summary>
     public static EmptyState EmptyState(VisualNode icon, VisualNode title, VisualNode? content = null,

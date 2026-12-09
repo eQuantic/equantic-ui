@@ -70,7 +70,7 @@ public class ControlsTakeTheDevelopersContentTests
         row.Add(new Icon(Icons.Plus));
         row.Add(new Text("New"));
         var inChild = IconWidthIn(new Button(row, size: SizeVariant.Small));
-        var leading = IconWidthIn(new Button("New", size: SizeVariant.Small) { Leading = Icons.Plus });
+        var leading = IconWidthIn(new Button("New", size: SizeVariant.Small, leading: new Icon(Icons.Plus)));
         var alone = IconWidthIn(new Icon(Icons.Plus));
 
         inChild.Should().Be(leading);
@@ -99,7 +99,7 @@ public class ControlsTakeTheDevelopersContentTests
         row.Add(new Icon(Icons.Plus));
         row.Add(new Text("New"));
         var inChild = IconWidthOnTheWeb(new Button(row, size: SizeVariant.Small));
-        var leading = IconWidthOnTheWeb(new Button("New", size: SizeVariant.Small) { Leading = Icons.Plus });
+        var leading = IconWidthOnTheWeb(new Button("New", size: SizeVariant.Small, leading: new Icon(Icons.Plus)));
         var alone = IconWidthOnTheWeb(new Icon(Icons.Plus));
 
         inChild.Should().Be(leading);

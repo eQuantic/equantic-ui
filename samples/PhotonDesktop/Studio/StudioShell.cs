@@ -350,9 +350,8 @@ public sealed class StudioShell : StatefulComponent
             Size = SizeVariant.Small,
             OnPressed = () => SetState(() => { }),
         });
-        row.Add(new Button("Run sample", Variant.Primary, SizeVariant.Small)
+        row.Add(new Button("Run sample", Variant.Primary, SizeVariant.Small, leading: new Icon(Icons.Play))
         {
-            Leading = CuratedIcons.Resolve(Icons.Play),
             OnPressed = () => SetState(() => _demo.Toast = "Sample run — 0 regressions"),
         });
 
@@ -393,9 +392,8 @@ public sealed class StudioShell : StatefulComponent
             Size = SizeVariant.Small,
             Stretch = false,
         });
-        row.Add(new Button("Copy C#", Variant.Outline, SizeVariant.Small)
+        row.Add(new Button("Copy C#", Variant.Outline, SizeVariant.Small, leading: new Icon(Icons.Copy))
         {
-            Leading = CuratedIcons.Resolve(Icons.Copy),
             OnPressed = _clipboard is null ? null : () => SetState(() =>
             {
                 _clipboard.Write(SpecimenCSharp());
@@ -674,9 +672,8 @@ public sealed class StudioShell : StatefulComponent
 
     /// <summary>The inspector's live subject — the one Button every control on the right describes.</summary>
     private VisualNode Specimen(IAppTheme theme) =>
-        new Button("Continue", _variant, _size)
+        new Button("Continue", _variant, _size, leading: _leadingIcon ? new Icon(Icons.Play) : null)
         {
-            Leading = _leadingIcon ? CuratedIcons.Resolve(Icons.Play) : null,
             Loading = _loading,
             Disabled = _disabled,
             OnPressed = () => SetState(() => _demo.Presses++),
@@ -687,8 +684,8 @@ public sealed class StudioShell : StatefulComponent
     private string SpecimenCSharp()
     {
         var arguments = $"\"Continue\", Variant.{_variant}, SizeVariant.{_size}";
+        if (_leadingIcon) arguments += ", leading: new Icon(Icons.Play)";
         var inits = "";
-        if (_leadingIcon) inits += "\n    Leading = CuratedIcons.Resolve(Icons.Play),";
         if (_loading) inits += "\n    Loading = true,";
         if (_disabled) inits += "\n    Disabled = true,";
         var body = inits.Length == 0

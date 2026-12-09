@@ -24,7 +24,8 @@ internal static class ComponentCatalog
     /// an empty list of destinations, a dialog an empty row of actions, a list beside a detail a list that
     /// builds nothing; and a calendar left without a date shows the month the clock says, so what it reads
     /// would name another month every month; an avatar draws its initials only when it is given a child, and an
-    /// empty state's picture is a node (#1613), so each is built with what the pins always showed.
+    /// empty state's picture, an icon button's icon and a revealed action's icon are nodes (#1613, #2091), which a
+    /// plausible node would fill with a word, so each is built with what the pins always showed.
     /// </summary>
     public static IReadOnlyDictionary<Type, Func<VisualNode>> Overrides { get; } = new Dictionary<Type, Func<VisualNode>>
     {
@@ -35,6 +36,8 @@ internal static class ComponentCatalog
             [new DialogAction("Stay", null, Variant.Ghost), new DialogAction("Sign out")])),
         [typeof(Avatar)] = () => new Avatar("x"),
         [typeof(EmptyState)] = () => new EmptyState(new Icon(default(IconGlyph)), "x"),
+        [typeof(IconButton)] = () => new IconButton(new Icon(default(IconGlyph)), "x"),
+        [typeof(SwipeableRow)] = () => new SwipeableRow(new Text("x"), new Text("x"), new Icon(default(Icons))),
         [typeof(eQuantic.UI.Components.Calendar)] = () => new eQuantic.UI.Components.Calendar(new DateOnly(2026, 7, 17), _ => { }),
         // An empty tree draws nothing to compare: an open folder, a picked file and a closed one.
         [typeof(TreeView)] = () => new TreeView(

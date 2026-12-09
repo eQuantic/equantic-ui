@@ -940,7 +940,7 @@ public class WikiClaimsCompile
         Column(children: [
             ListItem(Row(gap: Space.S1, children: [Text("Inbox"), Badge(3)]), "3 new", onPressed: open),
             new Accordion([new AccordionItem(Row(gap: Space.S2, children: [Icon(Icons.Info), Text("Shipping")])) { Content = details }]),
-            new SwipeableRow(row, actionTitle: "Archive", Icons.Check, onAction: archive),
+            new SwipeableRow(row, actionTitle: "Archive", Icon(Icons.Check), onAction: archive),
         ]);
 
     /// <summary>Components' "A style of your own for lists, cards and tables", and Upgrading's calls for it (#1614).</summary>

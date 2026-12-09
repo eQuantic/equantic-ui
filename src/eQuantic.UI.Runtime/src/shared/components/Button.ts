@@ -1,4 +1,4 @@
-import { $SizeVariantValue, $VariantValue, Box, BoxStyle, BuildContext, ButtonTheme, ContentStyle, ControlMetrics, CornerRadii, EdgeInsets, Icon, Pressable, Row, SizeValue, Spinner, StatelessComponent, StyleDiff, TypeStyle, VisualNode } from "../runtime-exports";
+import { $SizeVariantValue, $VariantValue, Box, BoxStyle, BuildContext, ButtonTheme, ContentStyle, ControlMetrics, CornerRadii, EdgeInsets, Pressable, Row, SizeValue, Spinner, StatelessComponent, StyleDiff, TypeStyle, VisualNode } from "../runtime-exports";
 
 export class Button extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Button';
@@ -13,13 +13,14 @@ export class Button extends StatelessComponent {
     declare leading: any;
     declare loading: boolean;
 
-    constructor(child?: any, variant: any = 'primary', size: any = 'medium', onPressed: any = null, style: any = null, props?: any) {
+    constructor(child?: any, variant: any = 'primary', size: any = 'medium', onPressed: any = null, style: any = null, leading: any = null, props?: any) {
         super();
         if (child !== undefined) this.child = child;
         if (variant !== undefined) this.variant = variant;
         if (size !== undefined) this.size = size;
         if (onPressed !== undefined) this.onPressed = onPressed;
         if (style !== undefined) this.style = style;
+        if (leading !== undefined) this.leading = leading;
         if (this.variant === undefined) this.variant = 'primary';
         if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
@@ -27,6 +28,7 @@ export class Button extends StatelessComponent {
         if (this.initialFocus === undefined) this.initialFocus = false;
         if (this.loading === undefined) this.loading = false;
         this.child = child;
+        this.leading = leading;
         this.variant = variant;
         this.size = size;
         this.onPressed = onPressed;
@@ -61,7 +63,7 @@ export class Button extends StatelessComponent {
         }
         let look = new ContentStyle({ role: 'label', type: TypeStyle.ofSize(labelSize, slot?.labelWeight ?? 'semiBold', slot?.labelTracking ?? Math.fround(0.1)), maxLines: 1, iconSize: iconSize });
         let content = new Row(gap, 'start', 'center', false, null, null, { height: SizeValue.fill, main: 'center', cross: 'center' });
-        if (this.loading) content.add(new Spinner(iconSize, textColor)); else { let leading: any; if ((leading = this.leading) != null) content.add(new Icon(leading, iconSize, textColor)); }
+        if (this.loading) content.add(new Spinner(iconSize, textColor)); else { let leading: any; if ((leading = this.leading) != null) content.add(leading); }
         content.add(this.child);
         let pressedFill = (() => { const $s = this.variant; if ($s === 'link') return null; if (($s === 'outline' || $s === 'ghost')) return quietFill; return colors.pressed; })();
         let hoverFill = (() => { const $s = this.variant; if ($s === 'link') return null; if (($s === 'outline' || $s === 'ghost')) return quietFill; return colors.hover; })();

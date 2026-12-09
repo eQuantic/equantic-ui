@@ -346,7 +346,7 @@ public sealed class WalletApp : StatefulComponent
         list.Add(SectionLabel(theme, "Today"));
 
         // The first row reveals its action on a swipe; the rest are plain.
-        list.Add(new SwipeableRow(EntryRow(theme, _ledger.Today[0]), "Dispute", Icons.Warning,
+        list.Add(new SwipeableRow(EntryRow(theme, _ledger.Today[0]), "Dispute", new Icon(Icons.Warning),
             () => SetState(() => _rowOpen = false))
         {
             Open = _rowOpen,
@@ -468,10 +468,9 @@ public sealed class WalletApp : StatefulComponent
         body.Add(new TextInput("R$ 640,00", null, "Amount"));
         body.Add(amounts);
         body.Add(new Banner(Variant.Info, "Instant transfers settle in up to 10 seconds."));
-        body.Add(new Button("Confirm R$ 640,00", Variant.Primary, SizeVariant.XLarge)
+        body.Add(new Button("Confirm R$ 640,00", Variant.Primary, SizeVariant.XLarge, leading: new Icon(Icons.Check))
         {
             Expand = true,
-            Leading = CuratedIcons.Resolve(Icons.Check),
         });
 
         var sheet = new Column(gap: Space.S4) { Width = SizeValue.Fill };
@@ -618,10 +617,7 @@ public sealed class WalletApp : StatefulComponent
         var empty = new EmptyState(new Icon(Icons.Mail), "No cards yet",
             "Add a physical or virtual card to start paying with eQuantic Wallet.")
         {
-            Action = new Button("Add card", Variant.Primary)
-            {
-                Leading = CuratedIcons.Resolve(Icons.Plus),
-            },
+            Action = new Button("Add card", Variant.Primary, leading: new Icon(Icons.Plus)),
             SecondaryAction = new Button("Learn about virtual cards", Variant.Link),
         };
 

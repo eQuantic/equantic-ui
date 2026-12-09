@@ -32,6 +32,16 @@ site.
 
 Each is nullable where it was, so `IconButton.Icon` and `SwipeableRow.ActionIcon` stay required.
 
+### 1b. Each is a constructor parameter, with no setter
+
+#2122 settles how a component takes a knob: an optional parameter of its constructor, mirrored by its factory, read
+back through a property with no `init`, and no factory tail. A member this change retypes takes that shape now, or
+#2142 and #2143 would move it a second time. So `Button`'s `leading`, `CultureSwitcher`'s `icon` and `IconButton`'s
+`selectedIcon` join the end of their constructors, which keeps every positional call as it is, and lose their
+`init`. `TextInput`'s `leading` keeps its private setter: the field adopts its parent's next configuration through it,
+as it does every member it holds. Only the glyph members move here. The components' other knobs move with #2142 and
+#2143.
+
 ### 2. The look is stated on the box around the node
 
 Each component states, on a box around the node, the icon size and the colour it gave its glyph, and passes the node
