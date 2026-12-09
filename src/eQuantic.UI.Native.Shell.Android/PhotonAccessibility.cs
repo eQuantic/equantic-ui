@@ -138,15 +138,17 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         // which Android has from API 28. Below 28 only a text field carries what describes it.
         var described = string.IsNullOrEmpty(node.Description) ? null : node.Description;
         var typedInto = node.Role is SemanticRole.TextField or SemanticRole.EditableComboBox or SemanticRole.CodeField;
+        // A field that holds nothing yet (a sheet's surface before it has anything to say) still says what describes it.
+        var named = !typedInto || described is null ? node.Label
+            : node.Label.Length == 0 ? described : $"{node.Label}, {described}";
         if (node.Value is { } value)
         {
             info.Text = value;
-            info.HintText = !typedInto || described is null ? node.Label
-                : node.Label.Length == 0 ? described : $"{node.Label}, {described}";
+            info.HintText = named;
         }
         else
         {
-            info.ContentDescription = node.Label;
+            info.ContentDescription = named;
         }
         if (!typedInto && OperatingSystem.IsAndroidVersionAtLeast(28)) info.TooltipText = described;
 
