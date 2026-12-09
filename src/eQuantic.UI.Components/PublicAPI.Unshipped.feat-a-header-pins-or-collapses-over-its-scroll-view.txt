@@ -41,3 +41,14 @@ eQuantic.UI.Components.SliverContext.Deconstruct(out eQuantic.UI.Primitives.IApp
 eQuantic.UI.Components.SliverContext.SliverContext(eQuantic.UI.Primitives.IAppTheme! Theme) -> void
 eQuantic.UI.Components.SliverContext.Theme.get -> eQuantic.UI.Primitives.IAppTheme!
 eQuantic.UI.Components.SliverContext.Theme.init -> void
+eQuantic.UI.Components.SliverAppBar
+eQuantic.UI.Components.SliverAppBar.SliverAppBar(eQuantic.UI.Primitives.VisualNode? title = null, eQuantic.UI.Primitives.VisualNode? leading = null, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.VisualNode!>? actions = null, eQuantic.UI.Components.FlexibleSpaceBar? flexibleSpace = null, float expandedHeight = 0, bool pinned = false, eQuantic.UI.Primitives.NavigationTheme? style = null) -> void
+eQuantic.UI.Components.SliverAppBar.Title.get -> eQuantic.UI.Primitives.VisualNode?
+eQuantic.UI.Components.SliverAppBar.Leading.get -> eQuantic.UI.Primitives.VisualNode?
+eQuantic.UI.Components.SliverAppBar.Actions.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.VisualNode!>?
+eQuantic.UI.Components.SliverAppBar.FlexibleSpace.get -> eQuantic.UI.Components.FlexibleSpaceBar?
+eQuantic.UI.Components.SliverAppBar.ExpandedHeight.get -> float
+eQuantic.UI.Components.SliverAppBar.Pinned.get -> bool
+eQuantic.UI.Components.SliverAppBar.Style.get -> eQuantic.UI.Primitives.NavigationTheme?
+override eQuantic.UI.Components.SliverAppBar.Layout(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Components.SliverGeometry!
+override eQuantic.UI.Components.SliverAppBar.Build(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Primitives.VisualNode!
