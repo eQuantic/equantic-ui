@@ -314,7 +314,8 @@ test.describe('The dashboard\'s dialogs walked by Tab', () => {
     const forward = await tabsIn(page, 'New payment', 'Tab', 6);
     expect(forward.filter((stop) => stop.startsWith('OUTSIDE')), 'Tab never leaves the dialog').toEqual([]);
     const period = forward.indexOf(forward[0], 1);
-    expect(period, `Tab walks the dialog's controls in a loop: ${forward.join(' | ')}`).toBeGreaterThan(0);
+    // More than one control in the loop: a Tab stuck on one control would repeat it at once.
+    expect(period, `Tab walks the dialog's controls in a loop: ${forward.join(' | ')}`).toBeGreaterThan(1);
     expect(forward.slice(period), 'the loop repeats').toEqual(forward.slice(0, forward.length - period));
 
     const back = await tabsIn(page, 'New payment', 'Shift+Tab', period);
@@ -338,11 +339,17 @@ test.describe('The dashboard\'s dialogs walked by Tab', () => {
     const drawer = page.getByRole('dialog').filter({ visible: true }).first();
     await expect(drawer).toBeVisible();
     await expect.poll(() => drawer.evaluate((layer) => layer.contains(document.activeElement)), 'the focus went into the drawer').toBe(true);
+    const controls = await drawer.evaluate((layer) => layer.querySelectorAll('a[href], button').length);
+    expect(controls, 'the drawer holds more than one control to walk').toBeGreaterThan(1);
     for (const key of ['Tab', 'Shift+Tab'] as const) {
+      const visited = new Set<string>();
       for (let press = 0; press < 40; press++) {
         await page.keyboard.press(key);
         expect(await drawer.evaluate((layer) => layer.contains(document.activeElement)), `${key} ${press + 1} stays in the drawer`).toBe(true);
+        visited.add(await focusedStop(page));
       }
+      // A Tab that moved nothing would stay inside too: the walk has to go from control to control.
+      expect(visited.size, `${key} walks the drawer's controls: ${[...visited].join(' | ')}`).toBeGreaterThan(1);
     }
   });
 });
@@ -397,9 +404,8 @@ test.describe('The manager\'s Tab order is the browser\'s', () => {
         '<details><summary>Raw details</summary>more</details>';
       document.body.appendChild(after);
     });
-    await page.locator('iframe[title="Frame"]').evaluate(
-      (frame: HTMLIFrameElement) => new Promise<void>((resolve) => (frame.contentDocument?.readyState === 'complete' ? resolve() : frame.addEventListener('load', () => resolve()))),
-    );
+    // The frame's own document, not the about:blank it starts as: its last control is drawn.
+    await expect(page.frameLocator('iframe[title="Frame"]').getByRole('button', { name: 'Inside two' })).toBeVisible();
 
     const orders: Record<string, string[]> = {};
     for (const by of ['browser', 'driver'] as const) {
