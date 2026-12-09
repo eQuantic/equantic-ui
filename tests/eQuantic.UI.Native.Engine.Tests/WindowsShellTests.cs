@@ -315,6 +315,54 @@ public class WindowsShellTests
             new Uri("acme://activate")).Should().BeFalse();
     }
 
+    /// <summary>
+    /// An app started from its icon answers <c>Launch</c> with null after a link arrives while it runs,
+    /// and a subscriber still hears that link (#874). Only offered, the relay took the first link it saw
+    /// for the launch, whenever it came.
+    /// </summary>
+    [Fact]
+    public void AnAppStartedNormally_HasNoLaunchLink_AfterOneArrivesWhileItRuns()
+    {
+        var relay = new DeepLinkRelay();
+        var heard = new List<Uri>();
+        using var subscription = relay.Subscribe(heard.Add);
+
+        WindowsDeepLinks.Start(relay, launched: null, forward: _ => throw new InvalidOperationException("nothing to forward"))
+            .Should().BeTrue("a normal start opens its window");
+        relay.Offer("acme://later");   // what WM_COPYDATA hands the window an hour later
+
+        relay.Launch.Should().BeNull("the app was started normally");
+        heard.Should().Equal(new Uri("acme://later"));
+    }
+
+    /// <summary>An app started by a link answers <c>Launch</c> with it, as it always did, and a later link
+    /// does not replace it.</summary>
+    [Fact]
+    public void AnAppStartedByALink_KeepsItAsItsLaunch()
+    {
+        var relay = new DeepLinkRelay();
+
+        WindowsDeepLinks.Start(relay, new Uri("acme://first"), forward: _ => false).Should().BeTrue();
+        relay.Offer("acme://later");
+
+        relay.Launch.Should().Be(new Uri("acme://first"));
+    }
+
+    /// <summary>A link an instance already showing a window took ends this process before it tells the
+    /// relay anything: the link is the running instance's.</summary>
+    [Fact]
+    public void ALinkTheRunningInstanceTook_EndsThisStart()
+    {
+        var relay = new DeepLinkRelay();
+        Uri? forwarded = null;
+
+        WindowsDeepLinks.Start(relay, new Uri("acme://theirs"), forward: url => (forwarded = url) is not null)
+            .Should().BeFalse("the running instance took the link");
+
+        forwarded.Should().Be(new Uri("acme://theirs"));
+        relay.Launch.Should().BeNull();
+    }
+
     /// <summary>A name that is not a scheme registers NOTHING: a class Windows would never match
     /// looks like a link handler and is not.</summary>
     [WindowsFact]

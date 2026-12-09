@@ -16,7 +16,7 @@ rot. What holds each claim here:
 | the handoff's numbers are the SDK's numbers | `HandoffTokenPinTests` |
 | every Flutter row is findable, and every gap still a gap | `FlutterParityPinTests` — 64 rows |
 | the vocabulary is closed: outside `Primitives` a node is a `UiComponent` or nothing | `ClosedHierarchyTests` — both graphs, the scan derived from the output directory (#138) |
-| a measurer that claims the trailing mark draws it, and one that withholds it still does not | `TruncationContractTests` — every measurer the machine hosts, the count asserted (#123, #136) |
+| every measurer puts the trailing mark inside the width it measures, and every rasterizer draws that line | `TruncationContractTests` — every measurer the machine hosts, the count asserted, the ink read (#123, #136, #170) |
 | the wiki speaks the tree's current names | `WikiVocabularyTests` — both languages, allowances checked both ways |
 | every document at the top of `docs/` has a row in its index, and every local link there resolves | `DocsIndexTests` — the folder held to its README; nine dangling rows the day it was written (#216) |
 | a custom `[Fact]` in the tree is applied somewhere | `AFenceNobodyAppliesTests` — scans the source across `tests/`, since after the deletion no custom `Fact` remained to reflect over (#154) |
@@ -649,9 +649,14 @@ by construction; what separates a truncation from a wrap is that it runs to the 
 the mark, so a cut line measures WIDER than the first line the same text wraps to. Then `.53` shipped
 CoreText cutting the MIDDLE — a literal `2` with a comment calling it End, where the header says
 `Middle` — and the fix (#136) transcribed `CTLineTruncationType` and added the assertion nothing had
-asked: which SIDE survives. DirectWrite still cuts without a mark; it needs `SetTrimming` and a Windows
-box to verify on, and the roster carries it as WITHHOLDING, with its own assertion that a cut line
-there measures exactly as wide as the wrap, so the exemption fails the day it closes. `Ellipsized`
+asked: which SIDE survives. DirectWrite still cut without a mark; it needed `SetTrimming` and a Windows
+box to verify on, and the roster carried it as WITHHOLDING, with its own assertion that a cut line
+there measured exactly as wide as the wrap, so the exemption would fail the day it closed. It closed
+in #170, on a Windows box, and the first thing DirectWrite offered was the same no-op in another
+shape: trimming the wrapped block by its height puts the mark after the last word that fit, which the
+contract's own assertion cannot tell from a truncation, because the mark alone makes that line wider
+than the wrap. The line is rebuilt to the end of its paragraph and trimmed there, as on the Mac, and a
+DirectWrite case asks that the text before the mark runs past the wrap. `Ellipsized`
 stays as the analogue of `didExceedMaxLines`, read by no realizer. Same family as `Text.Align` (#103)
 — the property one realizer honours and another drops in silence — found by the IDE consumer's session,
 measured here, and half of it found again by the same consumer reading a header.
@@ -885,10 +890,9 @@ makes the rest safe.
 6. ~~**Two of everything at the web seam**~~ done: `RouteData` → `RouteValues` (C# and TypeScript),
    `RenderContext`'s provider, global fallback and instance dictionary → `CapabilityScope`, and the
    link policy left on the web with the reason written where it is felt. — S
-7. **The truncation mark**: the mark is inside the measurement (Flutter: truncate where the line is
-   made). Done for CoreText (#123, #136), already true of Android and the web; `TruncationContractTests`
-   holds the contract over every measurer it can host. Open: DirectWrite (`SetTrimming`, needs a
-   Windows box), asserted as withholding until then. — S — three of four targets
+7. ~~**The truncation mark**~~ done: the mark is inside the measurement (Flutter: truncate where the
+   line is made), for CoreText (#123, #136), DirectWrite (#170), Android and the web;
+   `TruncationContractTests` holds the contract over every measurer it can host. — S
 8. ~~**The adapter's shadow**~~ done (#214): the compile-time evaluator, `CssEmitter`, `StyleClass`
    (both sides), the four documents and the two June plans (#216), `Tokens.handoff.cs`, the
    `IComponent.cs` prose. `ClassBuilder` stays, as the escape hatch's class utility. — S

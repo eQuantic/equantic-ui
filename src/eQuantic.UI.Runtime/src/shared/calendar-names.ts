@@ -19,8 +19,8 @@ import { activeFormatData, formatLocale, type DateTimeFormatData } from '../util
  * invariant culture, whose data the runtime carries, and never in the host's locale (#471).
  *
  * The fallback answers ONE thing differently, and `calendar-names.spec.ts` pins it: the header's
- * names. The server heads a day's column with its host .NET's `ShortestDayNames` (CLDR's short width,
- * "Su" and "dom.", on macOS and Linux, its narrow width on Windows), which `Intl` cannot answer: its
+ * names. The server heads a day's column with CLDR's short width, "Su" and "dom.", from the table the SDK
+ * carries, the same on every host (#2032), which `Intl` cannot answer: its
  * `weekday` option has the abbreviated width and the narrow one, and no other. With no data the twin
  * reads the abbreviated width, whole words in pt-PT (#2019).
  *
@@ -91,7 +91,7 @@ export class CalendarNames {
 
   /**
    * The seven day names in their short form, what heads a day's column, ALWAYS Sunday-first: the
-   * calendar rotates them itself. The server's `ShortestDayNames`, verbatim; with no data, `Intl`'s
+   * calendar rotates them itself. The server's short names (CLDR's, from the SDK's table), verbatim; with no data, `Intl`'s
    * abbreviated width, the nearest it has (see the module's note).
    */
   static get dayNamesShort(): string[] {

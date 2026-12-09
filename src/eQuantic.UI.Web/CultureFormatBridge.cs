@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Web;
 
@@ -81,8 +82,9 @@ public static class CultureFormatBridge
                 dayNames = date.DayNames,
                 abbreviatedDayNames = date.AbbreviatedDayNames,
                 // What heads a day's column in a calendar (CalendarNames.DayNamesShort): CLDR's short
-                // width, which Intl does not offer, so it travels like the rest (#2019).
-                shortestDayNames = date.ShortestDayNames,
+                // width, which Intl does not offer, so it travels like the rest (#2019), from the table
+                // the SDK carries rather than the host's .NET, which answers it narrow on Windows (#2032).
+                shortestDayNames = CalendarNames.DayNamesShortFor(culture),
                 monthNames = Months(date.MonthNames),
                 abbreviatedMonthNames = Months(date.AbbreviatedMonthNames),
                 monthGenitiveNames = Months(date.MonthGenitiveNames),

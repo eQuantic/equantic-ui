@@ -200,6 +200,9 @@ public sealed class RealizeResult
     /// <summary>What a person may ask the menu of, in tree order, an outer target before what it holds (#1531).
     /// Empty in a frame with no target.</summary>
     internal IReadOnlyList<ContextRegion> ContextRegions { get; init; } = Array.Empty<ContextRegion>();
+    /// <summary>Where files may be dropped, in tree order, an outer target before what it holds (#1216). Empty in a
+    /// frame with no target.</summary>
+    internal IReadOnlyList<DropRegion> DropRegions { get; init; } = Array.Empty<DropRegion>();
     /// <summary>The nodes the listeners' hit test reads, in paint order from the frame's first listener (#1562).
     /// Empty in a frame with no listener.</summary>
     internal IReadOnlyList<PointerTarget> PointerTargets { get; init; } = Array.Empty<PointerTarget>();
@@ -528,6 +531,7 @@ public static class PhotonRealizer
             TransformedRegions = regions.TransformedOrEmpty,
             NoteLayers = regions.NotesOrEmpty,
             ContextRegions = regions.ContextsOrEmpty,
+            DropRegions = regions.DropsOrEmpty,
             PointerTargets = regions.PointerOrEmpty,
             SortRegions = regions.SortsOrEmpty,
             OverlayLooks = layerLooks,
