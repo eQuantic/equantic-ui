@@ -14,6 +14,19 @@ internal static unsafe partial class DWrite
 
     private static readonly Guid IID_IDWriteFactory = new("b859ee5a-d838-4b5b-a2e8-1adc7d93db48");
     private static readonly Guid IID_IDWriteFactory5 = new("958db99a-be2a-4f09-af7d-65189803d1d3");
+    private static readonly Guid IID_IDWriteTextFormat3 = new("6d3b5641-e550-430d-a85b-b7bf48a93427");
+
+    /// <summary>DWRITE_FONT_AXIS_TAG_WEIGHT, <c>wght</c> as DWRITE_MAKE_FONT_AXIS_TAG lays it out: the first
+    /// character in the lowest byte.</summary>
+    public const uint AxisTagWeight = 'w' | ('g' << 8) | ('h' << 16) | ((uint)'t' << 24);
+
+    /// <summary>DWRITE_FONT_AXIS_VALUE: an axis and the value it is set at.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FontAxisValue
+    {
+        public uint AxisTag;
+        public float Value;
+    }
 
     public const uint StyleNormal = 0;
     public const uint StyleItalic = 2;
@@ -267,6 +280,25 @@ internal static unsafe partial class DWrite
 
     public static int SetLineSpacing(void* format, uint method, float lineSpacing, float baseline) =>
         ((delegate* unmanaged<void*, uint, float, float, int>)Com.Method(format, 10))(format, method, lineSpacing, baseline);
+
+    // ---- IDWriteTextFormat3 -------------------------------------------------------------------
+    //
+    // IDWriteTextFormat's own run to 27; IDWriteTextFormat1 adds 8 (28–35), IDWriteTextFormat2 adds 2
+    // (36–37), and IDWriteTextFormat3's first, SetFontAxisValues, is 38.
+
+    /// <summary>The format as an IDWriteTextFormat3, or null where the system has none (Windows 10 before
+    /// 1809). IUnknown's QueryInterface; the caller releases what it answers.</summary>
+    public static void* QueryTextFormat3(void* format)
+    {
+        void* format3;
+        var iid = IID_IDWriteTextFormat3;
+        return ((delegate* unmanaged<void*, Guid*, void**, int>)Com.Method(format, 0))(format, &iid, &format3) < 0
+            ? null
+            : format3;
+    }
+
+    public static int SetFontAxisValues(void* format3, FontAxisValue* values, uint count) =>
+        ((delegate* unmanaged<void*, FontAxisValue*, uint, int>)Com.Method(format3, 38))(format3, values, count);
 
     // ---- IDWriteTextLayout --------------------------------------------------------------------
 
