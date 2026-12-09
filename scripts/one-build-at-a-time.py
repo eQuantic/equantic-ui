@@ -266,7 +266,7 @@ def self_test():
         # leaves a sleep behind, detached from its output, and exits at once.
         left = os.path.join(scratch, "left-behind")
         code = subprocess.call([sys.executable, me, "--", "sh", "-c",
-                                f"sleep 30 </dev/null >/dev/null 2>&1 & echo $! > {left}"], env=env)
+                                'sleep 30 </dev/null >/dev/null 2>&1 & echo $! > "$1"', "sh", left], env=env)
         try:
             with open(env["EQ_BUILD_LOCK"], "a+") as probe:
                 try:
