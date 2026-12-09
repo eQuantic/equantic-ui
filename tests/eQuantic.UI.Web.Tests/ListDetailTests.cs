@@ -46,8 +46,8 @@ public class ListDetailTests
     {
         var html = Render(new ListDetail(Inbox, () => new Text("The message body"))
         {
-            Title = "Message detail",
-            ListTitle = "Inbox",
+            Title = () => "Message detail",
+            ListTitle = () => "Inbox",
             OnBack = () => { },
         });
 
@@ -63,7 +63,7 @@ public class ListDetailTests
         // browser picks the shape with no JavaScript and no measurement.
         var sink = new StyleSink();
         var element = WebRealizer.Lower(
-            new ListDetail(Inbox, () => new Text("The message body")) { Title = "Message detail" },
+            new ListDetail(Inbox, () => new Text("The message body")) { Title = () => "Message detail" },
             Theme, 1f, sink);
 
         element.Children.Should().HaveCount(2);
@@ -89,7 +89,7 @@ public class ListDetailTests
             built++;
             return Inbox();
         })
-        { ListTitle = "Inbox" });
+        { ListTitle = () => "Inbox" });
 
         built.Should().Be(2, "one list per shape that shows it");
         var texts = TextsIn(html);
@@ -109,8 +109,8 @@ public class ListDetailTests
     {
         var built = new ListDetail(Inbox, chosen ? () => new Text("The message body") : null)
         {
-            Title = "Message detail",
-            ListTitle = "Inbox",
+            Title = () => "Message detail",
+            ListTitle = () => "Inbox",
             OnBack = () => { },
             Placeholder = new Text("Pick a message"),
         }.BuildContainedAlone(Context());
@@ -165,6 +165,63 @@ public class ListDetailTests
         }
     }
 
+    /// <summary>
+    /// The titles take the panes' door, for the panes' reason (#2086, extending #366): each title is drawn in both
+    /// shapes, so each shape builds its own, and a title of the app's own that keeps state (a count that updates) is
+    /// built, and mounted, once per shape that shows it. A title built once and handed to both shapes is one instance
+    /// at two paths, built twice, and this fails on it.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnTheWeb_EveryStatefulTitleIsBuiltOncePerShape(bool chosen)
+    {
+        var listTitles = new List<Probe>();
+        var detailTitles = new List<Probe>();
+
+        VisualNode Track(List<Probe> built, string marker)
+        {
+            var probe = new Probe(marker);
+            built.Add(probe);
+            return probe;
+        }
+
+        WebRealizer.Lower(new ListDetail(Inbox, chosen ? () => new Text("The message body") : null)
+        {
+            ListTitle = () => Track(listTitles, "Inbox"),
+            Title = () => Track(detailTitles, "Message detail"),
+        }, Theme).Render();
+
+        listTitles.Concat(detailTitles).Should().OnlyContain(probe => probe.Builds == 1,
+            "each shape mounts its own title, and mounts it once");
+        listTitles.Should().HaveCount(chosen ? 1 : 2,
+            "the list's bar is in the wide shape, and in the compact one while nothing is chosen");
+        detailTitles.Should().HaveCount(chosen ? 2 : 1,
+            "the detail's bar is in the wide shape, and in the compact one once something is chosen");
+    }
+
+    /// <summary>
+    /// A title of the app's own, a glyph beside the words, is the bar's title in each shape, and the bar makes it
+    /// the screen's one heading, named by its words: a row is a box, so the heading is a <c>div</c> with
+    /// <c>role="heading"</c> at level 1 holding the glyph and the words.
+    /// </summary>
+    [Fact]
+    public void ATitleOfTheAppsOwn_IsTheBarsTitle_AndItsHeading_InEachShape()
+    {
+        var html = Render(new ListDetail(Inbox)
+        {
+            ListTitle = () => new Row(gap: Space.S1) { new Icon(Icons.Mail), new Text("Inbox") },
+        });
+
+        var headings = Walk(html).Where(node => node.Attributes.GetValueOrDefault("role") == "heading").ToList();
+
+        headings.Should().HaveCount(2, "nothing is chosen, so the list's bar is in both shapes");
+        headings.Should().OnlyContain(heading => heading.Attributes.GetValueOrDefault("aria-level") == "1"
+            && TextsIn(heading).Contains("Inbox")
+            && Walk(heading).Any(node => node.Tag == "svg"),
+            "the glyph and the words are one level-1 heading, as the bar makes any title");
+    }
+
     /// <summary>Nothing chosen on a phone means the LIST is the screen: no detail bar, and no back
     /// affordance to a place the reader never left.</summary>
     [Fact]
@@ -172,8 +229,8 @@ public class ListDetailTests
     {
         var compact = ((AdaptiveNode)new ListDetail(Inbox)
         {
-            Title = "Message detail",
-            ListTitle = "Inbox",
+            Title = () => "Message detail",
+            ListTitle = () => "Inbox",
             OnBack = () => { },
         }.BuildContainedAlone(Context())).Compact;
 
@@ -189,8 +246,8 @@ public class ListDetailTests
     {
         var compact = ((AdaptiveNode)new ListDetail(Inbox, () => new Text("The message body"))
         {
-            Title = "Message detail",
-            ListTitle = "Inbox",
+            Title = () => "Message detail",
+            ListTitle = () => "Inbox",
             OnBack = () => { },
         }.BuildContainedAlone(Context())).Compact;
 
@@ -208,7 +265,7 @@ public class ListDetailTests
     {
         var shape = (AdaptiveNode)new ListDetail(Inbox, () => new Text("Body"), onBack: () => { })
         {
-            Title = "Message detail",
+            Title = () => "Message detail",
         }.BuildContainedAlone(Context());
 
         static int BackButtons(HtmlNode html) =>
@@ -232,7 +289,7 @@ public class ListDetailTests
 
         var chosen = (AdaptiveNode)new ListDetail(Inbox, () => new Text("Body"), onBack: () => { })
         {
-            Title = "Message detail",
+            Title = () => "Message detail",
         }.BuildContainedAlone(Context());
         var nothingChosen = (AdaptiveNode)new ListDetail(Inbox, onBack: () => { })
             .BuildContainedAlone(Context());

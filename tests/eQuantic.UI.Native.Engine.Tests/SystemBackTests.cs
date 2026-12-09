@@ -171,7 +171,7 @@ public class SystemBackTests
         var backs = 0;
         var host = Open(new ListDetail(Inbox, () => new Text("The message body"), onBack: () => backs++)
         {
-            Title = "Message detail",
+            Title = () => "Message detail",
         });
 
         host.CanGoBack.Should().BeTrue();
@@ -187,7 +187,7 @@ public class SystemBackTests
         var backs = 0;
         var host = Open(new ListDetail(Inbox, () => new Text("The message body"), onBack: () => backs++)
         {
-            Title = "Message detail",
+            Title = () => "Message detail",
         }, width: 1100);
 
         host.CanGoBack.Should().BeFalse();
@@ -198,7 +198,7 @@ public class SystemBackTests
     [Fact]
     public void WithTheListOnScreen_BackIsTheSystems()
     {
-        var host = Open(new ListDetail(Inbox, onBack: () => { }) { ListTitle = "Inbox" });
+        var host = Open(new ListDetail(Inbox, onBack: () => { }) { ListTitle = () => "Inbox" });
 
         host.CanGoBack.Should().BeFalse("the list is the first screen, and back from it leaves the app");
     }

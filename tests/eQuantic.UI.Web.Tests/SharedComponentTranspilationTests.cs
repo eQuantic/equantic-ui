@@ -874,6 +874,34 @@ public class SharedComponentTranspilationTests
         sharedPage.Should().NotContain("from \"./Button\"");
     }
 
+    /// <summary>
+    /// A list-detail's titles are builders (#2086), and a string still reads through the lambda: the words cross as
+    /// the node C# converts them to on the lambda's return, through the conversion's twin, so each call returns a new
+    /// node as it does in C#.
+    /// </summary>
+    [Fact]
+    public void AListDetailsStringTitle_CrossesAsTheNodeItsBuilderReturns()
+    {
+        var page = TranspilePage("""
+            using eQuantic.UI.Primitives;
+            using eQuantic.UI.Components;
+            using eQuantic.UI.Web;
+
+            namespace eQuantic.UI.Web.Tests.Fixtures;
+
+            public class InboxPage : StatelessComponent
+            {
+                public override IComponent Build(RenderContext context) =>
+                    new VisualNodeComponent(new ListDetail(() => new Text("The list"))
+                    {
+                        ListTitle = () => "Inbox",
+                    });
+            }
+            """, "InboxPage.cs");
+
+        page.Should().Contain("() => VisualNode.fromString('Inbox')");
+    }
+
     [Fact]
     public void TranspiledSharedCounter_UsesTheDirectStatefulShape()
     {
