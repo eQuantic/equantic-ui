@@ -338,9 +338,10 @@ public class PatternPhotonTests
         off.Should().BeEmpty("no pixel falls between two tiles");
     }
 
-    /// <summary>The spec's "Half opacity": an opaque white tile at 0.5 over black is 0.5 in linear light.</summary>
+    /// <summary>The spec's "Half opacity": an opaque white tile at 0.5 over black is 128, half the encoded value, as
+    /// the web draws it (#1953), where a blend in linear light read 188.</summary>
     [Fact]
-    public void AWhiteTileAtHalfOpacity_OverBlack_IsHalfInLinearLight()
+    public void AWhiteTileAtHalfOpacity_OverBlack_Is128AsOnTheWeb()
     {
         var host = Host(new Box(new BoxStyle
         {
@@ -355,7 +356,7 @@ public class PatternPhotonTests
         foreach (var (x, y) in new[] { (5, 5), (19, 30), (20, 30), (50, 41) })
         {
             var pixel = PixelAt(pixels, 100, x, y);
-            ColorSpace.SrgbToLinear(pixel.R).Should().BeApproximately(0.5f, 0.005f, $"at ({x}, {y})");
+            ((int)pixel.R).Should().BeInRange(127, 129, $"at ({x}, {y})");
             pixel.R.Should().Be(pixel.G).And.Be(pixel.B);
         }
     }

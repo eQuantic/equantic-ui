@@ -59,6 +59,7 @@ Each of these has a test that names its handoff block, so the figure cannot drif
 | B8 Chip | the unselected filter chip rested on the Input chip's SurfaceSubtle, so its press showed nothing, where the frames draw it outlined; the Input chip's label was TextSecondary | `PressedFillPlacementTests`, `Wave1ComponentTests`, `PointerContractFidelityTests` |
 | A10 Icon | a labelled glyph carried a name and no `role="img"` | `DestinationSemanticsTests` |
 | B3 AppBar | the screen's title was a span, so a page had no level-1 heading | `HeadingOutlineTests` |
+| B3 AppBar | a title took only a string and a bar at most three `IconButton`s; the title is now a node inside the level-1 heading, and the cap is gone (#1611) | `NavigationContentTests`, `HeadingOutlineTests` |
 | C7 Slider | thumb 20dp with a 2dp accent ring; the unfilled track painted BorderStrong | `SliderHandoffFidelityTests` |
 | C7 Slider | `role="slider"` with no `aria-valuenow` — invalid ARIA, the value never announced | `AdjustableValueTests` |
 | A11 Image | no `case Image` in the native semantics walk — alt text was silent on Photon | `GraphicSemanticsTests` |
@@ -371,9 +372,9 @@ the pill's 40 down.
 
   ```
   Avatar.cs  public sealed class Avatar : StatelessComponent
-  Avatar.cs  public Avatar(string initials, SizeVariant size = SizeVariant.Medium, string? name = null, BadgeTheme? style = null)
-  UI.cs  public static Avatar Avatar(string initials, SizeVariant size = SizeVariant.Medium,
-  UI.cs      new Avatar(initials, size, name, style);
+  Avatar.cs  public Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium, string? name = null,
+  UI.cs  public static Avatar Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium,
+  UI.cs      new Avatar(child, size, name, style);
   ```
 
 ### B8 Chip · semantics · **CONFIRMED**
@@ -520,11 +521,10 @@ the pill's 40 down.
 
 - **Component**: `MISSING`
 - **Handoff**: new ActionSheet(title: "Statement PDF"?, actions: [SheetAction ×≤6], cancelLabel: "Cancel") — NOT YET IN SDK · REQUEST ... the interim in code is a BottomSheet (C1) carrying the action list
-- **Code**: Confirmed absent. There is no ActionSheet.cs in src/eQuantic.UI.Components/ and no ActionSheet or SheetAction type anywhere in src/ — the name appears only inside error strings that point AT it (AppBar.cs:36 throws "overflow belongs in an ActionSheet"; Dialog.cs:28 throws "a third means an ActionSheet or a screen"). So both referring components fence at a target that does not exist. The stated interim is also weaker than the block assumes: the block wants "a BottomSheet preset at Peek", and BottomSheet has no detents (see C1), so the interim can only be a full-height sheet. Everything else in the block is consequently unimplemented: the 52dp rows, the Radius.Xl 16 group container (note: the block's own §04 ladder puts Xl at 20, and this row says 16), the ≤6 action cap, the separate Full-radius Cancel surface 8dp below at weight 700, destructive-last ordering, the 100ms SurfaceSubtle row flash, role=menu/menuitem with "Share, 1 of 3" positional announcements, ↑/↓/Enter/Esc/Home/End, and the anchored-context-menu presentation on pointer targets.
+- **Code**: Confirmed absent. There is no ActionSheet.cs in src/eQuantic.UI.Components/ and no ActionSheet or SheetAction type anywhere in src/ — the name appears only inside error strings that point AT it (Dialog.cs throws "a third means an ActionSheet or a screen"). So the one component that still points at it fences at a target that does not exist. `AppBar` pointed at it too, with a throw on a fourth action; #1611 removed the throw, so the bar caps nothing and its doc comment keeps B3's guidance (three, then an overflow menu). The stated interim is also weaker than the block assumes: the block wants "a BottomSheet preset at Peek", and BottomSheet has no detents (see C1), so the interim can only be a full-height sheet. Everything else in the block is consequently unimplemented: the 52dp rows, the Radius.Xl 16 group container (note: the block's own §04 ladder puts Xl at 20, and this row says 16), the ≤6 action cap, the separate Full-radius Cancel surface 8dp below at weight 700, destructive-last ordering, the 100ms SurfaceSubtle row flash, role=menu/menuitem with "Share, 1 of 3" positional announcements, ↑/↓/Enter/Esc/Home/End, and the anchored-context-menu presentation on pointer targets.
 - **Evidence**:
 
   ```
-  src/eQuantic.UI.Components/AppBar.cs            ? throw new ArgumentException("AppBar takes at most 3 actions (spec B3) — overflow belongs in an ActionSheet.", nameof(Actions))
   src/eQuantic.UI.Components/Dialog.cs                "A Dialog carries 1-2 actions — a third means an ActionSheet or a screen (spec C2).");
   ```
 
@@ -565,12 +565,12 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Toast.cs`
 - **Handoff**: Toast.Show("Card removed", action: ("Undo", fn)?, duration: Duration.Default) ... Timing: 4s default, 6s with action ... Hover pauses the auto-dismiss timer ... the timer pauses while a reader focuses the toast
-- **Code**: No Show(), no duration parameter and no timer: the only entry point is the instance ctor Toast(message, status, actionLabel, onAction) (Toast.cs:16) and the UI factory UI.cs:474 mirrors it. The doc comment names the deviation and its reason: "the auto-dismiss TIMER is the app's (or the host clock's) concern, not the component's" (Toast.cs:9-10). Consequence worth reviewing: every timer-dependent rule in the block — 4s/6s, hover-pause, reader-focus-pause — has nothing to attach to, and the pause behaviours cannot be implemented by an app that only controls presence.
+- **Code**: No Show(), no duration parameter and no timer: the only entry point is the instance ctor Toast(content, status, action, onAction) (Toast.cs:16) and the UI factory UI.cs:474 mirrors it. The doc comment names the deviation and its reason: "the auto-dismiss TIMER is the app's (or the host clock's) concern, not the component's" (Toast.cs:9-10). Consequence worth reviewing: every timer-dependent rule in the block — 4s/6s, hover-pause, reader-focus-pause — has nothing to attach to, and the pause behaviours cannot be implemented by an app that only controls presence.
 - **Evidence**:
 
   ```
-  Toast.cs    public Toast(string message, Variant status = Variant.Info,
-  Toast.cs        string? actionLabel = null, Action? onAction = null, NoticeTheme? style = null)
+  Toast.cs    public Toast(VisualNode content, Variant status = Variant.Info,
+  Toast.cs        VisualNode? action = null, Action? onAction = null, NoticeTheme? style = null)
   ```
 
 ### C5 Drawer · missing-component · **unverified**
@@ -1515,11 +1515,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/AppBar.cs`
 - **Handoff**: A11y: title is the screen's level-1 Heading and the focus anchor after navigation.
-- **Code**: Two claims; the first is now met and the second is not. The heading HALF was filed as inexpressible and stayed filed after A9 landed the level, because nobody asked the component again: the title now declares `HeadingLevel = 1` (AppBar.cs:63-67), which lowers to the real `h1` on the web and rides the semantic node on Photon, pinned by `TheAppBarTitleIsTheScreensLevelOneHeading`. The FOCUS ANCHOR is untouched: nothing moves focus to the title after navigation, on either target, and no node in the vocabulary can ask for it — that is what this row now holds.
+- **Code**: Two claims; the first is now met and the second is not. The heading HALF was filed as inexpressible and stayed filed after A9 landed the level, because nobody asked the component again: the title now sits inside `MergeSemantics(Title, headingLevel: 1)` (#1611; it was a `Text` declaring `HeadingLevel = 1`), so the whole title is ONE heading named by what it holds, whether a text, a row or a logo. The web lowers it to the real `h1` when the title holds phrasing content only and to a `div` with `role="heading"` and `aria-level` when it holds a box, Photon gives the merged stop the heading level, and `TheAppBarTitleIsTheScreensLevelOneHeading` pins it. The title is a node since #1611, so an app's own title keeps the level too. Flutter's `namesRoute`, the half that names the route a screen opens, stays open as #2003. The FOCUS ANCHOR is untouched: nothing moves focus to the title after navigation, on either target, and no node in the vocabulary can ask for it — that is what this row now holds.
 - **Evidence**:
 
   ```
-  AppBar.cs  var title = new Text(Title, TypeRole.Title, theme.TextPrimary, maxLines: 1)
+  AppBar.cs  }, new MergeSemantics(Title, headingLevel: 1));
   ```
 
 ### B4 BottomNavigation · documented-deviation · **unverified**
@@ -1552,7 +1552,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomNavigation.cs  var pill = new Box(new BoxStyle { Width = 56, Height = 26, Background = isActive ? primary.Subtle : null, CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)), }, pillContent);
+  BottomNavigation.cs  var pill = new Box(new BoxStyle
+  BottomNavigation.cs  Background = isActive ? primary.Subtle : null,
   ```
 
 ### B4 BottomNavigation · semantics · **unverified**
@@ -1658,11 +1659,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Avatar.cs`
 - **Handoff**: "initials (2 chars, tinted 2-stop gradient hashed from the name)"
-- **Code**: The tint is picked by the LENGTH of the name, not by a hash of the name: src/eQuantic.UI.Components/Avatar.cs:71 indexes a 5-entry palette with seed.Length % 5. Every name of the same length gets the same tint ("Ana Beatriz" and "Carlos Mesqu" both land on index 1), and renaming a person without changing the character count never changes the colour.
+- **Code**: The tint is picked by the LENGTH of the name, not by a hash of the name: src/eQuantic.UI.Components/Avatar.cs indexes a 5-entry palette with seed.Length % 5, the seed being the `name`, else the words of a string `child`, else empty. Every name of the same length gets the same tint ("Ana Beatriz" and "Carlos Mesqu" both land on index 1), and renaming a person without changing the character count never changes the colour.
 - **Evidence**:
 
   ```
-  Avatar.cs  var seed = Name ?? Initials;
+  Avatar.cs  var seed = Name ?? (Child is Text text ? text.PlainContent : "");
   Avatar.cs  var tint = theme.Colors(TintPalette[seed.Length % TintPalette.Length]);
   ```
 
@@ -1670,12 +1671,12 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Avatar.cs`
 - **Handoff**: "Semantics — Image role named by the person or entity; the initials fallback keeps the same name." / "Non-interactive by default (image role, name as label)"
-- **Code**: Only the IMAGE tier carries the name (passed as Image alt, Avatar.cs:63). The initials tier renders a bare Text of the 2 clipped characters with no accessible name (Avatar.cs:83-84), and the person-glyph tier renders an Icon with no Label, which Icon documents as decorative/aria-hidden (src/eQuantic.UI.Primitives/Nodes/Icon.cs "Accessibility label; null = decorative (aria-hidden on web)"). A screen reader gets "AB" — or nothing at all on the glyph tier — instead of "Ana Beatriz".
+- **Code**: Only the IMAGE tier carries the name (passed as the Image's alt). The child tier draws the developer's node, whole, inside a box that states the initials' look, and that box carries no accessible name, and the person-glyph tier renders an Icon with no Label, which Icon documents as decorative/aria-hidden (src/eQuantic.UI.Primitives/Nodes/Icon.cs "Accessibility label; null = decorative (aria-hidden on web)"). A screen reader gets the child's words ("AB") — or nothing at all on the glyph tier — instead of "Ana Beatriz".
 - **Evidence**:
 
   ```
-  Avatar.cs  var photo = new Image(source, side, side, ImageFit.Cover, Name ?? Initials)
-  Avatar.cs  ? new Text(clipped, TypeRole.Caption, tint.OnSubtle, maxLines: 1)
+  Avatar.cs  var photo = new Image(source, side, side, ImageFit.Cover, Name ?? "")
+  Avatar.cs  VisualNode face = drawn is { } child
   Avatar.cs  : new Icon(Icons.Person, glyphSize, slot?.AvatarGlyphColor ?? theme.TextMuted);
   ```
 
@@ -1683,14 +1684,14 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Avatar.cs`
 - **Handoff**: "new Avatar(image?, initials: \"AB\", size: SizeVariant.Medium, status: Status.Online?)" — image and status are constructor slots
-- **Code**: The constructor takes only (initials, size, name) (Avatar.cs:26); ImageSource and Status are init-only PROPERTIES (Avatar.cs:37, Avatar.cs:46), and the generated declarative factory mirrors the constructor (src/eQuantic.UI.Components/UI.cs UI.Avatar). Under the repo's own authoring rule (factories mirror the ctor, no `new`), the photo tier and the presence dot are unreachable from the declarative surface — a caller must fall back to `new Avatar(...) { ImageSource = …, Status = … }`.
+- **Code**: The constructor takes only (child, size, name, style) (Avatar.cs); ImageSource and Status are init-only PROPERTIES (Avatar.cs), and the generated declarative factory mirrors the constructor (src/eQuantic.UI.Components/UI.cs UI.Avatar). Under the repo's own authoring rule (factories mirror the ctor, no `new`), the photo tier and the presence dot are unreachable from the declarative surface — a caller must fall back to `new Avatar(...) { ImageSource = …, Status = … }`.
 - **Evidence**:
 
   ```
-  Avatar.cs  public Avatar(string initials, SizeVariant size = SizeVariant.Medium, string? name = null, BadgeTheme? style = null)
+  Avatar.cs  public Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium, string? name = null,
   Avatar.cs  public string? ImageSource { get; init; }
   Avatar.cs  public PresenceStatus Status { get; init; }
-  UI.cs  public static Avatar Avatar(string initials, SizeVariant size = SizeVariant.Medium,
+  UI.cs  public static Avatar Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium,
   ```
 
 ### B7 Badge · metric · **CONFIRMED**
@@ -1986,16 +1987,16 @@ the pill's 40 down.
   EmptyState.cs  public float Width { get; init; }
   ```
 
-### B17 EmptyState · missing-feature · **CONFIRMED**
+### B17 EmptyState · missing-feature · **REFUTED**
 
 - **Component**: `src/eQuantic.UI.Components/EmptyState.cs`
 - **Handoff**: illustration slot is an Image (bitmap atlas), optional.
-- **Code**: There is no illustration slot. The only visual input is `Icons icon`, always rendered as a 32dp glyph inside the 64dp well; the class exposes Icon/Title/Body/Action/SecondaryAction and nothing that accepts an Image. The UI factory (UI.cs UI.EmptyState) mirrors the same three parameters.
+- **Code**: Refuted since #1613: the `icon` slot takes any node, so an `Image`, an `Icon` of a pack or a component of the developer's own is accepted and centred in the well, and the well states the glyph size and colour for an `Icon` that names none (a muted 32dp glyph), which an `Icon` that names its own keeps. The slot is still called `icon` and its picture sits in the well (`WellSize`, 64dp by default), not at an illustration's own size. The UI factory (UI.cs UI.EmptyState) mirrors the same parameters.
 - **Evidence**:
 
   ```
-  EmptyState.cs  public EmptyState(Icon icon, string title, string? body = null, BadgeTheme? style = null)
-  EmptyState.cs  var wellContent = new Icon(Icon.Glyph, slot?.WellIconSize ?? IconSize.Lg, slot?.WellIconColor ?? theme.TextMuted) .Centered();
+  EmptyState.cs  public EmptyState(VisualNode icon, VisualNode title, VisualNode? content = null, BadgeTheme? style = null)
+  EmptyState.cs  Content = new ContentStyle { IconSize = slot?.WellIconSize ?? IconSize.Lg },
   ```
 
 ### B17 EmptyState · behaviour · **CONFIRMED**
@@ -2017,7 +2018,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  EmptyState.cs  column.Add(new Text(Title, TypeRole.Title, theme.TextPrimary, maxLines: 2)
+  EmptyState.cs  Foreground = slot?.EmptyTitleColor ?? theme.TextPrimary,
   ```
 
 ### B18 Banner · metric · **CONFIRMED**
@@ -2157,26 +2158,23 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Dialog.cs`
 - **Handoff**: A11y: alertdialog role — name = title, description = body
-- **Code**: The title becomes the accessible NAME (Overlay.Label → aria-label, WebLoweringVisitor.Containers.cs LowerOverlay), but nothing wires the body as the accessible DESCRIPTION: Overlay has no Description property, and LowerOverlay emits no aria-describedby (WebLoweringVisitor.Containers.cs LowerOverlay). A reader announces the dialog's name and then must reach the body as ordinary content.
+- **Code**: The title becomes the accessible NAME through a `LabelPart` that names only the dialog (since #1613: `aria-labelledby` on the web, the text under the part on Photon, and a title that is a component of the developer's own names it too), but nothing wires the body as the accessible DESCRIPTION: Overlay has no Description property, and LowerOverlay emits no aria-describedby (WebLoweringVisitor.Containers.cs LowerOverlay). A reader announces the dialog's name and then must reach the body as ordinary content.
 - **Evidence**:
 
   ```
+  Dialog.cs        if (!context.InFlow) title = new LabelPart(title) { NamesContainer = true };
   Dialog.cs        var layer = new Overlay(new Presence(layers))
-          {
-              Label = Title,
-              Alert = Actions.Any(action => action.Variant == Variant.Destructive),
-          };
   ```
 
 ### C2 Modal · semantics · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/Dialog.cs`
 - **Handoff**: Destructive announced "…, destructive"
-- **Code**: No action label is ever suffixed. Dialog.cs:60 builds a plain Button with action.Label verbatim, and Button.cs names its Pressable by the words of that same child (#1607) — Button.cs contains no occurrence of "destructive" at all. The only destructive signal is the layer's role escalation to alertdialog; the button itself sounds identical to a safe one.
+- **Code**: No action label is ever suffixed. Dialog.cs:60 builds a plain Button with action.Child verbatim, and Button.cs names its Pressable by the words of that same child (#1607) — Button.cs contains no occurrence of "destructive" at all. The only destructive signal is the layer's role escalation to alertdialog; the button itself sounds identical to a safe one.
 - **Evidence**:
 
   ```
-  Dialog.cs            actions.Add(new Button(action.Label, action.Variant, SizeVariant.Medium, action.OnPressed)
+  Dialog.cs            actions.Add(new Button(action.Child, action.Variant, SizeVariant.Medium, action.OnPressed)
   Button.cs            // No Label: the button is named by the words of its child, as both targets name a control
   ```
 
@@ -2594,7 +2592,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Tooltip.cs  }, new Text(Text, TypeRole.Caption, slot?.TooltipText ?? theme.TextInverse, maxLines: 1));
+  Tooltip.cs  Content = new ContentStyle { Role = TypeRole.Caption, MaxLines = 1 },
   ThemeStylesheet.cs  css.AppendLine(".eq-anchor-panel { position: absolute; z-index: 1050; width: max-content; max-width: min(92vw, 420px); }");
   ```
 
@@ -2828,8 +2826,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  AppBar.cs  /// title gets 12dp when there is no leading slot. v1 fences: the scrolled Surface+E2 elevation
-  /// swap joins the scroll-linking system; safe-area top painting joins the host insets; titleAlign
+  AppBar.cs  /// 12dp when there is no leading slot. v1 fences: the scrolled Surface+E2 elevation swap joins the
+  /// scroll-linking system; safe-area top painting joins the host insets; titleAlign Platform (iOS
   BottomNavigation.cs  /// outline glyph. Badges anchor to the icon's top-end. v1 fences: the E2 top shadow joins the
   /// engine shadow primitive; the bottom safe-area inset joins the host insets.
   ```
@@ -3096,7 +3094,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/AppBar.cs`
 - **Handoff**: Leading back button 48×48.
-- **Code**: AppBar adds Leading unsized and imposes nothing; an IconButton's default SizeVariant.Medium resolves to Sizing.Height(Medium) = 40 (Tokens.cs:84), which the render confirms (`width: 40px; height: 40px`). The 48×48 exists only as prose ("48×48 back IconButton by convention", AppBar.cs:22) — unlike Actions, whose max-3 limit IS enforced.
+- **Code**: AppBar adds Leading unsized and imposes nothing; an IconButton's default SizeVariant.Medium resolves to Sizing.Height(Medium) = 40 (Tokens.cs:84), which the render confirms (`width: 40px; height: 40px`). The 48×48 exists only as prose ("48×48 back IconButton by convention", AppBar.cs:22) — and the actions, which were capped at three until #1611, are not capped now.
 - **Evidence**:
 
   ```
@@ -3118,7 +3116,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Tabs.cs`
 - **Handoff**: Fixed mode: 2–4 tabs, equal width. Scrollable: 5+.
-- **Code**: Labels is a plain init property with no count check, and with Scrollable fenced off there is no mode that legally takes 5+. Verified: `new Tabs(["a"…"f"], 0, _ => {})` renders six equal 1/6 cells without throwing. Both siblings in this family enforce their own limits (AppBar.cs:35 throws past 3 actions, BottomNavigation.cs:38 throws outside 3–5).
+- **Code**: Labels is a plain init property with no count check, and with Scrollable fenced off there is no mode that legally takes 5+. Verified: `new Tabs(["a"…"f"], 0, _ => {})` renders six equal 1/6 cells without throwing. Of its siblings in this family, BottomNavigation enforces its limit (it throws outside 3–5) and AppBar enforced one until #1611 removed it.
 - **Evidence**:
 
   ```
@@ -3129,11 +3127,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Avatar.cs`
 - **Handoff**: initials "tinted 2-stop gradient hashed from the name"
-- **Code**: A single flat Subtle fill, not a 2-stop gradient (src/eQuantic.UI.Components/Avatar.cs:95). The class doc names the deviation and gives the reason — "the spec's 2-stop gradient hash upgrades this when gradient tokens land" (Avatar.cs:16-17). Worth reviewing because that reason is now stale: BoxStyle already carries a token-based 2-stop gradient (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs and the LinearGradient(ColorToken From, ColorToken To) record at src/eQuantic.UI.Primitives/Nodes/LinearGradient.cs).
+- **Code**: A single flat Subtle fill, not a 2-stop gradient (src/eQuantic.UI.Components/Avatar.cs). The class doc names the deviation and gives the reason — "the spec's 2-stop gradient hash upgrades this when gradient tokens land" (Avatar.cs). Worth reviewing because that reason is now stale: BoxStyle already carries a token-based 2-stop gradient (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs and the LinearGradient(ColorToken From, ColorToken To) record at src/eQuantic.UI.Primitives/Nodes/LinearGradient.cs).
 - **Evidence**:
 
   ```
-  Avatar.cs  /// from the name (the spec's 2-stop gradient hash upgrades this when gradient tokens land); the
+  Avatar.cs  /// from the name, else from the words of a string child (the spec's 2-stop gradient hash upgrades this when gradient tokens land); the
   Avatar.cs  Background = hasInitials ? tint.Subtle : theme.SurfaceSubtle,
   src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs  public LinearGradient? Gradient { get; init; }
   ```
@@ -3419,11 +3417,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Dialog.cs`
 - **Handoff**: body 15 TextSecondary, gap 8  (no line limit stated)
-- **Code**: The body is clamped to 6 lines (maxLines: 6, Dialog.cs:52) — a limit the block does not specify. Size (BodyM = 15, PhotonTheme.cs:118), colour and the 8dp gap all match; only the undeclared truncation is extra, and on a long destructive-confirm explanation it silently drops text.
+- **Code**: The content is clamped to 6 lines (the content box's `MaxLines = 6` in Dialog.cs) — a limit the block does not specify. Size (BodyM = 15, PhotonTheme.cs:118), colour and the 8dp gap all match; only the undeclared truncation is extra, and on a long destructive-confirm explanation it silently drops text.
 - **Evidence**:
 
   ```
-  Dialog.cs        content.Add(new Text(Body, TypeRole.BodyM, theme.TextSecondary, maxLines: 6));
+  Dialog.cs            Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 6 },
   ```
 
 ### C4 Toast · documented-deviation · **unverified**
@@ -3445,12 +3443,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Toast.cs        row.Add(new Box(new BoxStyle
-          {
-              Width = 8, Height = 8,
-              Background = theme.Colors(Status).Base,
-              CornerRadius = new CornerRadii(Radius.Full),
-          }));
+  Toast.cs  row.Add(new Box(new BoxStyle\n{\nWidth = slot?.ToastDot ?? 8, Height = slot?.ToastDot ?? 8,
+  Toast.cs  Background = theme.Colors(Status).Base,
   ```
 
 ### C5 Drawer · documented-deviation · **unverified**

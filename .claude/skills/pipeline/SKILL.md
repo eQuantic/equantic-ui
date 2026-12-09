@@ -115,7 +115,9 @@ tree that holds uncommitted work is reported, not removed.
 
 **One build at a time, for the whole host.** Every build and test suite of every delivery runs
 through the host's lock, `python3 scripts/one-build-at-a-time.py -- <command>`, which waits while
-another holds it, in the order the waiters arrived (#1990), and says so every minute. A command with shell syntax (`&&`, a variable set before
+another holds it, in the order the waiters arrived (#1990), and says so every minute. The lock ends with the
+command: a compiler server or a reusable build node the command leaves running holds none of it (#1570), so no
+flag has to turn them off. A command with shell syntax (`&&`, a variable set before
 it) is one argument to a shell: `-- sh -c 'EQ_UPDATE_TRANSPILED=1 dotnet test tests/X'`. The wait
 counts against the caller's timeout, so a wrapped suite runs in the background or with the longest
 timeout the tool allows, and a wait is never read as a failure. A person who runs their suites through a lock of their own names it once, and the

@@ -297,6 +297,40 @@ describe('the parts that name and describe a field, a group and a check, on the 
   });
 });
 
+/**
+ * A part that names its container only (`namesContainer`, C# `LabelPart.NamesContainer`): a dialog's title names the
+ * dialog and no field beside it, labelled or not, and two fields make no refusal (C# twin:
+ * NamingPartsNameAContainerOnlyTests).
+ */
+describe('the part that names only its container, on the web', () => {
+  const dialog = (namesContainer: boolean, entries: number) =>
+    new Overlay(
+      column(
+        new LabelPart(text('Rename file'), { namesContainer }),
+        ...Array.from({ length: entries }, () => new TextEntry('', null)),
+      ),
+    );
+
+  it('names the dialog, and an unlabelled entry takes nothing', () => {
+    const tree = lower(dialog(true, 1));
+    expect(referenced(withRole(tree, 'dialog'), tree, 'aria-labelledby')).toBe('Rename file');
+    expect(input(tree).attributes['aria-labelledby']).toBeUndefined();
+  });
+
+  it('names the dialog beside two unlabelled entries, and refuses nothing', () => {
+    const tree = lower(dialog(true, 2));
+    expect(referenced(withRole(tree, 'dialog'), tree, 'aria-labelledby')).toBe('Rename file');
+    for (const field of [...walk(tree)].filter((node) => node.tag === 'input'))
+      expect(field.attributes['aria-labelledby']).toBeUndefined();
+  });
+
+  it('names the entry when it is not flagged, as it always did', () => {
+    const tree = lower(dialog(false, 1));
+    expect(referenced(input(tree), tree, 'aria-labelledby')).toBe('Rename file');
+    expect(withRole(tree, 'dialog').attributes['aria-labelledby']).toBeUndefined();
+  });
+});
+
 describe('a component a part writes into from above', () => {
   const host = (): HtmlNode => ({ tag: 'div', attributes: {}, events: {}, children: [] });
   const position = (parent: Position | null = null) => ({ parent }) as unknown as Position;
@@ -310,7 +344,7 @@ describe('a component a part writes into from above', () => {
         const titleRoot = lowerRecorded(title, null, () => {
           const titleMark = beginParts();
           const part = host();
-          partLowered(beginParts(), false, part, 'eq-label-r-0');
+          partLowered(beginParts(), false, part, 'eq-label-r-0', false);
           if (!titleInside) return part;
           const own = host();
           own.children.push(part);
@@ -342,7 +376,7 @@ describe('a component a part writes into from above', () => {
         const lines = host();
         const mark = beginParts();
         const part = host();
-        partLowered(beginParts(), false, part, 'eq-label-r-0');
+        partLowered(beginParts(), false, part, 'eq-label-r-0', false);
         lines.children.push(part);
         lines.children.push(
           lowerRecorded(field, null, () => {
@@ -371,7 +405,7 @@ describe('a component a part writes into from above', () => {
   it('gives a part that reaches nothing no id', () => {
     const part = inPartsWalk(() => {
       const lowered = host();
-      partLowered(beginParts(), false, lowered, 'eq-label-r-0');
+      partLowered(beginParts(), false, lowered, 'eq-label-r-0', false);
       return lowered;
     });
     expect(part.attributes['id']).toBeUndefined();

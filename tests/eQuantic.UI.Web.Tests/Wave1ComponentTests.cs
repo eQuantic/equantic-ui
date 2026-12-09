@@ -106,7 +106,8 @@ public class Wave1ComponentTests
         node.Attributes["style"].Should().Contain("width: 40px");
         node.Attributes["style"].Should().Contain("height: 40px");
         node.Attributes["style"].Should().Contain("border-radius: 999px");
-        node.Children[0].Children[0].Children[0].TextContent.Should().Be("AB");
+        static IEnumerable<HtmlNode> All(HtmlNode at) => at.Children.SelectMany(All).Prepend(at);
+        All(node).Single(n => n.Tag == "#text").TextContent.Should().Be("AB", "the initials, drawn whole");
     }
 
     [Fact]

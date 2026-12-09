@@ -206,6 +206,15 @@ ios_photograph() {
     rm -rf "$shot"
 }
 
+# ios_stage <udid>: the phone as a picture shows it. A status bar of its own, and the swipe-to-type
+# introduction already seen: a phone just made shows that card over the first keyboard it opens, the
+# Detail screen opens one with its sheet, and the picture showed the card where the keyboard is.
+ios_stage() {
+    xcrun simctl status_bar "$1" override --time "9:41" --batteryState charged --batteryLevel 100 \
+        --cellularBars 4 --wifiBars 3
+    xcrun simctl spawn "$1" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+}
+
 ios() {
     [ "$(uname -s)" = Darwin ] || fail "an iOS simulator needs a Mac"
     local rid=iossimulator-x64
@@ -237,8 +246,7 @@ for runtime in json.load(sys.stdin)["runtimes"]:
 
     xcrun simctl boot "$udid"
     xcrun simctl bootstatus "$udid" -b > /dev/null
-    xcrun simctl status_bar "$udid" override --time "9:41" --batteryState charged --batteryLevel 100 \
-        --cellularBars 4 --wifiBars 3
+    ios_stage "$udid"
     xcrun simctl install "$udid" "$app"
 
     ios_screen "$udid" "$bundle" dark Home

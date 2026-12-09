@@ -401,6 +401,95 @@ SHALL take its title as a node named `title` and `TitleHidden`, where it took `l
 - **WHEN** a `Select` is given `title: "City"`, and another `title: "City"` with `semanticLabel: "Destination city"`
 - **THEN** the first combobox is named "City" and the second "Destination city", on both targets
 
+### Requirement: An app bar takes its title, its leading and its actions as nodes
+
+`AppBar` SHALL take `title` as a `VisualNode`, and `leading` (`VisualNode?`) and `actions`
+(`IReadOnlyList<VisualNode>?`, any number of them) as constructor parameters its factory mirrors, in the order
+`(title, leading, actions, style)`. It SHALL hand the title, on the box it already draws around it, the title's role,
+the record's title type and one line, and hand the bar's contents, on the bar's own box, the title colour as their ink
+and the 24dp icon size. The title SHALL be the screen's ONE level-1 heading through a `MergeSemantics(title, headingLevel: 1)` inside that box, named by whatever the title holds; no `Text` of the title SHALL be a heading of its
+own, and the leading and the actions SHALL stay outside the heading. On the web a text title SHALL stay an `h1`.
+
+#### Scenario: A string title
+
+- **WHEN** an app writes `AppBar("Inbox")`
+- **THEN** on both targets the title reads `StaticText "Inbox" (level 1)`, drawn in the title type on one line in the
+  title colour, and the web's heading is one `h1`
+
+#### Scenario: A title of two texts is one heading
+
+- **WHEN** an app writes `AppBar(Row(gap: Space.S1, children: ["Acme", Text("beta", TypeRole.Caption)]))`
+- **THEN** on both targets there is exactly one heading, named "Acme beta", which the web writes as
+  `div[role=heading][aria-level=1]` and no `h1`
+
+#### Scenario: A title that is an image
+
+- **WHEN** an app writes `AppBar(Image(logo, label: "Acme"))`
+- **THEN** on both targets the screen's one level-1 heading is named "Acme"
+
+#### Scenario: A glyph beside the title text
+
+- **WHEN** the title is `Row(gap: Space.S2, children: [Icon(Icons.Mail), "Acme"])`
+- **THEN** the glyph is drawn at 24dp in the title colour and the text in the title type, on both targets
+
+#### Scenario: An action that is not an icon button
+
+- **WHEN** an app writes `AppBar("Inbox", actions: [new IconButton(new Icon(Icons.Search), "Search"), "Help"])`
+- **THEN** the icon button draws in its own tint as before, and "Help" is drawn in the bar's title colour after it,
+  outside the heading
+
+#### Scenario: Four actions draw
+
+- **WHEN** an app writes `AppBar("X", actions: [a, b, c, d])` with four nodes
+- **THEN** nothing throws, and all four are drawn after the title in the order given, on both targets
+
+### Requirement: A destination takes its icon and its selected icon as nodes
+
+`NavItem` SHALL take `Icon` as a `VisualNode` and `SelectedIcon` as a `VisualNode?`, and keep `Label` (the
+destination's name) and `BadgeCount` as they are. `BottomNavigation` and `NavigationRail` SHALL draw the selected icon
+inside the pill when the destination is selected and one is given, and the icon otherwise, handing it on the pill's
+own box the selection's tint and the slot's icon size. A node that names its own colour SHALL keep it. The badge, the
+pill's fill, the pressed preview and the selection SHALL stay the component's, and the destination's accessible name
+SHALL stay its `Label`. `NavigationRail` SHALL take `leading` as a constructor parameter after `destinationBuilder`.
+
+#### Scenario: A curated glyph draws as the glyph did
+
+- **WHEN** an app writes `BottomNavigation([new(Icon(Icons.Person), "Home"), new(Icon(Icons.Mail), "Inbox")
+  { BadgeCount = 2 }, new(Icon(Icons.Search), "Search")], 1)`
+- **THEN** each glyph is drawn at the slot's icon size, the selected one in `OnSubtle` and the others in
+  `TextMuted`, the badge "2" sits over the second, and the Photon and semantic trees are the ones the variant pin
+  records
+
+#### Scenario: A pack glyph and a node of the developer's own
+
+- **WHEN** a destination's icon is `Icon(packGlyph)` for a pack's `IconGlyph`, and another's is
+  `Icon(Icons.Heart, color: brand)`
+- **THEN** the pack glyph is drawn tinted by the selection, and the second keeps `brand` whether selected or not
+
+#### Scenario: The selected icon is drawn only when selected
+
+- **WHEN** a destination has `Icon = Icon(Icons.Heart)` and `SelectedIcon = Icon(Icons.HeartFilled)`
+- **THEN** the pill draws `HeartFilled` while it is selected and `Heart` otherwise, on both targets
+
+#### Scenario: One list in both arms of an adaptive shell
+
+- **WHEN** one `NavItem` list, written once and built for each arm, is handed to a `BottomNavigation` and a
+  `NavigationRail` inside an `AdaptiveNode`, as the `equantic-native` template's tabs shell does, and the
+  selection changes in one arm
+- **THEN** both arms draw every glyph on the web, each in the tint of its own arm's selection, Photon draws the arm
+  its window selects, and every destination is pressable and named by its label
+
+### Requirement: The navigation family's baseline keeps only its kept entries
+
+After this change `navigation.baseline.txt` SHALL hold no entry owed to #1549: `Crumb.Destination`, `Crumb.Label`,
+`NavItem.Label` and `Tabs.Labels` stay, each `kept:` with its reason.
+
+#### Scenario: The title is no longer listed
+
+- **WHEN** `CatalogCustomizationTests` runs without `EQ_UPDATE_CATALOG_CUSTOMIZATION`
+- **THEN** it passes with `AppBar.Title` absent from the baseline, and fails naming `AppBar.Title` when the title is
+  put back to `string`
+
 ### Requirement: A button, a chip or a selection control takes the developer's content as nodes
 
 `Button`, `FormSubmit` and `Chip` SHALL take what they show as a `VisualNode` named `child`, and `Checkbox` and
@@ -585,3 +674,116 @@ family's file it belongs in. A member that takes a `VisualNode`, or a builder th
 
 - **WHEN** a component takes `VisualNode? leading` and a get-only `Icons Shape`
 - **THEN** the census names neither
+
+### Requirement: Dialogs, notices, the empty state, the tooltip and the avatar take the developer's content as nodes
+
+`Dialog` SHALL take its `title` and its `content` as `VisualNode`s, and each `DialogAction` SHALL take its button's
+content as a `VisualNode` named `Child`. `Toast` SHALL take its `content` and its `action` as nodes, `Banner` its
+`title` and `content`, `EmptyState` its `icon`, `title` and `content`, `Tooltip` its `message`, and `Avatar` an optional
+`child`. `CookieConsent` SHALL take its `title`, `content`, `accept`, `reject` and `policy` as optional constructor
+parameters of type `VisualNode`, and SHALL draw the SDK's localized string for each one left null. Each component
+SHALL hand its content the look it drew its text or its icon in (the role or type style, the line limit, the colour,
+and for the empty state's icon the well's icon size), so a `string` or a bare `Text` SHALL be drawn exactly as the
+component's own text was, and a node that names its own look SHALL keep it.
+
+#### Scenario: A string title and content draw as before
+
+- **WHEN** a `Dialog` is given `"Delete card?"` and `"It cannot be undone."` with one action
+- **THEN** the title is drawn in `Title` and the content in `BodyM` on at most six lines in the secondary colour, as
+  the strings were, with the same markup on the web and the same boxes on Photon
+
+#### Scenario: A toast's content holds a styled amount
+
+- **WHEN** a `Toast` is given `Row(children: ["Sent ", Text("€120.00", TypeRole.Label)])` and `action: "Undo"`
+- **THEN** "Sent " is drawn in `BodyM` in the toast's inverse colour, the amount in `Label` in the same colour, and
+  the action in `Label`, on the web and on Photon
+
+#### Scenario: An empty state's icon takes the well's look
+
+- **WHEN** an `EmptyState` is given `Icon(Icons.Search)`, and another is given `Icon(Icons.Search, IconSize.Sm)`
+- **THEN** the first glyph is drawn at the well's icon size in its muted colour, as today, and the second at `Sm`
+
+#### Scenario: The consent card keeps its localized defaults
+
+- **WHEN** a `CookieConsent("/privacy")` names no text, under the `pt-BR` culture, and another is given
+  `accept: "Allow all"`
+- **THEN** the first card draws the SDK's `pt-BR` title, body, buttons and policy link, and the second draws
+  "Allow all" on its accept button and the localized defaults elsewhere
+
+#### Scenario: An avatar draws its child whole
+
+- **WHEN** an `Avatar` is given `"ABC"` and `name: "Ana Beatriz"`, and another is given no child
+- **THEN** the first draws "ABC" on one line in the initials' look, tinted by its name, and the second draws the
+  person glyph on the neutral fill
+
+#### Scenario: An avatar keeps today's tint
+
+- **WHEN** an `Avatar` is given `"AB"` and no name, and another is given an app's own component and no name
+- **THEN** the first takes the tint `Avatar("AB")` takes today, seeded by its string's words, and the second the
+  palette's first tint, on the web and on Photon
+
+### Requirement: A dialog is named by its title, and an action by its content
+
+A `Dialog` shown as a layer SHALL be named by the words of its title through a `LabelPart` that names only the
+nameable container around it (`NamesContainer`), so a title that is a component of the developer's own SHALL still
+name it, a field in its content, labelled or not, SHALL never take the title as its name, and its layer SHALL state
+no label of its own. A `LabelPart` without `NamesContainer` SHALL reach what it reaches today. A `Dialog` drawn in the flow SHALL leave its title as text where it stands. A dialog's action and a
+toast's action SHALL be named by the words of their content, as both targets name a control that states no label.
+
+#### Scenario: A title that is a component names the dialog
+
+- **WHEN** a `Dialog` is given a title that is an app's own component drawing the words "Delete card?"
+- **THEN** a screen reader on the dialog hears "Delete card?", through `aria-labelledby` on the web and the layer's
+  stop on Photon
+
+#### Scenario: A dialog in the flow names nothing around it
+
+- **WHEN** a `Group` holds a heading part "Settings" and an `InFlow` `Dialog` titled "Delete?"
+- **THEN** the group is named "Settings" alone, on the web and on Photon
+
+#### Scenario: A labelled field in the content keeps its own name
+
+- **WHEN** a `Dialog` titled "Rename file" holds in its content a text input labelled "Name"
+- **THEN** the dialog is named "Rename file" and the field "Name", on the web and on Photon
+
+#### Scenario: An unlabelled field in the content does not take the title
+
+- **WHEN** a `Dialog` titled "Rename file" holds in its content a text entry with no label of its own
+- **THEN** the dialog is named "Rename file" and the entry takes no name from the title, on the web and on Photon
+
+#### Scenario: Two unlabelled fields in a component's content
+
+- **WHEN** a `Dialog` titled "Sign in" has as its content an app's own component holding two text entries with no
+  label of their own
+- **THEN** the dialog is named "Sign in", nothing is refused, and neither entry takes the title, on the web and on
+  Photon
+
+#### Scenario: A part without the flag reaches a field as before
+
+- **WHEN** a modal overlay holds a column with a `LabelPart` "Name" and a text entry with no label, the part not
+  marked `NamesContainer`
+- **THEN** the entry is named "Name" and the overlay is not, on the web and on Photon
+
+#### Scenario: An action that is a component names its button
+
+- **WHEN** a `DialogAction` and a toast's `action` are each an app's own component drawing the word "Undo"
+- **THEN** a screen reader on each button hears "Undo", on the web and on Photon, and the dialog's `Ghost` action
+  still takes the initial focus
+
+### Requirement: A tooltip's description follows the words of its message
+
+The web SHALL point a tooltip's anchor at its panel by an id that hashes the words of the lowered panel, in the
+server's lowering and in the client's, so a message that is a component SHALL describe its own anchor, and a panel
+of plain text SHALL keep the id it has today.
+
+#### Scenario: Two tooltips whose messages are components
+
+- **WHEN** a page holds two tooltips whose messages are app components drawing "Saves the draft" and "Discards the
+  draft"
+- **THEN** each anchor's `aria-describedby` names a panel of its own, holding its own words, and the server's ids
+  are the ones the client writes on hydration
+
+#### Scenario: A plain message keeps its id
+
+- **WHEN** a tooltip is given `"Saves the draft"`
+- **THEN** its panel's id is the hash of "Saves the draft", as before this change

@@ -41,6 +41,20 @@ internal static unsafe partial class Com
     [LibraryImport(Ole32)]
     public static partial void CoTaskMemFree(IntPtr memory);
 
+    [LibraryImport(Ole32)]
+    private static partial int CoGetApartmentType(int* type, int* qualifier);
+
+    /// <summary>
+    /// Whether the calling thread is a single-threaded apartment (<c>APTTYPE_STA</c> or <c>APTTYPE_MAINSTA</c>):
+    /// where COM calls an object it was handed on that one thread, between the thread's own messages. The UI
+    /// Automation bridge needs it, since the host it reads is not thread-safe (#310).
+    /// </summary>
+    public static bool IsSingleThreadedApartment()
+    {
+        int type, qualifier;
+        return CoGetApartmentType(&type, &qualifier) >= 0 && type is 0 or 3;
+    }
+
     /// <summary>
     /// Joins the calling thread to COM as a single-threaded apartment — what the shell's dialogs
     /// and the imaging stack expect. Idempotent, and indifferent to a thread that already chose the

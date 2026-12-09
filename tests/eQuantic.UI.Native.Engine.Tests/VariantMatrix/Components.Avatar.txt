@@ -2,7 +2,9 @@
 ### web
 <div class="eq-10z2v8p eq-17a2pwz eq-1cwdjxy eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-rwnvja">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1ni8778 eq-1w5c292 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-vrom5h eq-y9mhin">x</span>
+<div class="eq-1eb13m5 eq-1w5c292 eq-g7fowl">
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1ni8778 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-vrom5h eq-y9mhin">x</span>
+</div>
 </div>
 </div>
 ### css
@@ -37,13 +39,16 @@ StaticText "x"
 Avatar 0 0 24x24
   Box 0 0 24x24
     Row 0 0 24x24
-      Text 9.4 7 5.2x10 1 line(s)
+      Box 9.4 7 5.2x10
+        Text 9.4 7 5.2x10 1 line(s)
 
 ## Small · Compact
 ### web
 <div class="eq-10z2v8p eq-17a2pwz eq-1cwdjxy eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-rwnvja">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1ni8778 eq-1w5c292 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-vrom5h eq-y9mhin">x</span>
+<div class="eq-1eb13m5 eq-1w5c292 eq-g7fowl">
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1ni8778 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-vrom5h eq-y9mhin">x</span>
+</div>
 </div>
 </div>
 ### css
@@ -78,13 +83,16 @@ StaticText "x"
 Avatar 0 0 24x24
   Box 0 0 24x24
     Row 0 0 24x24
-      Text 9.4 7 5.2x10 1 line(s)
+      Box 9.4 7 5.2x10
+        Text 9.4 7 5.2x10 1 line(s)
 
 ## Medium · Comfortable
 ### web
 <div class="eq-17a2pwz eq-1cwdjxy eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1w5c292 eq-a3mv7p eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<div class="eq-1eb13m5 eq-1w5c292 eq-g7fowl">
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-a3mv7p eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+</div>
 </div>
 </div>
 ### css
@@ -119,13 +127,16 @@ StaticText "x"
 Avatar 0 0 32x32
   Box 0 0 32x32
     Row 0 0 32x32
-      Text 12.62 9.5 6.76x13 1 line(s)
+      Box 12.62 9.5 6.76x13
+        Text 12.62 9.5 6.76x13 1 line(s)
 
 ## Medium · Compact
 ### web
 <div class="eq-17a2pwz eq-1cwdjxy eq-1eb13m5 eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1w5c292 eq-a3mv7p eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<div class="eq-1eb13m5 eq-1w5c292 eq-g7fowl">
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-a3mv7p eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+</div>
 </div>
 </div>
 ### css
@@ -160,13 +171,16 @@ StaticText "x"
 Avatar 0 0 32x32
   Box 0 0 32x32
     Row 0 0 32x32
-      Text 12.62 9.5 6.76x13 1 line(s)
+      Box 12.62 9.5 6.76x13
+        Text 12.62 9.5 6.76x13 1 line(s)
 
 ## Large · Comfortable
 ### web
 <div class="eq-17a2pwz eq-1cwdjxy eq-1eb13m5 eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1o5c7c3 eq-1w5c292 eq-1x60j26 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<div class="eq-1eb13m5 eq-1w5c292 eq-g7fowl">
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1o5c7c3 eq-1x60j26 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+</div>
 </div>
 </div>
 ### css
@@ -201,13 +215,16 @@ StaticText "x"
 Avatar 0 0 40x40
   Box 0 0 40x40
     Row 0 0 40x40
-      Text 15.84 12 8.32x16 1 line(s)
+      Box 15.84 12 8.32x16
+        Text 15.84 12 8.32x16 1 line(s)
 
 ## Large · Compact
 ### web
 <div class="eq-17a2pwz eq-1cwdjxy eq-1eb13m5 eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-g7fowl">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1o5c7c3 eq-1w5c292 eq-1x60j26 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<div class="eq-1eb13m5 eq-1w5c292 eq-g7fowl">
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1o5c7c3 eq-1x60j26 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+</div>
 </div>
 </div>
 ### css
@@ -242,13 +259,16 @@ StaticText "x"
 Avatar 0 0 40x40
   Box 0 0 40x40
     Row 0 0 40x40
-      Text 15.84 12 8.32x16 1 line(s)
+      Box 15.84 12 8.32x16
+        Text 15.84 12 8.32x16 1 line(s)
 
 ## XLarge · Comfortable
 ### web
 <div class="eq-17a2pwz eq-1cwdjxy eq-1eb13m5 eq-1fdhaeb eq-bo3n4y eq-g7fowl eq-xil8w0">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1askyww eq-1w5c292 eq-4ayu9p eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<div class="eq-1eb13m5 eq-1w5c292 eq-g7fowl">
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1askyww eq-4ayu9p eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+</div>
 </div>
 </div>
 ### css
@@ -283,13 +303,16 @@ StaticText "x"
 Avatar 0 0 56x56
   Box 0 0 56x56
     Row 0 0 56x56
-      Text 22.28 17 11.44x22 1 line(s)
+      Box 22.28 17 11.44x22
+        Text 22.28 17 11.44x22 1 line(s)
 
 ## XLarge · Compact
 ### web
 <div class="eq-17a2pwz eq-1cwdjxy eq-1eb13m5 eq-1fdhaeb eq-bo3n4y eq-g7fowl eq-xil8w0">
 <div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1askyww eq-1w5c292 eq-4ayu9p eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+<div class="eq-1eb13m5 eq-1w5c292 eq-g7fowl">
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-1askyww eq-4ayu9p eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
+</div>
 </div>
 </div>
 ### css
@@ -324,5 +347,6 @@ StaticText "x"
 Avatar 0 0 56x56
   Box 0 0 56x56
     Row 0 0 56x56
-      Text 22.28 17 11.44x22 1 line(s)
+      Box 22.28 17 11.44x22
+        Text 22.28 17 11.44x22 1 line(s)
 

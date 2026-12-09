@@ -52,14 +52,13 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
 
         // The URL this process was launched with, if any — and if another instance of this app is
         // already showing a window, the URL is THEIRS: forwarded, and this process ends without
-        // opening a second window over the one the person is looking at.
+        // opening a second window over the one the person is looking at. Otherwise the relay learns
+        // what this start came with, so a link that arrives later is never taken for it (#874).
         var className = WindowsDeepLinks.WindowClassName(app);
         var relay = WindowsDeepLinks.Install(app);
-        if (WindowsDeepLinks.LaunchUrl(app) is { } launched)
-        {
-            if (WindowsDeepLinks.ForwardToRunningInstance(className, launched)) return;
-            relay.Offer(launched.OriginalString);
-        }
+        if (!WindowsDeepLinks.Start(relay, WindowsDeepLinks.LaunchUrl(app),
+                url => WindowsDeepLinks.ForwardToRunningInstance(className, url)))
+            return;
 
         // Null FOLLOWS the system's light/dark setting; a value pins it.
         var mode = options.Mode ?? WindowsTheme.SystemMode();

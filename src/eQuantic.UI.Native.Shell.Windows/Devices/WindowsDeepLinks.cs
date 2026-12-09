@@ -74,6 +74,26 @@ public static class WindowsDeepLinks
         return null;
     }
 
+    /// <summary>
+    /// What a starting process does with the URL among its arguments, <paramref name="launched"/> or
+    /// null. When an instance of this app already shows a window and <paramref name="forward"/> hands
+    /// the URL to it, this process has nothing to start: false, and the caller ends. Otherwise the relay
+    /// is told what the app was started WITH, the URL or nothing, and true.
+    /// <para>
+    /// Windows knows which link launched the app, so the relay is told rather than left to guess. It
+    /// was only OFFERED the launch URL, and a relay that is only offered URLs takes the first it sees
+    /// for the launch: an app started from its icon answered <c>Launch</c> with a link that arrived an
+    /// hour later through <c>WM_COPYDATA</c> (#874). Told, it answers null for a normal start, and a
+    /// later link is still heard.
+    /// </para>
+    /// </summary>
+    internal static bool Start(DeepLinkRelay relay, Uri? launched, Func<Uri, bool> forward)
+    {
+        if (launched is not null && forward(launched)) return false;
+        relay.StartedWith(launched?.OriginalString);
+        return true;
+    }
+
     /// <summary>Hands the URL to an already-running instance. True when one took it.</summary>
     public static unsafe bool ForwardToRunningInstance(string className, Uri url)
     {

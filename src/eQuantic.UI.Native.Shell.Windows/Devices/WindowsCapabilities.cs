@@ -25,6 +25,10 @@ public sealed class WindowsCapabilities : IPhotonCapabilities
         // (#1022).
         services.TryAddSingleton<IFileSaver>(provider =>
             new DialogFileSaver(provider.GetRequiredService<IFileDialogs>()));
+        // Files a person chooses for the page to read or send, through the same open dialog, each read without its
+        // path, and typed as Windows types it (#1216).
+        services.TryAddSingleton<IFilePicker>(provider =>
+            new DialogFilePicker(provider.GetRequiredService<IFileDialogs>(), WindowsMimeTypes.Of));
         // The same two-method clipboard the text fields use, offered as a SERVICE.
         services.TryAddSingleton<ITextClipboard, WindowsClipboard>();
         // The app's own durable key/value store — the registry, under the app's own key.
