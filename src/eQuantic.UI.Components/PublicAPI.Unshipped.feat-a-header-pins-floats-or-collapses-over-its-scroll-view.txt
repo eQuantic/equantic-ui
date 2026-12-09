@@ -24,3 +24,8 @@ override eQuantic.UI.Components.SliverPersistentHeader.Layout(eQuantic.UI.Compon
 override eQuantic.UI.Components.SliverPersistentHeader.Build(eQuantic.UI.Components.SliverConstraints! constraints) -> eQuantic.UI.Primitives.VisualNode!
 *REMOVED*eQuantic.UI.Components.AppBar.Scrolled.get -> bool
 *REMOVED*eQuantic.UI.Components.AppBar.Scrolled.init -> void
+eQuantic.UI.Components.FlexibleSpaceBar
+eQuantic.UI.Components.FlexibleSpaceBar.FlexibleSpaceBar(eQuantic.UI.Primitives.VisualNode? background = null, eQuantic.UI.Primitives.CollapseMode collapseMode = eQuantic.UI.Primitives.CollapseMode.Parallax, float expandedTitleScale = 1.5) -> void
+eQuantic.UI.Components.FlexibleSpaceBar.Background.get -> eQuantic.UI.Primitives.VisualNode?
+eQuantic.UI.Components.FlexibleSpaceBar.CollapseMode.get -> eQuantic.UI.Primitives.CollapseMode
+eQuantic.UI.Components.FlexibleSpaceBar.ExpandedTitleScale.get -> float
