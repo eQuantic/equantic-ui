@@ -119,6 +119,13 @@ points, SHALL have its top drawn at the bar's own top, `-c`, under `Pin` (it scr
 - **THEN** the toolbar is drawn at the viewport's start at each offset, the title's scale is 1.5, 1.25 and 1, the
   cover's opacity is 1, 0.5 and 0, and at 144 the bar shows 56 points with the title in the toolbar's band
 
+#### Scenario: The theme's toolbar
+
+- **WHEN** a `SliverAppBar` with no `style` of its own is laid out under a theme whose navigation slot sets an
+  `AppBarHeight` of 64
+- **THEN** it collapses to 64 points, as an `AppBar` under the same theme is 64 tall, the view having handed it its
+  theme beside its constraints
+
 #### Scenario: A bar that is not pinned
 
 - **WHEN** the same bar, not pinned, is scrolled to 300 points
