@@ -58,6 +58,37 @@ public class PhotonProgramGeneratorTests
     }
 
     /// <summary>
+    /// The Main the generator writes runs in a single-threaded apartment, as every Windows UI thread does: .NET
+    /// joins a Main that says nothing to the multithreaded one before its first line, the shell's own
+    /// initialisation then cannot change it, and the window turns UI Automation off rather than let a reader
+    /// call the host from another thread, so Narrator would have read nothing in a real app (#310).
+    /// </summary>
+    [Fact]
+    public void TheGeneratedMain_IsASingleThreadedApartment()
+    {
+        var tree = CSharpSyntaxTree.ParseText(WellFormed, path: "Program.cs");
+        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+            .Split(Path.PathSeparator)
+            .Where(p => p.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            .Select(p => (MetadataReference)TestReferences.Of(p))
+            .Append(TestReferences.Of(typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location))
+            .Append(TestReferences.Of(typeof(eQuantic.UI.Native.Hosting.PhotonApplication).Assembly.Location));
+        // EQX0001 suppressed, as eQuantic.UI.Sdk.Native suppresses it for an app that chose the native track.
+        var compilation = CSharpCompilation.Create("App", [tree], references,
+            new CSharpCompilationOptions(OutputKind.WindowsApplication, nullableContextOptions: NullableContextOptions.Enable)
+                .WithSpecificDiagnosticOptions([new("EQX0001", ReportDiagnostic.Suppress)]));
+
+        CSharpGeneratorDriver.Create(new PhotonProgramGenerator())
+            .RunGeneratorsAndUpdateCompilation(compilation, out var output, out _);
+
+        var main = output.GetEntryPoint(CancellationToken.None);
+        main.Should().NotBeNull("the generated half supplies the Main");
+        main!.GetAttributes().Select(attribute => attribute.AttributeClass?.ToDisplayString())
+            .Should().Contain("System.STAThreadAttribute");
+        output.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
+    }
+
+    /// <summary>
     /// The migration case. The app keeps the Main it always had, and the error it gets must name
     /// that Main, say the SDK writes one, and say where the old body goes — because "delete your
     /// Main" is only safe advice next to "put what it did in CreateApp".

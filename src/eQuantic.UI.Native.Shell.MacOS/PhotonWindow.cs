@@ -140,7 +140,7 @@ public sealed class PhotonWindow
 
         var layer = Send(objc_getClass("CAMetalLayer"), Sel("layer"));
         SendVoid(layer, Sel("setDevice:"), backend.DeviceHandle);
-        SendVoid(layer, Sel("setPixelFormat:"), MetalBackend.PixelFormatBgra8UnormSrgb);
+        SendVoid(layer, Sel("setPixelFormat:"), MetalBackend.PixelFormatBgra8Unorm);
         SendVoid(layer, Sel("setFramebufferOnly:"), true);
         // The frame and the layer's size change in ONE transaction — see MetalCommandList.Submit.
         SendVoid(layer, Sel("setPresentsWithTransaction:"), true);
@@ -240,7 +240,7 @@ public sealed class PhotonWindow
             // Where the keyboard went, if it moved: an event too, told once the frame that moved it drew.
             PhotonAccessibility.FocusMoved(contentView);
             backend.RenderToDrawable(builder.Build(), Send(drawable, Sel("texture")),
-                MetalBackend.PixelFormatBgra8UnormSrgb, drawable);
+                MetalBackend.PixelFormatBgra8Unorm, drawable);
             FramesPresented++;
         }
 

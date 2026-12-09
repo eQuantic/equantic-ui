@@ -15,7 +15,7 @@ public class ALayerPastTheSurfaceTests
 {
     private const int Size = 256;
 
-    /// <summary>What one layer surface of the Reference costs: a <see cref="LinearColor"/>, four floats, a pixel.</summary>
+    /// <summary>What one layer surface of the Reference costs: a <see cref="PremultipliedColor"/>, four floats, a pixel.</summary>
     private const long SurfaceBytes = (long)Size * Size * 16;
 
     private static readonly Paint Ink = Paint.Solid(Color.FromRgb(0x40, 0x9C, 0xFF));

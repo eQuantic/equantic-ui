@@ -5,6 +5,7 @@ using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Native.Engine.Vulkan;
 using eQuantic.UI.Native.Hosting;
+using eQuantic.UI.Native.Shell.Windows.Accessibility;
 using eQuantic.UI.Native.Shell.Windows.Graphics;
 using eQuantic.UI.Primitives;
 using static eQuantic.UI.Native.Shell.Windows.Win32;
@@ -65,6 +66,9 @@ public sealed unsafe class PhotonWindow
 
     private PhotonHost? _host;
     private IAppTheme? _theme;
+
+    /// <summary>The window's semantics tree to UI Automation (#310), made with the host: what Narrator reads.</summary>
+    private UiaBridge? _accessibility;
 
     /// <summary>The window's error boundary (#1452), handed to its host when the window is created.</summary>
     private eQuantic.UI.Primitives.ComponentBoundary? _boundary;
@@ -241,6 +245,19 @@ public sealed unsafe class PhotonWindow
             _host.Invalidate();
         });
         cultureController?.Attach(_host.Invalidate);
+
+        // What Narrator, NVDA and Inspect read: the same semantics tree VoiceOver and TalkBack read, handed to
+        // UI Automation when it asks (WM_GETOBJECT). A reader that acts on a node is answered by a frame.
+        //
+        // Only on a single-threaded apartment, where UI Automation calls the bridge on this thread between two
+        // messages: on a multithreaded one it would call from its own threads while a frame is drawn, and the host
+        // is not thread-safe. The Main the SDK writes is [STAThread], as every Windows UI thread is, so a thread
+        // that is not one was made multithreaded by whoever opened the window, and it is said out loud rather
+        // than raced.
+        if (Com.IsSingleThreadedApartment())
+            _accessibility = new UiaBridge(_hwnd, _host, ScreenOfClient, () => _paintRequested = true);
+        else
+            Console.WriteLine("[photon] UI Automation is off: the window's thread is not a single-threaded apartment");
 
         _clock.Start();
         ShowWindow(_hwnd, SW_SHOW);
@@ -427,6 +444,10 @@ public sealed unsafe class PhotonWindow
             ShowCursorAtRest();
             if (_chrome == WindowChrome.Unified) DrawCaptionButtons(_builder);
             _presenter.Present(_builder.Build(), hdc);
+            // Drained every frame, whether or not a reader listens: an announcement is an event, and one kept
+            // for a reader that arrives later would be said about a screen long gone.
+            var announcements = _host.TakeAnnouncements();
+            _accessibility?.FrameDrawn(announcements);
             FramesPresented++;
             _lastPresentMs = (long)Now();
             _presentTotalMs += _lastPresentMs - started;
@@ -436,6 +457,15 @@ public sealed unsafe class PhotonWindow
         {
             _presenting = false;
         }
+    }
+
+    /// <summary>Where the client area stands on the screen now, in physical pixels, and its scale: what turns
+    /// a node's dp into the screen pixels UI Automation speaks. Read at each question, since the window moves.</summary>
+    private UiaScreen ScreenOfClient()
+    {
+        POINT origin = default;
+        ClientToScreen(_hwnd, &origin);
+        return new UiaScreen(origin.X, origin.Y, _scale);
     }
 
     private void Resized(int width, int height)
@@ -951,11 +981,18 @@ public sealed unsafe class PhotonWindow
                 return 1;
             }
 
+            // UI Automation asks for the window's provider; any other object id (an MSAA client's) is left to the
+            // default procedure, which serves it from this same provider through UI Automation's proxy.
+            case WM_GETOBJECT when _accessibility is not null && UiaBridge.AsksForUia(lParam):
+                return _accessibility.Answer(wParam, lParam);
+
             case WM_CLOSE:
                 DestroyWindow(hwnd);
                 return 0;
 
             case WM_DESTROY:
+                _accessibility?.Dispose();
+                _accessibility = null;
                 _closed = true;
                 PostQuitMessage(0);
                 return 0;

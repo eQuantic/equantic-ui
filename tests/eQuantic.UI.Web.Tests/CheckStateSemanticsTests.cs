@@ -149,6 +149,15 @@ public class CheckStateSemanticsTests
     {
         HtmlNode LayerOf(Dialog dialog) =>
             Walk(Render(dialog)).Single(node => node.Attributes.ContainsKey("aria-modal"));
+        // The layer is named by the title's part (#1613): its aria-labelledby names the element that holds the words.
+        string NameOf(Dialog dialog)
+        {
+            var tree = Render(dialog);
+            var layer = Walk(tree).Single(node => node.Attributes.ContainsKey("aria-modal"));
+            layer.Attributes.ContainsKey("aria-label").Should().BeFalse("the layer states no label of its own");
+            var named = Walk(tree).Single(node => node.Attributes.TryGetValue("id", out var id) && id == layer.Attributes["aria-labelledby"]);
+            return string.Concat(Walk(named).Select(node => node.TextContent));
+        }
 
         var confirm = LayerOf(new Dialog("Delete draft?", "This cannot be undone.",
         [
@@ -156,7 +165,7 @@ public class CheckStateSemanticsTests
             new DialogAction("Delete", Variant: Variant.Destructive),
         ]));
         confirm.Attributes["role"].Should().Be("alertdialog");
-        confirm.Attributes["aria-label"].Should().Be("Delete draft?");
+        NameOf(new Dialog("Delete draft?", "This cannot be undone.", [new DialogAction("OK")])).Should().Be("Delete draft?");
 
         var plain = LayerOf(new Dialog("Rename", "Pick a new name.",
         [

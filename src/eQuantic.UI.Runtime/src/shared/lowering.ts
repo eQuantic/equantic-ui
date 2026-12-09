@@ -689,10 +689,10 @@ function lowerNode(
 function settleParts(node: VisualNodeValue, lowered: HtmlNode, mark: PartsMark, path: string): void {
   switch (node.nodeKind) {
     case 'labelPart':
-      partLowered(mark, false, lowered, `eq-label-${pathScope(path)}`);
+      partLowered(mark, false, lowered, `eq-label-${pathScope(path)}`, (node as unknown as LabelPartNode).namesContainer === true);
       return;
     case 'descriptionPart':
-      partLowered(mark, true, lowered, `eq-desc-${pathScope(path)}`);
+      partLowered(mark, true, lowered, `eq-desc-${pathScope(path)}`, false);
       return;
     case 'group':
     case 'liveRegion':
@@ -5287,45 +5287,16 @@ function lowerFlexible(
 }
 
 /** Spec S7 mirror of the C# LowerPinned: CSS `position: sticky` at `offset` from the viewport start. */
+/** The words a lowered element says, in reading order — the C# WordsOf twin (the tooltip id hashes them). */
+function wordsOf(node: HtmlNode): string {
+  return (node.textContent ?? '') + node.children.map(wordsOf).join('');
+}
+
 /**
  * Wave 3 mirror of the C# LowerAnchored: position:relative host (generated .eq-anchorhost),
  * invisible fixed scrim as a REAL pressable while dismissible, and the absolute panel positioned
  * ENTIRELY by the generated placement classes — the gap rides the margin as an atomic declaration.
  */
-/**
- * The panel's visible text, flattened — the C# TextContentOf twin (the tooltip id hashes it).
- *
- * plainContent, not the content FIELD: a paragraph built from runs carries an empty content, so
- * every styled panel hashed the same empty string and shared one id with all the others — and the
- * aria-describedby pointing at one then named somebody else's panel.
- */
-function visualTextOf(node: VisualNodeValue): string {
-  switch (node.nodeKind) {
-    case 'text':
-      return plainContent(node as TextNode);
-    case 'box': {
-      const child = (node as BoxNode).child;
-      return child ? visualTextOf(child) : '';
-    }
-    case 'row':
-    case 'column':
-      return ((node as unknown as FlexNodeValue).children ?? []).map(visualTextOf).join('');
-    case 'pressable':
-      return visualTextOf((node as PressableNode).child);
-    case 'group':
-      return visualTextOf((node as unknown as GroupNode).child as VisualNodeValue);
-    case 'mergeSemantics':
-      return visualTextOf((node as unknown as MergeSemanticsNode).child as VisualNodeValue);
-    case 'excludeSemantics':
-      return visualTextOf((node as unknown as ExcludeSemanticsNode).child as VisualNodeValue);
-    case 'labelPart':
-    case 'descriptionPart':
-      return visualTextOf((node as unknown as LabelPartNode).child as VisualNodeValue);
-    default:
-      return '';
-  }
-}
-
 function lowerAnchored(node: AnchoredNode, context: LoweringContext, path: string): HtmlNode {
   const host: HtmlNode = {
     tag: 'div',
@@ -5335,12 +5306,16 @@ function lowerAnchored(node: AnchoredNode, context: LoweringContext, path: strin
     events: {},
     children: [],
   };
-  // C# twin: the tooltip id hashes the panel's VISIBLE text (the `.eq-desc` rule), so SSR and
-  // hydration agree without either seeing the other.
-  const describedBy =
-    node.describesAnchor === true && node.openOnHover === true
-      ? `eq-tip-${hashDeclaration(visualTextOf(node.panel))}`
-      : null;
+  // C# twin: the tooltip id hashes the words of the LOWERED panel, which is lowered first, once — a component
+  // in the panel says its words only once it is built — and, a panel with none, its place in the tree. SSR and
+  // hydration agree because both read the same words of the same lowered panel.
+  let describedBy: string | null = null;
+  let hoverPanel: HtmlNode | null = null;
+  if (node.describesAnchor === true && node.openOnHover === true) {
+    hoverPanel = buildAnchorPanel(node, context, path);
+    const words = wordsOf(hoverPanel);
+    describedBy = words.length > 0 ? `eq-tip-${hashDeclaration(words)}` : `eq-tip-at-${pathScope(path)}`;
+  }
 
   // The menu/listbox contract: the id is the POSITION's, not a hash of the text — an adaptive shell
   // mounts the same menu twice (desktop and compact layouts), and two open clones hashing their
@@ -5381,7 +5356,7 @@ function lowerAnchored(node: AnchoredNode, context: LoweringContext, path: strin
     host.children.push(anchor);
   }
   if (node.openOnHover === true) {
-    const hoverPanel = buildAnchorPanel(node, context, path);
+    hoverPanel ??= buildAnchorPanel(node, context, path);
     if (describedBy) {
       hoverPanel.attributes['role'] = 'tooltip';
       hoverPanel.attributes['id'] = describedBy;
