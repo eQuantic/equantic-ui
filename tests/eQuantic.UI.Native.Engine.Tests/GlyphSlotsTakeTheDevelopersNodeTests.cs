@@ -20,14 +20,15 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// The oracle is the same icon NAMING the look the component gave its glyph: an <see cref="Icon"/> that names no size
 /// and no colour must draw exactly as one that names the slot's size and colour, and one that names another look must
 /// draw differently, or the case proves nothing. The slot's size comes from the component's own style here, so the
-/// value the box must state is the one the test wrote.
+/// value the box must state is the one the test wrote, and it is not an icon's own default, so a box that stated no
+/// size would be seen.
 /// </para>
 /// </summary>
 public class GlyphSlotsTakeTheDevelopersNodeTests
 {
     private static readonly IAppTheme Theme = PhotonTheme.Instance;
     private static readonly ColorToken Own = new(Color.FromRgb(0xC0, 0x20, 0x20));
-    private const float Step = IconSize.Md;
+    private const float Step = IconSize.Sm;
     private const float Other = IconSize.Lg;
 
     private static DrawCommand[] Drawn(VisualNode root)
