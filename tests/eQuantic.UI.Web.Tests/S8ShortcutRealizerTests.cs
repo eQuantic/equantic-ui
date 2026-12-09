@@ -27,6 +27,20 @@ public class S8ShortcutRealizerTests
         element.Attributes["data-eq-shortcut"].Should().Be("command+k");
     }
 
+    /// <summary>The factory hands a shortcut its focus scope and whether it is enabled, as the constructor takes them
+    /// (#2074): a screen passes both as arguments, and leaving them out keeps the page-wide chord, live.</summary>
+    [Fact]
+    public void TheFactory_GivesTheShortcutItsFocusScopeAndEnabled()
+    {
+        var given = Components.UI.Shortcut(Marker(), KeyChord.Escape, () => { }, focusScoped: true, enabled: false);
+        given.FocusScoped.Should().BeTrue("the factory passed focusScoped: true");
+        given.Enabled.Should().BeFalse("and enabled: false");
+
+        var left = Components.UI.Shortcut(Marker(), KeyChord.Escape, () => { });
+        left.FocusScoped.Should().BeFalse("a shortcut answers wherever the focus is unless it says otherwise");
+        left.Enabled.Should().BeTrue("and is live");
+    }
+
     /// <summary>A shortcut that is not enabled binds nothing, so SSR marks nothing on its child, as
     /// the TS twin marks nothing (#457).</summary>
     [Fact]
