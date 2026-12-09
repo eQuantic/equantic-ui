@@ -1,25 +1,25 @@
-import { $IconsValue, $VariantValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Flexible, Icon, IconGlyph, LiveRegion, NoticeTheme, Pressable, Row, SdkStrings, SizeValue, StatelessComponent, Text, TypeStyle } from "../runtime-exports";
+import { $IconsValue, $VariantValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Flexible, Icon, IconGlyph, LiveRegion, NoticeTheme, Pressable, Row, SdkStrings, SizeValue, StatelessComponent, TypeStyle, VisualNode } from "../runtime-exports";
 
 export class Banner extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Banner';
     declare status: $VariantValue;
-    declare title: string;
-    declare body: any;
+    declare title: VisualNode;
+    declare content: any;
     declare primaryAction: any;
     declare secondaryAction: any;
     declare onDismiss: (() => void) | null;
     declare style: any;
 
-    constructor(status?: any, title?: any, body: any = null, style: any = null, props?: any) {
+    constructor(status?: any, title?: any, content: any = null, style: any = null, props?: any) {
         super();
         if (status !== undefined) this.status = status;
         if (title !== undefined) this.title = title;
-        if (body !== undefined) this.body = body;
+        if (content !== undefined) this.content = content;
         if (style !== undefined) this.style = style;
         if (this.status === undefined) this.status = 'primary';
         this.status = status;
         this.title = title;
-        this.body = body;
+        this.content = content;
         this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
@@ -31,9 +31,10 @@ export class Banner extends StatelessComponent {
         let lineHeight = slot?.bannerLineHeight ?? 18;
         let glyph: $IconsValue = (() => { const $s = this.status; if ($s === 'success') return 'checkCircle'; if ($s === 'warning') return 'warning'; if ($s === 'destructive') return 'error'; return 'info'; })();
         let column = new Column(slot?.bannerGap ?? 4);
-        column.add(new Text(this.title, 'caption', tint.onSubtle, 2, null, false, false, null, 0, { styleOverride: new TypeStyle(textSize, lineHeight, slot?.bannerTitleWeight ?? 'semiBold', 0, Math.fround(1.3)) }));
-        if (this.body != null) {
-            column.add(new Text(this.body, 'caption', tint.onSubtle, 4, null, false, false, null, 0, { styleOverride: new TypeStyle(textSize, lineHeight, slot?.bannerBodyWeight ?? 'regular', 0, Math.fround(1.3)) }));
+        column.add(new Box(new BoxStyle({ foreground: tint.onSubtle, content: new ContentStyle({ role: 'caption', type: new TypeStyle(textSize, lineHeight, slot?.bannerTitleWeight ?? 'semiBold', 0, Math.fround(1.3)), maxLines: 2 }) }), this.title));
+        let lead: any; 
+        if ((lead = this.content) != null) {
+            column.add(new Box(new BoxStyle({ foreground: tint.onSubtle, content: new ContentStyle({ role: 'caption', type: new TypeStyle(textSize, lineHeight, slot?.bannerBodyWeight ?? 'regular', 0, Math.fround(1.3)), maxLines: 4 }) }), lead));
         }
         if (this.primaryAction != null || this.secondaryAction != null) {
             let actions = new Row(8);

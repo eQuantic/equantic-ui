@@ -23,9 +23,11 @@ public sealed class Overlay : SingleChildNode
     /// hit); the web realizer lowers the pointer-events variant. Default TRUE (dialogs, sheets).</summary>
     public bool Modal { get; init; } = true;
 
-    /// <summary>The dialog's accessible NAME — what a screen reader says on entry, before reading
-    /// the content. A Dialog passes its title; a modal layer without one is announced as just
-    /// "dialog", which tells the user a wall appeared but not which.</summary>
+    /// <summary>The layer's accessible NAME as text — what a screen reader says on entry, before reading
+    /// the content. A modal layer with no name is announced as just "dialog", which tells the user a wall
+    /// appeared but not which. A layer whose name is drawn on it states none: it holds a <see cref="LabelPart"/> with
+    /// <see cref="LabelPart.NamesContainer"/> instead (a <c>Dialog</c>'s title is one), which names the layer by the
+    /// words it draws, and a <c>Label</c> stated beside it would be a second name.</summary>
     public string? Label { get; init; }
 
     /// <summary>An ALERT dialog — a confirmation that interrupts (the destructive confirm).

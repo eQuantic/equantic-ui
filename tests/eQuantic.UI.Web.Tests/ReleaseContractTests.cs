@@ -128,7 +128,7 @@ public class ReleaseContractTests
             var artifacts = $"-p:ArtifactsPath={Path.Combine(scratch, "artifacts")}";
             File.WriteAllText(Path.Combine(probe, "Probe.csproj"), Project(string.Empty));
             File.WriteAllText(Path.Combine(probe, "Probe.cs"),
-                "public static class Probe { public static float Alpha() => eQuantic.UI.Native.Engine.LinearColor.Transparent.A; }\n");
+                "public static class Probe { public static float Alpha() => eQuantic.UI.Native.Engine.PremultipliedColor.Transparent.A; }\n");
 
             var (refused, output, error) = SdkProbe.Run(probe, null, "build", "-nologo", "-v:m", artifacts);
             refused.Should().NotBe(0, "a project that uses the native track without its SDK has to say it means to");

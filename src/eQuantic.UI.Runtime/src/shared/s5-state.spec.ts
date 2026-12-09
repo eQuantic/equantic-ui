@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { lowerVisualNode } from './lowering';
-import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, hashDeclaration, stateSelector } from './style-atomizer';
+import {
+  atomicClass,
+  CONTROL_FOCUS,
+  CONTROL_HOVER,
+  CONTROL_PRESSED,
+  stateSelector,
+} from './style-atomizer';
 import { photonTheme } from './design-system.generated';
 import { tokenValue } from './lowering';
 import type { LoweringContext } from './lowering';
@@ -27,7 +33,7 @@ describe('S5 state overlays (C# cross-pin)', () => {
 
     // The C# sink hashes ":hover|background-color:<var-rewritten>" — reproduce the exact class.
     const rewritten = `var(--eq-color-surface-subtle, ${subtle})`;
-    const expected = `eq-${hashDeclaration(`:hover|background-color:${rewritten}`)}`;
+    const expected = atomicClass(`:hover|background-color:${rewritten}`);
     const classes = (node.attributes['class'] ?? '').split(' ');
     expect(classes).toContain(expected);
     // pseudo variants come last
@@ -45,7 +51,7 @@ describe('S5 state overlays (C# cross-pin)', () => {
     );
     const rewritten = `2px solid var(--eq-color-focus, ${focusColor})`;
     // The CONTROL's focus (#508): the family's name is in the hash, as the C# sink's is.
-    const expected = `eq-${hashDeclaration(`${CONTROL_FOCUS}|border:${rewritten}`)}`;
+    const expected = atomicClass(`${CONTROL_FOCUS}|border:${rewritten}`);
     expect((node.attributes['class'] ?? '').split(' ')).toContain(expected);
   });
 
@@ -74,7 +80,7 @@ describe('S5 state overlays (C# cross-pin)', () => {
       } as unknown as VisualNodeValue,
       ctx,
     );
-    const expected = `eq-${hashDeclaration('pressed|transform:scale(0.5)')}`;
+    const expected = atomicClass('pressed|transform:scale(0.5)');
     expect((node.attributes['class'] ?? '').split(' ')).toContain(expected);
   });
 });

@@ -164,6 +164,19 @@ public class HitSlopTests
         Lifted(new Pressable(Card(), () => { })).Should().BeEmpty();
     }
 
+    /// <summary>
+    /// The runtime's twin is in lowering.spec.ts: a box 38 dp tall, whose class hashed to <c>vc191n</c>,
+    /// read in the browser as a gate, which draws no box, and the box under it was lifted there and not
+    /// here (#2133). Both sides now lift nothing under it.
+    /// </summary>
+    [Fact]
+    public void AChildWhoseClassOnceLookedLikeAGate_NeedsNoMarkEither()
+    {
+        var child = new Box(new BoxStyle { Width = 36, Height = 38 }, new Box(new BoxStyle { Width = 16, Height = 16 }));
+
+        Lifted(new Pressable(child, () => { })).Should().BeEmpty();
+    }
+
     /// <summary>A disabled control has no slop (it carries no eq-pressable), so nothing is lifted.</summary>
     [Fact]
     public void ADisabledControl_LiftsNothing()

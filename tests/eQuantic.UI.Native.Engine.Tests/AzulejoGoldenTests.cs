@@ -16,10 +16,10 @@ namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
 /// Cura's azulejo (#1938), drawn through the Reference backend from the same <see cref="Azulejo"/> the web dashboard
-/// transpiles, at a scale of 2, into the goldens. <c>fade-probe</c> and <c>azulejo-hero</c> are the ones BOTH targets
-/// are compared with: <c>scripts/check-cross-target-goldens.cs</c> photographs the dashboard's <c>/azulejo</c> in a
-/// browser and holds it to these PNGs. The three slabs are Photon's own (#1953: the targets blend a translucent white
-/// over a dark ground in different spaces), and the web holds them through its component pins.
+/// transpiles, at a scale of 2, into the goldens BOTH targets are compared with: <c>fade-probe</c>,
+/// <c>azulejo-hero</c> and the three slabs. <c>scripts/check-cross-target-goldens.cs</c> photographs the dashboard's
+/// <c>/azulejo</c> in a browser and holds it to these PNGs. The slabs joined once both targets blend a translucent white
+/// over a dark ground in the same space (#1953).
 /// <para>
 /// Beside each golden, what it must show, read from the pixels: a golden alone would hold whatever was drawn the day
 /// it was recorded. And the Studio's own screen, through the path a window draws on Metal and on Vulkan, at two
@@ -196,34 +196,25 @@ public class AzulejoGoldenTests(ITestOutputHelper output)
     public static TheoryData<string> Slabs => new() { "azulejo-quote", "azulejo-pre-registration", "azulejo-get-started" };
 
     /// <summary>
-    /// A slab in the room its field would reach into: the slab at (64, 64) on Cura's cream, its content a box that
-    /// draws nothing; the scene's size, the slab's ground, a point inside its field and one past the slab.
+    /// A slab's scene, the slab at (64, 64) on Cura's cream (<see cref="Azulejo.QuoteScene"/> and its siblings, the
+    /// scenes the page bookmarks): its size, the slab's ground, a point inside its field and one past the slab.
     /// </summary>
     private static (VisualNode Scene, float Width, float Height, Color Ground, (float X, float Y) InTheField, (float X, float Y) PastTheSlab)
         Slab(string name) => name switch
     {
         // The field, 240 square, 60 dp past the top end corner: its centre is 60 dp in from that corner.
-        "azulejo-quote" => (SlabScene(Azulejo.QuoteSlab, 520, 220), 648, 348, Azulejo.Bark, (64 + 520 - 60 + 4, 64 + 60 + 4), (64 + 520 + 30, 64 + 30)),
+        "azulejo-quote" => (Azulejo.QuoteScene(), 648, 348, Azulejo.Bark, (64 + 520 - 60 + 4, 64 + 60 + 4), (64 + 520 + 30, 64 + 30)),
         // 640 square, 120 dp past the top start corner: its centre is 200 dp in, on a tile's centre circle.
-        "azulejo-pre-registration" => (SlabScene(Azulejo.PreRegistrationSlab, 640, 360), 768, 488, Azulejo.Bark, (64 + 200, 64 + 200), (30, 64 + 30)),
+        "azulejo-pre-registration" => (Azulejo.PreRegistrationScene(), 768, 488, Azulejo.Bark, (64 + 200, 64 + 200), (30, 64 + 30)),
         // 560 square, 100 dp past the top end corner: its centre is 180 dp in.
-        "azulejo-get-started" => (SlabScene(Azulejo.GetStartedSlab, 640, 360), 768, 488, Azulejo.Forest, (64 + 640 - 180 + 4, 64 + 180 + 4), (64 + 640 + 30, 64 + 30)),
+        "azulejo-get-started" => (Azulejo.GetStartedScene(), 768, 488, Azulejo.Forest, (64 + 640 - 180 + 4, 64 + 180 + 4), (64 + 640 + 30, 64 + 30)),
         _ => throw new ArgumentOutOfRangeException(nameof(name)),
     };
 
-    private static VisualNode SlabScene(Func<VisualNode, VisualNode> slab, float width, float height) =>
-        new Primitives.Box(new BoxStyle
-        {
-            Width = width + 128,
-            Height = height + 128,
-            Padding = EdgeInsets.All(64),
-            Background = new ColorToken(Cream),
-        }, slab(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = height })));
-
     /// <summary>
     /// Each slab's field shows inside its rounded surface, a circle of the tile near the mask's centre lighter than the
-    /// ground, and stops at its edge: where the field would reach past the slab, the cream. Photon's own golden holds
-    /// the rest.
+    /// ground, and stops at its edge: where the field would reach past the slab, the cream. The golden, which the
+    /// browser is held to as well, holds the rest.
     /// </summary>
     [Theory]
     [MemberData(nameof(Slabs))]
@@ -264,7 +255,7 @@ public class AzulejoGoldenTests(ITestOutputHelper output)
         using var backend = new MetalBackend();
         using var drawable = backend.CreateSurface(w, h);
         var texture = ((MetalRenderTarget)((RhiSurface)drawable).Target).Texture;
-        backend.RenderToDrawable(frame, texture, MetalDevice.PixelFormatRgba8UnormSrgb, drawable: IntPtr.Zero);
+        backend.RenderToDrawable(frame, texture, MetalDevice.PixelFormatRgba8Unorm, drawable: IntPtr.Zero);
         // Waits, and the queue runs in order: the window's frame, committed unwaited, is drawn too.
         using var offscreen = backend.CreateSurface(w, h);
         backend.Render(frame, offscreen);
