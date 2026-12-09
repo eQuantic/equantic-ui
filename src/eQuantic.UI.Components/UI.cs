@@ -860,6 +860,13 @@ public static class UI
         SizeValue width = default, SizeValue height = default) =>
         new ListView(count, itemExtent, itemBuilder) { Width = width, Height = height };
 
+    /// <summary>A scroll view of slivers along one axis, each building only what is in view: lists one after another,
+    /// and an app's own slivers (#2065). <paramref name="cacheExtent"/> is how far beyond each edge content stays
+    /// built, in points.</summary>
+    public static CustomScrollView CustomScrollView(IReadOnlyList<Sliver> slivers, SizeValue width = default,
+        SizeValue height = default, float cacheExtent = 250) =>
+        new CustomScrollView(slivers) { Width = width, Height = height, CacheExtent = cacheExtent };
+
     /// <summary>A tree of nodes, loaded as they open, walked by the keyboard as the WAI-ARIA tree pattern;
     /// given a height, it scrolls and keeps the keyboard's item in view (#1530). Its nodes are renamed and
     /// created in place, open a menu each, and its rows are built by the app when it gives a builder (#1532).
