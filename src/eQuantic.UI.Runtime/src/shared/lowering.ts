@@ -116,6 +116,7 @@ import type {
   GroupNode,
   MergeSemanticsNode,
   ExcludeSemanticsNode,
+  SemanticsNode,
   LabelPartNode,
   DescriptionPartNode,
   NavigableNode,
@@ -979,6 +980,8 @@ function lowerNodeKind(
       return lowerPart(node as unknown as LabelPartNode, context, path);
     case 'descriptionPart':
       return lowerPart(node as unknown as DescriptionPartNode, context, path);
+    case 'semantics':
+      return lowerSemantics(node as unknown as SemanticsNode, context, path);
     case 'navigable':
       return lowerNavigable(node as unknown as NavigableNode, context, path);
     case 'hoverable':
@@ -3845,6 +3848,7 @@ function layerCore(node: VisualNodeValue): VisualNodeValue {
     case 'excludeSemantics':
     case 'labelPart':
     case 'descriptionPart':
+    case 'semantics':
     case 'hoverable':
     case 'dropTarget':
     case 'contextTarget':
@@ -4922,6 +4926,7 @@ function capsAt(node: unknown): SizeValueValue | undefined {
     case 'excludeSemantics':
     case 'labelPart':
     case 'descriptionPart':
+    case 'semantics':
     case 'flexible':
     case 'loopMotion':
     case 'link':
@@ -4993,6 +4998,7 @@ function fills(node: VisualNodeValue): { width: boolean; height: boolean } {
       return fills((node as unknown as ExcludeSemanticsNode).child as VisualNodeValue);
     case 'labelPart':
     case 'descriptionPart':
+    case 'semantics':
       return fills((node as unknown as LabelPartNode).child as VisualNodeValue);
     case 'navigable':
       // A grid host has ROWS, not one child: nothing to inherit a fill from.
@@ -5663,15 +5669,28 @@ function lowerPart(node: LabelPartNode | DescriptionPartNode, context: LoweringC
 }
 
 /**
- * THE ONE HOST of the eight wrappers that put an element between a parent and its child to carry semantics
+ * A PART NAMED BY ITS AUTHOR (C# twin: LowerSemantics, #1935): a host whose role takes the name its author writes,
+ * `role="img"`, which makes what it holds presentational, so the part is one stop named by its label and nothing it
+ * draws is heard besides. With no label the host bears no role and what it holds speaks for itself.
+ */
+function lowerSemantics(node: SemanticsNode, context: LoweringContext, path: string): HtmlNode {
+  const named = !!node.label;
+  const host = semanticsHost(node.child, named ? { role: 'img' } : {}, named ? node.label : undefined, false);
+  const child = lowerNode(node.child, context, null, path + '/0');
+  if (child) host.children.push(child);
+  return host;
+}
+
+/**
+ * THE ONE HOST of the nine wrappers that put an element between a parent and its child to carry semantics
  * (C# twin: SemanticsHost): progress, adjustable, liveRegion, group, mergeSemantics, excludeSemantics,
- * labelPart and descriptionPart. It is the web's stand-in for Flutter's `Semantics` proxy box, which takes exactly its child's size, and it
+ * labelPart, descriptionPart and semantics. It is the web's stand-in for Flutter's `Semantics` proxy box, which takes exactly its child's size, and it
  * writes the rule once: the box a reader outlines is the box it names, so the host takes the child's width
  * contract (`fit-content`, or `100%` when the child fills), the child's cap as `max-width` and `100%` height
  * when the child fills down. A wrapper that took the width and dropped the rest is the half-contract that
  * made the Link diverge (#239, #241, held by role-host-bounds.spec.ts).
  *
- * What differs is the role's `attributes` (none for the four that bear no role), the accessible `label`,
+ * What differs is the role's `attributes` (none for the four that bear no role, nor for an unnamed semantics), the accessible `label`,
  * written right after them when it is not empty, whether the host `takesPointer` (`pointer-events:
  * auto`, the adjustable's), and its `tag`, a `div` unless a merge that is a heading writes an `h1`-`h6`. A
  * `heading` host with no cap of its child's is capped at the line it sits on (`max-width: 100%`), as Flutter's
@@ -5747,7 +5766,7 @@ function mergeReading(host: HtmlNode, child: HtmlNode, prefix: string, heading =
       delete node.attributes['role'];
       return;
     }
-    if (mergeHolds(node, control) || !readsAsOne(node)) {
+    if (mergeHolds(node, control, namedByAuthor(node)) || !readsAsOne(node)) {
       for (const inner of node.children) collect(inner);
       return;
     }
@@ -5799,13 +5818,21 @@ function firstMergeControl(node: HtmlNode): HtmlNode | null {
 }
 
 /** Whether an element must be walked into rather than be a part: it holds a control, which a hidden part
- *  would hide with it, or something a reader already passes over (C# twin: Holds). */
-function mergeHolds(node: HtmlNode, control: HtmlNode | null): boolean {
+ *  would hide with it, or something a reader already passes over (C# twin: Holds). An element named by its
+ *  author is read by that name, so what it holds hidden cannot reach it and only a control counts (#1935). */
+function mergeHolds(node: HtmlNode, control: HtmlNode | null, byAuthor = false): boolean {
   return node.children.some(
     (inner) =>
       inner.tag !== '#text' &&
-      (inner === control || isMergeControl(inner) || mergeHidden(inner) || mergeHolds(inner, control)),
+      (inner === control || isMergeControl(inner) || (!byAuthor && mergeHidden(inner)) ||
+        mergeHolds(inner, control, byAuthor)),
   );
+}
+
+/** Whether an element is named by its author, an `aria-label` or an `alt`, rather than by what it holds (C# twin:
+ *  NamedByAuthor). */
+function namedByAuthor(node: HtmlNode): boolean {
+  return !!node.attributes['aria-label'] || !!node.attributes['alt'];
 }
 
 /** The roles that group what they hold, walked into like a layout element (C# twin: ContainerRoles). */

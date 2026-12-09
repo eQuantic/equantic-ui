@@ -371,6 +371,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     // The parts that name and describe a nameable paint nothing and take no focus: the semantics walk reads them.
     public Nothing Visit(LabelPart node, EmitState s) { Descend(s); return Nothing.Value; }
     public Nothing Visit(DescriptionPart node, EmitState s) { Descend(s); return Nothing.Value; }
+    // A part named by its author paints what it holds and takes no focus: its name is the semantics walk's (#1935).
+    public Nothing Visit(Semantics node, EmitState s) { Descend(s); return Nothing.Value; }
     public Nothing Visit(ScrollView node, EmitState s) { EmitScrollView(node, s); return Nothing.Value; }
     public Nothing Visit(SheetSurface node, EmitState s) { EmitSheet(node, s); return Nothing.Value; }
     public Nothing Visit(Overlay node, EmitState s) { EmitOverlay(node, s); return Nothing.Value; }

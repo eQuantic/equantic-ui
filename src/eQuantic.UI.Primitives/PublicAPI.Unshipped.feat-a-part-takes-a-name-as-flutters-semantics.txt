@@ -1,0 +1,8 @@
+#nullable enable
+eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.Semantics! node, TState state) -> TResult
+eQuantic.UI.Primitives.Semantics
+eQuantic.UI.Primitives.Semantics.Label.get -> string!
+eQuantic.UI.Primitives.Semantics.Label.init -> void
+eQuantic.UI.Primitives.Semantics.Semantics(eQuantic.UI.Primitives.VisualNode! child) -> void
+override eQuantic.UI.Primitives.Semantics.NodeKind.get -> string!
+override sealed eQuantic.UI.Primitives.Semantics.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
