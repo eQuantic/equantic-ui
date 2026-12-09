@@ -93,9 +93,16 @@ internal sealed unsafe class WindowsFileDrop(
 
     internal void Drop(IntPtr data, PointL point, uint* effect)
     {
-        var files = _carriesFiles ? PathsIn(data).Select(open).OfType<PickedFile>().ToList() : [];
+        if (!_carriesFiles)
+        {
+            // A drag that carries no files was never over anything here, and is refused.
+            if (effect is not null) *effect = DROPEFFECT_NONE;
+            return;
+        }
         _carriesFiles = false;
-        // An empty or refused drop still ends every target's "over", which the host does whatever it answers.
+        var files = PathsIn(data).Select(open).OfType<PickedFile>().ToList();
+        // A refused drop, or one whose paths no longer open, still ends every target's "over", which the host does
+        // whatever it answers.
         var taken = drop(toWindow(point), files);
         if (effect is not null) *effect = taken ? DROPEFFECT_COPY : DROPEFFECT_NONE;
         changed();

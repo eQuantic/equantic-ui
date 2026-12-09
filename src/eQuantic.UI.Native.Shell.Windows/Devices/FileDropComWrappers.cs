@@ -42,33 +42,39 @@ internal sealed unsafe class FileDropComWrappers : ComWrappers
         ComInterfaceDispatch.GetInstance<WindowsFileDrop>((ComInterfaceDispatch*)self);
 
     [UnmanagedCallersOnly]
-    private static int DragEnter(IntPtr self, IntPtr data, uint keys, PointL point, uint* effect) =>
-        Answer(effect, () => Of(self).Enter(data, point, effect));
-
-    [UnmanagedCallersOnly]
-    private static int DragOver(IntPtr self, uint keys, PointL point, uint* effect) =>
-        Answer(effect, () => Of(self).Over(point, effect));
-
-    [UnmanagedCallersOnly]
-    private static int DragLeave(IntPtr self) => Answer(null, () => Of(self).Leave());
-
-    [UnmanagedCallersOnly]
-    private static int Drop(IntPtr self, IntPtr data, uint keys, PointL point, uint* effect) =>
-        Answer(effect, () => Of(self).Drop(data, point, effect));
-
-    private static int Answer(uint* effect, Action call)
+    private static int DragEnter(IntPtr self, IntPtr data, uint keys, PointL point, uint* effect)
     {
-        try
-        {
-            call();
-            return 0;
-        }
-        catch (Exception exception)
-        {
-            Console.Error.WriteLine($"[photon] a file drop failed: {exception.Message}");
-            if (effect is not null) *effect = DROPEFFECT_NONE;
-            return E_UNEXPECTED;
-        }
+        try { Of(self).Enter(data, point, effect); return 0; }
+        catch (Exception exception) { return Failed(exception, effect); }
+    }
+
+    [UnmanagedCallersOnly]
+    private static int DragOver(IntPtr self, uint keys, PointL point, uint* effect)
+    {
+        try { Of(self).Over(point, effect); return 0; }
+        catch (Exception exception) { return Failed(exception, effect); }
+    }
+
+    [UnmanagedCallersOnly]
+    private static int DragLeave(IntPtr self)
+    {
+        try { Of(self).Leave(); return 0; }
+        catch (Exception exception) { return Failed(exception, null); }
+    }
+
+    [UnmanagedCallersOnly]
+    private static int Drop(IntPtr self, IntPtr data, uint keys, PointL point, uint* effect)
+    {
+        try { Of(self).Drop(data, point, effect); return 0; }
+        catch (Exception exception) { return Failed(exception, effect); }
+    }
+
+    /// <summary>What an entry point answers when the drop failed: the files refused, and the reason said.</summary>
+    private static int Failed(Exception exception, uint* effect)
+    {
+        Console.Error.WriteLine($"[photon] a file drop failed: {exception.Message}");
+        if (effect is not null) *effect = DROPEFFECT_NONE;
+        return E_UNEXPECTED;
     }
 
     protected override ComInterfaceEntry* ComputeVtables(object obj, CreateComInterfaceFlags flags, out int count)
