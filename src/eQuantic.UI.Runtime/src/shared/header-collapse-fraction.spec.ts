@@ -125,6 +125,21 @@ describe('a collapsing header publishes how far it has collapsed', () => {
     expect(fraction(plain)).toBe('');
   });
 
+  // The controller was installed by a header with a scrolled style of its own, or a box that asked: a header that only
+  // collapses must install it too, or its boxes never move.
+  it('is tracked once a header that collapses is lowered', async () => {
+    resetScrolledController();
+    const lowered = new Pinned(new Box(new BoxStyle({ height: 200 })), 0, { collapseExtent: 144 }).render();
+    const bar = document.createElement('div');
+    for (const [name, value] of Object.entries(lowered.attributes)) if (typeof value === 'string') bar.setAttribute(name, value);
+    bar.style.top = '-144px';
+    bar.getBoundingClientRect = () => rect(drawn.top, 200);
+    document.body.append(bar);
+
+    await scrollTo(-72);
+    expect(fraction(bar)).toBe('0.5');
+  });
+
   it('keeps the value through a render of the page, which never wrote it', async () => {
     const tree = (label: string) =>
       new Pinned(new Box(new BoxStyle({ height: 200 }), new Text(label)), 0, { collapseExtent: 144 }).render();

@@ -68,6 +68,20 @@ public class MarkerParityTests
             "the realizer writes what scrolled-pinned.ts queries to publish the collapse");
     }
 
+    /// <summary>A box's collapsed rule selects on the marker the header carries (#1558), under any collapsing header.</summary>
+    [Fact]
+    public void ABoxsCollapsedRule_ReadsTheMarkerTheRuntimeReads()
+    {
+        var sink = new StyleSink();
+        WebRealizer.Lower(new Pinned(new Box(new BoxStyle
+        {
+            Collapsed = new StyleDiff { Opacity = 0 },
+        }), 0) { CollapseExtent = 144 }, PhotonTheme.Instance, styles: sink);
+
+        sink.Css.Should().Contain($":where([{MarkerFromTypeScript("COLLAPSE_MARKER")}]) .",
+            "the box's rule selects on the attribute that marks its collapsing header");
+    }
+
     /// <summary>The attribute the runtime SETS on a scrolled header, and the one this realizer's
     /// scrolled rules select on (#506): a rename that reached one side only would leave every
     /// header unfrosted, and both suites green.</summary>
