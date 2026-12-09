@@ -5592,15 +5592,56 @@ function lowerGroup(node: GroupNode, context: LoweringContext, path: string): Ht
  * A SUBTREE HEARD AS ONE STOP (C# twin: LowerMergeSemantics): a host, and the child lowered inside it,
  * then read by `mergeReading`, which names the one stop by the parts it hides. The host takes the
  * child's fill and cap, as the group's does.
+ *
+ * With a `headingLevel` the host IS the heading, and what it is written as is decided AFTER the child is
+ * lowered, from the markup this lowering wrote and never from the node the developer handed over
+ * (`isPhrasing`): an `h{level}` when everything inside is phrasing content, so a text title stays the
+ * heading a crawler reads, and a `div` with `role="heading"` and `aria-level` when it is not, since a row
+ * cannot sit inside a heading element. The two are one heading with one name. A payload may predate the
+ * field or carry anything at all, so a level HTML does not have is no heading rather than an `h9`.
  */
 function lowerMergeSemantics(node: MergeSemanticsNode, context: LoweringContext, path: string): HtmlNode {
-  const host = semanticsHost(node.child, {}, undefined, false);
   const child = lowerNode(node.child, context, null, path + '/0');
+  const level = node.headingLevel;
+  const heading =
+    child !== null && typeof level === 'number' && Number.isInteger(level) && level >= 1 && level <= 6;
+  const attributes: Record<string, string> = {};
+  let tag = 'div';
+  if (heading) {
+    if (isPhrasing(child)) tag = `h${level}`;
+    else {
+      attributes['role'] = 'heading';
+      attributes['aria-level'] = String(level);
+    }
+  }
+  const host = semanticsHost(node.child, attributes, undefined, false, tag, heading);
   if (child) {
     host.children.push(child);
-    mergeReading(host, child, `eq-merge-${pathScope(path)}`);
+    mergeReading(host, child, `eq-merge-${pathScope(path)}`, heading);
   }
   return host;
+}
+
+/**
+ * Whether the markup lowered for a subtree is PHRASING CONTENT ONLY (C# twin: PhrasingContent): text and
+ * the elements that sit inside a line of text, which is all an `h1`-`h6` may hold. A `span` (a text and
+ * its runs) and an `a` holding phrasing, a `br`, an `img` and an `svg` with everything inside it; any
+ * other element (a `div` from a box, a row or a stack, a `button`, an `input`) is not.
+ */
+function isPhrasing(node: HtmlNode | null): boolean {
+  if (node === null) return false;
+  if (node.tag === '#text') return true;
+  switch (node.tag) {
+    case 'svg':
+    case 'br':
+    case 'img':
+      return true;
+    case 'span':
+    case 'a':
+      return node.children.every(isPhrasing);
+    default:
+      return false;
+  }
 }
 
 /**
@@ -5649,9 +5690,12 @@ function lowerSemantics(node: SemanticsNode, context: LoweringContext, path: str
  * when the child fills down. A wrapper that took the width and dropped the rest is the half-contract that
  * made the Link diverge (#239, #241, held by role-host-bounds.spec.ts).
  *
- * What differs is the role's `attributes` (none for the four that bear no role, nor for an unnamed semantics), the
- * accessible `label`, written right after them when it is not empty, and whether the host `takesPointer`
- * (`pointer-events: auto`, the adjustable's). The child is not lowered here. The style's keys are written in the
+ * What differs is the role's `attributes` (none for the four that bear no role, nor for an unnamed semantics), the accessible `label`,
+ * written right after them when it is not empty, whether the host `takesPointer` (`pointer-events:
+ * auto`, the adjustable's), and its `tag`, a `div` unless a merge that is a heading writes an `h1`-`h6`. A
+ * `heading` host with no cap of its child's is capped at the line it sits on (`max-width: 100%`), as Flutter's
+ * proxy box takes its parent's maximum: a one-line title cannot wrap, so `fit-content` alone grows to the whole
+ * text, past the bar, and its ellipsis never shows (#1611). The child is not lowered here. The style's keys are written in the
  * order the adjustable's host always had (width, max-width, pointer-events, height), so the order
  * the atomic rules are first registered in does not move.
  */
@@ -5660,12 +5704,14 @@ function semanticsHost(
   attributes: Record<string, string>,
   label: string | undefined,
   takesPointer: boolean,
+  tag = 'div',
+  heading = false,
 ): HtmlNode {
   const fill = fills(child);
   const cap = capsAt(child);
-  const host = element('div', {
+  const host = element(tag, {
     width: fill.width ? '100%' : 'fit-content',
-    'max-width': sizeValue(cap),
+    'max-width': sizeValue(cap) ?? (heading ? '100%' : undefined),
     'pointer-events': takesPointer ? 'auto' : undefined,
     height: fill.height ? '100%' : undefined,
   });
@@ -5685,10 +5731,12 @@ const MERGE_CONTROL_ROLES = new Set([
  * The subtree is cut into the parts a reader would have stopped on, a layout element walked into, so the
  * parts of a row are named apart; each part with something to say is named by an id and hidden, and the first control, or the host as a group when there is none,
  * names itself by them in reading order. Every element walked is REACHED INTO, so a component inside is
- * never lowered again without the merge around it.
+ * never lowered again without the merge around it. A merge that is a `heading` is the one difference: the
+ * host is the stop, whatever is inside, named by the parts it hides, and a control inside is left as it is
+ * and is no part of the name.
  */
-function mergeReading(host: HtmlNode, child: HtmlNode, prefix: string): void {
-  const control = firstMergeControl(child);
+function mergeReading(host: HtmlNode, child: HtmlNode, prefix: string, heading = false): void {
+  const control = heading ? null : firstMergeControl(child);
   const ids: string[] = [];
   let next = 0;
   const idOf = (node: HtmlNode, fresh: string): string => {
@@ -5713,6 +5761,8 @@ function mergeReading(host: HtmlNode, child: HtmlNode, prefix: string): void {
       // An inner merge's group: its parts become this merge's, and the group is no stop of its own any more.
       ids.push(...merged.split(' ').filter((id) => id));
       delete node.attributes['aria-labelledby'];
+      // An inner merge that was a heading is no heading any more: the outer one is the stop.
+      if (node.attributes['role'] === 'heading') delete node.attributes['aria-level'];
       delete node.attributes['role'];
       return;
     }
@@ -5729,7 +5779,8 @@ function mergeReading(host: HtmlNode, child: HtmlNode, prefix: string): void {
     // Only its own name: nothing to join, so the control is read as it was.
     if (ids.length > 1) control.attributes['aria-labelledby'] = ids.join(' ');
   } else if (ids.length > 0) {
-    host.attributes['role'] = 'group';
+    // A heading is named by its parts and names itself; a control inside it is no part of the name.
+    if (!heading) host.attributes['role'] = 'group';
     host.attributes['aria-labelledby'] = ids.join(' ');
   }
 }
