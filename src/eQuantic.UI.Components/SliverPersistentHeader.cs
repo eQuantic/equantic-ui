@@ -51,36 +51,52 @@ public sealed class SliverPersistentHeader : Sliver
     /// <summary>Whether the header stays at the viewport's start once it has collapsed, under the headers before it.</summary>
     public bool Pinned { get; }
 
-    public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context)
-    {
-        if (Pinned)
-        {
-            // Built whenever its parent builds: a header that pins is the one thing in view that scrolling must never
-            // take away, and one node costs nothing to keep.
-            var paint = Math.Min(Math.Max(MaxExtent - constraints.ScrollOffset, MinExtent), constraints.RemainingPaintExtent);
-            return new SliverGeometry(MaxExtent, paint, 0, 0, MinExtent);
-        }
-        var shown = Math.Clamp(MaxExtent - constraints.ScrollOffset, 0, constraints.RemainingPaintExtent);
-        // Out of the cache it builds nothing, and the view writes a spacer of its extent in its place.
-        if (constraints.RemainingCacheExtent <= 0 || constraints.ScrollOffset - constraints.CacheExtent >= MaxExtent)
-            return new SliverGeometry(MaxExtent, shown);
-        return new SliverGeometry(MaxExtent, shown, 0, 0);
-    }
+    public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context) =>
+        GeometryFor(MaxExtent, MinExtent, Pinned, constraints);
 
     public override VisualNode Build(SliverConstraints constraints, SliverContext context)
     {
         var geometry = Layout(constraints, context);
-        if (geometry.LastBuilt < geometry.FirstBuilt)
-            return MaxExtent > 0 ? Spacer.Fixed(MaxExtent) : new Column();
+        if (geometry.LastBuilt < geometry.FirstBuilt) return Gap(MaxExtent);
+        return Hold(new Box(Extent(MaxExtent), Child), MaxExtent, MinExtent, Pinned, constraints);
+    }
 
-        var extent = new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(MaxExtent) };
+    // The arithmetic of a header, kept here for every sliver that is one (SliverAppBar's is its header's): a sliver that
+    // answers the header's geometry and writes the header's node answers what a header does.
+
+    /// <summary>The geometry of a header of these extents laid out for <paramref name="constraints"/>.</summary>
+    internal static SliverGeometry GeometryFor(float maxExtent, float minExtent, bool pinned, SliverConstraints constraints)
+    {
+        if (pinned)
+        {
+            // Built whenever its parent builds: a header that pins is the one thing in view that scrolling must never
+            // take away, and one node costs nothing to keep.
+            var paint = Math.Min(Math.Max(maxExtent - constraints.ScrollOffset, minExtent), constraints.RemainingPaintExtent);
+            return new SliverGeometry(maxExtent, paint, 0, 0, minExtent);
+        }
+        var shown = Math.Clamp(maxExtent - constraints.ScrollOffset, 0, constraints.RemainingPaintExtent);
+        // Out of the cache it builds nothing, and the view writes a spacer of its extent in its place.
+        if (constraints.RemainingCacheExtent <= 0 || constraints.ScrollOffset - constraints.CacheExtent >= maxExtent)
+            return new SliverGeometry(maxExtent, shown);
+        return new SliverGeometry(maxExtent, shown, 0, 0);
+    }
+
+    /// <summary>What stands in the view's content for a header it does not build: a spacer of its extent.</summary>
+    internal static VisualNode Gap(float maxExtent) => maxExtent > 0 ? Spacer.Fixed(maxExtent) : new Column();
+
+    /// <summary><paramref name="held"/> as a header: a pinned node at the overlap it was given, collapsing by the
+    /// difference of the extents, and in a box of exactly <paramref name="maxExtent"/> when it is not pinned.</summary>
+    internal static VisualNode Hold(VisualNode held, float maxExtent, float minExtent, bool pinned, SliverConstraints constraints)
+    {
         // Pinned at the overlap it was given, less what it collapses by: it scrolls away by that much first, and then
-        // the last MinExtent of it stays.
-        var header = new Pinned(new Box(extent, Child), constraints.Overlap) { CollapseExtent = MaxExtent - MinExtent };
-        if (Pinned) return header;
+        // the last minExtent of it stays.
+        var header = new Pinned(held, constraints.Overlap) { CollapseExtent = maxExtent - minExtent };
+        if (pinned) return header;
         // A header that is not pinned is a pinned one in a box of exactly its extent: the box leaves it no room to move,
         // so it scrolls with the content while the realizers still publish how far it has collapsed from where it is
         // drawn. One node and one piece of arithmetic for both kinds of header.
-        return new Box(extent, header);
+        return new Box(Extent(maxExtent), header);
     }
+
+    private static BoxStyle Extent(float maxExtent) => new() { Width = SizeValue.Fill, Height = SizeValue.Fixed(maxExtent) };
 }

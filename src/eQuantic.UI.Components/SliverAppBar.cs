@@ -3,10 +3,42 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Components;
 
 /// <summary>
-/// An app bar that collapses into its toolbar (Flutter's <c>SliverAppBar</c>, #1558).
+/// An app bar that collapses into its toolbar (Flutter's <c>SliverAppBar</c>, #1558). It occupies
+/// <see cref="ExpandedHeight"/>, or its toolbar's height when that is greater, and collapses to the toolbar as the view
+/// scrolls: the toolbar (the leading slot and the actions) stays at the viewport's start, the title shrinks from
+/// <see cref="FlexibleSpaceBar.ExpandedTitleScale"/> into it, and the flexible space's background fades and moves by its
+/// <see cref="CollapseMode"/>. Pinned, it stays at the viewport's start once collapsed, under the headers before it; not
+/// pinned, it collapses and then scrolls away with the content.
+/// <para>
+/// The toolbar's height, the bar's fill and elevation and its title's look are the theme's navigation slot, laid under
+/// <see cref="Style"/> as <see cref="AppBar"/>'s are: the view hands the sliver its theme beside its constraints, so its
+/// geometry and the bar it draws agree under any theme. Its geometry is a <see cref="SliverPersistentHeader"/>'s.
+/// </para>
+/// <para>
+/// There is no builder of the shrink offset, where Flutter has one: the look of the collapse is declared on the boxes the
+/// bar writes as <see cref="BoxStyle.Collapsed"/>, and the realizers follow it with nothing built again. The toolbar is a
+/// <see cref="Pinned"/> header nested in the bar's, so it stays at the top by geometry, and its accessibility frame with
+/// it, and not by a look that would leave the frame where it was.
+/// </para>
 /// </summary>
 public sealed class SliverAppBar : Sliver
 {
+    // Flutter pads a flexible space's title from the bottom start: 72 when the bar has a leading slot, 16 when it has none,
+    // and 16 from the bottom.
+    private const float TitleInsetWithLeading = 72;
+    private const float TitleInset = 16;
+    private const float TitleBottom = 16;
+
+    /// <param name="title">The bar's title, the screen's name: a <see cref="Text"/> is set as <see cref="AppBar"/> sets
+    /// its title, as the screen's level-1 heading, and any other node is drawn as given and states its own semantics.</param>
+    /// <param name="leading">The slot before the title, a back button by convention.</param>
+    /// <param name="actions">What stands at the end of the toolbar.</param>
+    /// <param name="flexibleSpace">The background, and how the title and the background move as the bar collapses; with
+    /// none, the title stays in the toolbar.</param>
+    /// <param name="expandedHeight">The height the bar occupies expanded; the toolbar's when it is less.</param>
+    /// <param name="pinned">Whether the bar stays at the viewport's start once collapsed.</param>
+    /// <param name="style">This bar's own look, laid over the theme's <see cref="IAppTheme.Navigation"/> slot with
+    /// <see cref="NavigationTheme.Merge"/>.</param>
     public SliverAppBar(VisualNode? title = null, VisualNode? leading = null, IReadOnlyList<VisualNode>? actions = null,
         FlexibleSpaceBar? flexibleSpace = null, float expandedHeight = 0, bool pinned = false, NavigationTheme? style = null)
     {
@@ -27,13 +59,107 @@ public sealed class SliverAppBar : Sliver
 
     public FlexibleSpaceBar? FlexibleSpace { get; }
 
+    /// <summary>The height the bar occupies expanded.</summary>
     public float ExpandedHeight { get; }
 
+    /// <summary>Whether the bar stays at the viewport's start once it has collapsed.</summary>
     public bool Pinned { get; }
 
+    /// <summary>This bar's own look, laid over the theme's navigation slot.</summary>
     public NavigationTheme? Style { get; }
 
-    public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context) => new(0, 0);
+    public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context)
+    {
+        var toolbar = ToolbarHeight(Slot(context));
+        return SliverPersistentHeader.GeometryFor(Math.Max(ExpandedHeight, toolbar), toolbar, Pinned, constraints);
+    }
 
-    public override VisualNode Build(SliverConstraints constraints, SliverContext context) => Spacer.Fixed(0);
+    public override VisualNode Build(SliverConstraints constraints, SliverContext context)
+    {
+        var slot = Slot(context);
+        var toolbarHeight = ToolbarHeight(slot);
+        var height = Math.Max(ExpandedHeight, toolbarHeight);
+        var collapse = height - toolbarHeight;
+        var geometry = SliverPersistentHeader.GeometryFor(height, toolbarHeight, Pinned, constraints);
+        if (geometry.LastBuilt < geometry.FirstBuilt) return SliverPersistentHeader.Gap(height);
+
+        var theme = context.Theme;
+        var toolbar = new NavigationToolbar(theme, slot, Leading, Actions);
+        // A text is the screen's heading, as AppBar's string is, set in the slot's title look; a node of the app's own,
+        // or a text that states its heading level, is drawn as given.
+        var title = Title is Text { HeadingLevel: 0 } plain ? toolbar.Title(plain.PlainContent) : Title;
+        var flexibleSpace = FlexibleSpace;
+
+        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        if (flexibleSpace?.Background is { } background)
+        {
+            stack.Add(new Box(new BoxStyle
+            {
+                Width = SizeValue.Fill,
+                Height = SizeValue.Fill,
+                Collapsed = BackgroundLook(flexibleSpace.CollapseMode, collapse),
+            }, background));
+        }
+
+        var column = new Column { Width = SizeValue.Fill, Height = SizeValue.Fixed(height) };
+        // The toolbar is a header nested in the bar: it pins inside it, at the viewport's start while the bar collapses
+        // (under the headers before the bar, as the bar is), and leaves with the bar's end. It collapses nothing itself,
+        // so the boxes in it still follow the bar's fraction.
+        column.Add(new Pinned(new Box(new BoxStyle
+        {
+            Width = SizeValue.Fill,
+            Height = SizeValue.Fixed(toolbarHeight),
+            Padding = EdgeInsets.Symmetric(slot?.AppBarPaddingX ?? 4, 0),
+        }, toolbar.Build(flexibleSpace is null ? title : null)), constraints.Overlap));
+        if (flexibleSpace is not null && title is not null)
+            column.Add(new Flexible(ExpandedTitle(title, flexibleSpace.ExpandedTitleScale)));
+        stack.Add(column);
+
+        var bar = new Box(new BoxStyle
+        {
+            Width = SizeValue.Fill,
+            Height = SizeValue.Fixed(height),
+            Background = slot?.Background ?? theme.Surface,
+            Collapsed = new StyleDiff { Elevation = slot?.ScrolledElevation ?? 2 },
+        }, stack);
+        return SliverPersistentHeader.Hold(bar, height, toolbarHeight, Pinned, constraints);
+    }
+
+    /// <summary>The bar's slot: the theme's navigation slot with this bar's own style laid over it.</summary>
+    private NavigationTheme? Slot(SliverContext context) => NavigationTheme.Merge(context.Theme.Navigation, Style);
+
+    private static float ToolbarHeight(NavigationTheme? slot) => slot?.AppBarHeight ?? 56;
+
+    /// <summary>The title as the expanded bar draws it: at the bottom start, padded, <paramref name="scale"/> times its
+    /// size and shrinking to its own as the bar collapses. The scale is about the box's centre, so a translate by half the
+    /// growth brings the bottom-start corner back; both are linear in the collapse, so the corner stays put at every
+    /// fraction and not only at the ends.</summary>
+    private VisualNode ExpandedTitle(VisualNode title, float scale)
+    {
+        var shift = (scale - 1) / 2;
+        var scaled = new Box(new BoxStyle
+        {
+            Transform = Transform2D.Scale(scale).WithFractionalTranslate(shift, -shift),
+            Collapsed = new StyleDiff { Transform = Transform2D.Scale(1) },
+        }, title);
+        var padded = new Box(new BoxStyle
+        {
+            Padding = new EdgeInsets(Leading is null ? TitleInset : TitleInsetWithLeading, 0, 0, TitleBottom),
+        }, scaled);
+        var region = new Stack(Alignment.BottomStart) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        region.Add(padded);
+        return region;
+    }
+
+    /// <summary>How the background looks once the bar has collapsed by <paramref name="collapse"/> points. The bar's top
+    /// has gone up by that much, so each mode adds back what Flutter's <c>_getCollapsePadding</c> does not take: <c>Pin</c>
+    /// goes up with the bar and moves by nothing, <c>None</c> stays where the viewport starts and moves down by all of it,
+    /// <c>Parallax</c> trails at a quarter of it and moves down by the other three. It fades to nothing in every mode.</summary>
+    private static StyleDiff BackgroundLook(CollapseMode mode, float collapse) =>
+        mode switch
+        {
+            CollapseMode.Pin => new StyleDiff { Opacity = 0 },
+            CollapseMode.None => new StyleDiff { Opacity = 0, Transform = Transform2D.Translate(0, collapse) },
+            _ => new StyleDiff { Opacity = 0, Transform = Transform2D.Translate(0, collapse * 0.75f) },
+        };
 }
