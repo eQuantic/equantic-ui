@@ -8,10 +8,11 @@ namespace eQuantic.Console;
 /// edges, written in C# alone (<see cref="Azulejo"/>). The hero's field sits behind a profile card, and the three
 /// slabs carry the same tile in white, each cut by its rounded surface.
 /// <para>
-/// The last section holds the two scenes the targets are compared with, each at its own size and on its own ground:
-/// <c>fade-probe</c>, a white box under every kind of mask over black, and <c>azulejo-hero</c>, the hero's field over
-/// Cura's cream. <c>scripts/check-cross-target-goldens.cs</c> opens this page in a browser, photographs the two by
-/// their ids and compares them with the PNGs the Reference backend drew from the same <see cref="Azulejo"/>.
+/// The last section holds the scenes the targets are compared with, each at its own size and on its own ground:
+/// <c>fade-probe</c>, a white box under every kind of mask over black, <c>azulejo-hero</c>, the hero's field over
+/// Cura's cream, and the three slabs on the cream (<c>azulejo-quote</c>, <c>azulejo-pre-registration</c>,
+/// <c>azulejo-get-started</c>). <c>scripts/check-cross-target-goldens.cs</c> opens this page in a browser, photographs
+/// each by its id and compares it with the PNG the Reference backend drew from the same <see cref="Azulejo"/>.
 /// </para>
 /// <para>
 /// A section holds a mask, a second one and a pattern in a component's state (<see cref="KeptMask"/>), which the
@@ -57,13 +58,17 @@ public sealed class AzulejoScreen : StatelessComponent
                 KeptMask()),
             Section(theme, "The scenes both targets are compared with",
                 "fade-probe: a white box under each mask, over black, so the browser's red channel is the mask. "
-                + "azulejo-hero: the hero's field over the cream. The slabs are not compared across targets (#1953).",
+                + "azulejo-hero: the hero's field over the cream. And each slab on the cream, its faint white over "
+                + "the dark ground blended as both targets blend it (#1953).",
                 Column(gap: Space.S5, cross: CrossAlign.Start, children: [
                     new Box(new BoxStyle { Background = new ColorToken(Color.Black) }, Azulejo.FadeProbe())
                     {
                         Bookmark = "fade-probe",
                     },
                     new Box(new BoxStyle(), Azulejo.HeroScene()) { Bookmark = "azulejo-hero" },
+                    new Box(new BoxStyle(), Azulejo.QuoteScene()) { Bookmark = "azulejo-quote" },
+                    new Box(new BoxStyle(), Azulejo.PreRegistrationScene()) { Bookmark = "azulejo-pre-registration" },
+                    new Box(new BoxStyle(), Azulejo.GetStartedScene()) { Bookmark = "azulejo-get-started" },
                 ])),
         ]);
     }

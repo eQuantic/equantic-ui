@@ -120,7 +120,7 @@ public class ReleaseContractTests
                 """;
             File.WriteAllText(Path.Combine(scratch, "Probe.csproj"), Project(string.Empty));
             File.WriteAllText(Path.Combine(scratch, "Probe.cs"),
-                "public static class Probe { public static float Alpha() => eQuantic.UI.Native.Engine.LinearColor.Transparent.A; }\n");
+                "public static class Probe { public static float Alpha() => eQuantic.UI.Native.Engine.PremultipliedColor.Transparent.A; }\n");
 
             var (refused, output, error) = SdkProbe.Run(scratch, null, "build", "-nologo", "-v:m");
             refused.Should().NotBe(0, "a project that uses the native track without its SDK has to say it means to");
