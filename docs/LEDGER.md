@@ -7194,6 +7194,48 @@ record of a release, the wiki's Upgrading page is the distillate.
   reaches them on the loopback, as a browser sends it there, one named `__Host-` or `__Secure-` too. Proved both ways: with the harness as it was, and with
   cookies sent on the page's request alone, the page drawn for a cookie and the one a redirect leads to fail, the
   second saying its server action heard nothing.
+- **2026-12-06 · 0.2.0-preview.78 released** from `2d753b1b7`. It ships a page hydrated in a test as a browser holding
+  cookies sees it, the ones a redirect sets included (#2102), an upload's refusal said in the page's language, on the
+  page and from the server (#2026), and a number or decimal field that takes a sign, so every phone's keyboard offers
+  the minus (#2077). The release folded three per-change API files, four ledger entries and two runtime deltas, for a
+  base of 421,881 bytes, and its one contract break, `UploadPolicy.RefusalOf` answering the rule a file breaks, is on
+  the Upgrading page, which the release wrote since none of the three had. It merged on its first turn in the queue.
+  The tag's run was green on its first attempt and published 55 packages at 03:05Z. An app restores at
+  0.2.0-preview.78 from nuget.org, measured on a fresh app and an empty package cache
+  ([#2109](https://github.com/eQuantic/equantic-ui/issues/2109),
+  *[v0.2.0-preview.78](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.78)*).
+- **2026-12-06 · A block dragged freely over a grid lands where it is dropped, by pointer, touch and keyboard, on the
+  web and on Photon**: a User Story under #1534 ([#2117](https://github.com/eQuantic/equantic-ui/issues/2117)), in three
+  slices ([#2118](https://github.com/eQuantic/equantic-ui/issues/2118),
+  [#2119](https://github.com/eQuantic/equantic-ui/issues/2119), [#2120](https://github.com/eQuantic/equantic-ui/issues/2120)).
+  A scheduler's week could not move an event to another time and another day in C#: `Draggable` follows one axis,
+  `Sortable` places by index and `DropTarget` takes files. `DropZone` and `DragItem` now say it: a zone reports a
+  `ZoneDrop`, the item, the zone it left, the zone it lands in and the place of the block's top-start corner in the
+  zone's coordinates, snapped to the zone's `Step` and kept inside it, with the pointer beside it; its guard is asked
+  first and its hover is reported once a step. A mouse picks a block up past 5 px and a finger after a hold, so a tap
+  still opens it; the keyboard carries it by the steps and across to the next zone of its group, each step said in the
+  app's words (`Describes`). Photon carries it the same way, by one arithmetic both targets run (`ZonePlacement`), and
+  the console's `/week` and the Photon studio's Week section move their events. On the web a carried item, a sortable
+  list's too, now stays dimmed while the app builds again at each place it is told of: the build had been writing the
+  dimming away at the first report since #1535. And a keyboard carry dropped by Enter or put back leaves the next Space
+  to its button, a sortable list's carry too: it had been holding off the next Space's release anywhere on the page since
+  #1536. Proposed and archived through OpenSpec (`openspec/specs/drop-zones`).
+- **2026-12-06 · A field that takes a negative value always opens the minus, and a value field is never autocorrected
+  on the web**: a Bug under #190 ([#2115](https://github.com/eQuantic/equantic-ui/issues/2115)), found in the review of
+  #2077. `NumberInput` and `MoneyInput` took a sign only below a negative `min`, yet with no `min` they hand on a
+  negative value, and one bounded only by a negative `max` takes nothing else, so on an iPhone both opened a pad that
+  could not type what they accept. They now keep the pad only when their `min` is zero or more. **The keyboard of a
+  field with no `min` changes**: a phone opens one with the minus, the web the text keyboard; a field that is never
+  negative says `min: 0`. And the web now writes `autocorrect="off"` beside `spellcheck` and `autocapitalize` for every
+  kind but `Text`, so Safari stops autocorrecting a value and offering words over its keyboard, as Photon already did.
+- **2026-12-07 · A box anchored at both edges of a stack spans them on Photon, as it does on the web**: a positioned
+  child that does not fill, anchored at the start and the end, takes the room between them as the web's block takes
+  its anchor's width, so the studio's week draws its hour lines and a full outline where an event would land. The
+  stretch is a block's: a pressable or a link stops it, the height is not stretched, and a shifted child keeps its
+  own width, as the web's `fit-content` wrapper keeps it
+  ([#2125](https://github.com/eQuantic/equantic-ui/issues/2125), under
+  [#2069](https://github.com/eQuantic/equantic-ui/issues/2069)). Proposed and archived through OpenSpec
+  (`openspec/specs/layout`).
 
 ## Retired documents
 
