@@ -146,12 +146,12 @@ public class WikiClaimsCompile
     {
         private const float Extent = 120;
 
-        public override SliverGeometry Layout(SliverConstraints constraints) =>
+        public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context) =>
             new(ScrollExtent: Extent,
                 PaintExtent: Math.Clamp(Extent - constraints.ScrollOffset, 0, constraints.RemainingPaintExtent),
                 FirstBuilt: 0, LastBuilt: 0);
 
-        public override VisualNode Build(SliverConstraints constraints) =>
+        public override VisualNode Build(SliverConstraints constraints, SliverContext context) =>
             Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(Extent) }, Text("Welcome"));
     }
 

@@ -43,7 +43,7 @@ public sealed class SliverList : Sliver
     /// <summary>Each item's extent by index, or null when <see cref="ItemExtent"/> holds for all.</summary>
     public Func<int, float>? ItemExtentBuilder { get; }
 
-    public override SliverGeometry Layout(SliverConstraints constraints)
+    public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context)
     {
         var extent = StartOf(Count);
         var paint = Math.Clamp(extent - constraints.ScrollOffset, 0, constraints.RemainingPaintExtent);
@@ -57,9 +57,9 @@ public sealed class SliverList : Sliver
         return new SliverGeometry(extent, paint, IndexAt(Math.Max(0, from)), IndexAt(Math.Min(extent, to) - 0.001f));
     }
 
-    public override VisualNode Build(SliverConstraints constraints)
+    public override VisualNode Build(SliverConstraints constraints, SliverContext context)
     {
-        var geometry = Layout(constraints);
+        var geometry = Layout(constraints, context);
         var items = new Column { Width = SizeValue.Fill };
         if (geometry.LastBuilt < geometry.FirstBuilt)
         {

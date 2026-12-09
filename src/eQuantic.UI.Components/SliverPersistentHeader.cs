@@ -51,7 +51,7 @@ public sealed class SliverPersistentHeader : Sliver
     /// <summary>Whether the header stays at the viewport's start once it has collapsed, under the headers before it.</summary>
     public bool Pinned { get; }
 
-    public override SliverGeometry Layout(SliverConstraints constraints)
+    public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context)
     {
         if (Pinned)
         {
@@ -67,9 +67,9 @@ public sealed class SliverPersistentHeader : Sliver
         return new SliverGeometry(MaxExtent, shown, 0, 0);
     }
 
-    public override VisualNode Build(SliverConstraints constraints)
+    public override VisualNode Build(SliverConstraints constraints, SliverContext context)
     {
-        var geometry = Layout(constraints);
+        var geometry = Layout(constraints, context);
         if (geometry.LastBuilt < geometry.FirstBuilt)
             return MaxExtent > 0 ? Spacer.Fixed(MaxExtent) : new Column();
 

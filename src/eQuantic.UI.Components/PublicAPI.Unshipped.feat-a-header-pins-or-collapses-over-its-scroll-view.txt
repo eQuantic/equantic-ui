@@ -12,16 +12,16 @@ eQuantic.UI.Components.SliverGeometry.Inner.init -> void
 eQuantic.UI.Components.SliverMainAxisGroup
 eQuantic.UI.Components.SliverMainAxisGroup.SliverMainAxisGroup(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.Sliver!>! slivers) -> void
 eQuantic.UI.Components.SliverMainAxisGroup.Slivers.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.Sliver!>!
-override eQuantic.UI.Components.SliverMainAxisGroup.Layout(eQuantic.UI.Components.SliverConstraints! constraints) -> eQuantic.UI.Components.SliverGeometry!
-override eQuantic.UI.Components.SliverMainAxisGroup.Build(eQuantic.UI.Components.SliverConstraints! constraints) -> eQuantic.UI.Primitives.VisualNode!
+override eQuantic.UI.Components.SliverMainAxisGroup.Layout(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Components.SliverGeometry!
+override eQuantic.UI.Components.SliverMainAxisGroup.Build(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Primitives.VisualNode!
 eQuantic.UI.Components.SliverPersistentHeader
 eQuantic.UI.Components.SliverPersistentHeader.SliverPersistentHeader(eQuantic.UI.Primitives.VisualNode! child, float maxExtent, float? minExtent = null, bool pinned = false) -> void
 eQuantic.UI.Components.SliverPersistentHeader.Child.get -> eQuantic.UI.Primitives.VisualNode!
 eQuantic.UI.Components.SliverPersistentHeader.MaxExtent.get -> float
 eQuantic.UI.Components.SliverPersistentHeader.MinExtent.get -> float
 eQuantic.UI.Components.SliverPersistentHeader.Pinned.get -> bool
-override eQuantic.UI.Components.SliverPersistentHeader.Layout(eQuantic.UI.Components.SliverConstraints! constraints) -> eQuantic.UI.Components.SliverGeometry!
-override eQuantic.UI.Components.SliverPersistentHeader.Build(eQuantic.UI.Components.SliverConstraints! constraints) -> eQuantic.UI.Primitives.VisualNode!
+override eQuantic.UI.Components.SliverPersistentHeader.Layout(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Components.SliverGeometry!
+override eQuantic.UI.Components.SliverPersistentHeader.Build(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Primitives.VisualNode!
 *REMOVED*eQuantic.UI.Components.AppBar.Scrolled.get -> bool
 *REMOVED*eQuantic.UI.Components.AppBar.Scrolled.init -> void
 eQuantic.UI.Components.FlexibleSpaceBar
@@ -29,3 +29,15 @@ eQuantic.UI.Components.FlexibleSpaceBar.FlexibleSpaceBar(eQuantic.UI.Primitives.
 eQuantic.UI.Components.FlexibleSpaceBar.Background.get -> eQuantic.UI.Primitives.VisualNode?
 eQuantic.UI.Components.FlexibleSpaceBar.CollapseMode.get -> eQuantic.UI.Primitives.CollapseMode
 eQuantic.UI.Components.FlexibleSpaceBar.ExpandedTitleScale.get -> float
+eQuantic.UI.Components.SliverContext
+eQuantic.UI.Components.SliverContext.<Clone>$() -> eQuantic.UI.Components.SliverContext!
+eQuantic.UI.Components.SliverContext.Equals(eQuantic.UI.Components.SliverContext? other) -> bool
+override eQuantic.UI.Components.SliverContext.Equals(object? obj) -> bool
+override eQuantic.UI.Components.SliverContext.GetHashCode() -> int
+override eQuantic.UI.Components.SliverContext.ToString() -> string!
+static eQuantic.UI.Components.SliverContext.operator !=(eQuantic.UI.Components.SliverContext? left, eQuantic.UI.Components.SliverContext? right) -> bool
+static eQuantic.UI.Components.SliverContext.operator ==(eQuantic.UI.Components.SliverContext? left, eQuantic.UI.Components.SliverContext? right) -> bool
+eQuantic.UI.Components.SliverContext.Deconstruct(out eQuantic.UI.Primitives.IAppTheme! Theme) -> void
+eQuantic.UI.Components.SliverContext.SliverContext(eQuantic.UI.Primitives.IAppTheme! Theme) -> void
+eQuantic.UI.Components.SliverContext.Theme.get -> eQuantic.UI.Primitives.IAppTheme!
+eQuantic.UI.Components.SliverContext.Theme.init -> void

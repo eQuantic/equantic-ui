@@ -22,6 +22,7 @@ public sealed class CustomScrollView : StatefulComponent
     private float _viewport;
     private IReadOnlyList<SliverGeometry> _built = [];
     private SliverSequence _sequence;
+    private SliverContext? _sliverContext;
 
     public CustomScrollView(IReadOnlyList<Sliver> slivers)
     {
@@ -65,15 +66,18 @@ public sealed class CustomScrollView : StatefulComponent
 
     /// <summary>Each sliver's constraints and geometry at <paramref name="offset"/> in a viewport of
     /// <paramref name="viewport"/> points: the viewport is what a sliver starting at its top is handed.</summary>
-    private List<(SliverConstraints Constraints, SliverGeometry Geometry)> LayOut(float offset, float viewport) =>
-        _sequence.LayOut(new SliverConstraints(offset, 0, viewport, viewport + CacheExtent, viewport, CacheExtent));
+    private List<(SliverConstraints Constraints, SliverGeometry Geometry)> LayOut(float offset, float viewport,
+        SliverContext context) =>
+        _sequence.LayOut(new SliverConstraints(offset, 0, viewport, viewport + CacheExtent, viewport, CacheExtent), context);
 
     private float Viewport() => _viewport > 0 ? _viewport : ViewportGuess;
 
     private void OnScrolled(float offset)
     {
         _offset = offset;
-        var laid = LayOut(offset, Viewport());
+        // The context of the last build: a scroll has no component context of its own, and the slivers lay out here with
+        // the theme they were built in.
+        var laid = LayOut(offset, Viewport(), _sliverContext!);
         // Pixels moved: a build only when some sliver's built range did too.
         if (SameRanges(laid)) return;
         SetState(() => { });
@@ -95,13 +99,16 @@ public sealed class CustomScrollView : StatefulComponent
 
     public override VisualNode Build(ComponentContext context)
     {
-        var laid = LayOut(_offset, Viewport());
+        var sliverContext = new SliverContext(context.Theme);
+        _sliverContext = sliverContext;
+        var laid = LayOut(_offset, Viewport(), sliverContext);
         var built = new List<SliverGeometry>();
         foreach (var sliver in laid) built.Add(sliver.Geometry);
         _built = built;
 
         // One sliver is the scroll view's content as it stands; several are stacked along the axis in order.
-        var content = Slivers.Count == 1 ? Slivers[0].Build(laid[0].Constraints) : _sequence.Build(laid);
+        var content = Slivers.Count == 1 ? Slivers[0].Build(laid[0].Constraints, sliverContext)
+            : _sequence.Build(laid, sliverContext);
 
         return new ScrollView(content)
         {

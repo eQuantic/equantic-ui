@@ -24,7 +24,7 @@ internal sealed class SliverSequence
 
     /// <summary>Each sliver's constraints and geometry within <paramref name="within"/>, in order, each placed after the
     /// extents of those before it.</summary>
-    public List<(SliverConstraints Constraints, SliverGeometry Geometry)> LayOut(SliverConstraints within)
+    public List<(SliverConstraints Constraints, SliverGeometry Geometry)> LayOut(SliverConstraints within, SliverContext context)
     {
         var laid = new List<(SliverConstraints, SliverGeometry)>();
         var start = 0f;
@@ -41,7 +41,7 @@ internal sealed class SliverSequence
                 RemainingCacheExtent: Math.Max(0, within.RemainingCacheExtent - gap),
                 ViewportExtent: within.ViewportExtent,
                 CacheExtent: within.CacheExtent);
-            var geometry = sliver.Layout(constraints);
+            var geometry = sliver.Layout(constraints, context);
             laid.Add((constraints, geometry));
             start += geometry.ScrollExtent;
             // A pinned header keeps its minimum over the viewport's start, so the next one pins under it.
@@ -51,11 +51,11 @@ internal sealed class SliverSequence
     }
 
     /// <summary>What the slivers build, stacked along the axis in order, each as it laid out.</summary>
-    public Column Build(List<(SliverConstraints Constraints, SliverGeometry Geometry)> laid)
+    public Column Build(List<(SliverConstraints Constraints, SliverGeometry Geometry)> laid, SliverContext context)
     {
         var stacked = new Column { Width = SizeValue.Fill };
         for (var i = 0; i < Slivers.Count; i++)
-            stacked.Add(Slivers[i].Build(laid[i].Constraints));
+            stacked.Add(Slivers[i].Build(laid[i].Constraints, context));
         return stacked;
     }
 }

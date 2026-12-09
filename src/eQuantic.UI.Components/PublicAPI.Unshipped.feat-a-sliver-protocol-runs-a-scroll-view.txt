@@ -13,8 +13,8 @@ eQuantic.UI.Components.CustomScrollView.Height.init -> void
 override eQuantic.UI.Components.CustomScrollView.AdoptConfig(eQuantic.UI.Primitives.UiComponent! next) -> void
 eQuantic.UI.Components.Sliver
 eQuantic.UI.Components.Sliver.Sliver() -> void
-abstract eQuantic.UI.Components.Sliver.Layout(eQuantic.UI.Components.SliverConstraints! constraints) -> eQuantic.UI.Components.SliverGeometry!
-abstract eQuantic.UI.Components.Sliver.Build(eQuantic.UI.Components.SliverConstraints! constraints) -> eQuantic.UI.Primitives.VisualNode!
+abstract eQuantic.UI.Components.Sliver.Layout(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Components.SliverGeometry!
+abstract eQuantic.UI.Components.Sliver.Build(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Primitives.VisualNode!
 eQuantic.UI.Components.SliverConstraints.CacheExtent.get -> float
 eQuantic.UI.Components.SliverConstraints.CacheExtent.init -> void
 eQuantic.UI.Components.SliverConstraints
@@ -53,8 +53,8 @@ eQuantic.UI.Components.SliverList.Count.get -> int
 eQuantic.UI.Components.SliverList.ItemBuilder.get -> System.Func<int, eQuantic.UI.Primitives.VisualNode!>!
 eQuantic.UI.Components.SliverList.ItemExtent.get -> float
 eQuantic.UI.Components.SliverList.ItemExtentBuilder.get -> System.Func<int, float>?
-override eQuantic.UI.Components.SliverList.Layout(eQuantic.UI.Components.SliverConstraints! constraints) -> eQuantic.UI.Components.SliverGeometry!
-override eQuantic.UI.Components.SliverList.Build(eQuantic.UI.Components.SliverConstraints! constraints) -> eQuantic.UI.Primitives.VisualNode!
+override eQuantic.UI.Components.SliverList.Layout(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Components.SliverGeometry!
+override eQuantic.UI.Components.SliverList.Build(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Primitives.VisualNode!
 static eQuantic.UI.Components.UI.CustomScrollView(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.Sliver!>! slivers, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), float cacheExtent = 250) -> eQuantic.UI.Components.CustomScrollView!
 eQuantic.UI.Components.SliverConstraints.RemainingCacheExtent.get -> float
 eQuantic.UI.Components.SliverConstraints.RemainingCacheExtent.init -> void

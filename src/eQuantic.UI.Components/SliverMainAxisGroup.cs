@@ -26,12 +26,12 @@ public sealed class SliverMainAxisGroup : Sliver
 
     public IReadOnlyList<Sliver> Slivers { get; }
 
-    public override SliverGeometry Layout(SliverConstraints constraints) =>
-        Describe(_sequence.LayOut(constraints), constraints);
+    public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context) =>
+        Describe(_sequence.LayOut(constraints, context), constraints);
 
-    public override VisualNode Build(SliverConstraints constraints)
+    public override VisualNode Build(SliverConstraints constraints, SliverContext context)
     {
-        var laid = _sequence.LayOut(constraints);
+        var laid = _sequence.LayOut(constraints, context);
         var geometry = Describe(laid, constraints);
         // Always a column of the group's whole extent, even for one sliver: it is what a header pinned in the group is
         // released by, so a group that shared its parent's would let its header go at the wrong end.
@@ -41,7 +41,7 @@ public sealed class SliverMainAxisGroup : Sliver
             if (geometry.ScrollExtent > 0) spacer.Add(Spacer.Fixed(geometry.ScrollExtent));
             return spacer;
         }
-        return _sequence.Build(laid);
+        return _sequence.Build(laid, context);
     }
 
     private static SliverGeometry Describe(List<(SliverConstraints Constraints, SliverGeometry Geometry)> laid,

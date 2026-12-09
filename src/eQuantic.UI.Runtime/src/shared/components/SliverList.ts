@@ -1,4 +1,4 @@
-import { $eq, Column, SizeValue, SliverConstraints, SliverGeometry, Spacer, VisualNode } from "../runtime-exports";
+import { $eq, Column, SizeValue, SliverConstraints, SliverContext, SliverGeometry, Spacer, VisualNode } from "../runtime-exports";
 import { Sliver } from "./Sliver";
 
 export class SliverList extends Sliver {
@@ -23,7 +23,7 @@ export class SliverList extends Sliver {
     itemExtent!: number;
     itemExtentBuilder!: ((value: number) => number) | null;
 
-    layout(constraints: SliverConstraints) {
+    layout(constraints: SliverConstraints, _context: SliverContext) {
         let extent = this.startOf(this.count);
         let paint = $eq.num.clamp(Math.fround(extent - constraints.scrollOffset), 0, constraints.remainingPaintExtent, 'single');
         if (this.count === 0) return new SliverGeometry(0, 0);
@@ -33,8 +33,8 @@ export class SliverList extends Sliver {
         return new SliverGeometry(extent, paint, this.indexAt(Math.max(0, from)), this.indexAt(Math.fround(Math.min(extent, to) - Math.fround(0.001))));
     }
 
-    build(constraints: SliverConstraints) {
-        let geometry = this.layout(constraints);
+    build(constraints: SliverConstraints, context: SliverContext) {
+        let geometry = this.layout(constraints, context);
         let items = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         if (geometry.lastBuilt < geometry.firstBuilt) {
             if (geometry.scrollExtent > 0) items.add(Spacer.fixed(geometry.scrollExtent));

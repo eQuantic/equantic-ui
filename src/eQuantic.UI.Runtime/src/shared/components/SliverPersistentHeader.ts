@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, Column, Pinned, SizeValue, SliverConstraints, SliverGeometry, Spacer, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, Column, Pinned, SizeValue, SliverConstraints, SliverContext, SliverGeometry, Spacer, VisualNode } from "../runtime-exports";
 import { Sliver } from "./Sliver";
 
 export class SliverPersistentHeader extends Sliver {
@@ -23,7 +23,7 @@ export class SliverPersistentHeader extends Sliver {
     minExtent!: number;
     pinned!: boolean;
 
-    layout(constraints: SliverConstraints) {
+    layout(constraints: SliverConstraints, _context: SliverContext) {
         if (this.pinned) {
             let paint = Math.min(Math.max(Math.fround(this.maxExtent - constraints.scrollOffset), this.minExtent), constraints.remainingPaintExtent);
             return new SliverGeometry(this.maxExtent, paint, 0, 0, this.minExtent);
@@ -33,8 +33,8 @@ export class SliverPersistentHeader extends Sliver {
         return new SliverGeometry(this.maxExtent, shown, 0, 0);
     }
 
-    build(constraints: SliverConstraints) {
-        let geometry = this.layout(constraints);
+    build(constraints: SliverConstraints, context: SliverContext) {
+        let geometry = this.layout(constraints, context);
         if (geometry.lastBuilt < geometry.firstBuilt) return this.maxExtent > 0 ? Spacer.fixed(this.maxExtent) : new Column();
         let extent = new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(this.maxExtent) });
         let header = new Pinned(new Box(extent, this.child), constraints.overlap, { collapseExtent: Math.fround(this.maxExtent - this.minExtent) });

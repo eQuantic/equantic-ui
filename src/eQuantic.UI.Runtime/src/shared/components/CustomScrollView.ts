@@ -1,4 +1,4 @@
-import { $eq, BuildContext, ScrollView, SizeValue, Sliver, SliverConstraints, SliverGeometry, SliverSequence, StatefulComponent, UiComponent } from "../runtime-exports";
+import { $eq, BuildContext, ScrollView, SizeValue, Sliver, SliverConstraints, SliverContext, SliverGeometry, SliverSequence, StatefulComponent, UiComponent } from "../runtime-exports";
 
 export class CustomScrollView extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CustomScrollView';
@@ -6,6 +6,7 @@ export class CustomScrollView extends StatefulComponent {
     _viewport: number = 0;
     _built: SliverGeometry[] = [];
     _sequence: SliverSequence;
+    _sliverContext: any = null;
     _cacheExtent: number = 250;
     _width!: SizeValue;
     _height!: SizeValue;
@@ -52,12 +53,14 @@ export class CustomScrollView extends StatefulComponent {
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
-    build(_context: BuildContext) {
-        let laid = this.layOut(this._offset, this.viewport());
+    build(context: BuildContext) {
+        let sliverContext = new SliverContext(context.theme);
+        this._sliverContext = sliverContext;
+        let laid = this.layOut(this._offset, this.viewport(), sliverContext);
         let built: SliverGeometry[] = [];
         for (const sliver of $eq.collections.listWalk(laid)) $eq.collections.listAdd(built, sliver[1]);
         this._built = built;
-        let content = $eq.collections.count(this.slivers) === 1 ? $eq.collections.item(this.slivers, 0).build(laid[0][0]) : this._sequence.build(laid);
+        let content = $eq.collections.count(this.slivers) === 1 ? $eq.collections.item(this.slivers, 0).build(laid[0][0], sliverContext) : this._sequence.build(laid, sliverContext);
         return new ScrollView(content, 'vertical', { width: this.width, height: this.height, onScrolled: $eq.delegates.bound(this, this.onScrolled).bind(this), onViewportChanged: $eq.delegates.bound(this, this.onViewportChanged).bind(this) });
     }
 
@@ -72,8 +75,8 @@ export class CustomScrollView extends StatefulComponent {
         this._viewportGuess = fresh.viewportGuess;
     }
 
-    layOut(offset: number, viewport: number) {
-        return this._sequence.layOut(new SliverConstraints(offset, 0, viewport, Math.fround(viewport + this.cacheExtent), viewport, this.cacheExtent));
+    layOut(offset: number, viewport: number, context: SliverContext) {
+        return this._sequence.layOut(new SliverConstraints(offset, 0, viewport, Math.fround(viewport + this.cacheExtent), viewport, this.cacheExtent), context);
     }
 
     viewport() {
@@ -82,7 +85,7 @@ export class CustomScrollView extends StatefulComponent {
 
     onScrolled(offset: number) {
         this._offset = offset;
-        let laid = this.layOut(offset, this.viewport());
+        let laid = this.layOut(offset, this.viewport(), this._sliverContext!);
         if (this.sameRanges(laid)) return;
         this.setState(() => {});
     }

@@ -247,6 +247,7 @@ export { Skeleton } from './Skeleton';
 export { Slider } from './Slider';
 export { Sliver } from './Sliver';
 export { SliverConstraints } from './SliverConstraints';
+export { SliverContext } from './SliverContext';
 export { SliverGeometry } from './SliverGeometry';
 export { SliverList } from './SliverList';
 export { SliverMainAxisGroup } from './SliverMainAxisGroup';

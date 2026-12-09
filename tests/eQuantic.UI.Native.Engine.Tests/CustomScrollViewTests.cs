@@ -18,6 +18,8 @@ public class CustomScrollViewTests
 {
     private const float Viewport = 400f;
 
+    private static readonly SliverContext Context = new(PhotonTheme.Instance);
+
     private static VisualNode Item(string list, int index, float extent) =>
         new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(extent) },
             new Text($"{list} {index}", TypeRole.BodyM, PhotonTheme.Instance.TextPrimary, maxLines: 1));
@@ -125,10 +127,10 @@ public class CustomScrollViewTests
     {
         var list = new SliverList(1000, _ => new Text("item"), itemExtentBuilder: Extent);
 
-        var geometry = list.Layout(new SliverConstraints(4000, 0, 400, 400, 400, 0));
+        var geometry = list.Layout(new SliverConstraints(4000, 0, 400, 400, 400, 0), Context);
 
         geometry.Should().Be(new SliverGeometry(40_000, 400, 100, 109));
-        list.Layout(new SliverConstraints(50_000, 0, 400, 400, 400, 0)).Should().Be(new SliverGeometry(40_000, 0),
+        list.Layout(new SliverConstraints(50_000, 0, 400, 400, 400, 0), Context).Should().Be(new SliverGeometry(40_000, 0),
             "a list scrolled past builds nothing and shows nothing");
     }
 
@@ -138,8 +140,8 @@ public class CustomScrollViewTests
         var list = new SliverList(100, _ => new Text("item"), itemExtent: 20);
 
         // 150 points of cache remain where the list starts: items 0 to 7. None remain: nothing, whatever the cache.
-        list.Layout(new SliverConstraints(0, 0, 0, 150, 400, 250)).Should().Be(new SliverGeometry(2000, 0, 0, 7));
-        list.Layout(new SliverConstraints(0, 0, 0, 0, 400, 250)).Should().Be(new SliverGeometry(2000, 0),
+        list.Layout(new SliverConstraints(0, 0, 0, 150, 400, 250), Context).Should().Be(new SliverGeometry(2000, 0, 0, 7));
+        list.Layout(new SliverConstraints(0, 0, 0, 0, 400, 250), Context).Should().Be(new SliverGeometry(2000, 0),
             "a list that starts beyond the cache builds nothing");
     }
 

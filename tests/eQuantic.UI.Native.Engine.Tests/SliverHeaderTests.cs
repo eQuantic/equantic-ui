@@ -19,6 +19,8 @@ public class SliverHeaderTests
 {
     private const float Viewport = 600f;
 
+    private static readonly SliverContext Context = new(PhotonTheme.Instance);
+
     private static VisualNode Content(string text, float extent) =>
         new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(extent) },
             new Text(text, TypeRole.BodyM, PhotonTheme.Instance.TextPrimary, maxLines: 1));
@@ -90,7 +92,7 @@ public class SliverHeaderTests
     {
         var header = new SliverPersistentHeader(new Text("Bar"), maxExtent: 200, minExtent: 56, pinned: true);
 
-        var geometry = header.Layout(At(offset));
+        var geometry = header.Layout(At(offset), Context);
 
         geometry.Should().Be(new SliverGeometry(200, paint, 0, 0, MaxScrollObstructionExtent: 56),
             "it keeps its minimum over the viewport's start, and its one child is always built");
@@ -104,7 +106,7 @@ public class SliverHeaderTests
     {
         var header = new SliverPersistentHeader(new Text("Bar"), maxExtent: 200, minExtent: 56, pinned: true);
 
-        header.Layout(At(offset, paint: remaining)).PaintExtent.Should().Be(paint,
+        header.Layout(At(offset, paint: remaining), Context).PaintExtent.Should().Be(paint,
             "a header below what the viewport has left paints nothing of it, however far it is collapsed");
     }
 
@@ -117,7 +119,7 @@ public class SliverHeaderTests
     {
         var header = new SliverPersistentHeader(new Text("Bar"), maxExtent: 200, minExtent: 56);
 
-        header.Layout(At(offset, paint: remaining)).PaintExtent.Should().Be(paint);
+        header.Layout(At(offset, paint: remaining), Context).PaintExtent.Should().Be(paint);
     }
 
     [Fact]
@@ -126,9 +128,9 @@ public class SliverHeaderTests
         var header = new SliverPersistentHeader(new Text("Bar"), maxExtent: 200, minExtent: 56);
 
         // Starting where no cache is left, with its extent not yet past the cache: only the cache that remains decides.
-        header.Layout(Below(remainingCache: 0)).LastBuilt.Should().Be(-1);
-        header.Layout(Below(remainingCache: 1)).LastBuilt.Should().Be(0);
-        header.Build(Below(remainingCache: 0)).Should().BeOfType<Spacer>();
+        header.Layout(Below(remainingCache: 0), Context).LastBuilt.Should().Be(-1);
+        header.Layout(Below(remainingCache: 1), Context).LastBuilt.Should().Be(0);
+        header.Build(Below(remainingCache: 0), Context).Should().BeOfType<Spacer>();
     }
 
     [Fact]
@@ -136,12 +138,12 @@ public class SliverHeaderTests
     {
         var header = new SliverPersistentHeader(new Text("Bar"), maxExtent: 200, minExtent: 56);
 
-        header.Layout(At(2000)).Should().Be(new SliverGeometry(200, 0), "scrolled out: nothing shows, nothing is built");
-        header.Layout(At(100)).Should().Be(new SliverGeometry(200, 100, 0, 0), "in view it builds its one child, and keeps nothing over the start");
+        header.Layout(At(2000), Context).Should().Be(new SliverGeometry(200, 0), "scrolled out: nothing shows, nothing is built");
+        header.Layout(At(100), Context).Should().Be(new SliverGeometry(200, 100, 0, 0), "in view it builds its one child, and keeps nothing over the start");
         // 250 of cache keeps it built until it is that far past; at the edge it is out.
-        header.Layout(At(449)).LastBuilt.Should().Be(0);
-        header.Layout(At(450)).LastBuilt.Should().Be(-1);
-        header.Build(At(2000)).Should().BeOfType<Spacer>().Which.FixedLength.Should().Be(200,
+        header.Layout(At(449), Context).LastBuilt.Should().Be(0);
+        header.Layout(At(450), Context).LastBuilt.Should().Be(-1);
+        header.Build(At(2000), Context).Should().BeOfType<Spacer>().Which.FixedLength.Should().Be(200,
             "the view writes a spacer of its extent in its place");
     }
 
@@ -151,8 +153,8 @@ public class SliverHeaderTests
         var header = new SliverPersistentHeader(new Text("Section"), maxExtent: 40, pinned: true);
 
         header.MinExtent.Should().Be(40);
-        header.Layout(At(30)).Should().Be(new SliverGeometry(40, 40, 0, 0, MaxScrollObstructionExtent: 40));
-        var node = (Pinned)header.Build(At(30));
+        header.Layout(At(30), Context).Should().Be(new SliverGeometry(40, 40, 0, 0, MaxScrollObstructionExtent: 40));
+        var node = (Pinned)header.Build(At(30), Context);
         node.CollapseExtent.Should().Be(0);
     }
 
@@ -161,7 +163,7 @@ public class SliverHeaderTests
     {
         var header = new SliverPersistentHeader(new Text("Bar"), maxExtent: 200, minExtent: 56, pinned: true);
 
-        var node = (Pinned)header.Build(At(0, overlap: 40));
+        var node = (Pinned)header.Build(At(0, overlap: 40), Context);
 
         node.Offset.Should().Be(40, "it pins under the headers before it");
         node.CollapseExtent.Should().Be(144);
@@ -173,7 +175,7 @@ public class SliverHeaderTests
     {
         var header = new SliverPersistentHeader(new Text("Bar"), maxExtent: 200, minExtent: 56);
 
-        var box = (Box)header.Build(At(0));
+        var box = (Box)header.Build(At(0), Context);
 
         box.Style.Height.Should().Be(SizeValue.Fixed(200));
         box.Child.Should().BeOfType<Pinned>().Which.CollapseExtent.Should().Be(144,
@@ -209,7 +211,7 @@ public class SliverHeaderTests
     {
         var group = Section(0, rows: 100, rowExtent: 20);
 
-        var geometry = group.Layout(At(0));
+        var geometry = group.Layout(At(0), Context);
 
         geometry.ScrollExtent.Should().Be(2040);
         geometry.MaxScrollObstructionExtent.Should().Be(0, "its header lets go at its end: it keeps nothing past it");
@@ -226,10 +228,10 @@ public class SliverHeaderTests
     {
         var group = Section(0);
 
-        var geometry = group.Layout(At(2000));
+        var geometry = group.Layout(At(2000), Context);
 
         geometry.Should().Be(new SliverGeometry(540, 0), "it still answers its extent, and builds none of its slivers");
-        var node = (Column)group.Build(At(2000));
+        var node = (Column)group.Build(At(2000), Context);
         node.Should().ContainSingle().Which.Should().BeOfType<Spacer>().Which.FixedLength.Should().Be(540);
         node.Width.Should().Be(SizeValue.Fill, "the column stands for the group's whole width as well as its extent");
     }
@@ -243,7 +245,7 @@ public class SliverHeaderTests
     {
         var group = Section(0);
 
-        group.Layout(At(offset, paint: remaining)).PaintExtent.Should().Be(paint,
+        group.Layout(At(offset, paint: remaining), Context).PaintExtent.Should().Be(paint,
             "the group's 540, less the offset, and never more than the viewport has left");
     }
 
@@ -253,10 +255,10 @@ public class SliverHeaderTests
         var group = Section(0);
 
         // The group ends at 540: with 250 of cache, the last point of it is in the cache while the offset is below 790.
-        group.Layout(At(789)).LastBuilt.Should().Be(0, "its last point is one inside the cache");
-        group.Layout(At(789)).Inner.Should().HaveCount(2);
-        group.Layout(At(790)).LastBuilt.Should().Be(-1, "its end is exactly at the cache's edge");
-        group.Layout(At(790)).Inner.Should().BeNull();
+        group.Layout(At(789), Context).LastBuilt.Should().Be(0, "its last point is one inside the cache");
+        group.Layout(At(789), Context).Inner.Should().HaveCount(2);
+        group.Layout(At(790), Context).LastBuilt.Should().Be(-1, "its end is exactly at the cache's edge");
+        group.Layout(At(790), Context).Inner.Should().BeNull();
     }
 
     [Fact]
@@ -265,8 +267,8 @@ public class SliverHeaderTests
         var group = Section(0);
 
         // The group starts where no cache remains.
-        group.Layout(new SliverConstraints(0, 0, 0, 0, Viewport, 250)).LastBuilt.Should().Be(-1);
-        group.Layout(new SliverConstraints(0, 0, 0, 1, Viewport, 250)).LastBuilt.Should().Be(0);
+        group.Layout(new SliverConstraints(0, 0, 0, 0, Viewport, 250), Context).LastBuilt.Should().Be(-1);
+        group.Layout(new SliverConstraints(0, 0, 0, 1, Viewport, 250), Context).LastBuilt.Should().Be(0);
     }
 
     [Fact]
@@ -278,7 +280,7 @@ public class SliverHeaderTests
             probe,
         ]);
 
-        group.Layout(At(0, overlap: 56));
+        group.Layout(At(0, overlap: 56), Context);
 
         probe.Seen!.Overlap.Should().Be(96, "the group's 56 under the app bar, and its own header's 40");
         probe.Seen.ScrollOffset.Should().Be(0);
@@ -289,13 +291,48 @@ public class SliverHeaderTests
     {
         public SliverConstraints? Seen { get; private set; }
 
-        public override SliverGeometry Layout(SliverConstraints constraints)
+        public List<SliverContext> Contexts { get; } = [];
+
+        public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context)
         {
             Seen = constraints;
+            Contexts.Add(context);
             return new SliverGeometry(100, 0);
         }
 
-        public override VisualNode Build(SliverConstraints constraints) => Spacer.Fixed(100);
+        public override VisualNode Build(SliverConstraints constraints, SliverContext context)
+        {
+            Contexts.Add(context);
+            return Spacer.Fixed(100);
+        }
+    }
+
+    [Fact]
+    public void ASliverInAGroup_IsHandedTheContextTheGroupWasHanded()
+    {
+        var probe = new Probe();
+        var context = new SliverContext(PhotonTheme.Instance);
+
+        new SliverMainAxisGroup([probe]).Layout(At(0), context);
+        new SliverMainAxisGroup([probe]).Build(At(0), context);
+
+        probe.Contexts.Should().HaveCount(3).And.OnlyContain(handed => ReferenceEquals(handed, context),
+            "the group lays its slivers out and builds them with the context it was given, as with the constraints' overlap");
+    }
+
+    [Fact]
+    public void TheView_HandsItsSliversTheThemeItBuildsIn_WhenItBuildsAndWhenItLaysOutOnAScroll()
+    {
+        var probe = new Probe();
+        var host = Open(probe, new SliverList(100, i => Content($"Row {i}", 50), itemExtent: 50));
+        var builds = probe.Contexts.Count;
+
+        ScrollTo(host, 30);
+
+        builds.Should().BeGreaterThan(0);
+        probe.Contexts.Should().HaveCountGreaterThan(builds, "a scroll lays the slivers out again to learn whether a range moved");
+        probe.Contexts.Should().OnlyContain(handed => ReferenceEquals(handed.Theme, PhotonTheme.Instance),
+            "the theme of the frame, in the build pass and in the scroll's layout alike");
     }
 
     // ---- the view, drawn on Photon -------------------------------------------------------------
