@@ -72,6 +72,8 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         public void* Handle;
         public float Ascent;
         public float Descent;
+        /// <summary>The height of one line on the style's grid, in dp.</summary>
+        public float LineHeight;
         /// <summary>The ellipsis a cut line in this format ends with (an IDWriteInlineObject), made the
         /// first time a line in it is cut.</summary>
         public void* Sign;
@@ -277,7 +279,7 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         var baseline = (lineHeight - (ascent + descent)) / 2 + ascent;
         Com.Check(DWrite.SetLineSpacing(format, DWrite.LineSpacingUniform, lineHeight, baseline), "line spacing");
 
-        var created = new Format { Handle = format, Ascent = ascent, Descent = descent };
+        var created = new Format { Handle = format, Ascent = ascent, Descent = descent, LineHeight = lineHeight };
         _formats[key] = created;   // per-process cache (the documented lifetime fence)
         return created;
     }
@@ -416,10 +418,12 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
     }
 
     /// <summary>One line of <paramref name="text"/>, unwrapped and trimmed at a character to
-    /// <paramref name="maxWidth"/> with the format's ellipsis. The caller releases it.</summary>
+    /// <paramref name="maxWidth"/> with the format's ellipsis. The caller releases it. Its box is one
+    /// line tall from the start, the height <see cref="Rasterize"/> reads its overhang at, so the line
+    /// measured and the line drawn are trimmed in the same box.</summary>
     private void* TrimmedLine(string text, Format format, float maxWidth)
     {
-        var layout = Layout(text, format, maxWidth, 1_000_000f);
+        var layout = Layout(text, format, maxWidth, format.LineHeight);
         try
         {
             Com.Check(DWrite.SetWordWrapping(layout, DWrite.WordWrappingNoWrap), "no wrapping");

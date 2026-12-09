@@ -1,7 +1,7 @@
 ## 1. The Windows text service
 
 - [x] 1.1 `DWrite`: `SetTrimming` (IDWriteTextFormat slot 9, which a layout inherits), `CreateEllipsisTrimmingSign`
-  (IDWriteFactory slot 20), `DWRITE_TRIMMING`, the inline object's metrics and the no-wrap and character constants.
+  (IDWriteFactory slot 20), `DWRITE_TRIMMING` and the no-wrap and character constants.
 - [x] 1.2 `DirectWriteTextService.CutLine`: the last shown line laid out again to the end of its paragraph without
   wrapping, trimmed at a character with the format's ellipsis sign; `Measure` reads its width and `isTrimmed`, and
   `Rasterize` draws it one line height below the layout of the lines above it. The sign is made once per format and

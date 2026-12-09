@@ -95,17 +95,6 @@ internal static unsafe partial class DWrite
         public uint DelimiterCount;
     }
 
-    /// <summary>DWRITE_INLINE_OBJECT_METRICS: what an inline object, the ellipsis sign among them,
-    /// takes on its line.</summary>
-    [StructLayout(LayoutKind.Sequential)]
-    public struct InlineObjectMetrics
-    {
-        public float Width;
-        public float Height;
-        public float Baseline;
-        public int SupportsSideways;
-    }
-
     [StructLayout(LayoutKind.Sequential)]
     public struct OverhangMetrics
     {
@@ -298,9 +287,4 @@ internal static unsafe partial class DWrite
 
     public static int GetClusterMetrics(void* layout, ClusterMetrics* clusters, uint maxClusterCount, uint* actualClusterCount) =>
         ((delegate* unmanaged<void*, ClusterMetrics*, uint, uint*, int>)Com.Method(layout, 62))(layout, clusters, maxClusterCount, actualClusterCount);
-
-    // ---- IDWriteInlineObject (Draw 3) ---------------------------------------------------------
-
-    public static int GetInlineObjectMetrics(void* inlineObject, InlineObjectMetrics* metrics) =>
-        ((delegate* unmanaged<void*, InlineObjectMetrics*, int>)Com.Method(inlineObject, 4))(inlineObject, metrics);
 }

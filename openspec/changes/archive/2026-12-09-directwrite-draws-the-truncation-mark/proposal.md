@@ -43,6 +43,6 @@ None.
 ## Impact
 
 - `src/eQuantic.UI.Native.Shell.Windows/Graphics`: `DirectWriteTextService` and `DWrite` (`SetTrimming`,
-  `CreateEllipsisTrimmingSign`, the inline object's metrics).
+  `CreateEllipsisTrimmingSign`).
 - `tests/eQuantic.UI.Native.Engine.Tests/TruncationContractTests.cs`.
 - `docs/FLUTTER-PARITY.md` (the `TextOverflow.ellipsis` row reads SAME) and `docs/ARCHITECTURE-AUDIT.md` (step 7 done).
