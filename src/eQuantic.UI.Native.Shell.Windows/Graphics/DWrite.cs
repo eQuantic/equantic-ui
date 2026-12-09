@@ -19,6 +19,12 @@ internal static unsafe partial class DWrite
     public const uint StyleItalic = 2;
     public const uint StretchNormal = 5;
     public const uint WordWrappingWrap = 0;
+    /// <summary>DWRITE_WORD_WRAPPING_NO_WRAP: the whole text on one line, past the box if it must —
+    /// which is what a line has to do before trimming can cut it.</summary>
+    public const uint WordWrappingNoWrap = 1;
+    /// <summary>DWRITE_TRIMMING_GRANULARITY_CHARACTER: the cut falls between two clusters, so the
+    /// line runs to the character, as a trailing ellipsis does on every other target.</summary>
+    public const uint TrimmingGranularityCharacter = 1;
     public const uint LineSpacingUniform = 1;
     public const uint PixelGeometryFlat = 0;
     /// <summary>DWRITE_RENDERING_MODE_NATURAL_SYMMETRIC — unhinted, symmetric anti-aliasing in both
@@ -79,6 +85,27 @@ internal static unsafe partial class DWrite
         public bool IsNewline => (Flags & 0x4) != 0;
     }
 
+    /// <summary>DWRITE_TRIMMING. The delimiter is a WCHAR, held as the two bytes it is, so the
+    /// struct is blittable and its count lands at offset 8 as the header's does.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct Trimming
+    {
+        public uint Granularity;
+        public ushort Delimiter;
+        public uint DelimiterCount;
+    }
+
+    /// <summary>DWRITE_INLINE_OBJECT_METRICS: what an inline object, the ellipsis sign among them,
+    /// takes on its line.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct InlineObjectMetrics
+    {
+        public float Width;
+        public float Height;
+        public float Baseline;
+        public int SupportsSideways;
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     public struct OverhangMetrics
     {
@@ -115,6 +142,12 @@ internal static unsafe partial class DWrite
         float maxWidth, float maxHeight, void** layout) =>
         ((delegate* unmanaged<void*, char*, uint, void*, float, float, void**, int>)Com.Method(factory, 18))(
             factory, text, length, format, maxWidth, maxHeight, layout);
+
+    /// <summary>The ellipsis DirectWrite draws where trimming cuts a line, an inline object in the
+    /// format's own face and size: the mark is set in the text it stands for. Slot 20, after
+    /// CreateGdiCompatibleTextLayout.</summary>
+    public static int CreateEllipsisTrimmingSign(void* factory, void* format, void** sign) =>
+        ((delegate* unmanaged<void*, void*, void**, int>)Com.Method(factory, 20))(factory, format, sign);
 
     /// <summary>The factory as an IDWriteFactory5, or null where the system has none (Windows 10
     /// before 1703): in-memory font files and font sets, which a face the app ships needs, begin there.
@@ -238,6 +271,11 @@ internal static unsafe partial class DWrite
     public static int SetWordWrapping(void* format, uint wrapping) =>
         ((delegate* unmanaged<void*, uint, int>)Com.Method(format, 5))(format, wrapping);
 
+    /// <summary>Slot 9, after SetIncrementalTabStop. A layout takes it too, as it takes every setter
+    /// of the format it derives from.</summary>
+    public static int SetTrimming(void* format, Trimming* trimming, void* sign) =>
+        ((delegate* unmanaged<void*, Trimming*, void*, int>)Com.Method(format, 9))(format, trimming, sign);
+
     public static int SetLineSpacing(void* format, uint method, float lineSpacing, float baseline) =>
         ((delegate* unmanaged<void*, uint, float, float, int>)Com.Method(format, 10))(format, method, lineSpacing, baseline);
 
@@ -260,4 +298,9 @@ internal static unsafe partial class DWrite
 
     public static int GetClusterMetrics(void* layout, ClusterMetrics* clusters, uint maxClusterCount, uint* actualClusterCount) =>
         ((delegate* unmanaged<void*, ClusterMetrics*, uint, uint*, int>)Com.Method(layout, 62))(layout, clusters, maxClusterCount, actualClusterCount);
+
+    // ---- IDWriteInlineObject (Draw 3) ---------------------------------------------------------
+
+    public static int GetInlineObjectMetrics(void* inlineObject, InlineObjectMetrics* metrics) =>
+        ((delegate* unmanaged<void*, InlineObjectMetrics*, int>)Com.Method(inlineObject, 4))(inlineObject, metrics);
 }

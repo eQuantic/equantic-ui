@@ -24,8 +24,13 @@ namespace eQuantic.UI.Native.Shell.Windows.Graphics;
 /// over the same thing. The default parameters would bake a display gamma into the coverage and
 /// every glyph would come out heavier on Windows than on the Mac for no reason anyone chose.
 /// </para>
-/// v1 fences, shared with the Mac: no trailing ellipsis on truncation (measure reports the cut),
-/// per-process format cache.
+/// <para>
+/// A cut block ends in a trailing ellipsis INSIDE the measurement, as <see cref="ITextMeasurer"/>
+/// promises (#170): the last line it shows is laid out again from where it starts to the end of its
+/// paragraph, on one line, and DirectWrite's own trimming cuts it to the box at a character and puts
+/// its ellipsis sign, set in the line's face, inside the width (<see cref="CutLine"/>).
+/// </para>
+/// v1 fence: a per-process format cache.
 /// </summary>
 public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasterizer, IDisposable
 {
@@ -67,6 +72,9 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         public void* Handle;
         public float Ascent;
         public float Descent;
+        /// <summary>The ellipsis a cut line in this format ends with (an IDWriteInlineObject), made the
+        /// first time a line in it is cut.</summary>
+        public void* Sign;
     }
 
     public DirectWriteTextService()
@@ -360,6 +368,89 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         return result;
     }
 
+    /// <summary>Where line <paramref name="index"/> starts in the content, in code units.</summary>
+    private static int StartOf((float Width, int Length)[] lines, int index)
+    {
+        var start = 0;
+        for (var i = 0; i < index; i++) start += lines[i].Length;
+        return start;
+    }
+
+    /// <summary>
+    /// The last line a cut block shows, as both <see cref="Measure"/> and <see cref="Rasterize"/> take
+    /// it, so the width measured and the glyphs drawn are one line (#170). The caller releases
+    /// <c>Layout</c>.
+    /// <para>
+    /// The line the wrap gave already fits, so trimming IT would only put the mark after the last word
+    /// that fit, short of where a truncation runs to: measured, a 160 box held the wrapped
+    /// paragraph's last line and its ellipsis at 133.09 with the block trimmed by height, and at 148.24
+    /// with the line rebuilt. So the line is laid out again from where it starts to the end of its
+    /// paragraph, without wrapping, and DirectWrite's trimming cuts THAT at a character and puts its
+    /// ellipsis sign inside the box, as CoreText's truncation does on the Mac.
+    /// </para>
+    /// <para>
+    /// A line that ends its paragraph is not cut: the rest of the paragraph fits, nothing is trimmed,
+    /// and no mark is drawn, as the stand-in measurer stops at a hard break without one. The line is
+    /// laid out up to its break, so the paragraphs after it are not drawn. <c>Trimmed</c> is what
+    /// DirectWrite did, not what was asked for, so the flag and the glyphs never disagree.
+    /// </para>
+    /// </summary>
+    private (nint Layout, float Width, bool Trimmed) CutLine(string content, int start, Format format, float maxWidth)
+    {
+        var rest = content[Math.Min(start, content.Length)..];
+        var layout = TrimmedLine(rest, format, maxWidth);
+        var first = FirstLine(layout);
+        if (first.NewlineLength > 0 || first.Length < rest.Length)
+        {
+            // The rest held a hard break, and DirectWrite broke there even without wrapping: the line
+            // is laid out again from the text before the break alone.
+            Com.Release(layout);
+            layout = TrimmedLine(rest[..(int)(first.Length - first.NewlineLength)], format, maxWidth);
+            first = FirstLine(layout);
+        }
+        DWrite.TextMetrics metrics;
+        var answered = DWrite.GetMetrics(layout, &metrics);
+        if (answered < 0) Com.Release(layout);
+        Com.Check(answered, "trimmed line metrics");
+        return ((nint)layout, metrics.Width, first.IsTrimmed != 0);
+    }
+
+    /// <summary>One line of <paramref name="text"/>, unwrapped and trimmed at a character to
+    /// <paramref name="maxWidth"/> with the format's ellipsis. The caller releases it.</summary>
+    private void* TrimmedLine(string text, Format format, float maxWidth)
+    {
+        var layout = Layout(text, format, maxWidth, 1_000_000f);
+        try
+        {
+            Com.Check(DWrite.SetWordWrapping(layout, DWrite.WordWrappingNoWrap), "no wrapping");
+            if (format.Sign is null)
+            {
+                void* sign;
+                Com.Check(DWrite.CreateEllipsisTrimmingSign(_factory, format.Handle, &sign), "ellipsis trimming sign");
+                format.Sign = sign;
+            }
+            var trimming = new DWrite.Trimming { Granularity = DWrite.TrimmingGranularityCharacter };
+            Com.Check(DWrite.SetTrimming(layout, &trimming, format.Sign), "trimming");
+            return layout;
+        }
+        catch
+        {
+            Com.Release(layout);
+            throw;
+        }
+    }
+
+    private static DWrite.LineMetrics FirstLine(void* layout)
+    {
+        uint count = 0;
+        DWrite.GetLineMetrics(layout, null, 0, &count);
+        if (count == 0) return default;
+        var lines = new DWrite.LineMetrics[count];
+        fixed (DWrite.LineMetrics* pointer = lines)
+            Com.Check(DWrite.GetLineMetrics(layout, pointer, count, &count), "line metrics");
+        return lines[0];
+    }
+
     public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
     {
         var size = style.ScaledSize(typeScale);
@@ -377,8 +468,15 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
             var maxLineWidth = 0f;
             for (var i = 0; i < shown; i++)
             {
-                measured.Add(new MeasuredLine(lines[i].Width, Ellipsized: i == shown - 1 && shown < lines.Length));
-                maxLineWidth = MathF.Max(maxLineWidth, lines[i].Width);
+                var (width, ellipsized) = (lines[i].Width, false);
+                if (i == shown - 1 && shown < lines.Length)
+                {
+                    var cut = CutLine(content, StartOf(lines, i), format, maxWidth);
+                    Com.Release((void*)cut.Layout);
+                    (width, ellipsized) = (cut.Width, cut.Trimmed);
+                }
+                measured.Add(new MeasuredLine(width, ellipsized));
+                maxLineWidth = MathF.Max(maxLineWidth, width);
             }
             if (measured.Count == 0) measured.Add(new MeasuredLine(0, false));
             return new TextMeasurement(maxLineWidth, measured.Count * lineHeight, lineHeight, measured);
@@ -398,6 +496,7 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         var format = FormatFor(size, lineHeight, style.Weight, style.Mono, style.Italic, style.Family);
 
         var layout = Layout(content, format, maxWidth, 1_000_000f);
+        void* cut = null;
         try
         {
             var lines = Lines(layout);
@@ -405,56 +504,69 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
             var shown = maxLines > 0 ? Math.Min(count, maxLines) : count;
             if (shown == 0) return null;
 
-            // A cut block is laid out AGAIN from the text that survives the cut: the lines past it
-            // must not exist, or their ascenders would draw into the pad the last line's descender
-            // needs. The Mac draws only the shown CTLines; this is the same decision.
-            if (shown < count)
-            {
-                var kept = 0;
-                for (var i = 0; i < shown; i++) kept += lines[i].Length;
-                Com.Release(layout);
-                layout = null;
-                layout = Layout(content[..Math.Min(kept, content.Length)], format, maxWidth, 1_000_000f);
-                lines = Lines(layout);
-                shown = Math.Min(shown, lines.Length);
-                if (shown == 0) return null;
-            }
-
             var widthDp = 0f;
             for (var i = 0; i < shown; i++) widthDp = MathF.Max(widthDp, lines[i].Width);
 
-            // One DrawTextLayout puts down every line, so unlike the Mac and Android there is no
-            // per-line x to set — DirectWrite's own alignment does the placing, inside the width
+            // A cut block draws its last line as CutLine makes it, the line Measure measured, and the
+            // lines above it from a layout of the text they hold alone: the lines past the cut must
+            // not exist, or their ascenders would draw into the pad the last line's descender needs.
+            // The Mac draws only the shown CTLines; this is the same decision.
+            if (shown < count)
+            {
+                var start = StartOf(lines, shown - 1);
+                var line = CutLine(content, start, format, maxWidth);
+                cut = (void*)line.Layout;
+                Com.Release(layout);
+                layout = null;
+                if (shown > 1) layout = Layout(content[..start], format, maxWidth, 1_000_000f);
+                widthDp = line.Width;
+                for (var i = 0; i < shown - 1; i++) widthDp = MathF.Max(widthDp, lines[i].Width);
+            }
+            var above = cut is null ? shown : shown - 1;
+
+            // DrawTextLayout puts down a layout's every line, so unlike the Mac and Android there is
+            // no per-line x to set — DirectWrite's own alignment does the placing, inside the width
             // the layout is told to hold. That width is set explicitly: unconstrained text was laid
             // out in a 100_000dp box, and centring in THAT would put the glyphs off the bitmap.
             var blockDp = align.BlockWidth(widthDp, maxWidth);
             if (align != TextAlignment.Start)
             {
-                Com.Check(DWrite.SetMaxWidth(layout, blockDp), "layout width");
-                Com.Check(DWrite.SetTextAlignment(layout, align == TextAlignment.Center
-                    ? DWrite.TextAlignmentCenter
-                    : DWrite.TextAlignmentTrailing), "text alignment");
+                Align(layout, blockDp, align);
+                Align(cut, blockDp, align);
             }
 
             // The line box is the LAYOUT's; the ink is the FONT's, and it does not always fit — a
             // deep descender, an accent in any script. The overhang metrics say how far the ink
-            // passes the box on each side, once the box is told how tall it is.
-            Com.Check(DWrite.SetMaxHeight(layout, shown * lineHeight), "layout height");
-            DWrite.OverhangMetrics overhang;
-            Com.Check(DWrite.GetOverhangMetrics(layout, &overhang), "overhang metrics");
+            // passes the box on each side, once the box is told how tall it is: the top is the first
+            // line's, and the bottom the last line's, the cut one's where there is one.
+            var overhangTop = 0f;
+            var overhangBottom = 0f;
+            if (layout is not null)
+            {
+                var overhang = Overhang(layout, above * lineHeight);
+                (overhangTop, overhangBottom) = (overhang.Top, overhang.Bottom);
+            }
+            if (cut is not null)
+            {
+                var overhang = Overhang(cut, lineHeight);
+                if (layout is null) overhangTop = overhang.Top;
+                overhangBottom = overhang.Bottom;
+            }
 
             // ONE DP of guard on each side, not one pixel: antialiasing spreads in device pixels and
             // a dp is the unit the rest of the geometry speaks, so the margin holds at any scale.
             var guardPx = (int)MathF.Ceiling(scale);
-            var padTopPx = (int)MathF.Ceiling(MathF.Max(0, overhang.Top) * scale) + guardPx;
+            var padTopPx = (int)MathF.Ceiling(MathF.Max(0, overhangTop) * scale) + guardPx;
             var padDp = padTopPx / scale;
-            var inkBottom = shown * lineHeight + MathF.Max(0, overhang.Bottom);
+            var inkBottom = shown * lineHeight + MathF.Max(0, overhangBottom);
 
             var pxWidth = Math.Max(1, (int)MathF.Ceiling(blockDp * scale));
             var pxHeight = Math.Max(1,
                 (int)MathF.Ceiling(MathF.Max(padDp + inkBottom, shown * lineHeight) * scale)) + guardPx;
 
             var drawn = layout;
+            var drawnCut = cut;
+            var cutTop = padDp + above * lineHeight;
             return CoverageCanvas.Draw(_d2d, _wic, pxWidth, pxHeight, padTopPx, (target, brush) =>
             {
                 var t = (void*)target;
@@ -462,20 +574,48 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
                 D2D.SetTextRenderingParams(t, _renderingParams);
                 var transform = D2D.Matrix3x2.Scale(scale, scale);
                 D2D.SetTransform(t, &transform);
-                D2D.DrawTextLayout(t, new D2D.Point2F(0, padDp), drawn, (void*)brush, D2D.DrawTextOptionsNone);
+                if (drawn is not null)
+                    D2D.DrawTextLayout(t, new D2D.Point2F(0, padDp), drawn, (void*)brush, D2D.DrawTextOptionsNone);
+                if (drawnCut is not null)
+                    D2D.DrawTextLayout(t, new D2D.Point2F(0, cutTop), drawnCut, (void*)brush, D2D.DrawTextOptionsNone);
             });
         }
         finally
         {
             if (layout is not null) Com.Release(layout);
+            if (cut is not null) Com.Release(cut);
         }
+    }
+
+    /// <summary>Holds <paramref name="layout"/>'s lines to the block's width, aligned in it.</summary>
+    private static void Align(void* layout, float blockDp, TextAlignment align)
+    {
+        if (layout is null) return;
+        Com.Check(DWrite.SetMaxWidth(layout, blockDp), "layout width");
+        Com.Check(DWrite.SetTextAlignment(layout, align == TextAlignment.Center
+            ? DWrite.TextAlignmentCenter
+            : DWrite.TextAlignmentTrailing), "text alignment");
+    }
+
+    /// <summary>How far <paramref name="layout"/>'s ink passes its box, once the box is
+    /// <paramref name="height"/> tall.</summary>
+    private static DWrite.OverhangMetrics Overhang(void* layout, float height)
+    {
+        Com.Check(DWrite.SetMaxHeight(layout, height), "layout height");
+        DWrite.OverhangMetrics overhang;
+        Com.Check(DWrite.GetOverhangMetrics(layout, &overhang), "overhang metrics");
+        return overhang;
     }
 
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
-        foreach (var format in _formats.Values) Com.Release(format.Handle);
+        foreach (var format in _formats.Values)
+        {
+            if (format.Sign is not null) Com.Release(format.Sign);
+            Com.Release(format.Handle);
+        }
         _formats.Clear();
         foreach (var face in _shippedFaces.Values) Com.Release((void*)face.Collection);
         _shippedFaces.Clear();
