@@ -183,6 +183,54 @@ public class StackLayoutTests
             new Positioned(new Primitives.Box(new BoxStyle { Width = 50, Height = SizeValue.Fill }), top: 0, bottom: 0, end: 0);
     }
 
+    /// <summary>
+    /// A box anchored at both the start and the end takes the room between them, as the web's block
+    /// takes the width of an anchor pinned at both insets (#2125). The week's hour line, a box with a
+    /// height and no width, was missing from every day on Photon while the browser drew it across
+    /// the day, and the outline of where an event would land was its two borders and nothing between.
+    /// </summary>
+    [Fact]
+    public void ABoxAnchoredAtBothEdges_SpansThem_AsTheWebsBlockDoes()
+    {
+        var day = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fixed(320) };
+        day.Add(new Positioned(new Primitives.Box(new BoxStyle { Height = 1, Background = new ColorToken(Color.Black) }),
+            top: 40, start: 0, end: 0));
+        day.Add(new Positioned(new Primitives.Box(new BoxStyle { Height = 60, BorderWidth = 2, BorderColor = new ColorToken(Color.Black) }),
+            top: 80, start: 2, end: 2));
+
+        var laid = Layout(day, 128, 400);
+
+        laid.Children[0].Bounds.Should().Be(new Rect(0, 40, 128, 1), "the line spans its day");
+        laid.Children[1].Bounds.Should().Be(new Rect(2, 80, 124, 60), "the outline spans the room its insets leave");
+    }
+
+    /// <summary>
+    /// The stretch is a block's, as on the web: the height is not stretched between a top and a
+    /// bottom anchor, an inline boundary stops the width, under a shift the child keeps its own width,
+    /// as the web's <c>fit-content</c> wrapper keeps it, and a box with a width of its own keeps it at
+    /// the start, as a block with a width does in its anchor.
+    /// </summary>
+    [Fact]
+    public void ABoxAnchoredAtBothEdges_StretchesOnlyAsABlockDoes()
+    {
+        var stack = new Stack { Width = SizeValue.Fixed(200), Height = SizeValue.Fixed(200) };
+        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = 30 }), top: 10, bottom: 10, start: 0));
+        stack.Add(new Positioned(new Pressable(new Primitives.Box(new BoxStyle { Height = 20 }), () => { }),
+            top: 0, start: 0, end: 0));
+        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Height = 20 }), top: 0, start: 0, end: 0)
+        {
+            ShiftY = -0.5f,
+        });
+        stack.Add(new Positioned(new Primitives.Box(new BoxStyle { Width = 40, Height = 20 }), top: 0, start: 16, end: 16));
+
+        var laid = Layout(stack);
+
+        laid.Children[0].Bounds.Height.Should().Be(0, "a block's height is its content's, between a top and a bottom");
+        laid.Children[1].Bounds.Width.Should().Be(0, "a pressable is a button, an inline boundary the block stretch stops at");
+        laid.Children[2].Bounds.Width.Should().Be(0, "under a shift the child keeps its own width");
+        laid.Children[3].Bounds.Should().Be(new Rect(16, 0, 40, 20), "a width of its own wins, at the start");
+    }
+
     /// <summary>The component the defect was seen in: its action is as tall as its row.</summary>
     [Fact]
     public void ASwipeableRowsAction_IsAsTallAsItsRow()
