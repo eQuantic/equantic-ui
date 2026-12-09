@@ -4,6 +4,7 @@ import {
   adaptiveGateOpen,
   adaptiveGateRules,
   effectiveStyle,
+  isAdaptiveGate,
   resetAtomizerForTests,
 } from './style-atomizer';
 import { photonTheme } from './design-system.generated';
@@ -379,6 +380,28 @@ describe('S6 which arm is on screen', () => {
   it('a name that is not a gate hides nothing', () => {
     at(700);
     expect(adaptiveGateOpen('eq-something-else')).toBe(true);
+  });
+
+  it('a class that only starts as a gate does is no gate, and hides nothing (#2133)', () => {
+    at(700);
+    // An atomic class's hash can spell the start of a gate's name (`height:38px` is `vc191n`). Read as
+    // a middle or expanded gate, its threshold was NaN, matched no width and took the element away.
+    for (const name of [
+      'eq-vc191n',
+      'eq-vx191n',
+      'eq-vm1a',
+      'eq-vc0600',
+      'eq-vc703_70',
+      'eq-vx600-840',
+      'eq-vc',
+    ]) {
+      expect(isAdaptiveGate(name), name).toBe(false);
+      expect(adaptiveGateRules(name), name).toEqual([]);
+      expect(adaptiveGateOpen(name), name).toBe(true);
+    }
+    for (const name of ['eq-vc600', 'eq-vm600-840', 'eq-vm600', 'eq-vx840', 'eq-vc703_7037']) {
+      expect(isAdaptiveGate(name), name).toBe(true);
+    }
   });
 });
 

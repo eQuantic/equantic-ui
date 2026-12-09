@@ -107,6 +107,26 @@ public static class StyleAtomizer
         if (!classes.Contains(className)) classes.Add(className);
     }
 
+    /// <summary>
+    /// The class an atomic declaration is drawn by, keyed by <paramref name="key"/> (the declaration,
+    /// after its pseudo or scroll family): <c>eq-</c> and its <see cref="Hash"/>, the one spelling both
+    /// twins mint (the TypeScript twin is <c>atomicClass</c>).
+    /// <para>
+    /// The names that start <c>eq-v</c> and a gate's kind (<c>c</c>, <c>m</c> or <c>x</c>) are the
+    /// adaptive gates' alone (<see cref="AdaptiveGates"/>), so a hash that starts as one does is
+    /// written after an underscore, which base 36 never spells: no declaration is named as a gate is,
+    /// nor looks like one. The two share the sink's rules by name, and the runtime tells a gate by its
+    /// name, so <c>height:38px</c>, whose hash is <c>vc191n</c>, was taken for a compact gate's and
+    /// its box for one that draws none: a pressable's content was lifted in the browser and not on the
+    /// server, and the page did not hydrate as served (#2133).
+    /// </para>
+    /// </summary>
+    internal static string AtomicClass(string key)
+    {
+        var hash = Hash(key);
+        return hash.Length > 1 && hash[0] == 'v' && (hash[1] is 'c' or 'm' or 'x') ? $"eq-_{hash}" : $"eq-{hash}";
+    }
+
     /// <summary>FNV-1a 32-bit over UTF-16 code units, base36 — deterministic, tiny, and trivially
     /// mirrored in TypeScript (charCodeAt sees the same code units).</summary>
     internal static string Hash(string text)
@@ -194,7 +214,7 @@ public sealed class StyleSink
     public string ClassFor(string property, string value, string? pseudo)
     {
         var declaration = Declaration(property, value);
-        var className = $"eq-{StyleAtomizer.Hash(pseudo is null ? declaration : $"{pseudo}|{declaration}")}";
+        var className = StyleAtomizer.AtomicClass(pseudo is null ? declaration : $"{pseudo}|{declaration}");
         _rules.TryAdd(className, pseudo is null ? declaration : $"{pseudo}\u0001{declaration}");
         return className;
     }
@@ -240,7 +260,7 @@ public sealed class StyleSink
     public string ClassForScrolled(string property, string value)
     {
         var declaration = Declaration(property, value);
-        var className = $"eq-{StyleAtomizer.Hash($"scrolled|{declaration}")}";
+        var className = StyleAtomizer.AtomicClass($"scrolled|{declaration}");
         _rules.TryAdd(className, "\u0003" + declaration);
         return className;
     }
