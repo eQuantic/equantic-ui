@@ -50,7 +50,7 @@
       "target": "desktop",
       "sources": {
         "samples/PhotonDesktop/Program.cs": "972c1b415b814a300974f6d32b4857d0990f8d64be15cadbad8e9a77128f1d6d",
-        "samples/PhotonDesktop/Studio/StudioShell.cs": "0f73532eeaeebe27e96e4d31b39d6e6b85bf179005a46a8a16b5a25edd1d9ee7",
+        "samples/PhotonDesktop/Studio/StudioShell.cs": "60b5af9dab34e540ce8e16a99836dbf513beeb52eaa2d22c35fd478cc45ea821",
         "samples/PhotonDesktop/Studio/Gallery.cs": "1c9bb261a19e05c48ede40bbc0e72ce773ac43207efb5dde7413fe1c560aded9"
       }
     },
@@ -58,7 +58,7 @@
       "target": "desktop",
       "sources": {
         "samples/PhotonDesktop/Program.cs": "972c1b415b814a300974f6d32b4857d0990f8d64be15cadbad8e9a77128f1d6d",
-        "samples/PhotonDesktop/Studio/StudioShell.cs": "0f73532eeaeebe27e96e4d31b39d6e6b85bf179005a46a8a16b5a25edd1d9ee7",
+        "samples/PhotonDesktop/Studio/StudioShell.cs": "60b5af9dab34e540ce8e16a99836dbf513beeb52eaa2d22c35fd478cc45ea821",
         "samples/PhotonDesktop/Studio/Gallery.cs": "1c9bb261a19e05c48ede40bbc0e72ce773ac43207efb5dde7413fe1c560aded9"
       }
     },
