@@ -10,10 +10,11 @@ import { inflateSync } from 'node:zlib';
  *
  * - `fade-probe`, a white box under every kind of mask over black: the browser's red channel is the mask (it blends
  *   sRGB-encoded values, so white at a over black is a), the golden's alpha, within 2/255 at every pixel;
- * - `azulejo-hero`, the hero's field over Cura's cream: every channel within 4/255 at 99% of pixels (Photon blends in
- *   linear light, 3/255 apart over these colours, and the PNG quantizes by 1), and within the edge bound at any;
- * - the three slabs are fenced: a translucent white over a dark ground is up to 56/255 apart between the two blending
- *   spaces, Bug #1953.
+ * - `azulejo-hero`, the hero's field over Cura's cream: every channel within 4/255 at 99% of pixels, and within the edge
+ *   bound at any;
+ * - the three slabs, `azulejo-quote`, `azulejo-pre-registration` and `azulejo-get-started`, on the cream: held as the
+ *   hero is, with their own edge bound, since both targets blend their faint white over the dark ground in the same
+ *   space (#1953).
  *
  * And, in Chrome and in Firefox, the page's `KeptMask`: masks and patterns a component holds in its state, which the
  * browser rebuilds as the kinds they are, with the numbers they were built with, on a reload and on a navigation inside
@@ -27,6 +28,9 @@ const goldens = join(__dirname, '..', '..', 'eQuantic.UI.Native.Engine.Tests', '
  * 7/255 in Chrome 157, 5/255 in Firefox 159.
  */
 const heroEdge = 8;
+
+/** A slab's bound at any pixel, the arc of its rounded corner: the script's. Measured: 10/255 in Chrome 157. */
+const slabEdge = 11;
 
 interface Picture {
   width: number;
@@ -110,9 +114,9 @@ function compare(web: Picture, golden: Picture, alpha: boolean, bound: number) {
 }
 
 test.describe('The azulejo, held to the goldens Photon draws', () => {
-  test.use({ viewport: { width: 1600, height: 2400 }, deviceScaleFactor: 2 });
+  test.use({ viewport: { width: 1600, height: 4000 }, deviceScaleFactor: 2 });
 
-  test('in Firefox, the probe is every mask within 2/255 and the hero within the blending spaces', async ({ page, browserName }) => {
+  test('in Firefox, the probe is every mask within 2/255, and the hero and the slabs within the rasterizers', async ({ page, browserName }) => {
     test.skip(browserName !== 'firefox', 'this comparison is Firefox\'s; CI holds Chrome to the goldens');
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -133,6 +137,16 @@ test.describe('The azulejo, held to the goldens Photon draws', () => {
     console.log(`azulejo-hero: worst ${compared.worst}/255 at ${compared.at}, ${(compared.share * 100).toFixed(2)}% beyond 4`);
     expect(compared.share, 'the pixels beyond 4/255').toBeLessThanOrEqual(0.01);
     expect(compared.worst, `the worst pixel, at ${compared.at}`).toBeLessThanOrEqual(heroEdge);
+
+    for (const slab of ['azulejo-quote', 'azulejo-pre-registration', 'azulejo-get-started']) {
+      const web = await photograph(page, slab);
+      const golden = decode(readFileSync(join(goldens, `${slab}.png`)));
+      expect([web.width, web.height]).toEqual([golden.width, golden.height]);
+      const held = compare(web, golden, false, 4);
+      console.log(`${slab}: worst ${held.worst}/255 at ${held.at}, ${(held.share * 100).toFixed(2)}% beyond 4`);
+      expect(held.share, `${slab}: the pixels beyond 4/255`).toBeLessThanOrEqual(0.01);
+      expect(held.worst, `${slab}: the worst pixel, at ${held.at}`).toBeLessThanOrEqual(slabEdge);
+    }
 
     expect(errors).toEqual([]);
   });

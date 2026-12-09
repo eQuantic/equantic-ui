@@ -10,7 +10,7 @@ import { StatefulComponent } from '../core/component';
 import { photonTheme } from './design-system.generated';
 import { lowerVisualNode, tokenValue } from './lowering';
 import { setPhotonTheme } from './photon-context';
-import { Box, BoxStyle, Column, Overlay, Text } from './vocabulary';
+import { Box, BoxStyle, Column, Overlay, Text, VisualNode } from './vocabulary';
 import { Dialog } from './components/Dialog';
 import { DialogAction } from './components/DialogAction';
 
@@ -39,9 +39,9 @@ describe('overlay lowering (C# cross-pin)', () => {
 
   it('the transpiled Dialog composes scrim + centered E5 card', () => {
     const node = lower(
-      new Dialog('Delete card?', 'It will be removed.', [
-        new DialogAction('Keep card', null, 'ghost'),
-        new DialogAction('Delete', null, 'destructive'),
+      new Dialog(VisualNode.fromString('Delete card?'), VisualNode.fromString('It will be removed.'), [
+        new DialogAction(VisualNode.fromString('Keep card'), null, 'ghost'),
+        new DialogAction(VisualNode.fromString('Delete'), null, 'destructive'),
       ]),
     );
 
@@ -68,9 +68,9 @@ class ConfirmHost extends StatefulComponent {
     column.add(new Text(`outcome:${this.outcome}`, 'caption'));
     if (this.confirming) {
       column.add(
-        new Dialog('Delete card?', 'It will be removed.', [
+        new Dialog(VisualNode.fromString('Delete card?'), VisualNode.fromString('It will be removed.'), [
           new DialogAction(
-            'Keep card',
+            VisualNode.fromString('Keep card'),
             () =>
               this.setState(() => {
                 this.outcome = 'kept';
@@ -79,7 +79,7 @@ class ConfirmHost extends StatefulComponent {
             'ghost',
           ),
           new DialogAction(
-            'Delete',
+            VisualNode.fromString('Delete'),
             () =>
               this.setState(() => {
                 this.outcome = 'deleted';
@@ -107,7 +107,7 @@ class DismissibleHost extends StatefulComponent {
     column.add(new Text(`d:${this.dismissed}`, 'caption'));
     if (this.open) {
       column.add(
-        new Dialog('Sign out?', 'Anytime.', [new DialogAction('Stay')], true, () =>
+        new Dialog(VisualNode.fromString('Sign out?'), VisualNode.fromString('Anytime.'), [new DialogAction(VisualNode.fromString('Stay'))], true, () =>
           this.setState(() => {
             this.dismissed++;
             this.open = false;

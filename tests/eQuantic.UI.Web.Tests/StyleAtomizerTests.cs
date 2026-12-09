@@ -42,6 +42,9 @@ public class StyleAtomizerTests
         // the standard name — the class was on the element and did nothing.
         ("backdrop-filter", "blur(8px)"),
         ("-webkit-backdrop-filter", "blur(8px)"),
+        // A declaration whose hash starts as an adaptive gate's name does (vc191n): both twins write its
+        // class outside the gates' namespace, or the runtime takes it for a gate (#2133).
+        ("height", "38px"),
     ];
 
     /// <summary>
@@ -155,6 +158,25 @@ public class StyleAtomizerTests
 
         // And a genuine occurrence inside a composite still rewrites.
         vars.Rewrite($"1px solid {surface}").Should().Be($"1px solid var(--eq-color-surface, {surface})");
+    }
+
+    /// <summary>
+    /// The names an adaptive gate takes (<c>eq-v</c> and <c>c</c>, <c>m</c> or <c>x</c>) are the gates' alone:
+    /// the runtime tells a gate by its name, and the sink keeps both under one dictionary of names, so a
+    /// declaration whose hash starts as a gate's does is written after an underscore. <c>height:38px</c>
+    /// hashed to <c>vc191n</c>, and the box that carried it was taken for a gate's arm, which draws no box
+    /// (#2133).
+    /// </summary>
+    [Fact]
+    public void ADeclaration_IsNeverNamedAsAnAdaptiveGateIs()
+    {
+        var sink = new StyleSink();
+
+        StyleAtomizer.Hash("height:38px").Should().Be("vc191n", "the hash spells the start of a compact gate's name");
+        var className = sink.ClassFor("height", "38px");
+
+        className.Should().Be("eq-_vc191n", "an underscore is outside base 36, so no other class is named so");
+        sink.Css.Should().Contain(".eq-_vc191n{height:38px}");
     }
 
     [Fact]

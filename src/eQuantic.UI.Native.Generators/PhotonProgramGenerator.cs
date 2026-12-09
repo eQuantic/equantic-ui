@@ -477,6 +477,11 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
         entry.AppendLine("/// <summary>The entry point: the other half of the app's Program.</summary>");
         entry.AppendLine(isPartialProgram ? "public partial class Program" : "internal static class PhotonEntryPoint");
         entry.AppendLine("{");
+        // A single-threaded apartment, as every Windows UI thread is (WinForms' and WPF's Main say the
+        // same): .NET joins a Main that says nothing to the multithreaded one before its first line,
+        // where the shell can no longer change it, and UI Automation answers a reader only on a
+        // window's single-threaded apartment (#310). Every other platform ignores the attribute.
+        entry.AppendLine("    [global::System.STAThread]");
         entry.AppendLine("    private static void Main(string[] args) =>");
         entry.AppendLine($"        {program}.CreateApp(args).Run();");
         entry.AppendLine("}");
