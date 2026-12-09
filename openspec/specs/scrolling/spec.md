@@ -82,9 +82,9 @@ size on both targets.
 
 A pinned header SHALL be painted above its parent's other children, and SHALL take the presses on it over the
 content scrolled under it, on Photon as on the web, where it is sticky on a plane above the content. A floating
-header SHALL be a band above a pinned one. Its focus stops and its shortcuts SHALL keep their place in the document:
-Tab SHALL reach the header where it stands among its siblings, and of two bindings of one chord the later in the
-document SHALL answer.
+header SHALL be a band above a pinned one. Its focus stops, its shortcuts and its live regions SHALL keep their place
+in the document: Tab SHALL reach the header where it stands among its siblings, of two bindings of one chord the later
+in the document SHALL answer, and two live regions that change together SHALL be said in the document's order.
 
 #### Scenario: Rows scrolled under a header
 
@@ -93,8 +93,10 @@ document SHALL answer.
 
 #### Scenario: Tab and a chord
 
-- **WHEN** the header holds a control and binds Escape, and a row after it binds Escape too
-- **THEN** Tab reaches the header before the rows, and Escape is the row's
+- **WHEN** the header holds a control, binds Escape and has a live status line, and a row after it binds Escape and
+  has one too
+- **THEN** Tab reaches the header before the rows, Escape is the row's, and when both lines change together the
+  header's is said first
 
 #### Scenario: A floating header over a pinned one
 

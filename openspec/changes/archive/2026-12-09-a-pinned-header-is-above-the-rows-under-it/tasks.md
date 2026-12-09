@@ -7,12 +7,13 @@
 
 ## 2. Document order
 
-- [x] 2.1 A raised child's focus stops and shortcuts return to its place among its siblings
+- [x] 2.1 A raised child's focus stops, shortcuts and live regions return to its place among its siblings
 
 ## 3. Proof
 
 - [x] 3.1 Scrolled under a header, the header is the top fill at its point and takes its press; below it the row does
-- [x] 3.2 Tab's first stop is the header; of two bindings of one chord the later in the document answers
+- [x] 3.2 Tab's first stop is the header; of two bindings of one chord the later in the document answers; two live
+  regions that change together are said header first
 - [x] 3.3 A floating header laid over a pinned one is on top and takes the press
 - [x] 3.4 In child order the paint, the press and the floating band fail; raised without returning, Tab and the chord
   fail

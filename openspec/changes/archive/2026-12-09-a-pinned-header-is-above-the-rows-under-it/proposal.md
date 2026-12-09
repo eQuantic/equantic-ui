@@ -16,8 +16,9 @@ scrolled 100: at the header's point the header is on top and takes the press, an
   floating ones, each band in child order. A header is painted over its parent's content and takes the presses on
   it, and a floating header is a band above a pinned one, as on the web. A header pins within its parent (sticky's
   containing block), so what it can cover is its parent's content.
-- **What follows the document stays at the header's place:** its focus stops, which Tab walks in order, and its
-  shortcuts, of which the last declared answers a chord, are returned to where the header stands among its siblings.
+- **What follows the document stays at the header's place:** its focus stops, which Tab walks in order, its shortcuts,
+  of which the last declared answers a chord, and its live regions, said in their order when they change together,
+  are returned to where the header stands among its siblings.
 
 Not in this change: a pinned header that outlives its parent (Photon pins with no end-of-container release, where
 the web lets go) and a floating header laid out in flow (#2161).
