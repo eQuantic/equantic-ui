@@ -22,7 +22,7 @@
 - [ ] 3.5 The internal `NavigationToolbar`, extracted from `AppBar` (one type per file), and `AppBar` built on it; `AppBar.Scrolled` removed and the bar's box declaring its scrolled look as `BoxStyle.Scrolled` from its `NavigationTheme` slot; every call site fixed
 - [ ] 3.6 `FlexibleSpaceBar(background, collapseMode, expandedTitleScale)` and `SliverAppBar(title, leading, actions, flexibleSpace, expandedHeight, pinned, style)`: the tree of the design's "SliverAppBar's tree", one title, the toolbar a pinned header nested in the bar's
 - [ ] 3.7 `PublicAPI.Unshipped.txt` of Components (`*REMOVED*` lines for `AppBar.Scrolled`), the transpiled pins regenerated (`EQ_UPDATE_TRANSPILED=1`) and read: a layout change is whitespace-only, so any other diff in an existing pin is a finding
-- [ ] 3.8 Check: the C# tests of the arithmetic (the spec's scenarios: windows, overlap, a group past the cache builds nothing, the header's geometry at offsets 0, 100, 144 and 2000) run AND the same scenarios through the transpiled twins in the runtime's vitest, so the two sides are compared executed, not read
+- [x] 3.8 Check: the C# tests of the arithmetic (the spec's scenarios: windows, overlap, a group past the cache builds nothing, the header's geometry at offsets 0, 100, 144 and 2000) run AND the same scenarios through the transpiled twins in the runtime's vitest, so the two sides are compared executed, not read
 
 ## 4. The web realizer: the geometry (C# `WebLoweringVisitor` with its twin `lowering.ts`, in the same commit)
 
