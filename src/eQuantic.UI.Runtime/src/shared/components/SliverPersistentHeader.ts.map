@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SliverPersistentHeader.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/SliverPersistentHeader.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;;;IAeA;;QA2BI;QAGA;QAGA;QAGA;QAvBI,uBACI;QACJ;QACA,iBACI;QACJ,qBACI;QAEJ;QACA;QACA;QACA;;;IAGJ;IAGA;IAGA;IAGA;;IAEA;QAEI;YAII;YACA;;QAEJ;QAEA,gIACI;QACJ;;;IAGJ;QAEI;QACA,8CACI;QAEJ;QAGA;QACA,iBAAY;QAIZ;;;IApER"
+}

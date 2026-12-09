@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SliverMainAxisGroup.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/SliverMainAxisGroup.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;;;IAgBA;;QAEoC;QAQhC;QAJI;QACA;;;IAL4B;IAQhC;;IAEA;QACI;;;IAEJ;QAEI;QACA;QAGA;YAEI;YACA,+BAA+B;YAC/B;;QAEJ;;;IAGJ;QAGI;QACA;QACA;YAEI;YACA;;QAEJ;QAEA,wHACI;QACJ;;;IA5CR"
+}

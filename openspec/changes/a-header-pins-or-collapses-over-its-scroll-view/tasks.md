@@ -1,9 +1,9 @@
 ## 1. The vocabulary
 
-- [ ] 1.1 `Pinned.CollapseExtent` (dp, default 0, negative refused where it is written) and its doc: pinned at `Offset - CollapseExtent`, the fraction published to the boxes in it
-- [ ] 1.2 `BoxStyle.Collapsed` (`StyleDiff?`), refusing at its `init` a diff that sets `Gradient` or `BorderWidth` (a collapse cannot interpolate a gradient, and a border width moves layout); its doc states the order (resting, `Scrolled`, `Collapsed`, then the control's states) and that it blends from the RESTING value of each member it names
-- [ ] 1.3 `CollapseMode { Parallax, Pin, None }` appended as a new enum; `enum-values.baseline.txt` regenerated with `EQ_UPDATE_ENUM_VALUES=1` (or the variable `EnumValueAbiTests` names) and read
-- [ ] 1.4 `PublicAPI.Unshipped.txt` of Primitives through `./scripts/public-api.sh update`, the diff read
+- [x] 1.1 `Pinned.CollapseExtent` (dp, default 0, negative refused where it is written) and its doc: pinned at `Offset - CollapseExtent`, the fraction published to the boxes in it
+- [x] 1.2 `BoxStyle.Collapsed` (`StyleDiff?`), refusing at its `init` a diff that sets `Gradient` or `BorderWidth` (a collapse cannot interpolate a gradient, and a border width moves layout); its doc states the order (resting, `Scrolled`, `Collapsed`, then the control's states) and that it blends from the RESTING value of each member it names
+- [x] 1.3 `CollapseMode { Parallax, Pin, None }` appended as a new enum; `enum-values.baseline.txt` regenerated with `EQ_UPDATE_ENUM_VALUES=1` (or the variable `EnumValueAbiTests` names) and read
+- [x] 1.4 `PublicAPI.Unshipped.txt` of Primitives through `./scripts/public-api.sh update`, the diff read
 
 ## 2. Photon pins as the web does (each defect shown by a failing test before its fix)
 
@@ -15,10 +15,10 @@
 
 ## 3. The protocol and the slivers (Components, transpiled)
 
-- [ ] 3.1 `SliverConstraints` widens with `Overlap`; `SliverGeometry` widens with `MaxScrollObstructionExtent` and `Inner`; no second constructor. Every construction site updated
-- [ ] 3.2 The layout loop leaves `CustomScrollView` for an internal type both it and the group run (one type per file); it accumulates the overlap from each sliver's obstruction; `CustomScrollView`'s "same ranges" compares `Inner` recursively (record equality compares the list by reference, measured: design, "What was measured")
-- [ ] 3.3 `SliverPersistentHeader(child, maxExtent, minExtent, pinned)`: `Layout` as the design's table; `Build` writes `Pinned(Box(maxExtent, child), offset: Overlap) { CollapseExtent = max - min }`, inside a box of exactly `maxExtent` when not pinned; argument checks where they are written (`minExtent > maxExtent`, negatives)
-- [ ] 3.4 `SliverMainAxisGroup(slivers)`: its children laid out by the shared loop from the group's start, its obstruction not reported past its end, nothing built when it is past or before the cache
+- [x] 3.1 `SliverConstraints` widens with `Overlap`; `SliverGeometry` widens with `MaxScrollObstructionExtent` and `Inner`; no second constructor. Every construction site updated
+- [x] 3.2 The layout loop leaves `CustomScrollView` for an internal type both it and the group run (one type per file); it accumulates the overlap from each sliver's obstruction; `CustomScrollView`'s "same ranges" compares `Inner` recursively (record equality compares the list by reference, measured: design, "What was measured")
+- [x] 3.3 `SliverPersistentHeader(child, maxExtent, minExtent, pinned)`: `Layout` as the design's table; `Build` writes `Pinned(Box(maxExtent, child), offset: Overlap) { CollapseExtent = max - min }`, inside a box of exactly `maxExtent` when not pinned; argument checks where they are written (`minExtent > maxExtent`, negatives)
+- [x] 3.4 `SliverMainAxisGroup(slivers)`: its children laid out by the shared loop from the group's start, its obstruction not reported past its end, nothing built when it is past or before the cache
 - [ ] 3.5 The internal `NavigationToolbar`, extracted from `AppBar` (one type per file), and `AppBar` built on it; `AppBar.Scrolled` removed and the bar's box declaring its scrolled look as `BoxStyle.Scrolled` from its `NavigationTheme` slot; every call site fixed
 - [ ] 3.6 `FlexibleSpaceBar(background, collapseMode, expandedTitleScale)` and `SliverAppBar(title, leading, actions, flexibleSpace, expandedHeight, pinned, style)`: the tree of the design's "SliverAppBar's tree", one title, the toolbar a pinned header nested in the bar's
 - [ ] 3.7 `PublicAPI.Unshipped.txt` of Components (`*REMOVED*` lines for `AppBar.Scrolled`), the transpiled pins regenerated (`EQ_UPDATE_TRANSPILED=1`) and read: a layout change is whitespace-only, so any other diff in an existing pin is a finding

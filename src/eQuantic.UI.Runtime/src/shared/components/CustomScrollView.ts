@@ -1,10 +1,11 @@
-import { $eq, BuildContext, Column, ScrollView, SizeValue, Sliver, SliverConstraints, SliverGeometry, StatefulComponent, UiComponent } from "../runtime-exports";
+import { $eq, BuildContext, ScrollView, SizeValue, Sliver, SliverConstraints, SliverGeometry, SliverSequence, StatefulComponent, UiComponent } from "../runtime-exports";
 
 export class CustomScrollView extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CustomScrollView';
     _offset: number = 0;
     _viewport: number = 0;
     _built: SliverGeometry[] = [];
+    _sequence: SliverSequence;
     _cacheExtent: number = 250;
     _width!: SizeValue;
     _height!: SizeValue;
@@ -47,6 +48,7 @@ export class CustomScrollView extends StatefulComponent {
         super();
         if (slivers !== undefined) this.slivers = slivers;
         this.slivers = slivers;
+        this._sequence = new SliverSequence(slivers);
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -55,12 +57,7 @@ export class CustomScrollView extends StatefulComponent {
         let built: SliverGeometry[] = [];
         for (const sliver of $eq.collections.listWalk(laid)) $eq.collections.listAdd(built, sliver[1]);
         this._built = built;
-        let content = null;
-        if ($eq.collections.count(this.slivers) === 1) content = $eq.collections.item(this.slivers, 0).build(laid[0][0]); else {
-            let stacked = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-            for (let i = 0; i < $eq.collections.count(this.slivers); i = i + 1 | 0) stacked.add($eq.collections.item(this.slivers, i).build(laid[i][0]));
-            content = stacked;
-        }
+        let content = $eq.collections.count(this.slivers) === 1 ? $eq.collections.item(this.slivers, 0).build(laid[0][0]) : this._sequence.build(laid);
         return new ScrollView(content, 'vertical', { width: this.width, height: this.height, onScrolled: $eq.delegates.bound(this, this.onScrolled).bind(this), onViewportChanged: $eq.delegates.bound(this, this.onViewportChanged).bind(this) });
     }
 
@@ -68,6 +65,7 @@ export class CustomScrollView extends StatefulComponent {
         let fresh: any; 
         if (!((next instanceof CustomScrollView && (fresh = next, true)))) return;
         this.slivers = fresh.slivers;
+        this._sequence = new SliverSequence(fresh.slivers);
         this._cacheExtent = fresh.cacheExtent;
         this._width = fresh.width;
         this._height = fresh.height;
@@ -75,16 +73,7 @@ export class CustomScrollView extends StatefulComponent {
     }
 
     layOut(offset: number, viewport: number) {
-        let laid: [SliverConstraints, SliverGeometry][] = [];
-        let start = 0;
-        for (const sliver of $eq.collections.sequenceWalk(this.slivers)) {
-            let gap = Math.max(0, Math.fround(start - offset));
-            let constraints = new SliverConstraints(Math.max(0, Math.fround(offset - start)), Math.max(0, Math.fround(viewport - gap)), Math.max(0, Math.fround(Math.fround(viewport + this.cacheExtent) - gap)), viewport, this.cacheExtent);
-            let geometry = sliver.layout(constraints);
-            $eq.collections.listAdd(laid, [constraints, geometry]);
-            start = Math.fround(start + geometry.scrollExtent);
-        }
-        return laid;
+        return this._sequence.layOut(new SliverConstraints(offset, 0, viewport, Math.fround(viewport + this.cacheExtent), viewport, this.cacheExtent));
     }
 
     viewport() {
@@ -100,7 +89,7 @@ export class CustomScrollView extends StatefulComponent {
 
     sameRanges(laid: any[]) {
         if (laid.length !== $eq.collections.count(this._built)) return false;
-        for (let i = 0; i < laid.length; i = i + 1 | 0) if (laid[i][1].firstBuilt !== $eq.collections.item(this._built, i).firstBuilt || laid[i][1].lastBuilt !== $eq.collections.item(this._built, i).lastBuilt) return false;
+        for (let i = 0; i < laid.length; i = i + 1 | 0) if (!laid[i][1].buildsTheSameAs($eq.collections.item(this._built, i))) return false;
         return true;
     }
 

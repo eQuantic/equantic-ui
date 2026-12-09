@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SliverSequence.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/SliverSequence.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;;IAeA;QAOI;QAHI;;;IAGJ;;IAIA;QAEI;QACA;QACA;QACA;YAII;YACA;YAOA;YACA;YACA;YAEA;;QAEJ;;;IAIJ;QAEI;QACA,wEACI;QACJ;;;IA3CR"
+}

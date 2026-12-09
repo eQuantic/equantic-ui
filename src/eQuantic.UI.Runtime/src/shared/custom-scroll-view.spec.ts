@@ -124,7 +124,7 @@ describe('the sliver protocol, transpiled', () => {
   it("answers a list's geometry by arithmetic over its items' extents", () => {
     const list = new SliverList(1000, () => new Text('item', 'bodyM') as never, 0, extent);
 
-    const geometry = list.layout(new SliverConstraints(4000, 400, 400, 400, 0));
+    const geometry = list.layout(new SliverConstraints(4000, 0, 400, 400, 400, 0));
 
     expect([geometry.scrollExtent, geometry.paintExtent, geometry.firstBuilt, geometry.lastBuilt]).toEqual([
       40000, 400, 100, 109,
@@ -134,8 +134,8 @@ describe('the sliver protocol, transpiled', () => {
   it('builds what a list below the view has left of the cache', () => {
     const list = new SliverList(100, () => new Text('item', 'bodyM') as never, 20);
 
-    const reached = list.layout(new SliverConstraints(0, 0, 150, 400, 250));
-    const beyond = list.layout(new SliverConstraints(0, 0, 0, 400, 250));
+    const reached = list.layout(new SliverConstraints(0, 0, 0, 150, 400, 250));
+    const beyond = list.layout(new SliverConstraints(0, 0, 0, 0, 400, 250));
 
     expect([reached.firstBuilt, reached.lastBuilt]).toEqual([0, 7]);
     expect(beyond.lastBuilt < beyond.firstBuilt).toBe(true);
