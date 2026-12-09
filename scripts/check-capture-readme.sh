@@ -7,6 +7,7 @@
 #   a check that refuses          its own reason, after one try
 #   a picture of nothing          waited out, the one refusal another picture cures
 #   the simulator's screenshot    written where the simulator may write, then moved into the raw folder
+#   the simulator staged          its status bar, and the keyboard's introduction marked as seen
 #
 # Both causes were found on a Mac with the repository on an external volume, where the simulator could
 # not write under /Volumes and the python3 had no Pillow. Each was sent to /dev/null, so the target ended
@@ -154,6 +155,16 @@ printf '3\n3\n0\n' > "$case_dir/checks"
 captured when_drawn "$raw/ios-dark-home.png" ios_photograph probe-udid
 [ "$status" -eq 0 ] || failed "a picture of nothing: the capture was not waited out: $(cat "$case_dir/out")"
 [ "$(calls xcrun)" -eq 4 ] || failed "a picture of nothing: $(calls xcrun) screenshots, where three tries and the settled one are four"
+
+# 5b. The simulator is staged before the Wallet launches: its status bar, and the keyboard's swipe-to-type
+#     introduction marked as seen, which a phone just made shows over the Detail screen's keyboard.
+fixture staged
+captured ios_stage probe-udid
+[ "$status" -eq 0 ] || failed "staging the simulator failed: $(cat "$case_dir/out")"
+grep -qxF "simctl status_bar probe-udid override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3" \
+  "$case_dir/calls/xcrun" || failed "staging: the status bar was not set: $(cat "$case_dir/calls/xcrun")"
+grep -qxF "simctl spawn probe-udid defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true" \
+  "$case_dir/calls/xcrun" || failed "staging: the keyboard's introduction was not marked as seen: $(cat "$case_dir/calls/xcrun")"
 
 # 6. The exit the check gives a picture of nothing is one number in both files.
 in_shell="$(sed -n 's/^NOTHING_DRAWN=\([0-9]*\)$/\1/p' "$root/scripts/capture-readme.sh")"

@@ -381,6 +381,8 @@ internal sealed partial class WebLoweringVisitor(
 
     public HtmlElement? Visit(DescriptionPart part, bool? horizontalAxis) => LowerPart(part);
 
+    public HtmlElement? Visit(Semantics part, bool? horizontalAxis) => LowerSemantics(part);
+
     public HtmlElement? Visit(Navigable navigable, bool? horizontalAxis) => LowerNavigable(navigable);
 
     public HtmlElement? Visit(Shortcut shortcut, bool? horizontalAxis) =>

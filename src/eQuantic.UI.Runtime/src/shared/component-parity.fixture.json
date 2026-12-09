@@ -50540,6 +50540,683 @@
       ]
     }
   ],
+  "merge-a-heading-over-a-text": [
+    {
+      "tag": "h1",
+      "attrs": {
+        "aria-labelledby": "eq-merge-ztntfp-0",
+        "class": "eq-18plna0 eq-1jixn86"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "span",
+          "attrs": {
+            "aria-hidden": "true",
+            "class": "eq-16x7aca eq-7gvrt4 eq-type-title",
+            "id": "eq-merge-ztntfp-0"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "Inbox",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "merge-a-heading-over-a-row": [
+    {
+      "tag": "div",
+      "attrs": {
+        "aria-labelledby": "eq-merge-ztntfp-0 eq-merge-ztntfp-1",
+        "aria-level": "1",
+        "class": "eq-18plna0 eq-1jixn86",
+        "role": "heading"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1eb13m5 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "aria-hidden": "true",
+                "class": "eq-16x7aca eq-7gvrt4 eq-type-title",
+                "id": "eq-merge-ztntfp-0"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "Acme",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "tag": "span",
+              "attrs": {
+                "aria-hidden": "true",
+                "class": "eq-16x7aca eq-7gvrt4 eq-type-caption",
+                "id": "eq-merge-ztntfp-1"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "beta",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "merge-a-heading-over-an-image": [
+    {
+      "tag": "h1",
+      "attrs": {
+        "aria-labelledby": "eq-merge-ztntfp-0",
+        "class": "eq-18plna0 eq-1jixn86"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "img",
+          "attrs": {
+            "alt": "Acme",
+            "aria-hidden": "true",
+            "class": "eq-1cnz5gh eq-1yxcnfo eq-rwnvja",
+            "id": "eq-merge-ztntfp-0",
+            "src": "/logo.png"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "merge-a-heading-keeps-a-control": [
+    {
+      "tag": "div",
+      "attrs": {
+        "aria-labelledby": "eq-merge-ztntfp-0",
+        "aria-level": "2",
+        "class": "eq-18plna0 eq-1jixn86",
+        "role": "heading"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1eb13m5 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "aria-hidden": "true",
+                "class": "eq-16x7aca eq-7gvrt4 eq-type-title",
+                "id": "eq-merge-ztntfp-0"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "Inbox",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "tag": "button",
+              "attrs": {
+                "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable"
+              },
+              "events": [
+                "click"
+              ],
+              "children": [
+                {
+                  "tag": "span",
+                  "attrs": {
+                    "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "Close",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "app-bar-row-title": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-17gcljg eq-1eb13m5 eq-1fdhaeb eq-5ew4ww eq-7gvrt4 eq-akjizx eq-bo3n4y eq-g7fowl"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-168ghzj eq-5ew4ww"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": {
+                    "class": "eq-1eb13m5 eq-1mkosml eq-1p0bb5o eq-g7fowl"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "div",
+                      "attrs": {
+                        "aria-labelledby": "eq-merge-pg72tx-0 eq-merge-pg72tx-1",
+                        "aria-level": "1",
+                        "class": "eq-18plna0 eq-1jixn86",
+                        "role": "heading"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "div",
+                          "attrs": {
+                            "class": "eq-1eb13m5 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+                          },
+                          "events": [],
+                          "children": [
+                            {
+                              "tag": "span",
+                              "attrs": {
+                                "aria-hidden": "true",
+                                "class": "eq-114sn1y eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-mxq5ld eq-pbx3g3 eq-type-title eq-y9mhin",
+                                "id": "eq-merge-pg72tx-0"
+                              },
+                              "events": [],
+                              "children": [
+                                {
+                                  "tag": "#text",
+                                  "text": "Acme",
+                                  "attrs": {},
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
+                            },
+                            {
+                              "tag": "span",
+                              "attrs": {
+                                "aria-hidden": "true",
+                                "class": "eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-type-caption",
+                                "id": "eq-merge-pg72tx-1"
+                              },
+                              "events": [],
+                              "children": [
+                                {
+                                  "tag": "#text",
+                                  "text": "beta",
+                                  "attrs": {},
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "button",
+              "attrs": {
+                "aria-label": "Search",
+                "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": {
+                    "class": "eq-17a2pwz eq-1eb13m5 eq-1xrfuoj eq-a51p1u eq-bo3n4y eq-cl6mtg eq-g7fowl eq-teoc5m"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "div",
+                      "attrs": {
+                        "class": "eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "div",
+                          "attrs": {
+                            "class": "eq-115fhry eq-1eb13m5 eq-g7fowl"
+                          },
+                          "events": [],
+                          "children": [
+                            {
+                              "tag": "svg",
+                              "attrs": {
+                                "aria-hidden": "true",
+                                "class": "eq-16x7aca eq-96qelu eq-i95eb9",
+                                "fill": "currentColor",
+                                "viewBox": "0 0 24 24"
+                              },
+                              "events": [],
+                              "children": [
+                                {
+                                  "tag": "path",
+                                  "attrs": {
+                                    "d": "M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14"
+                                  },
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-16x7aca eq-type-bodyl"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "Help",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "bottom-navigation-node-icons": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1eb13m5 eq-1fdhaeb eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-g7fowl"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-168ghzj eq-5ew4ww"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "button",
+                  "attrs": {
+                    "aria-current": "page",
+                    "aria-label": "Home",
+                    "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "div",
+                      "attrs": {
+                        "class": "eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-cjx69j eq-ewlixa eq-kngwsg eq-m92pvu"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "div",
+                          "attrs": {
+                            "class": "eq-11kg7e8 eq-17a2pwz eq-1eb13m5 eq-1h2zrd3 eq-bo3n4y eq-g7fowl eq-p7ntc eq-xil8w0"
+                          },
+                          "events": [],
+                          "children": [
+                            {
+                              "tag": "div",
+                              "attrs": {
+                                "class": "eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu"
+                              },
+                              "events": [],
+                              "children": [
+                                {
+                                  "tag": "div",
+                                  "attrs": {
+                                    "class": "eq-1avhl7d eq-1eviv88"
+                                  },
+                                  "events": [],
+                                  "children": [
+                                    {
+                                      "tag": "div",
+                                      "attrs": {
+                                        "class": "eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp"
+                                      },
+                                      "events": [],
+                                      "children": [
+                                        {
+                                          "tag": "svg",
+                                          "attrs": {
+                                            "aria-hidden": "true",
+                                            "class": "eq-10z2v8p eq-16x7aca eq-rwnvja",
+                                            "fill": "currentColor",
+                                            "viewBox": "0 0 24 24"
+                                          },
+                                          "events": [],
+                                          "children": [
+                                            {
+                                              "tag": "path",
+                                              "attrs": {
+                                                "d": "m12 21.35-1.45-1.32C5.4 15.36 2 12.28 2 8.5A5.45 5.45 0 0 1 7.5 3 5.9 5.9 0 0 1 12 5.09 5.9 5.9 0 0 1 16.5 3 5.45 5.45 0 0 1 22 8.5c0 3.78-3.4 6.86-8.55 11.54zM12 18.65C16.86 14.24 20 11.39 20 8.5A3.45 3.45 0 0 0 16.5 5c-1.54 0-3.04.99-3.56 2.36h-1.87C10.54 5.99 9.04 5 7.5 5A3.45 3.45 0 0 0 4 8.5c0 2.89 3.14 5.74 8 10.15z"
+                                              },
+                                              "events": [],
+                                              "children": []
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "tag": "div",
+                                      "attrs": {
+                                        "class": "eq-1cn1xe3 eq-1k4zknb eq-1p2uoqo eq-mfc69x"
+                                      },
+                                      "events": [],
+                                      "children": [
+                                        {
+                                          "tag": "div",
+                                          "attrs": {
+                                            "class": "eq-17a2pwz eq-17gcljg eq-1eb13m5 eq-1w8ddl6 eq-96qelu eq-bo3n4y eq-d0pl63 eq-g7fowl eq-v0yvde"
+                                          },
+                                          "events": [],
+                                          "children": [
+                                            {
+                                              "tag": "div",
+                                              "attrs": {
+                                                "class": "eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu"
+                                              },
+                                              "events": [],
+                                              "children": [
+                                                {
+                                                  "tag": "span",
+                                                  "attrs": {
+                                                    "class": "eq-1566de eq-16x7aca eq-17jb6qs eq-1eg324q eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-r94c75 eq-type-caption eq-vrom5h"
+                                                  },
+                                                  "events": [],
+                                                  "children": [
+                                                    {
+                                                      "tag": "#text",
+                                                      "text": "2",
+                                                      "attrs": {},
+                                                      "events": [],
+                                                      "children": []
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-130r3e eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-1hwu9wq eq-7sosy0 eq-epaxs4 eq-mbtjfn eq-type-caption"
+                          },
+                          "events": [],
+                          "children": [
+                            {
+                              "tag": "#text",
+                              "text": "Home",
+                              "attrs": {},
+                              "events": [],
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-168ghzj eq-5ew4ww"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "button",
+                  "attrs": {
+                    "aria-label": "Pack",
+                    "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "div",
+                      "attrs": {
+                        "class": "eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-cjx69j eq-ewlixa eq-kngwsg eq-m92pvu"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "div",
+                          "attrs": {
+                            "class": "eq-11kg7e8 eq-17a2pwz eq-1eb13m5 eq-1ja8g65 eq-bo3n4y eq-g7fowl eq-lgp7n6 eq-xil8w0"
+                          },
+                          "events": [],
+                          "children": [
+                            {
+                              "tag": "div",
+                              "attrs": {
+                                "class": "eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu"
+                              },
+                              "events": [],
+                              "children": [
+                                {
+                                  "tag": "svg",
+                                  "attrs": {
+                                    "aria-hidden": "true",
+                                    "class": "eq-10z2v8p eq-16x7aca eq-rwnvja",
+                                    "fill": "currentColor",
+                                    "viewBox": "0 0 24 24"
+                                  },
+                                  "events": [],
+                                  "children": [
+                                    {
+                                      "tag": "path",
+                                      "attrs": {
+                                        "d": "M1 1h3v3H1z"
+                                      },
+                                      "events": [],
+                                      "children": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-130r3e eq-1566de eq-16x7aca eq-17jb6qs eq-1hwu9wq eq-7sosy0 eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-type-caption"
+                          },
+                          "events": [],
+                          "children": [
+                            {
+                              "tag": "#text",
+                              "text": "Pack",
+                              "attrs": {},
+                              "events": [],
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-168ghzj eq-5ew4ww"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "button",
+                  "attrs": {
+                    "aria-label": "Mail",
+                    "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "div",
+                      "attrs": {
+                        "class": "eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-cjx69j eq-ewlixa eq-kngwsg eq-m92pvu"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "div",
+                          "attrs": {
+                            "class": "eq-11kg7e8 eq-17a2pwz eq-1eb13m5 eq-1ja8g65 eq-bo3n4y eq-g7fowl eq-lgp7n6 eq-xil8w0"
+                          },
+                          "events": [],
+                          "children": [
+                            {
+                              "tag": "div",
+                              "attrs": {
+                                "class": "eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu"
+                              },
+                              "events": [],
+                              "children": [
+                                {
+                                  "tag": "svg",
+                                  "attrs": {
+                                    "aria-hidden": "true",
+                                    "class": "eq-10z2v8p eq-16x7aca eq-7gvrt4 eq-rwnvja",
+                                    "fill": "currentColor",
+                                    "viewBox": "0 0 24 24"
+                                  },
+                                  "events": [],
+                                  "children": [
+                                    {
+                                      "tag": "path",
+                                      "attrs": {
+                                        "d": "M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2m0 4-8 5-8-5V6l8 5 8-5z"
+                                      },
+                                      "events": [],
+                                      "children": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-130r3e eq-1566de eq-16x7aca eq-17jb6qs eq-1hwu9wq eq-7sosy0 eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-type-caption"
+                          },
+                          "events": [],
+                          "children": [
+                            {
+                              "tag": "#text",
+                              "text": "Mail",
+                              "attrs": {},
+                              "events": [],
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "exclude-a-subtree": [
     {
       "tag": "div",
@@ -51007,6 +51684,198 @@
                 {
                   "tag": "#text",
                   "text": "I accept",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "part-named-by-its-author": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1eb13m5 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "aria-label": "Inbox",
+            "class": "eq-1jixn86",
+            "role": "img"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1eb13m5 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "svg",
+                  "attrs": {
+                    "aria-hidden": "true",
+                    "class": "eq-10z2v8p eq-16x7aca eq-rwnvja",
+                    "fill": "currentColor",
+                    "viewBox": "0 0 24 24"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "path",
+                      "attrs": {
+                        "d": "M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2m0 4-8 5-8-5V6l8 5 8-5z"
+                      },
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "attrs": {
+                    "class": "eq-130wtt4 eq-1eb13m5 eq-1j8jaid eq-bo3n4y eq-kngwsg"
+                  },
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "Shown",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "part-with-no-name": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1jixn86"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "Draft",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "merge-a-named-part": [
+    {
+      "tag": "div",
+      "attrs": {
+        "aria-labelledby": "eq-merge-ztntfp-0 eq-merge-ztntfp-1",
+        "class": "eq-1jixn86",
+        "role": "group"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1eb13m5 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "aria-hidden": "true",
+                "aria-label": "Warning",
+                "class": "eq-1jixn86",
+                "id": "eq-merge-ztntfp-0",
+                "role": "img"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": {
+                    "class": "eq-1eb13m5 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "svg",
+                      "attrs": {
+                        "aria-hidden": "true",
+                        "class": "eq-10z2v8p eq-16x7aca eq-rwnvja",
+                        "fill": "currentColor",
+                        "viewBox": "0 0 24 24"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "path",
+                          "attrs": {
+                            "d": "M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z"
+                          },
+                          "events": [],
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "attrs": {
+                        "class": "eq-130wtt4 eq-1eb13m5 eq-1j8jaid eq-bo3n4y eq-kngwsg"
+                      },
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "span",
+              "attrs": {
+                "aria-hidden": "true",
+                "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym",
+                "id": "eq-merge-ztntfp-1"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "Disk almost full",
                   "attrs": {},
                   "events": [],
                   "children": []

@@ -2415,17 +2415,32 @@ export class Group extends VisualNode {
 
 /**
  * Mirror of the C# `MergeSemantics` node: a subtree a reader hears as one stop. It draws nothing and adds
- * no geometry.
+ * no geometry. With a `headingLevel` (1 to 6) the stop is a heading of that level, named by what the
+ * subtree says, and a control inside stays a stop of its own after it; `null` is no heading.
  */
 export class MergeSemantics extends VisualNode {
   readonly nodeKind = 'mergeSemantics';
   child: VisualNode;
+  /** 1 to 6, or null for a merge that is no heading (C# twin: `MergeSemantics.HeadingLevel`). */
+  headingLevel: number | null;
 
-  constructor(child: VisualNode, config?: EqConfig) {
+  constructor(child: VisualNode, headingLevel: number | null = null, config?: EqConfig) {
     super();
     this.child = child;
     if (config) Object.assign(this, config);
+    this.headingLevel = mergeHeadingLevel(headingLevel);
   }
+}
+
+/** The merge's level: null, or a whole number 1 to 6 (C# twin: the constructor's guard). */
+function mergeHeadingLevel(value: number | null | undefined): number | null {
+  if (value === null || value === undefined) return null;
+  if (!Number.isInteger(value) || value < 1 || value > 6) {
+    throw new RangeError(
+      `Heading level ${value} is not 1 to 6 — HTML has six, and null is a merge that is not a heading.`,
+    );
+  }
+  return value;
 }
 
 /**
@@ -2469,6 +2484,22 @@ export class DescriptionPart extends VisualNode {
   child: VisualNode;
 
   constructor(child: VisualNode, config?: EqConfig) {
+    super();
+    this.child = child;
+    if (config) Object.assign(this, config);
+  }
+}
+
+/**
+ * Mirror of the C# `Semantics` node (#1935): a part named by its author, heard as one stop, a picture named by its
+ * label, with nothing it holds heard besides. It draws nothing and adds no geometry.
+ */
+export class Semantics extends VisualNode {
+  readonly nodeKind = 'semantics';
+  child: VisualNode;
+  label = '';
+
+  constructor(child: VisualNode, config?: SingleChildNodeConfig & { label?: string }) {
     super();
     this.child = child;
     if (config) Object.assign(this, config);

@@ -59,6 +59,7 @@ Each of these has a test that names its handoff block, so the figure cannot drif
 | B8 Chip | the unselected filter chip rested on the Input chip's SurfaceSubtle, so its press showed nothing, where the frames draw it outlined; the Input chip's label was TextSecondary | `PressedFillPlacementTests`, `Wave1ComponentTests`, `PointerContractFidelityTests` |
 | A10 Icon | a labelled glyph carried a name and no `role="img"` | `DestinationSemanticsTests` |
 | B3 AppBar | the screen's title was a span, so a page had no level-1 heading | `HeadingOutlineTests` |
+| B3 AppBar | a title took only a string and a bar at most three `IconButton`s; the title is now a node inside the level-1 heading, and the cap is gone (#1611) | `NavigationContentTests`, `HeadingOutlineTests` |
 | C7 Slider | thumb 20dp with a 2dp accent ring; the unfilled track painted BorderStrong | `SliderHandoffFidelityTests` |
 | C7 Slider | `role="slider"` with no `aria-valuenow` — invalid ARIA, the value never announced | `AdjustableValueTests` |
 | A11 Image | no `case Image` in the native semantics walk — alt text was silent on Photon | `GraphicSemanticsTests` |
@@ -520,11 +521,10 @@ the pill's 40 down.
 
 - **Component**: `MISSING`
 - **Handoff**: new ActionSheet(title: "Statement PDF"?, actions: [SheetAction ×≤6], cancelLabel: "Cancel") — NOT YET IN SDK · REQUEST ... the interim in code is a BottomSheet (C1) carrying the action list
-- **Code**: Confirmed absent. There is no ActionSheet.cs in src/eQuantic.UI.Components/ and no ActionSheet or SheetAction type anywhere in src/ — the name appears only inside error strings that point AT it (AppBar.cs:36 throws "overflow belongs in an ActionSheet"; Dialog.cs:28 throws "a third means an ActionSheet or a screen"). So both referring components fence at a target that does not exist. The stated interim is also weaker than the block assumes: the block wants "a BottomSheet preset at Peek", and BottomSheet has no detents (see C1), so the interim can only be a full-height sheet. Everything else in the block is consequently unimplemented: the 52dp rows, the Radius.Xl 16 group container (note: the block's own §04 ladder puts Xl at 20, and this row says 16), the ≤6 action cap, the separate Full-radius Cancel surface 8dp below at weight 700, destructive-last ordering, the 100ms SurfaceSubtle row flash, role=menu/menuitem with "Share, 1 of 3" positional announcements, ↑/↓/Enter/Esc/Home/End, and the anchored-context-menu presentation on pointer targets.
+- **Code**: Confirmed absent. There is no ActionSheet.cs in src/eQuantic.UI.Components/ and no ActionSheet or SheetAction type anywhere in src/ — the name appears only inside error strings that point AT it (Dialog.cs throws "a third means an ActionSheet or a screen"). So the one component that still points at it fences at a target that does not exist. `AppBar` pointed at it too, with a throw on a fourth action; #1611 removed the throw, so the bar caps nothing and its doc comment keeps B3's guidance (three, then an overflow menu). The stated interim is also weaker than the block assumes: the block wants "a BottomSheet preset at Peek", and BottomSheet has no detents (see C1), so the interim can only be a full-height sheet. Everything else in the block is consequently unimplemented: the 52dp rows, the Radius.Xl 16 group container (note: the block's own §04 ladder puts Xl at 20, and this row says 16), the ≤6 action cap, the separate Full-radius Cancel surface 8dp below at weight 700, destructive-last ordering, the 100ms SurfaceSubtle row flash, role=menu/menuitem with "Share, 1 of 3" positional announcements, ↑/↓/Enter/Esc/Home/End, and the anchored-context-menu presentation on pointer targets.
 - **Evidence**:
 
   ```
-  src/eQuantic.UI.Components/AppBar.cs            ? throw new ArgumentException("AppBar takes at most 3 actions (spec B3) — overflow belongs in an ActionSheet.", nameof(Actions))
   src/eQuantic.UI.Components/Dialog.cs                "A Dialog carries 1-2 actions — a third means an ActionSheet or a screen (spec C2).");
   ```
 
@@ -1515,11 +1515,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/AppBar.cs`
 - **Handoff**: A11y: title is the screen's level-1 Heading and the focus anchor after navigation.
-- **Code**: Two claims; the first is now met and the second is not. The heading HALF was filed as inexpressible and stayed filed after A9 landed the level, because nobody asked the component again: the title now declares `HeadingLevel = 1` (AppBar.cs:63-67), which lowers to the real `h1` on the web and rides the semantic node on Photon, pinned by `TheAppBarTitleIsTheScreensLevelOneHeading`. The FOCUS ANCHOR is untouched: nothing moves focus to the title after navigation, on either target, and no node in the vocabulary can ask for it — that is what this row now holds.
+- **Code**: Two claims; the first is now met and the second is not. The heading HALF was filed as inexpressible and stayed filed after A9 landed the level, because nobody asked the component again: the title now sits inside `MergeSemantics(Title, headingLevel: 1)` (#1611; it was a `Text` declaring `HeadingLevel = 1`), so the whole title is ONE heading named by what it holds, whether a text, a row or a logo. The web lowers it to the real `h1` when the title holds phrasing content only and to a `div` with `role="heading"` and `aria-level` when it holds a box, Photon gives the merged stop the heading level, and `TheAppBarTitleIsTheScreensLevelOneHeading` pins it. The title is a node since #1611, so an app's own title keeps the level too. Flutter's `namesRoute`, the half that names the route a screen opens, stays open as #2003. The FOCUS ANCHOR is untouched: nothing moves focus to the title after navigation, on either target, and no node in the vocabulary can ask for it — that is what this row now holds.
 - **Evidence**:
 
   ```
-  AppBar.cs  var title = new Text(Title, TypeRole.Title, theme.TextPrimary, maxLines: 1)
+  AppBar.cs  }, new MergeSemantics(Title, headingLevel: 1));
   ```
 
 ### B4 BottomNavigation · documented-deviation · **unverified**
@@ -1552,7 +1552,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomNavigation.cs  var pill = new Box(new BoxStyle { Width = 56, Height = 26, Background = isActive ? primary.Subtle : null, CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)), }, pillContent);
+  BottomNavigation.cs  var pill = new Box(new BoxStyle
+  BottomNavigation.cs  Background = isActive ? primary.Subtle : null,
   ```
 
 ### B4 BottomNavigation · semantics · **unverified**
@@ -2825,8 +2826,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  AppBar.cs  /// title gets 12dp when there is no leading slot. v1 fences: the scrolled Surface+E2 elevation
-  /// swap joins the scroll-linking system; safe-area top painting joins the host insets; titleAlign
+  AppBar.cs  /// 12dp when there is no leading slot. v1 fences: the scrolled Surface+E2 elevation swap joins the
+  /// scroll-linking system; safe-area top painting joins the host insets; titleAlign Platform (iOS
   BottomNavigation.cs  /// outline glyph. Badges anchor to the icon's top-end. v1 fences: the E2 top shadow joins the
   /// engine shadow primitive; the bottom safe-area inset joins the host insets.
   ```
@@ -3093,7 +3094,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/AppBar.cs`
 - **Handoff**: Leading back button 48×48.
-- **Code**: AppBar adds Leading unsized and imposes nothing; an IconButton's default SizeVariant.Medium resolves to Sizing.Height(Medium) = 40 (Tokens.cs:84), which the render confirms (`width: 40px; height: 40px`). The 48×48 exists only as prose ("48×48 back IconButton by convention", AppBar.cs:22) — unlike Actions, whose max-3 limit IS enforced.
+- **Code**: AppBar adds Leading unsized and imposes nothing; an IconButton's default SizeVariant.Medium resolves to Sizing.Height(Medium) = 40 (Tokens.cs:84), which the render confirms (`width: 40px; height: 40px`). The 48×48 exists only as prose ("48×48 back IconButton by convention", AppBar.cs:22) — and the actions, which were capped at three until #1611, are not capped now.
 - **Evidence**:
 
   ```
@@ -3115,7 +3116,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Tabs.cs`
 - **Handoff**: Fixed mode: 2–4 tabs, equal width. Scrollable: 5+.
-- **Code**: Labels is a plain init property with no count check, and with Scrollable fenced off there is no mode that legally takes 5+. Verified: `new Tabs(["a"…"f"], 0, _ => {})` renders six equal 1/6 cells without throwing. Both siblings in this family enforce their own limits (AppBar.cs:35 throws past 3 actions, BottomNavigation.cs:38 throws outside 3–5).
+- **Code**: Labels is a plain init property with no count check, and with Scrollable fenced off there is no mode that legally takes 5+. Verified: `new Tabs(["a"…"f"], 0, _ => {})` renders six equal 1/6 cells without throwing. Of its siblings in this family, BottomNavigation enforces its limit (it throws outside 3–5) and AppBar enforced one until #1611 removed it.
 - **Evidence**:
 
   ```

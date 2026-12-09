@@ -396,6 +396,23 @@ public class ComponentParityFixtureTests
             new Text("Total", TypeRole.BodyM, Theme.TextPrimary),
             new ExcludeSemantics(new Text("JD", TypeRole.BodyM, Theme.TextPrimary)),
             new Text("42 EUR", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        // A merge that is a HEADING (#1611): the host is an h{level} while everything inside is phrasing and a div
+        // with role="heading" when it is not, and the two producers decide it alike, from the markup they wrote.
+        ("merge-a-heading-over-a-text", new MergeSemantics(new Text("Inbox", TypeRole.Title, Theme.TextPrimary), 1), NoPresses),
+        ("merge-a-heading-over-a-row", new MergeSemantics(Line(false,
+            new Text("Acme", TypeRole.Title, Theme.TextPrimary), new Text("beta", TypeRole.Caption, Theme.TextPrimary)), 1), NoPresses),
+        ("merge-a-heading-over-an-image", new MergeSemantics(new Image("/logo.png", 96, 24, label: "Acme"), 1), NoPresses),
+        ("merge-a-heading-keeps-a-control", new MergeSemantics(Line(false,
+            new Text("Inbox", TypeRole.Title, Theme.TextPrimary), new Pressable(new Text("Close", TypeRole.BodyM, Theme.TextPrimary), () => { })), 2), NoPresses),
+        // The navigation's content half (#1611): a title that is not a string, and destinations that are nodes.
+        ("app-bar-row-title", new AppBar(Line(false, new Text("Acme"), new Text("beta", TypeRole.Caption)),
+            actions: [new IconButton(new Icon(Icons.Search), "Search"), new Text("Help")]), NoPresses),
+        ("bottom-navigation-node-icons", new BottomNavigation(
+        [
+            new(new Icon(Icons.Person), "Home", new Icon(Icons.Heart)) { BadgeCount = 2 },
+            new(new Icon(new IconGlyph("pack", "M1 1h3v3H1z")), "Pack"),
+            new(new Icon(Icons.Mail, color: Theme.TextPrimary), "Mail"),
+        ], 0), NoPresses),
         ("exclude-a-subtree", Line(false,
             new ExcludeSemantics(new Text("Decoration", TypeRole.BodyM, Theme.TextPrimary)),
             new Text("Shown", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
@@ -428,6 +445,16 @@ public class ComponentParityFixtureTests
                 Selected = true,
             },
             new LabelPart(new Text("I accept", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        // A part named by its author (#1935): a host with role="img" and its label over a glyph and a dot, written alike
+        // by both producers; with no label, a host with no role; inside a merge, one part the stop is named by, its
+        // hidden glyph notwithstanding.
+        ("part-named-by-its-author", Line(false,
+            new Semantics(Line(false, new Icon(Icons.Mail), new Box(new BoxStyle { Width = 8, Height = 8 }))) { Label = "Inbox" },
+            new Text("Shown", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
+        ("part-with-no-name", new Semantics(new Text("Draft", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
+        ("merge-a-named-part", new MergeSemantics(Line(false,
+            new Semantics(Line(false, new Icon(Icons.Warning), new Box(new BoxStyle { Width = 8, Height = 8 }))) { Label = "Warning" },
+            new Text("Disk almost full", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         // A LIST A POINTER SORTS (#1535): no element of its own, its column marked, and the reports the
         // browser's controller dispatches declared by the server. Its words (#1564) are attributes both sides
         // write, escaped alike.

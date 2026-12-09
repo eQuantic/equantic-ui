@@ -394,7 +394,7 @@ public static class UI
     /// a switch beside its label is heard as the switch. With none, it is a group named by what it says.
     /// It draws nothing and adds no geometry.
     /// </summary>
-    public static MergeSemantics MergeSemantics(VisualNode child) => new MergeSemantics(child);
+    public static MergeSemantics MergeSemantics(VisualNode child, int? headingLevel = null) => new MergeSemantics(child, headingLevel);
 
     /// <summary>
     /// A subtree a reader passes over, on every target: drawn for the eye and heard by no one, for what
@@ -418,6 +418,15 @@ public static class UI
     /// draws nothing and adds no geometry.
     /// </summary>
     public static DescriptionPart DescriptionPart(VisualNode child) => new DescriptionPart(child);
+
+    /// <summary>
+    /// A part named by its author, on every target: <paramref name="child"/> is heard as one stop, a picture named
+    /// <paramref name="label"/>, and nothing it draws is heard besides. For a composite with no words of its own, a
+    /// glyph and a decoration a builder draws, standing outside any control and any <see cref="LabelPart"/> or
+    /// <see cref="DescriptionPart"/> (#2096); wrap no control in it. An empty label names nothing and the part reads as
+    /// its child. It draws nothing and adds no geometry.
+    /// </summary>
+    public static Semantics Semantics(VisualNode child, string label = "") => new Semantics(child) { Label = label };
 
     /// <summary>
     /// Arrow-key adjustment semantics: one Tab stop, arrows call back with ±1.
@@ -822,18 +831,22 @@ public static class UI
         Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null) =>
         new BottomNavigation(items, selected, onSelect, style, destinationBuilder);
 
-    /// <summary>The same destinations stood on their side for a wide window (spec B4). Hand both
-    /// this and the bar the SAME item list inside an AdaptiveNode and the shell follows the window.</summary>
+    /// <summary>The same destinations stood on their side for a wide window (spec B4). Inside an AdaptiveNode, hand
+    /// this and the bar items built for each arm: an item carries nodes, and a node belongs to one tree.</summary>
     public static NavigationRail NavigationRail(IReadOnlyList<NavItem> items, int selected,
-        Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null) =>
-        new NavigationRail(items, selected, onSelect, style, destinationBuilder);
+        Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null,
+        VisualNode? leading = null) =>
+        new NavigationRail(items, selected, onSelect, style, destinationBuilder, leading);
 
     /// <summary>The sliding panel for everything past a rail's worth of destinations.</summary>
     public static Drawer Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null) =>
         new Drawer(content, open, onDismiss, style);
 
-    /// <summary>The bar across the top of a screen (spec B3) — Leading and Actions are init slots.</summary>
-    public static AppBar AppBar(string title, NavigationTheme? style = null) => new AppBar(title, style);
+    /// <summary>The bar across the top of a screen (spec B3): its title, leading slot and actions are nodes, and the
+    /// title is the screen's one level-1 heading.</summary>
+    public static AppBar AppBar(VisualNode title, VisualNode? leading = null, IReadOnlyList<VisualNode>? actions = null,
+        NavigationTheme? style = null) =>
+        new AppBar(title, leading, actions, style);
 
     /// <summary>WHERE you are in a hierarchy (spec B20), and the way back up: a link for each ancestor, the
     /// current page last.</summary>

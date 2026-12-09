@@ -372,6 +372,78 @@ email realizer SHALL draw its child as it stands.
 - **WHEN** a `Column` holds `LabelPart(Text("When"))`, an unlabelled combobox and a `TextEntry` with no label
 - **THEN** each producer refuses the part in the words it refuses two fields with
 
+### Requirement: A part named by its author is one picture on every target
+
+A `Semantics` node whose `Label` is not empty SHALL be heard as ONE stop, an image named by its `Label`, with the
+part's bounds, and nothing in its subtree SHALL be a stop of its own. On the web its host SHALL carry `role="img"` and
+the label as its `aria-label`, in the server's lowering and in the browser's alike. With an empty `Label` the node SHALL
+be read as if it were not there, with no role on its web host. It SHALL add no geometry of its own. Inside a
+`MergeSemantics`, its label SHALL be one of the names the merged stop joins, on every target.
+
+#### Scenario: A glyph and a decoration
+
+- **WHEN** `Row[Semantics(Row[Icon(Mail), Box(8×8)]) { Label = "Home" }, Text("Shown")]` is read on Photon through
+  `PhotonHost.Semantics()` and on the web through `ComponentTester`
+- **THEN** both readings are `Image "Home"` and then `StaticText "Shown"`, the image wider than the glyph alone, and
+  the web's markup names the part on a host with `role="img"`
+
+#### Scenario: What the part draws is not heard besides its name
+
+- **WHEN** `Semantics(Row[Text("★★★★☆"), Icon(Info, label: "More")]) { Label = "Four of five" }` is read on both targets
+- **THEN** both readings are one stop, `Image "Four of five"`
+
+#### Scenario: An empty label
+
+- **WHEN** `Semantics(Row[Text("Draft")])` with no label is read on both targets
+- **THEN** both readings are `StaticText "Draft"`, and the web's host carries no role
+
+#### Scenario: Inside a merge
+
+- **WHEN** `MergeSemantics(Row[Semantics(Row[Icon(Warning), Box(8×8)]) { Label = "Warning" }, Text("Disk almost
+  full")])` is read on both targets
+- **THEN** both readings are one stop, `Group "Warning Disk almost full"`
+
+### Requirement: A merged subtree can be one heading
+
+A `MergeSemantics` node SHALL take `headingLevel` as a constructor parameter (`int?`, default null), which its factory
+mirrors; null is the merge as it is today, and a level outside 1 to 6 SHALL be refused by the constructor. With a level above 0 the merged stop SHALL be ONE heading of that level, named as every merged stop is named
+(the joined names of what its subtree says, an image's label included), and never a control: a control inside it
+SHALL stay a stop of its own, after the heading, and be no part of the heading's name. On Photon the stop SHALL be a
+`StaticText` carrying the level, which every bridge reports as the platform's heading. On the web the merge's host
+SHALL be the heading, named by the parts it hides: an `h{level}` when every element its child lowered to is phrasing
+content (a `span`, an `a`, a `br`, an `img`, an `svg` with its descendants), and a `div` with `role="heading"` and
+`aria-level` otherwise, decided from the realizer's own output, and the same on the server and in the browser.
+No `Text` inside SHALL be a heading of its own unless it names a level itself.
+
+#### Scenario: Two texts are one heading
+
+- **WHEN** `MergeSemantics(Row[Text("Acme"), Text("beta", TypeRole.Caption)], headingLevel: 1)` is read on
+  Photon through `PhotonHost.Semantics()` and on the web through `ComponentTester`
+- **THEN** both readings are exactly one heading, `StaticText "Acme beta" (level 1)`, and the web has one element with
+  `role="heading"` and `aria-level="1"` and no `h1`, since the row lowered to a `div`
+
+#### Scenario: A text is an h1
+
+- **WHEN** `MergeSemantics(Text("Inbox"), headingLevel: 1)` is lowered on the server and in the browser
+- **THEN** both write one `h1` named "Inbox" around the text's `span`, and Photon reads `StaticText "Inbox" (level 1)`
+
+#### Scenario: An image alone is a heading named by its label
+
+- **WHEN** `MergeSemantics(Image(logo, label: "Acme"), headingLevel: 1)` is read on both targets
+- **THEN** both readings are one level-1 heading named "Acme", an `h1` on the web
+
+#### Scenario: A control inside a heading stays a control
+
+- **WHEN** `MergeSemantics(Row[Text("Inbox"), IconButton(Icon(Icons.Close), "Close")], headingLevel: 2)` is
+  read on both targets
+- **THEN** the readings are `StaticText "Inbox" (level 2)` and then `Button "Close"`, and pressing the button calls
+  its handler
+
+#### Scenario: A level outside the six is refused
+
+- **WHEN** C# writes `MergeSemantics(child, headingLevel: 7)` or `headingLevel: 0`, or the twin is handed either
+- **THEN** both throw, naming the range 1 to 6
+
 ### Requirement: A stop's description is heard after its name on every shell
 
 A shell with an accessibility bridge SHALL hand a `SemanticNode`'s `Description` to its platform, so a screen reader

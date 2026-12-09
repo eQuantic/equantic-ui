@@ -1161,6 +1161,8 @@ export interface GroupNode extends VisualNodeValue {
 export interface MergeSemanticsNode extends VisualNodeValue {
   nodeKind: 'mergeSemantics';
   child: VisualNodeValue;
+  /** 1 to 6 when the stop is a heading, else null or absent (a payload may predate the field). */
+  headingLevel?: number | null;
 }
 
 /** A subtree a reader passes over (C# twin: ExcludeSemantics). */
@@ -1183,6 +1185,14 @@ export interface LabelPartNode extends VisualNodeValue {
 export interface DescriptionPartNode extends VisualNodeValue {
   nodeKind: 'descriptionPart';
   child: VisualNodeValue;
+}
+
+/** A part named by its author (C# twin: Semantics, #1935). */
+export interface SemanticsNode extends VisualNodeValue {
+  nodeKind: 'semantics';
+  child: VisualNodeValue;
+  /** The part's name; absent or empty names nothing, the C# default. */
+  label?: string;
 }
 
 /**
