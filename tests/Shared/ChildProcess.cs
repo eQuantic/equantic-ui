@@ -117,7 +117,9 @@ internal static class ChildProcess
     /// <summary>
     /// <see cref="OutputsRecorder"/> on disk, written once and named by its content, so two test hosts
     /// running at once share the one file and an older recorder is never read for a newer one. It is
-    /// written beside its final name and moved there, so a build never reads it half written.
+    /// written beside its final name and moved there, so a build never reads it half written, and a move
+    /// that finds the name taken leaves it alone: another host moved the same bytes there first, and
+    /// replacing a file a build of that host has open fails on Windows.
     /// </summary>
     private static readonly Lazy<string> RecorderFile = new(() =>
     {
@@ -127,7 +129,8 @@ internal static class ChildProcess
         {
             var staged = $"{path}.{Guid.NewGuid():n}";
             File.WriteAllText(staged, OutputsRecorder);
-            File.Move(staged, path, overwrite: true);
+            try { File.Move(staged, path); }
+            catch (IOException) when (File.Exists(path)) { File.Delete(staged); }
         }
         return path;
     });
@@ -146,10 +149,23 @@ internal static class ChildProcess
         new("EqTestOutputsRecord", record),
     ];
 
-    /// <summary>This checkout's root, from this file's place in it, ending in a separator.</summary>
-    private static readonly string Checkout =
-        Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Here())!, "..", "..")))
-        + Path.DirectorySeparatorChar;
+    /// <summary>
+    /// This checkout's root, from this file's place in it, ending in a separator. It holds the
+    /// repository's <c>global.json</c>, or the source path this file was compiled under is not the
+    /// checkout's (a build that maps it, as a deterministic one does), and every output would read as
+    /// outside it: that fails here, at the first start, rather than letting every build through.
+    /// </summary>
+    private static readonly string Checkout = CheckoutRoot();
+
+    private static string CheckoutRoot()
+    {
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Here())!, "..", "..")));
+        if (!File.Exists(Path.Combine(root, "global.json")))
+            throw new InvalidOperationException(
+                $"'{root}', the checkout this file was compiled in, holds no global.json, so the guard of #2011 cannot "
+                + "tell a build's outputs inside it from those outside.");
+        return root + Path.DirectorySeparatorChar;
+    }
 
     private static string Here([CallerFilePath] string path = "") => path;
 
