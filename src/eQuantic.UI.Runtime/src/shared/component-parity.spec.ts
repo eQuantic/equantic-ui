@@ -590,6 +590,9 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ),
       ),
     ),
+    'pinned-collapsing': still(
+      new Pinned(new Box(new BoxStyle({ height: 200 })), 56, { collapseExtent: 144 }),
+    ),
     'box-hover-border-edge': still(
       new Box(
         new BoxStyle({

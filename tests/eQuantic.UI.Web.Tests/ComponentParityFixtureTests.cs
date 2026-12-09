@@ -195,6 +195,9 @@ public class ComponentParityFixtureTests
                 Scrolled = new StyleDiff { Background = Theme.Surface },
                 Hover = new StyleDiff { Background = Theme.SurfaceHighlight },
             }))), NoPresses),
+        // A header that COLLAPSES (#1558): it pins above its offset by what it gives up, and carries the extent for the
+        // runtime to publish the fraction by.
+        ("pinned-collapsing", new Pinned(new Box(new BoxStyle { Height = 200 }), 56) { CollapseExtent = 144 }, NoPresses),
         // The same builder writes a hover border along the edges the box draws, and a width alone
         // in the base's colour, as Photon draws them (#506).
         ("box-hover-border-edge", new Box(new BoxStyle

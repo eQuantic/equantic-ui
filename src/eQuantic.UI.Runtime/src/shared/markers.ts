@@ -27,6 +27,13 @@ export const PINNED_MARKER = 'data-eq-pinned';
 export const SCROLLED_MARKER = 'data-eq-scrolled';
 
 /**
+ * Written on a pinned header that collapses, with how far it may collapse in dp (C# `StyleSink.CollapseMarker`,
+ * #1558). The runtime reads it to publish `--eq-collapse` on the header, and the collapsed rules of the boxes
+ * inside select on it.
+ */
+export const COLLAPSE_MARKER = 'data-eq-collapse';
+
+/**
  * The SESSION cookie the runtime leaves for the server with the density the browser's pointer asks
  * for, so a later request renders at it from its first byte (C# `DensityCookie.Name`, #623).
  */
