@@ -12,14 +12,18 @@ import { SliverList } from './components/SliverList';
 import { SliverMainAxisGroup } from './components/SliverMainAxisGroup';
 import { SliverPersistentHeader } from './components/SliverPersistentHeader';
 import { Sliver } from './components/Sliver';
-import { Box, BoxStyle, Pinned, Spacer, StyleDiff, Text } from './vocabulary';
+import { Box, BoxStyle, Column, Pinned, Spacer, StyleDiff, Text } from './vocabulary';
+import { SizeValue } from './value-types';
 
 const VIEWPORT = 600;
 const text = (value: string) => new Text(value, 'bodyM') as never;
 
-/** The constraints of a sliver that starts at the viewport's top, scrolled by `offset`. */
-const at = (offset: number, overlap = 0, cache = 250) =>
-  new SliverConstraints(offset, overlap, VIEWPORT, VIEWPORT + cache, VIEWPORT, cache);
+/** The constraints of a sliver that starts at the viewport's top, scrolled by `offset`, with `paint` left to paint. */
+const at = (offset: number, overlap = 0, cache = 250, paint = VIEWPORT) =>
+  new SliverConstraints(offset, overlap, paint, VIEWPORT + cache, VIEWPORT, cache);
+
+/** The constraints of a sliver that starts where no viewport remains to paint and `remainingCache` of the cache does. */
+const below = (remainingCache: number) => new SliverConstraints(0, 0, 0, remainingCache, VIEWPORT, 250);
 
 const shape = (geometry: SliverGeometry) => [
   geometry.scrollExtent,
@@ -41,6 +45,14 @@ describe('a pinned header, transpiled', () => {
     expect(shape(bar().layout(at(offset)))).toEqual([200, paint, 0, 0, 56]);
   });
 
+  it.each([
+    [0, 100, 100],
+    [0, 0, 0],
+    [2000, 30, 30],
+  ])('at %d with %d left to paint it shows %d, however far it has collapsed', (offset, remaining, paint) => {
+    expect(bar().layout(at(offset, 0, 250, remaining)).paintExtent).toBe(paint);
+  });
+
   it('is built as a pinned node at the overlap it was given, collapsing by the difference of its extents', () => {
     const node = bar().build(at(0, 40)) as unknown as Pinned;
 
@@ -59,6 +71,21 @@ describe('a header that is not pinned, transpiled', () => {
     const spacer = bar().build(at(2000)) as unknown as Spacer;
     expect(spacer).toBeInstanceOf(Spacer);
     expect(spacer.fixedLength).toBe(200);
+  });
+
+  it.each([
+    [0, 100, 100],
+    [0, 0, 0],
+    [100, 600, 100],
+    [150, 30, 30],
+  ])('at %d with %d left to paint it shows %d', (offset, remaining, paint) => {
+    expect(bar().layout(at(offset, 0, 250, remaining)).paintExtent).toBe(paint);
+  });
+
+  it('builds nothing where no cache remains, whatever its extent', () => {
+    expect(bar().layout(below(0)).lastBuilt).toBe(-1);
+    expect(bar().layout(below(1)).lastBuilt).toBe(0);
+    expect(bar().build(below(0))).toBeInstanceOf(Spacer);
   });
 
   it('is a pinned node in a box of exactly its extent when it builds, so it has no room to move', () => {
@@ -118,6 +145,54 @@ describe('a group, transpiled', () => {
     expect(shape(group.layout(at(2000)))).toEqual([540, 0, 0, -1, 0]);
     expect(group.layout(at(2000)).inner ?? null).toBeNull();
     expect(group.layout(new SliverConstraints(0, 0, 0, 0, VIEWPORT, 250)).lastBuilt).toBe(-1);
+    const column = group.build(at(2000)) as unknown as Column;
+    expect(column.width).toEqual(SizeValue.fill);
+  });
+
+  it.each([
+    [0, 100, 100],
+    [0, 0, 0],
+    [100, 600, 440],
+    [500, 600, 40],
+  ])('at %d with %d left to paint it shows %d', (offset, remaining, paint) => {
+    expect(section(0).layout(at(offset, 0, 250, remaining)).paintExtent).toBe(paint);
+  });
+
+  it('builds up to the edge of the cache', () => {
+    // It ends at 540: with 250 of cache, its last point is in the cache while the offset is below 790.
+    expect(section(0).layout(at(789)).lastBuilt).toBe(0);
+    expect(section(0).layout(at(789)).inner?.length).toBe(2);
+    expect(section(0).layout(at(790)).lastBuilt).toBe(-1);
+    expect(section(0).layout(at(790)).inner ?? null).toBeNull();
+  });
+});
+
+describe('a header whose extents cannot be held, transpiled', () => {
+  const refusal = (make: () => unknown) => {
+    try {
+      make();
+    } catch (error) {
+      return error as Error & { paramName?: string };
+    }
+    throw new Error('the header was not refused');
+  };
+
+  it.each([
+    ['a negative maximum', () => new SliverPersistentHeader(text('Bar'), -1), 'maxExtent', /extent is zero or more/],
+    ['a maximum that is not a number', () => new SliverPersistentHeader(text('Bar'), Number.NaN), 'maxExtent', /extent is zero or more/],
+    ['a negative minimum', () => new SliverPersistentHeader(text('Bar'), 100, -1), 'minExtent', /extent is zero or more/],
+    ['a minimum above the maximum', () => new SliverPersistentHeader(text('Bar'), 100, 101), 'minExtent', /at most its maxExtent/],
+  ])('is refused where it is written: %s', (_name, make, parameter, message) => {
+    const error = refusal(make);
+
+    expect(error.message).toMatch(message);
+    expect(error.paramName).toBe(parameter);
+  });
+
+  it('holds a minimum equal to the maximum, and one of zero', () => {
+    expect(new SliverPersistentHeader(text('Bar'), 100, 100).minExtent).toBe(100);
+    expect(new SliverPersistentHeader(text('Bar'), 100, 0).minExtent).toBe(0);
+    expect(new SliverPersistentHeader(text('Bar'), 0).maxExtent).toBe(0);
   });
 });
 
@@ -126,6 +201,8 @@ describe('the vocabulary of a collapse, refused where it is written', () => {
     expect(new Pinned(text('Bar') as never, 0, { collapseExtent: 144 }).collapseExtent).toBe(144);
     expect(() => new Pinned(text('Bar') as never, 0, { collapseExtent: -1 })).toThrow(/CollapseExtent/);
     expect(() => new Pinned(text('Bar') as never, 0, { collapseExtent: Number.NaN })).toThrow(/CollapseExtent/);
+    expect(() => new Pinned(text('Bar') as never, 0, { collapseExtent: Number.POSITIVE_INFINITY })).toThrow(/CollapseExtent/);
+    expect(() => new Pinned(text('Bar') as never, 0, { collapseExtent: Number.NEGATIVE_INFINITY })).toThrow(/CollapseExtent/);
   });
 
   it('a collapsed look cannot set a gradient or a border width', () => {
