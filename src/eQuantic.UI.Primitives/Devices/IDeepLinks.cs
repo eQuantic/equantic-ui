@@ -76,11 +76,12 @@ public interface IDeepLinks
 /// URL at all.
 /// </para>
 /// <para>
-/// Two shells, two kinds of knowledge. A phone is handed the link WITH the launch, so its shell
-/// says <see cref="StartedWith"/> and <see cref="Launch"/> is exact: null for an app started
-/// normally, whatever arrives an hour later. The Mac cannot tell (a launch link and a later one
-/// are the same AppleEvent through the same run loop), so its shell only ever says
-/// <see cref="Offer"/>, and the first URL stands for the launch.
+/// Two kinds of knowledge. A phone is handed the link WITH the launch, and Windows finds it among
+/// the process's arguments, so their shells say <see cref="StartedWith"/> and <see cref="Launch"/>
+/// is exact: null for an app started normally, whatever arrives an hour later (#874 on Windows).
+/// The Mac's shell does not tell them apart yet (a launch link and a later one are the same
+/// AppleEvent through the same run loop), so it only ever says <see cref="Offer"/>, and the first
+/// URL stands for the launch.
 /// </para>
 /// <para>
 /// Separated from the platform because the interesting part is not the plumbing. "The FIRST URL is

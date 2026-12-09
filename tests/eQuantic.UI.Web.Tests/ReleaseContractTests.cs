@@ -67,10 +67,12 @@ public class ReleaseContractTests
             if (inAChangesFile)
                 File.WriteAllText(Path.Combine(scratch, "PublicAPI.Unshipped.feat-a-probe-leaves.txt"), "#nullable enable\n" + entry);
 
+            // The project is the checkout's own, so its outputs go to the case's own folder (#2011).
             var (exitCode, output, error) = SdkProbe.Run(null, null, "msbuild",
                 Path.Combine("src", project, $"{project}.csproj"),
                 "-nologo", "-v:m", "-t:EqStableVersionRemovesNoContractMember",
-                $"-p:Version={version}", $"-p:_EqApiDirectory={scratch}");
+                $"-p:Version={version}", $"-p:_EqApiDirectory={scratch}",
+                $"-p:ArtifactsPath={Path.Combine(scratch, "artifacts")}");
 
             if (builds)
             {
@@ -118,22 +120,28 @@ public class ReleaseContractTests
                   </ItemGroup>
                 </Project>
                 """;
-            File.WriteAllText(Path.Combine(scratch, "Probe.csproj"), Project(string.Empty));
-            File.WriteAllText(Path.Combine(scratch, "Probe.cs"),
-                "public static class Probe { public static float Alpha() => eQuantic.UI.Native.Engine.LinearColor.Transparent.A; }\n");
+            // The engine and the vocabulary under it are the checkout's own projects, and every other
+            // build that reaches them writes their obj too: the build compiles them into the case's own
+            // folder, or two builds write the same reference assembly at once (#2011). That folder sits
+            // beside the probe's, where the probe's own sources do not take in what the build writes.
+            var probe = Directory.CreateDirectory(Path.Combine(scratch, "Probe")).FullName;
+            var artifacts = $"-p:ArtifactsPath={Path.Combine(scratch, "artifacts")}";
+            File.WriteAllText(Path.Combine(probe, "Probe.csproj"), Project(string.Empty));
+            File.WriteAllText(Path.Combine(probe, "Probe.cs"),
+                "public static class Probe { public static float Alpha() => eQuantic.UI.Native.Engine.PremultipliedColor.Transparent.A; }\n");
 
-            var (refused, output, error) = SdkProbe.Run(scratch, null, "build", "-nologo", "-v:m");
+            var (refused, output, error) = SdkProbe.Run(probe, null, "build", "-nologo", "-v:m", artifacts);
             refused.Should().NotBe(0, "a project that uses the native track without its SDK has to say it means to");
             (output + error).Should()
                 .Contain("error EQX0001", "the mark is .NET's own, and it stops the build")
                 .And.Contain("wiki/Photon#the-native-track-is-experimental-in-10", "and it says where to read why");
 
-            File.WriteAllText(Path.Combine(scratch, "Probe.csproj"), Project(";EQX0001"));
-            var (built, quietOutput, quietError) = SdkProbe.Run(scratch, null, "build", "-nologo", "-v:m");
+            File.WriteAllText(Path.Combine(probe, "Probe.csproj"), Project(";EQX0001"));
+            var (built, quietOutput, quietError) = SdkProbe.Run(probe, null, "build", "-nologo", "-v:m", artifacts);
             built.Should().Be(0, quietOutput + quietError);
 
-            var copied = Directory.GetFiles(scratch, "eQuantic.UI.Native.Engine.dll", SearchOption.AllDirectories)
-                .Single(path => path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
+            // The copy beside the probe's own output, as an app is handed it.
+            var copied = Path.Combine(scratch, "artifacts", "bin", "Probe", "debug", "eQuantic.UI.Native.Engine.dll");
             // Loaded from its bytes, not its path: on Windows an assembly loaded from a path keeps its
             // file locked until the collectible context is collected, which is after this test deletes
             // the folder, and the delete fails.

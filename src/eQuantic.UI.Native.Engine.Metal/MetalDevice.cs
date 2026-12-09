@@ -13,8 +13,13 @@ namespace eQuantic.UI.Native.Engine.Metal;
 /// </summary>
 public sealed class MetalDevice : IRhiDevice
 {
-    internal const ulong PixelFormatRgba8UnormSrgb = 71; // MTLPixelFormatRGBA8Unorm_sRGB
-    internal const ulong PixelFormatBgra8UnormSrgb = 81; // MTLPixelFormatBGRA8Unorm_sRGB (CAMetalLayer)
+    // Every target the engine draws into stores ENCODED values, so the hardware blends them as the browser does
+    // (#1953): an _sRGB target decodes, blends in linear light and encodes again, which made white at half alpha
+    // over black 188 where the web reads 128. An image keeps its _sRGB view, so its Load hands the shader linear
+    // light, where an image is filtered, and the shader encodes what it writes.
+    internal const ulong PixelFormatRgba8Unorm = 70;     // MTLPixelFormatRGBA8Unorm (targets and layers)
+    internal const ulong PixelFormatBgra8Unorm = 80;     // MTLPixelFormatBGRA8Unorm (CAMetalLayer)
+    internal const ulong PixelFormatRgba8UnormSrgb = 71; // MTLPixelFormatRGBA8Unorm_sRGB (images)
     private const ulong PixelFormatR8Unorm = 10;
     private const ulong PixelFormatR32Float = 55;     // MTLPixelFormatR32Float (a mask's stops, #1938)
     private const ulong LoadActionClear = 2;
@@ -30,7 +35,7 @@ public sealed class MetalDevice : IRhiDevice
          RhiPipelineKind.TiledRgba, RhiPipelineKind.OpacityMaskComposite];
 
     /// <summary>The FIXED registry's target formats (D5): offscreen RGBA8 + the CAMetalLayer's BGRA8.</summary>
-    private static readonly ulong[] RegistryFormats = [PixelFormatRgba8UnormSrgb, PixelFormatBgra8UnormSrgb];
+    private static readonly ulong[] RegistryFormats = [PixelFormatRgba8Unorm, PixelFormatBgra8Unorm];
 
     private readonly IntPtr _device;
     private readonly IntPtr _queue;
@@ -128,7 +133,7 @@ public sealed class MetalDevice : IRhiDevice
     {
         var descriptor = ObjC.Send(ObjC.objc_getClass("MTLTextureDescriptor"),
             Sel("texture2DDescriptorWithPixelFormat:width:height:mipmapped:"),
-            PixelFormatRgba8UnormSrgb, (ulong)width, (ulong)height, false);
+            PixelFormatRgba8Unorm, (ulong)width, (ulong)height, false);
         ObjC.SendVoid(descriptor, Sel("setUsage:"), TextureUsageRenderTarget);
         ObjC.SendVoid(descriptor, Sel("setStorageMode:"), StorageModeShared);
 
@@ -170,7 +175,7 @@ public sealed class MetalDevice : IRhiDevice
     };
 
     public IRhiCommandList Begin(IRhiRenderTarget target, Color clearColor) =>
-        BeginPass(((MetalRenderTarget)target).Texture, PixelFormatRgba8UnormSrgb, IntPtr.Zero, clearColor);
+        BeginPass(((MetalRenderTarget)target).Texture, PixelFormatRgba8Unorm, IntPtr.Zero, clearColor);
 
     /// <summary>Shell path: a pass targeting a WINDOW drawable's texture — the drawable is
     /// presented when the command list submits. Pipelines resolve for the layer's pixel format
@@ -185,10 +190,10 @@ public sealed class MetalDevice : IRhiDevice
         ObjC.SendVoid(attachment, Sel("setTexture:"), targetTexture);
         ObjC.SendVoid(attachment, Sel("setLoadAction:"), LoadActionClear);
         ObjC.SendVoid(attachment, Sel("setStoreAction:"), StoreActionStore);
-        // Clear colors are written pre-encoding (linear) — mirror ColorSpace.ToPremultipliedLinear.
-        var linear = ColorSpace.ToPremultipliedLinear(clearColor);
+        // The clear color is stored as every draw stores, encoded and premultiplied (ColorSpace.ToPremultiplied).
+        var clear = ColorSpace.ToPremultiplied(clearColor);
         ObjC.SendVoid(attachment, Sel("setClearColor:"),
-            new MTLClearColor { Red = linear.R, Green = linear.G, Blue = linear.B, Alpha = linear.A });
+            new MTLClearColor { Red = clear.R, Green = clear.G, Blue = clear.B, Alpha = clear.A });
 
         var commandBuffer = ObjC.Send(_queue, Sel("commandBuffer"));
         var encoder = ObjC.Send(commandBuffer, Sel("renderCommandEncoderWithDescriptor:"), passDescriptor);
@@ -229,7 +234,7 @@ public sealed class MetalDevice : IRhiDevice
         // premultiplied source-over.
         var blends = kind is not (RhiPipelineKind.BlurDown or RhiPipelineKind.BlurUp);
         ObjC.SendVoid(attachment, Sel("setBlendingEnabled:"), blends);
-        // Premultiplied source-over: dst' = src + dst · (1 − src.A) — LinearColor.Over, in hardware.
+        // Premultiplied source-over: dst' = src + dst · (1 − src.A) — PremultipliedColor.Over, in hardware.
         const ulong factorOne = 1;                    // MTLBlendFactorOne
         const ulong factorOneMinusSourceAlpha = 5;    // MTLBlendFactorOneMinusSourceAlpha
         ObjC.SendVoid(attachment, Sel("setSourceRGBBlendFactor:"), factorOne);

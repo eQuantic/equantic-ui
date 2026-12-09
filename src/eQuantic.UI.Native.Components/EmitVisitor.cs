@@ -380,10 +380,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     // they hold — the sink it descends with is part of the decision, so it cannot live here.
     public Nothing Visit(Pressable node, EmitState s) { EmitPressable(node, s); return Nothing.Value; }
     public Nothing Visit(Hoverable node, EmitState s) { EmitHoverable(node, s); Descend(s); return Nothing.Value; }
-    // A DOOR, open on purpose: files reach a desktop window through the system's own drag and drop
-    // (NSDraggingDestination, IDropTarget), which no shell answers yet, so the area is its child and
-    // takes nothing. #1216 closes it; the browser realizes the node already (#1213).
-    public Nothing Visit(DropTarget node, EmitState s) { Descend(s); return Nothing.Value; }
+    // Registers where it was drawn, for the host to answer files carried over the window by (#1216).
+    public Nothing Visit(DropTarget node, EmitState s) { EmitDropTarget(node, s); return Nothing.Value; }
     // Registers where it was drawn, for the host to answer a request for its menu by (#1531).
     public Nothing Visit(ContextTarget node, EmitState s) { EmitContextTarget(node, s); return Nothing.Value; }
 

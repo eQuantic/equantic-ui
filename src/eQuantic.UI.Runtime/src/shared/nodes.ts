@@ -1161,6 +1161,8 @@ export interface GroupNode extends VisualNodeValue {
 export interface MergeSemanticsNode extends VisualNodeValue {
   nodeKind: 'mergeSemantics';
   child: VisualNodeValue;
+  /** 1 to 6 when the stop is a heading, else null or absent (a payload may predate the field). */
+  headingLevel?: number | null;
 }
 
 /** A subtree a reader passes over (C# twin: ExcludeSemantics). */
