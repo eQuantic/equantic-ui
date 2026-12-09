@@ -14,10 +14,6 @@ namespace eQuantic.UI.Native.Engine.Vulkan;
 /// </summary>
 public sealed unsafe class VulkanSwapchain : IDisposable
 {
-    /// <summary>UNORM in the sRGB colour space, as the offscreen targets: the image stores the encoded values the
-    /// engine blends (#1953), so the shader's output lands exactly where the offscreen target's does.</summary>
-    private const uint FormatR8G8B8A8Unorm = 37;
-    private const uint FormatB8G8R8A8Unorm = 44;
     private const uint ColorSpaceSrgbNonlinear = 0;
 
     /// <summary>FIFO — vsync, and the only mode a Vulkan implementation must support.</summary>
@@ -26,17 +22,31 @@ public sealed unsafe class VulkanSwapchain : IDisposable
     private readonly VulkanDevice _device;
     private readonly ulong _surface;
     private readonly ulong _acquired;
-    private readonly ulong _rendered;
+
+    /// <summary>
+    /// One semaphore a frame signals and the present waits on, PER IMAGE: the presentation engine may still be
+    /// using the one an image's present waited on when another image's frame is drawn, and signalling it again then
+    /// is forbidden (<c>VUID-vkQueueSubmit-pSignalSemaphores-00067</c>), which one semaphore for every image did.
+    /// </summary>
+    private ulong[] _rendered = [];
     private ulong _swapchain;
     private VulkanRenderTarget[] _targets = [];
     private bool _disposed;
+
+    /// <summary>
+    /// An image acquired by a frame that threw before its last pass was submitted (#1964): still acquired, and the
+    /// acquire semaphore still signalled, because the pass that waits on it never went. The next frame draws into it
+    /// instead of acquiring again. Acquiring with that semaphore signalled is forbidden
+    /// (<c>VUID-vkAcquireNextImageKHR-semaphore-01286</c>), and each image left acquired would hold one of the few a
+    /// swapchain lends at a time.
+    /// </summary>
+    private uint? _held;
 
     internal VulkanSwapchain(VulkanDevice device, ulong surface, int width, int height)
     {
         _device = device;
         _surface = surface;
         _acquired = device.CreateSemaphore();
-        _rendered = device.CreateSemaphore();
         Create(width, height);
     }
 
@@ -56,16 +66,34 @@ public sealed unsafe class VulkanSwapchain : IDisposable
         if (_swapchain == 0) return false;
 
         uint index;
-        var acquire = VkSurface.vkAcquireNextImageKHR(_device.Device, _swapchain, ulong.MaxValue,
-            _acquired, 0, &index);
-        if (!SwapchainStatus.Usable(acquire, "swapchain acquire")) return false;
+        if (_held is { } held)
+        {
+            index = held;
+            _held = null;
+        }
+        else
+        {
+            var acquire = VkSurface.vkAcquireNextImageKHR(_device.Device, _swapchain, ulong.MaxValue,
+                _acquired, 0, &index);
+            if (!SwapchainStatus.Usable(acquire, "swapchain acquire")) return false;
+        }
 
         // The same phases an offscreen frame runs: the layers and the backdrops draw into the
         // renderer's own targets first, and only the last pass draws into the image (#1952).
-        renderer.Render(displayList, new SwapchainFrame(_device, _targets[index], _acquired, _rendered));
+        var frame = new SwapchainFrame(_device, _targets[index], _acquired, _rendered[index]);
+        try
+        {
+            renderer.Render(displayList, frame);
+        }
+        catch
+        {
+            // Thrown before the last pass went: the image and its signalled semaphore wait for the next frame.
+            if (!frame.Submitted) _held = index;
+            throw;
+        }
 
         var swapchain = _swapchain;
-        var rendered = _rendered;
+        var rendered = _rendered[index];
         var presentInfo = new VkPresentInfoKHR
         {
             SType = VkStructureType.PresentInfoKHR,
@@ -95,6 +123,7 @@ public sealed unsafe class VulkanSwapchain : IDisposable
                 (capabilities.MaxImageExtent.Width, capabilities.MaxImageExtent.Height))
             is not { } size)
             return;
+        LetGoOfTheHeldImage();
         DestroyTargets();
 
         var extent = new VkExtent2D { Width = size.Width, Height = size.Height };
@@ -132,6 +161,7 @@ public sealed unsafe class VulkanSwapchain : IDisposable
 
         if (_swapchain != 0) VkSurface.vkDestroySwapchainKHR(_device.Device, _swapchain, IntPtr.Zero);
         _swapchain = swapchain;
+        DestroyRenderedSemaphores();
 
         uint count = 0;
         Vk.Check(VkSurface.vkGetSwapchainImagesKHR(_device.Device, _swapchain, &count, null),
@@ -144,6 +174,16 @@ public sealed unsafe class VulkanSwapchain : IDisposable
         _targets = images
             .Select(image => _device.AdoptImage(image, format.Format, Width, Height))
             .ToArray();
+        _rendered = images.Select(_ => _device.CreateSemaphore()).ToArray();
+    }
+
+    /// <summary>The old images' semaphores, once their swapchain is gone and the queue has drawn every frame.</summary>
+    private void DestroyRenderedSemaphores()
+    {
+        if (_rendered.Length == 0) return;
+        Vk.Check(Vk.vkQueueWaitIdle(_device.Queue), "queue wait");
+        foreach (var semaphore in _rendered) Vk.vkDestroySemaphore(_device.Device, semaphore, IntPtr.Zero);
+        _rendered = [];
     }
 
     /// <summary>
@@ -161,14 +201,28 @@ public sealed unsafe class VulkanSwapchain : IDisposable
             Vk.Check(VkSurface.vkGetPhysicalDeviceSurfaceFormatsKHR(
                 _device.PhysicalDevice, _surface, &count, formatPtr), "surface formats");
 
+        // UNORM in the sRGB colour space, as the offscreen targets: the image stores the encoded values the engine
+        // blends (#1953), so the shader's output lands exactly where the offscreen target's does. Only a format the
+        // device made its pipelines for (#1963).
         foreach (var candidate in formats)
             if (candidate.ColorSpace == ColorSpaceSrgbNonlinear
-                && candidate.Format is FormatR8G8B8A8Unorm or FormatB8G8R8A8Unorm)
+                && VulkanDevice.TargetFormats.Contains(candidate.Format))
                 return candidate;
 
         throw new PlatformNotSupportedException(
             "This surface offers no 8-bit UNORM format in the sRGB colour space. The engine stores and blends "
             + "sRGB-encoded values, as the web does, and any other surface would show them wrong.");
+    }
+
+    /// <summary>
+    /// Waits on the acquire semaphore a frame that threw left signalled, with nothing to do, before the image it
+    /// held goes with its swapchain: a semaphore is never left signalled for the next acquire (#1964).
+    /// </summary>
+    private void LetGoOfTheHeldImage()
+    {
+        if (_held is null) return;
+        _held = null;
+        _device.Consume(_acquired);
     }
 
     private void DestroyTargets()
@@ -181,10 +235,11 @@ public sealed unsafe class VulkanSwapchain : IDisposable
     {
         if (_disposed || _device.IsDisposed) return;
         _disposed = true;
+        LetGoOfTheHeldImage();
         DestroyTargets();
         if (_swapchain != 0) VkSurface.vkDestroySwapchainKHR(_device.Device, _swapchain, IntPtr.Zero);
+        DestroyRenderedSemaphores();
         Vk.vkDestroySemaphore(_device.Device, _acquired, IntPtr.Zero);
-        Vk.vkDestroySemaphore(_device.Device, _rendered, IntPtr.Zero);
         VkSurface.vkDestroySurfaceKHR(_device.Instance, _surface, IntPtr.Zero);
     }
 }

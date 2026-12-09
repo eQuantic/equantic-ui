@@ -27,7 +27,15 @@ public sealed unsafe class VulkanDevice : IRhiDevice
     // Every target the engine draws into stores ENCODED values, so the hardware blends them as the browser does
     // (#1953). An image keeps its _SRGB view, so a Load hands the shader linear light, where an image is filtered.
     internal const uint FormatR8G8B8A8Unorm = 37; // VK_FORMAT_R8G8B8A8_UNORM (targets and layers)
+    internal const uint FormatB8G8R8A8Unorm = 44; // VK_FORMAT_B8G8R8A8_UNORM (a swapchain's images, where offered first)
     internal const uint FormatR8G8B8A8Srgb = 43;  // VK_FORMAT_R8G8B8A8_SRGB (images)
+
+    /// <summary>
+    /// Every format a pass may draw into: the offscreen targets' RGBA and whichever channel order a swapchain picks
+    /// (<see cref="VulkanSwapchain"/> takes the first of these its surface offers). The registry makes every pipeline
+    /// for each of them at init (D5), and a pass binds the one made for its target's format (#1963).
+    /// </summary>
+    internal static readonly uint[] TargetFormats = [FormatR8G8B8A8Unorm, FormatB8G8R8A8Unorm];
     internal const uint FormatR32Sfloat = 100;    // VK_FORMAT_R32_SFLOAT (a mask's stops, #1938: sampled, never filtered)
 
     /// <summary>Ring stride: the spec caps <c>minUniformBufferOffsetAlignment</c> at 256.</summary>
@@ -69,12 +77,21 @@ public sealed unsafe class VulkanDevice : IRhiDevice
     private readonly ulong _linearSampler;
     private readonly Dictionary<(ulong Coverage, ulong Color, ulong Sampler), ulong> _descriptorSets = new();
     private readonly Stack<ulong> _freeDescriptorSets = new();
+    private readonly VulkanValidation? _validation;
 
-    public VulkanDevice()
+    public VulkanDevice() : this(validate: Environment.GetEnvironmentVariable("EQ_VULKAN_VALIDATION") == "1")
     {
-        _instance = CreateInstance();
+    }
+
+    /// <param name="validate">Whether to run under the Khronos validation layer, where it is installed, and keep what
+    /// it reports in <see cref="Validation"/>: what a test asserts is empty after it drives the device.</param>
+    internal VulkanDevice(bool validate)
+    {
+        _instance = CreateInstance(validate, out var validating);
         try
         {
+            if (validating) _validation = VulkanValidation.Attach(_instance);
+
             (_physicalDevice, var queueFamily) = PickPhysicalDevice(_instance);
             _queueFamilyIndex = queueFamily;
             fixed (VkPhysicalDeviceMemoryProperties* memory = &_memoryProperties)
@@ -116,17 +133,19 @@ public sealed unsafe class VulkanDevice : IRhiDevice
             (_uniformBuffer, _uniformMemory, var uniformMapped) = CreateUniformRing();
             _uniformMapped = (byte*)uniformMapped;
 
-            // D5: the ENTIRE fixed registry is born with the device — offscreen RGBA8 today (the
-            // swapchain format joins the registry with the Android shell, plan W5). First launch
+            // D5: the ENTIRE fixed registry is born with the device, for every format a pass may draw
+            // into: the offscreen RGBA and either channel order a swapchain picks (#1963). First launch
             // compiles through the pipeline cache and persists it; later launches build from it.
-            foreach (var kind in RegistryKinds)
-                CreatePipeline(FormatR8G8B8A8Unorm, kind);
+            foreach (var format in TargetFormats)
+                foreach (var kind in RegistryKinds)
+                    CreatePipeline(format, kind);
             SavePipelineCache();
         }
         catch
         {
             // Fatal-init path: the device teardown reclaims child resources; nothing keeps running.
             if (_device != IntPtr.Zero) Vk.vkDestroyDevice(_device, IntPtr.Zero);
+            _validation?.Dispose();
             Vk.vkDestroyInstance(_instance, IntPtr.Zero);
             throw;
         }
@@ -160,13 +179,17 @@ public sealed unsafe class VulkanDevice : IRhiDevice
     internal ulong PipelineLayoutHandle => _pipelineLayout;
     internal bool IsDisposed { get; private set; }
 
+    /// <summary>What the validation layer reported, for a device built to be validated where the layer is installed;
+    /// null otherwise.</summary>
+    internal VulkanValidation? Validation => _validation;
+
     /// <summary>The <see cref="VulkanBackend.IsSupported"/> probe: loader present, an instance
     /// comes up, and some device has a graphics queue + shaderDrawParameters.</summary>
     internal static bool Probe()
     {
         try
         {
-            var instance = CreateInstance();
+            var instance = CreateInstance(validate: false, out _);
             try
             {
                 _ = PickPhysicalDevice(instance);
@@ -185,15 +208,20 @@ public sealed unsafe class VulkanDevice : IRhiDevice
 
     // ── IRhiDevice ──────────────────────────────────────────────────────────────────────────────
 
-    public IRhiRenderTarget CreateRenderTarget(int width, int height)
+    public IRhiRenderTarget CreateRenderTarget(int width, int height) =>
+        CreateRenderTarget(width, height, FormatR8G8B8A8Unorm);
+
+    /// <summary>A render target in <paramref name="format"/>, one of <see cref="TargetFormats"/>: the offscreen RGBA,
+    /// or the BGRA a swapchain may pick, which a test draws into as a window's image (#1963).</summary>
+    internal IRhiRenderTarget CreateRenderTarget(int width, int height, uint format)
     {
         // COLOR_ATTACHMENT (written) | TRANSFER_SRC (readback) | SAMPLED (composited as a layer).
         const uint usage = 0x10 | 0x1 | 0x4;
-        var (image, memory, view) = CreateImage(width, height, FormatR8G8B8A8Unorm, usage);
-        var renderPass = RenderPass(FormatR8G8B8A8Unorm);
+        var (image, memory, view) = CreateImage(width, height, format, usage);
+        var renderPass = RenderPass(format);
         var framebuffer = CreateFramebuffer(renderPass, view, width, height);
         return new VulkanRenderTarget(this, image, memory, view, framebuffer, renderPass,
-            FormatR8G8B8A8Unorm, width, height);
+            format, width, height);
     }
 
     public IRhiTexture CreateTexture(TextureData data)
@@ -430,6 +458,31 @@ public sealed unsafe class VulkanDevice : IRhiDevice
         Vk.Check(Vk.vkQueueWaitIdle(_queue), "queue wait");
         Vk.vkFreeCommandBuffers(_device, _commandPool, 1, &command);
         target.MarkRendered();
+        _encoding = false;
+    }
+
+    /// <summary>Waits on a signalled <paramref name="semaphore"/> with nothing to do, and for the queue: what a
+    /// swapchain does with the acquire a frame that threw left signalled, before it lets go of the image (#1964).</summary>
+    internal void Consume(ulong semaphore)
+    {
+        var waitStage = 0x10000u; // ALL_COMMANDS: nothing is recorded, the wait is all there is
+        var submitInfo = new VkSubmitInfo
+        {
+            SType = VkStructureType.SubmitInfo,
+            WaitSemaphoreCount = 1,
+            PWaitSemaphores = (IntPtr)(&semaphore),
+            PWaitDstStageMask = (IntPtr)(&waitStage),
+        };
+        Vk.Check(Vk.vkQueueSubmit(_queue, 1, &submitInfo, 0), "queue submit");
+        Vk.Check(Vk.vkQueueWaitIdle(_queue), "queue wait");
+    }
+
+    /// <summary>Frees a pass's command buffer unsubmitted and takes the next pass: what a pass that threw before its
+    /// submit leaves (<see cref="VulkanCommandList.Dispose"/>). A buffer still recording may be freed, and nothing
+    /// it recorded runs.</summary>
+    internal void Abandon(IntPtr command)
+    {
+        Vk.vkFreeCommandBuffers(_device, _commandPool, 1, &command);
         _encoding = false;
     }
 
@@ -767,13 +820,11 @@ public sealed unsafe class VulkanDevice : IRhiDevice
             SrcStageMask = 0x400, DstStageMask = 0x80,   // COLOR_ATTACHMENT_OUTPUT → FRAGMENT_SHADER
             SrcAccessMask = 0x100, DstAccessMask = 0x20,  // COLOR_ATTACHMENT_WRITE → SHADER_READ
         };
-        // A presented image is read by the display engine, not by a shader: nothing downstream in
-        // this device waits on it, and the semaphore the present waits on is the real ordering.
-        if (finalLayout == LayoutPresentSrc)
-        {
-            dependencies[1].DstStageMask = 0x2000;  // BOTTOM_OF_PIPE
-            dependencies[1].DstAccessMask = 0;
-        }
+        // The same dependency for a presented image as for a sampled one: a render pass is compatible with
+        // a pipeline only when their dependencies match, and every pipeline is made against the sampled
+        // pass, so a presented image's pass with its own dependency (BOTTOM_OF_PIPE, no access) bound
+        // pipelines it does not accept (#1963). For the display engine the extra wait costs nothing: the
+        // semaphore the present waits on is the real ordering.
         var createInfo = new VkRenderPassCreateInfo
         {
             SType = VkStructureType.RenderPassCreateInfo,
@@ -954,15 +1005,17 @@ public sealed unsafe class VulkanDevice : IRhiDevice
         return (buffer, memory, (IntPtr)mapped);
     }
 
-    private static IntPtr CreateInstance()
+    private static IntPtr CreateInstance(bool validate, out bool validating)
     {
+        validating = false;
         var extensions = new List<string>();
         uint flags = 0;
         // Dev hosts running through MoltenVK need portability enumeration; Android/Windows/Linux
         // loaders don't expose the extension and take the plain path.
         // Presentation: a surface to draw at, and the platform's way of naming one. Absent on a
         // headless host, where the backend stays exactly what it was — offscreen.
-        foreach (var surfaceExtension in (string[])["VK_KHR_surface", "VK_KHR_android_surface", "VK_KHR_win32_surface"])
+        foreach (var surfaceExtension in (string[])["VK_KHR_surface", "VK_KHR_android_surface", "VK_KHR_win32_surface",
+                     HeadlessSurface.Extension])
             if (InstanceExtensionPresent(surfaceExtension))
                 extensions.Add(surfaceExtension);
 
@@ -973,8 +1026,7 @@ public sealed unsafe class VulkanDevice : IRhiDevice
         }
 
         var layers = new List<string>();
-        if (Environment.GetEnvironmentVariable("EQ_VULKAN_VALIDATION") == "1" &&
-            LayerPresent("VK_LAYER_KHRONOS_validation"))
+        if (validate && LayerPresent(VulkanValidation.Layer))
         {
             // DEV-ONLY plumbing: the brew layer manifest carries a bare file name, which the
             // loader dlopens against the process's DYLD paths — and a .NET host has no
@@ -986,7 +1038,14 @@ public sealed unsafe class VulkanDevice : IRhiDevice
                       "/usr/local/lib/libVkLayer_khronos_validation.dylib"])
                 if (System.Runtime.InteropServices.NativeLibrary.TryLoad(candidate, out _))
                     break;
-            layers.Add("VK_LAYER_KHRONOS_validation");
+            layers.Add(VulkanValidation.Layer);
+            // Its messages are kept by a debug-utils messenger the device attaches (VulkanValidation), where the
+            // layer's default printed them to a console no test reads.
+            if (InstanceExtensionPresent(VulkanValidation.Extension) || LayerExtensionPresent(VulkanValidation.Layer, VulkanValidation.Extension))
+            {
+                extensions.Add(VulkanValidation.Extension);
+                validating = true;
+            }
         }
 
         using var extensionNames = new Utf8StringArray(extensions);
@@ -1106,18 +1165,30 @@ public sealed unsafe class VulkanDevice : IRhiDevice
         return device;
     }
 
-    private static bool InstanceExtensionPresent(string name)
+    private static bool InstanceExtensionPresent(string name) => LayerExtensionPresent(null, name);
+
+    /// <summary>Whether <paramref name="layer"/> offers the instance extension <paramref name="name"/>, or the loader
+    /// and its drivers do when <paramref name="layer"/> is null: the validation layer brings its own debug utils.</summary>
+    private static bool LayerExtensionPresent(string? layer, string name)
     {
-        uint count = 0;
-        if (Vk.vkEnumerateInstanceExtensionProperties(null, &count, null) != Vk.Success || count == 0) return false;
-        var properties = new VkExtensionProperties[count];
-        fixed (VkExtensionProperties* propertyPtr = properties)
+        var layerName = layer is null ? IntPtr.Zero : Marshal.StringToCoTaskMemUTF8(layer);
+        try
         {
-            if (Vk.vkEnumerateInstanceExtensionProperties(null, &count, propertyPtr) != Vk.Success) return false;
-            for (var i = 0; i < count; i++)
-                if (Vk.FixedName(propertyPtr[i].ExtensionName) == name) return true;
+            uint count = 0;
+            if (Vk.vkEnumerateInstanceExtensionProperties((byte*)layerName, &count, null) != Vk.Success || count == 0) return false;
+            var properties = new VkExtensionProperties[count];
+            fixed (VkExtensionProperties* propertyPtr = properties)
+            {
+                if (Vk.vkEnumerateInstanceExtensionProperties((byte*)layerName, &count, propertyPtr) != Vk.Success) return false;
+                for (var i = 0; i < count; i++)
+                    if (Vk.FixedName(propertyPtr[i].ExtensionName) == name) return true;
+            }
+            return false;
         }
-        return false;
+        finally
+        {
+            if (layerName != IntPtr.Zero) Marshal.FreeCoTaskMem(layerName);
+        }
     }
 
     private static bool DeviceExtensionPresent(IntPtr physicalDevice, string name)
@@ -1171,6 +1242,7 @@ public sealed unsafe class VulkanDevice : IRhiDevice
             Vk.vkDestroyCommandPool(_device, _commandPool, IntPtr.Zero);
             Vk.vkDestroyDevice(_device, IntPtr.Zero);
         }
+        _validation?.Dispose();
         if (_instance != IntPtr.Zero) Vk.vkDestroyInstance(_instance, IntPtr.Zero);
     }
 }
