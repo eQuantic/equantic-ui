@@ -100,6 +100,10 @@ import { Pagination } from './components/Pagination';
 import { PageIndicator } from './components/PageIndicator';
 import { Tooltip } from './components/Tooltip';
 import { Tabs } from './components/Tabs';
+import { AppBar } from './components/AppBar';
+import { BottomNavigation } from './components/BottomNavigation';
+import { IconButton } from './components/IconButton';
+import { NavItem } from './components/NavItem';
 import { SearchField } from './components/SearchField';
 import { TextInput } from './components/TextInput';
 import { Currency } from './components/Currency';
@@ -383,7 +387,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'switch-off': still(new Switch(false)),
     'progress-determinate': still(new ProgressBar(0.42)),
     'progress-indeterminate': still(new ProgressBar()),
-    avatar: still(new Avatar('EM', 'large', 'Edgar')),
+    avatar: still(new Avatar(VisualNode.fromString('EM'), 'large', 'Edgar')),
+    'avatar-empty-initials': still(new Avatar(VisualNode.fromString(''), 'large')),
     'column-of-text': still(
       column(
         12,
@@ -631,13 +636,30 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'chip-selected': still(new Chip(VisualNode.fromString('Chosen'), 'filter', true)),
     divider: still(new Divider()),
     'divider-vertical': still(new Divider('none', 'vertical')),
-    banner: still(new Banner('destructive', 'Careful', 'Something needs attention')),
-    toast: still(new Toast('Card removed', 'info', 'Undo', () => {})),
+    banner: still(new Banner('destructive', VisualNode.fromString('Careful'), VisualNode.fromString('Something needs attention'))),
+    toast: still(new Toast(VisualNode.fromString('Card removed'), 'info', VisualNode.fromString('Undo'), () => {})),
     stepper: still(new Stepper(3)),
     'stepper-labelled': still(Object.assign(new Stepper(3), { label: 'quantity' })),
     pagination: still(new Pagination(5, 2)),
     'page-indicator': still(new PageIndicator(4, 1)),
-    tooltip: still(new Tooltip(new Text('hover', 'bodyM', photonTheme.textPrimary), 'the tip')),
+    tooltip: still(new Tooltip(new Text('hover', 'bodyM', photonTheme.textPrimary), VisualNode.fromString('the tip'))),
+    'tooltip-escaped-message': still(
+      new Tooltip(new Text('save', 'bodyM', photonTheme.textPrimary), VisualNode.fromString('Save & close <now>')),
+    ),
+    'tooltips-component-messages': still(
+      column(
+        8,
+        new Tooltip(new Text('one', 'bodyM', photonTheme.textPrimary), new Button(VisualNode.fromString('Save'))),
+        new Tooltip(new Text('two', 'bodyM', photonTheme.textPrimary), new Button(VisualNode.fromString('Discard'))),
+      ),
+    ),
+    'tooltip-empty-message': still(
+      column(
+        8,
+        new Tooltip(new Text('one', 'bodyM', photonTheme.textPrimary), new Box(new BoxStyle({ width: 8 }))),
+        new Tooltip(new Text('two', 'bodyM', photonTheme.textPrimary), new Box(new BoxStyle({ width: 8 }))),
+      ),
+    ),
     tabs: still(new Tabs(['One', 'Two', 'Three'], 1)),
     'search-field': still(new SearchField('term')),
     'text-input': still(new TextInput('value', null, new Text('Label'))),
@@ -668,7 +690,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ),
       ),
     ),
-    'empty-state': still(new EmptyState(new Icon(IconGlyph.fromIcons('search')), 'Nothing here', 'Try another term')),
+    'empty-state': still(new EmptyState(new Icon(IconGlyph.fromIcons('search')), VisualNode.fromString('Nothing here'), VisualNode.fromString('Try another term'))),
     'icon-even-odd': still(new Icon(new IconGlyph('ring', 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10z', 'fill', '0 0 24 24', 2, true))),
     'menu-closed': still(new Menu(new Button(VisualNode.fromString('Open')), [new MenuItem('One'), new MenuItem('Two')])),
     'context-menu-closed': still(
@@ -678,9 +700,9 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       ]),
     ),
     dialog: still(
-      new Dialog('Delete this?', 'It cannot be undone.', [
-        new DialogAction('Cancel', null, 'ghost'),
-        new DialogAction('Delete'),
+      new Dialog(VisualNode.fromString('Delete this?'), VisualNode.fromString('It cannot be undone.'), [
+        new DialogAction(VisualNode.fromString('Cancel'), null, 'ghost'),
+        new DialogAction(VisualNode.fromString('Delete')),
       ]),
     ),
     'list-item': still(new ListItem(VisualNode.fromString('Title'), VisualNode.fromString('and a subtitle'))),
@@ -831,6 +853,44 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'merge-a-checkbox-and-its-description': still(
       new MergeSemantics(
         line(false, new Checkbox(true, null, VisualNode.fromString('Agree')), new Text('to the terms', 'bodyM', photonTheme.textPrimary)),
+      ),
+    ),
+    // A merge that is a HEADING (#1611), and the navigation's content half: the C# fixture's cases, written alike.
+    'merge-a-heading-over-a-text': still(new MergeSemantics(new Text('Inbox', 'title', photonTheme.textPrimary), 1)),
+    'merge-a-heading-over-a-row': still(
+      new MergeSemantics(
+        line(false, new Text('Acme', 'title', photonTheme.textPrimary), new Text('beta', 'caption', photonTheme.textPrimary)),
+        1,
+      ),
+    ),
+    'merge-a-heading-over-an-image': still(new MergeSemantics(new Image('/logo.png', 96, 24, 'cover', 'Acme'), 1)),
+    'merge-a-heading-keeps-a-control': still(
+      new MergeSemantics(
+        line(
+          false,
+          new Text('Inbox', 'title', photonTheme.textPrimary),
+          new Pressable(new Text('Close', 'bodyM', photonTheme.textPrimary), () => {}),
+        ),
+        2,
+      ),
+    ),
+    'app-bar-row-title': still(
+      new AppBar(line(false, new Text('Acme'), new Text('beta', 'caption')), null, [
+        new IconButton(new Icon(IconGlyph.fromIcons('search')), 'Search'),
+        new Text('Help'),
+      ]),
+    ),
+    'bottom-navigation-node-icons': still(
+      new BottomNavigation(
+        [
+          Object.assign(
+            new NavItem(new Icon(IconGlyph.fromIcons('person')), 'Home', new Icon(IconGlyph.fromIcons('heart'))),
+            { badgeCount: 2 },
+          ),
+          new NavItem(new Icon(new IconGlyph('pack', 'M1 1h3v3H1z')), 'Pack'),
+          new NavItem(new Icon(IconGlyph.fromIcons('mail'), null, photonTheme.textPrimary), 'Mail'),
+        ],
+        0,
       ),
     ),
     'merge-read-content': still(

@@ -1190,6 +1190,8 @@ export interface GroupNode extends VisualNodeValue {
 export interface MergeSemanticsNode extends VisualNodeValue {
   nodeKind: 'mergeSemantics';
   child: VisualNodeValue;
+  /** 1 to 6 when the stop is a heading, else null or absent (a payload may predate the field). */
+  headingLevel?: number | null;
 }
 
 /** A subtree a reader passes over (C# twin: ExcludeSemantics). */
@@ -1204,6 +1206,8 @@ export interface ExcludeSemanticsNode extends VisualNodeValue {
 export interface LabelPartNode extends VisualNodeValue {
   nodeKind: 'labelPart';
   child: VisualNodeValue;
+  /** Whether it names only the container around it, never a control beside it; absent reads as false. */
+  namesContainer?: boolean;
 }
 
 /** The part that describes its nearest nameable (C# twin: DescriptionPart, #1916). */

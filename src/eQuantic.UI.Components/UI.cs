@@ -394,7 +394,7 @@ public static class UI
     /// a switch beside its label is heard as the switch. With none, it is a group named by what it says.
     /// It draws nothing and adds no geometry.
     /// </summary>
-    public static MergeSemantics MergeSemantics(VisualNode child) => new MergeSemantics(child);
+    public static MergeSemantics MergeSemantics(VisualNode child, int? headingLevel = null) => new MergeSemantics(child, headingLevel);
 
     /// <summary>
     /// A subtree a reader passes over, on every target: drawn for the eye and heard by no one, for what
@@ -582,8 +582,10 @@ public static class UI
 
     /// <summary>The GDPR/LGPD consent card — drawn while the visitor's answer is unknown, gone after
     /// it; <paramref name="policyHref"/> adds the privacy-policy link the card should never lack.</summary>
-    public static CookieConsent CookieConsent(string? policyHref = null, NoticeTheme? style = null) =>
-        new CookieConsent(policyHref, style);
+    public static CookieConsent CookieConsent(string? policyHref = null, VisualNode? title = null,
+        VisualNode? content = null, VisualNode? accept = null, VisualNode? reject = null, VisualNode? policy = null,
+        NoticeTheme? style = null) =>
+        new CookieConsent(policyHref, title, content, accept, reject, policy, style);
 
     /// <summary>The surface container (spec A13).</summary>
     public static Card Card(VisualNode child, CardKind kind = CardKind.Elevated, CardTheme? style = null) =>
@@ -610,14 +612,15 @@ public static class UI
         // Fully qualified deliberately: the shadowing bites INSIDE this class too.
         eQuantic.UI.Components.Badge.AsDot(variant);
 
-    /// <summary>Initials avatar.</summary>
-    public static Avatar Avatar(string initials, SizeVariant size = SizeVariant.Medium,
+    /// <summary>Initials avatar: its <paramref name="child"/> is drawn whole, and none draws the person glyph.</summary>
+    public static Avatar Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium,
         string? name = null, BadgeTheme? style = null) =>
-        new Avatar(initials, size, name, style);
+        new Avatar(child, size, name, style);
 
     /// <summary>Inline status banner.</summary>
-    public static Banner Banner(Variant status, string title, string? body = null, NoticeTheme? style = null) =>
-        new Banner(status, title, body, style);
+    public static Banner Banner(Variant status, VisualNode title, VisualNode? content = null,
+        NoticeTheme? style = null) =>
+        new Banner(status, title, content, style);
 
     /// <summary>A check, with the tail a form row needs: the title beside the box, which names it, and the
     /// disabled bit a batch operation turns on across a whole list.</summary>
@@ -793,8 +796,9 @@ public static class UI
         new IconButton(glyph, label, kind, size, onPressed, style);
 
     /// <summary>The nothing-here state (spec B12).</summary>
-    public static EmptyState EmptyState(Icon icon, string title, string? body = null, BadgeTheme? style = null) =>
-        new EmptyState(icon, title, body, style);
+    public static EmptyState EmptyState(VisualNode icon, VisualNode title, VisualNode? content = null,
+        BadgeTheme? style = null) =>
+        new EmptyState(icon, title, content, style);
 
     /// <summary>The segmented picker (spec B7) — one row of mutually exclusive choices.
     /// <paramref name="stretch"/> is the tail: true fills the width evenly (the default a settings
@@ -815,18 +819,22 @@ public static class UI
         Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null) =>
         new BottomNavigation(items, selected, onSelect, style, destinationBuilder);
 
-    /// <summary>The same destinations stood on their side for a wide window (spec B4). Hand both
-    /// this and the bar the SAME item list inside an AdaptiveNode and the shell follows the window.</summary>
+    /// <summary>The same destinations stood on their side for a wide window (spec B4). Inside an AdaptiveNode, hand
+    /// this and the bar items built for each arm: an item carries nodes, and a node belongs to one tree.</summary>
     public static NavigationRail NavigationRail(IReadOnlyList<NavItem> items, int selected,
-        Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null) =>
-        new NavigationRail(items, selected, onSelect, style, destinationBuilder);
+        Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null,
+        VisualNode? leading = null) =>
+        new NavigationRail(items, selected, onSelect, style, destinationBuilder, leading);
 
     /// <summary>The sliding panel for everything past a rail's worth of destinations.</summary>
     public static Drawer Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null) =>
         new Drawer(content, open, onDismiss, style);
 
-    /// <summary>The bar across the top of a screen (spec B3) — Leading and Actions are init slots.</summary>
-    public static AppBar AppBar(string title, NavigationTheme? style = null) => new AppBar(title, style);
+    /// <summary>The bar across the top of a screen (spec B3): its title, leading slot and actions are nodes, and the
+    /// title is the screen's one level-1 heading.</summary>
+    public static AppBar AppBar(VisualNode title, VisualNode? leading = null, IReadOnlyList<VisualNode>? actions = null,
+        NavigationTheme? style = null) =>
+        new AppBar(title, leading, actions, style);
 
     /// <summary>WHERE you are in a hierarchy (spec B20), and the way back up: a link for each ancestor, the
     /// current page last.</summary>
@@ -855,6 +863,13 @@ public static class UI
     public static ListView ListView(int count, float itemExtent, Func<int, VisualNode> itemBuilder,
         SizeValue width = default, SizeValue height = default) =>
         new ListView(count, itemExtent, itemBuilder) { Width = width, Height = height };
+
+    /// <summary>A scroll view of slivers along one axis, each building only what is in view: lists one after another,
+    /// and an app's own slivers (#2065). <paramref name="cacheExtent"/> is how far beyond each edge content stays
+    /// built, in points.</summary>
+    public static CustomScrollView CustomScrollView(IReadOnlyList<Sliver> slivers, SizeValue width = default,
+        SizeValue height = default, float cacheExtent = 250) =>
+        new CustomScrollView(slivers) { Width = width, Height = height, CacheExtent = cacheExtent };
 
     /// <summary>A tree of nodes, loaded as they open, walked by the keyboard as the WAI-ARIA tree pattern;
     /// given a height, it scrolls and keeps the keyboard's item in view (#1530). Its nodes are renamed and
@@ -899,18 +914,18 @@ public static class UI
         new ListDetail(list, detail, onBack, style);
 
     /// <summary>Modal dialog with its action row.</summary>
-    public static Dialog Dialog(string title, string body, DialogAction[] actions,
+    public static Dialog Dialog(VisualNode title, VisualNode content, DialogAction[] actions,
         bool dismissible = false, Action? onDismiss = null, ModalTheme? style = null) =>
-        new Dialog(title, body, actions, dismissible, onDismiss, style);
+        new Dialog(title, content, actions, dismissible, onDismiss, style);
 
     /// <summary>Transient confirmation (spec B15).</summary>
-    public static Toast Toast(string message, Variant status = Variant.Info,
-        string? actionLabel = null, Action? onAction = null, NoticeTheme? style = null) =>
-        new Toast(message, status, actionLabel, onAction, style);
+    public static Toast Toast(VisualNode content, Variant status = Variant.Info,
+        VisualNode? action = null, Action? onAction = null, NoticeTheme? style = null) =>
+        new Toast(content, status, action, onAction, style);
 
     /// <summary>Hover hint anchored to its child.</summary>
-    public static Tooltip Tooltip(VisualNode child, string text, MenuTheme? style = null) =>
-        new Tooltip(child, text, style);
+    public static Tooltip Tooltip(VisualNode child, VisualNode message, MenuTheme? style = null) =>
+        new Tooltip(child, message, style);
 
     /// <summary>Loading placeholder (spec B16).</summary>
     public static Skeleton Skeleton(SkeletonShape shape, float width, float height = 0,

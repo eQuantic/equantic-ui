@@ -16,10 +16,9 @@ docs/DESKTOP-PLAN.md PhotonHost.cs 1
 docs/DESKTOP-PLAN.md PhotonWindow.cs 2
 docs/HANDOFF-FIDELITY-AUDIT.md Accordion.cs 9
 docs/HANDOFF-FIDELITY-AUDIT.md AndroidTextService.cs 3
-docs/HANDOFF-FIDELITY-AUDIT.md AppBar.cs 7
-docs/HANDOFF-FIDELITY-AUDIT.md Avatar.cs 8
+docs/HANDOFF-FIDELITY-AUDIT.md AppBar.cs 4
 docs/HANDOFF-FIDELITY-AUDIT.md Badge.cs 4
-docs/HANDOFF-FIDELITY-AUDIT.md BottomNavigation.cs 9
+docs/HANDOFF-FIDELITY-AUDIT.md BottomNavigation.cs 8
 docs/HANDOFF-FIDELITY-AUDIT.md BottomSheet.cs 10
 docs/HANDOFF-FIDELITY-AUDIT.md Button.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md Card.cs 2
@@ -28,7 +27,7 @@ docs/HANDOFF-FIDELITY-AUDIT.md Chip.cs 10
 docs/HANDOFF-FIDELITY-AUDIT.md ColorToken.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md CoreTextService.cs 2
 docs/HANDOFF-FIDELITY-AUDIT.md DataTable.cs 2
-docs/HANDOFF-FIDELITY-AUDIT.md Dialog.cs 8
+docs/HANDOFF-FIDELITY-AUDIT.md Dialog.cs 6
 docs/HANDOFF-FIDELITY-AUDIT.md EmitVisitor.Chrome.cs 5
 docs/HANDOFF-FIDELITY-AUDIT.md EmitVisitor.Containers.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md EmitVisitor.Interaction.cs 5

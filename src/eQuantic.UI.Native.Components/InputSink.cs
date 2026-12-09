@@ -228,6 +228,19 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
         });
     }
 
+    /// <summary>Where files may be dropped (#1216), registered wherever it is: only the part on screen takes a drop.</summary>
+    public void Add(DropRegion region)
+    {
+        var placed = Place(region.Bounds);
+        Note(regions.Drops, regions.Drops.Count, region.Bounds, region.Bounds);
+        regions.Drops.Add(region with
+        {
+            Bounds = placed,
+            Visible = !Visible(placed) ? placed with { Width = 0, Height = 0 }
+                : Clip is { } clip ? Intersect(clip, placed) : placed,
+        });
+    }
+
     /// <summary>
     /// A sortable list or item, registered WHEREVER it is (see <see cref="SortRegion"/>): placing an item
     /// counts the ones scrolled out of sight, and only the part on screen takes a press.

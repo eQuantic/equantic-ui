@@ -118,10 +118,7 @@ public class HeadingOutlineTests
     [Fact]
     public void TheAppBarTitleIsTheScreensLevelOneHeading()
     {
-        var tree = Render(new AppBar("Portfolio")
-        {
-            Leading = new IconButton(new Icon(Icons.ChevronLeft), "Back"),
-        });
+        var tree = Render(new AppBar("Portfolio", leading: new IconButton(new Icon(Icons.ChevronLeft), "Back")));
 
         var headings = Walk(tree).Where(n => n.Tag.StartsWith('h')).ToArray();
         headings.Should().ContainSingle("a screen has one level-1, and the bar is what names it")

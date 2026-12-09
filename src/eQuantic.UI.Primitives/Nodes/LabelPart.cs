@@ -30,6 +30,12 @@ namespace eQuantic.UI.Primitives;
 /// </para>
 ///
 /// <para>
+/// <see cref="NamesContainer"/> narrows a part to the container around it: a dialog's title says what the dialog is
+/// called, whatever fields stand beside it in the same column. Without it, one unlabelled field beside the title would
+/// take the title as its name, and two would be refused.
+/// </para>
+///
+/// <para>
 /// The name is this vocabulary's own word. Flutter marks a dialog's title with <c>Semantics(namesRoute: true)</c>,
 /// AppKit names a container by its title element and a field by its <c>accessibilityTitleUIElement</c>, Android a field
 /// by the view whose <c>labelFor</c> points at it: four platforms that would need the node if the web had never existed.
@@ -43,6 +49,18 @@ public sealed class LabelPart : SingleChildNode
         : base(child)
     {
     }
+
+    /// <summary>
+    /// Whether the part names only the nameable CONTAINER around it, never a control beside it. A part that sets it
+    /// passes every control in the node it stands in, is never refused for holding several, and is taken by the first
+    /// container that names itself (a modal <see cref="Overlay"/>, a <see cref="Group"/>, a <see cref="LiveRegion"/>)
+    /// or by a control it stands inside. It is the state the naming rule already puts a part in once it has passed a
+    /// node holding a control, here born with the part. False by default: the part reaches what it reaches without it.
+    /// <para>
+    /// Flutter's <c>Semantics(namesRoute: true)</c>: the flag names the route, never the nearest control.
+    /// </para>
+    /// </summary>
+    public bool NamesContainer { get; init; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

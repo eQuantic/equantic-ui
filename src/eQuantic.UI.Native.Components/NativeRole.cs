@@ -4,7 +4,7 @@ namespace eQuantic.UI.Native.Components;
 
 /// <summary>
 /// What ONE <see cref="SemanticRole"/> IS to each native accessibility API — every answer a role owes
-/// the three bridges, in the one place that is neither macOS, nor iOS, nor Android.
+/// the four bridges, in the one place that is neither macOS, nor iOS, nor Android, nor Windows.
 ///
 /// <para>
 /// IT USED TO LIVE IN THE SHELLS, as three switches that each ended in a catch-all:
@@ -36,6 +36,15 @@ namespace eQuantic.UI.Native.Components;
 /// </param>
 /// <param name="UIKit">The trait VoiceOver announces the element by. <see cref="UIKitTrait"/> says
 /// why the trait is named here rather than valued.</param>
+/// <param name="Uia">
+/// The UI Automation control type Narrator and every other Windows reader announce the element by
+/// (#310). The words are the ones Chromium's Windows provider gives the same ARIA role
+/// (<c>ax_platform_node_win.cc</c>, which is also what Flutter's Windows embedder exposes), which are
+/// Core-AAM's; where a row departs, it says why. Chromium sometimes names a control type and then
+/// SUPPLIES its own localized word for it (a column header is a DataItem it calls "column header"):
+/// this framework ships no words, so such a row takes the control type UI Automation already names in
+/// the reader's own language, the rule the Android tab's row follows.
+/// </param>
 /// <param name="Activatable">
 /// Whether a tap on this DOES something — the roles that carry a handler. Android has to declare
 /// <c>ACTION_CLICK</c> up front, so it asks the role; the Apple bridges instead offer the press
@@ -73,7 +82,7 @@ namespace eQuantic.UI.Native.Components;
 /// UIKit's alone, and a row rather than a role the iOS bridge would have to know (#338).
 /// </param>
 public readonly record struct NativeRole(
-    string AppKit, string Android, UIKitTrait UIKit, bool Activatable, bool Adjustable,
+    string AppKit, string Android, UIKitTrait UIKit, UiaControlType Uia, bool Activatable, bool Adjustable,
     string? AppKitSubrole = null, bool UIKitCheckAsSelected = false)
 {
     /// <summary>
@@ -88,47 +97,52 @@ public readonly record struct NativeRole(
     public static NativeRole Of(SemanticRole role) => role switch
     {
         SemanticRole.StaticText =>
-            new("AXStaticText", "android.widget.TextView", UIKitTrait.StaticText,
+            new("AXStaticText", "android.widget.TextView", UIKitTrait.StaticText, UiaControlType.Text,
                 Activatable: false, Adjustable: false),
 
         SemanticRole.Button =>
-            new("AXButton", "android.widget.Button", UIKitTrait.Button,
+            new("AXButton", "android.widget.Button", UIKitTrait.Button, UiaControlType.Button,
                 Activatable: true, Adjustable: false),
 
         // Android has no link class. A link is announced by what it DOES, and what it does here is
         // exactly what a button does.
         SemanticRole.Link =>
-            new("AXLink", "android.widget.Button", UIKitTrait.Link,
+            new("AXLink", "android.widget.Button", UIKitTrait.Link, UiaControlType.Hyperlink,
                 Activatable: true, Adjustable: false),
 
         // A text field carries no UIKit trait — UITextField carries none either; what identifies it
         // is that it has a value and takes the keyboard.
         SemanticRole.TextField =>
-            new("AXTextField", "android.widget.EditText", UIKitTrait.None,
+            new("AXTextField", "android.widget.EditText", UIKitTrait.None, UiaControlType.Edit,
                 Activatable: true, Adjustable: false),
 
+        // An Edit to UI Automation as a single-line field is: Chromium gives a text area the same
+        // control type, and what tells the two apart is the text it holds.
         SemanticRole.CodeField =>
-            new("AXTextArea", "android.widget.EditText", UIKitTrait.None,
+            new("AXTextArea", "android.widget.EditText", UIKitTrait.None, UiaControlType.Edit,
                 Activatable: true, Adjustable: false),
 
         // The one role that takes the ADJUST gesture and no tap.
         SemanticRole.Slider =>
-            new("AXSlider", "android.widget.SeekBar", UIKitTrait.Adjustable,
+            new("AXSlider", "android.widget.SeekBar", UIKitTrait.Adjustable, UiaControlType.Slider,
                 Activatable: false, Adjustable: true),
 
         SemanticRole.Image =>
-            new("AXImage", "android.widget.ImageView", UIKitTrait.Image,
+            new("AXImage", "android.widget.ImageView", UIKitTrait.Image, UiaControlType.Image,
                 Activatable: false, Adjustable: false),
 
         // Both checks are AXCheckBox to AppKit — macOS has no switch role; the DISTINCTION lives in
         // SemanticRole for the mobile bridges, which do (UISwitch trait, Switch class). UIKit has
         // neither role: a UISwitch itself reports the button trait and puts its state in the value.
         SemanticRole.Checkbox =>
-            new("AXCheckBox", "android.widget.CheckBox", UIKitTrait.Button,
+            new("AXCheckBox", "android.widget.CheckBox", UIKitTrait.Button, UiaControlType.CheckBox,
                 Activatable: true, Adjustable: false),
 
+        // A Button on Windows, whose Toggle pattern carries the state: Chromium's word for a switch,
+        // which it then calls "switch" in words it ships. Narrator reads a button that toggles as a
+        // toggle button, in the reader's own language.
         SemanticRole.Switch =>
-            new("AXCheckBox", "android.widget.Switch", UIKitTrait.Button,
+            new("AXCheckBox", "android.widget.Switch", UIKitTrait.Button, UiaControlType.Button,
                 Activatable: true, Adjustable: false),
 
         // One cell of a two-dimensional composite, and the row this table was written to find: it
@@ -139,14 +153,14 @@ public readonly record struct NativeRole(
         // calendars report a button whose picked-ness is the Selected trait, which the bridge
         // already adds from SemanticNode.Selected.
         SemanticRole.GridCell =>
-            new("AXCell", "android.widget.Button", UIKitTrait.Button,
+            new("AXCell", "android.widget.Button", UIKitTrait.Button, UiaControlType.DataItem,
                 Activatable: true, Adjustable: false),
 
         // Something REPORTING how far along it is, which is why it is not a Slider on any of the
         // three: AXProgressIndicator is not AXSlider, a ProgressBar is not a SeekBar, and a bridge
         // that called it a slider would offer gestures that do nothing.
         SemanticRole.ProgressIndicator =>
-            new("AXProgressIndicator", "android.widget.ProgressBar", UIKitTrait.UpdatesFrequently,
+            new("AXProgressIndicator", "android.widget.ProgressBar", UIKitTrait.UpdatesFrequently, UiaControlType.ProgressBar,
                 Activatable: false, Adjustable: false),
 
         // The container role (#187): a stop that is READ and then WALKED INTO, which is the whole
@@ -155,7 +169,7 @@ public readonly record struct NativeRole(
         // accessibility CONTAINER whose children are the elements, and a trait here would make it a
         // stop that swallows its own.
         SemanticRole.Group =>
-            new("AXGroup", "android.view.ViewGroup", UIKitTrait.None,
+            new("AXGroup", "android.view.ViewGroup", UIKitTrait.None, UiaControlType.Group,
                 Activatable: false, Adjustable: false),
 
         // THE FIVE PRESSABLE ROLES that reached every bridge as Button until #338. AppKit's and
@@ -171,7 +185,7 @@ public readonly record struct NativeRole(
         // hears the chosen one as Selected, the way a segmented control's segment says it, and not
         // as a toggle's "1" or "0", which beside the button trait would be read out as a number.
         SemanticRole.Radio =>
-            new("AXRadioButton", "android.widget.RadioButton", UIKitTrait.Button,
+            new("AXRadioButton", "android.widget.RadioButton", UIKitTrait.Button, UiaControlType.RadioButton,
                 Activatable: true, Adjustable: false, UIKitCheckAsSelected: true),
 
         // One tab: a radio button whose SUBROLE says it is a tab, which is what NSTabView's own tabs
@@ -180,14 +194,14 @@ public readonly record struct NativeRole(
         // role description they ship as words — which this framework does not ship. So the class is
         // the plain View Core-AAM gives, which claims nothing, and the state says the rest.
         SemanticRole.Tab =>
-            new("AXRadioButton", "android.view.View", UIKitTrait.Button,
+            new("AXRadioButton", "android.view.View", UIKitTrait.Button, UiaControlType.TabItem,
                 Activatable: true, Adjustable: false, AppKitSubrole: "AXTabButton"),
 
         // One action in a menu. MenuItem is not a View on Android, and that is Core-AAM's answer on
         // purpose: TalkBack names nothing from it, which is how Android's own menus sound — the
         // item's words, then the activate hint — rather than "button".
         SemanticRole.MenuItem =>
-            new("AXMenuItem", "android.view.MenuItem", UIKitTrait.Button,
+            new("AXMenuItem", "android.view.MenuItem", UIKitTrait.Button, UiaControlType.MenuItem,
                 Activatable: true, Adjustable: false),
 
         // One choice in a list of them. The ONE departure from Core-AAM, whose AppKit answer is
@@ -196,7 +210,7 @@ public readonly record struct NativeRole(
         // NSPopUpButton's own items are, and those are AXMenuItem — the same AppKit word as a menu's
         // action, the way both checks are AXCheckBox: the difference rides the state, picked or not.
         SemanticRole.Option =>
-            new("AXMenuItem", "android.view.View", UIKitTrait.Button,
+            new("AXMenuItem", "android.view.View", UIKitTrait.Button, UiaControlType.ListItem,
                 Activatable: true, Adjustable: false),
 
         // One place a navigation bar, a rail or a list leads to, in a BUTTON's words on all three,
@@ -207,7 +221,7 @@ public readonly record struct NativeRole(
         // word would rename the row the moment it was picked. The ROLE is still its own, which is
         // what lets a bridge or a fixture tell it apart, and where the user is rides Current.
         SemanticRole.Destination =>
-            new("AXButton", "android.widget.Button", UIKitTrait.Button,
+            new("AXButton", "android.widget.Button", UIKitTrait.Button, UiaControlType.Button,
                 Activatable: true, Adjustable: false),
 
         // THE FOUR CONTAINERS AND THE TRIGGER that reached every bridge as something else until #500
@@ -233,7 +247,7 @@ public readonly record struct NativeRole(
         // isAccessibilityElement"), which a flat bridge does not build, so the row is a group's: no
         // trait, and the name.
         SemanticRole.TabBar =>
-            new("AXTabGroup", "android.widget.TabWidget", UIKitTrait.None,
+            new("AXTabGroup", "android.widget.TabWidget", UIKitTrait.None, UiaControlType.Tab,
                 Activatable: false, Adjustable: false),
 
         // A set of radios of which one is chosen. AXRadioGroup is AppKit's own role for one, and
@@ -241,7 +255,7 @@ public readonly record struct NativeRole(
         // radio-group role yet, and expects a radio button's ANCESTOR to be one, which a flat bridge
         // does not build either (#502). UIKit has no word for it.
         SemanticRole.RadioGroup =>
-            new("AXRadioGroup", "android.widget.RadioGroup", UIKitTrait.None,
+            new("AXRadioGroup", "android.widget.RadioGroup", UIKitTrait.None, UiaControlType.Group,
                 Activatable: false, Adjustable: false),
 
         // A field that shows one choice and opens the list of the others. The ONE departure from
@@ -257,7 +271,7 @@ public readonly record struct NativeRole(
         // the bridge already sets. An editable combobox, a text field with the list under it, takes
         // Core-AAM's own pair: the row below.
         SemanticRole.ComboBox =>
-            new("AXPopUpButton", "android.widget.Spinner", UIKitTrait.Button,
+            new("AXPopUpButton", "android.widget.Spinner", UIKitTrait.Button, UiaControlType.ComboBox,
                 Activatable: true, Adjustable: false),
 
         // A text field with the list under it (#1088), the code editor's go-to field: Core-AAM's own
@@ -265,7 +279,7 @@ public readonly record struct NativeRole(
         // field TalkBack calls an edit box and offers to type into. UIKit has no trait for it: a text
         // field reports none, and whether its list is open rides the expanded status the bridge sets.
         SemanticRole.EditableComboBox =>
-            new("AXComboBox", "android.widget.EditText", UIKitTrait.None,
+            new("AXComboBox", "android.widget.EditText", UIKitTrait.None, UiaControlType.ComboBox,
                 Activatable: true, Adjustable: false),
 
         // A layer that holds the screen until it is answered: AXGroup with the AXApplicationDialog
@@ -275,16 +289,18 @@ public readonly record struct NativeRole(
         // and a description of our own would be words this framework does not ship. TalkBack reads
         // android.app.Dialog as a dialog (Role.java, ROLE_DIALOG). UIKit has no dialog trait: a
         // modal layer says so with accessibilityViewIsModal on a CONTAINER, which a flat bridge
-        // cannot set, so the row is a group's and the name is the dialog's title.
+        // cannot set, so the row is a group's and the name is the dialog's title. UI Automation's word
+        // is Chromium's, a Window whose IsDialog property is true, which is what makes Narrator read the
+        // dialog's content as it opens.
         SemanticRole.Dialog =>
-            new("AXGroup", "android.app.Dialog", UIKitTrait.None,
+            new("AXGroup", "android.app.Dialog", UIKitTrait.None, UiaControlType.Window,
                 Activatable: false, Adjustable: false, AppKitSubrole: "AXApplicationDialog"),
 
         // A dialog that interrupts, the destructive confirm: Core-AAM's AXApplicationAlertDialog
         // subrole, and android.app.AlertDialog, the class TalkBack reads as an alert dialog
         // (ROLE_ALERT_DIALOG). Everything else is the dialog's row.
         SemanticRole.AlertDialog =>
-            new("AXGroup", "android.app.AlertDialog", UIKitTrait.None,
+            new("AXGroup", "android.app.AlertDialog", UIKitTrait.None, UiaControlType.Window,
                 Activatable: false, Adjustable: false, AppKitSubrole: "AXApplicationAlertDialog"),
 
         // A TABLE AND A GRID, their cells and their headers (#1081), in Core-AAM's words for the ARIA
@@ -300,24 +316,29 @@ public readonly record struct NativeRole(
         //
         // A header is ACTIVATABLE, as a grid's cell is, because activating one selects its column or
         // row, the way a press on it does; a table's cell is read and nothing else.
+        //
+        // UI Automation's words are Chromium's, a Table and a DataGrid of DataItems, with one departure:
+        // Chromium makes a header a DataItem too and then calls it "column header" or "row header" in
+        // words it ships. This framework ships none, and a header that read as a data item would lose
+        // what it is, so it is a HeaderItem, which UI Automation names in the reader's own language.
         SemanticRole.Table =>
-            new("AXTable", "android.widget.GridView", UIKitTrait.None,
+            new("AXTable", "android.widget.GridView", UIKitTrait.None, UiaControlType.Table,
                 Activatable: false, Adjustable: false),
 
         SemanticRole.Grid =>
-            new("AXTable", "android.widget.GridView", UIKitTrait.None,
+            new("AXTable", "android.widget.GridView", UIKitTrait.None, UiaControlType.DataGrid,
                 Activatable: false, Adjustable: false),
 
         SemanticRole.Cell =>
-            new("AXCell", "android.view.View", UIKitTrait.None,
+            new("AXCell", "android.view.View", UIKitTrait.None, UiaControlType.DataItem,
                 Activatable: false, Adjustable: false),
 
         SemanticRole.ColumnHeader =>
-            new("AXCell", "android.view.View", UIKitTrait.Header,
+            new("AXCell", "android.view.View", UIKitTrait.Header, UiaControlType.HeaderItem,
                 Activatable: true, Adjustable: false),
 
         SemanticRole.RowHeader =>
-            new("AXCell", "android.view.View", UIKitTrait.Header,
+            new("AXCell", "android.view.View", UIKitTrait.Header, UiaControlType.HeaderItem,
                 Activatable: true, Adjustable: false),
 
         // A TREE and its items (#1529), in Core-AAM's words for the ARIA roles the web half writes:
@@ -330,20 +351,22 @@ public readonly record struct NativeRole(
         // bridge does not build), and Apple's own outlines report a row as a button whose pick is the
         // Selected trait.
         SemanticRole.Tree =>
-            new("AXOutline", "android.view.ViewGroup", UIKitTrait.None,
+            new("AXOutline", "android.view.ViewGroup", UIKitTrait.None, UiaControlType.Tree,
                 Activatable: false, Adjustable: false),
 
         SemanticRole.TreeItem =>
-            new("AXRow", "android.view.View", UIKitTrait.Button,
+            new("AXRow", "android.view.View", UIKitTrait.Button, UiaControlType.TreeItem,
                 Activatable: true, Adjustable: false, AppKitSubrole: "AXOutlineRow"),
 
         // A SPLITTER (#1538), the focusable separator the web half writes: Core-AAM gives ARIA's
         // separator AXSplitter on AppKit, which VoiceOver moves with its adjust keys as it moves a
         // slider, and the value rides AXValue with AXMinValue and AXMaxValue as a slider's does. UIKit
         // and Android have no splitter, so it is what each offers for a value a reader moves: the
-        // adjustable trait, and the SeekBar class whose RangeInfo carries the range.
+        // adjustable trait, and the SeekBar class whose RangeInfo carries the range. UI Automation's word
+        // is Chromium's for a separator that takes the keyboard, a Thumb, whose RangeValue pattern
+        // carries the position.
         SemanticRole.Splitter =>
-            new("AXSplitter", "android.widget.SeekBar", UIKitTrait.Adjustable,
+            new("AXSplitter", "android.widget.SeekBar", UIKitTrait.Adjustable, UiaControlType.Thumb,
                 Activatable: false, Adjustable: true),
     };
 #pragma warning restore CS8524

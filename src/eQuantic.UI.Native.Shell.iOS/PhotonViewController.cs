@@ -95,7 +95,7 @@ public sealed class PhotonViewController : UIViewController
         var view = (PhotonView)View!;
         var layer = view.MetalLayer;
         layer.Device = Runtime.GetINativeObject<IMTLDevice>(_backend.DeviceHandle, owns: false);
-        layer.PixelFormat = (MTLPixelFormat)MetalBackend.PixelFormatBgra8UnormSrgb;
+        layer.PixelFormat = (MTLPixelFormat)MetalBackend.PixelFormatBgra8Unorm;
         layer.FramebufferOnly = true;
 
         // Rasterise at the panel's own density: layout stays in dp, glyphs and icons land at native
@@ -314,7 +314,7 @@ public sealed class PhotonViewController : UIViewController
         var builder = new DisplayListBuilder();
         _host.RenderFrame(builder, nowMs);
         _backend.RenderToDrawable(builder.Build(), Send(drawable, Sel("texture")),
-            MetalBackend.PixelFormatBgra8UnormSrgb, drawable);
+            MetalBackend.PixelFormatBgra8Unorm, drawable);
         FramesPresented++;
         // The screen just changed: if that changed what a screen reader would read, tell it.
         view.Semantics?.FrameRendered();

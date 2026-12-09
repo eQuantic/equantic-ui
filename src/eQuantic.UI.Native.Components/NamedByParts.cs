@@ -92,11 +92,11 @@ internal sealed class NamedByParts
     {
         switch (node.Source)
         {
-            case LabelPart:
-                Part(mark, describes: false, SemanticsVisitor.TextWithin(node));
+            case LabelPart part:
+                Part(mark, describes: false, SemanticsVisitor.TextWithin(node), part.NamesContainer);
                 break;
             case DescriptionPart:
-                Part(mark, describes: true, SemanticsVisitor.TextWithin(node));
+                Part(mark, describes: true, SemanticsVisitor.TextWithin(node), containerOnly: false);
                 break;
             case Group or LiveRegion:
                 Container(mark, node);
@@ -131,12 +131,13 @@ internal sealed class NamedByParts
     private Mark Begin() => new(_pending.Count, _controls.Count);
 
     /// <summary>A part read as <paramref name="words"/>: a part inside it is already among them, so it waits no more
-    /// (web twin: <c>NamingParts.Part</c>).</summary>
-    private void Part(Mark at, bool describes, string words)
+    /// (web twin: <c>NamingParts.Part</c>). A part that <paramref name="containerOnly"/>
+    /// (<see cref="LabelPart.NamesContainer"/>) is born naming only a container.</summary>
+    private void Part(Mark at, bool describes, string words, bool containerOnly)
     {
         _pending.RemoveRange(at.Parts, _pending.Count - at.Parts);
         _controls.RemoveRange(at.Controls, _controls.Count - at.Controls);
-        _pending.Add(new Pending(describes, words));
+        _pending.Add(new Pending(describes, words) { ContainerOnly = containerOnly });
     }
 
     private void Container(Mark at, LayoutNode target)

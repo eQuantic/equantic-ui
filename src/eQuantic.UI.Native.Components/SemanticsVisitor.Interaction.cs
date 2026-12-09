@@ -39,9 +39,9 @@ internal sealed partial class SemanticsVisitor
         {
             var shown = TextWithin(laidOut);
             // Named by the parts that reach it, a picker's drawn title, over its own label (#2061).
-            return Announce(new(SemanticRole.ComboBox, IdOf(laidOut), laidOut.Bounds,
+            return Announce(Stop(new(SemanticRole.ComboBox, IdOf(laidOut), laidOut.Bounds,
                 NameOf(laidOut, node.Label) ?? "", shown.Length == 0 ? null : shown,
-                node.Disabled, Expanded: node.Expanded, Description: DescriptionOf(laidOut)));
+                node.Disabled, Expanded: node.Expanded, Description: DescriptionOf(laidOut))));
         }
 
         // A check states its state beside the name, never inside it — the exact mirror of the web's
@@ -88,13 +88,13 @@ internal sealed partial class SemanticsVisitor
         // A checkbox, a radio or a switch is a nameable control: the parts that reach it name and describe it over its
         // label and its content (#1916).
         var nameable = node.Role is PressableRole.Checkbox or PressableRole.Radio or PressableRole.Switch;
-        return Announce(new(role, IdOf(laidOut), laidOut.Bounds,
+        return Announce(Stop(new(role, IdOf(laidOut), laidOut.Bounds,
             (nameable ? NameOf(laidOut, node.Label) : node.Label) ?? TextWithin(laidOut), null, node.Disabled, check,
             node.Expanded,
             node.Role == PressableRole.Destination && node.Selected == true,
             selected,
             TreePlace: node.Role == PressableRole.TreeItem ? node.TreePlace : null,
-            Description: nameable ? DescriptionOf(laidOut) : null));
+            Description: nameable ? DescriptionOf(laidOut) : null)));
     }
 
     /// <summary>
@@ -127,8 +127,8 @@ internal sealed partial class SemanticsVisitor
     /// <summary>One stop, named by the author or derived from the words inside it — the same rule
     /// the Pressable arm follows, and the reason both consume their subtree.</summary>
     public bool Visit(Link node, LayoutNode laidOut) =>
-        Announce(new(SemanticRole.Link, IdOf(laidOut), laidOut.Bounds,
-            node.Label ?? TextWithin(laidOut), null, false, Current: node.Current));
+        Announce(Stop(new(SemanticRole.Link, IdOf(laidOut), laidOut.Bounds,
+            node.Label ?? TextWithin(laidOut), null, false, Current: node.Current)));
 
     /// <summary>
     /// ONE KEYBOARD STOP for the whole control, inner pressables stay pointer-only — the rule the
@@ -163,11 +163,11 @@ internal sealed partial class SemanticsVisitor
 #pragma warning disable CS8524
     public bool Visit(Adjustable node, LayoutNode laidOut) => node.Role switch
     {
-        AdjustableRole.Slider => Announce(new(SemanticRole.Slider, IdOf(laidOut), laidOut.Bounds,
+        AdjustableRole.Slider => Announce(Stop(new(SemanticRole.Slider, IdOf(laidOut), laidOut.Bounds,
             node.Label, node.Spoken, false,
             // The NUMBERS travel beside the words, so a bridge can offer its platform's own range — a
             // `RangeInfo` on Android, `AXMinValue`/`AXMaxValue` on macOS (#243).
-            Range: node.Value)),
+            Range: node.Value))),
         AdjustableRole.Tablist => AnnounceGroup(new(SemanticRole.TabBar, IdOf(laidOut),
             laidOut.Bounds, node.Label, null, false)),
         // A radio group is a nameable: the heading part beside it names and describes it (#1607).
@@ -175,8 +175,8 @@ internal sealed partial class SemanticsVisitor
             laidOut.Bounds, NameOf(laidOut, node.Label) ?? "", null, false, Description: DescriptionOf(laidOut))),
         // A separator a reader moves is a splitter, one stop whose value and range ride beside its
         // words as a slider's do (#1538).
-        AdjustableRole.Separator => Announce(new(SemanticRole.Splitter, IdOf(laidOut), laidOut.Bounds,
-            node.Label, node.Spoken, false, Range: node.Value)),
+        AdjustableRole.Separator => Announce(Stop(new(SemanticRole.Splitter, IdOf(laidOut), laidOut.Bounds,
+            node.Label, node.Spoken, false, Range: node.Value))),
     };
 #pragma warning restore CS8524
 
@@ -265,7 +265,7 @@ internal sealed partial class SemanticsVisitor
     {
         var inside = new List<SemanticNode>();
         // The cell's own walk reads the frame's panels and parts, so a field in a cell is named as it is anywhere else.
-        var walker = new SemanticsVisitor(inside, _panels, _named);
+        var walker = Within(inside, _panels, _named);
         foreach (var child in laidOut) SemanticsTree.Walk(child, walker);
         var name = string.Join(" ", inside
             .Where(each => each.Role == SemanticRole.StaticText && each.Label.Length > 0)
@@ -350,31 +350,63 @@ internal sealed partial class SemanticsVisitor
     /// <summary>A named list is a labelled GROUP, read and then walked into, as the web's role=group says it
     /// (#1536); an unnamed one wraps its child and says nothing of its own. Once the keyboard's carry has
     /// spoken in it (#1564), the list is the polite live region a shell marks, a group with no name when it has
-    /// none, so Android has the node TalkBack reads the step from.</summary>
+    /// none, so Android has the node TalkBack reads the step from. Its children are read with its words in scope,
+    /// which its items' stops say how to sort them with (#1596).</summary>
     public bool Visit(Sortable node, LayoutNode laidOut)
     {
         var speaks = NodeStates.Find<LiveRegionState>(laidOut.Element) is { Words: not null };
-        return node.Label.Length == 0 && !speaks
-            ? Wraps
-            : AnnounceGroup(new(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds, node.Label, null, false,
+        if (node.Label.Length > 0 || speaks)
+            _nodes.Add(new(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds, node.Label, null, false,
                 Live: speaks ? LiveRegionUrgency.Polite : null));
+        var around = _list;
+        _list = node;
+        try
+        {
+            foreach (var child in laidOut) SemanticsTree.Walk(child, this);
+        }
+        finally
+        {
+            _list = around;
+        }
+        return Consumed;
     }
-    /// <inheritdoc cref="Wraps"/>
-    public bool Visit(SortableItem node, LayoutNode laidOut) => Wraps;
+
+    /// <summary>An item says nothing of its own: the controls inside it are the stops a reader lands on. Each of them
+    /// is described by how to sort the item, in its list's words (#1596), as the web describes the focused control
+    /// with them; a disabled item, which no key picks up, and a list with no words describe nothing more.</summary>
+    public bool Visit(SortableItem node, LayoutNode laidOut) =>
+        DescribedBy(ref _sortInstructions, node.Enabled ? _list?.Announcements?.Instructions : null, laidOut);
 
     /// <summary>An area items are carried over (#2117) is a labelled group when it has a name, as a sortable list is,
-    /// and once the keyboard's carry has spoken in it, the polite live region a shell marks.</summary>
+    /// and once the keyboard's carry has spoken in it, the polite live region a shell marks. Its children are read
+    /// with its words in scope, which its blocks' stops say how to carry them with (#1596); a zone that is off takes
+    /// no carry, so its blocks say nothing more, as the web's controller leaves them.</summary>
     public bool Visit(DropZone node, LayoutNode laidOut)
     {
         var speaks = NodeStates.Find<LiveRegionState>(laidOut.Element) is { Words: not null };
-        return node.Label.Length == 0 && !speaks
-            ? Wraps
-            : AnnounceGroup(new(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds, node.Label, null, false,
+        if (node.Label.Length > 0 || speaks)
+            _nodes.Add(new(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds, node.Label, null, false,
                 Live: speaks ? LiveRegionUrgency.Polite : null));
+        var around = _zone;
+        _zone = node;
+        try
+        {
+            foreach (var child in laidOut) SemanticsTree.Walk(child, this);
+        }
+        finally
+        {
+            _zone = around;
+        }
+        return Consumed;
     }
 
-    /// <inheritdoc cref="Wraps"/>
-    public bool Visit(DragItem node, LayoutNode laidOut) => Wraps;
+    /// <summary>A block says nothing of its own, as a sortable item: the controls inside it are the stops, and each of
+    /// them is described by how to carry the block, in its zone's words (#1596). A disabled block describes nothing
+    /// more, and a block outside every zone wraps its child.</summary>
+    public bool Visit(DragItem node, LayoutNode laidOut) => _zone is null
+        ? Wraps
+        : DescribedBy(ref _zoneInstructions, node.Enabled && _zone.Enabled ? _zone.Announcements?.Instructions : null,
+            laidOut);
 
     /// <inheritdoc cref="Wraps"/>
     public bool Visit(InFlow node, LayoutNode laidOut) => Wraps;

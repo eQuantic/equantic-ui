@@ -2080,6 +2080,28 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
+    /// Puts the focus on the stop named <paramref name="id"/> (a <see cref="SemanticNode.Id"/>) WITHOUT
+    /// running it, the way a reader asks for focus rather than for an action: UI Automation's
+    /// <c>SetFocus</c>, which Narrator calls to put the keyboard in a field it is reading (#310). Landing is
+    /// what Tab does, a field starting to edit included, so a pressable is focused and not pressed, which
+    /// is the one difference from <see cref="Activate"/>. A stop behind an open modal layer is refused, as
+    /// Tab never reaches it. Answers false when the id names no stop the keyboard can take.
+    /// </summary>
+    public bool LandOn(int id)
+    {
+        var stops = _lastFrame?.FocusStops;
+        if (stops is null) return false;
+        var trap = _lastFrame!.ModalLayerRoot();
+        for (var i = 0; i < stops.Count; i++)
+        {
+            if (stops[i].Id != id) continue;
+            if (trap is not null && !Holds(trap, stops[i].Element)) return false;
+            return Land(stops[i]);
+        }
+        return false;
+    }
+
+    /// <summary>
     /// Assistive tech adjusts a slider-role element (VoiceOver's swipe up/down): +1 increments,
     /// −1 decrements — the same OnAdjust the keyboard's arrows drive, resolved by the element's
     /// <see cref="SemanticNode.Id"/>.

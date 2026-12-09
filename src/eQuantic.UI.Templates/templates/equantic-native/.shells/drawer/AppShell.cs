@@ -16,11 +16,13 @@ namespace EQuanticNativeApp;
 /// </summary>
 public sealed class AppShell : StatefulComponent
 {
-    private static readonly NavItem[] Destinations =
+    // Plain data, not nodes: the panel is built once for the phone and once for the docked layout, and a node
+    // belongs to ONE tree, so each build draws its own icon from the glyph.
+    private static readonly (Icons Icon, string Label)[] Destinations =
     [
-        new(Icons.Notifications, "Activity"),
-        new(Icons.Search, "Search"),
-        new(Icons.Person, "Profile"),
+        (Icons.Notifications, "Activity"),
+        (Icons.Search, "Search"),
+        (Icons.Person, "Profile"),
     ];
 
     private int _destination;
@@ -68,15 +70,13 @@ public sealed class AppShell : StatefulComponent
 
         VisualNode Content(bool withMenuButton) =>
             new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill }
-                .With(new AppBar(Destinations[_destination].Label)
-                {
-                    // Docked, the bar has nothing to open — an affordance that opens what is
-                    // already open is exactly how an adaptive shell reads as broken.
-                    Leading = withMenuButton
+                // Docked, the bar has nothing to open — an affordance that opens what is
+                // already open is exactly how an adaptive shell reads as broken.
+                .With(AppBar(Destinations[_destination].Label,
+                    leading: withMenuButton
                         ? IconButton(Icon(Icons.Menu), "Open navigation",
                             onPressed: () => SetState(() => _open = true))
-                        : null,
-                })
+                        : null))
                 .With(Flexible(Screen()));
 
         // Compact: the content, with the panel as a LAYER over it. The Stack IS the layering.
