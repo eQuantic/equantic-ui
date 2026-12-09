@@ -32,6 +32,8 @@ public sealed class AServerMarkOnAnAccessorTests
         public sealed class Unused { }
         """;
 
+    // Each row's component constructs the type it marks: a type no component reaches is server code, whose
+    // diagnostics are not said (#1779), and a parameter or a subscription writes no import that reaches it.
     public static TheoryData<string, string, string, string> Marks => new()
     {
         {
@@ -58,28 +60,28 @@ public sealed class AServerMarkOnAnAccessorTests
         },
         {
             "a record's property get marked [ServerOnly]", "Model/Card.cs",
-            "public static string Read(Card c) => c.Note;",
+            "public static Card Make() => new Card(1); public static string Read(Card c) => c.Note;",
             "Note"
         },
         {
             "a class's indexer get marked [ServerOnly]", "Model/Ledger.cs",
-            "public static int At(Ledger l) => l[0];",
+            "public static Ledger Make() => new Ledger(); public static int At(Ledger l) => l[0];",
             "Ledger"
         },
         {
             "a class's event add marked [ServerAction]", "Model/Vault.cs",
-            "public static void Take(Vault v) => v.Opened += () => { };",
+            "public static Vault Make() => new Vault(); public static void Take(Vault v) => v.Opened += () => { };",
             "Opened"
         },
         // Gate round 1 of #1512: an interface's default member, whose accessors reach every implementing twin.
         {
             "an interface's default event add marked [ServerAction]", "Model/ITicker.cs",
-            "public static void Use(Clock c) { }",
+            "public static Clock Make() => new Clock();",
             "Ticked"
         },
         {
             "an interface's default property get marked [ServerOnly]", "Model/ISecret.cs",
-            "public static string Read(Safe s) => ((ISecret)s).Secret;",
+            "public static Safe Make() => new Safe(); public static string Read(Safe s) => ((ISecret)s).Secret;",
             "Secret"
         },
         // A nested type is a module of its own (#584), checked as one.
@@ -91,13 +93,13 @@ public sealed class AServerMarkOnAnAccessorTests
         // A partial type's second declaration, in a file of its own, is a module of its own too.
         {
             "a partial class's other declaration's get marked [ServerOnly]", "Model/Gadget.Part.cs",
-            "public static int Read(Gadget g) => g.A + g.B;",
+            "public static Gadget Make() => new Gadget(); public static int Read(Gadget g) => g.A + g.B;",
             "B"
         },
         // A field-like event's accessors take [method: …], and the compiler writes them.
         {
             "a field-like event's accessors marked [method: ServerAction]", "Model/Bell.cs",
-            "public static void Take(Bell b) => b.Rang += () => { };",
+            "public static Bell Make() => new Bell(); public static void Take(Bell b) => b.Rang += () => { };",
             "Rang"
         },
     };
@@ -191,7 +193,7 @@ public sealed class AServerMarkOnAnAccessorTests
             }
             """;
         using var solution = new Solution().App("App", globalUsings: SharedLibrary.Factories,
-            files: [("Model/Vault.cs", vault), ("Screens/Home.cs", Home.Replace("{{members}}", "public static void Take(Vault v) => v.Opened += () => { };"))]);
+            files: [("Model/Vault.cs", vault), ("Screens/Home.cs", Home.Replace("{{members}}", "public static Vault Make() => new Vault(); public static void Take(Vault v) => v.Opened += () => { };"))]);
 
         var built = solution.Build();
 
