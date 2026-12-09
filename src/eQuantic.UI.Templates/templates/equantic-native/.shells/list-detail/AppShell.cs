@@ -36,8 +36,8 @@ public sealed class AppShell : StatefulComponent
             detail: _selected is { } chosen ? () => Inbox.Detail(context.Theme, chosen) : null,
             onBack: () => SetState(() => _selected = null))
         {
-            ListTitle = "Inbox",
-            Title = _selected is { } open ? Inbox.Items[open].Title : null,
+            ListTitle = () => "Inbox",
+            Title = _selected is { } open ? () => Inbox.Items[open].Title : null,
             Placeholder = EmptyState(Icon(Icons.Mail), "Pick a message",
                 "Choose one on the left and it opens here."),
         }, SafeEdges.Top));

@@ -18,7 +18,9 @@ namespace eQuantic.UI.Components;
 /// selection drawn in the hidden one — so each shape builds its own panes, the way Flutter builds
 /// only the branch the width calls for. What must survive crossing <see cref="TwoPaneFrom"/> belongs
 /// to the app, and the part that matters most already does: WHICH item is chosen. A pane's own state
-/// (how far its list is scrolled, a draft in its detail) is each shape's own.
+/// (how far its list is scrolled, a draft in its detail) is each shape's own. The panes' titles are
+/// builders for the same reason: each is drawn in both shapes, so a title of the app's own (a count
+/// that updates, a logo) is built once per shape and never one instance mounted twice.
 /// </para>
 /// <para>
 /// <b>Compact</b> (narrower than <see cref="TwoPaneFrom"/>): the list IS the screen while
@@ -73,12 +75,22 @@ public sealed class ListDetail : StatelessComponent
     /// layout that never leaves the list (a wide-only console, a permanently chosen first row).</summary>
     public Action? OnBack { get; init; }
 
-    /// <summary>The detail's title, shown in the compact bar beside the back affordance. Null draws
-    /// no bar there, for a detail that carries its own header.</summary>
-    public string? Title { get; init; }
+    /// <summary>
+    /// Builds the detail's title, handed to the bar of the detail pane as its title: beside the back
+    /// affordance on a phone, above the detail on a wide window. Any node, so a string reads as it did
+    /// (<c>Title = () =&gt; "Message"</c>) and a glyph beside the words, a count or a logo is the title
+    /// too, drawn in the bar's title type and heard as the screen's heading. Called once per shape that
+    /// shows the detail, like <see cref="Detail"/>, and each call must return a NEW tree. Null draws no
+    /// bar, for a detail that carries its own header.
+    /// </summary>
+    public Func<VisualNode>? Title { get; init; }
 
-    /// <summary>The list's own title, shown above it in both shapes. Null draws no bar.</summary>
-    public string? ListTitle { get; init; }
+    /// <summary>
+    /// Builds the list's own title, handed to the bar above the list in both shapes. Any node, like
+    /// <see cref="Title"/>, and called once per shape that shows the list, each call returning a NEW
+    /// tree. Null draws no bar.
+    /// </summary>
+    public Func<VisualNode>? ListTitle { get; init; }
 
     /// <summary>The list pane's width on a wide window (dp). 360 is the Material two-pane figure and
     /// fits a two-line row without truncating the subtitle.</summary>
@@ -108,11 +120,11 @@ public sealed class ListDetail : StatelessComponent
     {
         // Built per variant, never shared — the app's panes included, which is why they arrive as
         // builders: a node belongs to one tree, and both of these are real trees (the web emits
-        // both, Photon lays out one).
-        static VisualNode Pane(string? title, VisualNode body, IconButton? leading = null)
+        // both, Photon lays out one). The titles too: each pane calls its title's builder itself.
+        static VisualNode Pane(Func<VisualNode>? title, VisualNode body, IconButton? leading = null)
         {
             var column = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
-            if (title is not null) column.Add(new AppBar(title, leading));
+            if (title is not null) column.Add(new AppBar(title(), leading));
             column.Add(new Flexible(body));
             return column;
         }
