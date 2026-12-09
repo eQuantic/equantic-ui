@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "FlexibleSpaceBar.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/FlexibleSpaceBar.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;;IAcA;QAoBI;QAEA;QAEA;QAZI,+EACI;QAEJ;QACA;QACA;;;IAGJ;IAEA;IAEA;;IAxBJ"
+}

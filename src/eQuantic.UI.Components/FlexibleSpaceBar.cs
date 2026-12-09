@@ -18,9 +18,15 @@ public sealed class FlexibleSpaceBar
     /// <param name="collapseMode">How the background moves while the bar collapses.</param>
     /// <param name="expandedTitleScale">How many times larger the title is drawn while the bar is expanded, shrinking to 1
     /// as it collapses.</param>
+    /// <exception cref="ArgumentOutOfRangeException">A scale below one, or one that is not a finite number: a title
+    /// that is drawn smaller expanded than collapsed would grow as the bar collapses (Flutter asserts the same).</exception>
     public FlexibleSpaceBar(VisualNode? background = null, CollapseMode collapseMode = CollapseMode.Parallax,
         float expandedTitleScale = 1.5f)
     {
+        // Compared so that NaN, which is greater than nothing and less than nothing, is refused as well.
+        if (!(expandedTitleScale >= 1) || float.IsInfinity(expandedTitleScale))
+            throw new ArgumentOutOfRangeException(nameof(expandedTitleScale), expandedTitleScale,
+                "The expanded title is drawn at one times its size or more, and shrinks to one as the bar collapses.");
         Background = background;
         CollapseMode = collapseMode;
         ExpandedTitleScale = expandedTitleScale;

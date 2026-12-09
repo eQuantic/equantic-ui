@@ -5,7 +5,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { FlexibleSpaceBar } from './components/FlexibleSpaceBar';
-import { Box, BoxStyle, SizeValue } from './vocabulary';
+import { SizeValue } from './value-types';
+import { Box, BoxStyle } from './vocabulary';
 
 describe('a flexible space, transpiled', () => {
   it("defaults to Flutter's own: a parallax background and a title one and a half times larger", () => {
