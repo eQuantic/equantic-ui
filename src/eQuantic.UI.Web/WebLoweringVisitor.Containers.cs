@@ -294,10 +294,19 @@ internal sealed partial class WebLoweringVisitor
             ClassName = anchored.OpenOnHover ? "eq-anchorhost eq-hoverreveal" : "eq-anchorhost",
         };
         // The tooltip semantics need the PANEL's id before the anchor renders, and the id needs
-        // the panel's text — lowered once, reused for both.
+        // the panel's words, which a component in the panel says only once it is built: so the panel is
+        // lowered FIRST, once, and its words (or, with none, its place in the tree) name it. The anchor's
+        // aria-describedby and the panel's id are then one value read from one lowered panel.
         var describedBy = (string?)null;
+        RealizedElement? hoverPanel = null;
         if (anchored is { DescribesAnchor: true, OpenOnHover: true })
-            describedBy = $"eq-tip-{StyleAtomizer.Hash(TextContentOf(anchored.Panel))}";
+        {
+            hoverPanel = BuildAnchorPanel(anchored);
+            var words = WordsOf(hoverPanel);
+            describedBy = words.Length > 0
+                ? $"eq-tip-{StyleAtomizer.Hash(words)}"
+                : $"eq-tip-at-{LoweringPath.Scope(_path)}";
+        }
 
         // The menu/listbox panel id: FNV of the panel's text. The TS producer hashes its PATH
         // instead (unique when an adaptive shell mounts the same menu twice) — the spellings may
@@ -355,7 +364,7 @@ internal sealed partial class WebLoweringVisitor
 
         if (anchored.OpenOnHover)
         {
-            var hoverPanel = BuildAnchorPanel(anchored);
+            hoverPanel ??= BuildAnchorPanel(anchored);
             if (describedBy is not null)
             {
                 hoverPanel.Role = "tooltip";
@@ -431,7 +440,16 @@ internal sealed partial class WebLoweringVisitor
                 NumberItemRows(childElement, panelId, ref next);
     }
 
-    /// <summary>The panel's visible text, flattened — what the tooltip id hashes. Walking the
+    /// <summary>The words a LOWERED element says, in reading order: the text of the element and of every
+    /// element under it. What the tooltip's id hashes (<see cref="LowerAnchored"/>), read after the panel is
+    /// lowered because a component in it has no words before it is built. TS twin: <c>wordsOf</c>.</summary>
+    private string WordsOf(IComponent node)
+    {
+        if (node is not HtmlElement element) return "";
+        return string.Concat(element.InnerHtml, string.Concat(element.Children.Select(WordsOf)));
+    }
+
+    /// <summary>The panel's visible text, flattened — what the menu's panel id hashes. Walking the
     /// VISUAL tree (not the lowered one) keeps the answer identical on both producers.
     /// <para>
     /// PlainContent, not Content: a paragraph built from RUNS has an empty Content, so every

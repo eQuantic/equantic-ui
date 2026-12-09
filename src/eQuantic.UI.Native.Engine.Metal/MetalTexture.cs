@@ -43,9 +43,9 @@ public sealed class MetalTexture : IRhiTexture, IMetalBindable
 }
 
 /// <summary>
-/// An offscreen Metal render target (<c>RGBA8Unorm_sRGB</c>, shared storage — Apple Silicon
-/// unified memory; discrete-GPU Macs would need Managed storage + a synchronize blit, outside the
-/// current fence). The texture stores PREMULTIPLIED sRGB-encoded pixels (blending output), so
+/// An offscreen Metal render target (<c>RGBA8Unorm</c>, storing the encoded values the engine blends, #1953; shared
+/// storage — Apple Silicon unified memory; discrete-GPU Macs would need Managed storage + a synchronize blit, outside
+/// the current fence). The texture stores PREMULTIPLIED sRGB-encoded pixels (blending output), so
 /// readback funnels through <see cref="RhiReadback.UnpremultiplySrgb"/> to produce the
 /// straight-alpha golden interchange format.
 /// </summary>

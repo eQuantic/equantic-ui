@@ -101,7 +101,7 @@ internal sealed partial class EmitVisitor
                     raster.Texture.Width / motion.RenderScale,
                     raster.Texture.Height / motion.RenderScale);
                 var runInk = fragment.Color is { } runColor ? runColor.Resolve(mode, contrast) : baseColor;
-                builder.Texture(rect, runInk, raster.Texture);
+                builder.Glyphs(rect, runInk, raster.Texture);
             }
             return;
         }
@@ -128,7 +128,7 @@ internal sealed partial class EmitVisitor
                     // does on web (the gradient box is the element): a CSS gradient's line, whose
                     // corners run through the other two (#1955), with its stops premultiplied (#1956).
                     var (start, end) = GradientLine.Across(rect, g.Direction);
-                    builder.Texture(rect,
+                    builder.Glyphs(rect,
                         Paint.Linear(start, end, g.From.Resolve(mode, contrast), g.To.Resolve(mode, contrast),
                             GradientInterpolation.Premultiplied),
                         raster.Texture);
@@ -136,7 +136,7 @@ internal sealed partial class EmitVisitor
                 }
 
                 var color = ink.Resolve(mode, contrast);
-                builder.Texture(rect, color, raster.Texture);
+                builder.Glyphs(rect, color, raster.Texture);
                 return;
             }
         }
@@ -240,12 +240,12 @@ internal sealed partial class EmitVisitor
                 if (shift > 0 || width > node.Bounds.Width)
                 {
                     builder.PushClip(new RRect(node.Bounds, default));
-                    builder.Texture(rect, token.Resolve(mode, contrast), raster.Texture);
+                    builder.Glyphs(rect, token.Resolve(mode, contrast), raster.Texture);
                     builder.PopClip();
                 }
                 else
                 {
-                    builder.Texture(rect, token.Resolve(mode, contrast), raster.Texture);
+                    builder.Glyphs(rect, token.Resolve(mode, contrast), raster.Texture);
                 }
             }
         }

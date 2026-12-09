@@ -46,7 +46,9 @@ internal sealed partial class SemanticsVisitor
     public bool Visit(MergeSemantics node, LayoutNode laidOut)
     {
         var heard = new List<SemanticNode>();
-        SemanticsTree.CollectChildren(laidOut, heard);
+        // Read where the merge stands, so a control inside a sortable item is described as it is outside a merge.
+        var collector = Within(heard);
+        foreach (var child in laidOut) SemanticsTree.Walk(child, collector);
         if (heard.Count == 0) return Consumed;
 
         var control = heard.FindIndex(stop => IsControl(stop.Role));

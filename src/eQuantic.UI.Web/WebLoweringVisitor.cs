@@ -165,11 +165,11 @@ internal sealed partial class WebLoweringVisitor(
     {
         switch (node)
         {
-            case LabelPart:
-                _naming.Part(mark, describes: false, lowered, $"eq-label-{LoweringPath.Scope(_path)}");
+            case LabelPart part:
+                _naming.Part(mark, describes: false, lowered, $"eq-label-{LoweringPath.Scope(_path)}", part.NamesContainer);
                 break;
             case DescriptionPart:
-                _naming.Part(mark, describes: true, lowered, $"eq-desc-{LoweringPath.Scope(_path)}");
+                _naming.Part(mark, describes: true, lowered, $"eq-desc-{LoweringPath.Scope(_path)}", containerOnly: false);
                 break;
             case Group or LiveRegion:
                 _naming.Container(mark, lowered);

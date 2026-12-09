@@ -185,8 +185,8 @@ has none.
 #### Scenario: Half opacity
 
 - **WHEN** an opaque white tile at `Opacity = 0.5f` is drawn over a black background
-- **THEN** on Photon each pixel is 0.5 in linear light, and the web writes the tile's shapes inside one group at
-  `opacity='0.5'`
+- **THEN** on Photon each pixel is 128, half the encoded value, as the web draws it (#1953), and the web writes the
+  tile's shapes inside one group at `opacity='0.5'`
 
 ### Requirement: A raster tile repeats the image source an Image node takes
 
@@ -491,8 +491,8 @@ The azulejo SHALL be written in C# with the vocabulary alone: a `DrawingPattern`
 2 dp bands, a centre circle of radius 5.1265 and four corner circles of radius 26.658, under an `OpacityMask`. One image per
 scene, written by Photon's Reference backend, SHALL be the golden: Photon SHALL match it within 2/255 per channel,
 and the web, served and drawn by Chrome in CI, SHALL match it within the tolerances the design records. Cura's dark
-slabs SHALL be held by each target's own golden and listed as fenced from the comparison, naming #1953, until the two
-targets blend translucency alike.
+slabs SHALL be scenes of their own, compared across targets as the hero is, since both targets blend translucency
+alike (#1953).
 
 #### Scenario: The fade's probe
 
@@ -508,5 +508,8 @@ targets blend translucency alike.
 
 #### Scenario: The dark slabs
 
-- **WHEN** the cross-target comparison runs
-- **THEN** it compares no slab, and lists the three as fenced, pointing at #1953
+- **WHEN** the caregivers' quote, the pre-registration and the final call are each drawn on the page's cream by both
+  targets
+- **THEN** each matches its golden within 4/255 per channel at 99% of pixels and within the recorded slab edge bound
+  at any, where the goldens Photon drew blending in linear light were up to 55/255 from Chrome, 7% to 29% of the
+  pixels beyond 4/255

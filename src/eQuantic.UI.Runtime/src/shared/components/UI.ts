@@ -245,8 +245,8 @@ export class UI {
         return new Button(child, variant, size, onPressed, style);
     }
 
-    static cookieConsent(policyHref: string | null = null, style: NoticeTheme | null = null) {
-        return new CookieConsent(policyHref, style);
+    static cookieConsent(policyHref: string | null = null, title: VisualNode | null = null, content: VisualNode | null = null, accept: VisualNode | null = null, reject: VisualNode | null = null, policy: VisualNode | null = null, style: NoticeTheme | null = null) {
+        return new CookieConsent(policyHref, title, content, accept, reject, policy, style);
     }
 
     static card(child: VisualNode, kind: string = 'elevated', style: CardTheme | null = null) {
@@ -265,12 +265,12 @@ export class UI {
         return Badge.asDot(variant);
     }
 
-    static avatar(initials: string, size: $SizeVariantValue = 'medium', name: string | null = null, style: BadgeTheme | null = null) {
-        return new Avatar(initials, size, name, style);
+    static avatar(child: VisualNode | null = null, size: $SizeVariantValue = 'medium', name: string | null = null, style: BadgeTheme | null = null) {
+        return new Avatar(child, size, name, style);
     }
 
-    static banner(status: $VariantValue, title: string, body: string | null = null, style: NoticeTheme | null = null) {
-        return new Banner(status, title, body, style);
+    static banner(status: $VariantValue, title: VisualNode, content: VisualNode | null = null, style: NoticeTheme | null = null) {
+        return new Banner(status, title, content, style);
     }
 
     static checkbox(checked: boolean, onChanged: (() => void) | null = null, title: VisualNode | null = null, style: SelectionControlsTheme | null = null, disabled: boolean = false) {
@@ -353,8 +353,8 @@ export class UI {
         return new IconButton(glyph, label, kind, size, onPressed, style);
     }
 
-    static emptyState(icon: Icon, title: string, body: string | null = null, style: BadgeTheme | null = null) {
-        return new EmptyState(icon, title, body, style);
+    static emptyState(icon: VisualNode, title: VisualNode, content: VisualNode | null = null, style: BadgeTheme | null = null) {
+        return new EmptyState(icon, title, content, style);
     }
 
     static segmentedControl(segments: string[], selectedIndex: number, onChanged: ((int: number) => void) | null = null, style: SegmentedTheme | null = null, segmentBuilder: ((value: number) => VisualNode) | null = null, stretch: boolean = true) {
@@ -409,16 +409,16 @@ export class UI {
         return new ListDetail(list, detail, onBack, style);
     }
 
-    static dialog(title: string, body: string, actions: DialogAction[], dismissible: boolean = false, onDismiss: (() => void) | null = null, style: ModalTheme | null = null) {
-        return new Dialog(title, body, actions, dismissible, onDismiss, style);
+    static dialog(title: VisualNode, content: VisualNode, actions: DialogAction[], dismissible: boolean = false, onDismiss: (() => void) | null = null, style: ModalTheme | null = null) {
+        return new Dialog(title, content, actions, dismissible, onDismiss, style);
     }
 
-    static toast(message: string, status: $VariantValue = 'info', actionLabel: string | null = null, onAction: (() => void) | null = null, style: NoticeTheme | null = null) {
-        return new Toast(message, status, actionLabel, onAction, style);
+    static toast(content: VisualNode, status: $VariantValue = 'info', action: VisualNode | null = null, onAction: (() => void) | null = null, style: NoticeTheme | null = null) {
+        return new Toast(content, status, action, onAction, style);
     }
 
-    static tooltip(child: VisualNode, text: string, style: MenuTheme | null = null) {
-        return new Tooltip(child, text, style);
+    static tooltip(child: VisualNode, message: VisualNode, style: MenuTheme | null = null) {
+        return new Tooltip(child, message, style);
     }
 
     static skeleton(shape: string, width: number, height: number = 0, style: ProgressTheme | null = null) {

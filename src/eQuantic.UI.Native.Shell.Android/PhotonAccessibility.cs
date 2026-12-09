@@ -131,15 +131,26 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         // A field's TEXT is what it holds and its HINT is what it is for; everything else says what
         // it is through the description. Setting both on one node would silence the text — the
         // description wins, and a screen reader would read the label instead of the answer.
+        //
+        // What DESCRIBES it (#1920), a field's helper or error or how to sort the item it stands in (#1596), is read
+        // after the name: a text field's rides its hint, after the label it already carries, since Android gives a hint
+        // to a node text is typed into, and any other node's rides its tooltip, which TalkBack reads after the node and
+        // which Android has from API 28. Below 28 only a text field carries what describes it.
+        var described = string.IsNullOrEmpty(node.Description) ? null : node.Description;
+        var typedInto = node.Role is SemanticRole.TextField or SemanticRole.EditableComboBox or SemanticRole.CodeField;
+        // A field that holds nothing yet (a sheet's surface before it has anything to say) still says what describes it.
+        var named = !typedInto || described is null ? node.Label
+            : node.Label.Length == 0 ? described : $"{node.Label}, {described}";
         if (node.Value is { } value)
         {
             info.Text = value;
-            info.HintText = node.Label;
+            info.HintText = named;
         }
         else
         {
-            info.ContentDescription = node.Label;
+            info.ContentDescription = named;
         }
+        if (!typedInto && OperatingSystem.IsAndroidVersionAtLeast(28)) info.TooltipText = described;
 
         // A LIVE REGION is read when its content changes, wherever the user is (#1081): marked live with its
         // urgency, and carrying the words it holds NOW, which is what TalkBack reads when the change is

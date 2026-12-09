@@ -390,6 +390,32 @@ public class AppKitAccessibilityTests
         }
     }
 
+    /// <summary>What describes a node reaches its element as AppKit's help, where WebKit puts <c>aria-describedby</c>
+    /// and VoiceOver reads it after the name, and goes when nothing describes the node any more (#1920): a field's
+    /// helper, or how to sort the item a stop stands in (#1596).</summary>
+    [MacFact]
+    public void ANodesDescriptionReachesAppKitAsItsHelp_AndGoesWithIt()
+    {
+        List<SemanticNode> tree =
+            [new(SemanticRole.Button, 1, new Rect(0, 0, 120, 24), "Card", null, false, Description: "Press Space to pick it up.")];
+        var previous = PhotonAccessibility.Source;
+        PhotonAccessibility.Source = () => tree;
+        try
+        {
+            var view = Send(Send(AppKit.Class("NSView"), Sel("alloc")), Sel("init"));
+            var element = ElementsOf(PhotonAccessibility.BuildChildren(view))["1"];
+            FromNSString(Send(element, Sel("accessibilityHelp"))).Should().Be("Press Space to pick it up.");
+
+            tree[0] = tree[0] with { Description = null };
+            ElementsOf(PhotonAccessibility.BuildChildren(view))["1"].Should().Be(element);
+            Send(element, Sel("accessibilityHelp")).Should().Be(IntPtr.Zero, "the help it no longer has is gone");
+        }
+        finally
+        {
+            PhotonAccessibility.Source = previous;
+        }
+    }
+
     /// <summary>
     /// The window's content is a group AppKit lists, and its focused element is the element of the node with
     /// the keyboard (#1111). The view was no element, so the window listed the elements while each named a
