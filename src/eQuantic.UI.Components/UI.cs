@@ -582,8 +582,10 @@ public static class UI
 
     /// <summary>The GDPR/LGPD consent card — drawn while the visitor's answer is unknown, gone after
     /// it; <paramref name="policyHref"/> adds the privacy-policy link the card should never lack.</summary>
-    public static CookieConsent CookieConsent(string? policyHref = null, NoticeTheme? style = null) =>
-        new CookieConsent(policyHref, style);
+    public static CookieConsent CookieConsent(string? policyHref = null, VisualNode? title = null,
+        VisualNode? content = null, VisualNode? accept = null, VisualNode? reject = null, VisualNode? policy = null,
+        NoticeTheme? style = null) =>
+        new CookieConsent(policyHref, title, content, accept, reject, policy, style);
 
     /// <summary>The surface container (spec A13).</summary>
     public static Card Card(VisualNode child, CardKind kind = CardKind.Elevated, CardTheme? style = null) =>
@@ -610,14 +612,15 @@ public static class UI
         // Fully qualified deliberately: the shadowing bites INSIDE this class too.
         eQuantic.UI.Components.Badge.AsDot(variant);
 
-    /// <summary>Initials avatar.</summary>
-    public static Avatar Avatar(string initials, SizeVariant size = SizeVariant.Medium,
+    /// <summary>Initials avatar: its <paramref name="child"/> is drawn whole, and none draws the person glyph.</summary>
+    public static Avatar Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium,
         string? name = null, BadgeTheme? style = null) =>
-        new Avatar(initials, size, name, style);
+        new Avatar(child, size, name, style);
 
     /// <summary>Inline status banner.</summary>
-    public static Banner Banner(Variant status, string title, string? body = null, NoticeTheme? style = null) =>
-        new Banner(status, title, body, style);
+    public static Banner Banner(Variant status, VisualNode title, VisualNode? content = null,
+        NoticeTheme? style = null) =>
+        new Banner(status, title, content, style);
 
     /// <summary>A check, with the tail a form row needs: the title beside the box, which names it, and the
     /// disabled bit a batch operation turns on across a whole list.</summary>
@@ -793,8 +796,9 @@ public static class UI
         new IconButton(glyph, label, kind, size, onPressed, style);
 
     /// <summary>The nothing-here state (spec B12).</summary>
-    public static EmptyState EmptyState(Icon icon, string title, string? body = null, BadgeTheme? style = null) =>
-        new EmptyState(icon, title, body, style);
+    public static EmptyState EmptyState(VisualNode icon, VisualNode title, VisualNode? content = null,
+        BadgeTheme? style = null) =>
+        new EmptyState(icon, title, content, style);
 
     /// <summary>The segmented picker (spec B7) — one row of mutually exclusive choices.
     /// <paramref name="stretch"/> is the tail: true fills the width evenly (the default a settings
@@ -903,18 +907,18 @@ public static class UI
         new ListDetail(list, detail, onBack, style);
 
     /// <summary>Modal dialog with its action row.</summary>
-    public static Dialog Dialog(string title, string body, DialogAction[] actions,
+    public static Dialog Dialog(VisualNode title, VisualNode content, DialogAction[] actions,
         bool dismissible = false, Action? onDismiss = null, ModalTheme? style = null) =>
-        new Dialog(title, body, actions, dismissible, onDismiss, style);
+        new Dialog(title, content, actions, dismissible, onDismiss, style);
 
     /// <summary>Transient confirmation (spec B15).</summary>
-    public static Toast Toast(string message, Variant status = Variant.Info,
-        string? actionLabel = null, Action? onAction = null, NoticeTheme? style = null) =>
-        new Toast(message, status, actionLabel, onAction, style);
+    public static Toast Toast(VisualNode content, Variant status = Variant.Info,
+        VisualNode? action = null, Action? onAction = null, NoticeTheme? style = null) =>
+        new Toast(content, status, action, onAction, style);
 
     /// <summary>Hover hint anchored to its child.</summary>
-    public static Tooltip Tooltip(VisualNode child, string text, MenuTheme? style = null) =>
-        new Tooltip(child, text, style);
+    public static Tooltip Tooltip(VisualNode child, VisualNode message, MenuTheme? style = null) =>
+        new Tooltip(child, message, style);
 
     /// <summary>Loading placeholder (spec B16).</summary>
     public static Skeleton Skeleton(SkeletonShape shape, float width, float height = 0,

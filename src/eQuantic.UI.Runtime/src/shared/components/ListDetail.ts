@@ -53,7 +53,7 @@ export class ListDetail extends StatelessComponent {
     }
 
     static nothing() {
-        return new EmptyState(new Icon(IconGlyph.fromIcons('info')), SdkStrings.nothingSelected);
+        return new EmptyState(new Icon(IconGlyph.fromIcons('info')), VisualNode.fromString(SdkStrings.nothingSelected));
     }
 }
 

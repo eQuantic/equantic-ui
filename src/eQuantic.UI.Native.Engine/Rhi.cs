@@ -215,7 +215,7 @@ public interface IRhiTexture : IDisposable
     int Height { get; }
 }
 
-/// <summary>An offscreen render target (<c>RGBA8Unorm_sRGB</c>) the harness can read back.</summary>
+/// <summary>An offscreen render target (<c>RGBA8Unorm</c>, encoded values, #1953) the harness can read back.</summary>
 public interface IRhiRenderTarget : IRhiTexture
 {
     /// <summary>
@@ -637,7 +637,8 @@ public sealed class RhiRenderer : IDisposable
                         command.Paint.GradientEnd.X, command.Paint.GradientEnd.Y);
                 }
                 textured.Gradient = new Float4(data.Width, data.Height, 0, 0);
-                textured.Flags = new Float4(0, gradientTint, command.Clip is null ? 0 : 1,
+                // flags.x: 1 where the coverage is text's glyphs, whose edges take GlyphCoverage (#1953).
+                textured.Flags = new Float4(command.Glyphs ? 1 : 0, gradientTint, command.Clip is null ? 0 : 1,
                     command.Paint.Interpolation == GradientInterpolation.Premultiplied ? 1 : 0);
 
                 var kind = data.Format == TextureFormat.Rgba8 ? RhiPipelineKind.TexturedRgba : RhiPipelineKind.TexturedA8;
@@ -912,11 +913,10 @@ public sealed class RhiSurface : IRenderSurface
 }
 
 /// <summary>
-/// The shared readback conversion: premultiplied sRGB-encoded RGBA bytes (what a GPU render
-/// target stores after blending) → the straight-alpha golden interchange format. sRGB-decode the
-/// premultiplied channels (alpha stays linear in <c>*_sRGB</c> formats), un-premultiply in linear
-/// space, re-encode — ReferenceSurface's output math after an 8-bit round trip. Both GPU backends
-/// funnel through here so their readbacks can only agree.
+/// The shared readback conversion: premultiplied sRGB-encoded RGBA bytes (what a GPU render target stores after
+/// blending, in the encoded space the engine blends in, #1953) → the straight-alpha golden interchange format, each
+/// channel divided by alpha where it is stored. ReferenceSurface's output math after an 8-bit round trip. Both GPU
+/// backends funnel through here so their readbacks can only agree.
 /// </summary>
 public static class RhiReadback
 {
@@ -931,10 +931,10 @@ public static class RhiReadback
                 continue;
             }
 
-            var invA = 255f / a8;
-            destinationRgba[i + 0] = ColorSpace.LinearToSrgb(ColorSpace.SrgbToLinear(premultipliedRgba[i + 0]) * invA);
-            destinationRgba[i + 1] = ColorSpace.LinearToSrgb(ColorSpace.SrgbToLinear(premultipliedRgba[i + 1]) * invA);
-            destinationRgba[i + 2] = ColorSpace.LinearToSrgb(ColorSpace.SrgbToLinear(premultipliedRgba[i + 2]) * invA);
+            var invA = 1f / a8;
+            destinationRgba[i + 0] = ColorSpace.ToByte(premultipliedRgba[i + 0] * invA);
+            destinationRgba[i + 1] = ColorSpace.ToByte(premultipliedRgba[i + 1] * invA);
+            destinationRgba[i + 2] = ColorSpace.ToByte(premultipliedRgba[i + 2] * invA);
             destinationRgba[i + 3] = a8;
         }
     }

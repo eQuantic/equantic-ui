@@ -2466,8 +2466,9 @@ export class ExcludeSemantics extends VisualNode {
 export class LabelPart extends VisualNode {
   readonly nodeKind = 'labelPart';
   child: VisualNode;
+  namesContainer = false;
 
-  constructor(child: VisualNode, config?: EqConfig) {
+  constructor(child: VisualNode, config?: SingleChildNodeConfig & { namesContainer?: boolean }) {
     super();
     this.child = child;
     if (config) Object.assign(this, config);

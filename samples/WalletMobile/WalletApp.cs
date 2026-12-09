@@ -632,7 +632,7 @@ public sealed class WalletApp : StatefulComponent
         {
             Width = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S4),
-        }, new Toast("Card removed", Variant.Info) { ActionLabel = "Undo" }));
+        }, new Toast("Card removed", Variant.Info) { Action = "Undo" }));
 
         var stack = new Stack();
         stack.Add(new SafeArea(page));

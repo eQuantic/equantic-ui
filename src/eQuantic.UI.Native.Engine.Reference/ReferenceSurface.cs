@@ -2,13 +2,12 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Native.Engine.Reference;
 
 /// <summary>
-/// A CPU render target: a linear-space, PREMULTIPLIED float RGBA buffer — the same intermediate a GPU
-/// uses when blending into an sRGB render target. <see cref="ReadPixelsSrgb"/> un-premultiplies and
-/// sRGB-encodes at the end, mirroring the hardware's output conversion.
+/// A CPU render target: a PREMULTIPLIED float RGBA buffer in the space the engine blends in, sRGB-encoded values
+/// (#1953) — what a GPU's 8-bit render target holds. <see cref="ReadPixelsSrgb"/> un-premultiplies at the end.
 /// </summary>
 public sealed class ReferenceSurface : IRenderSurface
 {
-    private readonly LinearColor[] _pixels;
+    private readonly PremultipliedColor[] _pixels;
 
     public ReferenceSurface(int width, int height)
     {
@@ -16,18 +15,18 @@ public sealed class ReferenceSurface : IRenderSurface
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(height, 0);
         Width = width;
         Height = height;
-        _pixels = new LinearColor[width * height];
+        _pixels = new PremultipliedColor[width * height];
     }
 
     public int Width { get; }
     public int Height { get; }
 
-    internal void Fill(LinearColor color) => Array.Fill(_pixels, color);
+    internal void Fill(PremultipliedColor color) => Array.Fill(_pixels, color);
 
-    /// <summary>The premultiplied linear pixel at (<paramref name="x"/>, <paramref name="y"/>).</summary>
-    internal LinearColor PixelAt(int x, int y) => _pixels[y * Width + x];
+    /// <summary>The premultiplied pixel at (<paramref name="x"/>, <paramref name="y"/>), in the space the engine blends in.</summary>
+    internal PremultipliedColor PixelAt(int x, int y) => _pixels[y * Width + x];
 
-    internal void BlendOver(int x, int y, LinearColor src) =>
+    internal void BlendOver(int x, int y, PremultipliedColor src) =>
         _pixels[y * Width + x] = src.Over(_pixels[y * Width + x]);
 
     /// <summary>
@@ -41,16 +40,16 @@ public sealed class ReferenceSurface : IRenderSurface
         {
             var src = layer._pixels[i];
             if (src.A <= 0) continue;
-            var scaled = new LinearColor(src.R * alpha, src.G * alpha, src.B * alpha, src.A * alpha);
+            var scaled = new PremultipliedColor(src.R * alpha, src.G * alpha, src.B * alpha, src.A * alpha);
             _pixels[i] = scaled.Over(_pixels[i]);
         }
     }
 
     /// <summary>
     /// The backdrop-blur composite (W3): source-overs <paramref name="blurred"/> — the pyramid's
-    /// output, in the GPU storage format (premultiplied sRGB8) — onto this surface, masked by
+    /// output, in the GPU storage format (premultiplied, encoded, 8 bits) — onto this surface, masked by
     /// <paramref name="region"/>'s anti-aliased coverage. Mirrors what the GPU's clipped
-    /// layer_composite draw does: decode to linear, scale by coverage, one source-over per pixel.
+    /// layer_composite draw does: scale by coverage, one source-over per pixel.
     /// </summary>
     internal void CompositeBlurredBackdrop(BlurImage blurred, in RRect region)
     {
@@ -70,10 +69,10 @@ public sealed class ReferenceSurface : IRenderSurface
                 if (coverage <= 0) continue;
 
                 var i = (py * Width + px) * 4;
-                var src = new LinearColor(
-                    ColorSpace.SrgbToLinear(bytes[i + 0]) * coverage,
-                    ColorSpace.SrgbToLinear(bytes[i + 1]) * coverage,
-                    ColorSpace.SrgbToLinear(bytes[i + 2]) * coverage,
+                var src = new PremultipliedColor(
+                    bytes[i + 0] / 255f * coverage,
+                    bytes[i + 1] / 255f * coverage,
+                    bytes[i + 2] / 255f * coverage,
                     bytes[i + 3] / 255f * coverage);
                 _pixels[py * Width + px] = src.Over(_pixels[py * Width + px]);
             }
@@ -93,10 +92,10 @@ public sealed class ReferenceSurface : IRenderSurface
             var a = p.A;
             var invA = a > 0 ? 1f / a : 0f;
             var o = i * 4;
-            destinationRgba[o + 0] = ColorSpace.LinearToSrgb(p.R * invA);
-            destinationRgba[o + 1] = ColorSpace.LinearToSrgb(p.G * invA);
-            destinationRgba[o + 2] = ColorSpace.LinearToSrgb(p.B * invA);
-            destinationRgba[o + 3] = (byte)MathF.Round(Math.Clamp(a, 0f, 1f) * 255f);
+            destinationRgba[o + 0] = ColorSpace.ToByte(p.R * invA);
+            destinationRgba[o + 1] = ColorSpace.ToByte(p.G * invA);
+            destinationRgba[o + 2] = ColorSpace.ToByte(p.B * invA);
+            destinationRgba[o + 3] = ColorSpace.ToByte(a);
         }
     }
 
@@ -115,10 +114,10 @@ public sealed class ReferenceSurface : IRenderSurface
         for (int i = 0, p = 0; i < _pixels.Length; i++, p += 4)
         {
             var pixel = _pixels[i];
-            destinationRgba[p + 0] = ColorSpace.LinearToSrgb(pixel.R);
-            destinationRgba[p + 1] = ColorSpace.LinearToSrgb(pixel.G);
-            destinationRgba[p + 2] = ColorSpace.LinearToSrgb(pixel.B);
-            destinationRgba[p + 3] = (byte)Math.Clamp((int)MathF.Round(pixel.A * 255f), 0, 255);
+            destinationRgba[p + 0] = ColorSpace.ToByte(pixel.R);
+            destinationRgba[p + 1] = ColorSpace.ToByte(pixel.G);
+            destinationRgba[p + 2] = ColorSpace.ToByte(pixel.B);
+            destinationRgba[p + 3] = ColorSpace.ToByte(pixel.A);
         }
     }
 
