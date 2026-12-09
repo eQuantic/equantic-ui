@@ -1,5 +1,6 @@
 using eQuantic.UI.Native.Engine.Metal;
 using eQuantic.UI.Native.Engine.Vulkan;
+using eQuantic.UI.Native.Shell.Apple;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 using Xunit;
@@ -83,8 +84,9 @@ public class AFrameThatThrowsMidPassTests(ITestOutputHelper output)
         Reported(backend.Device).Should().BeEmpty("the held image's semaphore was waited on before it went");
     }
 
-    /// <summary>On Metal, a drawable's frame that throws at its first pipeline, mid-pass, then a frame that draws.
-    /// The unended encoder aborted the process.</summary>
+    /// <summary>On Metal, a drawable's frame that throws at its first pipeline, mid-pass, inside the autorelease pool
+    /// a window drains after each frame, then a frame that draws. The pool released the unended encoder, and the
+    /// process aborted.</summary>
     [SkippableFact]
     public void OnMetal_AFrameThatThrowsMidPass_EndsItsEncoder()
     {
@@ -93,9 +95,12 @@ public class AFrameThatThrowsMidPassTests(ITestOutputHelper output)
         using var surface = backend.CreateSurface(Side, Side);
         var texture = ((MetalRenderTarget)((RhiSurface)surface).Target).Texture;
 
-        var thrown = () => backend.RenderToDrawable(AVulkanWindowDrawsInItsImagesFormatTests.RedOverWhite(), texture,
-            MetalDevice.PixelFormatRgba8UnormSrgb, drawable: IntPtr.Zero);
-        thrown.Should().Throw<InvalidOperationException>().WithMessage("*outside the fixed registry*");
+        using (AutoreleasePool.Push())
+        {
+            var thrown = () => backend.RenderToDrawable(AVulkanWindowDrawsInItsImagesFormatTests.RedOverWhite(), texture,
+                MetalDevice.PixelFormatRgba8UnormSrgb, drawable: IntPtr.Zero);
+            thrown.Should().Throw<InvalidOperationException>().WithMessage("*outside the fixed registry*");
+        }
 
         backend.Render(AVulkanWindowDrawsInItsImagesFormatTests.RedOverWhite(), surface);
         var pixels = new byte[Side * Side * 4];
