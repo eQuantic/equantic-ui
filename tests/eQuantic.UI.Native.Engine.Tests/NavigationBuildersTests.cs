@@ -21,8 +21,8 @@ public class NavigationBuildersTests
 
     private static readonly string[] Labels = ["All", "Income", "Refunds"];
 
-    private static readonly NavItem[] Destinations =
-        [new(Icons.Search, "Search") { BadgeCount = 3 }, new(Icons.Mail, "Inbox"), new(Icons.Person, "Profile")];
+    private static NavItem[] Destinations() =>
+        [new(new Icon(Icons.Search), "Search") { BadgeCount = 3 }, new(new Icon(Icons.Mail), "Inbox"), new(new Icon(Icons.Person), "Profile")];
 
     private static readonly Crumb[] Path = [new("Home", "/"), new("Payments", "/payments"), new("Refund 42")];
 
@@ -135,8 +135,8 @@ public class NavigationBuildersTests
 
     private static VisualNode Bar(string kind, Action<int>? onSelect = null, bool build = true, int selected = 0,
         Func<int, VisualNode>? builder = null) => kind == "BottomNavigation"
-        ? new BottomNavigation(Destinations, selected, onSelect, destinationBuilder: builder ?? (build ? Drawn : null))
-        : new NavigationRail(Destinations, selected, onSelect, destinationBuilder: builder ?? (build ? Drawn : null));
+        ? new BottomNavigation(Destinations(), selected, onSelect, destinationBuilder: builder ?? (build ? Drawn : null))
+        : new NavigationRail(Destinations(), selected, onSelect, destinationBuilder: builder ?? (build ? Drawn : null));
 
     [Theory]
     [MemberData(nameof(Bars))]
@@ -165,7 +165,7 @@ public class NavigationBuildersTests
     [MemberData(nameof(Bars))]
     public void ADestinationsBuiltText_TakesTheLabelsColourAndType(string kind)
     {
-        var (_, built) = Render(Bar(kind, selected: 1, builder: index => new Text(Destinations[index].Label)));
+        var (_, built) = Render(Bar(kind, selected: 1, builder: index => new Text(Destinations()[index].Label)));
         var (_, plain) = Render(Bar(kind, build: false, selected: 1));
         var tint = Theme.Colors(Variant.Primary).OnSubtle;
 
