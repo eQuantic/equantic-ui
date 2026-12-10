@@ -34,8 +34,8 @@ app that does not calculate pays nothing for it, in its bundle or in its build.
 - **The function catalogue is a registry, in tiers**, and an app adds its own function in C#:
   `FormulaCatalog.Standard.With(new FormulaFunction("COMMISSION", …, args => …))`.
 - **The culture shows, Excel's form is stored.** A formula is stored in Excel's own form (English names, `,` between
-  arguments, `.` for decimals) and shown and typed in the culture's (`=SUM(1,5;2)` in pt-BR), pending Edgar's
-  decision (design, question 1).
+  arguments, `.` for decimals) and shown and typed in the culture's (`=SUM(1,5;2)` in pt-BR), as decided with
+  Edgar: the culture's punctuation from 7b, function names in the culture (`=SOMA(1,5;2)`) in 7g.
 - **Editing a formula is Excel's.** Each reference in the cell editor and the formula bar is coloured, and the range
   it names is outlined on the grid in the same colour; Point mode writes a reference with an arrow, a press or a
   drag; F4 cycles the anchors; the catalogue's names complete and an argument hint follows the caret.
@@ -97,5 +97,10 @@ formatters are), 9 (the referenced-projects path rather than a new runtime modul
 met on the way is fixed in the transpiler), 15 (the editing marks are the family's components, coloured from the
 theme slot).
 
-Bends: none. Principle 3 is the one at risk: the recommendation ships English function names before localised ones,
-which question 2 puts to Edgar.
+Bends: none. Principle 3 is met in two steps, decided with Edgar: English function names ship with the engine
+(7b) and their localisation through resx follows in 7g, inside the same series of pull requests (PR 4).
+
+## Delivery
+
+Seven sub-issues of #989 on the board (7a 8, 7b 13, 7c 8, 7d 13, 7e 8, 7f 8, 7g 5 points), delivered in four pull
+requests: PR 1 closes 7a and 7b, PR 2 closes 7c, PR 3 closes 7d, PR 4 closes 7e, 7f and 7g (design decision 9).

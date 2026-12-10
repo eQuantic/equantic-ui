@@ -1,9 +1,12 @@
 # Tasks
 
-The groups follow the slicing of design decision 9: one group per sub-issue, in the order they land. Each
-sub-issue's pull request also does the documentation tasks of group 8 for what it delivers.
+Seven sub-issues of #989 stand on the board (7a 8, 7b 13, 7c 8, 7d 13, 7e 8, 7f 8, 7g 5 points), delivered in four
+pull requests, decided with Edgar on 2026-12-10 (design decision 9). One group per pull request, in the order they
+land; each says the sub-issues it closes, and ends with its documentation, its surface and its full suites.
 
-## 1. The route: a package of write-once C# reaches the browser (7a)
+## 1. PR 1: the route and the engine (closes 7a and 7b)
+
+### 7a, the route: a package of write-once C# reaches the browser
 
 - [ ] 1.1 eqc asks the type: one extension, `IsRuntimeProvided()` on the symbol, answering from the type's assembly
       (`RuntimeAssemblies`) before its namespace; every caller of `IsVocabularyNamespace` and
@@ -27,113 +30,145 @@ sub-issue's pull request also does the documentation tasks of group 8 for what i
       an app that references the package from it, and see its bundle hold the package's modules and its served
       `runtime.js` equal to an app's without it; the spec's "The consumer's path" and "An app that does not calculate"
 
-## 2. The engine computes (7b)
+### 7b, the engine computes
 
-- [ ] 2.1 Measure before writing: in .NET (`dotnet fsi`) and through the transpiler, whether
+- [ ] 1.7 Measure before writing: in .NET (`dotnet fsi`) and through the transpiler, whether
       `CultureInfo.CurrentCulture.TextInfo.ListSeparator`, `double.ToString("G15", CultureInfo.InvariantCulture)`,
       `Math.Round(x, n, MidpointRounding.AwayFromZero)` and `string.Compare(a, b, StringComparison.OrdinalIgnoreCase)`
       cross and answer as .NET does; a gap is filed and fixed in the transpiler first (principle 14)
-- [ ] 2.2 The seam (`eQuantic.UI.Sheet`): `ISheetCalculator` as design decision 2 states it, `SheetCellInput`,
+- [ ] 1.8 The seam (`eQuantic.UI.Sheet`): `ISheetCalculator` as design decision 2 states it, `SheetCellInput`,
       `SheetShift`, `ISheetEntryAssist` declared; `SheetDocument` binds every write, binds and computes what it holds
       when a calculator is set, refuses a calculator a second document holds, and recalculates once per `SheetStep`;
       `SheetController(rows, cols, calculator)`; every controller command in one step; the `PublicAPI` lines and the
       `*REMOVED*` lines of the two members that change; the transpiled twins regenerated; verify engine tests for "Only
       what follows", "One step, one recalculation" and "A loaded value is followed" with a test calculator, each failing
       against #2206's seam
-- [ ] 2.3 The parser: tokenizer and recursive descent, the formula nodes, normalisation on commit, the invalid entry
+- [ ] 1.9 The parser: tokenizer and recursive descent, the formula nodes, normalisation on commit, the invalid entry
       refused with the code surface's `Invalid` and `Description` and the page's words (`SdkStrings`); verify the
       grammar requirement's scenarios, and a table of every operator pair pinned for precedence and associativity
-- [ ] 2.4 The evaluator and `FormulaArguments`: coercion, comparison across kinds, error propagation without
+- [ ] 1.10 The evaluator and `FormulaArguments`: coercion, comparison across kinds, error propagation without
       exceptions, dates; verify the "Values are computed as Excel computes them" scenarios
-- [ ] 2.5 The graph: `Dictionary<long, FormulaNode>` read at bind and per changed cell, node objects walked in Kahn's
+- [ ] 1.11 The graph: `Dictionary<long, FormulaNode>` read at bind and per changed cell, node objects walked in Kahn's
       order with no recursion, the area index for ranges, volatile cells, cycles holding 0 with `Circular`; the status
       bar's words and the surface's announcement; verify "A chain of 100 000 cells", "Two cells that read each other"
       and "The cycle broken"; the most plausible wrong fix (a recursive evaluation) fails the chain in the runtime
-- [ ] 2.6 The catalogue: `FormulaCatalog`, `FormulaFunction`, `FormulaParameter`, `FormulaCategory`, tier 1 exactly as
+- [ ] 1.12 The catalogue: `FormulaCatalog`, `FormulaFunction`, `FormulaParameter`, `FormulaCategory`, tier 1 exactly as
       the spec lists it, `With` refusing a taken name, `Without`; verify the catalogue requirement's scenarios on both
       targets, the app's own function included
-- [ ] 2.7 Excel's form stored, the culture's shown: `Display` and `Store` with the culture's decimal and list
+- [ ] 1.13 Excel's form stored, the culture's shown: `Display` and `Store` with the culture's decimal and list
       separators and boolean words; verify "Typed in Portuguese" and "The same sheet in two cultures"
-- [ ] 2.8 The fixture: `formulas.fixture.tsv` written with every tier-1 function, operator and coercion case and each
-      scenario's formula; the workbook saved once in Excel (design question 3); the test reading `<f>` and `<v>`; the
-      known differences list, which may only shrink
-- [ ] 2.9 Conformance: the twin of the package built through `AppBuild` over a test app that references it, the
+- [ ] 1.14 The fixture's source: `formulas.fixture.tsv` written with every tier-1 function, operator and coercion case
+      and each scenario's formula, and a generator in the test project (`System.IO.Compression` and `XmlWriter`)
+      writing from it an unsaved `formulas.source.xlsx`, whose cells hold the inputs and the formulas and no cached
+      value
+- [ ] 1.15 HAND THE SOURCE TO EDGAR: the generated `formulas.source.xlsx` is handed to him (its path in the pull
+      request's conversation); he opens it in Excel for the web and saves it; the file he returns is committed as
+      `tests/Fixtures/formulas.xlsx` exactly as it came back, and its `docProps/app.xml` names the Excel that saved it.
+      Tasks 1.16 and 1.17 wait for it
+- [ ] 1.16 The test reading each `<f>` and Excel's cached `<v>`, evaluating the formula and comparing; the known
+      differences list (`formulas.differences.txt`), which may only shrink
+- [ ] 1.17 Conformance: the twin of the package built through `AppBuild` over a test app that references it, the
       fixture's formulas run under Bun in `en-US`, `pt-BR`, `de-DE` and `fr-FR` against .NET; verify "The same on both
       targets"
-- [ ] 2.10 The budget in the spreadsheet bench: the 100 000-cell chain's recalculation (100 ms .NET, 400 ms runtime)
+- [ ] 1.18 The budget in the spreadsheet bench: the 100 000-cell chain's recalculation (100 ms .NET, 400 ms runtime)
       and its binding (twice its first measurement), the running-total sheet recorded; a test fails above each
-- [ ] 2.11 Check against the real thing: the dashboard's `/sheet` in Chromium and PhotonDesktop's Spreadsheet section,
+- [ ] 1.19 Check against the real thing: the dashboard's `/sheet` in Chromium and PhotonDesktop's Spreadsheet section,
       with the package: formulas typed in `en-US` and `pt-BR`, an error, a cycle in the status bar and read aloud, a
       chain recalculated
+- [ ] 1.20 Documentation in this pull request: the wiki (a new page, Formulas: opting in, the grammar, tier 1, an app's own function, the stored and shown forms; PackageArchitecture: a source library; Upgrading: the seam's break and its migration line) in English, Portuguese, Spanish, French and
+      German, each section under the version mark of the release it ships in, on a wiki branch named like the pull
+      request's; `docs/SPREADSHEET-PLAN.md` marking 7a and 7b delivered with what was measured; one ledger entry under
+      `docs/ledger/` citing 7a and 7b and #989
+- [ ] 1.21 The public surface: every `PublicAPI.Unshipped.txt` that moved read as the API review; the developer
+      surface unchanged (`DeveloperSurfaceContractTests` green with no regeneration)
+- [ ] 1.22 The full local suites, one at a time under the locks: the runtime, every test project and Conformance;
+      the four samples build; OpenSpec validates strictly
 
-## 3. References follow the grid (7c)
+## 2. PR 2: references follow the grid (closes 7c)
 
-- [ ] 3.1 `Shift`: references moved by inserts and deletes, ranges widened and shrunk, `#REF!` written into the text;
+- [ ] 2.1 `Shift`: references moved by inserts and deletes, ranges widened and shrunk, `#REF!` written into the text;
       `ShiftRows`/`ShiftCols` follow only for the user's step, and the `SheetEdit` records the rewritten formulas'
       snapshots, which undo and redo restore after a shift that does not follow; verify every scenario of "References
       follow inserted and deleted rows and columns", the undo ones failing when undo re-derives from `#REF!`
-- [ ] 3.2 `Relocate`: the fill (copy, handle and the chords), Ctrl+Enter and off-the-grid `#REF!`; a claimed line never a
+- [ ] 2.2 `Relocate`: the fill (copy, handle and the chords), Ctrl+Enter and off-the-grid `#REF!`; a claimed line never a
       series; verify "Filled down and across", "Ctrl+Enter" and "Off the grid"
-- [ ] 3.3 The copy remembered and the internal paste relocating; the clipboard carrying what cells show; verify "Copied
+- [ ] 2.3 The copy remembered and the internal paste relocating; the clipboard carrying what cells show; verify "Copied
       and pasted inside the sheet, and from elsewhere", and that a sheet with no calculator copies what it copied before
-- [ ] 3.4 `Move` and `SheetController.MoveRange`, one undo step; verify "A moved range takes its references along"
-- [ ] 3.5 The fixture gains the structure cases, run in .NET and in the twin
-- [ ] 3.6 Check against the real thing: in the dashboard and PhotonDesktop, rows and columns inserted and deleted under
+- [ ] 2.4 `Move` and `SheetController.MoveRange`, one undo step, with no gesture (#986 binds cut-and-paste and the border
+      drag to it later); verify "A moved range takes its references along"
+- [ ] 2.5 The fixture gains the structure cases, run in .NET and in the twin
+- [ ] 2.6 Check against the real thing: in the dashboard and PhotonDesktop, rows and columns inserted and deleted under
       formulas from the context menu, a fill, a copy and paste, each undone
+- [ ] 2.7 Documentation in this pull request: the wiki (Formulas: references that follow inserts, deletes, fills, copies and moves; the Components page's spreadsheet section on copying a formula) in English, Portuguese, Spanish, French and
+      German, each section under the version mark of the release it ships in, on a wiki branch named like the pull
+      request's; `docs/SPREADSHEET-PLAN.md` marking 7c delivered with what was measured; one ledger entry under
+      `docs/ledger/` citing 7c and #989
+- [ ] 2.8 The public surface: every `PublicAPI.Unshipped.txt` that moved read as the API review; the developer
+      surface unchanged (`DeveloperSurfaceContractTests` green with no regeneration)
+- [ ] 2.9 The full local suites, one at a time under the locks: the runtime, every test project and Conformance;
+      the four samples build; OpenSpec validates strictly
 
-## 4. The editing experience (7d)
+## 3. PR 3: the editing experience (closes 7d)
 
-- [ ] 4.1 `ISheetEntryAssist` implemented by the package: the formula language's tokens, `References`, `ReferenceSlot`,
+- [ ] 3.1 `ISheetEntryAssist` implemented by the package: the formula language's tokens, `References`, `ReferenceSlot`,
       `CycleAnchor`, the completion and signature providers over the catalogue; `SheetEntryLanguage` taking the
       assist's language for a claimed entry; engine tests for each
-- [ ] 4.2 `SheetTheme.References` (default `DataPalette.Series`) in the vocabulary and its TypeScript twin; `EntryLines`
+- [ ] 3.2 `SheetTheme.References` (default `DataPalette.Series`) in the vocabulary and its TypeScript twin; `EntryLines`
       drawing each reference's span in its tint; `Spreadsheet` outlining each range in the overlay layer; verify "Three
       references" and "A theme's colours" on both targets
-- [ ] 4.3 `SheetEditMode.Point` (appended; `EnumValueAbiTests`), arrows, Shift, a press and a drag writing references,
+- [ ] 3.3 `SheetEditMode.Point` (appended; `EnumValueAbiTests`), arrows, Shift, a press and a drag writing references,
       F2 switching; verify "Arrows and Shift" and "A press after an operator" through the web's door and Photon's host
-- [ ] 4.4 F4 (⌘T on a Mac) through the keymap as a command; verify "The cycle"
-- [ ] 4.5 The completion list and the argument hint drawn over the grid and under the formula bar from the entry's
-      sessions (design question 4 settled first); verify "Completion" and "The argument hint"
-- [ ] 4.6 Goldens: a formula with three references being edited, the cell editor, the formula bar and the grid's
+- [ ] 3.4 F4 (⌘T on a Mac) through the keymap as a command; verify "The cycle"
+- [ ] 3.5 The completion list and the argument hint drawn over the grid and under the formula bar from the entry's
+      sessions (the design's open question settled first); verify "Completion" and "The argument hint"
+- [ ] 3.6 Goldens: a formula with three references being edited, the cell editor, the formula bar and the grid's
       outlines, on Photon's reference renderer and in Chromium; a golden changes only with a reviewed picture
-- [ ] 4.7 Check against the real thing: in Chromium and a PhotonDesktop window, a formula built by Point mode with the
+- [ ] 3.7 Check against the real thing: in Chromium and a PhotonDesktop window, a formula built by Point mode with the
       arrows and the mouse, F4, a completion accepted with Tab, the hint following the caret, an input method's
       composition inside a formula
+- [ ] 3.8 Documentation in this pull request: the wiki (Formulas: editing, Point mode, F4, completion and hints; the Components page's spreadsheet section) in English, Portuguese, Spanish, French and
+      German, each section under the version mark of the release it ships in, on a wiki branch named like the pull
+      request's; `docs/SPREADSHEET-PLAN.md` marking 7d delivered with what was measured; one ledger entry under
+      `docs/ledger/` citing 7d and #989
+- [ ] 3.9 The public surface: every `PublicAPI.Unshipped.txt` that moved read as the API review; the developer
+      surface unchanged (`DeveloperSurfaceContractTests` green with no regeneration)
+- [ ] 3.10 The full local suites, one at a time under the locks: the runtime, every test project and Conformance;
+      the four samples build; OpenSpec validates strictly
 
-## 5. Tier 2: statistics, logic and text (7e)
+## 4. PR 4: the rest of the catalogue and the names in the culture (closes 7e, 7f and 7g)
 
-- [ ] 5.1 The tier's functions, each measured in .NET where .NET decides it, with their fixture rows saved in Excel;
+### The fixture for PR 4
+
+- [ ] 4.1 The fixture's source regenerated with the rows of tiers 2 to 4 and handed to Edgar again for Excel for the
+      web, as task 1.15, before any tier is written against it; the saved file committed as it came back
+
+### 7e, tier 2: statistics, logic and text
+
+- [ ] 4.2 The tier's functions, each measured in .NET where .NET decides it, with their fixture rows saved in Excel;
       conformance on both sides; the known differences recorded per row (collation)
-- [ ] 5.2 Check against the real thing: a sheet using `SUMIFS`, `COUNTIF` and `TEXTJOIN` in the dashboard and Photon
+- [ ] 4.3 Check against the real thing: a sheet using `SUMIFS`, `COUNTIF` and `TEXTJOIN` in the dashboard and Photon
 
-## 6. Tiers 3 and 4: dates, lookup and reference (7f)
+### 7f, tiers 3 and 4: dates, lookup and reference
 
-- [ ] 6.1 The date functions over Excel's serials (`EDATE` to the month's last day, `WEEKDAY`'s types); `TODAY` and
+- [ ] 4.4 The date functions over Excel's serials (`EDATE` to the month's last day, `WEEKDAY`'s types); `TODAY` and
       `NOW` volatile through the controller's clock (`SheetController.Now`), so tests pin them
-- [ ] 6.2 The lookup functions; `OFFSET` and `INDIRECT` volatile, `INDIRECT` reading its text with the parser
-- [ ] 6.3 Fixture rows saved in Excel; conformance on both sides; the budget unchanged with a volatile cell in the chain
-- [ ] 6.4 Check against the real thing: a `VLOOKUP` table and a date column in the dashboard and Photon
+- [ ] 4.5 The lookup functions; `OFFSET` and `INDIRECT` volatile, `INDIRECT` reading its text with the parser
+- [ ] 4.6 Fixture rows saved in Excel; conformance on both sides; the budget unchanged with a volatile cell in the chain
+- [ ] 4.7 Check against the real thing: a `VLOOKUP` table and a date column in the dashboard and Photon
 
-## 7. Function names in the culture (7g, if design question 2 says so)
+### 7g, function names in the culture
 
-- [ ] 7.1 A resx of the catalogue's names per culture the wiki speaks (pt-BR, es, fr, de), read through the typed
+- [ ] 4.8 A resx of the catalogue's names per culture the wiki speaks (pt-BR, es, fr, de), read through the typed
       accessor and reaching the browser as a referenced project's catalogue does; `Display` and `Store` translate
       names; completion offers the culture's names
-- [ ] 7.2 Conformance per culture: a formula typed `=SOMA(1,5;2)` in pt-BR stored as `=SUM(1.5,2)` on both sides
-
-## 8. Documentation and integration (in each sub-issue's pull request)
-
-- [ ] 8.1 The wiki: a new page, Formulas (opting in, the grammar, the catalogue by tier, an app's own function,
-      editing, the stored and shown forms), in English, Portuguese, Spanish, French and German; the Components page
-      (the spreadsheet) and PackageArchitecture (a source library) in each language they are written in; Upgrading
-      (the seam's break and its migration line), each under the version mark of the release it ships in; on a wiki
-      branch named like the pull request's
-- [ ] 8.2 `docs/SPREADSHEET-PLAN.md`: slice 7 split into its sub-issues, each marked delivered with what was measured;
-      one ledger entry per pull request under `docs/ledger/`, citing its issue and #989
-- [ ] 8.3 The public surface: every `PublicAPI.Unshipped.txt` that moved read as the API review; the developer surface
-      unchanged (`DeveloperSurfaceContractTests` green with no regeneration)
-- [ ] 8.4 The full local suites, one at a time under the locks: the runtime, every test project and Conformance; the
-      four samples build; OpenSpec validates strictly
-- [ ] 8.5 Archive before the last sub-issue's pull request merges (`openspec archive a-sheet-calculates-its-formulas
-      --yes`), and verify `openspec/specs/spreadsheet-formulas` reads the requirements; if the change is split per
-      sub-issue instead, each archives its own
+- [ ] 4.9 Conformance per culture: a formula typed `=SOMA(1,5;2)` in pt-BR stored as `=SUM(1.5,2)` on both sides
+- [ ] 4.10 Documentation in this pull request: the wiki (Formulas: the catalogue by tier and the names in each culture) in English, Portuguese, Spanish, French and
+      German, each section under the version mark of the release it ships in, on a wiki branch named like the pull
+      request's; `docs/SPREADSHEET-PLAN.md` marking 7e, 7f and 7g delivered with what was measured; one ledger entry under
+      `docs/ledger/` citing 7e, 7f and 7g and #989
+- [ ] 4.11 The public surface: every `PublicAPI.Unshipped.txt` that moved read as the API review; the developer
+      surface unchanged (`DeveloperSurfaceContractTests` green with no regeneration)
+- [ ] 4.12 The full local suites, one at a time under the locks: the runtime, every test project and Conformance;
+      the four samples build; OpenSpec validates strictly
+- [ ] 4.13 Archive the change (`openspec archive a-sheet-calculates-its-formulas --yes`) before this last pull request
+      merges, and verify `openspec/specs/spreadsheet-formulas` reads the requirements
