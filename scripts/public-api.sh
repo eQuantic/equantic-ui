@@ -39,6 +39,15 @@ projects() {
     done
 }
 
+# The path a diagnostic names, as THIS bash names it. MSBuild prints a file the way its host does, and on
+# Windows that is C:\projects\..., while Git for Windows' bash and $ROOT say /c/projects/...: both parsers
+# below took the project apart by `/`, found none, and `update` declared nothing and said it succeeded
+# (#2186). cygpath is the conversion Git for Windows ships; where there is none, the path already is this
+# shell's.
+unix_path() {
+    if command -v cygpath >/dev/null 2>&1; then cygpath -u "$1"; else printf '%s' "$1"; fi
+}
+
 usage() {
     echo "usage: $0 {update|ship}" >&2
     exit 2
@@ -119,7 +128,7 @@ remove_empty_change_files() {
 declare_new_entries() {
     local line path entry dir shipped declared=0
     while IFS= read -r line; do
-        path="${line%%(*}"
+        path="$(unix_path "${line%%(*}")"
         entry="${line#*error RS0016: Symbol \'}"
         entry="${entry%%\' is not part of*}"
         [ -n "$entry" ] || continue
@@ -127,7 +136,10 @@ declare_new_entries() {
         # RS0016 is reported against the SOURCE file, so the project is the src/<Name> it sits in.
         dir="$ROOT/$(printf '%s' "${path#"$ROOT"/}" | cut -d/ -f1,2)"
         shipped="$dir/PublicAPI.Shipped.txt"
-        [ -f "$shipped" ] && [ -f "$dir/PublicAPI.Unshipped.txt" ] || continue
+        if ! [ -f "$shipped" ] || ! [ -f "$dir/PublicAPI.Unshipped.txt" ]; then
+            printf 'RS0016 %s: %s\n' "$path" "$entry" >> "$UNPLACED"
+            continue
+        fi
 
         # Declared once, across every file: an entry two files hold is RS0025.
         grep -Fxq -- "$entry" "$shipped" && continue
@@ -153,28 +165,38 @@ declare_new_entries() {
 # `-v quiet` prints errors and swallows warnings. The build fails on purpose; only its output is
 # wanted.
 retire_missing_entries() {
-    local line path entry dir shipped retired=0
+    local line path entry dir retired=0
     while IFS= read -r line; do
-        path="${line%%(*}"
+        path="$(unix_path "${line%%(*}")"
         entry="${line#*error RS0017: Symbol \'}"
         entry="${entry%%\' is part of*}"
-        [ -n "$entry" ] && [ -f "$path" ] || continue
+        [ -n "$entry" ] || continue
+        if ! [ -f "$path" ]; then
+            printf 'RS0017 %s: %s\n' "$path" "$entry" >> "$UNPLACED"
+            continue
+        fi
 
         # The diagnostic names the FILE that declares the entry: Shipped, the project's own
-        # Unshipped, or a change's.
+        # Unshipped, or a change's. Told apart by the file's NAME: read by comparing the whole path to
+        # the Shipped file's, a path this bash did not write (C:\..., before unix_path) matched no Shipped
+        # file, and a shipped entry was dropped from Shipped as if it had never shipped, so the release
+        # notes lost the break (#2186). A name that is neither is placed nowhere, and said.
         dir="$(dirname "$path")"
-        shipped="$dir/PublicAPI.Shipped.txt"
-
-        if [ "$path" = "$shipped" ] && grep -Fxq -- "$entry" "$shipped"; then
-            declared_unshipped "$dir" "*REMOVED*$entry" \
-                || printf '*REMOVED*%s\n' "$entry" >> "$(change_file "$dir")"
-            echo "  retired (shipped)   ${dir##*/}: $entry"
-            retired=$((retired + 1))
-        elif grep -Fxq -- "$entry" "$path"; then
-            grep -Fxv -- "$entry" "$path" > "$path.tmp" && mv "$path.tmp" "$path"
-            echo "  dropped (unshipped) ${dir##*/}/${path##*/}: $entry"
-            retired=$((retired + 1))
-        fi
+        case "${path##*/}" in
+            PublicAPI.Shipped.txt)
+                grep -Fxq -- "$entry" "$path" || continue
+                declared_unshipped "$dir" "*REMOVED*$entry" \
+                    || printf '*REMOVED*%s\n' "$entry" >> "$(change_file "$dir")"
+                echo "  retired (shipped)   ${dir##*/}: $entry"
+                retired=$((retired + 1)) ;;
+            PublicAPI.Unshipped*.txt)
+                grep -Fxq -- "$entry" "$path" || continue
+                grep -Fxv -- "$entry" "$path" > "$path.tmp" && mv "$path.tmp" "$path"
+                echo "  dropped (unshipped) ${dir##*/}/${path##*/}: $entry"
+                retired=$((retired + 1)) ;;
+            *)
+                printf 'RS0017 %s: %s\n' "$path" "$entry" >> "$UNPLACED" ;;
+        esac
     done < <(rebuild_all | grep -E "error RS0017: Symbol '" | sort -u)
     echo "  $retired entries retired"
 }
@@ -199,7 +221,10 @@ retire_missing_entries() {
 # gone the same way.
 EXPECTED_ERROR='^(RS0016|RS0017|NETSDK1147|NETSDK1178|NETSDK1100|XA5300)$'
 UNEXPLAINED="$(mktemp)"
-trap 'rm -f "$UNEXPLAINED"' EXIT
+# A diagnostic neither parser could place in a project: the build said the surface moved, and nothing was
+# written for it. It fails `update`, which once reported success over fifteen of them (#2186).
+UNPLACED="$(mktemp)"
+trap 'rm -f "$UNEXPLAINED" "$UNPLACED"' EXIT
 
 # stdout stays the build output, because that is what both parsers read. An unexplained failure
 # goes to a file instead, so noticing one cannot disturb what they see.
@@ -245,6 +270,19 @@ report_unexplained_failures() {
     return 1
 }
 
+# Read after the rounds: an entry the build reported and no file received is a surface undeclared, and
+# "declared what changed" over it is the one success this script must never report.
+report_unplaced_diagnostics() {
+    [ -s "$UNPLACED" ] || return 0
+    echo >&2
+    echo "The build reported these, and no declaration file was found for them:" >&2
+    sort -u "$UNPLACED" >&2
+    echo >&2
+    echo "Their public API is undeclared: the path the build printed names no project under src/ with" >&2
+    echo "a PublicAPI.Shipped.txt and a PublicAPI.Unshipped.txt beside it." >&2
+    return 1
+}
+
 # A DERIVED PROJECT WITH NO DECLARATION FILES is a new project, and the analyzer's answer to it is
 # RS0016 on every symbol it has — loud, but not fixable by this script, which would find no file to
 # write and skip it in silence. So the pair is created empty first: the same run that reports the
@@ -273,6 +311,7 @@ update() {
     CHANGE="$(change_name)" || return 1
     echo "Writing into PublicAPI.Unshipped.$CHANGE.txt beside each project that changed."
     : > "$UNEXPLAINED"
+    : > "$UNPLACED"
     ensure_declaration_files
     while :; do
         round=$((round + 1))
@@ -289,6 +328,7 @@ update() {
     done
     remove_empty_change_files
     report_unexplained_failures || return 1
+    report_unplaced_diagnostics || return 1
     echo "Declared what changed. Read the diff before committing it — that IS the API review."
 }
 
