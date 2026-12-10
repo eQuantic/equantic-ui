@@ -36,7 +36,7 @@ import { declareInView } from '../in-view';
 import { beginParts, boundaryLowered, containerLowered } from '../naming-parts';
 import { artworkAspect, cssFontWeight, isWellFormedFace, type ContextRequest, type PointerEvent as HeardPointer } from '../value-types';
 import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_SCROLLED, atomicDeclaration, atomizePseudo, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
-import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, BoxNode, BoxStyleValue, CameraPreviewNode, CanvasNodeValue, CodeSurfaceModelLike, CodeSurfaceNode, ColorTokenValue, ContentStyleValue, ContextTargetNode, DescriptionPartNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, GridNode, GroupNode, HoverableNode, IconGlyphValue, IconNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutBuilderValue, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, NavigableMoveValue, NavigableNode, OpacityMaskNode, OverlayNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SemanticsNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortDropValue, SortableItemNode, SortableNode, SpacerNode, SpinnerNode, StackNode, StyleDiffValue, TableViewCellNode, TableViewportNode, TextEntryNode, TextNode, TextReadingLike, TypeStyleValue, VectorPaintValue, VectorShapeValue, VisualNodeValue, WebFrameNode, ZoneDropValue } from '../nodes';
+import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, BoxNode, BoxStyleValue, CameraPreviewNode, CanvasNodeValue, CodeSurfaceModelLike, CodeSurfaceNode, ColorTokenValue, ContentStyleValue, ContextTargetNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, GridNode, GroupNode, HoverableNode, IconGlyphValue, IconNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutBuilderValue, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, NavigableMoveValue, NavigableNode, OpacityMaskNode, OverlayNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortDropValue, SortableItemNode, SortableNode, SpacerNode, SpinnerNode, StackNode, StyleDiffValue, TableViewCellNode, TableViewportNode, TextEntryNode, TextNode, TextReadingLike, TypeStyleValue, VectorPaintValue, VectorShapeValue, VisualNodeValue, WebFrameNode, ZoneDropValue } from '../nodes';
 import type { KeyboardConventionValue, TextDirectionValue, TextEntryKindValue } from '../enums.generated';
 import { readsRightToLeft } from '../../dom/reading-direction';
 import { TAKES_KEY_FIRST, declareShortcut, shortcutMark } from '../../dom/shortcuts';
@@ -53,6 +53,7 @@ import { reachedInto } from '../lowered-records';
 import type { LoweringContext } from './registry';
 import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, cssCursor, diffEntries, edge, element, gradientValue, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, pct, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, textControlOf, towardEnd, transformValue, transitionValue, type StyleEntries } from './styles';
 import { buildsItsOwnNode, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
+import { semanticsHost } from './semantics';
 
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
 const ANCHOR_MOTION_LIFT = 8;
@@ -3502,7 +3503,7 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
  * contract: taking the 100% and dropping the max-width leaves a full-width wrapper holding a
  * narrower block, the child pinned to the start edge, and a centring row with nothing to centre.
  */
-function capsAt(node: unknown): SizeValueValue | undefined {
+export function capsAt(node: unknown): SizeValueValue | undefined {
   const value = node as
     { nodeKind?: string; style?: { maxWidth?: SizeValueValue | number }; child?: unknown } | null;
   if (!value) return undefined;
@@ -3545,7 +3546,7 @@ function capsAt(node: unknown): SizeValueValue | undefined {
 }
 
 /** Whether a node requests Fill per axis — wrappers must stretch for the 100% chain to reach it. */
-function fills(node: VisualNodeValue): { width: boolean; height: boolean } {
+export function fills(node: VisualNodeValue): { width: boolean; height: boolean } {
   switch (node.nodeKind) {
     // A builder's box fills on both axes, whatever it built inside it (C# twin), and a custom layout takes its
     // room as a builder does.
@@ -4174,276 +4175,6 @@ export function lowerGroup(node: GroupNode, context: LoweringContext, path: stri
   const child = lowerNode(node.child, context, null, path + '/0');
   if (child) host.children.push(child);
   return host;
-}
-
-/**
- * A SUBTREE HEARD AS ONE STOP (C# twin: LowerMergeSemantics): a host, and the child lowered inside it,
- * then read by `mergeReading`, which names the one stop by the parts it hides. The host takes the
- * child's fill and cap, as the group's does.
- *
- * With a `headingLevel` the host IS the heading, and what it is written as is decided AFTER the child is
- * lowered, from the markup this lowering wrote and never from the node the developer handed over
- * (`isPhrasing`): an `h{level}` when everything inside is phrasing content, so a text title stays the
- * heading a crawler reads, and a `div` with `role="heading"` and `aria-level` when it is not, since a row
- * cannot sit inside a heading element. The two are one heading with one name. A payload may predate the
- * field or carry anything at all, so a level HTML does not have is no heading rather than an `h9`.
- */
-export function lowerMergeSemantics(node: MergeSemanticsNode, context: LoweringContext, path: string): HtmlNode {
-  const child = lowerNode(node.child, context, null, path + '/0');
-  const level = node.headingLevel;
-  const heading =
-    child !== null && typeof level === 'number' && Number.isInteger(level) && level >= 1 && level <= 6;
-  const attributes: Record<string, string> = {};
-  let tag = 'div';
-  if (heading) {
-    if (isPhrasing(child)) tag = `h${level}`;
-    else {
-      attributes['role'] = 'heading';
-      attributes['aria-level'] = String(level);
-    }
-  }
-  const host = semanticsHost(node.child, attributes, undefined, false, tag, heading);
-  if (child) {
-    host.children.push(child);
-    mergeReading(host, child, `eq-merge-${pathScope(path)}`, heading);
-  }
-  return host;
-}
-
-/**
- * Whether the markup lowered for a subtree is PHRASING CONTENT ONLY (C# twin: PhrasingContent): text and
- * the elements that sit inside a line of text, which is all an `h1`-`h6` may hold. A `span` (a text and
- * its runs) and an `a` holding phrasing, a `br`, an `img` and an `svg` with everything inside it; any
- * other element (a `div` from a box, a row or a stack, a `button`, an `input`) is not.
- */
-function isPhrasing(node: HtmlNode | null): boolean {
-  if (node === null) return false;
-  if (node.tag === '#text') return true;
-  switch (node.tag) {
-    case 'svg':
-    case 'br':
-    case 'img':
-      return true;
-    case 'span':
-    case 'a':
-      return node.children.every(isPhrasing);
-    default:
-      return false;
-  }
-}
-
-/**
- * A SUBTREE A READER PASSES OVER (C# twin: LowerExcludeSemantics): a host marked `aria-hidden` while it
- * excludes, and a plain one when it does not, so the shape is the same either way.
- */
-export function lowerExcludeSemantics(node: ExcludeSemanticsNode, context: LoweringContext, path: string): HtmlNode {
-  const host = semanticsHost(node.child, {}, undefined, false);
-  if (node.excluding !== false) host.attributes['aria-hidden'] = 'true';
-  const child = lowerNode(node.child, context, null, path + '/0');
-  if (child) host.children.push(child);
-  return host;
-}
-
-/**
- * A PART THAT NAMES OR DESCRIBES ITS NEAREST NAMEABLE (C# twin: LowerPart, #1916): a host with no role, and the child
- * lowered inside it. Which nameable it reaches, and the id it then takes, the funnel settles as the walk unwinds
- * (naming-parts.ts).
- */
-export function lowerPart(node: LabelPartNode | DescriptionPartNode, context: LoweringContext, path: string): HtmlNode {
-  const host = semanticsHost(node.child, {}, undefined, false);
-  const child = lowerNode(node.child, context, null, path + '/0');
-  if (child) host.children.push(child);
-  return host;
-}
-
-/**
- * A PART NAMED BY ITS AUTHOR (C# twin: LowerSemantics, #1935): a host whose role takes the name its author writes,
- * `role="img"`, which makes what it holds presentational, so the part is one stop named by its label and nothing it
- * draws is heard besides. With no label the host bears no role and what it holds speaks for itself.
- */
-export function lowerSemantics(node: SemanticsNode, context: LoweringContext, path: string): HtmlNode {
-  const named = !!node.label;
-  const host = semanticsHost(node.child, named ? { role: 'img' } : {}, named ? node.label : undefined, false);
-  const child = lowerNode(node.child, context, null, path + '/0');
-  if (child) host.children.push(child);
-  return host;
-}
-
-/**
- * THE ONE HOST of the nine wrappers that put an element between a parent and its child to carry semantics
- * (C# twin: SemanticsHost): progress, adjustable, liveRegion, group, mergeSemantics, excludeSemantics,
- * labelPart, descriptionPart and semantics. It is the web's stand-in for Flutter's `Semantics` proxy box, which takes exactly its child's size, and it
- * writes the rule once: the box a reader outlines is the box it names, so the host takes the child's width
- * contract (`fit-content`, or `100%` when the child fills), the child's cap as `max-width` and `100%` height
- * when the child fills down. A wrapper that took the width and dropped the rest is the half-contract that
- * made the Link diverge (#239, #241, held by role-host-bounds.spec.ts).
- *
- * What differs is the role's `attributes` (none for the four that bear no role, nor for an unnamed semantics), the accessible `label`,
- * written right after them when it is not empty, whether the host `takesPointer` (`pointer-events:
- * auto`, the adjustable's), and its `tag`, a `div` unless a merge that is a heading writes an `h1`-`h6`. A
- * `heading` host with no cap of its child's is capped at the line it sits on (`max-width: 100%`), as Flutter's
- * proxy box takes its parent's maximum: a one-line title cannot wrap, so `fit-content` alone grows to the whole
- * text, past the bar, and its ellipsis never shows (#1611). The child is not lowered here. The style's keys are written in the
- * order the adjustable's host always had (width, max-width, pointer-events, height), so the order
- * the atomic rules are first registered in does not move.
- */
-function semanticsHost(
-  child: VisualNodeValue,
-  attributes: Record<string, string>,
-  label: string | undefined,
-  takesPointer: boolean,
-  tag = 'div',
-  heading = false,
-): HtmlNode {
-  const fill = fills(child);
-  const cap = capsAt(child);
-  const host = element(tag, {
-    width: fill.width ? '100%' : 'fit-content',
-    'max-width': sizeValue(cap) ?? (heading ? '100%' : undefined),
-    'pointer-events': takesPointer ? 'auto' : undefined,
-    height: fill.height ? '100%' : undefined,
-  });
-  for (const [name, value] of Object.entries(attributes)) host.attributes[name] = value;
-  if (label) host.attributes['aria-label'] = label;
-  return host;
-}
-
-/** The ARIA roles of the controls a merge's stop becomes (C# twin: MergedReading's ControlRoles). */
-const MERGE_CONTROL_ROLES = new Set([
-  'button', 'link', 'textbox', 'searchbox', 'slider', 'checkbox', 'switch', 'gridcell', 'radio', 'tab',
-  'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'combobox', 'treeitem',
-]);
-
-/**
- * How a merge is written into the markup it lowered (C# twin: MergedReading, whose summary says why).
- * The subtree is cut into the parts a reader would have stopped on, a layout element walked into, so the
- * parts of a row are named apart; each part with something to say is named by an id and hidden, and the first control, or the host as a group when there is none,
- * names itself by them in reading order. Every element walked is REACHED INTO, so a component inside is
- * never lowered again without the merge around it. A merge that is a `heading` is the one difference: the
- * host is the stop, whatever is inside, named by the parts it hides, and a control inside is left as it is
- * and is no part of the name.
- */
-function mergeReading(host: HtmlNode, child: HtmlNode, prefix: string, heading = false): void {
-  const control = heading ? null : firstMergeControl(child);
-  const ids: string[] = [];
-  let next = 0;
-  const idOf = (node: HtmlNode, fresh: string): string => {
-    const id = node.attributes['id'];
-    if (id) return id;
-    node.attributes['id'] = fresh;
-    return fresh;
-  };
-  const collect = (node: HtmlNode): void => {
-    reachedInto(node);
-    if (node.tag === '#text' || mergeHidden(node)) return;
-    if (node === control) {
-      // A control an inner merge already named keeps the parts it was named by, its own id among them.
-      const inner = node.attributes['aria-labelledby'];
-      if (inner) ids.push(...inner.split(' ').filter((id) => id));
-      else ids.push(idOf(node, `${prefix}-c`));
-      return;
-    }
-    if (isMergeControl(node)) return;
-    const merged = node.attributes['aria-labelledby'];
-    if (merged) {
-      // An inner merge's group: its parts become this merge's, and the group is no stop of its own any more.
-      ids.push(...merged.split(' ').filter((id) => id));
-      delete node.attributes['aria-labelledby'];
-      // An inner merge that was a heading is no heading any more: the outer one is the stop.
-      if (node.attributes['role'] === 'heading') delete node.attributes['aria-level'];
-      delete node.attributes['role'];
-      return;
-    }
-    if (mergeHolds(node, control, namedByAuthor(node)) || !readsAsOne(node)) {
-      for (const inner of node.children) collect(inner);
-      return;
-    }
-    if (!saysSomething(node)) return;
-    ids.push(idOf(node, `${prefix}-${next++}`));
-    node.attributes['aria-hidden'] = 'true';
-  };
-  collect(child);
-  if (control) {
-    // Only its own name: nothing to join, so the control is read as it was.
-    if (ids.length > 1) control.attributes['aria-labelledby'] = ids.join(' ');
-  } else if (ids.length > 0) {
-    // A heading is named by its parts and names itself; a control inside it is no part of the name.
-    if (!heading) host.attributes['role'] = 'group';
-    host.attributes['aria-labelledby'] = ids.join(' ');
-  }
-}
-
-/** An element a person operates: its written role is a control's, or, with none, its tag is one. */
-function isMergeControl(node: HtmlNode): boolean {
-  const role = node.attributes['role'];
-  if (role !== undefined) return MERGE_CONTROL_ROLES.has(role.split(' ').filter((token) => token)[0] ?? '');
-  switch (node.tag) {
-    case 'button':
-    case 'textarea':
-    case 'select':
-      return true;
-    case 'a':
-      return node.attributes['href'] !== undefined;
-    case 'input':
-      return node.attributes['type'] !== 'hidden';
-    default:
-      return false;
-  }
-}
-
-function mergeHidden(node: HtmlNode): boolean {
-  return node.attributes['aria-hidden'] === 'true' || node.attributes['hidden'] !== undefined;
-}
-
-function firstMergeControl(node: HtmlNode): HtmlNode | null {
-  if (node.tag === '#text' || mergeHidden(node)) return null;
-  if (isMergeControl(node)) return node;
-  for (const inner of node.children) {
-    const found = firstMergeControl(inner);
-    if (found) return found;
-  }
-  return null;
-}
-
-/** Whether an element must be walked into rather than be a part: it holds a control, which a hidden part
- *  would hide with it, or something a reader already passes over (C# twin: Holds). An element named by its
- *  author is read by that name, so what it holds hidden cannot reach it and only a control counts (#1935). */
-function mergeHolds(node: HtmlNode, control: HtmlNode | null, byAuthor = false): boolean {
-  return node.children.some(
-    (inner) =>
-      inner.tag !== '#text' &&
-      (inner === control || isMergeControl(inner) || (!byAuthor && mergeHidden(inner)) ||
-        mergeHolds(inner, control, byAuthor)),
-  );
-}
-
-/** Whether an element is named by its author, an `aria-label` or an `alt`, rather than by what it holds (C# twin:
- *  NamedByAuthor). */
-function namedByAuthor(node: HtmlNode): boolean {
-  return !!node.attributes['aria-label'] || !!node.attributes['alt'];
-}
-
-/** The roles that group what they hold, walked into like a layout element (C# twin: ContainerRoles). */
-const MERGE_CONTAINER_ROLES = new Set([
-  'group', 'status', 'log', 'alert', 'list', 'listbox', 'table', 'grid', 'row', 'rowgroup', 'tablist',
-  'radiogroup', 'dialog', 'alertdialog', 'tree', 'region', 'none', 'presentation',
-]);
-
-/** Whether an element is one part: it holds only text, it is named by a label, it is an image, or it has a
- *  role of its own that does not group what it holds (C# twin: ReadsAsOne). */
-function readsAsOne(node: HtmlNode): boolean {
-  const role = node.attributes['role'];
-  if (role !== undefined) return !MERGE_CONTAINER_ROLES.has(role.split(' ').filter((token) => token)[0] ?? '');
-  if (node.attributes['aria-label'] || node.attributes['alt']) return true;
-  return node.tag === 'img' || (node.children.length > 0 && node.children.every((inner) => inner.tag === '#text'));
-}
-
-/** Whether a part has a word for a reader: text, or an element named by a label. */
-function saysSomething(node: HtmlNode): boolean {
-  if (node.tag === '#text') return (node.textContent ?? '').trim().length > 0;
-  if (mergeHidden(node)) return false;
-  if (node.attributes['aria-label'] || node.attributes['alt']) return true;
-  return node.children.some(saysSomething);
 }
 
 /**

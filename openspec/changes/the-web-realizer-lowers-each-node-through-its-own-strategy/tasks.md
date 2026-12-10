@@ -61,7 +61,7 @@ names. A pin that moves anywhere else is a defect of the group, not a regenerati
 
 ## 4. Family by family, one commit each
 
-- [ ] 4.1 `semantics.ts` (`WebLoweringVisitor.Semantics.cs`): mergeSemantics, excludeSemantics,
+- [x] 4.1 `semantics.ts` (`WebLoweringVisitor.Semantics.cs`): mergeSemantics, excludeSemantics,
       labelPart, descriptionPart, semantics, with the helpers only they use.
 - [ ] 4.2 `graphics.ts` (`.Graphics.cs`): icon, vector, image, spinner, drawing, and the gradient
       registry.

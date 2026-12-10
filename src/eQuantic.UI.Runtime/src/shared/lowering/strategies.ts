@@ -3,29 +3,18 @@
  * strategy, which calls the function of the family that lowers it.
  */
 
-import type { HtmlNode } from '../../core/types';
-import { boundaryLowered, containerLowered, controlLowered, otherLowered, partLowered, type PartsMark } from '../naming-parts';
-import type { LabelPartNode, PressableNode, VisualNodeValue } from '../nodes';
+import { boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
+import type { PressableNode, VisualNodeValue } from '../nodes';
 import type { NodeKind } from '../node-kinds.generated';
-import { lowerAdaptive, lowerAdjustable, lowerAnchored, lowerBox, lowerCameraPreview, lowerCanvas, lowerCodeSurface, lowerContextTarget, lowerCustomLayout, lowerDragDismiss, lowerDragItem, lowerDraggable, lowerDrawing, lowerDropTarget, lowerDropZone, lowerExcludeSemantics, lowerFlex, lowerFlexible, lowerGlyph, lowerGrid, lowerGroup, lowerHoverable, lowerIcon, lowerImage, lowerInFlow, lowerInView, lowerInherited, lowerLayoutBuilder, lowerLink, lowerListener, lowerLiveRegion, lowerLoopMotion, lowerMergeSemantics, lowerNavigable, lowerOpacityMask, lowerOverlay, lowerPart, lowerPinned, lowerPresence, lowerPressable, lowerProgress, lowerRawGestureDetector, lowerSafeArea, lowerScrollView, lowerSemantics, lowerSheetSurface, lowerShortcut, lowerSimulated, lowerSortable, lowerSortableItem, lowerSpacer, lowerSpinner, lowerStack, lowerTableViewport, lowerText, lowerTextEntry, lowerWebFrame, placeChild } from './families';
+import { lowerAdaptive, lowerAdjustable, lowerAnchored, lowerBox, lowerCameraPreview, lowerCanvas, lowerCodeSurface, lowerContextTarget, lowerCustomLayout, lowerDragDismiss, lowerDragItem, lowerDraggable, lowerDrawing, lowerDropTarget, lowerDropZone, lowerFlex, lowerFlexible, lowerGlyph, lowerGrid, lowerGroup, lowerHoverable, lowerIcon, lowerImage, lowerInFlow, lowerInView, lowerInherited, lowerLayoutBuilder, lowerLink, lowerListener, lowerLiveRegion, lowerLoopMotion, lowerNavigable, lowerOpacityMask, lowerOverlay, lowerPinned, lowerPresence, lowerPressable, lowerProgress, lowerRawGestureDetector, lowerSafeArea, lowerScrollView, lowerSheetSurface, lowerShortcut, lowerSimulated, lowerSortable, lowerSortableItem, lowerSpacer, lowerSpinner, lowerStack, lowerTableViewport, lowerText, lowerTextEntry, lowerWebFrame, placeChild } from './families';
+import { containerSettle, descriptionPartStrategy, excludeSemanticsStrategy, labelPartStrategy, mergeSemanticsStrategy, semanticsStrategy } from './semantics';
 import { installStrategies, type LoweringStrategy } from './registry';
 import { comboboxOf, textControlOf } from './styles';
-import { frameOf, lowerNode, pathScope, walkState } from './walk';
+import { frameOf, lowerNode, walkState } from './walk';
 
 const flexStrategy: LoweringStrategy<'row' | 'column'> = {
   lower: (node, context, _horizontalAxis, path) => lowerFlex(node, context, path),
 };
-
-const partStrategy = (own: boolean): LoweringStrategy<'labelPart' | 'descriptionPart'> => ({
-  lower: (node, context, _horizontalAxis, path) => lowerPart(node, context, path),
-  settle: (node, lowered, mark, path) =>
-    own
-      ? partLowered(mark, false, lowered, `eq-label-${pathScope(path)}`, (node as LabelPartNode).namesContainer === true)
-      : partLowered(mark, true, lowered, `eq-desc-${pathScope(path)}`, false),
-});
-
-/** A container that names itself, or a node that holds one (a group, a live region). */
-const containerSettle = (_node: unknown, lowered: HtmlNode, mark: PartsMark): void => containerLowered(mark, lowered);
 
 /**
  * Every kind the vocabulary declares, or `tsc` fails naming the one with no entry: the browser's half of "one door per
@@ -141,11 +130,11 @@ const STRATEGIES = {
     lower: (node, context, _horizontalAxis, path) => lowerGroup(node, context, path),
     settle: containerSettle,
   },
-  mergeSemantics: { lower: (node, context, _horizontalAxis, path) => lowerMergeSemantics(node, context, path) },
-  excludeSemantics: { lower: (node, context, _horizontalAxis, path) => lowerExcludeSemantics(node, context, path) },
-  labelPart: partStrategy(true),
-  descriptionPart: partStrategy(false),
-  semantics: { lower: (node, context, _horizontalAxis, path) => lowerSemantics(node, context, path) },
+  mergeSemantics: mergeSemanticsStrategy,
+  excludeSemantics: excludeSemanticsStrategy,
+  labelPart: labelPartStrategy,
+  descriptionPart: descriptionPartStrategy,
+  semantics: semanticsStrategy,
   navigable: { lower: (node, context, _horizontalAxis, path) => lowerNavigable(node, context, path) },
   hoverable: { lower: (node, context, _horizontalAxis, path) => lowerHoverable(node, context, path) },
   dropTarget: { lower: (node, context, _horizontalAxis, path) => lowerDropTarget(node, context, path) },
