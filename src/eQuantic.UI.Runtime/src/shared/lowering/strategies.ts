@@ -6,7 +6,8 @@
 import { boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
 import type { PressableNode, VisualNodeValue } from '../nodes';
 import type { NodeKind } from '../node-kinds.generated';
-import { lowerAdaptive, lowerAdjustable, lowerAnchored, lowerBox, lowerCameraPreview, lowerCanvas, lowerCodeSurface, lowerContextTarget, lowerCustomLayout, lowerDragDismiss, lowerDragItem, lowerDraggable, lowerDrawing, lowerDropTarget, lowerDropZone, lowerFlex, lowerFlexible, lowerGlyph, lowerGrid, lowerGroup, lowerHoverable, lowerIcon, lowerImage, lowerInFlow, lowerInView, lowerInherited, lowerLayoutBuilder, lowerLink, lowerListener, lowerLiveRegion, lowerLoopMotion, lowerNavigable, lowerOpacityMask, lowerOverlay, lowerPinned, lowerPresence, lowerPressable, lowerProgress, lowerRawGestureDetector, lowerSafeArea, lowerScrollView, lowerSheetSurface, lowerShortcut, lowerSimulated, lowerSortable, lowerSortableItem, lowerSpacer, lowerSpinner, lowerStack, lowerTableViewport, lowerText, lowerTextEntry, lowerWebFrame, placeChild } from './families';
+import { lowerAdaptive, lowerAdjustable, lowerAnchored, lowerBox, lowerCameraPreview, lowerCanvas, lowerCodeSurface, lowerContextTarget, lowerCustomLayout, lowerDragDismiss, lowerDragItem, lowerDraggable, lowerDropTarget, lowerDropZone, lowerFlex, lowerFlexible, lowerGrid, lowerGroup, lowerHoverable, lowerInFlow, lowerInView, lowerInherited, lowerLayoutBuilder, lowerLink, lowerListener, lowerLiveRegion, lowerLoopMotion, lowerNavigable, lowerOpacityMask, lowerOverlay, lowerPinned, lowerPresence, lowerPressable, lowerProgress, lowerRawGestureDetector, lowerSafeArea, lowerScrollView, lowerSheetSurface, lowerShortcut, lowerSimulated, lowerSortable, lowerSortableItem, lowerSpacer, lowerStack, lowerTableViewport, lowerText, lowerTextEntry, lowerWebFrame, placeChild } from './families';
+import { drawingStrategy, iconStrategy, imageStrategy, spinnerStrategy, vectorStrategy } from './graphics';
 import { containerSettle, descriptionPartStrategy, excludeSemanticsStrategy, labelPartStrategy, mergeSemanticsStrategy, semanticsStrategy } from './semantics';
 import { installStrategies, type LoweringStrategy } from './registry';
 import { comboboxOf, textControlOf } from './styles';
@@ -60,13 +61,9 @@ const STRATEGIES = {
   cameraPreview: { lower: (node) => lowerCameraPreview(node) },
   webFrame: { lower: (node, context) => lowerWebFrame(node, context) },
   codeSurface: { lower: (node, context, _horizontalAxis, path) => lowerCodeSurface(node, context, path) },
-  image: { lower: (node) => lowerImage(node) },
-  icon: { lower: (node, context) => lowerIcon(node, context) },
-  // C# twin: a vector IS an icon free of the §07 size whitelist, and free of the square box.
-  vector: {
-    lower: (node) =>
-      lowerGlyph(node.glyph, node.size, node.height ?? node.size, node.color ?? null, node.label ?? null),
-  },
+  image: imageStrategy,
+  icon: iconStrategy,
+  vector: vectorStrategy,
   // C# twin (W3): the app's own shapes as inline SVG, in call order.
   canvas: { lower: (node, context) => lowerCanvas(node, context) },
   // C# twin (#1555): the builder's box, empty until the browser has measured the room it is given.
@@ -82,9 +79,8 @@ const STRATEGIES = {
   },
   // Outside a custom layout an id says nothing, and the node is its child's.
   layoutId: { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') },
-  // C# twin: artwork stays VECTOR in the DOM — one <path> per shape, the paint the file chose.
-  drawing: { lower: (node) => lowerDrawing(node) },
-  spinner: { lower: (node) => lowerSpinner(node) },
+  drawing: drawingStrategy,
+  spinner: spinnerStrategy,
   stack: { lower: (node, context, _horizontalAxis, path) => lowerStack(node, context, path) },
   grid: { lower: (node, context, _horizontalAxis, path) => lowerGrid(node, context, path) },
   adaptive: {

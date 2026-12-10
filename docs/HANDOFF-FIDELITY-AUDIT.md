@@ -1315,7 +1315,7 @@ the pill's 40 down.
   src/eQuantic.UI.Web/WebLoweringVisitor.Graphics.cs:341-344 —
           svg.RawAttributes["role"] = "img";
           svg.RawAttributes["aria-label"] = label;
-  src/eQuantic.UI.Runtime/src/shared/lowering/families.ts  attributes['role'] = 'img';\n} else attributes['aria-hidden'] = 'true';
+  src/eQuantic.UI.Runtime/src/shared/lowering/graphics.ts  attributes['role'] = 'img';\n} else attributes['aria-hidden'] = 'true';
   ```
 
 ### A11 Image · missing-feature · **REFUTED**

@@ -63,7 +63,7 @@ names. A pin that moves anywhere else is a defect of the group, not a regenerati
 
 - [x] 4.1 `semantics.ts` (`WebLoweringVisitor.Semantics.cs`): mergeSemantics, excludeSemantics,
       labelPart, descriptionPart, semantics, with the helpers only they use.
-- [ ] 4.2 `graphics.ts` (`.Graphics.cs`): icon, vector, image, spinner, drawing, and the gradient
+- [x] 4.2 `graphics.ts` (`.Graphics.cs`): icon, vector, image, spinner, drawing, and the gradient
       registry.
 - [ ] 4.3 `text.ts` (`.Text.cs`): text, textEntry.
 - [ ] 4.4 `interaction.ts` (`.Interaction.cs`): pressable, link, hoverable, dropTarget,
