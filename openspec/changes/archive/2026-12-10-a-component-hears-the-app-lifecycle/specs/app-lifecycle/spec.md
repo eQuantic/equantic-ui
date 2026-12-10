@@ -43,7 +43,8 @@ focus, `Inactive` while it is visible without it, `Paused` when the page is froz
 and `Detached` when it is unloaded. Server rendering SHALL answer `Resumed` and hear nothing. A Windows window SHALL
 report, once shown, `Hidden` while minimized or hidden, `Resumed` while activated and `Inactive` otherwise, and
 `Detached` when destroyed. An Android activity SHALL report `Inactive` when started or paused, `Resumed` when
-resumed, `Paused` when stopped, and `Detached` when destroyed, before its tree is unmounted. A shell that does not
+resumed, `Paused` when stopped, and `Detached` when destroyed, before its tree is unmounted, and only the
+activity in front SHALL report: an activity a newer one has replaced says nothing. A shell that does not
 report SHALL register no `IAppLifecycle`.
 
 #### Scenario: A background tab
@@ -61,6 +62,11 @@ report SHALL register no `IAppLifecycle`.
 - **WHEN** the app in front is sent home, brought back, and left with back
 - **THEN** it is heard `Inactive`, `Hidden`, `Paused`; then `Hidden`, `Inactive`, `Resumed`; then `Inactive`,
   `Hidden`, `Paused`, `Detached`
+
+#### Scenario: An Android app backed out of and opened again at once
+
+- **WHEN** the app in front is left with back and opened again before Android has stopped the old activity
+- **THEN** it is heard `Inactive`, then `Resumed`, and the old activity's stop and destroy are heard by nobody
 
 #### Scenario: Server rendering
 
