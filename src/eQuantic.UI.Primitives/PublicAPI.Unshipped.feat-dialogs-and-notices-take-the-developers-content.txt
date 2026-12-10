@@ -1,2 +1,0 @@
-#nullable enable
-eQuantic.UI.Primitives.LabelPart.NamesContainer.get -> bool

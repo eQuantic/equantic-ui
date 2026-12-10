@@ -29,6 +29,8 @@
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.FillCircle(eQuantic.UI.Primitives.Point center, float radius, in eQuantic.UI.Native.Engine.Paint paint) -> void
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.FillRRect(in eQuantic.UI.Primitives.RRect shape, in eQuantic.UI.Native.Engine.Paint paint) -> void
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.FillRect(eQuantic.UI.Primitives.Rect rect, in eQuantic.UI.Native.Engine.Paint paint) -> void
+[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.Glyphs(in eQuantic.UI.Primitives.Rect rect, eQuantic.UI.Primitives.Color tint, eQuantic.UI.Native.Engine.TextureData! texture) -> void
+[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.Glyphs(in eQuantic.UI.Primitives.Rect rect, in eQuantic.UI.Native.Engine.Paint tint, eQuantic.UI.Native.Engine.TextureData! texture) -> void
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.PictureFrom(int start) -> eQuantic.UI.Native.Engine.Picture!
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.Pop() -> void
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.PopClip() -> void
@@ -50,6 +52,8 @@
 [EQX0001]eQuantic.UI.Native.Engine.DrawCommand.Clip.init -> void
 [EQX0001]eQuantic.UI.Native.Engine.DrawCommand.DrawCommand() -> void
 [EQX0001]eQuantic.UI.Native.Engine.DrawCommand.Equals(eQuantic.UI.Native.Engine.DrawCommand other) -> bool
+[EQX0001]eQuantic.UI.Native.Engine.DrawCommand.Glyphs.get -> bool
+[EQX0001]eQuantic.UI.Native.Engine.DrawCommand.Glyphs.init -> void
 [EQX0001]eQuantic.UI.Native.Engine.DrawCommand.Kind.get -> eQuantic.UI.Native.Engine.DrawCommandKind
 [EQX0001]eQuantic.UI.Native.Engine.DrawCommand.Kind.init -> void
 [EQX0001]eQuantic.UI.Native.Engine.DrawCommand.OpacityMask.get -> eQuantic.UI.Native.Engine.LayerOpacityMask?
@@ -99,6 +103,7 @@
 [EQX0001]eQuantic.UI.Native.Engine.FramePair.Next(int length) -> byte[]!
 [EQX0001]eQuantic.UI.Native.Engine.FramePair.Publish() -> void
 [EQX0001]eQuantic.UI.Native.Engine.FramePair.Published.get -> byte[]?
+[EQX0001]eQuantic.UI.Native.Engine.GlyphCoverage
 [EQX0001]eQuantic.UI.Native.Engine.GradientInterpolation
 [EQX0001]eQuantic.UI.Native.Engine.GradientInterpolation.Premultiplied = 1 -> eQuantic.UI.Native.Engine.GradientInterpolation
 [EQX0001]eQuantic.UI.Native.Engine.GradientInterpolation.Straight = 0 -> eQuantic.UI.Native.Engine.GradientInterpolation
@@ -148,20 +153,6 @@
 [EQX0001]eQuantic.UI.Native.Engine.LayerOpacityMask.ParameterAt(eQuantic.UI.Primitives.Point local) -> float
 [EQX0001]eQuantic.UI.Native.Engine.LayerOpacityMask.Start.get -> eQuantic.UI.Primitives.Point
 [EQX0001]eQuantic.UI.Native.Engine.LayerOpacityMask.Start.init -> void
-[EQX0001]eQuantic.UI.Native.Engine.LinearColor
-[EQX0001]eQuantic.UI.Native.Engine.LinearColor.A.get -> float
-[EQX0001]eQuantic.UI.Native.Engine.LinearColor.A.init -> void
-[EQX0001]eQuantic.UI.Native.Engine.LinearColor.B.get -> float
-[EQX0001]eQuantic.UI.Native.Engine.LinearColor.B.init -> void
-[EQX0001]eQuantic.UI.Native.Engine.LinearColor.Deconstruct(out float R, out float G, out float B, out float A) -> void
-[EQX0001]eQuantic.UI.Native.Engine.LinearColor.Equals(eQuantic.UI.Native.Engine.LinearColor other) -> bool
-[EQX0001]eQuantic.UI.Native.Engine.LinearColor.G.get -> float
-[EQX0001]eQuantic.UI.Native.Engine.LinearColor.G.init -> void
-[EQX0001]eQuantic.UI.Native.Engine.LinearColor.LinearColor() -> void
-[EQX0001]eQuantic.UI.Native.Engine.LinearColor.LinearColor(float R, float G, float B, float A) -> void
-[EQX0001]eQuantic.UI.Native.Engine.LinearColor.Over(eQuantic.UI.Native.Engine.LinearColor dst) -> eQuantic.UI.Native.Engine.LinearColor
-[EQX0001]eQuantic.UI.Native.Engine.LinearColor.R.get -> float
-[EQX0001]eQuantic.UI.Native.Engine.LinearColor.R.init -> void
 [EQX0001]eQuantic.UI.Native.Engine.MaskStops
 [EQX0001]eQuantic.UI.Native.Engine.MaskStops.Count.get -> int
 [EQX0001]eQuantic.UI.Native.Engine.MaskStops.MaskStops(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.OpacityStop>! resolved) -> void
@@ -192,6 +183,20 @@
 [EQX0001]eQuantic.UI.Native.Engine.Picture.Count.get -> int
 [EQX0001]eQuantic.UI.Native.Engine.PipelineCache
 [EQX0001]eQuantic.UI.Native.Engine.PngCodec
+[EQX0001]eQuantic.UI.Native.Engine.PremultipliedColor
+[EQX0001]eQuantic.UI.Native.Engine.PremultipliedColor.A.get -> float
+[EQX0001]eQuantic.UI.Native.Engine.PremultipliedColor.A.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.PremultipliedColor.B.get -> float
+[EQX0001]eQuantic.UI.Native.Engine.PremultipliedColor.B.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.PremultipliedColor.Deconstruct(out float R, out float G, out float B, out float A) -> void
+[EQX0001]eQuantic.UI.Native.Engine.PremultipliedColor.Equals(eQuantic.UI.Native.Engine.PremultipliedColor other) -> bool
+[EQX0001]eQuantic.UI.Native.Engine.PremultipliedColor.G.get -> float
+[EQX0001]eQuantic.UI.Native.Engine.PremultipliedColor.G.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.PremultipliedColor.Over(eQuantic.UI.Native.Engine.PremultipliedColor dst) -> eQuantic.UI.Native.Engine.PremultipliedColor
+[EQX0001]eQuantic.UI.Native.Engine.PremultipliedColor.PremultipliedColor() -> void
+[EQX0001]eQuantic.UI.Native.Engine.PremultipliedColor.PremultipliedColor(float R, float G, float B, float A) -> void
+[EQX0001]eQuantic.UI.Native.Engine.PremultipliedColor.R.get -> float
+[EQX0001]eQuantic.UI.Native.Engine.PremultipliedColor.R.init -> void
 [EQX0001]eQuantic.UI.Native.Engine.RenderBackendKind
 [EQX0001]eQuantic.UI.Native.Engine.RenderBackendKind.Metal = 1 -> eQuantic.UI.Native.Engine.RenderBackendKind
 [EQX0001]eQuantic.UI.Native.Engine.RenderBackendKind.Reference = 0 -> eQuantic.UI.Native.Engine.RenderBackendKind
@@ -247,7 +252,7 @@
 [EQX0001]eQuantic.UI.Native.Engine.Tiling.RepeatX.init -> void
 [EQX0001]eQuantic.UI.Native.Engine.Tiling.RepeatY.get -> bool
 [EQX0001]eQuantic.UI.Native.Engine.Tiling.RepeatY.init -> void
-[EQX0001]eQuantic.UI.Native.Engine.Tiling.Sample(eQuantic.UI.Native.Engine.TextureData! texture, float x, float y) -> eQuantic.UI.Native.Engine.LinearColor
+[EQX0001]eQuantic.UI.Native.Engine.Tiling.Sample(eQuantic.UI.Native.Engine.TextureData! texture, float x, float y) -> eQuantic.UI.Native.Engine.PremultipliedColor
 [EQX0001]eQuantic.UI.Native.Engine.Tiling.Tiling() -> void
 [EQX0001]eQuantic.UI.Native.Engine.Tiling.Tiling(eQuantic.UI.Primitives.Point Origin, eQuantic.UI.Primitives.Size Period, eQuantic.UI.Primitives.Size Extent, bool RepeatX, bool RepeatY) -> void
 [EQX0001]eQuantic.UI.Native.Engine.Tiling.TryTexel(eQuantic.UI.Primitives.Point local, int width, int height, out float x, out float y) -> bool
@@ -256,28 +261,31 @@
 [EQX0001]eQuantic.UI.Native.Engine.Yuv420
 [EQX0001]override eQuantic.UI.Native.Engine.DrawCommand.GetHashCode() -> int
 [EQX0001]override eQuantic.UI.Native.Engine.LayerOpacityMask.GetHashCode() -> int
-[EQX0001]override eQuantic.UI.Native.Engine.LinearColor.GetHashCode() -> int
 [EQX0001]override eQuantic.UI.Native.Engine.Paint.GetHashCode() -> int
+[EQX0001]override eQuantic.UI.Native.Engine.PremultipliedColor.GetHashCode() -> int
 [EQX0001]override eQuantic.UI.Native.Engine.Tiling.GetHashCode() -> int
 [EQX0001]static eQuantic.UI.Native.Engine.Blur.Apply(eQuantic.UI.Native.Engine.BlurImage! source, float radius) -> eQuantic.UI.Native.Engine.BlurImage!
 [EQX0001]static eQuantic.UI.Native.Engine.Blur.Downsample(eQuantic.UI.Native.Engine.BlurImage! source) -> eQuantic.UI.Native.Engine.BlurImage!
 [EQX0001]static eQuantic.UI.Native.Engine.Blur.Levels(float radius) -> int
 [EQX0001]static eQuantic.UI.Native.Engine.Blur.Upsample(eQuantic.UI.Native.Engine.BlurImage! source, int destinationWidth, int destinationHeight) -> eQuantic.UI.Native.Engine.BlurImage!
+[EQX0001]static eQuantic.UI.Native.Engine.ColorSpace.EncodedToLinear(float value) -> float
+[EQX0001]static eQuantic.UI.Native.Engine.ColorSpace.LinearToEncoded(float value) -> float
 [EQX0001]static eQuantic.UI.Native.Engine.ColorSpace.LinearToSrgb(float value) -> byte
 [EQX0001]static eQuantic.UI.Native.Engine.ColorSpace.SrgbToLinear(byte value) -> float
-[EQX0001]static eQuantic.UI.Native.Engine.ColorSpace.ToPremultipliedLinear(eQuantic.UI.Primitives.Color color, float alphaScale = 1) -> eQuantic.UI.Native.Engine.LinearColor
+[EQX0001]static eQuantic.UI.Native.Engine.ColorSpace.ToByte(float value) -> byte
+[EQX0001]static eQuantic.UI.Native.Engine.ColorSpace.ToPremultiplied(eQuantic.UI.Primitives.Color color, float alphaScale = 1) -> eQuantic.UI.Native.Engine.PremultipliedColor
 [EQX0001]static eQuantic.UI.Native.Engine.DataUri.TryDecode(string! source, out byte[]? bytes) -> bool
 [EQX0001]static eQuantic.UI.Native.Engine.DrawCommand.operator !=(eQuantic.UI.Native.Engine.DrawCommand left, eQuantic.UI.Native.Engine.DrawCommand right) -> bool
 [EQX0001]static eQuantic.UI.Native.Engine.DrawCommand.operator ==(eQuantic.UI.Native.Engine.DrawCommand left, eQuantic.UI.Native.Engine.DrawCommand right) -> bool
 [EQX0001]static eQuantic.UI.Native.Engine.DrawUniforms.TryBuild(in eQuantic.UI.Native.Engine.DrawCommand command, out eQuantic.UI.Native.Engine.DrawUniforms uniforms) -> bool
 [EQX0001]static eQuantic.UI.Native.Engine.DrawUniforms.TryBuildOpacityMask(in eQuantic.UI.Native.Engine.DrawCommand command, eQuantic.UI.Native.Engine.TextureData! stops, out eQuantic.UI.Native.Engine.DrawUniforms uniforms) -> bool
 [EQX0001]static eQuantic.UI.Native.Engine.DrawUniforms.TryBuildTiled(in eQuantic.UI.Native.Engine.DrawCommand command, eQuantic.UI.Native.Engine.TextureData! texture, out eQuantic.UI.Native.Engine.DrawUniforms uniforms) -> bool
+[EQX0001]static eQuantic.UI.Native.Engine.GlyphCoverage.Correct(float coverage, eQuantic.UI.Primitives.Color color) -> float
+[EQX0001]static eQuantic.UI.Native.Engine.GlyphCoverage.Luminance(eQuantic.UI.Primitives.Color color) -> float
 [EQX0001]static eQuantic.UI.Native.Engine.ImageHeader.Measure(System.ReadOnlySpan<byte> bytes) -> (int Width, int Height)
 [EQX0001]static eQuantic.UI.Native.Engine.LayerOpacityMask.OpacityAt(eQuantic.UI.Native.Engine.TextureData! stops, float t) -> float
 [EQX0001]static eQuantic.UI.Native.Engine.LayerOpacityMask.operator !=(eQuantic.UI.Native.Engine.LayerOpacityMask left, eQuantic.UI.Native.Engine.LayerOpacityMask right) -> bool
 [EQX0001]static eQuantic.UI.Native.Engine.LayerOpacityMask.operator ==(eQuantic.UI.Native.Engine.LayerOpacityMask left, eQuantic.UI.Native.Engine.LayerOpacityMask right) -> bool
-[EQX0001]static eQuantic.UI.Native.Engine.LinearColor.operator !=(eQuantic.UI.Native.Engine.LinearColor left, eQuantic.UI.Native.Engine.LinearColor right) -> bool
-[EQX0001]static eQuantic.UI.Native.Engine.LinearColor.operator ==(eQuantic.UI.Native.Engine.LinearColor left, eQuantic.UI.Native.Engine.LinearColor right) -> bool
 [EQX0001]static eQuantic.UI.Native.Engine.Paint.Linear(eQuantic.UI.Primitives.Point start, eQuantic.UI.Primitives.Point end, eQuantic.UI.Primitives.Color from, eQuantic.UI.Primitives.Color to, eQuantic.UI.Native.Engine.GradientInterpolation interpolation) -> eQuantic.UI.Native.Engine.Paint
 [EQX0001]static eQuantic.UI.Native.Engine.Paint.Radial(eQuantic.UI.Primitives.Point center, float radiusX, float radiusY, eQuantic.UI.Primitives.Color from, eQuantic.UI.Primitives.Color to, eQuantic.UI.Native.Engine.GradientInterpolation interpolation) -> eQuantic.UI.Native.Engine.Paint
 [EQX0001]static eQuantic.UI.Native.Engine.Paint.Solid(eQuantic.UI.Primitives.Color color) -> eQuantic.UI.Native.Engine.Paint
@@ -286,6 +294,9 @@
 [EQX0001]static eQuantic.UI.Native.Engine.PipelineCache.TryGetFile(string! prefix, System.ReadOnlySpan<byte> shaderBytes, string! extension, out string! path) -> bool
 [EQX0001]static eQuantic.UI.Native.Engine.PngCodec.Decode(System.ReadOnlySpan<byte> png) -> (int Width, int Height, byte[]! Rgba)
 [EQX0001]static eQuantic.UI.Native.Engine.PngCodec.Encode(int width, int height, System.ReadOnlySpan<byte> rgba) -> byte[]!
+[EQX0001]static eQuantic.UI.Native.Engine.PremultipliedColor.FromLinear(float r, float g, float b, float a) -> eQuantic.UI.Native.Engine.PremultipliedColor
+[EQX0001]static eQuantic.UI.Native.Engine.PremultipliedColor.operator !=(eQuantic.UI.Native.Engine.PremultipliedColor left, eQuantic.UI.Native.Engine.PremultipliedColor right) -> bool
+[EQX0001]static eQuantic.UI.Native.Engine.PremultipliedColor.operator ==(eQuantic.UI.Native.Engine.PremultipliedColor left, eQuantic.UI.Native.Engine.PremultipliedColor right) -> bool
 [EQX0001]static eQuantic.UI.Native.Engine.RhiReadback.UnpremultiplySrgb(System.ReadOnlySpan<byte> premultipliedRgba, System.Span<byte> destinationRgba) -> void
 [EQX0001]static eQuantic.UI.Native.Engine.RhiRenderer.ClearColorOf(eQuantic.UI.Native.Engine.DisplayList! displayList) -> eQuantic.UI.Primitives.Color
 [EQX0001]static eQuantic.UI.Native.Engine.Sdf.AnnularSector(eQuantic.UI.Primitives.Point p, float innerRadius, float outerRadius, float startAngle, float endAngle, float rounding) -> float
@@ -299,14 +310,14 @@
 [EQX0001]static eQuantic.UI.Native.Engine.Tiling.operator ==(eQuantic.UI.Native.Engine.Tiling left, eQuantic.UI.Native.Engine.Tiling right) -> bool
 [EQX0001]static eQuantic.UI.Native.Engine.Yuv420.ToRgba(System.ReadOnlySpan<byte> y, int yRowStride, System.ReadOnlySpan<byte> u, System.ReadOnlySpan<byte> v, int chromaRowStride, int chromaPixelStride, int width, int height, int quarterTurns, System.Span<byte> rgba) -> void
 [EQX0001]static eQuantic.UI.Native.Engine.Yuv420.Turned(int width, int height, int quarterTurns) -> (int Width, int Height)
-[EQX0001]static readonly eQuantic.UI.Native.Engine.LinearColor.Transparent -> eQuantic.UI.Native.Engine.LinearColor
+[EQX0001]static readonly eQuantic.UI.Native.Engine.PremultipliedColor.Transparent -> eQuantic.UI.Native.Engine.PremultipliedColor
 ~[EQX0001]override eQuantic.UI.Native.Engine.DrawCommand.Equals(object obj) -> bool
 ~[EQX0001]override eQuantic.UI.Native.Engine.DrawCommand.ToString() -> string
 ~[EQX0001]override eQuantic.UI.Native.Engine.LayerOpacityMask.Equals(object obj) -> bool
 ~[EQX0001]override eQuantic.UI.Native.Engine.LayerOpacityMask.ToString() -> string
-~[EQX0001]override eQuantic.UI.Native.Engine.LinearColor.Equals(object obj) -> bool
-~[EQX0001]override eQuantic.UI.Native.Engine.LinearColor.ToString() -> string
 ~[EQX0001]override eQuantic.UI.Native.Engine.Paint.Equals(object obj) -> bool
 ~[EQX0001]override eQuantic.UI.Native.Engine.Paint.ToString() -> string
+~[EQX0001]override eQuantic.UI.Native.Engine.PremultipliedColor.Equals(object obj) -> bool
+~[EQX0001]override eQuantic.UI.Native.Engine.PremultipliedColor.ToString() -> string
 ~[EQX0001]override eQuantic.UI.Native.Engine.Tiling.Equals(object obj) -> bool
 ~[EQX0001]override eQuantic.UI.Native.Engine.Tiling.ToString() -> string
