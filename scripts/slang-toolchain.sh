@@ -18,8 +18,12 @@
 SLANG_VERSION="2026.14.1"
 
 # Pinned artifact digests (sha256 of the release archive). A mismatch ABORTS: a shader compiler is
-# the last place to accept "probably the right bytes".
+# the last place to accept "probably the right bytes". Each one equals the digest GitHub lists for
+# the release asset (`gh release view v<version> -R shader-slang/slang --json assets`), and the
+# Windows one was also measured from the archive downloaded and run on a Windows host (#2173).
 SLANG_SHA256_macos_aarch64="92da7ab6226dd951037cd85397f830ae78fe40fbbb8928882e0b2654e468fdd4"
+SLANG_SHA256_linux_x86_64="21f2d7847385a770e569fb61b1507a7794d742d97850bce0432bff0032ca005f"
+SLANG_SHA256_windows_x86_64="791fe8400fe3cabdaf054089e6f5bffa745fbf5912b5b85e2ee4dc78c6b9aff7"
 
 # Cache root: override with EQ_TOOLCHAIN_DIR (CI runners, sandboxes).
 SLANG_CACHE_ROOT="${EQ_TOOLCHAIN_DIR:-$HOME/.local/opt}"
@@ -31,6 +35,8 @@ eq_slang_platform() {
     case "$os" in
         Darwin) os="macos" ;;
         Linux)  os="linux" ;;
+        # Git for Windows's bash (MSYS2), and Cygwin: the release ships slangc.exe for Windows.
+        MINGW*|MSYS*|CYGWIN*) os="windows" ;;
         *) echo "unsupported OS for the Slang toolchain: $os" >&2; return 1 ;;
     esac
     case "$arch" in
@@ -47,21 +53,24 @@ eq_slang_resolve() {
         return 0
     fi
 
-    local platform archive_name install_dir candidate expected
+    local platform archive_name install_dir candidate expected slangc
     platform="$(eq_slang_platform)" || return 1
+    # The program's file name: Windows' release ships bin/slangc.exe beside its DLLs.
+    slangc="slangc"
+    [ "${platform%%-*}" = "windows" ] && slangc="slangc.exe"
     install_dir="${SLANG_CACHE_ROOT}/slang-${SLANG_VERSION}"
 
     # 2. A toolchain package extracted inside the repo (populated by `pack`, absent in a clean tree).
     local repo_root packaged
     repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-    packaged="${repo_root}/src/eQuantic.UI.Native.Toolchain.$(eq_slang_package_suffix)/tools/slang/bin/slangc"
+    packaged="${repo_root}/src/eQuantic.UI.Native.Toolchain.$(eq_slang_package_suffix)/tools/slang/bin/${slangc}"
     if [ -x "$packaged" ]; then
         export EQ_SLANGC="$packaged"
         return 0
     fi
 
     # 3. Cache hit.
-    candidate="${install_dir}/bin/slangc"
+    candidate="${install_dir}/bin/${slangc}"
     if [ -x "$candidate" ]; then
         export EQ_SLANGC="$candidate"
         return 0
@@ -97,10 +106,10 @@ eq_slang_resolve() {
     tar xzf "${tmp}/${archive_name}" -C "$install_dir"
     rm -rf "$tmp"
 
-    if [ ! -x "${install_dir}/bin/slangc" ]; then
-        echo "Extraction did not produce ${install_dir}/bin/slangc" >&2; return 1
+    if [ ! -x "${install_dir}/bin/${slangc}" ]; then
+        echo "Extraction did not produce ${install_dir}/bin/${slangc}" >&2; return 1
     fi
-    export EQ_SLANGC="${install_dir}/bin/slangc"
+    export EQ_SLANGC="${install_dir}/bin/${slangc}"
     echo "Slang toolchain installed: ${EQ_SLANGC}"
 }
 
@@ -111,6 +120,7 @@ eq_slang_package_suffix() {
         macos-x86_64)  echo "Osx64" ;;
         linux-aarch64) echo "LinuxArm64" ;;
         linux-x86_64)  echo "Linux64" ;;
+        windows-x86_64) echo "Win64" ;;
         *) echo "Unknown" ;;
     esac
 }
