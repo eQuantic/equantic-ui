@@ -1,2 +1,4 @@
 #nullable enable
 static eQuantic.UI.Components.SdkStrings.InvalidReference.get -> string!
+*REMOVED*static eQuantic.UI.Components.UI.CodeSurface(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.ICodeSurfaceModel! model, System.Action? onChanged = null, string? label = null, bool autofocus = false) -> eQuantic.UI.Primitives.CodeSurface!
+static eQuantic.UI.Components.UI.CodeSurface(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.ICodeSurfaceModel! model, System.Action? onChanged = null, string? label = null, bool autofocus = false, string? description = null, bool invalid = false) -> eQuantic.UI.Primitives.CodeSurface!

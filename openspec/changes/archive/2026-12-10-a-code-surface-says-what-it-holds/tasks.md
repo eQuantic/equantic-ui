@@ -2,8 +2,8 @@
 
 ## 1. The vocabulary
 
-- [x] 1.1 `CodeSurface.Invalid` and `CodeSurface.Description`, documented as a text entry's, initializers as its
-      are; the runtime's node twins; the `PublicAPI` lines; verify a build with zero warnings and
+- [x] 1.1 `CodeSurface.Invalid` and `CodeSurface.Description`, documented as a text entry's, reached by the
+      `UI.CodeSurface` factory's optional tail (#2155); the runtime's node twins; the `PublicAPI` lines; verify a build with zero warnings and
       `DeveloperSurfaceContractTests` unchanged
 
 ## 2. A code surface on the web
