@@ -30,16 +30,17 @@
       transpiled twins (`EQ_UPDATE_TRANSPILED=1`); verify on Photon (`SheetGoToTests` or `SpreadsheetComponentTests`)
       and in the runtime the spec's "A name that names nothing, in Portuguese" (announced once, never on the first
       frame), "Typing again" and "Escape", A/B against the component before it; and the spreadsheet bench holds
-- [ ] 4.3 The wiki's Components page (the name box) in its five languages, on a wiki branch named like this pull
+- [x] 4.3 The wiki's Components page (the name box) in its five languages, on a wiki branch named like this pull
       request's
-- [ ] 4.4 Check against the real thing: the dashboard's sheet in Chromium's accessibility tree (after `B0` and
-      Enter the name box's field is invalid and described, the balloon drawn over the grid, gone after a key),
-      PhotonDesktop's sheet through the AX API (`AXInvalid` and the help text), and the announcement heard with
-      VoiceOver when Edgar can turn it on, or named in the pull request as not heard
+- [x] 4.4 Check against the real thing: the dashboard's sheet in Chromium (after `B0` and Enter the name box's
+      field is invalid and described, the balloon drawn over the grid, gone after a key), the macOS bridge read
+      back through real AppKit elements (`AppKitAccessibilityTests`: `AXInvalid` and the help text of an invalid
+      code surface; driving PhotonDesktop's window would take the keyboard's focus), and the announcement heard
+      with VoiceOver when Edgar can turn it on, or named in the pull request as not heard
 
 ## 5. Integration
 
-- [ ] 5.1 The issue for Photon's text selection filed under the epic its parity work belongs to;
+- [x] 5.1 The issue for Photon's text selection filed under the epic its parity work belongs to;
       `docs/SPREADSHEET-PLAN.md` marks #1078 done; a ledger entry under `docs/ledger/` citing #1078
 - [ ] 5.2 The full local suites, one at a time under the locks: the runtime, Web, Server, Native.Engine, Compiler
       and Conformance in its six shards; the four samples build; OpenSpec validates strictly

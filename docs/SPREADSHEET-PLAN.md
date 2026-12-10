@@ -435,6 +435,13 @@ Each slice proposes, implements and archives its change in its own pull request.
   never heard, and only the macOS shell posted an announcement, which iOS and Android now do too; and a
   heading's level reached VoiceOver as garbage on macOS
   ([#1107](https://github.com/eQuantic/equantic-ui/issues/1107)).
+- **The code surface's contract, delivered (2026-12-10,
+  [#1078](https://github.com/eQuantic/equantic-ui/issues/1078)).** Its first half had landed with #1333:
+  the name box reads its address and the formula bar the active cell's value or the entry, on both
+  targets. A `CodeSurface` now says it is invalid and why (`Invalid`, `Description`), as a text entry
+  does, and a Go To that names nothing marks the name box invalid and shows the page's words for it in a
+  balloon under the box, over the grid, announced once. Where the caret stands inside a field is still
+  the web's alone ([#2180](https://github.com/eQuantic/equantic-ui/issues/2180)).
 
 ## Fenced, on purpose
 
