@@ -23,8 +23,6 @@
   <sub>Write a component in C#, press Run, and watch it render, compiled by the eqc deployed with the playground, which can trail the newest preview. Nothing to install.</sub>
 </p>
 
-![The same C# components on the web, native desktop, iPhone and Android](assets/readme/hero.gif)
-
 <p align="center">
   <a href="#see-it-running">See it running</a> •
   <a href="#quick-start">Quick Start</a> •
@@ -36,7 +34,7 @@
 </p>
 <!-- end of the page's head -->
 
-![The dashboard sample in a browser, on its payments page, with a sidebar of pages for rows, a spreadsheet, Markdown, a code editor, a diff, forms, localization and charts](assets/readme/web-dashboard.png)
+![The same C# components on the web, native desktop, iPhone and Android](assets/readme/hero.gif)
 
 ---
 
