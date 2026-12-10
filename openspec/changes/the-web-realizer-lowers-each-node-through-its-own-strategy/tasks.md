@@ -65,7 +65,7 @@ names. A pin that moves anywhere else is a defect of the group, not a regenerati
       labelPart, descriptionPart, semantics, with the helpers only they use.
 - [x] 4.2 `graphics.ts` (`.Graphics.cs`): icon, vector, image, spinner, drawing, and the gradient
       registry.
-- [ ] 4.3 `text.ts` (`.Text.cs`): text, textEntry.
+- [x] 4.3 `text.ts` (`.Text.cs`): text, textEntry.
 - [ ] 4.4 `interaction.ts` (`.Interaction.cs`): pressable, link, hoverable, dropTarget,
       contextTarget, adjustable, progress, liveRegion, group, navigable, shortcut, draggable,
       dragDismiss, presence, loopMotion, inView, inFlow, simulated, opacityMask.

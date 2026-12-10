@@ -6,11 +6,12 @@
 import { boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
 import type { PressableNode, VisualNodeValue } from '../nodes';
 import type { NodeKind } from '../node-kinds.generated';
-import { lowerAdaptive, lowerAdjustable, lowerAnchored, lowerBox, lowerCameraPreview, lowerCanvas, lowerCodeSurface, lowerContextTarget, lowerCustomLayout, lowerDragDismiss, lowerDragItem, lowerDraggable, lowerDropTarget, lowerDropZone, lowerFlex, lowerFlexible, lowerGrid, lowerGroup, lowerHoverable, lowerInFlow, lowerInView, lowerInherited, lowerLayoutBuilder, lowerLink, lowerListener, lowerLiveRegion, lowerLoopMotion, lowerNavigable, lowerOpacityMask, lowerOverlay, lowerPinned, lowerPresence, lowerPressable, lowerProgress, lowerRawGestureDetector, lowerSafeArea, lowerScrollView, lowerSheetSurface, lowerShortcut, lowerSimulated, lowerSortable, lowerSortableItem, lowerSpacer, lowerStack, lowerTableViewport, lowerText, lowerTextEntry, lowerWebFrame, placeChild } from './families';
+import { lowerAdaptive, lowerAdjustable, lowerAnchored, lowerBox, lowerCameraPreview, lowerCanvas, lowerCodeSurface, lowerContextTarget, lowerCustomLayout, lowerDragDismiss, lowerDragItem, lowerDraggable, lowerDropTarget, lowerDropZone, lowerFlex, lowerFlexible, lowerGrid, lowerGroup, lowerHoverable, lowerInFlow, lowerInView, lowerInherited, lowerLayoutBuilder, lowerLink, lowerListener, lowerLiveRegion, lowerLoopMotion, lowerNavigable, lowerOpacityMask, lowerOverlay, lowerPinned, lowerPresence, lowerPressable, lowerProgress, lowerRawGestureDetector, lowerSafeArea, lowerScrollView, lowerSheetSurface, lowerShortcut, lowerSimulated, lowerSortable, lowerSortableItem, lowerSpacer, lowerStack, lowerTableViewport, lowerWebFrame, placeChild } from './families';
+import { textEntryStrategy, textStrategy } from './text';
 import { drawingStrategy, iconStrategy, imageStrategy, spinnerStrategy, vectorStrategy } from './graphics';
 import { containerSettle, descriptionPartStrategy, excludeSemanticsStrategy, labelPartStrategy, mergeSemanticsStrategy, semanticsStrategy } from './semantics';
 import { installStrategies, type LoweringStrategy } from './registry';
-import { comboboxOf, textControlOf } from './styles';
+import { comboboxOf } from './styles';
 import { frameOf, lowerNode, walkState } from './walk';
 
 const flexStrategy: LoweringStrategy<'row' | 'column'> = {
@@ -26,11 +27,8 @@ const STRATEGIES = {
   box: { lower: (node, context, _horizontalAxis, path) => lowerBox(node, context, path) },
   row: flexStrategy,
   column: flexStrategy,
-  text: { lower: (node, context) => lowerText(node, context) },
-  textEntry: {
-    lower: (node, context) => lowerTextEntry(node, context),
-    settle: (node, lowered, mark) => controlLowered(mark, textControlOf(lowered) ?? lowered, !!node.label),
-  },
+  text: textStrategy,
+  textEntry: textEntryStrategy,
   overlay: {
     lower: (node, context, _horizontalAxis, path) => lowerOverlay(node, context, path),
     settle: (node, lowered, mark) => {
