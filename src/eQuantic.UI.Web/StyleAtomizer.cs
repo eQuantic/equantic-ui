@@ -249,6 +249,11 @@ public sealed class StyleSink
     /// past <see cref="Primitives.Pinned.ScrolledThreshold"/> (markers.ts' <c>SCROLLED_MARKER</c>).</summary>
     internal const string ScrolledMarker = "data-eq-scrolled";
 
+    /// <summary>The attribute a pinned header carries while it collapses, with how far in dp (markers.ts'
+    /// <c>COLLAPSE_MARKER</c>, #1558): the runtime publishes <c>--eq-collapse</c> on it, and a box's collapsed rule
+    /// reads it to apply under a collapsing header and nowhere else.</summary>
+    internal const string CollapseMarker = "data-eq-collapse";
+
     /// <summary>The attribute every pinned header carries (markers.ts' <c>PINNED_MARKER</c>), which a
     /// box's scrolled rule reads to stop at a nested header that is not scrolled (#1769).</summary>
     internal const string PinnedMarker = "data-eq-pinned";
@@ -286,6 +291,13 @@ public sealed class StyleSink
     /// hash (<see cref="ClassForScrolled"/>): one class names one rule.
     /// </summary>
     internal const string HeaderScrolled = "header-scrolled";
+
+    /// <summary>
+    /// The family of a HEADER's collapse: the <see cref="Primitives.BoxStyle.Collapsed"/> diff of a box, each member
+    /// written as a declaration that interpolates on the <c>--eq-collapse</c> its collapsing header publishes
+    /// (<see cref="CollapsedLook"/>), applying under a header that carries <see cref="CollapseMarker"/> (#1558).
+    /// </summary>
+    internal const string HeaderCollapsed = "header-collapsed";
 
     /// <summary>
     /// The selector a state family's rule takes for a class. A hover is the box's OWN state, so it
@@ -331,6 +343,11 @@ public sealed class StyleSink
         HeaderScrolled =>
             $"html :where([{ScrolledMarker}]) .{className}"
             + $":not(:where([{ScrolledMarker}] [{PinnedMarker}]:not([{ScrolledMarker}]) .{className}))",
+        // (0,1,2): over the header's scroll (0,1,1) and under every state of the box and its control. The marker rides
+        // in a :where(), which weighs nothing, so the two types, html and body, are the second weight: a box under
+        // no collapsing header keeps what its scroll and its resting class say. Ordinary rules, not an animation,
+        // because an animation sits above every rule and a hover could not win (#1558).
+        HeaderCollapsed => $"html body :where([{CollapseMarker}]) .{className}",
         _ => $".{className}{family}",
     };
 

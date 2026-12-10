@@ -278,10 +278,24 @@ public static class TokenCss
     /// </summary>
     public static string Transition(TransitionSpec spec)
     {
-        var timing = $"{Number(spec.DurationMs)}ms {Bezier(spec.Easing)}"
-            + (spec.DelayMs > 0 ? $" {Number(spec.DelayMs)}ms" : "");
+        var timing = Timing(spec);
         return string.Join(", ", TransitionProperties(spec.Channels).Select(p => $"{p} {timing}"));
     }
+
+    /// <summary>
+    /// The same list without <paramref name="left"/>'s properties, or null when nothing is left: the members a box's
+    /// collapsed look writes follow the scroll exactly, so they stay out of its transition or each frame's value
+    /// would glide behind the finger (#1558). The TypeScript twin is <c>transitionValue</c>, with its second argument.
+    /// </summary>
+    internal static string? TransitionExcept(TransitionSpec spec, IReadOnlySet<string> left)
+    {
+        var timing = Timing(spec);
+        var kept = TransitionProperties(spec.Channels).Where(p => !left.Contains(p)).Select(p => $"{p} {timing}").ToList();
+        return kept.Count == 0 ? null : string.Join(", ", kept);
+    }
+
+    private static string Timing(TransitionSpec spec) =>
+        $"{Number(spec.DurationMs)}ms {Bezier(spec.Easing)}" + (spec.DelayMs > 0 ? $" {Number(spec.DelayMs)}ms" : "");
 
     private static IEnumerable<string> TransitionProperties(StyleChannels channels)
     {

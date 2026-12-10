@@ -20,10 +20,10 @@ import type { EventHandler, HtmlNode, RenderContext } from '../core/types';
 import { CanvasPointer } from './canvas-pointer';
 import { browserPastesOn, ClipboardRefused, CodeSurfaceClipboard } from './code-surface-clipboard';
 // Leaf helpers — see css-values for why they are not defined here.
-import { floatText, hex, modifiersOf, num, tokenValue } from './css-values';
+import { floatText, hex, modifiersOf, num, px, RING_SLOT, tokenValue, transformValue } from './css-values';
 import { cssUrl, drawingInherits, drawingRuns, drawingShapes, gradientElement, svgDataUrl, tileArtwork } from './tile-artwork';
 export { gradientId } from './tile-artwork';
-export { num, tokenValue };
+export { num, px, tokenValue };
 import { DomCanvasPainter } from './canvas-painter';
 import { declareCanvas } from './canvas-surface';
 import { declareLayoutBuilder } from './layout-builders';
@@ -79,6 +79,7 @@ import {
   CONTROL_FOCUS,
   CONTROL_HOVER,
   CONTROL_PRESSED,
+  HEADER_COLLAPSED,
   HEADER_SCROLLED,
   ensureAdaptiveGate,
   gateCompactUntil,
@@ -172,7 +173,6 @@ import type {
   TextEntryNode,
   TextNode,
   TypeStyleValue,
-  TransformValue,
   TransitionSpecValue,
   ShortcutNode,
   KeyChordValue,
@@ -184,6 +184,7 @@ import type {
 import type { BoxAreaValue, KeyboardConventionValue, TextDirectionValue, TextEntryKindValue, TileRepeatValue } from './enums.generated';
 import { readsRightToLeft } from '../dom/reading-direction';
 import { declareShortcut, shortcutMark, TAKES_KEY_FIRST } from '../dom/shortcuts';
+import { collapsedDeclarations, collapsedProperties } from './collapsed-look';
 import { installScrolledController } from './scrolled-pinned';
 import { declareScrollViewport, scrollOffsetOf } from './scroll-viewports';
 import { declareFrameChannel, releaseFrameChannel } from './frame-channels';
@@ -545,38 +546,6 @@ function borderWidthEntries(width: number, sides: number): Record<string, string
         'border-inline-width': pair(sideWidth(width, sides, 8), sideWidth(width, sides, 2)),
       }
     : { 'border-width': sideWidths(width, sides) };
-}
-
-export function px(dp: number): string {
-  if (dp === 0) return '0';
-  return `${floatText(Math.fround(dp), 2)}px`;
-}
-
-
-/** Mirrors C# TokenCss.Transform: translate → rotate → scale, only non-neutral parts. */
-function transformValue(t: TransformValue): string | undefined {
-  const tx = t.translateX ?? 0;
-  const ty = t.translateY ?? 0;
-  const fx = t.translateFractionX ?? 0;
-  const fy = t.translateFractionY ?? 0;
-  const rot = t.rotationDegrees ?? 0;
-  const sx = t.scaleX ?? 1;
-  const sy = t.scaleY ?? 1;
-  const parts: string[] = [];
-  if (tx !== 0 || ty !== 0 || fx !== 0 || fy !== 0)
-    parts.push(`translate(${offsetValue(tx, fx)}, ${offsetValue(ty, fy)})`);
-  if (rot !== 0) parts.push(`rotate(${num(rot)}deg)`);
-  if (sx !== 1 || sy !== 1)
-    parts.push(sx === sy ? `scale(${num(sx)})` : `scale(${num(sx)}, ${num(sy)})`);
-  return parts.length > 0 ? parts.join(' ') : undefined;
-}
-
-/** One axis of a translation (C# `TokenCss.Offset`): units, a percentage of the element's own size,
- * or their sum. */
-function offsetValue(units: number, fraction: number): string {
-  if (fraction === 0) return px(units);
-  const percent = `${num(Math.fround(fraction * 100))}%`;
-  return units === 0 ? percent : `calc(${percent} + ${px(units)})`;
 }
 
 function radiusValue(radii: CornerRadiiValue): string {
@@ -2192,7 +2161,7 @@ function bezier(easing: CurveValue | undefined): string {
  * to the C# side: SSR emits these declarations and hydration re-derives them, so class identity
  * (and therefore a repaint-free handover) depends on the exact string.
  */
-function transitionValue(spec: TransitionSpecValue): string {
+function transitionValue(spec: TransitionSpecValue, left?: ReadonlySet<string>): string {
   const timing =
     `${num(spec.durationMs ?? Motion.baseMs)}ms ${bezier(spec.easing)}` +
     (spec.delayMs && spec.delayMs > 0 ? ` ${num(spec.delayMs)}ms` : '');
@@ -2212,7 +2181,12 @@ function transitionValue(spec: TransitionSpecValue): string {
   if (channels & StyleChannels.shadow) properties.push('box-shadow');
   if (channels & StyleChannels.filters) properties.push('filter', 'backdrop-filter');
   if (channels & StyleChannels.size) properties.push('width', 'height', 'max-width', 'max-height');
-  return properties.map((property) => `${property} ${timing}`).join(', ');
+  // Without `left`'s properties (C# `TransitionExcept`): the members a box's collapsed look writes follow the scroll
+  // exactly, so they stay out of its transition or each frame's value would glide behind the finger (#1558).
+  return properties
+    .filter((property) => !left?.has(property))
+    .map((property) => `${property} ${timing}`)
+    .join(', ');
 }
 
 /** The C# MotionTransition twin: the Anchored open/close list. `visibility` always rides along —
@@ -4123,7 +4097,12 @@ function lowerBox(box: BoxNode, context: LoweringContext, path: string, extra?: 
     transform: style.transform ? transformValue(style.transform) : undefined,
     'aspect-ratio': style.aspectRatio && style.aspectRatio > 0 ? num(style.aspectRatio) : undefined,
     // Spec S6 — changes to the covered channels glide instead of snapping (C# twin).
-    transition: style.transition ? transitionValue(style.transition) : undefined,
+    // What the box's collapsed look names is left out: it follows the scroll exactly (C# twin, #1558).
+    transition: style.transition
+      ? style.collapsed
+        ? transitionValue(style.transition, collapsedProperties(style.collapsed)) || undefined
+        : transitionValue(style.transition)
+      : undefined,
     // The CSS cursor mirror — the C# enum's camelCase member names lower to the CSS keywords.
     cursor: style.cursor && style.cursor !== 'default' ? cssCursor(style.cursor) : undefined,
     // "Draw nothing" has to mean "intercept nothing" (C# twin: WebRealizer.PaintsNothing). A closed
@@ -4178,6 +4157,17 @@ function lowerBox(box: BoxNode, context: LoweringContext, path: string, extra?: 
     appendDiff(result, HEADER_SCROLLED, scrolled, style);
     installScrolledController();
   }
+  // The HEADER's collapse (C# twin, #1558), over its scroll and under the states above: ordinary rules that blend the
+  // box into its collapsed look as the header around it publishes how far it has collapsed. A state a picture shows
+  // is written into the resting declarations, which the collapse outweighs, so a member one of them sets is the state's.
+  if (style.collapsed) {
+    const shown: StyleDiffValue[] = [];
+    if (style.hover && simulatedState & SIMULATED_HOVERED) shown.push(style.hover);
+    if (focus && simulatedState & SIMULATED_FOCUSED) shown.push(focus);
+    if (pressed && simulatedState & SIMULATED_PRESSED) shown.push(pressed);
+    appendEntries(result, HEADER_COLLAPSED, collapsedDeclarations(style, style.collapsed, shown));
+    installScrolledController();
+  }
 
   if (box.child) {
     // This box's look laid over the one around it, for what it holds (C# twin, #1577).
@@ -4223,9 +4213,6 @@ function appendAtomic(node: HtmlNode, entries: StyleEntries): void {
   const existing = node.attributes['class'];
   node.attributes['class'] = existing ? `${existing} ${atomized.class}` : atomized.class;
 }
-
-/** The focus ring's place in a shadow list: the C# `TokenCss.RingSlot` (#508). */
-const RING_SLOT = 'var(--eq-ring, 0 0 #0000)';
 
 /** One shadow in the C# `TokenCss.Shadow` spelling. */
 function shadowValue(spec: ShadowSpecValue): string {
@@ -4296,7 +4283,12 @@ function laidOver(under: StyleDiffValue, over: StyleDiffValue): StyleDiffValue {
 
 /** Spec S5 mirror of the C# AppendDiff — identical declaration strings, pseudo-hashed classes. */
 function appendDiff(node: HtmlNode, pseudo: string, diff: StyleDiffValue, style: BoxStyleValue): void {
-  const classes = atomizePseudo(pseudo, diffEntries(diff, style));
+  appendEntries(node, pseudo, diffEntries(diff, style));
+}
+
+/** The declarations of a family, as the classes it hashes them to, after the element's own. */
+function appendEntries(node: HtmlNode, pseudo: string, entries: Record<string, string | undefined>): void {
+  const classes = atomizePseudo(pseudo, entries);
   if (classes) {
     const existing = node.attributes['class'];
     node.attributes['class'] = existing ? `${existing} ${classes}` : classes;
@@ -6390,6 +6382,9 @@ function lowerPinned(node: PinnedNode, context: LoweringContext, path: string): 
 
   const child = lowerNode(node.child, context, null, path + '/0');
   if (child) wrapper.children.push(child);
+
+  // A header that collapses is tracked as soon as it is lowered: the runtime's pass publishes its fraction (C# twin).
+  if (collapseExtent > 0) installScrolledController();
 
   // Marked so the offset publisher can MEASURE it — the C# realizer emits the identical attribute,
   // because a bookmark's room above itself is the height of the chrome covering it, and that

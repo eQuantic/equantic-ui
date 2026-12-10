@@ -7,7 +7,7 @@
  * at load, with every spec in the suite failing at once and nothing pointing at the cause.
  */
 
-import type { ColorTokenValue, ColorValue } from './nodes';
+import type { ColorTokenValue, ColorValue, TransformValue } from './nodes';
 
 /**
  * A float as C#'s `ToString("0.##")`, with as many `#` as `places`, writes it, which the server's
@@ -93,3 +93,42 @@ export function modifiersOf(event: {
     (event.shiftKey ? 1 : 0) | (event.altKey ? 2 : 0) | (event.metaKey || event.ctrlKey ? 4 : 0)
   );
 }
+
+/** A length in dp as CSS: `0` bare, otherwise `px` — the C# `TokenCss.Px`. */
+export function px(dp: number): string {
+  if (dp === 0) return '0';
+  return `${floatText(Math.fround(dp), 2)}px`;
+}
+
+
+/** Mirrors C# TokenCss.Transform: translate → rotate → scale, only non-neutral parts. */
+export function transformValue(t: TransformValue): string | undefined {
+  const tx = t.translateX ?? 0;
+  const ty = t.translateY ?? 0;
+  const fx = t.translateFractionX ?? 0;
+  const fy = t.translateFractionY ?? 0;
+  const rot = t.rotationDegrees ?? 0;
+  const sx = t.scaleX ?? 1;
+  const sy = t.scaleY ?? 1;
+  const parts: string[] = [];
+  if (tx !== 0 || ty !== 0 || fx !== 0 || fy !== 0)
+    parts.push(`translate(${offsetValue(tx, fx)}, ${offsetValue(ty, fy)})`);
+  if (rot !== 0) parts.push(`rotate(${num(rot)}deg)`);
+  if (sx !== 1 || sy !== 1)
+    parts.push(sx === sy ? `scale(${num(sx)})` : `scale(${num(sx)}, ${num(sy)})`);
+  return parts.length > 0 ? parts.join(' ') : undefined;
+}
+
+/** One axis of a translation (C# `TokenCss.Offset`): units, a percentage of the element's own size,
+ * or their sum. */
+function offsetValue(units: number, fraction: number): string {
+  if (fraction === 0) return px(units);
+  const percent = `${num(Math.fround(fraction * 100))}%`;
+  return units === 0 ? percent : `calc(${percent} + ${px(units)})`;
+}
+
+/**
+ * The focus ring's place in a box's shadow list (C# `TokenCss.RingSlot`, #508): a transparent zero shadow until the
+ * control the box is the surface of takes keyboard focus, when the stylesheet sets `--eq-ring` to the handoff's ring.
+ */
+export const RING_SLOT = 'var(--eq-ring, 0 0 #0000)';

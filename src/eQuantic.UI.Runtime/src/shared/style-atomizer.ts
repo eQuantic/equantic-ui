@@ -9,7 +9,7 @@
 
 import type { AppTheme, ColorToken } from './value-types';
 import { getPhotonTheme } from './photon-context';
-import { PINNED_MARKER, SCROLLED_MARKER } from './markers';
+import { COLLAPSE_MARKER, PINNED_MARKER, SCROLLED_MARKER } from './markers';
 import { createStyleElement } from '../utils/page-nonce';
 import type { HtmlNode } from '../core/types';
 import { reachedInto } from './lowered-records';
@@ -288,9 +288,15 @@ export function stateStyle(node: { attributes: Record<string, string | undefined
  * stylesheet defines --x to the same color (specs assert computed intent, not plumbing). */
 function resolveVars(value: string): string {
   let out = value;
+  let from = 0;
   for (;;) {
-    const start = out.indexOf('var(');
+    const start = out.indexOf('var(', from);
     if (start < 0) return out;
+    // The fraction a collapsing header publishes is the runtime's, not a token a stylesheet defines: it stays.
+    if (out.startsWith('var(--eq-collapse', start)) {
+      from = start + 4;
+      continue;
+    }
     let depth = 0;
     let comma = -1;
     let end = -1;
@@ -561,6 +567,13 @@ export const CONTROL_PRESSED = 'pressed';
 export const HEADER_SCROLLED = 'header-scrolled';
 
 /**
+ * The family of a HEADER's collapse: a box's `collapsed` diff, each member written as a declaration that interpolates
+ * on the `--eq-collapse` its collapsing header publishes (collapsed-look.ts), applying under a header that carries
+ * COLLAPSE_MARKER (C# `StyleSink.HeaderCollapsed`, #1558).
+ */
+export const HEADER_COLLAPSED = 'header-collapsed';
+
+/**
  * The C# `StyleSink.StateSelector`: a hover is the box's own pseudo-class, and a focus and a press
  * are its control's, selecting every box inside an enabled control in that state and not a box of a
  * control nested in it (#616). Specificity orders them (hover 0,2,0 under focus 0,3,0 under pressed
@@ -587,6 +600,9 @@ export function stateSelector(family: string, className: string): string {
       `html :where([${SCROLLED_MARKER}]) .${className}` +
       `:not(:where([${SCROLLED_MARKER}] [${PINNED_MARKER}]:not([${SCROLLED_MARKER}]) .${className}))`
     );
+  // (0,1,2), as the C# twin: over the header's scroll (0,1,1) and under every state, and under a collapsing header
+  // only. Ordinary rules, so a hover wins, which an animation scrubbed by the fraction could not allow.
+  if (family === HEADER_COLLAPSED) return `html body :where([${COLLAPSE_MARKER}]) .${className}`;
   return `.${className}${family}`;
 }
 
