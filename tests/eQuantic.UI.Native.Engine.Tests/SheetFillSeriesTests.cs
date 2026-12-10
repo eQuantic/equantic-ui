@@ -122,6 +122,15 @@ public class SheetFillSeriesTests
     }
 
     [Fact]
+    public void ATimeOfDay_CountsOnByTheHour()
+    {
+        var sheet = Sheet("pt-BR", ("B2", "14:30"));
+        InCulture("pt-BR", () => Drag(sheet, "B2", "B4"));
+
+        Column(sheet, "B3", 2).Should().Equal("15:30", "16:30");
+    }
+
+    [Fact]
     public void AFillUpOrLeft_CountsBack()
     {
         var sheet = Sheet("en-US", ("B5", "5"), ("B6", "6"), ("E2", "Item 2"), ("F2", "10"), ("G2", "20"));

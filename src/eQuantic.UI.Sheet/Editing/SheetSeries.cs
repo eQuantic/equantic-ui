@@ -4,7 +4,7 @@ namespace eQuantic.UI.Sheet;
 
 /// <summary>
 /// What a fill continues one line of its source with (#987), as Excel's fill handle does: numbers by the step of
-/// their linear trend, dates by theirs and one date by a day, a weekday's or a month's name, written in full or short
+/// their linear trend, dates by theirs, one date by a day and one time of day by an hour, a weekday's or a month's name, written in full or short
 /// as the culture writes it alone, by the names after it, a text ending in a number by that number counting on, and
 /// anything else by copying it. One number is copied; the copy and the series swap when the person asks for the
 /// other. Positions count from the line's first cell, so a fill up or to the left asks for the ones before it.
@@ -55,9 +55,10 @@ public sealed class SheetSeries
             if (counts != series) return;
             var points = new List<double>();
             foreach (var value in values) points.Add(value.Number);
-            (_start, _step) = Trend(points, 1);
-            _kind = numbers ? Kind.Numbers : Kind.Dates;
             _time = dates && values[0].Number < 1 && values[0].Number >= 0;
+            // One time of day counts on by the hour, as Excel's does; one date by the day; one number by one.
+            (_start, _step) = Trend(points, _time ? 1.0 / 24 : 1);
+            _kind = numbers ? Kind.Numbers : Kind.Dates;
             var percent = numbers;
             foreach (var input in inputs) percent = percent && input.Trim().EndsWith('%');
             _percent = percent;

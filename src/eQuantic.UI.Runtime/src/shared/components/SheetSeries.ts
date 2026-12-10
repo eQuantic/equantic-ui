@@ -28,9 +28,9 @@ export class SheetSeries {
             if (counts !== series) return;
             let points: number[] = [];
             for (const value of $eq.collections.sequenceWalk(values)) $eq.collections.listAdd(points, value.number);
-            [this._start, this._step] = SheetSeries.trend(points, 1);
-            this._kind = numbers ? 'numbers' : 'dates';
             this._time = dates && $eq.collections.item(values, 0).number < 1 && $eq.collections.item(values, 0).number >= 0;
+            [this._start, this._step] = SheetSeries.trend(points, this._time ? 1.0 / 24 : 1);
+            this._kind = numbers ? 'numbers' : 'dates';
             let percent = numbers;
             for (const input of $eq.collections.sequenceWalk(inputs)) percent = percent && $eq.text.trim(input).endsWith('%');
             this._percent = percent;

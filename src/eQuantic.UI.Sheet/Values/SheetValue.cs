@@ -55,8 +55,9 @@ public readonly record struct SheetValue
     /// <summary>A boolean's truth; false for every other kind.</summary>
     public bool IsTrue => Kind == SheetValueKind.Boolean && Number != 0;
 
-    /// <summary>A date's day and time, from its serial.</summary>
-    public DateTime Date => Epoch.AddDays(Number);
+    /// <summary>A date's day and time, from its serial, to the millisecond, as Excel keeps a time: a serial a step of a
+    /// fraction of a day left a tick short of 15:30 is 15:30.</summary>
+    public DateTime Date => Epoch.AddMilliseconds(Math.Round(Number * 86_400_000));
 
     /// <summary>The code Excel writes for <paramref name="error"/>, in every culture.</summary>
     public static string CodeOf(SheetError error) => error switch

@@ -21,6 +21,7 @@ export class Spreadsheet extends StatefulComponent {
     static fillHandle: number = 7;
     _resizeBase: number = -1;
     _runs: any = $eq.collections.dictionary<bigint, number>();
+    _before: any = $eq.collections.dictionary<bigint, number>();
     _measure: ((value: string) => number) | null = null;
     static runReach: number = 256;
     static cursorKey: string = 'cursor';
@@ -62,6 +63,7 @@ export class Spreadsheet extends StatefulComponent {
         let measure = (text: string) => context.measureText(text, cellType);
         this._measure = measure;
         this._runs.clear();
+        this._before.clear();
         if (document.reader.trueWord !== SdkStrings.sheetTrue || document.reader.falseWord !== SdkStrings.sheetFalse) document.reader = new SheetValueReader(SdkStrings.sheetTrue, SdkStrings.sheetFalse);
         let $n0: SheetGrid; 
         this.controller.grid = ($n0 = new SheetGrid(this._scroll, numbers, Spreadsheet.headerHeight), $n0.measure = measure, $n0.lineHeight = cellType.lineHeight, $n0.cellPadding = Spreadsheet.cellPadding, $n0.resizeGrip = Spreadsheet.grip, $n0);
@@ -266,13 +268,30 @@ export class Spreadsheet extends StatefulComponent {
     }
 
     runningOver(cell: CellRef, document: SheetDocument) {
+        let col = this.before(cell, document);
+        if (col < 0) return null;
+        let run = this.run(new CellRef(cell.row, col), document);
+        return run >= cell.col ? run === cell.col : null;
+    }
+
+    before(cell: CellRef, document: SheetDocument) {
+        let known: any; 
+        if ((($0, $1) => ($0.has($1) ? ((known = $0.get($1)), true) : ((known = 0), false)))(this._before, cell.key)) return known;
+        let found = -1;
         for (let col = cell.col - 1 | 0; col >= 0 && (cell.col - col | 0) <= Spreadsheet.runReach; col = col - 1 | 0) {
-            let source = new CellRef(cell.row, col);
-            if (!document.hasValue(source)) continue;
-            let run = this.run(source, document);
-            return run >= cell.col ? run === cell.col : null;
+            let left = new CellRef(cell.row, col);
+            if (document.hasValue(left)) {
+                found = col;
+                break;
+            }
+            let asked: any; 
+            if ((($0, $1) => ($0.has($1) ? ((asked = $0.get($1)), true) : ((asked = 0), false)))(this._before, left.key)) {
+                found = asked >= 0 && (cell.col - asked | 0) <= Spreadsheet.runReach ? asked : -1;
+                break;
+            }
         }
-        return null;
+        $eq.mapSet(this._before, cell.key, found);
+        return found;
     }
 
     marks(palette: SheetPalette) {

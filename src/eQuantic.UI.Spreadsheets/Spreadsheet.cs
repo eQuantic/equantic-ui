@@ -139,6 +139,7 @@ public sealed class Spreadsheet : StatefulComponent
         Func<string, float> measure = text => context.MeasureText(text, cellType);
         _measure = measure;
         _runs.Clear();
+        _before.Clear();
         // A cell reads true and false in the app's language, as Excel does (#987): the engine holds no strings.
         if (document.Reader.TrueWord != SdkStrings.SheetTrue || document.Reader.FalseWord != SdkStrings.SheetFalse)
             document.Reader = new SheetValueReader(SdkStrings.SheetTrue, SdkStrings.SheetFalse);
@@ -398,6 +399,10 @@ public sealed class Spreadsheet : StatefulComponent
     /// cell's key. Read again every build, for a value, a column's width or the type may have changed.</summary>
     private readonly Dictionary<long, int> _runs = new();
 
+    /// <summary>For each empty cell asked this build, the column of the cell in use nearest before it in its row, −1 for
+    /// none within reach: the cells of a row are built from its start, so each asks its neighbour's answer.</summary>
+    private readonly Dictionary<long, int> _before = new();
+
     /// <summary>The cells' type measured, this build's.</summary>
     private Func<string, float>? _measure;
 
@@ -539,14 +544,34 @@ public sealed class Spreadsheet : StatefulComponent
     /// whether it is the last cell that text runs over when it does.</summary>
     private bool? RunningOver(CellRef cell, SheetDocument document)
     {
+        var col = Before(cell, document);
+        if (col < 0) return null;
+        var run = Run(new CellRef(cell.Row, col), document);
+        return run >= cell.Col ? run == cell.Col : (bool?)null;
+    }
+
+    /// <summary>The column of the cell in use nearest before an empty <paramref name="cell"/> in its row, −1 when none
+    /// lies within <see cref="RunReach"/>; read from the neighbour's answer when it was asked first.</summary>
+    private int Before(CellRef cell, SheetDocument document)
+    {
+        if (_before.TryGetValue(cell.Key, out var known)) return known;
+        var found = -1;
         for (var col = cell.Col - 1; col >= 0 && cell.Col - col <= RunReach; col--)
         {
-            var source = new CellRef(cell.Row, col);
-            if (!document.HasValue(source)) continue;
-            var run = Run(source, document);
-            return run >= cell.Col ? run == cell.Col : (bool?)null;
+            var left = new CellRef(cell.Row, col);
+            if (document.HasValue(left))
+            {
+                found = col;
+                break;
+            }
+            if (_before.TryGetValue(left.Key, out var asked))
+            {
+                found = asked >= 0 && cell.Col - asked <= RunReach ? asked : -1;
+                break;
+            }
         }
-        return null;
+        _before[cell.Key] = found;
+        return found;
     }
 
     /// <summary>
