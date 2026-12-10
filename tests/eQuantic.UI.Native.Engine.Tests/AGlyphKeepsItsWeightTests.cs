@@ -109,8 +109,20 @@ public class AGlyphKeepsItsWeightTests(ITestOutputHelper output)
             if (miss > worst) (worst, at) = (miss, level);
         }
         output.WriteLine($"{target}: {what}: worst {worst}/255 at coverage {at}/255");
-        worst.Should().BeLessThanOrEqualTo(bound, $"{what} keeps the linear blend's weight (worst at coverage {at}/255)");
+        worst.Should().BeLessThanOrEqualTo(bound + BlendPrecision(target),
+            $"{what} keeps the linear blend's weight (worst at coverage {at}/255)");
     }
+
+    /// <summary>
+    /// What the target's blend unit may add to the bound. Vulkan blends a fixed-point attachment at the attachment's own
+    /// precision, and an NVIDIA GeForce GTX 1070 (driver 560.94, Windows 11) rounds the shader's premultiplied colour
+    /// and alpha to 8 bits before it blends, a pixel then landing one level further from the linear blend (#2189).
+    /// Measured there, on-surface over the light surface: the 256 levels equal that rounding's prediction at 224 of
+    /// them, against 94 for an exact blend, and the levels past the bound are exactly the five it predicts (162, 172,
+    /// 173, 223 and 224); over the dark surface the same rounding reaches 2 where the exact blend reaches 1. No shader
+    /// can undo a rounding the blend unit makes after it. The Reference blends in float, and Metal holds the bound.
+    /// </summary>
+    private static int BlendPrecision(Target target) => target == Target.Vulkan ? 1 : 0;
 
     /// <summary>The pixel a blend in linear light gave: each channel decoded, mixed by the coverage, encoded.</summary>
     private static Color LinearBlend(Color ink, Color ground, float coverage)
