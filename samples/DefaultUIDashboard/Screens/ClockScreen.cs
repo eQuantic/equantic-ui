@@ -12,6 +12,11 @@ namespace eQuantic.Console;
 /// server sent (step 0, and the dot on the left), because a server renders one frame and there is
 /// no later for a timer to arrive in.
 /// </para>
+/// <para>
+/// And it stops its clock while nobody can see it (#1566): <see cref="IAppLifecycle"/> says when the
+/// page leaves view (a background tab, a minimized window) and when it is back, so the seconds below
+/// count only the time the page was in view.
+/// </para>
 /// </summary>
 [Page("/clock", Title = "Time — eQuantic Console")]
 public sealed class ClockScreen : StatefulComponent
@@ -19,27 +24,63 @@ public sealed class ClockScreen : StatefulComponent
     private static readonly string[] Steps = ["one", "two", "three", "four"];
 
     private readonly IClock _clock;
+    private readonly IAppLifecycle _lifecycle;
     private IDisposable? _tick;
+    private IDisposable? _watch;
     private int _step;
     private int _seconds;
+    private int _stops;
 
-    public ClockScreen(IClock clock)
+    public ClockScreen(IClock clock, IAppLifecycle lifecycle)
     {
         _clock = clock;
+        _lifecycle = lifecycle;
     }
 
     protected override void OnMount()
     {
-        // Two subscriptions on purpose: one slow enough to watch, one that proves a second timer is
-        // not the first one in disguise.
+        _watch = _lifecycle.Subscribe(state => Follow(state));
+        if (InView(_lifecycle.Current)) Start();
+    }
+
+    protected override void OnUnmount()
+    {
+        _watch?.Dispose();
+        Stop();
+    }
+
+    private static bool InView(AppLifecycleState state) =>
+        state is AppLifecycleState.Resumed or AppLifecycleState.Inactive;
+
+    // Stopped where the page leaves view and started where it comes back: a page that loses the focus
+    // is still seen, so the clock goes on through Inactive.
+    private void Follow(AppLifecycleState state)
+    {
+        if (state == AppLifecycleState.Hidden && _tick is not null)
+        {
+            Stop();
+            SetState(() => _stops++);
+        }
+        else if (InView(state) && _tick is null)
+        {
+            Start();
+        }
+    }
+
+    // Two subscriptions on purpose: this one slow enough to watch, the Pulse's to prove a second timer
+    // is not the first one in disguise.
+    private void Start() =>
         _tick = _clock.Every(TimeSpan.FromSeconds(1), () => SetState(() =>
         {
             _seconds++;
             if (_seconds % 2 == 0) _step = (_step + 1) % Steps.Length;
         }));
-    }
 
-    protected override void OnUnmount() => _tick?.Dispose();
+    private void Stop()
+    {
+        _tick?.Dispose();
+        _tick = null;
+    }
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -75,7 +116,11 @@ public sealed class ClockScreen : StatefulComponent
                 + "and lets go in OnUnmount, and the same C# does it on a phone.",
                 TypeRole.BodyM, theme.TextSecondary),
             track,
-            Text($"{_seconds}s since this page hydrated", TypeRole.BodyM, theme.TextMuted),
+            Text($"{_seconds}s in view since this page hydrated", TypeRole.BodyM, theme.TextMuted),
+            Text(_stops == 0
+                    ? "The clock stops while the page is out of view."
+                    : $"The clock stopped {_stops} {(_stops == 1 ? "time" : "times")} while the page was out of view.",
+                TypeRole.Caption, theme.TextMuted),
             Gap(Space.S2),
             new Pulse(),
         ]));

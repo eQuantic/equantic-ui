@@ -442,7 +442,14 @@ public class FlutterParityPinTests
             && Has("MoneyInput") && Has("NumberInput"),
 
         // 10 — lifecycle and windows
-        ["WidgetsBindingObserver"] = () => Nothing("WidgetsBindingObserver", "AppLifecycleState"),
+        // The vocabulary and its walk, reported by the Windows window and the Android activity (#1566); the web's twin
+        // is held to the walk by app-lifecycle.spec.ts.
+        // What keeps the row PARTIAL is the Apple shells, which report nothing: the day the iOS shell does, this
+        // fails, and the row moves with it.
+        ["WidgetsBindingObserver"] = () => Has("IAppLifecycle") && HasMember("AppLifecycleRelay", "StepsBetween")
+            && typeof(eQuantic.UI.Native.Shell.Windows.PhotonWindow).GetProperty("Lifecycle") is not null
+            && AndroidShellCode.Value.Contains("AndroidAppLifecycle.Relay.Report", StringComparison.Ordinal)
+            && !IosShellCode.Value.Contains("AppLifecycle", StringComparison.Ordinal),
         // One host, no contract between it and the shells, none of Flutter's per-concern bindings.
         ["WidgetsFlutterBinding"] = () => Has("PhotonHost") && Nothing("IPhotonHost", "FocusManager",
             "GestureBinding", "SchedulerBinding", "ServicesBinding", "PaintingBinding", "SemanticsBinding",
