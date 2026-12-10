@@ -223,8 +223,9 @@ found; this line is the only thing a landed slice updates, so the audit stops ca
 once. ALL SIX HAVE CROSSED, and this line has stopped counting. Five are visitors — `Semantics`
 (S2), `EmailRealizer` and its text twin (S3), `WebRealizer` (S4), `LayoutEngine` (S5, which is
 `MeasureVisitor` and no longer has a `MeasureCore`) and `PhotonRealizer` (S6, which is `EmitVisitor`
-and no longer has an `EmitNode`) — and `lowering/` answers to a generated union ending in
-`assertNever` (S7). `VocabularyCoverageTests` went with the last one (S8): a regex that re-states
+and no longer has an `EmitNode`) — and `lowering/` answers to a table typed over a
+generated union (S7, then #2197 on 2026-12-10: an entry is a strategy or a declared owner, where it was a switch ending in
+`assertNever`, which still closes the door for a kind outside the union). `VocabularyCoverageTests` went with the last one (S8): a regex that re-states
 what the compiler now enforces is a second copy of a fact, which is what this audit exists to
 remove. The slice table in `VOCABULARY-DISPATCH-PLAN.md` carries each one's detail, and the record
 of what that pin caught in its lifetime.

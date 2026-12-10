@@ -109,6 +109,17 @@ public class FlutterParityPinTests
     private static string WebRealizerSource() => ProjectSource("eQuantic.UI.Web", atLeast: 11,
         because: "the realizer is many files; a probe that found one or none would assert about nothing");
 
+    /// <summary>A module of the runtime's TypeScript, which the row about the browser's lowering reads, since the
+    /// browser's half of the realizer is not an assembly this suite can load.</summary>
+    private static string RuntimeModule(string relativePath)
+    {
+        var here = new DirectoryInfo(AppContext.BaseDirectory);
+        while (here is not null && !Directory.Exists(Path.Combine(here.FullName, "src", "eQuantic.UI.Runtime")))
+            here = here.Parent;
+        here.Should().NotBeNull("the probe reads the runtime's source, so it has to find the tree");
+        return File.ReadAllText(Path.Combine(here!.FullName, "src", "eQuantic.UI.Runtime", "src", relativePath));
+    }
+
     /// <summary>Every <c>.cs</c> of one project under <c>src/</c>, in a stable order.</summary>
     private static string ProjectSource(string project, int atLeast, string because)
     {
@@ -269,6 +280,12 @@ public class FlutterParityPinTests
         // measurement this PR's prose and the audit both quote; twenty-three nodes wrap one child and
         // Box's is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
+        // PARTIAL: the lowering of a node arrives with its class module, but as a table keyed by the kind, since the
+        // vocabulary stays target-neutral and so holds no lowering of its own.
+        ["RenderObjectWidget.createRenderObject"] = () => !HasMember("VisualNode", "CreateRenderObject")
+            && RuntimeModule("shared/lowering/strategies.ts").Contains("satisfies { [K in NodeKind]: TableEntry<K> }")
+            && RuntimeModule("shared/lowering/strategies.ts").Contains("deferredTo('shared/code-surface-node')")
+            && RuntimeModule("shared/code-surface-node.ts").Contains("import './lowering/code-surface'"),
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
             && Descendants("SingleChildNode") == 40 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),

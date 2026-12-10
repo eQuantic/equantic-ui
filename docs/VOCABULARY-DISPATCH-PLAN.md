@@ -198,6 +198,19 @@ already writes `enums.generated.ts` and `design-system.generated.ts` from the as
   AHEAD of the switch, and ends the switch with `default: return assertNever(node.nodeKind);`, so a
   kind added to the union with no case is a type error in the runtime's build.
 
+**Updated 2026-12-10 ([#2197](https://github.com/eQuantic/equantic-ui/issues/2197)): the door is a table, not a
+switch.** The exhaustiveness this section designed is kept, and its shape changed. `NodeKindTsGenerator` now also
+writes `NODE_KINDS`, a `const` list, and derives `NodeKind` from it, so a test can walk what an erased union cannot give
+it. `lowering/strategies.ts` holds `STRATEGIES`, typed `satisfies { [K in NodeKind]: TableEntry<K> }`: a kind the
+vocabulary gains is a key the table lacks, which is a `tsc` error naming the kind, exactly as `assertNever` was. An
+entry is the kind's strategy (`lower`, and `settle` where the naming walk has something to say), or `deferredTo(owner)`
+for a kind only some pages show, whose lowering is registered by the module of the node's class when it loads, so a page
+that builds no such node never loads it. `lowerNodeKind` is one lookup, `strategyOf`, with the mixing seam still ahead of
+it; a kind outside the union still reaches `assertNever`, and a deferred kind lowered before its owner loaded throws,
+naming the kind and the module that registers it. What `tsc` cannot see (an entry written past the types, an owner that
+registers nothing, a core module importing a deferred lowering, a cycle in the folder) is held by
+`lowering-strategies.spec.ts`, which walks `NODE_KINDS`.
+
 ### Cost, and what does not change
 
 - **Performance, as a measured risk rather than a premise.** `Accept` is called through `VisualNode`
@@ -357,7 +370,7 @@ measured by `MeasureCore`; review caught it. A regex can be wrong about a dispat
 |---|---|
 | `Semantics.Walk` | `SemanticsVisitor` — 13 visits, 27 declines, each decline a `const bool` named for its reason |
 | `EmailRealizer.Write`, `EmailRenderer.WalkText` | one shared refusal set on the abstract `EmailWalk`, so neither alternative can answer for a node the other refuses |
-| `lowering/` | a GENERATED `NodeKind` union ending in `assertNever`, so a missing kind fails `tsc` |
+| `lowering/` | a table typed over the GENERATED `NodeKind` union (`STRATEGIES`, #2197): an entry is a strategy or a declared owner, so a missing kind fails `tsc`, and `lowering-strategies.spec.ts` walks the generated list. It was `assertNever` at the end of a switch, which still closes the door for a kind outside the union |
 | `WebRealizer.LowerNodeKind` | `WebLoweringVisitor`, four partial files |
 | `LayoutEngine.MeasureCore` | `MeasureVisitor` — and two nodes came out of a default arm that had never mentioned them |
 | `PhotonRealizer.EmitNode` | `EmitVisitor` — and a TWELFTH absence appeared that the pin could not have seen |

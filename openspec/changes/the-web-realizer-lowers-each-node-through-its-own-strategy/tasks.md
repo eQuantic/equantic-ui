@@ -131,16 +131,16 @@ names. A pin that moves anywhere else is a defect of the group, not a regenerati
 
 ## 7. Documentation, ledger, archive
 
-- [ ] 7.1 `docs/VOCABULARY-DISPATCH-PLAN.md`: a dated edit of "The TypeScript side" and of the row
+- [x] 7.1 `docs/VOCABULARY-DISPATCH-PLAN.md`: a dated edit of "The TypeScript side" and of the row
       of the per-dispatch table. The browser's door is now a table typed over `NodeKind`, whose entry
       is a strategy or a declared owner.
-- [ ] 7.2 `docs/FLUTTER-PARITY.md`: a row for `RenderObjectWidget.createRenderObject`, which is a
+- [x] 7.2 `docs/FLUTTER-PARITY.md`: a row for `RenderObjectWidget.createRenderObject`, which is a
       strategy per node kind, the deferred lowering riding its node's class (PARTIAL: the vocabulary
       stays target-neutral, so the strategy is not a member of the class).
-- [ ] 7.3 `docs/ARCHITECTURE-AUDIT.md`: the row of the dispatch table.
-- [ ] 7.4 The wiki's Architecture page, in all five languages (English, pt-BR, es, fr, de), on a wiki
+- [x] 7.3 `docs/ARCHITECTURE-AUDIT.md`: the row of the dispatch table.
+- [x] 7.4 The wiki's Architecture page, in all five languages (English, pt-BR, es, fr, de), on a wiki
       branch named like this change's branch: where it says `lowering.ts`, the folder and its
       strategies.
-- [ ] 7.5 One ledger entry, as a file of its own under `docs/ledger/`, citing #2197.
+- [x] 7.5 One ledger entry, as a file of its own under `docs/ledger/`, citing #2197.
 - [ ] 7.6 `./scripts/check-openspec.sh`, then `openspec archive
       the-web-realizer-lowers-each-node-through-its-own-strategy --yes` before the merge.
