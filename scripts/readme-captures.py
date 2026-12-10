@@ -37,7 +37,6 @@ FEWEST_COLOURS = 40
 NOTHING_DRAWN = 3
 
 STILLS = (
-    ("web-dark-payments", "web-dashboard.png", 1200),
     ("web-dark-charts", "web-charts.png", 1200),
     ("web-dark-diff", "web-code-diff.png", 1200),
     ("web-light-form", "web-forms.png", 1200),
