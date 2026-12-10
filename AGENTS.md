@@ -188,6 +188,49 @@ A page pushed to master before its change merges fails the wiki guards of every 
 (#406). Locally the guards read `equantic-ui.wiki` beside the repository, which every local run
 shares, so keep that clone on master: to run them against a pull request's wiki branch, point
 `EQ_WIKI_DIR` at a worktree of it (`git -C ../equantic-ui.wiki worktree add <dir> <branch>`).
+
+The wiki is also the documentation site, [ui.equantic.tech](https://ui.equantic.tech), which
+`eQuantic/equantic-ui-web` builds from the wiki and one release of the SDK, and the site reads more
+of a page than its prose. So a page is written the way the site reads it (#2181):
+
+- **What a release brings carries its version mark**, on the line under its heading:
+  `*Since **0.2.0-preview.N***  <!-- eq:since 0.2.0-preview.N symbol="…" src="…" -->`, where N is
+  the release it ships in, the one after the version `Directory.Build.props` holds, moved up when a
+  release goes out before the pull request merges. The wiki's Home, under "For contributors", says
+  how N is read from git, what `symbol`, `src` and `note` are and what `<!-- eq:releases -->` does,
+  and `WikiVersionMarkTests` holds each mark of the English pages to the first release whose files
+  hold its symbol. A
+  change to what a section already documents is a subsection of its own, under its own mark, and the
+  older section's text and example stay as they were: a reader who pins an older release on the
+  site reads them, and the site's CI compiles every C# example against the release the site is built
+  from, except one under the mark of a later release (`DocsSnippetTests`), so an unmarked example
+  that uses a new API fails it. Components' "A style of your own for lists, cards and tables"
+  reached the wiki with no mark and failed that guard on a site built from 0.2.0-preview.75, and
+  Uploads' "Drawing your own" was rewritten in place for 0.2.0-preview.78's `UploadRefusal`, so a
+  reader who pins .77 reads an example .77 does not compile.
+- **Each release adds its entry to the [Changelog](https://github.com/eQuantic/equantic-ui/wiki/Changelog)**,
+  on the release's own wiki branch, in every language the page is written in: `## 0.2.0-preview.N`
+  at the top, newest first, with the date and the links every entry carries, then the summary the
+  release is published with, linking the sections that tell it. The page's `<!-- eq:releases -->`
+  makes each heading the mark of its own section, and the site's version menu lists the headings.
+  [Upgrading](https://github.com/eQuantic/equantic-ui/wiki/Upgrading) keeps its
+  `## To 0.2.0-preview.N` for what the release asks of an app's code, and neither page stands in for
+  the other. The site's tests fail when the Changelog has no entry for the release the site is built
+  from (`ChangelogPageTests`), and the releases from .76 to .80 wrote Upgrading alone: the Changelog
+  stopped at .75.
+- **The sidebar follows the reader's journey.** `_Sidebar.md` is the site's navigation, and its
+  sections come in the order a reader needs them: Start here (Home, Getting Started, Tutorial),
+  Building screens, Pages and the server (Where Your Code Runs, Routes and Navigation, Server
+  Integration, Security, Signing In, …), Testing, debugging and deploying, How it works, Reference,
+  Other targets, Internals, and Releases (Changelog, Upgrading, Roadmap). A new page goes into the
+  section whose reader needs it, in all five sidebars, beside every translation of the page, and a
+  page no sidebar lists is filed under "More" on the site. Home's "Where to start" is the core
+  reading order, and a page joins it only when every reader needs it, at the step where they do.
+- **A guide page says what the current release does.** What a release used to do, until which
+  release, what it no longer does: that history goes to Upgrading and the Changelog. A feature keeps
+  the one mark of the release it arrived in, and a later change to it is the marked subsection the
+  first rule asks for.
+
 `docs/LEDGER.md` keeps the history, one entry per event, citing the issue. The entry is written as a
 file of its own under `docs/ledger/`, never into `docs/LEDGER.md`: every pull request used to add
 its line at the chronology's end, so any two open ones conflicted there on every merge, and a merge
