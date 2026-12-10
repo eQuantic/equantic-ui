@@ -24,22 +24,37 @@ export class SliverPersistentHeader extends Sliver {
     pinned!: boolean;
 
     layout(constraints: SliverConstraints, _context: SliverContext) {
-        if (this.pinned) {
-            let paint = Math.min(Math.max(Math.fround(this.maxExtent - constraints.scrollOffset), this.minExtent), constraints.remainingPaintExtent);
-            return new SliverGeometry(this.maxExtent, paint, 0, 0, this.minExtent);
-        }
-        let shown = $eq.num.clamp(Math.fround(this.maxExtent - constraints.scrollOffset), 0, constraints.remainingPaintExtent, 'single');
-        if (constraints.remainingCacheExtent <= 0 || Math.fround(constraints.scrollOffset - constraints.cacheExtent) >= this.maxExtent) return new SliverGeometry(this.maxExtent, shown);
-        return new SliverGeometry(this.maxExtent, shown, 0, 0);
+        return SliverPersistentHeader.geometryFor(this.maxExtent, this.minExtent, this.pinned, constraints);
     }
 
     build(constraints: SliverConstraints, context: SliverContext) {
         let geometry = this.layout(constraints, context);
-        if (geometry.lastBuilt < geometry.firstBuilt) return this.maxExtent > 0 ? Spacer.fixed(this.maxExtent) : new Column();
-        let extent = new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(this.maxExtent) });
-        let header = new Pinned(new Box(extent, this.child), constraints.overlap, { collapseExtent: Math.fround(this.maxExtent - this.minExtent) });
-        if (this.pinned) return header;
-        return new Box(extent, header);
+        if (geometry.lastBuilt < geometry.firstBuilt) return SliverPersistentHeader.gap(this.maxExtent);
+        return SliverPersistentHeader.hold(new Box(SliverPersistentHeader.extent(this.maxExtent), this.child), this.maxExtent, this.minExtent, this.pinned, constraints);
+    }
+
+    static geometryFor(maxExtent: number, minExtent: number, pinned: boolean, constraints: SliverConstraints) {
+        if (pinned) {
+            let paint = Math.min(Math.max(Math.fround(maxExtent - constraints.scrollOffset), minExtent), constraints.remainingPaintExtent);
+            return new SliverGeometry(maxExtent, paint, 0, 0, minExtent);
+        }
+        let shown = $eq.num.clamp(Math.fround(maxExtent - constraints.scrollOffset), 0, constraints.remainingPaintExtent, 'single');
+        if (constraints.remainingCacheExtent <= 0 || Math.fround(constraints.scrollOffset - constraints.cacheExtent) >= maxExtent) return new SliverGeometry(maxExtent, shown);
+        return new SliverGeometry(maxExtent, shown, 0, 0);
+    }
+
+    static gap(maxExtent: number) {
+        return maxExtent > 0 ? Spacer.fixed(maxExtent) : new Column();
+    }
+
+    static hold(held: VisualNode, maxExtent: number, minExtent: number, pinned: boolean, constraints: SliverConstraints) {
+        let header = new Pinned(held, constraints.overlap, { collapseExtent: Math.fround(maxExtent - minExtent) });
+        if (pinned) return header;
+        return new Box(SliverPersistentHeader.extent(maxExtent), header);
+    }
+
+    static extent(maxExtent: number) {
+        return new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(maxExtent) });
     }
 
     toString(): string {

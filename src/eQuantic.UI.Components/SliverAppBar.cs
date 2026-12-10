@@ -91,7 +91,7 @@ public sealed class SliverAppBar : Sliver
         var flexibleSpace = FlexibleSpace;
 
         var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
-        if (flexibleSpace?.Background is { } background)
+        if (flexibleSpace is not null && flexibleSpace.Background is { } background)
         {
             stack.Add(new Box(new BoxStyle
             {
