@@ -31,7 +31,7 @@ public class WikiVersionMarkTests
     /// <summary>git in <paramref name="root"/>, each argument passed as one, held to a deadline so
     /// that a git that hangs fails the case rather than holding the test host (#971).</summary>
     private static string Git(string root, params string[] arguments) =>
-        ChildProcess.Run("git", arguments, TimeSpan.FromMinutes(1), root).Output.Trim();
+        ChildProcess.Git(arguments, TimeSpan.FromMinutes(1), root).Output.Trim();
 
     /// <summary>
     /// A version mark, in either spelling the wiki has used.

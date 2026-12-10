@@ -211,12 +211,7 @@ public class ChildProcessTests
         var root = SdkProbe.RepoRoot();
         var separator = Path.DirectorySeparatorChar;
 
-        var copies = Directory.EnumerateFiles(Path.Combine(root, "tests"), "*.cs", SearchOption.AllDirectories)
-            .Where(file => !file.Contains($"{separator}bin{separator}") && !file.Contains($"{separator}obj{separator}"))
-            .Select(file => Path.GetRelativePath(root, file).Replace(separator, '/'))
-            .Where(file => file != Owner)
-            .Where(file => ProcessStarts(File.ReadAllText(Path.Combine(root, file))) > 0)
-            .ToList();
+        var copies = TestSources(root).Where(file => ProcessStarts(File.ReadAllText(Path.Combine(root, file))) > 0).ToList();
 
         // Joined, so the failure names every copy: a collection's BeEmpty names only the first.
         string.Join(Environment.NewLine, copies).Should().BeEmpty(
@@ -224,6 +219,61 @@ public class ChildProcessTests
             + "both streams to one deadline, ChildProcess.Dotnet, which also starts a build that leaves nothing "
             + "holding its output, or ChildProcess.Started, for code under test that owns the run (#971)");
         File.Exists(Path.Combine(root, Owner)).Should().BeTrue("the guard names the owner it protects");
+    }
+
+    /// <summary>
+    /// A test runs git through <c>ChildProcess.Git</c>, which reads what git writes as UTF-8 (#2172).
+    /// Fourteen calls in twelve files ran it through <c>ChildProcess.Run</c>, which on Windows read it in the console's
+    /// code page, and five of them failed on a Windows host over an em dash in a file they diffed. A new
+    /// one fails here, and the failure names every file that has one.
+    /// </summary>
+    [Fact]
+    public void NoTestRunsGitButAsGitWritesIt()
+    {
+        var root = SdkProbe.RepoRoot();
+
+        var runs = TestSources(root).Where(file => GitRuns(File.ReadAllText(Path.Combine(root, file))) > 0).ToList();
+
+        string.Join(Environment.NewLine, runs).Should().BeEmpty(
+            "a test runs git through ChildProcess.Git, which reads its output as the UTF-8 git writes; "
+            + "ChildProcess.Run reads it on Windows in the console's code page (#2172)");
+    }
+
+    /// <summary>
+    /// The places <paramref name="source"/> runs git around <c>ChildProcess.Git</c>, by the syntax tree:
+    /// a <c>ChildProcess.Run</c> or <c>ChildProcess.Started</c> whose program is the literal
+    /// <c>"git"</c>. A mention in a comment or a string runs nothing.
+    /// </summary>
+    internal static int GitRuns(string source) =>
+        CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>().Count(invocation =>
+            invocation.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Run" or "Started" } call
+            && call.Expression.ToString() is "ChildProcess" or "eQuantic.UI.Tests.ChildProcess"
+            && invocation.ArgumentList.Arguments is [{ Expression: LiteralExpressionSyntax program }, ..]
+            && program.Token.ValueText == "git");
+
+    /// <summary>The git guard's own reading, both ways.</summary>
+    [Theory]
+    [InlineData("var r = ChildProcess.Run(\"git\", [\"status\"], TimeSpan.FromMinutes(1));", 1)]
+    [InlineData("var r = eQuantic.UI.Tests.ChildProcess.Run(\"git\", a, d, root);", 1)]
+    [InlineData("using var p = ChildProcess.Started(\"git\", [\"status\"]);", 1)]
+    [InlineData("var r = ChildProcess.Git([\"status\"], TimeSpan.FromMinutes(1));", 0)]
+    [InlineData("var r = ChildProcess.Run(\"bun\", [\"x\"], TimeSpan.FromMinutes(1));", 0)]
+    [InlineData("// ChildProcess.Run(\"git\", a, d) read it in the code page", 0)]
+    [InlineData("var text = \"ChildProcess.Run(\\\"git\\\", a, d)\";", 0)]
+    public void TheGitGuard_FindsARunOfGitAndNothingElse(string statement, int runs)
+    {
+        GitRuns($"class C {{ void M() {{ {statement} }} }}").Should().Be(runs);
+    }
+
+    /// <summary>Every C# file of the suites, relative to <paramref name="root"/> with forward slashes,
+    /// but what a build writes and <see cref="Owner"/>, which is where a program is started.</summary>
+    private static IEnumerable<string> TestSources(string root)
+    {
+        var separator = Path.DirectorySeparatorChar;
+        return Directory.EnumerateFiles(Path.Combine(root, "tests"), "*.cs", SearchOption.AllDirectories)
+            .Where(file => !file.Contains($"{separator}bin{separator}") && !file.Contains($"{separator}obj{separator}"))
+            .Select(file => Path.GetRelativePath(root, file).Replace(separator, '/'))
+            .Where(file => file != Owner);
     }
 
     /// <summary>The guard's own reading, both ways: every shape a start was written in is found, and
@@ -237,7 +287,7 @@ public class ChildProcessTests
     [InlineData("using var p = new Process { StartInfo = s };", 1)]
     [InlineData("Process p = new();", 1)]
     [InlineData("using var p = Process.GetProcessById(1);", 0)]
-    [InlineData("var r = ChildProcess.Run(\"git\", [\"status\"], TimeSpan.FromMinutes(1));", 0)]
+    [InlineData("var r = ChildProcess.Run(\"bun\", [\"x\"], TimeSpan.FromMinutes(1));", 0)]
     [InlineData("var task = new RunProgram { Program = \"dotnet\" };", 0)]
     [InlineData("var thread = new Thread(() => { }); thread.Start();", 0)]
     [InlineData("// Process.Start(\"dotnet\") started the SDK", 0)]
