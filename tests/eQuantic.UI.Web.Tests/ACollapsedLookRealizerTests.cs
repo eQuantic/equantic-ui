@@ -134,8 +134,9 @@ public class ACollapsedLookRealizerTests
     [Fact]
     public void ATransformThatIsIdentity_IsNone()
     {
-        Writes(Lowered(new BoxStyle { Transform = Transform2D.Scale(2), Collapsed = new StyleDiff { Transform = Transform2D.Scale(2) } }),
-            "transform:scale(2)");
+        // A transform both sides share is the resting one, written as it is: the box's own rule and the collapsed one.
+        Written(Lowered(new BoxStyle { Transform = Transform2D.Scale(2), Collapsed = new StyleDiff { Transform = Transform2D.Scale(2) } }),
+            "transform").Should().Equal("transform:scale(2)", "transform:scale(2)");
         Writes(Lowered(new BoxStyle { Collapsed = new StyleDiff { Transform = Transform2D.Scale(1) } }),
             "transform:none");
     }

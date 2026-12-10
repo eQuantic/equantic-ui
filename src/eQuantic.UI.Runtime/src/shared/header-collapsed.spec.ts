@@ -64,7 +64,7 @@ describe('a box blends into its collapsed look as its header collapses', () => {
     const blur = `blur(calc(0px + 12px * ${F}))`;
 
     expect(collapsed(new BoxStyle({ collapsed: new StyleDiff({ backdropBlur: 12 }) }))).toContain(
-      `-webkit-backdrop-filter:${blur};backdrop-filter:${blur}`,
+      `-webkit-backdrop-filter: ${blur};backdrop-filter:${blur}`,
     );
   });
 
@@ -104,7 +104,7 @@ describe('a box blends into its collapsed look as its header collapses', () => {
     });
 
     expect(collapsed(style)).toBe(
-      `box-shadow: var(--eq-ring, 0 0 #0000), ` +
+      `box-shadow: 0 0 #0000, ` +
         `0 calc(2px + 2px * ${F}) calc(4px + 4px * ${F}) 0 ${mix(3, css(1))}, ` +
         `0 calc(0px + 1px * ${F}) calc(0px + 2px * ${F}) calc(0px + 3px * ${F}) ${mix(4, 'transparent')}`,
     );
@@ -114,7 +114,7 @@ describe('a box blends into its collapsed look as its header collapses', () => {
     const style = new BoxStyle({ shadows: [new ShadowSpec(2, 4, 0, solid(1))], collapsed: new StyleDiff({ shadows: [] }) });
 
     expect(collapsed(style)).toBe(
-      `box-shadow: var(--eq-ring, 0 0 #0000), 0 calc(2px + -2px * ${F}) calc(4px + -4px * ${F}) 0 ` +
+      `box-shadow: 0 0 #0000, 0 calc(2px + -2px * ${F}) calc(4px + -4px * ${F}) 0 ` +
         `color-mix(in srgb, transparent calc(${F} * 100%), ${css(1)})`,
     );
   });
