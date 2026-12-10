@@ -124,7 +124,7 @@ self_test() {
   check full Directory.Build.props
   check full docs/PRINCIPLES.md src/eQuantic.UI.Web/WebRealizer.cs
   check full docs/PRINCIPLES.md extensions/vscode/package.json
-  check full assets/readme/web-dashboard.png
+  check full assets/readme/web-charts.png
   check full LICENSE
   check_empty
 

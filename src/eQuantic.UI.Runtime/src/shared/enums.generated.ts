@@ -23,6 +23,8 @@ export type AnchorPlacementValue =
 
 export type AppIconUseValue = 'launcher' | 'small';
 
+export type AppLifecycleStateValue = 'detached' | 'resumed' | 'inactive' | 'hidden' | 'paused';
+
 export type BiometricResultValue =
   'succeeded' | 'failed' | 'cancelled' | 'fallbackRequested' | 'notEnrolled' | 'unavailable';
 
@@ -275,6 +277,7 @@ export type {
     AnchorPanelRoleValue as $AnchorPanelRoleValue,
     AnchorPlacementValue as $AnchorPlacementValue,
     AppIconUseValue as $AppIconUseValue,
+    AppLifecycleStateValue as $AppLifecycleStateValue,
     BiometricResultValue as $BiometricResultValue,
     BoxAreaValue as $BoxAreaValue,
     CodeCommandValue as $CodeCommandValue,

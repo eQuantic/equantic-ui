@@ -232,9 +232,13 @@
       ends it, by assets/package-head.md, the same head in Markdown. ReadmeCapturesTests holds
       the two to the same links and pictures.
 
+      A picture that moves is shown on nuget.org by its still: nuget.org gives an animated image no
+      control to stop it, which fails WCAG 2.2.2's pause rule, and GitHub gives one. A GIF's still is
+      the PNG of the same name, which assets/readme/captures.json records as its `still` (#2200).
+
       ReadmeCapturesTests runs the target and compares what it wrote with README.md, byte for
-      byte but for the addresses, and scripts/check-package-readme.cs reads the readme inside
-      every package CI packs.
+      byte but for the addresses and each GIF's still, and scripts/check-package-readme.cs reads the
+      readme inside every package CI packs.
     -->
     <UsingTask TaskName="AddressReadmePictures" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
         <ParameterGroup>
@@ -246,6 +250,7 @@
         </ParameterGroup>
         <Task>
             <Using Namespace="System.IO" />
+            <Using Namespace="System.Text.RegularExpressions" />
             <Code Type="Fragment" Language="cs"><![CDATA[
                 const string HeadEnds = "<!-- end of the page's head -->";
                 var readme = File.ReadAllText(Readme);
@@ -259,6 +264,9 @@
                 }
                 var body = readme.Substring(ends + HeadEnds.Length);
                 var text = (File.ReadAllText(Head).TrimEnd() + body).Replace("](" + Pictures, "](" + Address);
+                // A GIF moves, and nuget.org cannot stop it: the package shows its still, the PNG of the same name.
+                text = Regex.Replace(text, @"\]\(" + Regex.Escape(Address) + @"(?<name>[A-Za-z0-9._-]+)\.gif\)",
+                    match => "](" + Address + match.Groups["name"].Value + ".png)");
                 if (!File.Exists(Destination) || File.ReadAllText(Destination) != text)
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(Destination)));
