@@ -284,6 +284,13 @@ public static class SdkStrings
     /// (#1078).</summary>
     public static string InvalidReference => SdkResources.InvalidReference;
 
+    /// <summary>The word a spreadsheet cell reads as true and shows for it, Excel's in the app's language ("TRUE",
+    /// "VERDADEIRO") (#987).</summary>
+    public static string SheetTrue => SdkResources.SheetTrue;
+
+    /// <summary>The word a spreadsheet cell reads as false and shows for it ("FALSE", "FALSO").</summary>
+    public static string SheetFalse => SdkResources.SheetFalse;
+
     /// <summary>The size of the range a drag is drawing, as the name box shows it while it lasts: rows by
     /// columns, in the letters Excel uses in the app's language ("5R x 3C").</summary>
     public static string RangeSize(int rows, int columns) =>

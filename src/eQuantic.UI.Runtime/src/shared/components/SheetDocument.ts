@@ -1,8 +1,9 @@
-import { $eq, CellRef, SheetCellSnapshot, SheetSpans } from "../runtime-exports";
+import { $eq, CellRef, SheetCellSnapshot, SheetSpans, SheetValue, SheetValueReader } from "../runtime-exports";
 
 export class SheetDocument {
     constructor(rows: number = 1000, cols: number = 26) {
         this._cells = $eq.collections.dictionary<bigint, string>();
+        this._values = $eq.collections.dictionary<bigint, SheetValue>();
         this._rowHeights = $eq.collections.dictionary<number, number>();
         this._colWidths = $eq.collections.dictionary<number, number>();
         this.rowSpans = null!;
@@ -11,6 +12,8 @@ export class SheetDocument {
         this.version = 0;
         this.rows = 0;
         this.cols = 0;
+        this._reader = SheetValueReader.default;
+        this.calculator = null;
         this.rows = Math.max(1, rows);
         this.cols = Math.max(1, Math.min(cols, 16384));
         this.rowSpans = new SheetSpans(this, 'rows');
@@ -18,6 +21,7 @@ export class SheetDocument {
     }
 
     _cells!: any;
+    _values!: any;
     _rowHeights!: any;
     _colWidths!: any;
     rowSpans!: SheetSpans;
@@ -26,6 +30,8 @@ export class SheetDocument {
     version!: number;
     rows!: number;
     cols!: number;
+    _reader!: SheetValueReader;
+    calculator!: any;
     static defaultRowHeight: number = 28;
     static defaultColWidth: number = 96;
 
@@ -41,15 +47,100 @@ export class SheetDocument {
         return this._cells;
     }
 
-    getCell(cell: CellRef) {
-        let value: any; 
-        return (($0, $1) => ($0.has($1) ? ((value = $0.get($1)), true) : ((value = null!), false)))(this._cells, cell.key) ? value : '';
+    get values(): any {
+        return this._values;
     }
 
-    setCell(cell: CellRef, value: string) {
-        if (this.getCell(cell) === value) return;
-        if (value.length === 0) this._cells.delete(cell.key); else $eq.mapSet(this._cells, cell.key, value);
+    get reader(): SheetValueReader {
+        return this._reader;
+    }
+
+    set reader(value: SheetValueReader) {
+        let before = this._reader;
+        this._reader = value;
+        let changed: CellRef[] = [];
+        for (const [key, input] of this._cells) {
+            let text = $eq.text.trim(input);
+            if (SheetDocument.isWord(text, before) || SheetDocument.isWord(text, value)) $eq.collections.listAdd(changed, CellRef.fromKey(key));
+        }
+        for (const cell of $eq.collections.listWalk(changed)) {
+            let input = this.getCell(cell);
+            let calculator: any; 
+            if ((calculator = this.calculator) != null && calculator.claims(input)) continue;
+            let read = value.read(input);
+            if ($eq.equals(read, this.getValue(cell))) continue;
+            $eq.mapSet(this._values, cell.key, read);
+            this.version = this.version + 1 | 0;
+            this.recalculate(cell);
+        }
+    }
+
+    static isWord(text: string, reader: SheetValueReader) {
+        return $eq.text.equals(text, reader.trueWord, 'ordinalIgnoreCase') || $eq.text.equals(text, reader.falseWord, 'ordinalIgnoreCase');
+    }
+
+    getCell(cell: CellRef) {
+        let input: any; 
+        return (($0, $1) => ($0.has($1) ? ((input = $0.get($1)), true) : ((input = null!), false)))(this._cells, cell.key) ? input : '';
+    }
+
+    getValue(cell: CellRef) {
+        let value!: SheetValue; 
+        return (($0, $1) => ($0.has($1) ? ((value = $0.get($1)), true) : ((value = SheetValue.$zero()), false)))(this._values, cell.key) ? value : SheetValue.empty;
+    }
+
+    setCell(cell: CellRef, input: string) {
+        if (this.getCell(cell) === input) return;
+        this.write(cell, input, input.length === 0 ? SheetValue.empty : this.valueOf(cell, input));
+    }
+
+    setValue(cell: CellRef, input: string, value: SheetValue) {
+        if (this.getCell(cell) === input && $eq.equals(this.getValue(cell), value)) return;
+        this.write(cell, input, input.length === 0 ? SheetValue.empty : value);
+    }
+
+    shown(cell: CellRef) {
+        let input = this.getCell(cell);
+        let calculator: any; 
+        return input.length > 0 && (calculator = this.calculator) != null && calculator.claims(input) ? this.reader.write(this.getValue(cell)) : input;
+    }
+
+    snapshot(cell: CellRef) {
+        return new SheetCellSnapshot(cell, this.getCell(cell), this.getValue(cell));
+    }
+
+    restore(snapshot: SheetCellSnapshot) {
+        return this.setValue(snapshot.cell, snapshot.input, snapshot.value);
+    }
+
+    valueOf(cell: CellRef, input: string) {
+        let calculator: any; 
+        return (calculator = this.calculator) != null && calculator.claims(input) ? calculator.evaluate(cell, input, this) : this.reader.read(input);
+    }
+
+    write(cell: CellRef, input: string, value: SheetValue) {
+        if (input.length === 0) {
+            this._cells.delete(cell.key);
+            this._values.delete(cell.key);
+        } else {
+            $eq.mapSet(this._cells, cell.key, input);
+            $eq.mapSet(this._values, cell.key, value);
+        }
         this.version = this.version + 1 | 0;
+        this.recalculate(cell);
+    }
+
+    recalculate(cell: CellRef) {
+        let calculator: any; 
+        if (!((calculator = this.calculator) != null)) return;
+        for (const dependent of $eq.collections.sequenceWalk(calculator.dependents(cell))) {
+            let input = this.getCell(dependent);
+            if (input.length === 0 || !calculator.claims(input)) continue;
+            let value = calculator.evaluate(dependent, input, this);
+            if ($eq.equals(value, this.getValue(dependent))) continue;
+            $eq.mapSet(this._values, dependent.key, value);
+            this.version = this.version + 1 | 0;
+        }
     }
 
     rowHeight(row: number) {
@@ -83,18 +174,16 @@ export class SheetDocument {
     shiftRows(atRow: number, delta: number) {
         let removed: SheetCellSnapshot[] = [];
         let moved: SheetCellSnapshot[] = [];
-        for (const [key, value] of this._cells) {
+        for (const key of this._cells.keys()) {
             let cell = CellRef.fromKey(key);
             if (cell.row < atRow) continue;
             if (delta < 0 && cell.row < (atRow - delta | 0)) {
-                $eq.collections.listAdd(removed, new SheetCellSnapshot(cell, value));
+                $eq.collections.listAdd(removed, this.snapshot(cell));
                 continue;
             }
-            $eq.collections.listAdd(moved, new SheetCellSnapshot(cell, value));
+            $eq.collections.listAdd(moved, this.snapshot(cell));
         }
-        for (const snapshot of $eq.collections.listWalk(removed)) this._cells.delete(snapshot.cell.key);
-        for (const snapshot of $eq.collections.listWalk(moved)) this._cells.delete(snapshot.cell.key);
-        for (const snapshot of $eq.collections.listWalk(moved)) $eq.mapSet(this._cells, new CellRef(snapshot.cell.row + delta | 0, snapshot.cell.col).key, snapshot.value);
+        this.move(removed, moved, delta, 0);
         SheetDocument.shiftSizes(this._rowHeights, atRow, delta);
         this.rows = Math.max(1, this.rows + delta | 0);
         this.sizeVersion = this.sizeVersion + 1 | 0;
@@ -105,23 +194,37 @@ export class SheetDocument {
     shiftCols(atCol: number, delta: number) {
         let removed: SheetCellSnapshot[] = [];
         let moved: SheetCellSnapshot[] = [];
-        for (const [key, value] of this._cells) {
+        for (const key of this._cells.keys()) {
             let cell = CellRef.fromKey(key);
             if (cell.col < atCol) continue;
             if (delta < 0 && cell.col < (atCol - delta | 0)) {
-                $eq.collections.listAdd(removed, new SheetCellSnapshot(cell, value));
+                $eq.collections.listAdd(removed, this.snapshot(cell));
                 continue;
             }
-            $eq.collections.listAdd(moved, new SheetCellSnapshot(cell, value));
+            $eq.collections.listAdd(moved, this.snapshot(cell));
         }
-        for (const snapshot of $eq.collections.listWalk(removed)) this._cells.delete(snapshot.cell.key);
-        for (const snapshot of $eq.collections.listWalk(moved)) this._cells.delete(snapshot.cell.key);
-        for (const snapshot of $eq.collections.listWalk(moved)) $eq.mapSet(this._cells, new CellRef(snapshot.cell.row, snapshot.cell.col + delta | 0).key, snapshot.value);
+        this.move(removed, moved, 0, delta);
         SheetDocument.shiftSizes(this._colWidths, atCol, delta);
         this.cols = Math.max(1, Math.min(this.cols + delta | 0, 16384));
         this.sizeVersion = this.sizeVersion + 1 | 0;
         this.version = this.version + 1 | 0;
         return removed;
+    }
+
+    move(removed: SheetCellSnapshot[], moved: SheetCellSnapshot[], rows: number, cols: number) {
+        for (const snapshot of $eq.collections.listWalk(removed)) {
+            this._cells.delete(snapshot.cell.key);
+            this._values.delete(snapshot.cell.key);
+        }
+        for (const snapshot of $eq.collections.listWalk(moved)) {
+            this._cells.delete(snapshot.cell.key);
+            this._values.delete(snapshot.cell.key);
+        }
+        for (const snapshot of $eq.collections.listWalk(moved)) {
+            let key = new CellRef(snapshot.cell.row + rows | 0, snapshot.cell.col + cols | 0).key;
+            $eq.mapSet(this._cells, key, snapshot.input);
+            $eq.mapSet(this._values, key, snapshot.value);
+        }
     }
 
     static shiftSizes(sizes: any, at: number, delta: number) {

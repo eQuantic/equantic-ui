@@ -177,6 +177,16 @@ namespace eQuantic.UI.Components
             get { return ResourceManager.GetString("InvalidReference", Culture)!; }
         }
 
+        internal static string SheetTrue
+        {
+            get { return ResourceManager.GetString("SheetTrue", Culture)!; }
+        }
+
+        internal static string SheetFalse
+        {
+            get { return ResourceManager.GetString("SheetFalse", Culture)!; }
+        }
+
         internal static string RangeSize
         {
             get { return ResourceManager.GetString("RangeSize", Culture)!; }

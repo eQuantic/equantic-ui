@@ -136,9 +136,22 @@ public sealed class Spreadsheet : StatefulComponent
         // a cell, the selection's corner into the fill handle's place and a column of the entry into its
         // caret, so the cells drawn and the cells pressed cannot disagree.
         var cellType = theme.Type(CellType);
+        Func<string, float> measure = text => context.MeasureText(text, cellType);
+        _measure = measure;
+        _runs.Clear();
+        _before.Clear();
+        // A cell reads true and false in the app's language, as Excel does (#987): the engine holds no strings. Only
+        // the engine's default reader, or the one set here, is replaced: a reader the app gave keeps its words.
+        var reader = document.Reader;
+        var ours = ReferenceEquals(reader, _reader) || ReferenceEquals(reader, SheetValueReader.Default);
+        if (ours && (reader.TrueWord != SdkStrings.SheetTrue || reader.FalseWord != SdkStrings.SheetFalse))
+        {
+            _reader = new SheetValueReader(SdkStrings.SheetTrue, SdkStrings.SheetFalse);
+            document.Reader = _reader;
+        }
         Controller.Grid = new SheetGrid(_scroll, numbers, HeaderHeight)
         {
-            Measure = text => context.MeasureText(text, cellType),
+            Measure = measure,
             LineHeight = cellType.LineHeight,
             CellPadding = CellPadding,
             ResizeGrip = Grip,
@@ -388,36 +401,179 @@ public sealed class Spreadsheet : StatefulComponent
         SetState(() => { });
     }
 
-    /// <summary>A cell of the sheet, from its value alone: the entry being typed into it is drawn over it,
-    /// as a mark, by the cell's editor.</summary>
-    private static VisualNode SheetCell(CellRef cell, SheetDocument document, SheetPalette palette)
+    /// <summary>How far each cell's text was found to run this build: the last column it is drawn over, by the
+    /// cell's key. Read again every build, for a value, a column's width or the type may have changed.</summary>
+    private readonly Dictionary<long, int> _runs = new();
+
+    /// <summary>For each empty cell asked this build, the column of the cell in use nearest before it in its row, −1 for
+    /// none within reach: the cells of a row are built from its start, so each asks its neighbour's answer.</summary>
+    private readonly Dictionary<long, int> _before = new();
+
+    /// <summary>The reader this component gave the document, with the app's language's words.</summary>
+    private SheetValueReader? _reader;
+
+    /// <summary>The cells' type measured, this build's.</summary>
+    private Func<string, float>? _measure;
+
+    /// <summary>What a cell's padding takes from its width, both sides.</summary>
+    private static float Inset => CellPadding.Start + CellPadding.End;
+
+    /// <summary>How many columns to the left an empty cell looks for a text running over it.</summary>
+    private const int RunReach = 256;
+
+    /// <summary>
+    /// A cell of the sheet, from its value alone (#987): what it shows, at the end of the cell when its value is a
+    /// number or a date, at its start when it is text and in its middle when it is a boolean or an error. A text
+    /// wider than its cell runs over the empty cells after it, with no gridline through it, as far as it needs and
+    /// no further than the first cell in use; a number or a date wider than its cell shows <c>#</c> across it. Every
+    /// cell of a run draws its own slice of the text, laid out across the whole run and cut by its own box, over its
+    /// own ground: the text shows whichever of them the table builds, a scroll that leaves the first one behind
+    /// included, and no cell is drawn over another's text. Only the text's own cell is heard: the others' slices are
+    /// passed over, so each cell stays its own to a reader, and an empty one under a text reads blank. The entry being
+    /// typed into a cell is drawn over it, as a mark, by the cell's editor.
+    /// </summary>
+    private VisualNode SheetCell(CellRef cell, SheetDocument document, SheetPalette palette)
     {
-        var value = document.GetCell(cell);
-        VisualNode? content = null;
-        if (value.Contains('\n'))
+        var shown = document.Shown(cell);
+        if (shown.Length == 0)
+        {
+            var before = Before(cell, document);
+            if (before < 0) return CellBox(palette, BorderSides.All, null);
+            var source = new CellRef(cell.Row, before);
+            var reach = Run(source, document);
+            if (reach < cell.Col) return CellBox(palette, BorderSides.All, null);
+            var through = reach == cell.Col
+                ? BorderSides.Top | BorderSides.Bottom | BorderSides.End
+                : BorderSides.Top | BorderSides.Bottom;
+            var slice = Slice(source, cell, reach, document,
+                new Text(document.Shown(source), CellType, palette.CellText, maxLines: 1));
+            return CellBox(palette, through, new ExcludeSemantics(slice));
+        }
+        if (shown.Contains('\n'))
         {
             // A value of several lines shows them from the top, each on its own, as many as the row's
             // height holds: the row does not grow with them until wrapping rows come (slice 6).
             var lines = new Column(gap: 0);
-            foreach (var line in value.Split('\n'))
+            foreach (var line in shown.Split('\n'))
                 lines.Add(new Text(line, CellType, palette.CellText, maxLines: 1));
-            content = lines;
-        }
-        else if (value.Length > 0)
-        {
-            content = new Text(value, CellType, palette.CellText, maxLines: 1);
+            return CellBox(palette, BorderSides.All, lines);
         }
 
-        return new Box(new BoxStyle
+        var value = document.GetValue(cell);
+        if (value.IsNumeric && _measure is { } measure)
+        {
+            var room = document.ColWidth(cell.Col) - Inset;
+            if (measure(shown) > room) shown = Hashes(room, measure);
+        }
+        var text = new Text(shown, CellType, palette.CellText, maxLines: 1);
+        var run = Run(cell, document);
+        if (run == cell.Col) return CellBox(palette, BorderSides.All, Aligned(text, value.Kind));
+        return CellBox(palette, BorderSides.Top | BorderSides.Bottom | BorderSides.Start, Slice(cell, cell, run, document, text));
+    }
+
+    /// <summary>The part of <paramref name="source"/>'s text that falls in <paramref name="cell"/>: the text laid out
+    /// from <paramref name="source"/>'s start to the end of the run's last column, <paramref name="run"/>, placed where
+    /// it stands relative to <paramref name="cell"/>, which cuts it.</summary>
+    private static Stack Slice(CellRef source, CellRef cell, int run, SheetDocument document, Text text)
+    {
+        var before = 0f;
+        for (var col = source.Col; col < cell.Col; col++) before += document.ColWidth(col);
+        var across = 0f;
+        for (var col = source.Col; col <= run; col++) across += document.ColWidth(col);
+        var slice = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        slice.Children.Add(new Positioned(Aligned(text, SheetValueKind.Text),
+            top: 0, end: before + document.ColWidth(cell.Col) - across, bottom: 0, start: -before));
+        return slice;
+    }
+
+    private static Box CellBox(SheetPalette palette, BorderSides sides, VisualNode? content) =>
+        new(new BoxStyle
         {
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Background = palette.CellBackground,
             BorderColor = palette.Gridline,
             BorderWidth = 0.5f,
+            BorderSides = sides,
             Padding = CellPadding,
             Clip = true,
         }, content);
+
+    /// <summary>A cell's text where its value's kind stands it across the cell, and at the top of the cell's padding,
+    /// which sets the body's line in the middle of a row of the default height.</summary>
+    private static Row Aligned(Text text, SheetValueKind kind)
+    {
+        var row = new Row(gap: 0)
+        {
+            Width = SizeValue.Fill,
+            Height = SizeValue.Fill,
+            Cross = CrossAlign.Start,
+            Main = kind switch
+            {
+                SheetValueKind.Number or SheetValueKind.Date => MainAlign.End,
+                SheetValueKind.Boolean or SheetValueKind.Error => MainAlign.Center,
+                _ => MainAlign.Start,
+            },
+        };
+        row.Add(text);
+        return row;
+    }
+
+    /// <summary>As many <c>#</c> as <paramref name="room"/> holds, Excel's sign of a number too wide for its
+    /// column; one at least.</summary>
+    private static string Hashes(float room, Func<string, float> measure)
+    {
+        var one = measure("#");
+        var count = one > 0 ? (int)MathF.Floor(room / one) : 1;
+        return new string('#', Math.Max(1, count));
+    }
+
+    /// <summary>
+    /// The last column <paramref name="cell"/>'s text is drawn over: its own, unless its value is a text of one line
+    /// wider than the cell, which runs over the empty cells after it until it fits or meets a cell in use.
+    /// </summary>
+    private int Run(CellRef cell, SheetDocument document)
+    {
+        if (_runs.TryGetValue(cell.Key, out var known)) return known;
+        var run = cell.Col;
+        if (_measure is { } measure && document.GetValue(cell).Kind == SheetValueKind.Text)
+        {
+            var shown = document.Shown(cell);
+            var needed = shown.Contains('\n') ? 0 : measure(shown) + Inset;
+            var width = document.ColWidth(cell.Col);
+            while (width < needed && run - cell.Col < RunReach && run + 1 < document.Cols
+                && !document.HasValue(new CellRef(cell.Row, run + 1)))
+            {
+                run++;
+                width += document.ColWidth(run);
+            }
+        }
+        _runs[cell.Key] = run;
+        return run;
+    }
+
+    /// <summary>The column of the cell in use nearest before an empty <paramref name="cell"/> in its row, −1 when none
+    /// lies within <see cref="RunReach"/>; read from the neighbour's answer when it was asked first.</summary>
+    private int Before(CellRef cell, SheetDocument document)
+    {
+        if (_before.TryGetValue(cell.Key, out var known)) return known;
+        var found = -1;
+        for (var col = cell.Col - 1; col >= 0 && cell.Col - col <= RunReach; col--)
+        {
+            var left = new CellRef(cell.Row, col);
+            if (document.HasValue(left))
+            {
+                found = col;
+                break;
+            }
+            if (_before.TryGetValue(left.Key, out var asked))
+            {
+                found = asked >= 0 && cell.Col - asked <= RunReach ? asked : -1;
+                break;
+            }
+        }
+        _before[cell.Key] = found;
+        return found;
     }
 
     /// <summary>
@@ -463,6 +619,16 @@ public sealed class Spreadsheet : StatefulComponent
                 Height = SizeValue.Fill,
                 BorderColor = palette.FillPreview,
                 BorderWidth = 1.5f,
+            })));
+        }
+        if (Controller.FillClear is { } cleared)
+        {
+            // The handle dragged back over its own cells shades the ones a release clears, as Excel greys them.
+            marks.Add(Mark(cleared, new Box(new BoxStyle
+            {
+                Width = SizeValue.Fill,
+                Height = SizeValue.Fill,
+                Background = palette.DimmedOutline.WithOpacity(0.45f),
             })));
         }
         if (Controller.Editing)

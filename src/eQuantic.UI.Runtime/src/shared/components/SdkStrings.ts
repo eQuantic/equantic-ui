@@ -193,6 +193,14 @@ export class SdkStrings {
         return $eq.str('SdkResources', 'InvalidReference');
     }
 
+    static get sheetTrue(): string {
+        return $eq.str('SdkResources', 'SheetTrue');
+    }
+
+    static get sheetFalse(): string {
+        return $eq.str('SdkResources', 'SheetFalse');
+    }
+
     static get addToSelection(): string {
         return $eq.str('SdkResources', 'AddToSelection');
     }

@@ -1,0 +1,81 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Sheet.SheetDocument.SetCell(eQuantic.UI.Sheet.CellRef cell, string! value) -> void
+*REMOVED*eQuantic.UI.Sheet.SheetCellSnapshot.Deconstruct(out eQuantic.UI.Sheet.CellRef Cell, out string! Value) -> void
+*REMOVED*eQuantic.UI.Sheet.SheetCellSnapshot.SheetCellSnapshot(eQuantic.UI.Sheet.CellRef Cell, string! Value) -> void
+*REMOVED*eQuantic.UI.Sheet.SheetCellSnapshot.Value.get -> string!
+eQuantic.UI.Sheet.SheetCellSnapshot.Deconstruct(out eQuantic.UI.Sheet.CellRef Cell, out string! Input, out eQuantic.UI.Sheet.SheetValue Value) -> void
+eQuantic.UI.Sheet.SheetCellSnapshot.SheetCellSnapshot(eQuantic.UI.Sheet.CellRef Cell, string! Input, eQuantic.UI.Sheet.SheetValue Value) -> void
+eQuantic.UI.Sheet.SheetCellSnapshot.Input.get -> string!
+eQuantic.UI.Sheet.SheetCellSnapshot.Input.init -> void
+eQuantic.UI.Sheet.SheetCellSnapshot.Value.get -> eQuantic.UI.Sheet.SheetValue
+eQuantic.UI.Sheet.SheetDocument.Values.get -> System.Collections.Generic.IReadOnlyDictionary<long, eQuantic.UI.Sheet.SheetValue>!
+eQuantic.UI.Sheet.SheetDocument.Reader.get -> eQuantic.UI.Sheet.SheetValueReader!
+eQuantic.UI.Sheet.SheetDocument.Reader.set -> void
+eQuantic.UI.Sheet.SheetDocument.Calculator.get -> eQuantic.UI.Sheet.ISheetCalculator?
+eQuantic.UI.Sheet.SheetDocument.Calculator.set -> void
+eQuantic.UI.Sheet.SheetDocument.GetValue(eQuantic.UI.Sheet.CellRef cell) -> eQuantic.UI.Sheet.SheetValue
+eQuantic.UI.Sheet.SheetDocument.SetCell(eQuantic.UI.Sheet.CellRef cell, string! input) -> void
+eQuantic.UI.Sheet.SheetDocument.SetValue(eQuantic.UI.Sheet.CellRef cell, string! input, eQuantic.UI.Sheet.SheetValue value) -> void
+eQuantic.UI.Sheet.SheetDocument.Snapshot(eQuantic.UI.Sheet.CellRef cell) -> eQuantic.UI.Sheet.SheetCellSnapshot
+eQuantic.UI.Sheet.ISheetCalculator.Claims(string! input) -> bool
+eQuantic.UI.Sheet.ISheetCalculator.Evaluate(eQuantic.UI.Sheet.CellRef cell, string! input, eQuantic.UI.Sheet.SheetDocument! document) -> eQuantic.UI.Sheet.SheetValue
+eQuantic.UI.Sheet.ISheetCalculator.Dependents(eQuantic.UI.Sheet.CellRef cell) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.CellRef>!
+eQuantic.UI.Sheet.ISheetCalculator
+eQuantic.UI.Sheet.SheetError.DivideByZero = 2 -> eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.SheetError.Value = 3 -> eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.SheetError.Reference = 4 -> eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.SheetError.Name = 5 -> eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.SheetError.Number = 6 -> eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.SheetError.NotAvailable = 7 -> eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.SheetError.None = 0 -> eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.SheetError.Null = 1 -> eQuantic.UI.Sheet.SheetError
+static readonly eQuantic.UI.Sheet.SheetValue.Epoch -> System.DateTime
+eQuantic.UI.Sheet.SheetValue.Kind.get -> eQuantic.UI.Sheet.SheetValueKind
+eQuantic.UI.Sheet.SheetValue.Number.get -> double
+eQuantic.UI.Sheet.SheetValue.Text.get -> string!
+eQuantic.UI.Sheet.SheetValue.Error.get -> eQuantic.UI.Sheet.SheetError
+static eQuantic.UI.Sheet.SheetValue.Empty.get -> eQuantic.UI.Sheet.SheetValue
+static eQuantic.UI.Sheet.SheetValue.FromNumber(double number) -> eQuantic.UI.Sheet.SheetValue
+static eQuantic.UI.Sheet.SheetValue.FromText(string! text) -> eQuantic.UI.Sheet.SheetValue
+static eQuantic.UI.Sheet.SheetValue.FromBoolean(bool value) -> eQuantic.UI.Sheet.SheetValue
+static eQuantic.UI.Sheet.SheetValue.FromDate(System.DateTime date) -> eQuantic.UI.Sheet.SheetValue
+static eQuantic.UI.Sheet.SheetValue.FromSerial(double serial) -> eQuantic.UI.Sheet.SheetValue
+static eQuantic.UI.Sheet.SheetValue.FromError(eQuantic.UI.Sheet.SheetError error) -> eQuantic.UI.Sheet.SheetValue
+eQuantic.UI.Sheet.SheetValue.IsNumeric.get -> bool
+eQuantic.UI.Sheet.SheetValue.IsTrue.get -> bool
+eQuantic.UI.Sheet.SheetValue.Date.get -> System.DateTime
+static eQuantic.UI.Sheet.SheetValue.CodeOf(eQuantic.UI.Sheet.SheetError error) -> string!
+static eQuantic.UI.Sheet.SheetValue.ErrorOf(string! text) -> eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.SheetValue
+eQuantic.UI.Sheet.SheetValue.Equals(eQuantic.UI.Sheet.SheetValue other) -> bool
+eQuantic.UI.Sheet.SheetValue.SheetValue() -> void
+override eQuantic.UI.Sheet.SheetValue.GetHashCode() -> int
+static eQuantic.UI.Sheet.SheetValue.operator !=(eQuantic.UI.Sheet.SheetValue left, eQuantic.UI.Sheet.SheetValue right) -> bool
+static eQuantic.UI.Sheet.SheetValue.operator ==(eQuantic.UI.Sheet.SheetValue left, eQuantic.UI.Sheet.SheetValue right) -> bool
+~override eQuantic.UI.Sheet.SheetValue.Equals(object obj) -> bool
+~override eQuantic.UI.Sheet.SheetValue.ToString() -> string
+eQuantic.UI.Sheet.SheetValueKind.Boolean = 3 -> eQuantic.UI.Sheet.SheetValueKind
+eQuantic.UI.Sheet.SheetValueKind.Date = 4 -> eQuantic.UI.Sheet.SheetValueKind
+eQuantic.UI.Sheet.SheetValueKind.Error = 5 -> eQuantic.UI.Sheet.SheetValueKind
+eQuantic.UI.Sheet.SheetValueKind
+eQuantic.UI.Sheet.SheetValueKind.Empty = 0 -> eQuantic.UI.Sheet.SheetValueKind
+eQuantic.UI.Sheet.SheetValueKind.Number = 1 -> eQuantic.UI.Sheet.SheetValueKind
+eQuantic.UI.Sheet.SheetValueKind.Text = 2 -> eQuantic.UI.Sheet.SheetValueKind
+eQuantic.UI.Sheet.SheetValueReader
+eQuantic.UI.Sheet.SheetValueReader.SheetValueReader(string! trueWord = "TRUE", string! falseWord = "FALSE") -> void
+eQuantic.UI.Sheet.SheetValueReader.TrueWord.get -> string!
+eQuantic.UI.Sheet.SheetValueReader.FalseWord.get -> string!
+eQuantic.UI.Sheet.SheetValueReader.Read(string! input) -> eQuantic.UI.Sheet.SheetValue
+eQuantic.UI.Sheet.SheetDocument.Shown(eQuantic.UI.Sheet.CellRef cell) -> string!
+eQuantic.UI.Sheet.SheetValueReader.Write(eQuantic.UI.Sheet.SheetValue value) -> string!
+*REMOVED*eQuantic.UI.Sheet.SheetController.CommitFill() -> bool
+*REMOVED*eQuantic.UI.Sheet.SheetController.Fill(eQuantic.UI.Sheet.SheetRange source, eQuantic.UI.Sheet.SheetRange target, eQuantic.UI.Sheet.SheetSelection? selectionBefore = null) -> bool
+eQuantic.UI.Sheet.SheetController.CommitFill(bool swapped = false) -> bool
+eQuantic.UI.Sheet.SheetController.FillToData() -> bool
+eQuantic.UI.Sheet.SheetController.Fill(eQuantic.UI.Sheet.SheetRange source, eQuantic.UI.Sheet.SheetRange target, eQuantic.UI.Sheet.SheetSelection? selectionBefore = null, bool series = false, bool swapped = false) -> bool
+eQuantic.UI.Sheet.SheetController.FillClear.get -> eQuantic.UI.Sheet.SheetRange?
+eQuantic.UI.Sheet.SheetSeries.At(int position) -> string!
+eQuantic.UI.Sheet.SheetSeries
+eQuantic.UI.Sheet.SheetSeries.SheetSeries(System.Collections.Generic.IReadOnlyList<string!>! inputs, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetValue>! values, eQuantic.UI.Sheet.SheetValueReader! reader, bool series = true) -> void
+static eQuantic.UI.Sheet.SheetValueReader.Default.get -> eQuantic.UI.Sheet.SheetValueReader!

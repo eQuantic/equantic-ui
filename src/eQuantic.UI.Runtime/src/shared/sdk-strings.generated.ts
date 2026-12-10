@@ -83,6 +83,8 @@ export const sdkNeutralStrings: Record<string, string> = {
   'ResizeColumn': "Resize {0}",
   'SearchPlaceholder': "Search\u2026",
   'SelectHint': "Select\u2026",
+  'SheetFalse': "FALSE",
+  'SheetTrue': "TRUE",
   'ShowAsChart': "Show as chart",
   'ShowAsTable': "Show as table",
   'ShowInline': "Show inline",

@@ -3211,11 +3211,12 @@ public sealed partial class PhotonHost
             for (var i = 0; i < sheetRegions.Count; i++)
             {
                 if (!ReferenceEquals(sheetRegions[i].Element, _textAt)) continue;
-                // A fill drag lands as the press lifts, the source tiling across the preview as ONE
-                // undo step, and the release is the sheet's. A selection drag simply ends, changing
-                // nothing, and the release goes on like any other.
+                // A fill drag lands as the press lifts, the source continuing across the preview as ONE
+                // undo step, and the release is the sheet's, with the modifiers held as it lifts: Ctrl or ⌥
+                // swaps a series and a copy (#987). A selection drag simply ends, changing nothing, and the
+                // release goes on like any other.
                 if (!sheetRegions[i].Surface.Model.HandlePointer(PointerPhase.Up,
-                        ToLocal(sheetRegions, i, sheetRegions[i].Bounds, new Point(x, y)), KeyModifiers.None, 1, kind)) break;
+                        ToLocal(sheetRegions, i, sheetRegions[i].Bounds, new Point(x, y)), _pointerModifiers, 1, kind)) break;
                 SurfaceChanged(sheetRegions[i].Surface.OnChanged);
                 return true;
             }
