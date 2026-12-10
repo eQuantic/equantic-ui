@@ -38,11 +38,13 @@ export class AppLifecycleRelay {
   report(state: AppLifecycleStateValue): void {
     const steps = AppLifecycleRelay.stepsBetween(this.state, state);
     if (steps.length === 0) return;
-    this.state = state;
     const listeners = [...this.listeners];
-    // A listener disposed during the walk, from its own callback included, hears none of the rest of it.
-    for (const step of steps)
+    // A listener disposed during the walk, from its own callback included, hears none of the rest of it, and
+    // `current` moves with each step, so a listener that reads it reads the state it is being told.
+    for (const step of steps) {
+      this.state = step;
       for (const listener of listeners) if (this.listeners.has(listener)) listener(step);
+    }
   }
 
   static stepsBetween(from: AppLifecycleStateValue, to: AppLifecycleStateValue): AppLifecycleStateValue[] {

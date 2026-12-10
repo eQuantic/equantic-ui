@@ -59,6 +59,17 @@ describe('AppLifecycleRelay', () => {
     expect(heard).toEqual(['resumed']);
   });
 
+  it('answers current with the step being told while a walk is heard', () => {
+    const relay = new AppLifecycleRelay();
+    relay.report('resumed');
+    const read: string[] = [];
+    relay.subscribe((state) => read.push(`${state}:${relay.current}`));
+
+    relay.report('paused');
+
+    expect(read).toEqual(['inactive:inactive', 'hidden:hidden', 'paused:paused']);
+  });
+
   it('tells a listener disposed in the middle of a walk none of the rest of it', () => {
     const relay = new AppLifecycleRelay();
     relay.report('resumed');

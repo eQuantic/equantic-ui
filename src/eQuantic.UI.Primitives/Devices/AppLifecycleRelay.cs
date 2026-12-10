@@ -46,14 +46,18 @@ public sealed class AppLifecycleRelay : IAppLifecycle
         {
             steps = StepsBetween(_current, state);
             if (steps.Length == 0) return;
-            _current = state;
             listeners = [.. _listeners];
         }
 
         // OUTSIDE the lock: a component disposes its subscription from inside its own callback as an
         // ordinary part of being torn down, and from then on it hears nothing, the rest of this walk included.
+        // Current moves with each step, as Flutter's lifecycleState does, so a listener that reads it hears the
+        // state it is being told, and a listener that throws leaves it at the last state told.
         foreach (var step in steps)
+        {
+            lock (_gate) _current = step;
             foreach (var listener in listeners) listener.Hear(step);
+        }
     }
 
     /// <summary>

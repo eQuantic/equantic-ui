@@ -136,6 +136,21 @@ public class AppLifecycleRelayTests
         heard.Should().Equal(AppLifecycleState.Inactive);
     }
 
+    /// <summary>Current moves with each step, as Flutter's lifecycleState does: a listener told Inactive on the way
+    /// to Paused reads Inactive, not the end of the walk.</summary>
+    [Fact]
+    public void CurrentIsTheStepBeingTold_WhileAWalkIsHeard()
+    {
+        var relay = new AppLifecycleRelay();
+        relay.Report(AppLifecycleState.Resumed);
+        var read = new List<string>();
+        using var _ = relay.Subscribe(state => read.Add($"{state}:{relay.Current}"));
+
+        relay.Report(AppLifecycleState.Paused);
+
+        read.Should().Equal("Inactive:Inactive", "Hidden:Hidden", "Paused:Paused");
+    }
+
     [Theory]
     [InlineData(AppLifecycleState.Resumed, AppLifecycleState.Paused,
         new[] { AppLifecycleState.Inactive, AppLifecycleState.Hidden, AppLifecycleState.Paused })]
