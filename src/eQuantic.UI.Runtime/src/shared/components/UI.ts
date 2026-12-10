@@ -175,8 +175,8 @@ export class UI {
         return new ExcludeSemantics(child, { excluding: excluding });
     }
 
-    static labelPart(child: VisualNode) {
-        return new LabelPart(child);
+    static labelPart(child: VisualNode, namesContainer: boolean = false) {
+        return new LabelPart(child, namesContainer);
     }
 
     static descriptionPart(child: VisualNode) {
@@ -195,8 +195,8 @@ export class UI {
         return new Navigable(onMove, rows, { label: label, role: role, hasHeaderRow: hasHeaderRow, activeCell: activeCell });
     }
 
-    static shortcut(child: VisualNode, chord: KeyChord, onPressed: () => void) {
-        return new Shortcut(child, chord, onPressed);
+    static shortcut(child: VisualNode, chord: KeyChord, onPressed: () => void, focusScoped: boolean = false, enabled: boolean = true) {
+        return new Shortcut(child, chord, onPressed, focusScoped, enabled);
     }
 
     static adaptiveNode(compact: VisualNode, medium: VisualNode | null = null, expanded: VisualNode | null = null) {

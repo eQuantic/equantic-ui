@@ -88,10 +88,10 @@ export class TimePicker extends StatefulComponent {
         let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: input?.panelBorderColor ?? theme.border, elevation: input?.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), height: SizeValue.fixed(TimePicker.panelHeight), clip: true }), new ScrollView(list));
         let picker: VisualNode = new Anchored(new Pressable(box, this.disabled ? null : $eq.delegates.bound(this, this.toggle), { disabled: this.disabled, label: named ? this.semanticLabel : title == null ? SdkStrings.chooseTime : null, expanded: this._open && !this.disabled }), panel, { open: open, onDismiss: $eq.delegates.bound(this, this.close).bind(this), matchAnchorWidth: true, panelRole: 'listbox', activeIndex: open ? highlight : -1 });
         let moving = open && highlight >= 0;
-        picker = new Shortcut(picker, KeyChord.escape, $eq.delegates.bound(this, this.close), { enabled: open });
-        picker = new Shortcut(picker, KeyChord.arrowDown, () => this.setState(() => this._highlight = Math.min($eq.collections.count(times) - 1 | 0, highlight + 1 | 0)), { enabled: moving });
-        picker = new Shortcut(picker, KeyChord.arrowUp, () => this.setState(() => this._highlight = Math.max(0, highlight - 1 | 0)), { enabled: moving });
-        picker = new Shortcut(picker, KeyChord.enter, () => this.pick($eq.collections.item(times, highlight)), { enabled: moving });
+        picker = new Shortcut(picker, KeyChord.escape, $eq.delegates.bound(this, this.close), false, open);
+        picker = new Shortcut(picker, KeyChord.arrowDown, () => this.setState(() => this._highlight = Math.min($eq.collections.count(times) - 1 | 0, highlight + 1 | 0)), false, moving);
+        picker = new Shortcut(picker, KeyChord.arrowUp, () => this.setState(() => this._highlight = Math.max(0, highlight - 1 | 0)), false, moving);
+        picker = new Shortcut(picker, KeyChord.enter, () => this.pick($eq.collections.item(times, highlight)), false, moving);
         if (title == null) return picker;
         let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         let drawn = new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: input?.labelRole ?? 'label' }), padding: new EdgeInsets(0, 0, 0, input?.labelGap ?? 6) }), title);

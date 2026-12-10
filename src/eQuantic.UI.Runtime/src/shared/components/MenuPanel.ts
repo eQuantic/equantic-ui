@@ -23,9 +23,9 @@ export class MenuPanel {
     }
 
     static withKeys(menu: VisualNode, live: boolean, down: () => void, up: () => void, enter: () => void) {
-        menu = new Shortcut(menu, KeyChord.arrowDown, down, { enabled: live });
-        menu = new Shortcut(menu, KeyChord.arrowUp, up, { enabled: live });
-        return new Shortcut(menu, KeyChord.enter, enter, { enabled: live });
+        menu = new Shortcut(menu, KeyChord.arrowDown, down, false, live);
+        menu = new Shortcut(menu, KeyChord.arrowUp, up, false, live);
+        return new Shortcut(menu, KeyChord.enter, enter, false, live);
     }
 
     static firstEnabled(items: MenuItem[]) {

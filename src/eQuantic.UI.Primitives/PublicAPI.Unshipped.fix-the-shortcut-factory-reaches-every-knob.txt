@@ -1,0 +1,7 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.Shortcut.Enabled.init -> void
+*REMOVED*eQuantic.UI.Primitives.Shortcut.FocusScoped.init -> void
+*REMOVED*eQuantic.UI.Primitives.Shortcut.Shortcut(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.KeyChord chord, System.Action! onPressed) -> void
+eQuantic.UI.Primitives.Shortcut.Shortcut(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.KeyChord chord, System.Action! onPressed, bool focusScoped = false, bool enabled = true) -> void
+*REMOVED*eQuantic.UI.Primitives.LabelPart.LabelPart(eQuantic.UI.Primitives.VisualNode! child) -> void
+eQuantic.UI.Primitives.LabelPart.LabelPart(eQuantic.UI.Primitives.VisualNode! child, bool namesContainer = false) -> void
