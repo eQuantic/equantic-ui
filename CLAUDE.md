@@ -356,17 +356,29 @@ of a page than its prose. So a page is written the way the site reads it (#2181)
   that uses a new API fails it. Components' "A style of your own for lists, cards and tables"
   reached the wiki with no mark and failed that guard on a site built from 0.2.0-preview.75, and
   Uploads' "Drawing your own" was rewritten in place for 0.2.0-preview.78's `UploadRefusal`, so a
-  reader who pinned .77 read an example .77 does not compile.
-- **Each release adds its entry to the [Changelog](https://github.com/eQuantic/equantic-ui/wiki/Changelog)**,
-  on the release's own wiki branch, in every language the page is written in: `## 0.2.0-preview.N`
-  at the top, newest first, with the date and the links every entry carries, then the summary the
-  release is published with, linking the sections that tell it. The page's `<!-- eq:releases -->`
-  makes each heading the mark of its own section, and the site's version menu lists the headings.
+  reader who pinned .77 read an example .77 does not compile. An italic summary under the heading
+  does not stand in for the mark: Components' "A style of your own" sections for the inputs (.73),
+  the navigation (.74) and the lists, cards and tables (.76) each carried one in its place.
+- **Each release adds its entry to the [Changelog](https://github.com/eQuantic/equantic-ui/wiki/Changelog)**
+  when it is tagged. The Changelog is written in English alone, and the site shows that page under
+  every language's sidebar. The entry goes above the previous release's, newest first:
+
+  ```markdown
+  ## 0.2.0-preview.N
+
+  *Month D, YYYY* · [What to change](Upgrading#to-020-previewN) · [Full notes](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.N)
+
+  <the summary>
+  ```
+
+  The summary is the one the release is published with: the first paragraph of the annotated tag's
+  message, after its version line. The page's `<!-- eq:releases -->` makes each heading the mark of
+  its own section, and the site's version menu lists the headings.
   [Upgrading](https://github.com/eQuantic/equantic-ui/wiki/Upgrading) keeps its
-  `## To 0.2.0-preview.N` for what the release asks of an app's code, and neither page stands in for
-  the other. The site's tests fail when the Changelog has no entry for the release the site is built
-  from (`ChangelogPageTests`), and the releases from .76 to .80 wrote Upgrading alone: the Changelog
-  stopped at .75.
+  `## To 0.2.0-preview.N`, in every language it is written in, for what the release asks of an
+  app's code, and neither page stands in for the other. The site's tests fail when the Changelog
+  has no entry for the release the site is built from (`ChangelogPageTests`), and the releases from
+  .76 to .80 wrote Upgrading alone: the Changelog stopped at .75.
 - **The sidebar follows the reader's journey.** `_Sidebar.md` is the site's navigation, and its
   sections come in the order a reader needs them: Start here (Home, Getting Started, Tutorial),
   Building screens, Pages and the server (Where Your Code Runs, Routes and Navigation, Server
@@ -1026,13 +1038,14 @@ and never what to write instead. A break missing from the notes is now a build t
 made to pass without reading the diff — `./scripts/public-api.sh update` prints
 "Read the diff before committing it — that IS the API review" for exactly that reason.
 
-**And the release's entry in the Changelog.** The same wiki branch adds `## <version>` at the top of
-the wiki's [Changelog](https://github.com/eQuantic/equantic-ui/wiki/Changelog), in every language
-the page is written in: the summary the release is published with, linking the sections that tell
-it. Upgrading says what the release asks of an app's code and the Changelog what it brought, and the
-documentation site's tests fail without the entry once the site is built from that release: the
-releases from .76 to .80 wrote Upgrading alone (#2181). The Workflow's
-"Documentation and the ledger" says how the entry is written.
+**And the release's entry in the Changelog.** Once the tag is pushed, `## <version>` goes at the top
+of the wiki's [Changelog](https://github.com/eQuantic/equantic-ui/wiki/Changelog), which is written
+in English alone, beside the release's `## To <version>` in Upgrading: its date, the links to its
+Upgrading entry and its release page, and the summary it is published with, the first paragraph of
+the annotated tag's message after its version line. Upgrading says what the release asks of an
+app's code and the Changelog what it brought, and the documentation site's tests fail without the
+entry once the site is built from that release: the releases from .76 to .80 wrote Upgrading alone
+(#2181). The Workflow's "Documentation and the ledger" shows the entry's shape.
 
 The analyzer holds C# signatures and nothing else, and the product principle puts the rest of what an
 app writes in its csproj, its appsettings and its `dotnet new` line. That surface is

@@ -25,6 +25,8 @@ every release keep the shape they learned before the site read it. Between wiki 
 - Uploads' "Drawing your own" example and its policy paragraph were rewritten in place for
   0.2.0-preview.78's `UploadRefusal` (wiki `97d4a54`), with no mark: a reader who pins .77 reads an
   example .77 does not compile, and a site built from an older release fails on it.
+- Components' "A style of your own" sections for the inputs (.73), the navigation (.74) and the lists,
+  cards and tables (.76) each opened with an italic summary where the mark belongs.
 - Upgrading gained its `To` entries for .76 to .80, and the Changelog none: it stops at .75. The release
   wiki branches (`chore/0.2.0-preview.76`, `chore/0.2.0-preview.80`) wrote Upgrading alone, which is what
   the paragraph of Version Management on a release's breaks tells a release to do.
@@ -35,10 +37,12 @@ every release keep the shape they learned before the site read it. Between wiki 
   a page is written the way the site reads it:
   - what a release brings carries the version mark of the release it ships in, on the line under its
     heading, pointing at the wiki's Home ("For contributors") for the syntax and for how N is read from
-    git; a change to what a section already documents is a marked subsection of its own, and the older
-    text and example stay as they were;
-  - each release adds its entry to the Changelog, in every language the page is written in, linking the
-    sections that tell it, while Upgrading keeps what the release asks of an app's code;
+    git; an italic summary does not stand in for it; a change to what a section already documents is a
+    marked subsection of its own, and the older text and example stay as they were;
+  - once a release is tagged, its entry goes into the Changelog, which is written in English alone, in
+    the shape the page's entries share, with the summary the release is published with, the first
+    paragraph of its annotated tag's message, while Upgrading keeps what the release asks of an app's
+    code;
   - the sidebar follows the reader's journey, its sections named in order, and a new page goes into the
     section whose reader needs it, in all five sidebars; Home's "Where to start" is the core reading
     order;

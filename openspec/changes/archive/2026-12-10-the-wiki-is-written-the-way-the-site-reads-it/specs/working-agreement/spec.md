@@ -9,11 +9,13 @@ written for the documentation site that `eQuantic/equantic-ui-web` builds from t
 of the SDK:
 
 - a section a release brings SHALL carry, on the line under its heading, the version mark of the release
-  it ships in, and a change to what a section already documents SHALL be a subsection of its own under
-  its own mark, leaving the older section's text and example as they were;
-- each release SHALL add its entry to the Changelog, `## <version>` at the top, in every language the
-  page is written in, linking the sections that tell it, while Upgrading keeps what the release asks of
-  an app's code;
+  it ships in, which an italic summary SHALL NOT replace, and a change to what a section already
+  documents SHALL be a subsection of its own under its own mark, leaving the older section's text and
+  example as they were;
+- each release, once tagged, SHALL add its entry to the Changelog, which is written in English alone:
+  `## <version>` above the previous release's, its date, its links to Upgrading and to its release page,
+  and the summary it is published with, the first paragraph of its annotated tag's message after the
+  version line, while Upgrading keeps what the release asks of an app's code;
 - the sidebar SHALL keep the reader's journey, and a new page SHALL go into the section whose reader
   needs it, in every sidebar;
 - a guide page SHALL say what the current release does, its history going to Upgrading and the
@@ -38,6 +40,13 @@ Version Management SHALL name the Changelog entry as a step of a release, beside
 - **THEN** the site's `DocsSnippetTests` compiles its example against the release the site is built from,
   which lacks the API, and fails
 
+#### Scenario: An italic summary in the mark's place
+
+- **WHEN** a section opens with an italic line that summarises it and no `*Since …*` line with its
+  `eq:since` comment, as Components' "A style of your own" sections for .73, .74 and .76 did
+- **THEN** the section has no mark: the site shows it to a reader of any release, and compiles its
+  example against the release the site is built from
+
 #### Scenario: The same section under the mark of the release it ships in
 
 - **WHEN** the section carries `*Since **0.2.0-preview.N***` with its `eq:since` comment, N later than
@@ -53,7 +62,7 @@ Version Management SHALL name the Changelog entry as a step of a release, beside
 
 #### Scenario: A release writes Upgrading and no Changelog entry
 
-- **WHEN** a release's wiki branch adds its `## To <version>` to Upgrading and no `## <version>` to the
+- **WHEN** a release adds its `## To <version>` to Upgrading and, once tagged, no `## <version>` to the
   Changelog
 - **THEN** the site's `ChangelogPageTests` fails once the site is built from that release, naming the
   missing entry
