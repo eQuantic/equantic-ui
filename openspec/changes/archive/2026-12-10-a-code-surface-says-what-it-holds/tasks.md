@@ -42,7 +42,7 @@
 
 - [x] 5.1 The issue for Photon's text selection filed under the epic its parity work belongs to;
       `docs/SPREADSHEET-PLAN.md` marks #1078 done; a ledger entry under `docs/ledger/` citing #1078
-- [ ] 5.2 The full local suites, one at a time under the locks: the runtime, Web, Server, Native.Engine, Compiler
+- [x] 5.2 The full local suites, one at a time under the locks: the runtime, Web, Server, Native.Engine, Compiler
       and Conformance in its six shards; the four samples build; OpenSpec validates strictly
-- [ ] 5.3 Archive the change (`openspec archive a-code-surface-says-what-it-holds --yes`) before the pull request
+- [x] 5.3 Archive the change (`openspec archive a-code-surface-says-what-it-holds --yes`) before the pull request
       merges, and verify `openspec/specs` reads the new requirements
