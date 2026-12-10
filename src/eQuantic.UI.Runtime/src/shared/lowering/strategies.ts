@@ -4,7 +4,18 @@
  */
 
 import type { NodeKind } from '../node-kinds.generated';
-import { lowerCameraPreview, lowerCanvas, lowerCodeSurface, lowerCustomLayout, lowerDragItem, lowerDropZone, lowerLayoutBuilder, lowerListener, lowerRawGestureDetector, lowerSheetSurface, lowerSortable, lowerSortableItem, lowerTableViewport, lowerWebFrame } from './families';
+import { customMultiChildLayoutStrategy, customSingleChildLayoutStrategy } from './custom-layout';
+import { layoutBuilderStrategy } from './layout-builder';
+import { rawGestureDetectorStrategy } from './raw-gesture-detector';
+import { listenerStrategy } from './listener';
+import { cameraPreviewStrategy } from './camera-preview';
+import { webFrameStrategy } from './web-frame';
+import { canvasStrategy } from './canvas';
+import { sortableItemStrategy, sortableStrategy } from './sortable';
+import { dragItemStrategy, dropZoneStrategy } from './zones';
+import { tableViewCellStrategy, tableViewportStrategy } from './table';
+import { sheetSurfaceStrategy } from './sheet-surface';
+import { codeSurfaceStrategy } from './code-surface';
 import { componentStrategy, inheritedStrategy } from './tree';
 import { adaptiveStrategy, anchoredStrategy, boxStrategy, flexStrategy, flexibleStrategy, gridStrategy, layoutIdStrategy, overlayStrategy, pinnedStrategy, positionedStrategy, safeAreaStrategy, scrollViewStrategy, spacerStrategy, stackStrategy } from './containers';
 import { adjustableStrategy, contextTargetStrategy, dragDismissStrategy, draggableStrategy, dropTargetStrategy, groupStrategy, hoverableStrategy, inFlowStrategy, inViewStrategy, linkStrategy, liveRegionStrategy, loopMotionStrategy, navigableStrategy, opacityMaskStrategy, presenceStrategy, pressableStrategy, progressStrategy, shortcutStrategy, simulatedStrategy } from './interaction';
@@ -12,7 +23,6 @@ import { textEntryStrategy, textStrategy } from './text';
 import { drawingStrategy, iconStrategy, imageStrategy, spinnerStrategy, vectorStrategy } from './graphics';
 import { descriptionPartStrategy, excludeSemanticsStrategy, labelPartStrategy, mergeSemanticsStrategy, semanticsStrategy } from './semantics';
 import { installStrategies, type LoweringStrategy } from './registry';
-import { lowerNode } from './walk';
 
 /**
  * Every kind the vocabulary declares, or `tsc` fails naming the one with no entry: the browser's half of "one door per
@@ -29,35 +39,25 @@ const STRATEGIES = {
   pressable: pressableStrategy,
   flexible: flexibleStrategy,
   spacer: spacerStrategy,
-  sheetSurface: { lower: (node, context, horizontalAxis, path) => lowerSheetSurface(node, context, horizontalAxis, path) },
+  sheetSurface: sheetSurfaceStrategy,
   scrollView: scrollViewStrategy,
-  tableViewport: { lower: (node, context, _horizontalAxis, path) => lowerTableViewport(node, context, path) },
-  // Outside a viewport a cell has nothing to be placed against: it is its child (C# twin).
-  tableViewCell: { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') },
+  tableViewport: tableViewportStrategy,
+  tableViewCell: tableViewCellStrategy,
   loopMotion: loopMotionStrategy,
   presence: presenceStrategy,
   dragDismiss: dragDismissStrategy,
   draggable: draggableStrategy,
   link: linkStrategy,
-  cameraPreview: { lower: (node) => lowerCameraPreview(node) },
-  webFrame: { lower: (node, context) => lowerWebFrame(node, context) },
-  codeSurface: { lower: (node, context, _horizontalAxis, path) => lowerCodeSurface(node, context, path) },
+  cameraPreview: cameraPreviewStrategy,
+  webFrame: webFrameStrategy,
+  codeSurface: codeSurfaceStrategy,
   image: imageStrategy,
   icon: iconStrategy,
   vector: vectorStrategy,
-  // C# twin (W3): the app's own shapes as inline SVG, in call order.
-  canvas: { lower: (node, context) => lowerCanvas(node, context) },
-  // C# twin (#1555): the builder's box, empty until the browser has measured the room it is given.
-  layoutBuilder: { lower: (node, context, _horizontalAxis, path) => lowerLayoutBuilder(node, context, path) },
-  // C# twin (#1556): the children in wrappers at the box's origin, placed after the pass by the app's delegate.
-  customMultiChildLayout: {
-    lower: (node, context, _horizontalAxis, path) =>
-      lowerCustomLayout(node, node.delegate, node.children ?? [], context, path),
-  },
-  customSingleChildLayout: {
-    lower: (node, context, _horizontalAxis, path) =>
-      lowerCustomLayout(node, node.multiChildDelegate, [node.laidOutChild], context, path),
-  },
+  canvas: canvasStrategy,
+  layoutBuilder: layoutBuilderStrategy,
+  customMultiChildLayout: customMultiChildLayoutStrategy,
+  customSingleChildLayout: customSingleChildLayoutStrategy,
   layoutId: layoutIdStrategy,
   drawing: drawingStrategy,
   spinner: spinnerStrategy,
@@ -81,12 +81,12 @@ const STRATEGIES = {
   hoverable: hoverableStrategy,
   dropTarget: dropTargetStrategy,
   contextTarget: contextTargetStrategy,
-  listener: { lower: (node, context, _horizontalAxis, path) => lowerListener(node, context, path) },
-  rawGestureDetector: { lower: (node, context, _horizontalAxis, path) => lowerRawGestureDetector(node, context, path) },
-  sortable: { lower: (node, context, horizontalAxis, path) => lowerSortable(node, context, horizontalAxis, path) },
-  sortableItem: { lower: (node, context, horizontalAxis, path) => lowerSortableItem(node, context, horizontalAxis, path) },
-  dropZone: { lower: (node, context, horizontalAxis, path) => lowerDropZone(node, context, horizontalAxis, path) },
-  dragItem: { lower: (node, context, horizontalAxis, path) => lowerDragItem(node, context, horizontalAxis, path) },
+  listener: listenerStrategy,
+  rawGestureDetector: rawGestureDetectorStrategy,
+  sortable: sortableStrategy,
+  sortableItem: sortableItemStrategy,
+  dropZone: dropZoneStrategy,
+  dragItem: dragItemStrategy,
   simulated: simulatedStrategy,
   opacityMask: opacityMaskStrategy,
   inFlow: inFlowStrategy,

@@ -74,12 +74,12 @@ names. A pin that moves anywhere else is a defect of the group, not a regenerati
       layout questions (`fills`, `layerCore`, `capsAt`, `cappedByTheStack`, `fixedSize`).
       `WrapperLayoutTransparencyTests` reads them here.
 - [x] 4.6 `tree.ts` (`WebLoweringVisitor.cs`): component, inherited.
-- [ ] 4.7 For now, the kinds that group 6 defers go to their own modules, still imported by
+- [x] 4.7 For now, the kinds that group 6 defers go to their own modules, still imported by
       `strategies.ts`: `code-surface.ts`, `sheet-surface.ts`, `text-door.ts`, `table.ts`, `zones.ts`,
       `sortable.ts`, `canvas.ts`, `web-frame.ts`, `camera-preview.ts`, `listener.ts`,
       `raw-gesture-detector.ts`, `layout-builder.ts`, `custom-layout.ts`. `families.ts` is empty and
       deleted.
-- [ ] 4.8 Each strategy's doc comment names its C# twin. Each moved function's citations in the docs
+- [x] 4.8 Each strategy's doc comment names its C# twin. Each moved function's citations in the docs
       follow it.
 - [ ] 4.9 Check, after each commit: `TestRuntime`, `tests/eQuantic.UI.Web.Tests` and `DocsIndexTests`.
       After the last one, the suites of 2.6 and the served page and e2e hydration of 3.4.

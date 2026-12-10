@@ -1,0 +1,51 @@
+/**
+ * The lowering of a raw pointer listener (C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerListener`).
+ */
+
+import type { EventHandler, HtmlNode } from '../../core/types';
+import { installPointerListener } from '../../dom/pointer-listener';
+import type { PointerEvent as HeardPointer } from '../value-types';
+import type { ListenerNode } from '../nodes';
+import type { LoweringContext, LoweringStrategy } from './registry';
+import { element, sizeValue } from './styles';
+import { lowerNode } from './walk';
+import { capsAt, fills } from './containers';
+
+/**
+ * What hears the raw pointer over a subtree (#1562, the C# LowerListener twin): the same layout-transparent div as a
+ * context target, marked `data-eq-listener` with its behaviour, which the pointer controller (dom/pointer-listener.ts)
+ * hit-tests and tells as `eq-pointer`, turned here into the C# callback of the event's phase.
+ */
+export function lowerListener(node: ListenerNode, context: LoweringContext, path: string): HtmlNode {
+  const fill = fills(node.child);
+  const cap = capsAt(node.child);
+  const host = element('div', {
+    width: fill.width ? '100%' : undefined,
+    'max-width': sizeValue(cap),
+    'pointer-events': 'auto',
+    height: fill.height ? '100%' : undefined,
+  });
+  host.attributes['data-eq-listener'] =
+    node.behavior === 'opaque' ? 'opaque' : node.behavior === 'translucent' ? 'translucent' : 'defer';
+  const callbacks: Partial<Record<string, ((event: HeardPointer) => void) | null | undefined>> = {
+    down: node.onPointerDown,
+    move: node.onPointerMove,
+    up: node.onPointerUp,
+    cancel: node.onPointerCancel,
+    hover: node.onPointerHover,
+    scroll: node.onPointerScroll,
+  };
+  host.events['eq-pointer'] = ((ev: Event) => {
+    const heard = (ev as CustomEvent<HeardPointer>).detail;
+    callbacks[heard.phase]?.(heard);
+  }) as unknown as EventHandler;
+  installPointerListener();
+  const child = lowerNode(node.child, context, null, path + '/0');
+  if (child) host.children.push(child);
+  return host;
+}
+
+/**
+ * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerListener`.
+ */
+export const listenerStrategy: LoweringStrategy<'listener'> = { lower: (node, context, _horizontalAxis, path) => lowerListener(node, context, path) };

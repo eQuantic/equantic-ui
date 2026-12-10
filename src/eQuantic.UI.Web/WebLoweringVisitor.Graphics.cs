@@ -132,7 +132,7 @@ internal sealed partial class WebLoweringVisitor
             // Stack switch it off so the picture on top never blocks the control beneath — which
             // silenced a chart's own canvas inside its plot Stack: the hover fell through to the
             // card behind it and the tooltip never came. On Photon the canvas registers its own
-            // region; this is the same statement in the DOM's language (see lowering.ts).
+            // region; this is the same statement in the DOM's language (see lowering/canvas.ts).
             svg.Style.PointerEvents = "auto";
             // And a finger's drag is the canvas's, not the page's, when its handlers FOLLOW a drag: a
             // press and a move (#1786). With the browser's default `touch-action` a phone scrolled the
@@ -140,7 +140,7 @@ internal sealed partial class WebLoweringVisitor
             // canvas that only hovers (a chart's tooltip) or only takes a press leaves the finger to the
             // page, or a full-width chart would trap the scroll. Flutter's rule: a GestureDetector with
             // a pan wins the arena, a MouseRegion and a tap do not. Photon routes the touch to the
-            // canvas's region already. The twin writes the same declaration (lowering.ts).
+            // canvas's region already. The twin writes the same declaration (lowering/canvas.ts).
             if (canvas.OnPointerDown is not null && canvas.OnPointerMove is not null)
                 svg.Style.TouchAction = "none";
         }
@@ -422,7 +422,7 @@ internal sealed partial class WebLoweringVisitor
     /// over two nullable strings, with the rule that inline won stated here in prose.
     /// </para>
     /// <para>
-    /// The browser's half writes the same two attributes from the same flags (<c>lowering.ts</c>), and
+    /// The browser's half writes the same two attributes from the same flags (<c>lowering/web-frame.ts</c>), and
     /// <c>WebFrameRealizerTests</c> pins both against <c>web-frame-attributes.fixture.json</c>.
     /// </para>
     /// <para>

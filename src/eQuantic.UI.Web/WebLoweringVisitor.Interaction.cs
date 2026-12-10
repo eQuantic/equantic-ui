@@ -273,7 +273,7 @@ internal sealed partial class WebLoweringVisitor
     /// way an Adjustable is built, and a guard that enumerates components leaves
     /// <c>new Adjustable(child, onAdjust)</c> and <c>UI.Adjustable(...)</c> free to emit the invalid
     /// pair — which is exactly what they did. The TS twin derives it the same way
-    /// (<c>lowerAdjustable</c> in lowering.ts).
+    /// (<c>lowerAdjustable</c> in lowering/interaction.ts).
     /// </para>
     /// </summary>
     private static string AriaRole(AdjustableRole role, RangeValue? value) => role switch
@@ -787,7 +787,7 @@ internal sealed partial class WebLoweringVisitor
     /// protocol-relative, which is the line <see cref="RenderChannels.ResolveDestination"/> draws too.
     /// <c>//cdn.example.com</c> starts with a slash and is somebody else's server, and it was warmed.
     /// One rule for a <see cref="Link"/> and a run that links, and its TypeScript twin
-    /// (<c>warmsOnHover</c> in <c>lowering.ts</c>) answers the same.
+    /// (<c>warmsOnHover</c> in <c>lowering/interaction.ts</c>) answers the same.
     /// </summary>
     private static bool WarmsOnHover(string destination) =>
         destination.StartsWith('/') && !destination.StartsWith("//", StringComparison.Ordinal);
