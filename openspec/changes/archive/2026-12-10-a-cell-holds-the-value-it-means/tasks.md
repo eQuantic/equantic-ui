@@ -31,7 +31,7 @@
       "A number too wide for its column", A/B against the component before it
 - [x] 3.2 The parity fixture's spreadsheet cases and the variant matrix's pins regenerated and reviewed; the spreadsheet
       bench holds its ceilings
-- [ ] 3.3 Check against the real thing: the dashboard's sheet in Chromium and PhotonDesktop's sheet, numbers on the
+- [x] 3.3 Check against the real thing: the dashboard's sheet in Chromium and PhotonDesktop's sheet, numbers on the
       right, long text running over empty cells, `###` in a narrow column, and the cells read one by one
 
 ## 4. Fill series
@@ -42,14 +42,14 @@
 - [x] 4.2 The fill handle dragged back into the selection shades and clears; the double-click on the handle fills to
       the neighbour's data; verify engine and host tests for "Dragged back two rows" and "A column of names beside it"
       on both targets
-- [ ] 4.3 Check against the real thing: in the dashboard and PhotonDesktop, a series dragged, a copy with Ctrl (⌥),
+- [x] 4.3 Check against the real thing: in the dashboard and PhotonDesktop, a series dragged, a copy with Ctrl (⌥),
       a double-click on the handle and a drag back
 
 ## 5. AutoComplete
 
 - [x] 5.1 AutoComplete in the entry; verify engine tests for "One name in the column" and "Two names that start
       alike", Backspace and Tab, and the same keys through the web's text door and Photon's host
-- [ ] 5.2 Check against the real thing: typing in a column of names in Chromium and PhotonDesktop, an input method's
+- [x] 5.2 Check against the real thing: typing in a column of names in Chromium and PhotonDesktop, an input method's
       composition included
 
 ## 6. Documentation and integration
@@ -57,7 +57,7 @@
 - [x] 6.1 The wiki's Components page (the spreadsheet: values, display, fill and AutoComplete) in its five languages,
       on a wiki branch named like this pull request's; `docs/SPREADSHEET-PLAN.md` (slice 5 delivered, D7, D8 and the
       fill half of D16 closed); a ledger entry under `docs/ledger/` citing #987
-- [ ] 6.2 The full local suites, one at a time under the locks: the runtime, every test project and Conformance; the
+- [x] 6.2 The full local suites, one at a time under the locks: the runtime, every test project and Conformance; the
       four samples build; OpenSpec validates strictly
 - [x] 6.3 Archive the change (`openspec archive a-cell-holds-the-value-it-means --yes`) before the pull request merges,
       and verify `openspec/specs` reads the new requirements
