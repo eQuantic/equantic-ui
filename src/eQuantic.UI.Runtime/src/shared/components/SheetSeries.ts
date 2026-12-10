@@ -1,10 +1,10 @@
-import { $eq, $KindValue, SheetValue, SheetValueReader } from "../runtime-exports";
+import { $eq, SheetValue, SheetValueReader } from "../runtime-exports";
 
 export class SheetSeries {
     constructor(inputs: string[], values: SheetValue[], reader: SheetValueReader, series: boolean = true) {
         this._inputs = null!;
         this._reader = null!;
-        this._kind = 'copy';
+        this._kind = 0;
         this._start = 0;
         this._step = 0;
         this._names = null;
@@ -15,6 +15,7 @@ export class SheetSeries {
         this._percent = false;
         this._time = false;
         this._inputs = $eq.collections.listCopy(inputs);
+        this._kind = SheetSeries.copyLine;
         this._reader = reader;
         let count = $eq.collections.count(values);
         if (count === 0) return;
@@ -31,7 +32,7 @@ export class SheetSeries {
             for (const value of $eq.collections.sequenceWalk(values)) $eq.collections.listAdd(points, value.number);
             this._time = dates && $eq.collections.item(values, 0).number < 1 && $eq.collections.item(values, 0).number >= 0;
             [this._start, this._step] = SheetSeries.trend(points, this._time ? 1.0 / 24 : 1);
-            this._kind = numbers ? 'numbers' : 'dates';
+            this._kind = numbers ? SheetSeries.numberLine : SheetSeries.dateLine;
             let percent = numbers;
             for (const input of $eq.collections.sequenceWalk(inputs)) percent = percent && $eq.text.trim(input).endsWith('%');
             this._percent = percent;
@@ -48,7 +49,7 @@ export class SheetSeries {
             }
             if (at.length !== count) continue;
             this._names = names;
-            this._kind = 'names';
+            this._kind = SheetSeries.nameLine;
             this._start = at[0];
             this._step = count > 1 ? SheetSeries.mod(at[1] - at[0] | 0, names.length) : 1;
             this._case = SheetSeries.caseOf(inputs);
@@ -69,12 +70,12 @@ export class SheetSeries {
         [this._start, this._step] = SheetSeries.trend(found, 1);
         this._step = $eq.math.round(this._step);
         this._prefix = prefix;
-        this._kind = 'numbered';
+        this._kind = SheetSeries.numberedLine;
     }
 
     _inputs!: string[];
     _reader!: SheetValueReader;
-    _kind!: $KindValue;
+    _kind!: number;
     _start!: number;
     _step!: number;
     _names!: string[] | null;
@@ -84,27 +85,32 @@ export class SheetSeries {
     _dotless!: boolean;
     _percent!: boolean;
     _time!: boolean;
+    static copyLine: number = 0;
+    static numberLine: number = 1;
+    static dateLine: number = 2;
+    static nameLine: number = 3;
+    static numberedLine: number = 4;
 
     at(position: number) {
         switch (this._kind) {
-            case 'numbers':
+            case SheetSeries.numberLine:
                 {
                     let number = this._start + this._step * position;
                     return this._percent ? $eq.text.format((number * 100), 'G15', undefined, undefined, 'double') + '%' : this._reader.write(SheetValue.fromNumber(number));
                 }
-            case 'dates':
+            case SheetSeries.dateLine:
                 {
                     let serial = this._start + this._step * position;
                     return this._reader.write(SheetValue.fromSerial(this._time ? serial - Math.floor(serial) : serial));
                 }
-            case 'names':
+            case SheetSeries.nameLine:
                 {
                     let names = this._names!;
                     let name = names[SheetSeries.mod($eq.num.saturate((this._start + this._step * position)), names.length)];
                     if (this._dotless && name.endsWith('.')) name = $eq.text.substring(name, 0, name.length - 1 | 0);
                     return this._case === 'upper' ? $eq.text.toUpper(name) : this._case === 'lower' ? $eq.text.toLower(name) : name;
                 }
-            case 'numbered':
+            case SheetSeries.numberedLine:
                 {
                     let number = $eq.num.saturateLong(Math.abs($eq.math.round(this._start + this._step * position)));
                     return this._prefix + String(number).padStart(this._digits, '0');

@@ -60,17 +60,8 @@ public readonly record struct SheetValue
     public DateTime Date => Epoch.AddMilliseconds(Math.Round(Number * 86_400_000));
 
     /// <summary>The code Excel writes for <paramref name="error"/>, in every culture.</summary>
-    public static string CodeOf(SheetError error) => error switch
-    {
-        SheetError.Null => "#NULL!",
-        SheetError.DivideByZero => "#DIV/0!",
-        SheetError.Value => "#VALUE!",
-        SheetError.Reference => "#REF!",
-        SheetError.Name => "#NAME?",
-        SheetError.Number => "#NUM!",
-        SheetError.NotAvailable => "#N/A",
-        _ => "",
-    };
+    public static string CodeOf(SheetError error) =>
+        error > SheetError.None && (int)error <= Codes.Length ? Codes[(int)error - 1] : "";
 
     /// <summary>The error <paramref name="text"/> is the code of, in any case; <see cref="SheetError.None"/> when it
     /// is none.</summary>
@@ -78,14 +69,25 @@ public readonly record struct SheetValue
     {
         if (text.Length < 4 || text[0] != '#') return SheetError.None;
         var code = text.ToUpperInvariant();
-        foreach (var error in Errors)
-            if (CodeOf(error) == code) return error;
+        for (var i = 0; i < Codes.Length; i++)
+            if (Codes[i] == code) return ErrorAt(i);
         return SheetError.None;
     }
 
-    private static readonly SheetError[] Errors =
-    [
-        SheetError.Null, SheetError.DivideByZero, SheetError.Value, SheetError.Reference, SheetError.Name,
-        SheetError.Number, SheetError.NotAvailable,
-    ];
+    /// <summary>The error whose code stands at <paramref name="index"/> of <see cref="Codes"/>. A switch rather than a
+    /// cast from the number: the twin types a cast to an enum as a string (#2203).</summary>
+    private static SheetError ErrorAt(int index) => index switch
+    {
+        0 => SheetError.Null,
+        1 => SheetError.DivideByZero,
+        2 => SheetError.Value,
+        3 => SheetError.Reference,
+        4 => SheetError.Name,
+        5 => SheetError.Number,
+        6 => SheetError.NotAvailable,
+        _ => SheetError.None,
+    };
+
+    /// <summary>The seven codes, in the order of <see cref="SheetError"/> after <see cref="SheetError.None"/>.</summary>
+    private static readonly string[] Codes = ["#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A"];
 }

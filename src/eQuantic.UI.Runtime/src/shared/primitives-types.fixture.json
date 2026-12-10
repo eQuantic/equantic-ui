@@ -243,6 +243,7 @@
   "SheetRange",
   "SheetReference",
   "SheetSelection",
+  "SheetSeries",
   "SheetSpans",
   "SheetSummary",
   "SheetSurface",

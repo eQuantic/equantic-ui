@@ -13,7 +13,7 @@ public sealed class SheetSeries
 {
     private readonly List<string> _inputs;
     private readonly SheetValueReader _reader;
-    private readonly Kind _kind;
+    private readonly int _kind;
     private readonly double _start;
     private readonly double _step;
     private readonly string[]? _names;
@@ -24,20 +24,20 @@ public sealed class SheetSeries
     private readonly bool _percent;
     private readonly bool _time;
 
-    private enum Kind
-    {
-        Copy,
-        Numbers,
-        Dates,
-        Names,
-        Numbered,
-    }
+    // What the line continues as. Constants rather than a nested enum: a nested private enum's twin names a type
+    // no generator writes (#2203).
+    private const int CopyLine = 0;
+    private const int NumberLine = 1;
+    private const int DateLine = 2;
+    private const int NameLine = 3;
+    private const int NumberedLine = 4;
 
     /// <summary>A line of <paramref name="inputs"/> and their <paramref name="values"/>, in order along the fill;
     /// <paramref name="series"/> is what the fill does by default, and false asks for the other.</summary>
     public SheetSeries(IReadOnlyList<string> inputs, IReadOnlyList<SheetValue> values, SheetValueReader reader, bool series = true)
     {
         _inputs = new List<string>(inputs);
+        _kind = CopyLine;
         _reader = reader;
         var count = values.Count;
         if (count == 0) return;
@@ -59,7 +59,7 @@ public sealed class SheetSeries
             _time = dates && values[0].Number < 1 && values[0].Number >= 0;
             // One time of day counts on by the hour, as Excel's does; one date by the day; one number by one.
             (_start, _step) = Trend(points, _time ? 1.0 / 24 : 1);
-            _kind = numbers ? Kind.Numbers : Kind.Dates;
+            _kind = numbers ? NumberLine : DateLine;
             var percent = numbers;
             foreach (var input in inputs) percent = percent && input.Trim().EndsWith('%');
             _percent = percent;
@@ -79,7 +79,7 @@ public sealed class SheetSeries
             }
             if (at.Count != count) continue;
             _names = names;
-            _kind = Kind.Names;
+            _kind = NameLine;
             _start = at[0];
             _step = count > 1 ? Mod(at[1] - at[0], names.Length) : 1;
             _case = CaseOf(inputs);
@@ -102,7 +102,7 @@ public sealed class SheetSeries
         (_start, _step) = Trend(found, 1);
         _step = Math.Round(_step);
         _prefix = prefix;
-        _kind = Kind.Numbered;
+        _kind = NumberedLine;
     }
 
     /// <summary>The input at <paramref name="position"/> along the line: the source's own cells at 0 to its length
@@ -111,20 +111,20 @@ public sealed class SheetSeries
     {
         switch (_kind)
         {
-            case Kind.Numbers:
+            case NumberLine:
             {
                 var number = _start + _step * position;
                 return _percent
                     ? (number * 100).ToString("G15", CultureInfo.CurrentCulture) + "%"
                     : _reader.Write(SheetValue.FromNumber(number));
             }
-            case Kind.Dates:
+            case DateLine:
             {
                 var serial = _start + _step * position;
                 // A whole day stays a date and a time stays a time, whatever a step of a fraction leaves.
                 return _reader.Write(SheetValue.FromSerial(_time ? serial - Math.Floor(serial) : serial));
             }
-            case Kind.Names:
+            case NameLine:
             {
                 var names = _names!;
                 var name = names[Mod((int)(_start + _step * position), names.Length)];
@@ -134,7 +134,7 @@ public sealed class SheetSeries
                     : _case == "lower" ? name.ToLower(CultureInfo.CurrentCulture)
                     : name;
             }
-            case Kind.Numbered:
+            case NumberedLine:
             {
                 // Excel counts a text's number back through zero by its size: Item 1, Item 0, Item 1, Item 2.
                 var number = (long)Math.Abs(Math.Round(_start + _step * position));
