@@ -10,5 +10,9 @@
   failed one carries the not-acquired annotation, nothing published, the attempt is below 4 and a run on main is
   of main's head (`scripts/rerun-starved-jobs.sh`). Both scripts prove every path against a stub of `gh` on every
   pull request, 17 and 19 cases, and taking out any one of their 23 decisions fails them; read against the real
-  runs, the reader names 48575871151's cancelled job and the helper refuses it because main moved on. Proposed and
-  archived through OpenSpec (`openspec/specs/release-publishing`, `openspec/specs/working-agreement`).
+  runs, the reader names 48575871151's cancelled job and the helper refuses it because main moved on. The same tag
+  run's Windows template gate then stopped on "unzip: command not found" after every web shape had built and
+  published, since some `windows-latest` images no longer carry unzip in their bash; the gate reads the Server
+  package's runtime with the image's 7-Zip where unzip is missing, and on `windows-latest` both read the same
+  1,735,683 bytes. Proposed and archived through OpenSpec (`openspec/specs/release-publishing`,
+  `openspec/specs/working-agreement`).

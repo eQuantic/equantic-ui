@@ -1307,8 +1307,18 @@ jobs:
           (cd "$FIRST" && dotnet publish -c Release -o publish)
           # The published copy is the runtime the Server package serves, byte for byte. This was a
           # presence check, and it passed four releases while the copy was a library build with no
-          # `boot` (#335). ../nupkgs is the feed's POSIX path, which unzip reads on every runner.
-          unzip -p ../nupkgs/eQuantic.UI.Server.[0-9]*.nupkg tools/runtime/runtime.js > served-runtime.js
+          # `boot` (#335). ../nupkgs is the feed's POSIX path. unzip reads it on Linux and macOS; the
+          # Windows image's bash stopped carrying unzip, and 0.2.0-preview.80's gate failed there on
+          # "unzip: command not found" after every web shape had built and published, so on Windows the
+          # image's 7-Zip reads the entry (#2184). Neither is a silent pass: a missing tool exits 127, and
+          # an empty copy fails the comparison and the `boot` check below.
+          server_package=$(ls ../nupkgs/eQuantic.UI.Server.[0-9]*.nupkg)
+          if command -v unzip >/dev/null 2>&1; then
+            unzip -p "$server_package" tools/runtime/runtime.js > served-runtime.js
+          else
+            7z e -so "$server_package" tools/runtime/runtime.js > served-runtime.js
+          fi
+          test -s served-runtime.js
           cmp served-runtime.js "$FIRST"/publish/wwwroot/_equantic/runtime.js
           grep -q 'function boot' served-runtime.js
 
