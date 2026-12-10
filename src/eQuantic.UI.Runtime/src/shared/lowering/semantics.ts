@@ -10,7 +10,7 @@ import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { element, sizeValue } from './styles';
 import { lowerNode, pathScope } from './walk';
-import { capsAt, fills } from './families';
+import { capsAt, fills } from './containers';
 
 /**
  * A SUBTREE HEARD AS ONE STOP (C# twin: LowerMergeSemantics): a host, and the child lowered inside it,

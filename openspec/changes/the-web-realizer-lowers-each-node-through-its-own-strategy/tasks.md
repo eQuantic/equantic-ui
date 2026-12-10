@@ -69,7 +69,7 @@ names. A pin that moves anywhere else is a defect of the group, not a regenerati
 - [x] 4.4 `interaction.ts` (`.Interaction.cs`): pressable, link, hoverable, dropTarget,
       contextTarget, adjustable, progress, liveRegion, group, navigable, shortcut, draggable,
       dragDismiss, presence, loopMotion, inView, inFlow, simulated, opacityMask.
-- [ ] 4.5 `containers.ts` (`.Containers.cs`): box, row, column, stack, grid, adaptive, pinned,
+- [x] 4.5 `containers.ts` (`.Containers.cs`): box, row, column, stack, grid, adaptive, pinned,
       safeArea, anchored, scrollView, overlay, positioned, flexible, spacer, layoutId, and the
       layout questions (`fills`, `layerCore`, `capsAt`, `cappedByTheStack`, `fixedSize`).
       `WrapperLayoutTransparencyTests` reads them here.

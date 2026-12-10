@@ -3,21 +3,16 @@
  * strategy, which calls the function of the family that lowers it.
  */
 
-import { boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
-import type { PressableNode, VisualNodeValue } from '../nodes';
+import type { VisualNodeValue } from '../nodes';
 import type { NodeKind } from '../node-kinds.generated';
-import { lowerAdaptive, lowerAnchored, lowerBox, lowerCameraPreview, lowerCanvas, lowerCodeSurface, lowerCustomLayout, lowerDragItem, lowerDropZone, lowerFlex, lowerFlexible, lowerGrid, lowerInherited, lowerLayoutBuilder, lowerListener, lowerOverlay, lowerPinned, lowerRawGestureDetector, lowerSafeArea, lowerScrollView, lowerSheetSurface, lowerSortable, lowerSortableItem, lowerSpacer, lowerStack, lowerTableViewport, lowerWebFrame, placeChild } from './families';
+import { lowerCameraPreview, lowerCanvas, lowerCodeSurface, lowerCustomLayout, lowerDragItem, lowerDropZone, lowerInherited, lowerLayoutBuilder, lowerListener, lowerRawGestureDetector, lowerSheetSurface, lowerSortable, lowerSortableItem, lowerTableViewport, lowerWebFrame } from './families';
+import { adaptiveStrategy, anchoredStrategy, boxStrategy, flexStrategy, flexibleStrategy, gridStrategy, layoutIdStrategy, overlayStrategy, pinnedStrategy, positionedStrategy, safeAreaStrategy, scrollViewStrategy, spacerStrategy, stackStrategy } from './containers';
 import { adjustableStrategy, contextTargetStrategy, dragDismissStrategy, draggableStrategy, dropTargetStrategy, groupStrategy, hoverableStrategy, inFlowStrategy, inViewStrategy, linkStrategy, liveRegionStrategy, loopMotionStrategy, navigableStrategy, opacityMaskStrategy, presenceStrategy, pressableStrategy, progressStrategy, shortcutStrategy, simulatedStrategy } from './interaction';
 import { textEntryStrategy, textStrategy } from './text';
 import { drawingStrategy, iconStrategy, imageStrategy, spinnerStrategy, vectorStrategy } from './graphics';
 import { descriptionPartStrategy, excludeSemanticsStrategy, labelPartStrategy, mergeSemanticsStrategy, semanticsStrategy } from './semantics';
 import { installStrategies, type LoweringStrategy } from './registry';
-import { comboboxOf } from './styles';
-import { frameOf, lowerNode, walkState } from './walk';
-
-const flexStrategy: LoweringStrategy<'row' | 'column'> = {
-  lower: (node, context, _horizontalAxis, path) => lowerFlex(node, context, path),
-};
+import { frameOf, lowerNode } from './walk';
 
 /**
  * Every kind the vocabulary declares, or `tsc` fails naming the one with no entry: the browser's half of "one door per
@@ -25,23 +20,17 @@ const flexStrategy: LoweringStrategy<'row' | 'column'> = {
  * guarantee from a visitor, which the client cannot have because class names do not survive bundling.
  */
 const STRATEGIES = {
-  box: { lower: (node, context, _horizontalAxis, path) => lowerBox(node, context, path) },
+  box: boxStrategy,
   row: flexStrategy,
   column: flexStrategy,
   text: textStrategy,
   textEntry: textEntryStrategy,
-  overlay: {
-    lower: (node, context, _horizontalAxis, path) => lowerOverlay(node, context, path),
-    settle: (node, lowered, mark) => {
-      if (node.modal !== false && node.open !== false) containerLowered(mark, lowered);
-      else boundaryLowered(mark);
-    },
-  },
+  overlay: overlayStrategy,
   pressable: pressableStrategy,
-  flexible: { lower: (node, context, horizontalAxis, path) => lowerFlexible(node, context, horizontalAxis, path) },
-  spacer: { lower: (node, _context, horizontalAxis) => lowerSpacer(node, horizontalAxis) },
+  flexible: flexibleStrategy,
+  spacer: spacerStrategy,
   sheetSurface: { lower: (node, context, horizontalAxis, path) => lowerSheetSurface(node, context, horizontalAxis, path) },
-  scrollView: { lower: (node, context, horizontalAxis, path) => lowerScrollView(node, context, horizontalAxis, path) },
+  scrollView: scrollViewStrategy,
   tableViewport: { lower: (node, context, _horizontalAxis, path) => lowerTableViewport(node, context, path) },
   // Outside a viewport a cell has nothing to be placed against: it is its child (C# twin).
   tableViewCell: { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') },
@@ -69,38 +58,16 @@ const STRATEGIES = {
     lower: (node, context, _horizontalAxis, path) =>
       lowerCustomLayout(node, node.multiChildDelegate, [node.laidOutChild], context, path),
   },
-  // Outside a custom layout an id says nothing, and the node is its child's.
-  layoutId: { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') },
+  layoutId: layoutIdStrategy,
   drawing: drawingStrategy,
   spinner: spinnerStrategy,
-  stack: { lower: (node, context, _horizontalAxis, path) => lowerStack(node, context, path) },
-  grid: { lower: (node, context, _horizontalAxis, path) => lowerGrid(node, context, path) },
-  adaptive: {
-    // A container placing it waits for it with a rule, and it is placed like one written in the container; a
-    // parent with no rule of its own for a direct child has it lowered as asked, on the same axis (a flex, a grid
-    // and a stack place their children themselves).
-    lower: (node, context, horizontalAxis, path) => {
-      const rule = walkState.placing;
-      if (rule) {
-        walkState.placing = null;
-        return lowerAdaptive(node, path, (arm, armPath) => placeChild(arm, armPath, context, rule), context);
-      }
-      return lowerAdaptive(node, path, (arm, armPath) => lowerNode(arm, context, horizontalAxis, armPath), context);
-    },
-  },
+  stack: stackStrategy,
+  grid: gridStrategy,
+  adaptive: adaptiveStrategy,
   shortcut: shortcutStrategy,
-  pinned: { lower: (node, context, _horizontalAxis, path) => lowerPinned(node, context, path) },
-  safeArea: { lower: (node, context, _horizontalAxis, path) => lowerSafeArea(node, context, path) },
-  anchored: {
-    lower: (node, context, _horizontalAxis, path) => lowerAnchored(node, context, path),
-    // A combobox: the trigger a listbox hangs from, whose element took the role when the node was lowered (C# twin,
-    // #2061). A text entry at the anchor is named through the entry, and is a control already.
-    settle: (node, lowered, mark) => {
-      const combobox = node.panelRole === 'listbox' && node.anchor.nodeKind === 'pressable' ? comboboxOf(lowered) : null;
-      if (combobox) controlLowered(mark, combobox, !!(node.anchor as PressableNode).label);
-      else otherLowered(mark, node.nodeKind);
-    },
-  },
+  pinned: pinnedStrategy,
+  safeArea: safeAreaStrategy,
+  anchored: anchoredStrategy,
   adjustable: adjustableStrategy,
   progress: progressStrategy,
   liveRegion: liveRegionStrategy,
@@ -128,8 +95,7 @@ const STRATEGIES = {
   // is the element engine's to track, which drives the browser from E3b.
   inherited: { lower: (node, context, horizontalAxis, path) => lowerInherited(node, context, horizontalAxis, path) },
   inView: inViewStrategy,
-  // Outside a Stack there is no anchor frame — degrade to the child (parity with the realizers).
-  positioned: { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') },
+  positioned: positionedStrategy,
   component: {
     lower: (node, context, horizontalAxis, path) => {
       // A FRAME OF A LIVE TREE built it already, through the owner's boundary and with the server's
