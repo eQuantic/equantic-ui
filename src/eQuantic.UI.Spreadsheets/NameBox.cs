@@ -10,8 +10,9 @@ namespace eQuantic.UI.Spreadsheets;
 /// address, or the size of the range a drag is drawing (<c>5R x 3C</c>, in the app's language), and a way to
 /// go somewhere. A press takes the keyboard with the address selected; Enter goes to a cell, a range, rows
 /// or columns and hands the keyboard back to the grid, or keeps a text that names nothing, marks the box
-/// invalid and says so under it, seen and heard (#1078); Escape puts the address back. A reference wider than the box scrolls, and the caret is kept in
-/// view. F5 and Ctrl+G (⌃G on a Mac) bring the keyboard here from the grid while a name box is mounted.
+/// invalid and says so under it, seen and heard (#1078); Escape puts the address back. A reference wider than
+/// the box scrolls, and the caret is kept in view. F5 and Ctrl+G (⌃G on a Mac) bring the keyboard here from the
+/// grid while a name box is mounted.
 /// </summary>
 public sealed class NameBox : StatefulComponent
 {

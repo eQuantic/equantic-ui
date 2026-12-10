@@ -242,7 +242,13 @@ public class SpreadsheetBarsTests
 
             NameBoxField(host).Should().Match<SemanticNode>(node =>
                 node.Invalid && node.Description == "A referência não é válida" && node.Value == "B0");
-            TextsDrawn(host.LastFrame!).Should().Contain("A referência não é válida", "the words are drawn under the box");
+            TextsDrawn(host.LastFrame!).Should().Contain("A referência não é válida", "the words are drawn");
+            var box = NameBoxField(host).Bounds;
+            var words = host.LastFrame!.OverlayRoots.SelectMany(Descendants)
+                .Single(node => node.Source is Text { Content: "A referência não é válida" }).Bounds;
+            words.Y.Should().BeGreaterThanOrEqualTo(box.Y + box.Height, "under the box");
+            // From the box's start, or the window's margin where the box stands at the window's edge.
+            words.X.Should().BeInRange(box.X, box.X + box.Width, "beneath the box");
             said.Where(each => each.Text == "A referência não é válida").Should().ContainSingle(
                 "the words are announced when they appear");
             Frame(host, 4000);

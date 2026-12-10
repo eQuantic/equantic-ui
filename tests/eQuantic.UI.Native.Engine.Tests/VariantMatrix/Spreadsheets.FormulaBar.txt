@@ -13,6 +13,8 @@
 </div>
 <textarea class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Formula bar">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -75,6 +77,8 @@ FormulaBar 0 0 480x32
 </div>
 <textarea class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Formula bar">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>

@@ -52,6 +52,8 @@
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Code editor">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -216,6 +218,8 @@ CodeEditor 0 0 480x800
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:17px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Code editor">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -380,6 +384,8 @@ CodeEditor 0 0 480x800
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Code editor">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -544,6 +550,8 @@ CodeEditor 0 0 480x800
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Code editor">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -708,6 +716,8 @@ CodeEditor 0 0 480x800
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:23px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Code editor">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -872,6 +882,8 @@ CodeEditor 0 0 480x800
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:21px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Code editor">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -1036,6 +1048,8 @@ CodeEditor 0 0 480x800
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:24px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Code editor">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -1200,6 +1214,8 @@ CodeEditor 0 0 480x800
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Code editor">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
