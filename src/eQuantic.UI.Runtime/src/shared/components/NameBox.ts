@@ -1,4 +1,4 @@
-import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, CodeGrid, CodeSurface, EdgeInsets, EntryLines, Point, ScrollView, SdkStrings, SheetController, SheetPalette, Size, SizeValue, StatefulComponent, Text, UiComponent } from "../runtime-exports";
+import { $eq, $TypeRoleValue, Anchored, Box, BoxStyle, BuildContext, CodeGrid, CodeSurface, ContentStyle, CornerRadii, EdgeInsets, EntryLines, LiveRegion, Point, ScrollView, SdkStrings, SheetController, SheetPalette, Size, SizeValue, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
 
 export class NameBox extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Spreadsheets.NameBox';
@@ -37,11 +37,14 @@ export class NameBox extends StatefulComponent {
         let shown = box.typing ? box.entry.document.line(0) : this.label();
         let text = box.typing ? new EntryLines(box.entry, box.grid, Point.zero, NameBox.boxType, palette, true) : new Box(new BoxStyle({ padding: padding }), new Text(shown, NameBox.boxType, palette.cellText, 1));
         let height = Math.fround(Math.fround(type.lineHeight + padding.top) + padding.bottom);
-        let surface = new CodeSurface(new Box(new BoxStyle({ width: SizeValue.fixed(Math.max(this._viewportWidth, Math.fround(Math.fround(Math.fround(Math.ceil(measure(shown)) + padding.start) + padding.end) + 2))), height: SizeValue.fixed(height) }), text), box, { onChanged: () => this.controller.refresh(), label: SdkStrings.nameBox, caretColor: palette.cellText });
-        return new Box(new BoxStyle({ width: this._config.width, height: SizeValue.fixed(Math.fround(height + 2)), background: palette.cellBackground, borderColor: box.invalid ? theme.colors('destructive').base : palette.gridline, borderWidth: box.invalid ? 2 : 1, clip: true }), new ScrollView(surface, 'horizontal', { width: SizeValue.fill, onViewportChanged: (width: number) => {
+        let surface = new CodeSurface(new Box(new BoxStyle({ width: SizeValue.fixed(Math.max(this._viewportWidth, Math.fround(Math.fround(Math.fround(Math.ceil(measure(shown)) + padding.start) + padding.end) + 2))), height: SizeValue.fixed(height) }), text), box, { onChanged: () => this.controller.refresh(), label: SdkStrings.nameBox, caretColor: palette.cellText, invalid: box.invalid, description: box.invalid ? SdkStrings.invalidReference : null });
+        let field = new Box(new BoxStyle({ width: this._config.width, height: SizeValue.fixed(Math.fround(height + 2)), background: palette.cellBackground, borderColor: box.invalid ? theme.colors('destructive').base : palette.gridline, borderWidth: box.invalid ? 2 : 1, clip: true }), new ScrollView(surface, 'horizontal', { width: SizeValue.fill, onViewportChanged: (width: number) => {
             if (Math.abs(Math.fround(width - this._viewportWidth)) < 1) return;
             this.setState(() => this._viewportWidth = width);
         } }));
+        let invalid = theme.colors('destructive');
+        let message: VisualNode = box.invalid ? new Box(new BoxStyle({ background: invalid.subtle, borderColor: invalid.base, borderWidth: 1, cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(8, 4), foreground: invalid.onSubtle, content: new ContentStyle({ role: 'caption', maxLines: 1 }) }), new Text(SdkStrings.invalidReference)) : new Box();
+        return new Anchored(field, new LiveRegion(message), { open: true, placement: 'bottomStart' });
     }
 
     adoptConfig(next: UiComponent) {

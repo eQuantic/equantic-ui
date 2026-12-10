@@ -310,4 +310,35 @@ describe('the formula bar and the name box beside a sheet', () => {
       expect(bar.textContent, `the bar shows ${typed}`).toContain(typed);
     }
   });
+
+  it('says under the box that a Go To names nothing, in a status that was there before its words (#1078)', async () => {
+    const { sheet, box } = await mount();
+    const status = box.querySelector('[role="status"]') as HTMLElement;
+    expect(status, 'the region is there before it has anything to say').not.toBeNull();
+    expect(status.textContent).toBe('');
+
+    const model = sheet.nameBox as unknown as {
+      focusChanged(focused: boolean): void;
+      handleText(text: string): boolean;
+      handleKey(key: string, modifiers: number, convention: string, clipboard: unknown): boolean;
+    };
+    model.focusChanged(true);
+    model.handleText('B0');
+    model.handleKey('Enter', 0, 'standard', null);
+    sheet.refresh();
+    await settle();
+
+    const door = box.querySelector('textarea.eq-code-input') as HTMLTextAreaElement;
+    expect(door.getAttribute('aria-invalid')).toBe('true');
+    expect(box.querySelector(`[id="${door.getAttribute('aria-describedby')}"]`)!.textContent).toBe("Reference isn't valid");
+    expect(box.querySelector('[role="status"]'), 'the same region').toBe(status);
+    expect(status.textContent).toBe("Reference isn't valid");
+
+    model.handleText('7');
+    sheet.refresh();
+    await settle();
+    expect(door.hasAttribute('aria-invalid')).toBe(false);
+    expect(door.hasAttribute('aria-describedby')).toBe(false);
+    expect(status.textContent).toBe('');
+  });
 });

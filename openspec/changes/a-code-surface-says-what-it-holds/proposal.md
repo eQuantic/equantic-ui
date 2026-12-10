@@ -44,8 +44,8 @@ None.
 ## Impact
 
 - **Vocabulary** (`eQuantic.UI.Primitives`, contract): `CodeSurface.Invalid` and `CodeSurface.Description`,
-  declared in `PublicAPI.Unshipped.txt`; the `UI.CodeSurface` factory widened with them; the runtime's node
-  twin.
+  declared in `PublicAPI.Unshipped.txt`, initializers as a text entry's are (its factory takes neither); the
+  runtime's node twins.
 - **Web realizer**: `WebLoweringVisitor.LowerCodeSurface` and the runtime's `lowerCodeSurface` write the state
   and the description twin.
 - **Photon**: `SemanticsVisitor.Visit(CodeSurface)`. The shells are untouched: each already reads a node's

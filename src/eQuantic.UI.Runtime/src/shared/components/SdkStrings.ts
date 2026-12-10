@@ -189,6 +189,10 @@ export class SdkStrings {
         return $eq.str('SdkResources', 'NameBox');
     }
 
+    static get invalidReference(): string {
+        return $eq.str('SdkResources', 'InvalidReference');
+    }
+
     static get addToSelection(): string {
         return $eq.str('SdkResources', 'AddToSelection');
     }

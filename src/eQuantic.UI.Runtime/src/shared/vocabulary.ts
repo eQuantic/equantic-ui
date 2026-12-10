@@ -1005,6 +1005,10 @@ export class CodeSurface extends VisualNode {
   model: unknown;
   onChanged: (() => void) | null = null;
   label: string | null = null;
+  /** Why the text is invalid, or how to fill it (C# `CodeSurface.Description`). */
+  description: string | null = null;
+  /** What the surface holds fails validation (C# `CodeSurface.Invalid`). */
+  invalid = false;
   autofocus = false;
   /** What the surface offers at its caret (C# `CodeSurface.Options`), over the code, at `optionsOrigin`. */
   options: VisualChild | null = null;

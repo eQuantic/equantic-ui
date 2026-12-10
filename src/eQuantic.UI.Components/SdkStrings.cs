@@ -280,6 +280,10 @@ public static class SdkStrings
     /// <summary>The name box's accessible name.</summary>
     public static string NameBox => SdkResources.NameBox;
 
+    /// <summary>What the name box says when Go To names nothing in the grid, as Excel's "Reference isn't valid"
+    /// (#1078).</summary>
+    public static string InvalidReference => SdkResources.InvalidReference;
+
     /// <summary>The size of the range a drag is drawing, as the name box shows it while it lasts: rows by
     /// columns, in the letters Excel uses in the app's language ("5R x 3C").</summary>
     public static string RangeSize(int rows, int columns) =>

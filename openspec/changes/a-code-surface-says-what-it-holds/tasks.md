@@ -2,30 +2,30 @@
 
 ## 1. The vocabulary
 
-- [ ] 1.1 `CodeSurface.Invalid` and `CodeSurface.Description`, documented as a text entry's; the `UI.CodeSurface`
-      factory widened with both; the runtime's node twin; the `PublicAPI` lines; verify a build with zero
-      warnings and `DeveloperSurfaceContractTests` unchanged
+- [x] 1.1 `CodeSurface.Invalid` and `CodeSurface.Description`, documented as a text entry's, initializers as its
+      are; the runtime's node twins; the `PublicAPI` lines; verify a build with zero warnings and
+      `DeveloperSurfaceContractTests` unchanged
 
 ## 2. A code surface on the web
 
-- [ ] 2.1 The runtime's `lowerCodeSurface`: the door's `aria-invalid`, the hidden twin present from the first paint
+- [x] 2.1 The runtime's `lowerCodeSurface`: the door's `aria-invalid`, the hidden twin present from the first paint
       and `aria-describedby` to it, by the text entry's id rule; verify a runtime spec for the spec's "An invalid
       code surface on both targets", "A described code surface on both targets" and "No description", A/B
       against the lowering before it
-- [ ] 2.2 The server's `LowerCodeSurface` writes the same; a parity fixture case for an invalid code surface with a
+- [x] 2.2 The server's `LowerCodeSurface` writes the same; a parity fixture case for an invalid code surface with a
       description; regenerate (`EQ_UPDATE_PARITY_FIXTURE=1`), review the diff, and verify
       `ComponentParityFixtureTests` and `component-parity.spec.ts`
 
 ## 3. A code surface on Photon
 
-- [ ] 3.1 `Visit(CodeSurface)` passes `Invalid` and `Description`; verify a semantics test for the same three
+- [x] 3.1 `Visit(CodeSurface)` passes `Invalid` and `Description`; verify a semantics test for the same three
       scenarios on Photon and a `SemanticsParityTests` case comparing both targets, A/B against the walk before it
 
 ## 4. The name box says a Go To names nothing
 
-- [ ] 4.1 `SdkStrings.InvalidReference` in the default, `pt`, `pt-BR` and `es` resources, and the TypeScript twin
+- [x] 4.1 `SdkStrings.InvalidReference` in the default, `pt`, `pt-BR` and `es` resources, and the TypeScript twin
       (`EQ_UPDATE_SDK_STRINGS_TS=1`); verify the strings tests
-- [ ] 4.2 `NameBox` wraps its box in an always-open anchored panel holding a polite live region, which holds the
+- [x] 4.2 `NameBox` wraps its box in an always-open anchored panel holding a polite live region, which holds the
       balloon while `SheetNameBox.Invalid`, and sets the surface's `Invalid` and `Description`; regenerate the
       transpiled twins (`EQ_UPDATE_TRANSPILED=1`); verify on Photon (`SheetGoToTests` or `SpreadsheetComponentTests`)
       and in the runtime the spec's "A name that names nothing, in Portuguese" (announced once, never on the first

@@ -149,6 +149,9 @@ public class SemanticsParityTests(ITestOutputHelper output)
         // A field whose value fails its validation says so as its state on both targets (#1967).
         yield return new("case text-input invalid",
             () => new TextInput("ana@", _ => { }, title: "Email", error: "Enter a whole address"));
+        // So does a code surface, and its description is heard after its name and value on both (#1078).
+        yield return new("case code-surface invalid", () => CodeSurfaceOf("B0", invalid: true, description: "Reference isn't valid"));
+        yield return new("case code-surface", () => CodeSurfaceOf("B7", invalid: false, description: null));
         yield return new("case editable combobox", () => EditableComboBox(open: true));
         yield return new("case editable combobox closed", () => EditableComboBox(open: false));
         yield return new("case editable combobox beside a word", () =>
@@ -486,4 +489,14 @@ public class SemanticsParityTests(ITestOutputHelper output)
             (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, uiCulture);
         }
     }
+
+    /// <summary>A one-line code surface holding <paramref name="text"/>, named "Name box".</summary>
+    private static VisualNode CodeSurfaceOf(string text, bool invalid, string? description) =>
+        new CodeSurface(new Text(text, TypeRole.BodyM),
+            new eQuantic.UI.Code.CodeEditorController(text, eQuantic.UI.Code.CodeLanguages.PlainText) { SingleLine = true })
+        {
+            Label = "Name box",
+            Invalid = invalid,
+            Description = description,
+        };
 }
