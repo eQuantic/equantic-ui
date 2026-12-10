@@ -3,6 +3,7 @@
   "AdaptiveNode",
   "Adjustable",
   "Anchored",
+  "AppLifecycleRelay",
   "AppThemeExtensions",
   "ArtworkPattern",
   "BadgeTheme",

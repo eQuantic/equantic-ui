@@ -284,6 +284,8 @@ export { WebPhotoLibrary } from './devices/photo-library';
 export { registerDeviceCapabilities } from './devices/register';
 // The process's dispatcher, null where there is one thread: a twin that asks for it runs at once.
 export { UiDispatcher } from './devices/ui-dispatcher';
+// The twin of the C# relay every target reports its lifecycle through (#1566).
+export { AppLifecycleRelay } from './devices/app-lifecycle';
 export type { PickedImage } from './devices/photo-library';
 
 // The bases an app's custom layout delegate extends (#1556).
