@@ -54,6 +54,9 @@ public class SheetValueReaderTests
     [InlineData("=7*6")]
     [InlineData("Item 1")]
     [InlineData("5%x")]
+    [InlineData("5,")]
+    [InlineData("1,,000")]
+    [InlineData("1,000,")]
     public void English_ReadsText(string input) =>
         Read(input, "en-US").Should().Be(SheetValue.FromText(input));
 
@@ -65,6 +68,7 @@ public class SheetValueReaderTests
         Read("1.000,5", "pt-BR").Should().Be(SheetValue.FromNumber(1000.5));
         Read("1.00,5", "pt-BR").Should().Be(SheetValue.FromText("1.00,5"));
         Read("1,000", "pt-BR").Should().Be(SheetValue.FromNumber(1), "a comma is the decimal separator in Portuguese");
+        Read("5.", "pt-BR").Should().Be(SheetValue.FromText("5."), "a group separator stands between two digits");
     }
 
     [Fact]
@@ -100,6 +104,7 @@ public class SheetValueReaderTests
     {
         Read("14:30", "pt-BR").Should().Be(SheetValue.FromSerial(14.5 / 24));
         Read("2:30 PM", "en-US").Should().Be(SheetValue.FromSerial(14.5 / 24));
+        Read("3 PM", "en-US").Should().Be(SheetValue.FromSerial(15.0 / 24), "an hour and its PM are a clock, never today at three");
         Read("14:30", "pt-BR").Kind.Should().Be(SheetValueKind.Date);
     }
 
@@ -146,5 +151,6 @@ public class SheetValueReaderTests
         Read("   ", "en-US").Should().Be(SheetValue.FromText("   "));
         Read("#nope", "en-US").Should().Be(SheetValue.FromText("#nope"));
         default(SheetValue).Text.Should().BeEmpty();
+        default(SheetValue).Should().Be(SheetValue.Empty, "a value never built is the empty one, to equality too");
     }
 }

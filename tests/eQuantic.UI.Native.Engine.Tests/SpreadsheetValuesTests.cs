@@ -23,9 +23,9 @@ public class SpreadsheetValuesTests
 
     private static readonly string Long = new string('x', 20) + " a text much wider than its column " + new string('y', 10);
 
-    private static (PhotonHost Host, SheetController Sheet) Open(Action<SheetDocument> fill)
+    private static (PhotonHost Host, SheetController Sheet) Open(Action<SheetDocument> fill, int cols = 8)
     {
-        var sheet = new SheetController(rows: 40, cols: 8);
+        var sheet = new SheetController(rows: 40, cols: cols);
         var before = CultureInfo.CurrentCulture;
         try
         {
@@ -112,16 +112,12 @@ public class SpreadsheetValuesTests
         var (bLeft, _) = Edges(host, sheet, 1);
         var (eLeft, _) = Edges(host, sheet, 4);
 
-        var text = TextNode(host, Long).Bounds;
-        text.X.Should().BeApproximately(bLeft + Inset, 2f);
-        text.Width.Should().BeGreaterThan(Column, "the text runs past its own cell");
-        var run = Descendants(host.LastFrame!.Root)
-            .Where(node => node.Source is Box { Style.Clip: true } && node.Children.Any(child => Descendants(child).Any(d => d.Source is Text t && t.Content == Long)))
-            .Last()   // the innermost box that clips it: the cells it runs over
-            .Bounds;
-        run.Right.Should().BeApproximately(eLeft, 2f, "the text is cut where the first cell in use starts, inside its padding");
-        CellBox(host, sheet, new CellRef(1, 2)).Style.Background.Should().BeNull("the text's cell paints the ground it runs over");
-        CellBox(host, sheet, new CellRef(2, 2)).Style.Background.Should().NotBeNull();
+        // Every cell of the run draws its slice of the text, where the text stands, and cuts it at its own box.
+        var slices = Descendants(host.LastFrame!.Root).Where(node => node.Source is Text t && t.Content == Long).ToList();
+        slices.Should().HaveCount(3, "B2, C2 and D2 each draw their slice");
+        slices.Should().OnlyContain(node => Math.Abs(node.Bounds.X - (bLeft + Inset)) <= 2f, "every slice stands where the text starts");
+        var laidOut = Descendants(host.LastFrame!.Root).First(node => node.Children.Contains(slices[0])).Bounds;
+        laidOut.Right.Should().BeApproximately(eLeft - Inset, 2f, "laid out to the run's end, inside its padding");
 
         CellBox(host, sheet, new CellRef(1, 1)).Style.BorderSides.Should().Be(BorderSides.Top | BorderSides.Bottom | BorderSides.Start,
             "no gridline at the end of the cell the text leaves");
@@ -129,8 +125,34 @@ public class SpreadsheetValuesTests
         CellBox(host, sheet, new CellRef(1, 3)).Style.BorderSides.Should().Be(BorderSides.Top | BorderSides.Bottom | BorderSides.End,
             "the last cell it runs over keeps the gridline before the cell in use");
         CellBox(host, sheet, new CellRef(2, 2)).Style.BorderSides.Should().Be(BorderSides.All, "a row it does not reach keeps every line");
-        Descendants(host.LastFrame!.Root).Count(node => node.Source is Text t && t.Content == Long).Should().Be(1,
-            "the empty cells it runs over hold nothing of it, to a reader as to the eye");
+        CellBox(host, sheet, new CellRef(1, 2)).Style.Background.Should().NotBeNull("every cell keeps its own ground");
+        CellBox(host, sheet, new CellRef(1, 2)).Style.Clip.Should().BeTrue("and cuts its slice at its own edges");
+        host.Semantics().Count(node => (node.Label ?? "").Contains("much wider than its column")).Should().Be(1,
+            "only the text's own cell is heard: the cells it runs over read blank");
+    }
+
+    [Fact]
+    public void AText_StillShows_WhenItsCellIsScrolledOutOfTheWindow()
+    {
+        // A text that runs over thirty narrow columns, and the window scrolled past its own cell and the table's
+        // overscan: the cells it runs over are built without it, and draw it themselves.
+        var longer = string.Concat(Enumerable.Repeat("a long note running far ", 20));
+        var (host, sheet) = Open(document =>
+        {
+            document.SetCell(new CellRef(1, 1), longer);
+            for (var col = 0; col < 8; col++) document.SetColWidth(col, 60);
+        }, cols: 60);
+        ISheetSurfaceModel model = sheet;
+        for (var i = 0; i < 20; i++) model.HandleKey("ArrowRight", KeyModifiers.None, KeyboardConvention.Standard, null);
+        host.Invalidate();
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        host.RenderFrame(new DisplayListBuilder(), 48);
+
+        var shown = Descendants(host.LastFrame!.Root).Where(node => node.Source is Text t && t.Content == longer).ToList();
+        shown.Should().NotBeEmpty("a cell the text runs over draws it even when the text's own cell is not built");
+        Descendants(host.LastFrame!.Root)
+            .Where(node => node.Source is Box { Style.BorderWidth: 0.5f } box && box.Style.Background == null)
+            .Should().BeEmpty("no cell is left without its ground");
     }
 
     [Fact]

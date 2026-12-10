@@ -28,7 +28,7 @@ public class SheetValueTwinTests
         "10/12/2026", "12/10/2026", "14:30", "2:30 PM", "14:30:15", "10/12/2026 14:30", "2026-12-10", "1/2", "3-4", "1 2",
         "Dec 10, 2026", "10 Dec 2026", "March 2026", "10.12.2026", "10 de dezembro de 2026", "Mon", "Item 1",
         "TRUE", "true", "verdadeiro", "FALSO", "wahr", "Faux", "#N/A", "#div/0!", "#name?", "#nope", "=7*6", "", "   ",
-        "-", "%", "5%x",
+        "-", "%", "5%x", "5,", "1,,000", "1,000,", "5.", "3 PM", "10 de dezembro",
     ];
 
     /// <summary>The words each culture's strings hand the reader for true and false.</summary>

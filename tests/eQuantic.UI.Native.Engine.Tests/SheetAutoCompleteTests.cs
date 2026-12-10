@@ -103,9 +103,13 @@ public class SheetAutoCompleteTests
     [Fact]
     public void NumbersAndDatesInTheColumn_AreNeverOffered()
     {
-        var sheet = Column("2026-12-10", "100");
-        Model(sheet).HandleText("2");
+        // Starts that are no numbers themselves, so only the column's values can keep them from being offered.
+        var sheet = Column("2026-12-10", "-100");
+        Model(sheet).HandleText("2026-");
+        sheet.Entry.Document.Text.Should().Be("2026-", "a date is never offered");
 
-        sheet.Entry.Document.Text.Should().Be("2");
+        Model(sheet).HandleKey("Escape", KeyModifiers.None, KeyboardConvention.Standard, null);
+        Model(sheet).HandleText("-");
+        sheet.Entry.Document.Text.Should().Be("-", "a number is never offered");
     }
 }

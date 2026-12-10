@@ -20,8 +20,7 @@ public class SheetFillTwinTests
     private static void OnBun() =>
         Skip.IfNot(JsExecutor.EngineName == "bun", "The twin runs in the embedded Bun, and the engine here is not Bun.");
 
-    /// <summary>Each column of the sheet from row 2: its source, then how far the handle is dragged and whether the
-    /// copy is swapped in. Row 1 is left empty for a fill that counts back.</summary>
+    /// <summary>Each column's source cells, from row 2. Row 1 is left empty for a fill that counts back.</summary>
     private static string[][] Sources(string culture) => culture == "pt-BR"
         ?
         [

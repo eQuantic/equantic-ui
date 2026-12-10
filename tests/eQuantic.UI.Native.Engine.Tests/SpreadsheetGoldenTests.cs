@@ -86,7 +86,8 @@ public class SpreadsheetGoldenTests
         Changed(host);
         host.RenderFrame(new DisplayListBuilder(), 50);
 
-        // The assertion beside the image: the note is one text, drawn past its cell, and the number is hashes.
+        // The assertion beside the image: the note is drawn by its cell and by the two it runs over, each its own
+        // slice, and the number is hashes.
         var shown = new List<string>();
         void Walk(Framework.LayoutNode node)
         {
@@ -94,7 +95,7 @@ public class SpreadsheetGoldenTests
             foreach (var child in node.Children) Walk(child);
         }
         Walk(host.LastFrame!.Root);
-        shown.Should().ContainSingle(text => text == "A note longer than its column runs on");
+        shown.Count(text => text == "A note longer than its column runs on").Should().Be(3);
         shown.Should().Contain(text => text.Length > 3 && text.All(c => c == '#'));
         Render(host, "sheet-values-spill");
     }

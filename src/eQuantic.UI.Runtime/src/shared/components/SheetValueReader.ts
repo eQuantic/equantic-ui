@@ -11,6 +11,31 @@ export class SheetValueReader {
     trueWord!: string;
     falseWord!: string;
     static numberStyle: number = 231;
+    static $slots: any = null;
+    static $failure: any = null;
+
+    static $init(): any {
+        if (SheetValueReader.$slots === null) {
+            if (SheetValueReader.$failure !== null) throw SheetValueReader.$failure;
+            let $slots: any = SheetValueReader.$slots = {};
+            try {
+                $slots.default = null;
+                $slots.default = new SheetValueReader();
+            } catch ($error) {
+                SheetValueReader.$slots = null;
+                throw SheetValueReader.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Sheet.SheetValueReader', $error);
+            }
+        }
+        return SheetValueReader.$slots;
+    }
+
+    static get default(): SheetValueReader {
+        return SheetValueReader.$init().default;
+    }
+
+    static set default(value: SheetValueReader) {
+        SheetValueReader.$init().default = value;
+    }
 
     read(input: string) {
         if (input.length === 0) return SheetValue.empty;
@@ -78,6 +103,13 @@ export class SheetValueReader {
             }
         }
         let whole = $eq.text.trim($eq.text.substring(body, start, end - start | 0));
+        for (let i = 0; i < whole.length; i = i + 1 | 0) {
+            let digit = whole[i] >= '0' && whole[i] <= '9';
+            if (digit) continue;
+            if (i === 0 || i === (whole.length - 1 | 0)) return false;
+            let before = whole[i - 1 | 0] >= '0' && whole[i - 1 | 0] <= '9';
+            if (!before) return false;
+        }
         let groups = SheetValueReader.groups(whole);
         if (groups.length < 2) return true;
         let value: any; 
@@ -113,7 +145,10 @@ export class SheetValueReader {
     }
 
     static hasClock(text: string) {
-        return text.indexOf(':') >= 0 || $eq.text.indexOf(text, $eq.text.dateTimeFormat(false).timeSeparator, 'ordinal') >= 0;
+        if (text.indexOf(':') >= 0 || $eq.text.indexOf(text, $eq.text.dateTimeFormat(false).timeSeparator, 'ordinal') >= 0) return true;
+        let am = $eq.text.format($eq.time.dateTime.of(2023, 1, 1, 1, 0, 0), 'tt');
+        let pm = $eq.text.format($eq.time.dateTime.of(2023, 1, 1, 13, 0, 0), 'tt');
+        return am.length > 0 && $eq.text.endsWith(text, am, 'ordinalIgnoreCase') || pm.length > 0 && $eq.text.endsWith(text, pm, 'ordinalIgnoreCase');
     }
 
     toString(): string {

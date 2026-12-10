@@ -8,7 +8,7 @@ namespace eQuantic.UI.Sheet;
 /// </summary>
 public readonly record struct SheetValue
 {
-    private SheetValue(SheetValueKind kind, double number, string text, SheetError error)
+    private SheetValue(SheetValueKind kind, double number, string? text, SheetError error)
     {
         Kind = kind;
         Number = number;
@@ -26,28 +26,29 @@ public readonly record struct SheetValue
 
     private readonly string? _text;
 
-    /// <summary>A text's characters; empty for the other kinds, and for a value never built.</summary>
+    /// <summary>A text's characters; empty for the other kinds, and for a value never built. Only a text keeps any, so
+    /// <c>default</c> is <see cref="Empty"/>, to equality as to every member.</summary>
     public string Text => _text ?? "";
 
     /// <summary>An error's code; <see cref="SheetError.None"/> for the other kinds.</summary>
     public SheetError Error { get; }
 
-    public static SheetValue Empty => new(SheetValueKind.Empty, 0, "", SheetError.None);
+    public static SheetValue Empty => new(SheetValueKind.Empty, 0, null, SheetError.None);
 
-    public static SheetValue FromNumber(double number) => new(SheetValueKind.Number, number, "", SheetError.None);
+    public static SheetValue FromNumber(double number) => new(SheetValueKind.Number, number, null, SheetError.None);
 
     public static SheetValue FromText(string text) => new(SheetValueKind.Text, 0, text, SheetError.None);
 
-    public static SheetValue FromBoolean(bool value) => new(SheetValueKind.Boolean, value ? 1 : 0, "", SheetError.None);
+    public static SheetValue FromBoolean(bool value) => new(SheetValueKind.Boolean, value ? 1 : 0, null, SheetError.None);
 
     /// <summary>A date and its time of day, as their serial.</summary>
     public static SheetValue FromDate(DateTime date) =>
-        new(SheetValueKind.Date, (date - Epoch).TotalDays, "", SheetError.None);
+        new(SheetValueKind.Date, (date - Epoch).TotalDays, null, SheetError.None);
 
     /// <summary>A date's serial as it is, a time of day alone being its fraction of a day.</summary>
-    public static SheetValue FromSerial(double serial) => new(SheetValueKind.Date, serial, "", SheetError.None);
+    public static SheetValue FromSerial(double serial) => new(SheetValueKind.Date, serial, null, SheetError.None);
 
-    public static SheetValue FromError(SheetError error) => new(SheetValueKind.Error, 0, "", error);
+    public static SheetValue FromError(SheetError error) => new(SheetValueKind.Error, 0, null, error);
 
     /// <summary>Whether a sum counts it: a number or a date.</summary>
     public bool IsNumeric => Kind == SheetValueKind.Number || Kind == SheetValueKind.Date;

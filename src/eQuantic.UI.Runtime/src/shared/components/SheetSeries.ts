@@ -30,7 +30,9 @@ export class SheetSeries {
             if (counts !== series) return;
             let points: number[] = [];
             for (const value of $eq.collections.sequenceWalk(values)) $eq.collections.listAdd(points, value.number);
-            this._time = dates && $eq.collections.item(values, 0).number < 1 && $eq.collections.item(values, 0).number >= 0;
+            let time = dates;
+            for (const value of $eq.collections.sequenceWalk(values)) time = time && value.number >= 0 && value.number < 1;
+            this._time = time;
             [this._start, this._step] = SheetSeries.trend(points, this._time ? 1.0 / 24 : 1);
             this._kind = numbers ? SheetSeries.numberLine : SheetSeries.dateLine;
             let percent = numbers;
@@ -48,10 +50,12 @@ export class SheetSeries {
                 $eq.collections.listAdd(at, index);
             }
             if (at.length !== count) continue;
+            let step = count > 1 ? SheetSeries.mod(at[1] - at[0] | 0, names.length) : 1;
+            for (let i = 2; i < count; i = i + 1 | 0) if (SheetSeries.mod(at[i] - at[i - 1 | 0] | 0, names.length) !== step) return;
             this._names = names;
             this._kind = SheetSeries.nameLine;
             this._start = at[0];
-            this._step = count > 1 ? SheetSeries.mod(at[1] - at[0] | 0, names.length) : 1;
+            this._step = step;
             this._case = SheetSeries.caseOf(inputs);
             let dotless = true;
             for (const input of $eq.collections.sequenceWalk(inputs)) dotless = dotless && !$eq.text.trim(input).endsWith('.');
@@ -64,7 +68,7 @@ export class SheetSeries {
             let head: any; let tail: any; 
             if ($eq.collections.item(values, i).kind !== 'text' || !($o => (head = $o.head, tail = $o.tail, $o.$))(SheetSeries.splitNumber($eq.collections.item(inputs, i)))) return;
             if (i === 0) prefix = head; else if (head !== prefix) return;
-            if (i === 0) this._digits = tail.length;
+            if (i === 0 && tail.length > 1 && tail[0] === '0') this._digits = tail.length;
             $eq.collections.listAdd(found, $eq.num.realParse(tail, 'double', undefined, true));
         }
         [this._start, this._step] = SheetSeries.trend(found, 1);

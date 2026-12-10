@@ -20,6 +20,9 @@ public sealed class SheetValueReader
 {
     private const NumberStyles NumberStyle = NumberStyles.Float | NumberStyles.AllowThousands;
 
+    /// <summary>The reader a document starts with: English's words, until a component hands the app's language's.</summary>
+    public static SheetValueReader Default { get; } = new();
+
     public SheetValueReader(string trueWord = "TRUE", string falseWord = "FALSE")
     {
         TrueWord = trueWord;
@@ -125,6 +128,16 @@ public sealed class SheetValueReader
             }
         }
         var whole = body.Substring(start, end - start).Trim();
+        // .NET takes a separator anywhere in the whole part (5, and 1,,000 are 5 and 1000), and the culture
+        // writes one only between two digits.
+        for (var i = 0; i < whole.Length; i++)
+        {
+            var digit = whole[i] >= '0' && whole[i] <= '9';
+            if (digit) continue;
+            if (i == 0 || i == whole.Length - 1) return false;
+            var before = whole[i - 1] >= '0' && whole[i - 1] <= '9';
+            if (!before) return false;
+        }
         var groups = Groups(whole);
         if (groups.Count < 2) return true;
         if (!double.TryParse(whole, NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out var value)) return false;
@@ -173,6 +186,17 @@ public sealed class SheetValueReader
         return marked;
     }
 
-    private static bool HasClock(string text) =>
-        text.IndexOf(':') >= 0 || text.IndexOf(DateTimeFormatInfo.CurrentInfo.TimeSeparator, StringComparison.Ordinal) >= 0;
+    /// <summary>Whether a text holds a clock's marks: a colon, the culture's time separator, or its AM or PM at the end
+    /// (<c>3 PM</c>). .NET's <c>TimeOnly</c> also reads a date's words as midnight, so a text without them is no
+    /// time of day.</summary>
+    private static bool HasClock(string text)
+    {
+        if (text.IndexOf(':') >= 0 || text.IndexOf(DateTimeFormatInfo.CurrentInfo.TimeSeparator, StringComparison.Ordinal) >= 0)
+            return true;
+        // The culture's designators, as a time's picture writes them: the browser holds no AMDesignator.
+        var am = new DateTime(2023, 1, 1, 1, 0, 0).ToString("tt", CultureInfo.CurrentCulture);
+        var pm = new DateTime(2023, 1, 1, 13, 0, 0).ToString("tt", CultureInfo.CurrentCulture);
+        return (am.Length > 0 && text.EndsWith(am, StringComparison.OrdinalIgnoreCase))
+            || (pm.Length > 0 && text.EndsWith(pm, StringComparison.OrdinalIgnoreCase));
+    }
 }

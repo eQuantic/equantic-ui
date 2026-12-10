@@ -1,4 +1,4 @@
-import { $eq, $SheetAxisValue, $SheetValueKindValue, $TypeRoleValue, Box, BoxStyle, BuildContext, CellRef, Column, Draggable, EdgeInsets, EntryLines, LeadingSpans, Motion, Point, Positioned, Row, SdkStrings, SheetController, SheetDocument, SheetGrid, SheetPalette, SheetRange, SheetSurface, SheetValueReader, Size, SizeValue, Stack, StatefulComponent, TableOffset, TableRange, TableScroll, TableScrollRequest, TableView, TableViewCell, Text, UiComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $SheetAxisValue, $SheetValueKindValue, $TypeRoleValue, Box, BoxStyle, BuildContext, CellRef, Column, Draggable, EdgeInsets, EntryLines, ExcludeSemantics, LeadingSpans, Motion, Point, Positioned, Row, SdkStrings, SheetController, SheetDocument, SheetGrid, SheetPalette, SheetRange, SheetSurface, SheetValueReader, Size, SizeValue, Stack, StatefulComponent, TableOffset, TableRange, TableScroll, TableScrollRequest, TableView, TableViewCell, Text, UiComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 
 export class Spreadsheet extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Spreadsheets.Spreadsheet';
@@ -66,7 +66,7 @@ export class Spreadsheet extends StatefulComponent {
         this._runs.clear();
         this._before.clear();
         let reader = document.reader;
-        let ours = (reader === this._reader) || reader.trueWord === 'TRUE' && reader.falseWord === 'FALSE';
+        let ours = (reader === this._reader) || (reader === SheetValueReader.default);
         if (ours && (reader.trueWord !== SdkStrings.sheetTrue || reader.falseWord !== SdkStrings.sheetFalse)) {
             this._reader = new SheetValueReader(SdkStrings.sheetTrue, SdkStrings.sheetFalse);
             document.reader = this._reader;
@@ -211,17 +211,20 @@ export class Spreadsheet extends StatefulComponent {
 
     sheetCell(cell: CellRef, document: SheetDocument, palette: SheetPalette) {
         let shown = document.shown(cell);
-        let sides = 15;
         if (shown.length === 0) {
-            let last: any; 
-            if (!((last = this.runningOver(cell, document)) != null)) return Spreadsheet.cellBox(palette, sides, true, null);
-            sides = last ? 1 | 4 | 2 : 1 | 4;
-            return Spreadsheet.cellBox(palette, sides, true, null, false);
+            let before = this.before(cell, document);
+            if (before < 0) return Spreadsheet.cellBox(palette, 15, null);
+            let source = new CellRef(cell.row, before);
+            let reach = this.run(source, document);
+            if (reach < cell.col) return Spreadsheet.cellBox(palette, 15, null);
+            let through = reach === cell.col ? 1 | 4 | 2 : 1 | 4;
+            let slice = Spreadsheet.slice(source, cell, reach, document, new Text(document.shown(source), Spreadsheet.cellType, palette.cellText, 1));
+            return Spreadsheet.cellBox(palette, through, new ExcludeSemantics(slice));
         }
         if (shown.includes('\n')) {
             let lines = new Column(0);
             for (const line of $eq.text.split(shown, '\n')) lines.add(new Text(line, Spreadsheet.cellType, palette.cellText, 1));
-            return Spreadsheet.cellBox(palette, sides, true, lines);
+            return Spreadsheet.cellBox(palette, 15, lines);
         }
         let value = document.getValue(cell);
         let measure: any; 
@@ -231,16 +234,22 @@ export class Spreadsheet extends StatefulComponent {
         }
         let text = new Text(shown, Spreadsheet.cellType, palette.cellText, 1);
         let run = this.run(cell, document);
-        if (run === cell.col) return Spreadsheet.cellBox(palette, sides, true, Spreadsheet.aligned(text, value.kind));
-        let past = 0;
-        for (let col = cell.col + 1 | 0; col <= run; col = col + 1 | 0) past = Math.fround(past + document.colWidth(col));
-        let spill = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fill });
-        $eq.collections.listAdd(spill.children, new Positioned(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: palette.cellBackground, padding: Spreadsheet.cellPadding, clip: true }), Spreadsheet.aligned(text, value.kind)), 0, -past, 0, 0));
-        return new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: palette.cellBackground, borderColor: palette.gridline, borderWidth: 0.5, borderSides: 1 | 4 | 8 }), spill);
+        if (run === cell.col) return Spreadsheet.cellBox(palette, 15, Spreadsheet.aligned(text, value.kind));
+        return Spreadsheet.cellBox(palette, 1 | 4 | 8, Spreadsheet.slice(cell, cell, run, document, text));
     }
 
-    static cellBox(palette: SheetPalette, sides: number, clip: boolean, content: any, ground: boolean = true) {
-        return new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: ground ? palette.cellBackground : null, borderColor: palette.gridline, borderWidth: 0.5, borderSides: sides, padding: Spreadsheet.cellPadding, clip: clip }), content);
+    static slice(source: CellRef, cell: CellRef, run: number, document: SheetDocument, text: Text) {
+        let before = 0;
+        for (let col = source.col; col < cell.col; col = col + 1 | 0) before = Math.fround(before + document.colWidth(col));
+        let across = 0;
+        for (let col = source.col; col <= run; col = col + 1 | 0) across = Math.fround(across + document.colWidth(col));
+        let slice = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fill });
+        $eq.collections.listAdd(slice.children, new Positioned(Spreadsheet.aligned(text, 'text'), 0, Math.fround(Math.fround(before + document.colWidth(cell.col)) - across), 0, -before));
+        return slice;
+    }
+
+    static cellBox(palette: SheetPalette, sides: number, content: any) {
+        return new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: palette.cellBackground, borderColor: palette.gridline, borderWidth: 0.5, borderSides: sides, padding: Spreadsheet.cellPadding, clip: true }), content);
     }
 
     static aligned(text: Text, kind: $SheetValueKindValue) {
@@ -264,20 +273,13 @@ export class Spreadsheet extends StatefulComponent {
             let shown = document.shown(cell);
             let needed = shown.includes('\n') ? 0 : Math.fround(measure(shown) + Spreadsheet.inset);
             let width = document.colWidth(cell.col);
-            while (width < needed && (run + 1 | 0) < document.cols && !document.hasValue(new CellRef(cell.row, run + 1 | 0))) {
+            while (width < needed && (run - cell.col | 0) < Spreadsheet.runReach && (run + 1 | 0) < document.cols && !document.hasValue(new CellRef(cell.row, run + 1 | 0))) {
                 run = run + 1 | 0;
                 width = Math.fround(width + document.colWidth(run));
             }
         }
         $eq.mapSet(this._runs, cell.key, run);
         return run;
-    }
-
-    runningOver(cell: CellRef, document: SheetDocument) {
-        let col = this.before(cell, document);
-        if (col < 0) return null;
-        let run = this.run(new CellRef(cell.row, col), document);
-        return run >= cell.col ? run === cell.col : null;
     }
 
     before(cell: CellRef, document: SheetDocument) {

@@ -78,3 +78,4 @@ eQuantic.UI.Sheet.SheetController.FillClear.get -> eQuantic.UI.Sheet.SheetRange?
 eQuantic.UI.Sheet.SheetSeries.At(int position) -> string!
 eQuantic.UI.Sheet.SheetSeries
 eQuantic.UI.Sheet.SheetSeries.SheetSeries(System.Collections.Generic.IReadOnlyList<string!>! inputs, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetValue>! values, eQuantic.UI.Sheet.SheetValueReader! reader, bool series = true) -> void
+static eQuantic.UI.Sheet.SheetValueReader.Default.get -> eQuantic.UI.Sheet.SheetValueReader!

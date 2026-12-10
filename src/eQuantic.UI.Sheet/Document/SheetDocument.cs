@@ -88,7 +88,7 @@ public sealed class SheetDocument
         }
     }
 
-    private SheetValueReader _reader = new();
+    private SheetValueReader _reader = SheetValueReader.Default;
 
     private static bool IsWord(string text, SheetValueReader reader) =>
         string.Equals(text, reader.TrueWord, StringComparison.OrdinalIgnoreCase)

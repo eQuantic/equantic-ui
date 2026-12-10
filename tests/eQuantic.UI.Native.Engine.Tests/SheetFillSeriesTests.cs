@@ -122,6 +122,35 @@ public class SheetFillSeriesTests
     }
 
     [Fact]
+    public void ANumberedText_KeepsLeadingZeros_AndAddsNone()
+    {
+        var sheet = Sheet("en-US", ("B5", "Item 10"), ("C2", "Item 007"));
+        InCulture("en-US", () => Drag(sheet, "B5", "B3"));
+        InCulture("en-US", () => Drag(sheet, "C2", "C3"));
+
+        Column(sheet, "B3", 2).Should().Equal("Item 8", "Item 9");
+        sheet.Document.GetCell(Cell("C3")).Should().Be("Item 008");
+    }
+
+    [Fact]
+    public void NamesThatDoNotStepEvenly_AreCopied()
+    {
+        var sheet = Sheet("en-US", ("B2", "Mon"), ("B3", "Wed"), ("B4", "Thu"));
+        InCulture("en-US", () => Drag(sheet, "B2:B4", "B7"));
+
+        Column(sheet, "B5", 3).Should().Equal("Mon", "Wed", "Thu");
+    }
+
+    [Fact]
+    public void ATimeBesideADate_KeepsTheDates()
+    {
+        var sheet = Sheet("en-US", ("B2", "6:00 AM"), ("B3", "1/2/1900 6:00 AM"));
+        InCulture("en-US", () => Drag(sheet, "B2:B3", "B4"));
+
+        sheet.Document.GetValue(Cell("B4")).Number.Should().BeGreaterThan(1, "a line of a time and a date steps by days");
+    }
+
+    [Fact]
     public void ATimeOfDay_CountsOnByTheHour()
     {
         var sheet = Sheet("pt-BR", ("B2", "14:30"));

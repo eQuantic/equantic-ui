@@ -12,7 +12,7 @@ export class SheetDocument {
         this.version = 0;
         this.rows = 0;
         this.cols = 0;
-        this._reader = new SheetValueReader();
+        this._reader = SheetValueReader.default;
         this.calculator = null;
         this.rows = Math.max(1, rows);
         this.cols = Math.max(1, Math.min(cols, 16384));

@@ -56,7 +56,9 @@ public sealed class SheetSeries
             if (counts != series) return;
             var points = new List<double>();
             foreach (var value in values) points.Add(value.Number);
-            _time = dates && values[0].Number < 1 && values[0].Number >= 0;
+            var time = dates;
+            foreach (var value in values) time = time && value.Number >= 0 && value.Number < 1;
+            _time = time;
             // One time of day counts on by the hour, as Excel's does; one date by the day; one number by one.
             (_start, _step) = Trend(points, _time ? 1.0 / 24 : 1);
             _kind = numbers ? NumberLine : DateLine;
@@ -78,10 +80,14 @@ public sealed class SheetSeries
                 at.Add(index);
             }
             if (at.Count != count) continue;
+            // Names that do not step evenly are no series, and are copied.
+            var step = count > 1 ? Mod(at[1] - at[0], names.Length) : 1;
+            for (var i = 2; i < count; i++)
+                if (Mod(at[i] - at[i - 1], names.Length) != step) return;
             _names = names;
             _kind = NameLine;
             _start = at[0];
-            _step = count > 1 ? Mod(at[1] - at[0], names.Length) : 1;
+            _step = step;
             _case = CaseOf(inputs);
             var dotless = true;
             foreach (var input in inputs) dotless = dotless && !input.Trim().EndsWith('.');
@@ -96,7 +102,9 @@ public sealed class SheetSeries
             if (values[i].Kind != SheetValueKind.Text || !SplitNumber(inputs[i], out var head, out var tail)) return;
             if (i == 0) prefix = head;
             else if (head != prefix) return;
-            if (i == 0) _digits = tail.Length;
+            // A number written with leading zeros keeps its width (Item 007, Item 008); one without keeps none
+            // (Item 10 counts back to Item 9).
+            if (i == 0 && tail.Length > 1 && tail[0] == '0') _digits = tail.Length;
             found.Add(double.Parse(tail, CultureInfo.InvariantCulture));
         }
         (_start, _step) = Trend(found, 1);

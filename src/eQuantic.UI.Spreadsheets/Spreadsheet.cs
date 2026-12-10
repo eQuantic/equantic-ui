@@ -143,7 +143,7 @@ public sealed class Spreadsheet : StatefulComponent
         // A cell reads true and false in the app's language, as Excel does (#987): the engine holds no strings. Only
         // the engine's default reader, or the one set here, is replaced: a reader the app gave keeps its words.
         var reader = document.Reader;
-        var ours = ReferenceEquals(reader, _reader) || (reader.TrueWord == "TRUE" && reader.FalseWord == "FALSE");
+        var ours = ReferenceEquals(reader, _reader) || ReferenceEquals(reader, SheetValueReader.Default);
         if (ours && (reader.TrueWord != SdkStrings.SheetTrue || reader.FalseWord != SdkStrings.SheetFalse))
         {
             _reader = new SheetValueReader(SdkStrings.SheetTrue, SdkStrings.SheetFalse);
@@ -425,21 +425,29 @@ public sealed class Spreadsheet : StatefulComponent
     /// A cell of the sheet, from its value alone (#987): what it shows, at the end of the cell when its value is a
     /// number or a date, at its start when it is text and in its middle when it is a boolean or an error. A text
     /// wider than its cell runs over the empty cells after it, with no gridline through it, as far as it needs and
-    /// no further than the first cell in use; a number or a date wider than its cell shows <c>#</c> across it. Each
-    /// cell stays its own to a reader, and an empty one under a text reads blank. A cell paints its own ground, but
-    /// one under a text paints none: the text's cell paints the ground of all the cells it runs over, under the text,
-    /// for a cell after it in the row is drawn over it. The entry being typed into a cell is drawn over it, as a mark,
-    /// by the cell's editor.
+    /// no further than the first cell in use; a number or a date wider than its cell shows <c>#</c> across it. Every
+    /// cell of a run draws its own slice of the text, laid out across the whole run and cut by its own box, over its
+    /// own ground: the text shows whichever of them the table builds, a scroll that leaves the first one behind
+    /// included, and no cell is drawn over another's text. Only the text's own cell is heard: the others' slices are
+    /// passed over, so each cell stays its own to a reader, and an empty one under a text reads blank. The entry being
+    /// typed into a cell is drawn over it, as a mark, by the cell's editor.
     /// </summary>
     private VisualNode SheetCell(CellRef cell, SheetDocument document, SheetPalette palette)
     {
         var shown = document.Shown(cell);
-        var sides = BorderSides.All;
         if (shown.Length == 0)
         {
-            if (RunningOver(cell, document) is not { } last) return CellBox(palette, sides, clip: true, null);
-            sides = last ? BorderSides.Top | BorderSides.Bottom | BorderSides.End : BorderSides.Top | BorderSides.Bottom;
-            return CellBox(palette, sides, clip: true, null, ground: false);
+            var before = Before(cell, document);
+            if (before < 0) return CellBox(palette, BorderSides.All, null);
+            var source = new CellRef(cell.Row, before);
+            var reach = Run(source, document);
+            if (reach < cell.Col) return CellBox(palette, BorderSides.All, null);
+            var through = reach == cell.Col
+                ? BorderSides.Top | BorderSides.Bottom | BorderSides.End
+                : BorderSides.Top | BorderSides.Bottom;
+            var slice = Slice(source, cell, reach, document,
+                new Text(document.Shown(source), CellType, palette.CellText, maxLines: 1));
+            return CellBox(palette, through, new ExcludeSemantics(slice));
         }
         if (shown.Contains('\n'))
         {
@@ -448,7 +456,7 @@ public sealed class Spreadsheet : StatefulComponent
             var lines = new Column(gap: 0);
             foreach (var line in shown.Split('\n'))
                 lines.Add(new Text(line, CellType, palette.CellText, maxLines: 1));
-            return CellBox(palette, sides, clip: true, lines);
+            return CellBox(palette, BorderSides.All, lines);
         }
 
         var value = document.GetValue(cell);
@@ -459,46 +467,40 @@ public sealed class Spreadsheet : StatefulComponent
         }
         var text = new Text(shown, CellType, palette.CellText, maxLines: 1);
         var run = Run(cell, document);
-        if (run == cell.Col) return CellBox(palette, sides, clip: true, Aligned(text, value.Kind));
-
-        // The text runs past the cell's end: drawn on the cells' ground in a box as wide as the cells it runs over,
-        // inside the gridlines, and cut at their end.
-        var past = 0f;
-        for (var col = cell.Col + 1; col <= run; col++) past += document.ColWidth(col);
-        var spill = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
-        spill.Children.Add(new Positioned(new Box(new BoxStyle
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Background = palette.CellBackground,
-            Padding = CellPadding,
-            Clip = true,
-        }, Aligned(text, value.Kind)), top: 0, end: -past, bottom: 0, start: 0));
-        return new Box(new BoxStyle
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Background = palette.CellBackground,
-            BorderColor = palette.Gridline,
-            BorderWidth = 0.5f,
-            BorderSides = BorderSides.Top | BorderSides.Bottom | BorderSides.Start,
-        }, spill);
+        if (run == cell.Col) return CellBox(palette, BorderSides.All, Aligned(text, value.Kind));
+        return CellBox(palette, BorderSides.Top | BorderSides.Bottom | BorderSides.Start, Slice(cell, cell, run, document, text));
     }
 
-    private static Box CellBox(SheetPalette palette, BorderSides sides, bool clip, VisualNode? content, bool ground = true) =>
+    /// <summary>The part of <paramref name="source"/>'s text that falls in <paramref name="cell"/>: the text laid out
+    /// from <paramref name="source"/>'s start to the end of the run's last column, <paramref name="run"/>, placed where
+    /// it stands relative to <paramref name="cell"/>, which cuts it.</summary>
+    private static Stack Slice(CellRef source, CellRef cell, int run, SheetDocument document, Text text)
+    {
+        var before = 0f;
+        for (var col = source.Col; col < cell.Col; col++) before += document.ColWidth(col);
+        var across = 0f;
+        for (var col = source.Col; col <= run; col++) across += document.ColWidth(col);
+        var slice = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        slice.Children.Add(new Positioned(Aligned(text, SheetValueKind.Text),
+            top: 0, end: before + document.ColWidth(cell.Col) - across, bottom: 0, start: -before));
+        return slice;
+    }
+
+    private static Box CellBox(SheetPalette palette, BorderSides sides, VisualNode? content) =>
         new(new BoxStyle
         {
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
-            Background = ground ? palette.CellBackground : null,
+            Background = palette.CellBackground,
             BorderColor = palette.Gridline,
             BorderWidth = 0.5f,
             BorderSides = sides,
             Padding = CellPadding,
-            Clip = clip,
+            Clip = true,
         }, content);
 
-    /// <summary>A cell's text where its value's kind stands it, centred in the row's height.</summary>
+    /// <summary>A cell's text where its value's kind stands it across the cell, and at the top of the cell's padding,
+    /// which sets the body's line in the middle of a row of the default height.</summary>
     private static Row Aligned(Text text, SheetValueKind kind)
     {
         var row = new Row(gap: 0)
@@ -539,7 +541,8 @@ public sealed class Spreadsheet : StatefulComponent
             var shown = document.Shown(cell);
             var needed = shown.Contains('\n') ? 0 : measure(shown) + Inset;
             var width = document.ColWidth(cell.Col);
-            while (width < needed && run + 1 < document.Cols && !document.HasValue(new CellRef(cell.Row, run + 1)))
+            while (width < needed && run - cell.Col < RunReach && run + 1 < document.Cols
+                && !document.HasValue(new CellRef(cell.Row, run + 1)))
             {
                 run++;
                 width += document.ColWidth(run);
@@ -547,16 +550,6 @@ public sealed class Spreadsheet : StatefulComponent
         }
         _runs[cell.Key] = run;
         return run;
-    }
-
-    /// <summary>Whether an empty cell lies under the text of a cell before it in its row: null when it does not, and
-    /// whether it is the last cell that text runs over when it does.</summary>
-    private bool? RunningOver(CellRef cell, SheetDocument document)
-    {
-        var col = Before(cell, document);
-        if (col < 0) return null;
-        var run = Run(new CellRef(cell.Row, col), document);
-        return run >= cell.Col ? run == cell.Col : (bool?)null;
     }
 
     /// <summary>The column of the cell in use nearest before an empty <paramref name="cell"/> in its row, −1 when none
