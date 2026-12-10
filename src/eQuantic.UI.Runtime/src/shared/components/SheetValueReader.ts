@@ -1,0 +1,104 @@
+import { $eq, $SheetErrorValue, SheetValue, TimeOnly } from "../runtime-exports";
+
+export class SheetValueReader {
+    constructor(trueWord: string = 'TRUE', falseWord: string = 'FALSE') {
+        this.trueWord = null!;
+        this.falseWord = null!;
+        this.trueWord = trueWord;
+        this.falseWord = falseWord;
+    }
+
+    trueWord!: string;
+    falseWord!: string;
+    static numberStyle: number = 231;
+
+    read(input: string) {
+        if (input.length === 0) return SheetValue.empty;
+        let text = $eq.text.trim(input);
+        if (text.length === 0) return SheetValue.fromText(input);
+        let error: $SheetErrorValue = SheetValue.errorOf(text);
+        if (error !== 'none') return SheetValue.fromError(error);
+        if ($eq.text.equals(text, this.trueWord, 'ordinalIgnoreCase')) return SheetValue.fromBoolean(true);
+        if ($eq.text.equals(text, this.falseWord, 'ordinalIgnoreCase')) return SheetValue.fromBoolean(false);
+        let misgrouped = false;
+        if (SheetValueReader.hasDigit(text)) {
+            let body = text;
+            let percent = body.endsWith('%');
+            if (percent) body = $eq.text.trimEnd($eq.text.substring(body, 0, body.length - 1 | 0));
+            let number: any; 
+            if (((number = $eq.num.realTryParse(body, 'double', SheetValueReader.numberStyle)) !== undefined || ((number = 0), false)) && !(Math.abs(number) === Infinity)) {
+                if (SheetValueReader.groupedAsTheCultureWrites(body)) return SheetValue.fromNumber(percent ? number / 100 : number);
+                misgrouped = true;
+            }
+            if (percent) return SheetValue.fromText(input);
+        }
+        if (misgrouped && $eq.text.numberFormat(false).numberGroupSeparator !== $eq.text.dateTimeFormat(false).dateSeparator) return SheetValue.fromText(input);
+        if (!SheetValueReader.writtenAsADate(text)) return SheetValue.fromText(input);
+        let time!: TimeOnly; 
+        if (SheetValueReader.hasClock(text) && ((time = ($eq.time.timeOnly.tryParse(text))!) !== undefined || ((time = $eq.time.timeOnly.minValue()), false))) return SheetValue.fromSerial(time.toTimeSpan().totalDays);
+        let date: any; 
+        if (((date = ($eq.time.dateTime.tryParse(text))!) !== undefined || ((date = $eq.time.dateTime.minValue()), false))) return SheetValue.fromDate(date);
+        return SheetValue.fromText(input);
+    }
+
+    static hasDigit(text: string) {
+        for (const c of text.split('')) if (c >= '0' && c <= '9') return true;
+        return false;
+    }
+
+    static groupedAsTheCultureWrites(body: string) {
+        let format = $eq.text.numberFormat(false);
+        let start = 0;
+        if ($eq.text.startsWith(body, format.negativeSign, 'ordinal')) start = format.negativeSign.length; else if ($eq.text.startsWith(body, format.positiveSign, 'ordinal')) start = format.positiveSign.length;
+        let end = $eq.text.indexOf(body, format.numberDecimalSeparator, start, 'ordinal');
+        if (end < 0) end = body.length;
+        for (let i = start; i < end; i = i + 1 | 0) {
+            if (body[i] === 'e' || body[i] === 'E') {
+                end = i;
+                break;
+            }
+        }
+        let whole = $eq.text.trim($eq.text.substring(body, start, end - start | 0));
+        let groups = SheetValueReader.groups(whole);
+        if (groups.length < 2) return true;
+        let value: any; 
+        if (!((value = $eq.num.realTryParse(whole, 'double', 64)) !== undefined || ((value = 0), false))) return false;
+        let written = SheetValueReader.groups($eq.text.format(value, 'N0', undefined, undefined, 'double'));
+        if (written.length !== groups.length) return false;
+        for (let i = 1; i < groups.length; i = i + 1 | 0) if (groups[i] !== written[i]) return false;
+        return true;
+    }
+
+    static groups(text: string) {
+        let groups: number[] = [];
+        let run = 0;
+        for (const c of text.split('')) {
+            if (c >= '0' && c <= '9') run = run + 1 | 0; else if (run > 0) {
+                $eq.collections.listAdd(groups, run);
+                run = 0;
+            }
+        }
+        if (run > 0) $eq.collections.listAdd(groups, run);
+        return groups;
+    }
+
+    static writtenAsADate(text: string) {
+        let format = $eq.text.dateTimeFormat(false);
+        let marked = false;
+        for (const c of text.split('')) {
+            if ((/^\p{L}$/u.test(c))) return true;
+            if (c >= '0' && c <= '9' || $eq.text.isWhiteSpace(c)) continue;
+            if (c === '/' || c === '-' || c === ':' || format.dateSeparator.indexOf(c) >= 0 || format.timeSeparator.indexOf(c) >= 0) marked = true; else return false;
+        }
+        return marked;
+    }
+
+    static hasClock(text: string) {
+        return text.indexOf(':') >= 0 || $eq.text.indexOf(text, $eq.text.dateTimeFormat(false).timeSeparator, 'ordinal') >= 0;
+    }
+
+    toString(): string {
+        return 'eQuantic.UI.Sheet.SheetValueReader';
+    }
+}
+

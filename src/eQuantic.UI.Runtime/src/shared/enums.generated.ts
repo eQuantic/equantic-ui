@@ -212,9 +212,14 @@ export type SheetEditModeValue = 'enter' | 'edit';
 
 export type SheetEntryViewValue = 'cell' | 'formulaBar';
 
+export type SheetErrorValue =
+  'none' | 'null' | 'divideByZero' | 'value' | 'reference' | 'name' | 'number' | 'notAvailable';
+
 export type SheetMotionValue = 'cell' | 'dataEdge' | 'rowBoundary' | 'sheetBoundary';
 
 export type SheetMoveValue = 'activeCell' | 'activeRange';
+
+export type SheetValueKindValue = 'empty' | 'number' | 'text' | 'boolean' | 'date' | 'error';
 
 export type SizeKindValue = 'hug' | 'fill' | 'fixed' | 'windowMinus';
 
@@ -333,8 +338,10 @@ export type {
     SheetEditKindValue as $SheetEditKindValue,
     SheetEditModeValue as $SheetEditModeValue,
     SheetEntryViewValue as $SheetEntryViewValue,
+    SheetErrorValue as $SheetErrorValue,
     SheetMotionValue as $SheetMotionValue,
     SheetMoveValue as $SheetMoveValue,
+    SheetValueKindValue as $SheetValueKindValue,
     SizeKindValue as $SizeKindValue,
     SizeVariantValue as $SizeVariantValue,
     TableCellRoleValue as $TableCellRoleValue,

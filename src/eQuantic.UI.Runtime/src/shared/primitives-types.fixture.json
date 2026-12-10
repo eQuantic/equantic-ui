@@ -247,6 +247,8 @@
   "SheetSummary",
   "SheetSurface",
   "SheetTheme",
+  "SheetValue",
+  "SheetValueReader",
   "Shortcut",
   "Simulated",
   "SingleChildLayoutDelegate",

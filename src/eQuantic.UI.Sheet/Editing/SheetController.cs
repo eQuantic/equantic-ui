@@ -381,41 +381,43 @@ public sealed class SheetController : ISheetSurfaceModel
         return false;
     }
 
-    /// <summary>The ranges, the document's version and the culture's way of writing a number <see cref="Summary"/>
-    /// was last read at, and what it answered.</summary>
+    /// <summary>The ranges and the document's version <see cref="Summary"/> was last read at, and what it
+    /// answered.</summary>
     private readonly List<SheetRange> _summaryRanges = new();
     private int _summaryAt = -1;
-    private string _summaryCulture = "";
     private SheetSummary _summary;
 
     /// <summary>
     /// What a status bar shows of the selection: the cells in use the ranges cover, counted once however many
-    /// ranges cover them, and of those the ones whose text reads as a plain number in the page's culture (a
-    /// sign, digits, the culture's decimal separator, an exponent, no thousands separator), with their sum and
-    /// their average; no sum and no average where the sum passes what a decimal holds. Values are text until
-    /// slice 5 types them. Read from the cells the ranges cover or from the cells in use, whichever are fewer,
-    /// so a whole sheet costs what it holds and a range dragged over a large sheet costs what it covers, and
-    /// read again only when the ranges, the document or the culture change.
+    /// ranges cover them, and of those the ones whose value is a number or a date (#987), with their sum and their
+    /// average; no sum and no average where the sum passes what a decimal holds. Read from the cells the ranges
+    /// cover or from the cells in use, whichever are fewer, so a whole sheet costs what it holds and a range dragged
+    /// over a large sheet costs what it covers, and read again only when the ranges or the document change: a value
+    /// was read in the culture it was written in, so a change of culture changes no sum.
     /// </summary>
     public SheetSummary Summary
     {
         get
         {
             var ranges = Ranges;
-            // What reading a number in the culture depends on, its minus and its decimal separator, as the culture
-            // writes them: a page holds its culture's name nowhere the browser's twin can read it.
-            var culture = (-1.5m).ToString(CultureInfo.CurrentCulture);
-            if (_summaryAt == Document.Version && _summaryCulture == culture && SameRanges(ranges)) return _summary;
+            if (_summaryAt == Document.Version && SameRanges(ranges)) return _summary;
             var count = 0;
             var numbers = 0;
             var sum = 0m;
             var fits = true;
-            void Read(string value)
+            void Read(SheetValue value)
             {
                 count++;
-                if (!decimal.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out var number)) return;
+                if (!value.IsNumeric) return;
                 numbers++;
                 if (!fits) return;
+                // A decimal holds less than 8e28; a double past it, or one that is no number, ends the sum.
+                if (!(Math.Abs(value.Number) < 7.9e28))
+                {
+                    fits = false;
+                    return;
+                }
+                var number = (decimal)value.Number;
                 if (number > 0 ? sum > decimal.MaxValue - number : sum < decimal.MinValue - number) fits = false;
                 else sum += number;
             }
@@ -432,15 +434,14 @@ public sealed class SheetController : ISheetSurfaceModel
                         {
                             var cell = new CellRef(row, col);
                             if (CoveredBefore(ranges, i, cell)) continue;
-                            var value = Document.GetCell(cell);
-                            if (value.Length > 0) Read(value);
+                            if (Document.HasValue(cell)) Read(Document.GetValue(cell));
                         }
                     }
                 }
             }
             else
             {
-                foreach (var (key, value) in Document.Cells)
+                foreach (var (key, value) in Document.Values)
                 {
                     if (CoveredBefore(ranges, ranges.Count, CellRef.FromKey(key))) Read(value);
                 }
@@ -448,7 +449,6 @@ public sealed class SheetController : ISheetSurfaceModel
             decimal? total = fits ? sum : null;
             _summary = new SheetSummary(count, numbers, total, fits && numbers > 0 ? sum / numbers : null);
             _summaryAt = Document.Version;
-            _summaryCulture = culture;
             _summaryRanges.Clear();
             _summaryRanges.AddRange(ranges);
             return _summary;
@@ -777,18 +777,18 @@ public sealed class SheetController : ISheetSurfaceModel
     public bool SetCell(CellRef cell, string value)
     {
         cell = Document.Clamp(cell);
-        var old = Document.GetCell(cell);
-        if (old == value) return false;
+        var old = Document.Snapshot(cell);
+        if (old.Input == value) return false;
         var selected = Selected();
+        Document.SetCell(cell, value);
         var edit = new SheetEdit
         {
             Kind = SheetEditKind.SetCells,
-            Before = new List<SheetCellSnapshot> { new(cell, old) },
-            After = new List<SheetCellSnapshot> { new(cell, value) },
+            Before = new List<SheetCellSnapshot> { old },
+            After = new List<SheetCellSnapshot> { Document.Snapshot(cell) },
             SelectionBefore = selected,
             SelectionAfter = selected,
         };
-        Document.SetCell(cell, value);
         Commit(edit);
         return true;
     }
@@ -817,11 +817,11 @@ public sealed class SheetController : ISheetSurfaceModel
                 for (var col = range.LeftCol; col <= range.RightCol; col++)
                 {
                     var cell = new CellRef(row, col);
-                    var old = Document.GetCell(cell);
-                    if (old == value) continue;
-                    edit.Before.Add(new SheetCellSnapshot(cell, old));
-                    edit.After.Add(new SheetCellSnapshot(cell, value));
+                    var old = Document.Snapshot(cell);
+                    if (old.Input == value) continue;
                     Document.SetCell(cell, value);
+                    edit.Before.Add(old);
+                    edit.After.Add(Document.Snapshot(cell));
                 }
             }
         }
@@ -945,11 +945,11 @@ public sealed class SheetController : ISheetSurfaceModel
             {
                 var cell = new CellRef(origin.Row + r, origin.Col + c);
                 if (!InBounds(cell)) continue;
-                var old = Document.GetCell(cell);
-                if (old == line[c]) continue;
-                edit.Before.Add(new SheetCellSnapshot(cell, old));
-                edit.After.Add(new SheetCellSnapshot(cell, line[c]));
+                var old = Document.Snapshot(cell);
+                if (old.Input == line[c]) continue;
                 Document.SetCell(cell, line[c]);
+                edit.Before.Add(old);
+                edit.After.Add(Document.Snapshot(cell));
             }
         }
         _others.Clear();
@@ -1065,11 +1065,11 @@ public sealed class SheetController : ISheetSurfaceModel
                     source.TopRow + Mod(row - source.TopRow, sourceRows),
                     source.LeftCol + Mod(col - source.LeftCol, sourceCols));
                 var value = Document.GetCell(from);
-                var old = Document.GetCell(cell);
-                if (old == value) continue;
-                edit.Before.Add(new SheetCellSnapshot(cell, old));
-                edit.After.Add(new SheetCellSnapshot(cell, value));
+                var old = Document.Snapshot(cell);
+                if (old.Input == value) continue;
                 Document.SetCell(cell, value);
+                edit.Before.Add(old);
+                edit.After.Add(Document.Snapshot(cell));
             }
         }
         if (edit.Before.Count == 0) return false;
@@ -1800,7 +1800,7 @@ public sealed class SheetController : ISheetSurfaceModel
         {
             case SheetEditKind.SetCells:
                 var cells = forward ? edit.After : edit.Before;
-                foreach (var snapshot in cells) Document.SetCell(snapshot.Cell, snapshot.Value);
+                foreach (var snapshot in cells) Document.Restore(snapshot);
                 break;
             case SheetEditKind.InsertRows:
                 if (forward) Document.ShiftRows(edit.At, edit.Count);
@@ -1811,7 +1811,7 @@ public sealed class SheetController : ISheetSurfaceModel
                 else
                 {
                     Document.ShiftRows(edit.At, edit.Count);
-                    foreach (var snapshot in edit.Removed) Document.SetCell(snapshot.Cell, snapshot.Value);
+                    foreach (var snapshot in edit.Removed) Document.Restore(snapshot);
                 }
                 break;
             case SheetEditKind.InsertCols:
@@ -1823,7 +1823,7 @@ public sealed class SheetController : ISheetSurfaceModel
                 else
                 {
                     Document.ShiftCols(edit.At, edit.Count);
-                    foreach (var snapshot in edit.Removed) Document.SetCell(snapshot.Cell, snapshot.Value);
+                    foreach (var snapshot in edit.Removed) Document.Restore(snapshot);
                 }
                 break;
             case SheetEditKind.ResizeRow:

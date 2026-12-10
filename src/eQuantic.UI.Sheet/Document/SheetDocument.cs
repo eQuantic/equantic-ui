@@ -1,14 +1,16 @@
 namespace eQuantic.UI.Sheet;
 
 /// <summary>
-/// The sheet's DATA: a sparse map of cell values plus per-row/per-column sizes. Values are strings
-/// — what the user typed is the truth a v1 spreadsheet keeps (a formula engine, number formats and
-/// cell styling are explicitly LATER; the fence is stated, not implied). Mutable, owned by the
-/// controller; every mutation goes through it so undo can capture the inverse.
+/// The sheet's DATA: a sparse map of cells plus per-row/per-column sizes. A cell keeps what was written into it, its
+/// input, and what that input means, its value (#987), read once when the input is written, in the culture the app
+/// runs in then, as Excel keeps it: by the <see cref="Reader"/>, or by the <see cref="Calculator"/> for an input it
+/// claims. Number formats and cell styling are LATER (slice 6). Mutable, owned by the controller; every mutation goes
+/// through it so undo can capture the inverse.
 /// </summary>
 public sealed class SheetDocument
 {
     private readonly Dictionary<long, string> _cells = new();
+    private readonly Dictionary<long, SheetValue> _values = new();
     private readonly Dictionary<int, float> _rowHeights = new();
     private readonly Dictionary<int, float> _colWidths = new();
 
@@ -48,23 +50,93 @@ public sealed class SheetDocument
     public const float DefaultRowHeight = 28f;
     public const float DefaultColWidth = 96f;
 
-    /// <summary>Cells that actually HOLD something — iteration for save, copy, and bounds.</summary>
+    /// <summary>Cells that actually HOLD something, by their inputs — iteration for save, copy, and bounds.</summary>
     public IReadOnlyDictionary<long, string> Cells => _cells;
 
+    /// <summary>The same cells, by their values.</summary>
+    public IReadOnlyDictionary<long, SheetValue> Values => _values;
+
+    /// <summary>What reads an input's value: the culture's words for true and false are the component's to hand.
+    /// Reading happens when an input is written, so a reader set later reads only what is written after it.</summary>
+    public SheetValueReader Reader { get; set; } = new();
+
+    /// <summary>What computes the inputs it claims, a formula engine (#989); without one every input is read by the
+    /// <see cref="Reader"/>, <c>=7*6</c> as text.</summary>
+    public ISheetCalculator? Calculator { get; set; }
+
+    /// <summary>What was written into <paramref name="cell"/>; empty when nothing was.</summary>
     public string GetCell(CellRef cell) =>
-        _cells.TryGetValue(cell.Key, out var value) ? value : "";
+        _cells.TryGetValue(cell.Key, out var input) ? input : "";
+
+    /// <summary>What <paramref name="cell"/>'s input means; <see cref="SheetValue.Empty"/> when it holds nothing.</summary>
+    public SheetValue GetValue(CellRef cell) =>
+        _values.TryGetValue(cell.Key, out var value) ? value : SheetValue.Empty;
 
     /// <summary>
-    /// Writes a cell DIRECTLY — the LOADING path (an app filling the sheet from its source), which
-    /// is deliberately not undoable. A user's edit goes through <see cref="SheetController.SetCell"/>,
-    /// which records the inverse. An empty value REMOVES the entry — sparse means empty is absent.
+    /// Writes a cell's input DIRECTLY — the LOADING path (an app filling the sheet from its source, as a user would
+    /// type it), which is deliberately not undoable — and reads its value. A user's edit goes through
+    /// <see cref="SheetController.SetCell"/>, which records the inverse. An empty input REMOVES the entry — sparse
+    /// means empty is absent.
     /// </summary>
-    public void SetCell(CellRef cell, string value)
+    public void SetCell(CellRef cell, string input)
     {
-        if (GetCell(cell) == value) return;
-        if (value.Length == 0) _cells.Remove(cell.Key);
-        else _cells[cell.Key] = value;
+        if (GetCell(cell) == input) return;
+        Write(cell, input, input.Length == 0 ? SheetValue.Empty : ValueOf(cell, input));
+    }
+
+    /// <summary>
+    /// Writes a cell's input and the value it holds, as they are: the loading path of an import that knows its
+    /// values (a workbook's cached results), and how undo puts a cell back as it was read. Not undoable.
+    /// </summary>
+    public void SetValue(CellRef cell, string input, SheetValue value)
+    {
+        if (GetCell(cell) == input && GetValue(cell) == value) return;
+        Write(cell, input, input.Length == 0 ? SheetValue.Empty : value);
+    }
+
+    /// <summary>A cell's input and value, captured for undo.</summary>
+    public SheetCellSnapshot Snapshot(CellRef cell) => new(cell, GetCell(cell), GetValue(cell));
+
+    /// <summary>Puts a cell back as a snapshot captured it, its value as it was read then.</summary>
+    internal void Restore(SheetCellSnapshot snapshot) => SetValue(snapshot.Cell, snapshot.Input, snapshot.Value);
+
+    /// <summary>What <paramref name="input"/> means written into <paramref name="cell"/>: the calculator's answer
+    /// when it claims the input, the reader's otherwise.</summary>
+    private SheetValue ValueOf(CellRef cell, string input) =>
+        Calculator is { } calculator && calculator.Claims(input)
+            ? calculator.Evaluate(cell, input, this)
+            : Reader.Read(input);
+
+    private void Write(CellRef cell, string input, SheetValue value)
+    {
+        if (input.Length == 0)
+        {
+            _cells.Remove(cell.Key);
+            _values.Remove(cell.Key);
+        }
+        else
+        {
+            _cells[cell.Key] = input;
+            _values[cell.Key] = value;
+        }
         Version++;
+        Recalculate(cell);
+    }
+
+    /// <summary>Evaluates again, in the calculator's order, every claimed cell whose value follows
+    /// <paramref name="cell"/>'s.</summary>
+    private void Recalculate(CellRef cell)
+    {
+        if (Calculator is not { } calculator) return;
+        foreach (var dependent in calculator.Dependents(cell))
+        {
+            var input = GetCell(dependent);
+            if (input.Length == 0 || !calculator.Claims(input)) continue;
+            var value = calculator.Evaluate(dependent, input, this);
+            if (value == GetValue(dependent)) continue;
+            _values[dependent.Key] = value;
+            Version++;
+        }
     }
 
     public float RowHeight(int row) =>
@@ -112,21 +184,18 @@ public sealed class SheetDocument
     {
         var removed = new List<SheetCellSnapshot>();
         var moved = new List<SheetCellSnapshot>();
-        foreach (var (key, value) in _cells)
+        foreach (var key in _cells.Keys)
         {
             var cell = CellRef.FromKey(key);
             if (cell.Row < atRow) continue;
             if (delta < 0 && cell.Row < atRow - delta)
             {
-                removed.Add(new SheetCellSnapshot(cell, value));
+                removed.Add(Snapshot(cell));
                 continue;
             }
-            moved.Add(new SheetCellSnapshot(cell, value));
+            moved.Add(Snapshot(cell));
         }
-        foreach (var snapshot in removed) _cells.Remove(snapshot.Cell.Key);
-        foreach (var snapshot in moved) _cells.Remove(snapshot.Cell.Key);
-        foreach (var snapshot in moved)
-            _cells[new CellRef(snapshot.Cell.Row + delta, snapshot.Cell.Col).Key] = snapshot.Value;
+        Move(removed, moved, delta, 0);
 
         ShiftSizes(_rowHeights, atRow, delta);
         Rows = Math.Max(1, Rows + delta);
@@ -143,27 +212,46 @@ public sealed class SheetDocument
     {
         var removed = new List<SheetCellSnapshot>();
         var moved = new List<SheetCellSnapshot>();
-        foreach (var (key, value) in _cells)
+        foreach (var key in _cells.Keys)
         {
             var cell = CellRef.FromKey(key);
             if (cell.Col < atCol) continue;
             if (delta < 0 && cell.Col < atCol - delta)
             {
-                removed.Add(new SheetCellSnapshot(cell, value));
+                removed.Add(Snapshot(cell));
                 continue;
             }
-            moved.Add(new SheetCellSnapshot(cell, value));
+            moved.Add(Snapshot(cell));
         }
-        foreach (var snapshot in removed) _cells.Remove(snapshot.Cell.Key);
-        foreach (var snapshot in moved) _cells.Remove(snapshot.Cell.Key);
-        foreach (var snapshot in moved)
-            _cells[new CellRef(snapshot.Cell.Row, snapshot.Cell.Col + delta).Key] = snapshot.Value;
+        Move(removed, moved, 0, delta);
 
         ShiftSizes(_colWidths, atCol, delta);
         Cols = Math.Max(1, Math.Min(Cols + delta, CellRef.MaxCols));
         SizeVersion++;
         Version++;
         return removed;
+    }
+
+    /// <summary>Takes the removed band's cells out and moves the others by <paramref name="rows"/> and
+    /// <paramref name="cols"/>, their inputs and values together.</summary>
+    private void Move(List<SheetCellSnapshot> removed, List<SheetCellSnapshot> moved, int rows, int cols)
+    {
+        foreach (var snapshot in removed)
+        {
+            _cells.Remove(snapshot.Cell.Key);
+            _values.Remove(snapshot.Cell.Key);
+        }
+        foreach (var snapshot in moved)
+        {
+            _cells.Remove(snapshot.Cell.Key);
+            _values.Remove(snapshot.Cell.Key);
+        }
+        foreach (var snapshot in moved)
+        {
+            var key = new CellRef(snapshot.Cell.Row + rows, snapshot.Cell.Col + cols).Key;
+            _cells[key] = snapshot.Input;
+            _values[key] = snapshot.Value;
+        }
     }
 
     private static void ShiftSizes(Dictionary<int, float> sizes, int at, int delta)

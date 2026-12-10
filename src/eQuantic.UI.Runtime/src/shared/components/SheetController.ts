@@ -1,4 +1,4 @@
-import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, CellRef, CodeDocument, CodeEditorController, CodeGrid, CodeKeymap, CodeRange, DateTime, Point, Rect, SheetCellSnapshot, SheetDocument, SheetEdit, SheetEntryLanguage, SheetFormulaBar, SheetGrid, SheetHistory, SheetKeymap, SheetNameBox, SheetRange, SheetReference, SheetSelection, SheetSummary, Size, TsvCodec } from "../runtime-exports";
+import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, CellRef, CodeDocument, CodeEditorController, CodeGrid, CodeKeymap, CodeRange, DateTime, Point, Rect, SheetDocument, SheetEdit, SheetEntryLanguage, SheetFormulaBar, SheetGrid, SheetHistory, SheetKeymap, SheetNameBox, SheetRange, SheetReference, SheetSelection, SheetSummary, SheetValue, Size, TsvCodec } from "../runtime-exports";
 
 export class SheetController {
     constructor(rows: number = 1000, cols: number = 26) {
@@ -20,7 +20,6 @@ export class SheetController {
         this._tabRun = null;
         this._summaryRanges = [];
         this._summaryAt = -1;
-        this._summaryCulture = '';
         this._summary = SheetSummary.$zero();
         this._lastInUseAt = -1;
         this._lastInUse = CellRef.$zero();
@@ -72,7 +71,6 @@ export class SheetController {
     _tabRun!: [number, CellRef] | null;
     _summaryRanges!: SheetRange[];
     _summaryAt!: number;
-    _summaryCulture!: string;
     _summary!: SheetSummary;
     _lastInUseAt!: number;
     _lastInUse!: CellRef;
@@ -122,17 +120,20 @@ export class SheetController {
     }
 
     get summary(): SheetSummary {
-        const read = (value: string) => {
+        const read = (value: SheetValue) => {
             count = count + 1 | 0;
-            let number: any; 
-            if (!((number = $eq.num.decTryParse(value, 167)) !== undefined || ((number = $eq.num.dec(0)), false))) return;
+            if (!value.isNumeric) return;
             numbers = numbers + 1 | 0;
             if (!fits) return;
+            if (!(Math.abs(value.number) < 7.9e28)) {
+                fits = false;
+                return;
+            }
+            let number = $eq.num.decFromDouble(value.number);
             if ((number.compareTo($eq.num.dec(0)) > 0) ? (sum.compareTo($eq.num.dec("79228162514264337593543950335").sub(number)) > 0) : (sum.compareTo($eq.num.dec("-79228162514264337593543950335").sub(number)) < 0)) fits = false; else sum = sum.add(number);
         };
         let ranges = this.ranges;
-        let culture = $eq.text.format($eq.num.dec("-1.5"), null);
-        if (this._summaryAt === this.document.version && this._summaryCulture === culture && this.sameRanges(ranges)) return this._summary;
+        if (this._summaryAt === this.document.version && this.sameRanges(ranges)) return this._summary;
         let count = 0;
         let numbers = 0;
         let sum = $eq.num.dec("0");
@@ -146,20 +147,18 @@ export class SheetController {
                     for (let col = range.leftCol; col <= range.rightCol; col = col + 1 | 0) {
                         let cell = new CellRef(row, col);
                         if (SheetController.coveredBefore(ranges, i, cell)) continue;
-                        let value = this.document.getCell(cell);
-                        if (value.length > 0) read(value);
+                        if (this.document.hasValue(cell)) read(this.document.getValue(cell));
                     }
                 }
             }
         } else {
-            for (const [key, value] of this.document.cells) {
+            for (const [key, value] of this.document.values) {
                 if (SheetController.coveredBefore(ranges, $eq.collections.count(ranges), CellRef.fromKey(key))) read(value);
             }
         }
         let total = fits ? sum : null;
         this._summary = new SheetSummary(count, numbers, total, fits && numbers > 0 ? sum.div($eq.num.dec(numbers)) : null);
         this._summaryAt = this.document.version;
-        this._summaryCulture = culture;
         $eq.collections.listClear(this._summaryRanges);
         $eq.collections.addRange(this._summaryRanges, ranges);
         return this._summary;
@@ -635,12 +634,12 @@ export class SheetController {
 
     setCell(cell: CellRef, value: string) {
         cell = this.document.clamp(cell);
-        let old = this.document.getCell(cell);
-        if (old === value) return false;
+        let old = this.document.snapshot(cell);
+        if (old.input === value) return false;
         let selected = this.selected();
-        let $n1: SheetEdit; 
-        let edit = ($n1 = new SheetEdit(), $n1.kind = 'setCells', $n1.before = [new SheetCellSnapshot(cell, old)], $n1.after = [new SheetCellSnapshot(cell, value)], $n1.selectionBefore = selected, $n1.selectionAfter = selected, $n1);
         this.document.setCell(cell, value);
+        let $n1: SheetEdit; 
+        let edit = ($n1 = new SheetEdit(), $n1.kind = 'setCells', $n1.before = [old], $n1.after = [this.document.snapshot(cell)], $n1.selectionBefore = selected, $n1.selectionAfter = selected, $n1);
         this.commit(edit);
         return true;
     }
@@ -661,11 +660,11 @@ export class SheetController {
             for (let row = range.topRow; row <= range.bottomRow; row = row + 1 | 0) {
                 for (let col = range.leftCol; col <= range.rightCol; col = col + 1 | 0) {
                     let cell = new CellRef(row, col);
-                    let old = this.document.getCell(cell);
-                    if (old === value) continue;
-                    $eq.collections.listAdd(edit.before, new SheetCellSnapshot(cell, old));
-                    $eq.collections.listAdd(edit.after, new SheetCellSnapshot(cell, value));
+                    let old = this.document.snapshot(cell);
+                    if (old.input === value) continue;
                     this.document.setCell(cell, value);
+                    $eq.collections.listAdd(edit.before, old);
+                    $eq.collections.listAdd(edit.after, this.document.snapshot(cell));
                 }
             }
         }
@@ -735,11 +734,11 @@ export class SheetController {
             for (let c = 0; c < line.length; c = c + 1 | 0) {
                 let cell = new CellRef(origin.row + r | 0, origin.col + c | 0);
                 if (!this.inBounds(cell)) continue;
-                let old = this.document.getCell(cell);
-                if (old === line[c]) continue;
-                $eq.collections.listAdd(edit.before, new SheetCellSnapshot(cell, old));
-                $eq.collections.listAdd(edit.after, new SheetCellSnapshot(cell, line[c]));
+                let old = this.document.snapshot(cell);
+                if (old.input === line[c]) continue;
                 this.document.setCell(cell, line[c]);
+                $eq.collections.listAdd(edit.before, old);
+                $eq.collections.listAdd(edit.after, this.document.snapshot(cell));
             }
         }
         $eq.collections.listClear(this._others);
@@ -799,11 +798,11 @@ export class SheetController {
                 if (!this.inBounds(cell) || source.contains(cell)) continue;
                 let from = new CellRef(source.topRow + SheetController.mod(row - source.topRow | 0, sourceRows) | 0, source.leftCol + SheetController.mod(col - source.leftCol | 0, sourceCols) | 0);
                 let value = this.document.getCell(from);
-                let old = this.document.getCell(cell);
-                if (old === value) continue;
-                $eq.collections.listAdd(edit.before, new SheetCellSnapshot(cell, old));
-                $eq.collections.listAdd(edit.after, new SheetCellSnapshot(cell, value));
+                let old = this.document.snapshot(cell);
+                if (old.input === value) continue;
                 this.document.setCell(cell, value);
+                $eq.collections.listAdd(edit.before, old);
+                $eq.collections.listAdd(edit.after, this.document.snapshot(cell));
             }
         }
         if (edit.before.length === 0) return false;
@@ -1187,7 +1186,7 @@ export class SheetController {
         switch (edit.kind) {
             case 'setCells':
                 let cells = forward ? edit.after : edit.before;
-                for (const snapshot of $eq.collections.listWalk(cells)) this.document.setCell(snapshot.cell, snapshot.value);
+                for (const snapshot of $eq.collections.listWalk(cells)) this.document.restore(snapshot);
                 break;
             case 'insertRows':
                 if (forward) this.document.shiftRows(edit.at, edit.count); else this.document.shiftRows(edit.at, -edit.count | 0);
@@ -1195,7 +1194,7 @@ export class SheetController {
             case 'deleteRows':
                 if (forward) this.document.shiftRows(edit.at, -edit.count | 0); else {
                     this.document.shiftRows(edit.at, edit.count);
-                    for (const snapshot of $eq.collections.listWalk(edit.removed)) this.document.setCell(snapshot.cell, snapshot.value);
+                    for (const snapshot of $eq.collections.listWalk(edit.removed)) this.document.restore(snapshot);
                 }
                 break;
             case 'insertCols':
@@ -1204,7 +1203,7 @@ export class SheetController {
             case 'deleteCols':
                 if (forward) this.document.shiftCols(edit.at, -edit.count | 0); else {
                     this.document.shiftCols(edit.at, edit.count);
-                    for (const snapshot of $eq.collections.listWalk(edit.removed)) this.document.setCell(snapshot.cell, snapshot.value);
+                    for (const snapshot of $eq.collections.listWalk(edit.removed)) this.document.restore(snapshot);
                 }
                 break;
             case 'resizeRow':

@@ -39,9 +39,9 @@ number of days since 1899-12-30 with a date format; what was typed is read once,
 value is kept, so a workbook opened in another locale keeps its numbers.
 
 `SheetValue` is a readonly record struct: a `SheetValueKind` (`Empty`, `Number`, `Text`, `Boolean`, `Date`, `Error`),
-a `double` number (a date's being its serial day count, as Excel's), the text, the boolean and a `SheetError`
-(Excel's seven codes). The document keeps the value beside the input, read when `SetCell` writes the input, with
-the culture current then and the reader's words; the history's snapshots carry both, so an undo restores the value
+a `double` number (a date's being its serial day count, as Excel's, a boolean's 1 or 0), the text and a `SheetError`
+(Excel's seven codes). The document keeps the value beside the input, read when `SetCell` writes the input, in the
+culture current then and with the reader's words; the history's snapshots carry both, so an undo restores the value
 that was read, not one read again in another culture. `GetCell` keeps answering the input; `GetValue` answers the
 value. An app loading a sheet writes inputs, as a user types them, or values (`SetValue`), as an import that knows
 them does.
@@ -52,7 +52,8 @@ formula bar shows.
 
 ### 2. The reader: .NET's parse, Excel's grouping, by formatting back
 
-`SheetValueReader` reads in this order, the first that takes the input winning: Excel's error codes; the culture's
+`SheetValueReader` reads in the current culture only, the one a browser holds besides the invariant (the transpiler
+refuses a `CultureInfo` handed around), in this order, the first that takes the input winning: Excel's error codes; the culture's
 words for true and false, in any case (the component hands them from `SdkStrings`; English when none are given);
 a number; a date and a time; text.
 
@@ -62,16 +63,22 @@ a number; a date and a time; text.
   own `N0` writes for that number. So `1,000` is accepted in `en-US` (`N0` writes `1,000`), `7,01` is refused there
   (`N0` writes `701`), and `en-IN`'s `1,00,000` is accepted by its own culture, all through .NET's formatter, which
   the runtime already writes as .NET does.
+- **A number misgrouped** is text, unless the culture's group separator is also its date separator, as in German,
+  where Excel reads `1.5` as the first of May.
 - **A date and a time** are read by `DateTime.TryParse` with the culture (`runtime-dates`), the number tried first so
-  `1.5` stays a number where a culture would read it as a date; a date's value is its days since 1899-12-30, as
-  Excel's.
+  `1.5` stays a number where a culture would read it as a date, and only for an input written with a date's marks:
+  with a letter, or with its numbers separated by the culture's date or time separator, a slash, a hyphen or a colon.
+  .NET reads `7,01` as the first of July and `1 2` as the second of January, and Excel reads neither as a date. A
+  clock alone is read by `TimeOnly.TryParse`, as its fraction of a day, where `DateTime` would add today. A date's
+  value is its days since 1899-12-30, .NET's OLE Automation date and Excel's serial from March 1900.
 
 Each rule is measured in .NET first (`dotnet fsi`), and pinned by a conformance table executed on both sides, per
 culture.
 
 ### 3. The calculator seam
 
-`ISheetCalculator`, given to the controller (`SheetController.Calculator`): `Claims(input)` says whether an input is
+`ISheetCalculator`, given to the document (`SheetDocument.Calculator`), so a sheet an app loads is computed as one a
+person types: `Claims(input)` says whether an input is
 one it computes; `Evaluate(cell, input, document)` answers its value; `Dependents(cell)` names, in the order to
 evaluate them, the claimed cells whose values follow a cell's. The document asks the calculator when an input is
 written, and re-evaluates the dependents of every cell a step changed, in that order. Cycles, references and their
