@@ -484,9 +484,9 @@ this script is their only writer:
 The toolchain resolves itself: the pinned `slangc` (2026.14.1) is taken from the local cache or
 downloaded and SHA-256-verified on first use (`scripts/slang-toolchain.sh`), on macOS arm64, Linux
 x86_64 and Windows x86_64 (Git for Windows' bash). Set `EQ_SLANGC` to override with your own build.
-Windows' `slangc` numbers the vertex stage's two built-ins in the other order from the Mac's, so
-`Sdf.spv` and `spirv/fullscreen_vertex.spv` come out with two ids swapped and the same program
-(#2173): commit them only with a shader change. App developers never run this — they consume the committed
+The Linux and Windows `slangc` write the same bytes, and number the vertex stage's two built-ins in the
+other order from the Mac's, so `Sdf.spv` and `spirv/fullscreen_vertex.spv` come out with two ids swapped
+and the same program (#2173): commit them only with a shader change. App developers never run this — they consume the committed
 `.metallib`/`.spv`; only framework developers changing a shader do.
 
 The `metallib` step additionally needs the Xcode Metal Toolchain

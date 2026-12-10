@@ -20,7 +20,8 @@ SLANG_VERSION="2026.14.1"
 # Pinned artifact digests (sha256 of the release archive). A mismatch ABORTS: a shader compiler is
 # the last place to accept "probably the right bytes". Each one equals the digest GitHub lists for
 # the release asset (`gh release view v<version> -R shader-slang/slang --json assets`), and the
-# Windows one was also measured from the archive downloaded and run on a Windows host (#2173).
+# Windows and Linux ones were also measured from archives downloaded and run on Windows 11 and on
+# Ubuntu 24.04 (#2173).
 SLANG_SHA256_macos_aarch64="92da7ab6226dd951037cd85397f830ae78fe40fbbb8928882e0b2654e468fdd4"
 SLANG_SHA256_linux_x86_64="21f2d7847385a770e569fb61b1507a7794d742d97850bce0432bff0032ca005f"
 SLANG_SHA256_windows_x86_64="791fe8400fe3cabdaf054089e6f5bffa745fbf5912b5b85e2ee4dc78c6b9aff7"
@@ -94,7 +95,13 @@ eq_slang_resolve() {
     fi
 
     local actual
-    actual="$(shasum -a 256 "${tmp}/${archive_name}" | cut -d' ' -f1)"
+    # sha256sum where coreutils has it (Linux, Git for Windows), shasum (Perl's) on macOS: a minimal
+    # Linux image has no Perl, and an empty digest would read as a mismatch nobody measured.
+    if command -v sha256sum >/dev/null 2>&1; then
+        actual="$(sha256sum "${tmp}/${archive_name}" | cut -d' ' -f1)"
+    else
+        actual="$(shasum -a 256 "${tmp}/${archive_name}" | cut -d' ' -f1)"
+    fi
     if [ "$actual" != "$expected" ]; then
         echo "CHECKSUM MISMATCH for ${archive_name}" >&2
         echo "  expected ${expected}" >&2

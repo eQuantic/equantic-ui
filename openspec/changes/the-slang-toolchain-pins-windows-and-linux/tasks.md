@@ -9,11 +9,11 @@
 
 - [x] 2.1 `slang-toolchain.sh` reads MSYS2 and Cygwin as `windows`, names `slangc.exe` there, maps it to `Win64`, and pins Windows x86_64 and Linux x86_64. Verify: `./scripts/generate-shaders.sh` on Windows downloads, verifies and extracts the archive and writes every output, `Sdf.metal` byte for byte
 - [x] 2.2 A wrong Windows pin. Verify: the download is refused with `CHECKSUM MISMATCH` and nothing is extracted
-- [x] 2.3 The Linux archive downloaded on the Windows host. Verify: its SHA-256 equals the pin, and it holds `bin/slangc`
+- [x] 2.3 `eq_slang_resolve` on Ubuntu 24.04 (WSL) with an empty cache. Verify: it downloads, verifies with `sha256sum` and extracts `bin/slangc`, which reports 2026.14.1 and writes `Sdf.metal` byte for byte
 
 ## 3. What the Windows compiler writes
 
-- [x] 3.1 Decode the two SPIR-V modules that differ. Verify: the same 47 and 3,123 instructions, the built-ins `VertexIndex` and `BaseVertex` numbered the other way, and the same `VertexIndex − BaseVertex` either way; the committed files are kept
+- [x] 3.1 Decode the two SPIR-V modules that differ. Verify: Linux's `Sdf.spv` equals Windows' byte for byte, and against the Mac's, the same 47 and 3,123 instructions, the built-ins `VertexIndex` and `BaseVertex` numbered the other way, and the same `VertexIndex − BaseVertex` either way; the committed files are kept
 
 ## 4. Documentation
 
