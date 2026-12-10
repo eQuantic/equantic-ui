@@ -274,6 +274,17 @@ jobs:
       - name: Each change's API and budget fold whole at a release
         run: ./scripts/check-release-folds.sh
 
+      # A tag's `test (macos-latest)` and `samples` read their commit's proof, and a job no runner took
+      # runs again on its own (#2184). Neither runs before the day a release depends on it, so both are
+      # proven here against a stub of gh: the reader passes only on the job's success in a run of the
+      # same commit, waits while one goes and fails loudly on nothing, and the helper reruns only jobs
+      # no runner took, never a publish and never an older head of main.
+      - name: A tag still reads its commit's macOS proof
+        run: ./scripts/commit-proof.sh --self-test
+
+      - name: Only a job no runner took runs again
+        run: ./scripts/rerun-starved-jobs.sh --self-test
+
       # The README's phone pictures are taken on a developer's Mac and never here, so this is where the
       # script's refusals are proven: a picture that cannot be taken says why at once (#1198). Run
       # against stubs of the simulator, the checker and the build, beside the other script checks.
@@ -708,18 +719,37 @@ jobs:
     needs: [changes, test-runtime]
     # In the merge queue, on main, on a tag and by hand, never on a pull request's push (#1385), and
     # only when the change touches code (#1421).
+    #
+    # On a tag it runs on Linux and reads the proof instead (#2184). A tag points at a commit main
+    # holds, whose run in the merge queue, on main or by hand already ran these tests on a Mac, and
+    # each job asked for again is one more GitHub's macOS pool can fail to place: 0.2.0-preview.80's
+    # tag run lost this one that way. scripts/commit-proof.sh passes only when such a run passed the
+    # job of this name, waits while one is going, and fails loudly when there is none.
+    # The job keeps its id and its name, which `needs` and the ruleset read. Its 240 minutes on a tag
+    # leave the reader room to wait out main's run and its reruns; off a tag it keeps the 360 it had.
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
-    runs-on: macos-latest
+    runs-on: ${{ startsWith(github.ref, 'refs/tags/v') && 'ubuntu-latest' || 'macos-latest' }}
+    timeout-minutes: ${{ startsWith(github.ref, 'refs/tags/v') && 240 || 360 }}
+    env:
+      EQ_RUN: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     steps:
       - uses: actions/checkout@v4
 
+      - name: The commit's own run proves what only a Mac answers
+        if: env.EQ_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/commit-proof.sh 'test (macos-latest)'
+
       - name: Setup .NET
+        if: env.EQ_RUN == 'true'
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
 
       # The packages a restore downloads, kept between runs, keyed on what the repository declares (#1312).
       - name: Cache the NuGet packages
+        if: env.EQ_RUN == 'true'
         uses: ./.github/actions/nuget-cache
         with:
           scope: ${{ github.job }}
@@ -727,16 +757,19 @@ jobs:
       # The native suite's workload facts (an Android font packed once, the iOS platform version)
       # skip without them, as they did nowhere while this suite ran in build-packages, which installs them.
       - name: Install mobile workloads (the native suite's workload facts)
+        if: env.EQ_RUN == 'true'
         run: dotnet workload install ios android --version "$EQ_WORKLOAD_SET"
 
       # Web.Tests is one of the projects that run here, whole, and its docs guards read the release
       # tags and the wiki exactly as on the other legs: without them the guards FAIL on CI by design
       # rather than pass having read nothing. The same two steps as `test` above, for the same reasons.
       - name: Fetch the release tags (for the version-mark guard)
+        if: env.EQ_RUN == 'true'
         shell: bash
         run: git fetch --force --no-tags --depth=2 origin '+refs/tags/v*:refs/tags/v*'
 
       - name: Check out the wiki (for the docs guards)
+        if: env.EQ_RUN == 'true'
         shell: bash
         continue-on-error: true
         env:
@@ -749,9 +782,11 @@ jobs:
         run: ./scripts/checkout-wiki.sh ../equantic-ui.wiki
 
       - name: The derivation still discriminates
+        if: env.EQ_RUN == 'true'
         run: ./scripts/macos-tests.sh --self-test
 
       - name: Run the tests that need a Mac
+        if: env.EQ_RUN == 'true'
         run: ./scripts/macos-tests.sh --run
 
   # NOTHING HERE HAD EVER BUILT A MOBILE APP.
@@ -770,32 +805,46 @@ jobs:
     needs: [changes, test-runtime]
     # macOS is the only runner that can build every target framework the samples declare: ios and
     # android need workloads that install on a Mac, and the desktop head needs CoreGraphics. So it
-    # runs in the merge queue, on main, on a tag and by hand, never on a pull request's push (#1385).
+    # runs in the merge queue, on main and by hand, never on a pull request's push (#1385). On a tag it
+    # runs on Linux and reads the proof of its commit's run instead, as `test-macos` does (#2184).
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
-    runs-on: macos-latest
+    runs-on: ${{ startsWith(github.ref, 'refs/tags/v') && 'ubuntu-latest' || 'macos-latest' }}
     # The job takes 15 to 23 minutes. Three merge groups held a runner 60 minutes instead, the edit-to-view
     # step sitting until the runner died with no log, and the queue waited on each (#1473). A job's limit
-    # is enforced by the service, so it holds even where a starved runner cannot end its own step.
-    timeout-minutes: 60
+    # is enforced by the service, so it holds even where a starved runner cannot end its own step. On a
+    # tag the job builds nothing, and its limit is the proof reader's, as `test-macos`' is.
+    timeout-minutes: ${{ startsWith(github.ref, 'refs/tags/v') && 240 || 60 }}
+    env:
+      EQ_RUN: ${{ !startsWith(github.ref, 'refs/tags/v') }}
 
     steps:
       - uses: actions/checkout@v4
 
+      - name: The commit's own run proves the samples build
+        if: env.EQ_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/commit-proof.sh samples
+
       - name: Setup .NET
+        if: env.EQ_RUN == 'true'
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
 
       # The packages a restore downloads, kept between runs, keyed on what the repository declares (#1312).
       - name: Cache the NuGet packages
+        if: env.EQ_RUN == 'true'
         uses: ./.github/actions/nuget-cache
         with:
           scope: ${{ github.job }}
 
       - name: Install mobile workloads (the samples' ios and android heads)
+        if: env.EQ_RUN == 'true'
         run: dotnet workload install ios android --version "$EQ_WORKLOAD_SET"
 
       - name: Build every sample
+        if: env.EQ_RUN == 'true'
         shell: bash
         run: |
           set -uo pipefail
@@ -836,6 +885,7 @@ jobs:
       # (#1506). So the desktop sample runs for a number of frames with the Objective-C runtime
       # reporting what is autoreleased with no pool, and a frame's drawable among it fails the step.
       - name: Each frame of the desktop window gives back what it was handed
+        if: env.EQ_RUN == 'true'
         shell: bash
         run: ./scripts/check-frame-pools.sh
 
@@ -845,6 +895,7 @@ jobs:
       # projects the SDK handed the compiler, a module for every type the page reaches and none for
       # the server class it does not, and the catalogs of two projects that each have a Strings.
       - name: The shared-library sample's page holds what it uses of its library
+        if: env.EQ_RUN == 'true'
         shell: bash
         run: ./scripts/check-shared-library-sample.sh
 
@@ -853,6 +904,7 @@ jobs:
       # manager's files in its folder are a fetch someone put back. The Debug builds above composed
       # every web sample's maps, and a folder with no eqc in it would prove nothing.
       - name: No build wrote a package into eqc's folder
+        if: env.EQ_RUN == 'true'
         shell: bash
         run: |
           set -uo pipefail
@@ -873,6 +925,7 @@ jobs:
       # modules. Each copy must be the served runtime byte for byte, derived from what the builds
       # wrote rather than listed here, and a tree where no sample wrote one is not a pass.
       - name: Each web sample carries the runtime it is served
+        if: env.EQ_RUN == 'true'
         shell: bash
         run: |
           set -uo pipefail
@@ -898,11 +951,12 @@ jobs:
       # field and the three dark slabs within 4/255 at 99% of pixels, both targets blending alike (#1953).
       # It serves the Debug build above, as it was built.
       - name: The browser draws the azulejo as Photon's goldens do
+        if: env.EQ_RUN == 'true'
         shell: bash
         run: dotnet run scripts/check-cross-target-goldens.cs -- --out obj/cross-target-goldens
 
       - name: Keep the azulejo's pictures when they differ
-        if: failure()
+        if: failure() && env.EQ_RUN == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: cross-target-goldens
@@ -914,6 +968,7 @@ jobs:
       # FormScreen.Register returns a message only the server has, and the published web root is
       # searched for it. The Debug check runs first, because the Release build removes those maps.
       - name: A Release publish carries no C#
+        if: env.EQ_RUN == 'true'
         shell: bash
         run: |
           set -uo pipefail
@@ -950,6 +1005,7 @@ jobs:
       # own code, so it is REPORTED, and the question a reviewer asks is how it moved. Read from the
       # Release publish above, which is what ships, and a publish with no module is not a report.
       - name: The page modules' sizes, reported
+        if: env.EQ_RUN == 'true'
         shell: bash
         run: |
           set -uo pipefail
@@ -1001,6 +1057,7 @@ jobs:
       # wrote: the output folder is defined by a build target, and one that compiled here would
       # carry the chunks of the source instead.
       - name: A publish right after a shared component changes
+        if: env.EQ_RUN == 'true'
         shell: bash
         run: |
           set -uo pipefail
@@ -1043,6 +1100,7 @@ jobs:
       # paths kept in this file, and counted — a tree with no mobile sample left would otherwise
       # pass this having proved nothing at all.
       - name: The mobile heads produced bundles
+        if: env.EQ_RUN == 'true'
         shell: bash
         run: |
           set -uo pipefail
@@ -1066,6 +1124,7 @@ jobs:
       # does not start. So the Wallet is launched on a fresh simulator, on the newest iOS runtime the
       # image has, and the line it prints after its last frame is read back from the unified log.
       - name: The Wallet sample launches and draws on an iOS simulator
+        if: env.EQ_RUN == 'true'
         shell: bash
         run: ./scripts/check-ios-launch.sh
 
@@ -1079,6 +1138,7 @@ jobs:
       # undrawn edit's 300 seconds, which ends its runs and reports why, and ends a step that would hold
       # the runner until it died (#1473). A run slower than that is cut before its report, and fails anyway.
       - name: Edit to view, timed on both samples
+        if: env.EQ_RUN == 'true'
         shell: bash
         timeout-minutes: 15
         run: |
@@ -1247,8 +1307,18 @@ jobs:
           (cd "$FIRST" && dotnet publish -c Release -o publish)
           # The published copy is the runtime the Server package serves, byte for byte. This was a
           # presence check, and it passed four releases while the copy was a library build with no
-          # `boot` (#335). ../nupkgs is the feed's POSIX path, which unzip reads on every runner.
-          unzip -p ../nupkgs/eQuantic.UI.Server.[0-9]*.nupkg tools/runtime/runtime.js > served-runtime.js
+          # `boot` (#335). ../nupkgs is the feed's POSIX path. unzip reads it on Linux and macOS; the
+          # Windows image's bash stopped carrying unzip, and 0.2.0-preview.80's gate failed there on
+          # "unzip: command not found" after every web shape had built and published, so on Windows the
+          # image's 7-Zip reads the entry (#2184). Neither is a silent pass: a missing tool exits 127, and
+          # an empty copy fails the comparison and the `boot` check below.
+          server_package=$(ls ../nupkgs/eQuantic.UI.Server.[0-9]*.nupkg)
+          if command -v unzip >/dev/null 2>&1; then
+            unzip -p "$server_package" tools/runtime/runtime.js > served-runtime.js
+          else
+            7z e -so "$server_package" tools/runtime/runtime.js > served-runtime.js
+          fi
+          test -s served-runtime.js
           cmp served-runtime.js "$FIRST"/publish/wwwroot/_equantic/runtime.js
           grep -q 'function boot' served-runtime.js
 
@@ -1342,7 +1412,11 @@ jobs:
     # `refs/tags/v` matches by PREFIX, so any tag beginning with v enters here — the extension's
     # releases are tagged `ext-v*` for exactly that reason.
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: macos-latest
+    # Linux, as `Publish a release` runs the same script (#2184): this job downloads the packages, logs
+    # in and pushes, and none of it needs a Mac. On macOS it was one more job, at the very end of every
+    # release, that GitHub's arm64 pool could fail to place. nuget.org's policy names the workflow file
+    # and the environment, never the runner.
+    runs-on: ubuntu-latest
     # nuget.org's trusted publishing policy for this workflow names the `nuget` environment, and the
     # OIDC token it exchanges for a key carries it: a job without both is refused a key (#1224).
     environment: nuget
