@@ -23,7 +23,7 @@ public class ImeCompositionTests
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
-            column.Add(new TextEntry(Value, v => SetState(() => Value = v)) { Placeholder = "Name" });
+            column.Add(new TextEntry(Value, v => SetState(() => Value = v), placeholder: "Name"));
             return column;
         }
     }

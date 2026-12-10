@@ -56,9 +56,10 @@ export class FormInput extends StatelessComponent {
     build(_context: BuildContext) {
         let field = this.form.field(this.name);
         if (field == null) return new Box();
-        return new TextInput(field.value, (value: string) => this.form.set(this.name, value), this.title, this.placeholder, this.helper, VisualNode.fromString(field.visibleError), this.leading, this.size, null, this.kind, this.prefix, this.suffix, this.style, this.semanticLabel, { formatter: this.formatter, obscure: this.obscure, autofocus: this.autofocus, disabled: this.disabled || this.form.submitting, onFocusChanged: (focused: boolean) => {
+        let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; let $n5: any; let $n6: any; let $n7: any; let $n8: any; let $n9: any; let $n10: any; let $n11: any; let $n12: any; let $n13: any; let $n14: any; 
+        return new TextInput(($n0 = field.value, $n1 = this.title, $n2 = this.placeholder, $n3 = this.helper, $n4 = VisualNode.fromString(field.visibleError), $n5 = this.leading, $n6 = this.size, $n7 = this.kind, $n8 = this.prefix, $n9 = this.suffix, $n10 = this.style, $n11 = this.semanticLabel, $n12 = this.obscure, $n13 = this.autofocus, $n14 = this.disabled || this.form.submitting, $n0), (value: string) => this.form.set(this.name, value), $n1, $n2, $n3, $n4, $n5, $n6, null, $n7, $n8, $n9, $n10, $n11, $n14, $n13, $n12, (focused: boolean) => {
             if (!focused) this.form.touch(this.name);
-        } });
+        }, { formatter: this.formatter });
     }
 }
 

@@ -31,7 +31,8 @@ export class SearchField extends StatelessComponent {
         let iconSize = slot?.iconSize ?? 20;
         let row = new Row(slot?.gap ?? 10, 'start', 'center', false, null, null, { height: SizeValue.fill, cross: 'center' });
         row.add(new Icon(IconGlyph.fromIcons('search'), iconSize, theme.textMuted));
-        row.add(new Flexible(new TextEntry(this.query, this.onChanged, { placeholder: this.placeholder, label: this.placeholder.length > 0 ? this.placeholder : null, onSubmit: this.onSubmit, role: 'bodyM' }), 1));
+        let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; 
+        row.add(new Flexible(new TextEntry(($n0 = this.query, $n1 = this.onChanged, $n2 = this.placeholder, $n3 = this.placeholder.length > 0 ? this.placeholder : null, $n4 = this.onSubmit, $n0), $n1, $n3, $n2, false, false, null, false, $n4, null, 'text', null, 'bodyM'), 1));
         if (this.query.length > 0) {
             row.add(new Pressable(new Box(new BoxStyle({ width: 48, height: height, cornerRadius: new CornerRadii(theme.shape('full')), hover: new StyleDiff({ background: fill.midpointWith(theme.border) }), pressed: new StyleDiff({ background: theme.border }) }), VisualNodeExtensions.centered(new Icon(IconGlyph.fromIcons('close'), iconSize, theme.textMuted))), () => this.onChanged?.(''), { label: SdkStrings.clearSearch }));
         }

@@ -25,7 +25,7 @@ internal sealed class UiaSettingsPage : StatefulComponent
         page.Add(new Text("Settings", TypeRole.BodyM) { HeadingLevel = 1 });
         page.Add(new Pressable(new Text("Agree", TypeRole.Label), () => SetState(() => _agreed = !_agreed))
             { Label = "Agree", Role = PressableRole.Checkbox, Selected = _agreed });
-        page.Add(new TextEntry("Ada", _ => { }) { Label = "Name" });
+        page.Add(new TextEntry("Ada", _ => { }, label: "Name"));
         page.Add(new Adjustable(new Text("Volume", TypeRole.Label),
                 step => SetState(() => _volume = Math.Clamp(_volume + step, 0, 10)))
             { Label = "Volume", Value = new RangeValue(_volume, 0, 10) });

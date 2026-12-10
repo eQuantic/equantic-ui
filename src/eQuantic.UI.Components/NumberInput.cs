@@ -26,7 +26,7 @@ public sealed class NumberInput : StatefulComponent
     public NumberInput(int? value, Action<int?>? onChanged, VisualNode? title, string unit = "",
         int? min = null, int? max = null, string? placeholder = null, VisualNode? helper = null,
         VisualNode? error = null, SizeVariant size = SizeVariant.Large, InputTheme? style = null,
-        string? semanticLabel = null)
+        string? semanticLabel = null, bool disabled = false)
     {
         // A field of text, which has no small size (spec B9): refused here, where TextInput would refuse it at
         // the first build, inside the page's error boundary.
@@ -37,6 +37,7 @@ public sealed class NumberInput : StatefulComponent
         OnChanged = onChanged;
         Title = title;
         SemanticLabel = semanticLabel;
+        Disabled = disabled;
         Unit = unit;
         Min = min;
         Max = max;
@@ -82,9 +83,9 @@ public sealed class NumberInput : StatefulComponent
     /// theme's <see cref="IAppTheme.Input"/> slot.</summary>
     public InputTheme? Style { get; private set; }
 
-    /// <summary>Backed by a field, so <see cref="AdoptConfig"/> can carry it.</summary>
-    public bool Disabled { get => _disabled; init => _disabled = value; }
-    private bool _disabled;
+    /// <summary>A constructor argument (#2142): this instance is kept across the parent's rebuilds, and
+    /// <see cref="AdoptConfig"/> carries it from the fresh one.</summary>
+    public bool Disabled { get; private set; }
 
     public override void AdoptConfig(UiComponent next)
     {
@@ -106,7 +107,7 @@ public sealed class NumberInput : StatefulComponent
         Error = fresh.Error;
         Size = fresh.Size;
         Style = fresh.Style;
-        _disabled = fresh.Disabled;
+        Disabled = fresh.Disabled;
     }
 
     public override VisualNode Build(ComponentContext context)
@@ -115,11 +116,9 @@ public sealed class NumberInput : StatefulComponent
         // The app's error first: it knows what the field is for.
         var error = Error ?? (_typing is { } typed ? (VisualNode?)Complaint(typed) : null);
         return new TextInput(shown, OnChanged is null ? null : Type, Title, Placeholder, Helper, error,
-            size: Size, kind: Min is >= 0 ? TextEntryKind.Number : TextEntryKind.SignedNumber, suffix: Unit.Length > 0 ? Unit : null, style: Style, semanticLabel: SemanticLabel)
-        {
-            Disabled = Disabled,
-            OnFocusChanged = Focus,
-        };
+            size: Size, kind: Min is >= 0 ? TextEntryKind.Number : TextEntryKind.SignedNumber, suffix: Unit.Length > 0 ? Unit : null, style: Style, semanticLabel: SemanticLabel,
+            disabled: Disabled,
+            onFocusChanged: Focus);
     }
 
     private void Type(string text)

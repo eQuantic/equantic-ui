@@ -534,7 +534,7 @@ public class AppKitAccessibilityTests
     {
         var list = new Column(gap: 0);
         list.Add(new Pressable(new Text("Alpha", TypeRole.BodyM), () => { }) { Role = PressableRole.Option });
-        var page = new Anchored(new TextEntry("al", _ => { }) { Label = "Go to" }, list)
+        var page = new Anchored(new TextEntry("al", _ => { }, label: "Go to"), list)
         {
             Open = true,
             PanelRole = AnchorPanelRole.Listbox,
@@ -558,8 +558,8 @@ public class AppKitAccessibilityTests
     public void AFieldThatFailsItsValidation_ReachesAppKitAsAXInvalid()
     {
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
-        page.Add(new TextEntry("ana@", _ => { }) { Label = "Email", Invalid = true });
-        page.Add(new TextEntry("Ana", _ => { }) { Label = "Name" });
+        page.Add(new TextEntry("ana@", _ => { }, label: "Email", invalid: true));
+        page.Add(new TextEntry("Ana", _ => { }, label: "Name"));
 
         var said = ReadBack(page);
         string? Attribute(string label, string attribute) => FromNSString(Send(

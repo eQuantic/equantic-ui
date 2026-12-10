@@ -45,15 +45,13 @@ public sealed class SearchField : StatelessComponent
         // Fill the pill's content box so Cross=Center truly centers within the 40dp frame.
         var row = new Row(gap: slot?.Gap ?? 10) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
         row.Add(new Icon(Icons.Search, iconSize, theme.TextMuted)); // spec B10: Md-20 glyph
-        row.Add(new Flexible(new TextEntry(Query, OnChanged)
-        {
-            Placeholder = Placeholder,
+        row.Add(new Flexible(new TextEntry(Query, OnChanged,
+            placeholder: Placeholder,
             // The pill has no visible label, so the placeholder text is PROMOTED to the real
             // accessible name — a placeholder alone vanishes under text and names nothing.
-            Label = Placeholder.Length > 0 ? Placeholder : null,
-            OnSubmit = OnSubmit,
-            Role = TypeRole.BodyM,
-        }, 1));
+            label: Placeholder.Length > 0 ? Placeholder : null,
+            onSubmit: OnSubmit,
+            role: TypeRole.BodyM), 1));
         if (Query.Length > 0)
         {
             // B10: "glyph 20 in Full circle, hit 48". It was a bare Pressable around the glyph, so

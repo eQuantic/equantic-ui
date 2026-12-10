@@ -155,8 +155,8 @@ public class SemanticsParityTests(ITestOutputHelper output)
         {
             var anchor = new Row(gap: 8);
             anchor.Add(new Text("Find", TypeRole.BodyM));
-            anchor.Add(new TextEntry("al", _ => { }) { Label = "Place" });
-            anchor.Add(new TextEntry("", _ => { }) { Label = "Note" });
+            anchor.Add(new TextEntry("al", _ => { }, label: "Place"));
+            anchor.Add(new TextEntry("", _ => { }, label: "Note"));
             return new Anchored(anchor, new Pressable(new Text("Alpha", TypeRole.BodyM), () => { }) { Role = PressableRole.Option })
             {
                 Open = true,
@@ -226,7 +226,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
             new LabelPart(new Text("Email", TypeRole.Label)), new TextEntry("", _ => { })));
         yield return new("case field described by its parts", () => Lines(
             new LabelPart(new Text("Email", TypeRole.Label)),
-            new TextEntry("", _ => { }) { Description = "Required" },
+            new TextEntry("", _ => { }, description: "Required"),
             new DescriptionPart(new Text("We never share it.", TypeRole.Caption))));
         yield return new("case group named by its part", () => new Group(Lines(
             new LabelPart(new Text("Shipping", TypeRole.Title)), new Text("Two days", TypeRole.BodyM))));
@@ -242,11 +242,11 @@ public class SemanticsParityTests(ITestOutputHelper output)
             new DescriptionPart(new Text("It cannot be undone.", TypeRole.BodyM))))));
         yield return new("case dialog titled over a field that names itself", () => ComponentCatalog.Page(Layer(null,
             Lines(new LabelPart(new Text("Rename file", TypeRole.Title)),
-                new TextEntry("notes.txt", _ => { }) { Label = "Name" }))));
+                new TextEntry("notes.txt", _ => { }, label: "Name")))));
         // A part the fields beside it named themselves past names no check in another branch, and a field in a table's
         // cell is named by the part beside it as it is anywhere else (#1916).
         yield return new("case part left to a container by the fields beside it", () => Lines(
-            Lines(new LabelPart(new Text("Contact", TypeRole.Title)), new TextEntry("", _ => { }) { Label = "Name" }),
+            Lines(new LabelPart(new Text("Contact", TypeRole.Title)), new TextEntry("", _ => { }, label: "Name")),
             new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { }) { Role = PressableRole.Checkbox }));
         yield return new("case field in a cell named by its part", FieldInACell);
     }
@@ -298,7 +298,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
                 Selected = i == 1,
             });
         }
-        return new Anchored(new TextEntry("al", _ => { }) { Label = "Go to" }, list)
+        return new Anchored(new TextEntry("al", _ => { }, label: "Go to"), list)
         {
             Open = open,
             PanelRole = AnchorPanelRole.Listbox,

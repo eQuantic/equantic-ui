@@ -36,7 +36,7 @@ public sealed class MoneyInput : StatefulComponent
     public MoneyInput(long? amount, Action<long?>? onChanged, VisualNode? title, Currency currency,
         long? min = null, long? max = null, string? placeholder = null, VisualNode? helper = null,
         VisualNode? error = null, SizeVariant size = SizeVariant.Large, InputTheme? style = null,
-        string? semanticLabel = null)
+        string? semanticLabel = null, bool disabled = false)
     {
         // A field of text, which has no small size (spec B9): refused here, where TextInput would refuse it at
         // the first build, inside the page's error boundary.
@@ -47,6 +47,7 @@ public sealed class MoneyInput : StatefulComponent
         OnChanged = onChanged;
         Title = title;
         SemanticLabel = semanticLabel;
+        Disabled = disabled;
         Currency = currency;
         Min = min;
         Max = max;
@@ -90,10 +91,9 @@ public sealed class MoneyInput : StatefulComponent
     /// theme's <see cref="IAppTheme.Input"/> slot.</summary>
     public InputTheme? Style { get; private set; }
 
-    /// <summary>Backed by a field, so <see cref="AdoptConfig"/> can carry it: this instance is kept across the
-    /// parent's rebuilds, and an <c>init</c> accessor cannot be written from there.</summary>
-    public bool Disabled { get => _disabled; init => _disabled = value; }
-    private bool _disabled;
+    /// <summary>A constructor argument (#2142): this instance is kept across the parent's rebuilds, and
+    /// <see cref="AdoptConfig"/> carries it from the fresh one.</summary>
+    public bool Disabled { get; private set; }
 
     public override void AdoptConfig(UiComponent next)
     {
@@ -118,7 +118,7 @@ public sealed class MoneyInput : StatefulComponent
         Error = fresh.Error;
         Size = fresh.Size;
         Style = fresh.Style;
-        _disabled = fresh.Disabled;
+        Disabled = fresh.Disabled;
     }
 
     public override VisualNode Build(ComponentContext context)
@@ -131,11 +131,9 @@ public sealed class MoneyInput : StatefulComponent
         var error = Error ?? (_typing is { } typed ? (VisualNode?)Complaint(typed) : null);
         return new TextInput(shown, OnChanged is null ? null : Type, Title, Placeholder, Helper, error,
             size: Size, kind: Min is >= 0 ? TextEntryKind.Decimal : TextEntryKind.SignedDecimal,
-            prefix: leads ? Currency.Symbol : null, suffix: leads ? null : Currency.Symbol, style: Style, semanticLabel: SemanticLabel)
-        {
-            Disabled = Disabled,
-            OnFocusChanged = Focus,
-        };
+            prefix: leads ? Currency.Symbol : null, suffix: leads ? null : Currency.Symbol, style: Style, semanticLabel: SemanticLabel,
+            disabled: Disabled,
+            onFocusChanged: Focus);
     }
 
     /// <summary>A keystroke: the amount is handed on the moment what is typed is one the field takes.</summary>

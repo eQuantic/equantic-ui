@@ -74,7 +74,7 @@ export class DatePicker extends StatefulComponent {
         let slot = CalendarTheme.merge(theme.calendar, this.calendarStyle);
         let panel = new Box(new BoxStyle({ background: slot?.panelFill ?? theme.surface, cornerRadius: new CornerRadii(slot?.panelRadius ?? theme.shape('medium')), borderWidth: slot?.panelBorderWidth ?? 1, borderColor: slot?.panelBorderColor ?? theme.border, elevation: slot?.panelElevation ?? 2, padding: EdgeInsets.all(slot?.panelPadding ?? 12) }), new Calendar(this.selected, $eq.delegates.bound(this, this.pick), this.min, this.max, this.calendarStyle, this.firstDayOfWeek));
         let opener = new AdaptiveNode(this.sheetOpener(theme, slot), this.dockedOpener(theme, slot, panel));
-        return new TextInput(shown, $eq.delegates.bound(this, this.type), this.title, SdkStrings.dateFormatHint, null, VisualNode.fromString(invalid ? SdkStrings.dateFormatHint : null), null, 'large', this.disabled ? null : opener, 'text', null, null, this.style, this.semanticLabel, { disabled: this.disabled, titleHidden: this.titleHidden });
+        return new TextInput(shown, $eq.delegates.bound(this, this.type), this.title, SdkStrings.dateFormatHint, null, VisualNode.fromString(invalid ? SdkStrings.dateFormatHint : null), null, 'large', this.disabled ? null : opener, 'text', null, null, this.style, this.semanticLabel, this.disabled, false, false, null, { titleHidden: this.titleHidden });
     }
 
     adoptConfig(next: UiComponent) {

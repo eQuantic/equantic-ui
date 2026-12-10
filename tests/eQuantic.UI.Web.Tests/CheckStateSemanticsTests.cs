@@ -256,7 +256,7 @@ public class CheckStateSemanticsTests
         var panel = new Column(gap: 0);
         panel.Add(new Pressable(new Text("Ledger", TypeRole.Label), () => { }) { Role = PressableRole.Option });
         panel.Add(new Pressable(new Text("Balance", TypeRole.Label), () => { }) { Role = PressableRole.Option, Selected = true });
-        var field = new Box(new BoxStyle { Width = SizeValue.Fill }, new TextEntry("@") { Label = "Go to" });
+        var field = new Box(new BoxStyle { Width = SizeValue.Fill }, new TextEntry("@", label: "Go to"));
 
         var nodes = Walk(Render(new Anchored(field, panel)
         {

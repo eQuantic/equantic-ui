@@ -163,7 +163,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
     const tree = lower(
       column(
         new LabelPart(text('Email')),
-        new TextEntry('', null, { description: 'Required' }),
+        new TextEntry('', null, null, null, false, false, 'Required'),
         new DescriptionPart(text('We never share it.')),
       ),
     );
@@ -174,7 +174,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
 
   it('leaves a field that names itself to its label, so a dialog title names the dialog', () => {
     const tree = lower(
-      new Overlay(column(new LabelPart(text('Rename file')), new TextEntry('notes.txt', null, { label: 'Name' }))),
+      new Overlay(column(new LabelPart(text('Rename file')), new TextEntry('notes.txt', null, 'Name'))),
     );
     expect(input(tree).attributes['aria-labelledby']).toBeUndefined();
     expect(referenced(withRole(tree, 'dialog'), tree, 'aria-labelledby')).toBe('Rename file');
@@ -195,7 +195,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
   it('names no control in another branch once the fields beside it named themselves', () => {
     const tree = lower(
       column(
-        column(new LabelPart(text('Contact')), new TextEntry('', null, { label: 'Name' })),
+        column(new LabelPart(text('Contact')), new TextEntry('', null, 'Name')),
         new Pressable(text('Remember me'), () => {}, { role: 'checkbox', selected: false }),
       ),
     );
@@ -206,7 +206,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
     const tree = lower(
       new Overlay(
         column(
-          column(new LabelPart(text('Contact')), new TextEntry('', null, { label: 'Name' })),
+          column(new LabelPart(text('Contact')), new TextEntry('', null, 'Name')),
           new Pressable(text('Remember me'), () => {}, { role: 'checkbox', selected: false }),
         ),
       ),
@@ -244,7 +244,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
   // A name and a description are two channels (#1609; C# twin: NamingPartsDescribeASelfNamedControlTests).
   it('describes a field that names itself by the description beside it in its own node', () => {
     const tree = lower(
-      column(new TextEntry('', null, { label: 'Name' }), new DescriptionPart(text('Letters and digits.'))),
+      column(new TextEntry('', null, 'Name'), new DescriptionPart(text('Letters and digits.'))),
     );
     const entry = input(tree);
     expect(entry.attributes['aria-label']).toBe('Name');
@@ -258,7 +258,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
         column(
           new LabelPart(text('Rename file')),
           new DescriptionPart(text('The name is shared.')),
-          new TextEntry('', null, { label: 'Name' }),
+          new TextEntry('', null, 'Name'),
         ),
       ),
     );
@@ -286,8 +286,8 @@ describe('the parts that name and describe a field, a group and a check, on the 
       new Overlay(
         column(
           new DescriptionPart(text('Both are required.')),
-          new TextEntry('', null, { label: 'First' }),
-          new TextEntry('', null, { label: 'Last' }),
+          new TextEntry('', null, 'First'),
+          new TextEntry('', null, 'Last'),
         ),
       ),
     );

@@ -41,18 +41,18 @@ const entryParts = (host: HtmlNode) => ({
 
 describe('text entry primitive (C# cross-pin)', () => {
   it('the accessible name is the Label, never the placeholder', () => {
-    const entry = new TextEntry('', null, { label: 'Recipient', placeholder: 'name@host' });
+    const entry = new TextEntry('', null, 'Recipient', 'name@host');
     const { input } = entryParts(lower(entry) as HtmlNode);
     expect(input.attributes['aria-label']).toBe('Recipient');
 
-    const hintOnly = new TextEntry('', null, { placeholder: 'Search' });
+    const hintOnly = new TextEntry('', null, null, 'Search');
     const { input: bare } = entryParts(lower(hintOnly) as HtmlNode);
     expect(bare.attributes['aria-label']).toBeUndefined();
     expect(bare.attributes['placeholder']).toBe('Search');
   });
 
   it('lowers to the real chrome-less input inside the stable field shell', () => {
-    const node = lower(new TextEntry('ana@equantic', null, { placeholder: 'you@company.com' }));
+    const node = lower(new TextEntry('ana@equantic', null, null, 'you@company.com'));
 
     expect(node.tag).toBe('div');
     expect(node.attributes['class']).toMatch(/^eq-field(?: |$)/);
@@ -84,7 +84,7 @@ describe('text entry primitive (C# cross-pin)', () => {
   });
 
   it('a description is associated by hashed id, hidden from the page (C# twin byte-for-byte)', () => {
-    const node = lower(new TextEntry('', null, { description: 'We never share it.' }));
+    const node = lower(new TextEntry('', null, null, null, false, false, 'We never share it.'));
     const { input, description } = entryParts(node as HtmlNode);
 
     const id = `eq-desc-${hashDeclaration('We never share it.')}`;
@@ -95,7 +95,7 @@ describe('text entry primitive (C# cross-pin)', () => {
   });
 
   it('invalid is a state, never worded into the name', () => {
-    const node = lower(new TextEntry('nope', null, { label: 'Email', invalid: true }));
+    const node = lower(new TextEntry('nope', null, 'Email', null, false, false, null, true));
     const { input } = entryParts(node as HtmlNode);
     expect(input.attributes['aria-invalid']).toBe('true');
     expect(input.attributes['aria-label']).toBe('Email');
@@ -103,10 +103,24 @@ describe('text entry primitive (C# cross-pin)', () => {
 
   it('several lines lower to a textarea carrying the value as content', () => {
     const node = lower(
-      new TextEntry('Tell us about the project', null, {
-        lines: 5,
-        placeholder: 'Describe your request\u2026',
-      }),
+      new TextEntry(
+        'Tell us about the project',
+        null,
+        null,
+        'Describe your request\u2026',
+        false,
+        false,
+        null,
+        false,
+        null,
+        null,
+        'text',
+        null,
+        'bodyL',
+        false,
+        false,
+        5,
+      ),
     );
 
     const { input: textarea } = entryParts(node as HtmlNode);
@@ -119,12 +133,12 @@ describe('text entry primitive (C# cross-pin)', () => {
 
   it('obscure maps to type=password; disabled drops the handlers', () => {
     const { input: password } = entryParts(
-      lower(new TextEntry('secret', null, { obscure: true })) as HtmlNode,
+      lower(new TextEntry('secret', null, null, null, false, true)) as HtmlNode,
     );
     expect(password.attributes['type']).toBe('password');
 
     const { input: disabled } = entryParts(
-      lower(new TextEntry('x', () => {}, { disabled: true })) as HtmlNode,
+      lower(new TextEntry('x', () => {}, null, null, true)) as HtmlNode,
     );
     expect(disabled.attributes['disabled']).toBe('');
     expect(Object.keys(disabled.events)).toHaveLength(0);
@@ -141,7 +155,7 @@ describe('text entry primitive (C# cross-pin)', () => {
     ['signedNumber', 'text', 'text', undefined],
     ['signedDecimal', 'text', 'text', undefined],
   ] as const)('a %s entry opens its keyboard and offers its autofill', (kind, type, mode, autofill) => {
-    const { input } = entryParts(lower(new TextEntry('', null, { kind })) as HtmlNode);
+    const { input } = entryParts(lower(new TextEntry('', null, null, null, false, false, null, false, null, null, kind)) as HtmlNode);
     expect(input.attributes['type']).toBe(type);
     expect(input.attributes['inputmode']).toBe(mode);
     expect(input.attributes['autocomplete']).toBe(autofill);
@@ -157,13 +171,13 @@ describe('text entry primitive (C# cross-pin)', () => {
     expect(Object.keys(text.attributes)).not.toContain('spellcheck');
     expect(Object.keys(text.attributes)).not.toContain('autocorrect');
 
-    const { input: pin } = entryParts(lower(new TextEntry('', null, { kind: 'number', obscure: true })) as HtmlNode);
+    const { input: pin } = entryParts(lower(new TextEntry('', null, null, null, false, true, null, false, null, null, 'number')) as HtmlNode);
     expect(pin.attributes['type']).toBe('password');
     expect(pin.attributes['inputmode']).toBe('numeric');
-    const { input: phone } = entryParts(lower(new TextEntry('', null, { kind: 'phone', obscure: true })) as HtmlNode);
+    const { input: phone } = entryParts(lower(new TextEntry('', null, null, null, false, true, null, false, null, null, 'phone')) as HtmlNode);
     expect(phone.attributes['autocomplete']).toBeUndefined();
 
-    const { input: area } = entryParts(lower(new TextEntry('', null, { kind: 'email', lines: 3 })) as HtmlNode);
+    const { input: area } = entryParts(lower(new TextEntry('', null, null, null, false, false, null, false, null, null, 'email', null, 'bodyL', false, false, 3)) as HtmlNode);
     expect(area.tag).toBe('textarea');
     expect(Object.keys(area.attributes)).not.toContain('inputmode');
   });
@@ -177,7 +191,7 @@ describe('an autofocused entry of a kind (#1761)', () => {
     document.body.appendChild(container);
     class Host extends StatefulComponent {
       override build(): never {
-        return new TextEntry('a@b', () => {}, { kind: 'email', autofocus: true }) as never;
+        return new TextEntry('a@b', () => {}, null, null, false, false, null, false, null, null, 'email', null, 'bodyL', true) as never;
       }
     }
     new Host().mount(container);
@@ -218,10 +232,24 @@ class CodeHost extends StatefulComponent {
   }
 
   override build(): never {
-    return new TextEntry(this.code, (value: string) => this.setState(() => (this.code = value)), {
-      lines: this.lines,
-      onSubmit: () => this.setState(() => (this.code = '')),
-    }) as never;
+    return new TextEntry(
+      this.code,
+      (value: string) => this.setState(() => (this.code = value)),
+      null,
+      null,
+      false,
+      false,
+      null,
+      false,
+      () => this.setState(() => (this.code = '')),
+      null,
+      'text',
+      null,
+      'bodyL',
+      false,
+      false,
+      this.lines,
+    ) as never;
   }
 }
 

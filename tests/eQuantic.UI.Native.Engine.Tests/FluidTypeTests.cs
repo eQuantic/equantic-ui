@@ -113,7 +113,7 @@ public class FluidTypeTests
     public void Photon_MeasuresAFieldInAFluidRole_AtTheWindow()
     {
         var theme = new FluidRoleTheme(PhotonTheme.Instance, Display);
-        var field = new TextEntry("", _ => { }) { Role = TypeRole.BodyL };
+        var field = new TextEntry("", _ => { }, role: TypeRole.BodyL);
 
         var node = LayoutEngine.Layout(field, 400, 800, new LayoutContext(theme, new SizeEcho()));
 

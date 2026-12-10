@@ -416,9 +416,9 @@ export class TreeView extends StatefulComponent {
     field(context: BuildContext) {
         let theme = context.theme;
         let serial = this._editSerial;
-        let entry = new TextEntry(this._editText, (text: string) => this._editText = text, { label: SdkStrings.treeItemName, role: 'bodyM', autofocus: true, selectOnFocus: true, onSubmit: () => this.commit(serial, true), onFocusChanged: (focused: boolean) => {
+        let entry = new TextEntry(this._editText, (text: string) => this._editText = text, SdkStrings.treeItemName, null, false, false, null, false, () => this.commit(serial, true), (focused: boolean) => {
             if (!focused) this.commit(serial, false);
-        } });
+        }, 'text', null, 'bodyM', true, true);
         let field: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.surface, borderWidth: 1, borderColor: theme.colors('primary').base, cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(4, 0) }), entry);
         return new Shortcut(field, KeyChord.escape, () => this.closeEdit(serial), true);
     }

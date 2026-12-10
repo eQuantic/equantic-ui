@@ -73,7 +73,7 @@ public class LabelledNodesReachSemanticsTests
             new CodeEditorController("x")) { Label = label },
         ["SheetSurface"] = label => new SheetSurface(new Text("sheet", TypeRole.BodyM),
             new SheetController(rows: 2, cols: 2)) { Label = label },
-        ["TextEntry"] = label => new TextEntry("value") { Label = label },
+        ["TextEntry"] = label => new TextEntry("value", label: label),
         ["TableViewport"] = label => new TableViewport(new eQuantic.UI.Components.UniformTableSpans(2, 20),
             new eQuantic.UI.Components.UniformTableSpans(2, 60), new eQuantic.UI.Components.TableScroll())
         {

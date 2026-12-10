@@ -539,10 +539,8 @@ public sealed class StudioShell : StatefulComponent
 
         var body = new Column(gap: Space.S3) { Width = SizeValue.Fill };
         body.Add(new TextInput(_searchQuery, value => SetState(() => _searchQuery = value),
-            placeholder: "Jump to a section…", size: SizeVariant.Medium)
-        {
-            Autofocus = true,
-        });
+            placeholder: "Jump to a section…", size: SizeVariant.Medium,
+            autofocus: true));
         body.Add(matches.Length == 0
             ? new Text("Nothing matches.", TypeRole.Caption, theme.TextMuted, maxLines: 1)
             : list);

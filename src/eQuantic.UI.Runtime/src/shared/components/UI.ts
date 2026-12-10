@@ -61,8 +61,8 @@ export class UI {
         return new Text(content, role, color, maxLines, align, mono, tabular, styleOverride, headingLevel);
     }
 
-    static textEntry(value: string, onChanged: ((string: string) => void) | null = null, label: string | null = null, placeholder: string | null = null, disabled: boolean = false, obscure: boolean = false) {
-        return new TextEntry(value, onChanged, { label: label, placeholder: placeholder, disabled: disabled, obscure: obscure });
+    static textEntry(value: string, onChanged: ((string: string) => void) | null = null, label: string | null = null, placeholder: string | null = null, disabled: boolean = false, obscure: boolean = false, description: string | null = null, invalid: boolean = false, onSubmit: (() => void) | null = null, onFocusChanged: ((bool: boolean) => void) | null = null, kind: $TextEntryKindValue = 'text', formatter: any = null, role: $TypeRoleValue = 'bodyL', autofocus: boolean = false, selectOnFocus: boolean = false, lines: number = 1) {
+        return new TextEntry(value, onChanged, label, placeholder, disabled, obscure, description, invalid, onSubmit, onFocusChanged, kind, formatter, role, autofocus, selectOnFocus, lines);
     }
 
     static pressable(child: VisualNode, onPressed: (() => void) | null = null, label: string | null = null, selected: boolean | null = null, disabled: boolean = false, expanded: boolean | null = null, role: $PressableRoleValue = 'button', canRequestFocus: boolean = true) {
@@ -293,12 +293,12 @@ export class UI {
         return new Stepper(value, onChanged, style);
     }
 
-    static moneyInput(amount: bigint | null, onChanged: ((long: bigint | null) => void) | null, title: VisualNode | null, currency: Currency, min: bigint | null = null, max: bigint | null = null, placeholder: string | null = null, helper: VisualNode | null = null, error: VisualNode | null = null, size: $SizeVariantValue = 'large', style: InputTheme | null = null, semanticLabel: string | null = null) {
-        return new MoneyInput(amount, onChanged, title, currency, min, max, placeholder, helper, error, size, style, semanticLabel);
+    static moneyInput(amount: bigint | null, onChanged: ((long: bigint | null) => void) | null, title: VisualNode | null, currency: Currency, min: bigint | null = null, max: bigint | null = null, placeholder: string | null = null, helper: VisualNode | null = null, error: VisualNode | null = null, size: $SizeVariantValue = 'large', style: InputTheme | null = null, semanticLabel: string | null = null, disabled: boolean = false) {
+        return new MoneyInput(amount, onChanged, title, currency, min, max, placeholder, helper, error, size, style, semanticLabel, disabled);
     }
 
-    static numberInput(value: number | null, onChanged: ((int: number | null) => void) | null, title: VisualNode | null, unit: string = '', min: number | null = null, max: number | null = null, placeholder: string | null = null, helper: VisualNode | null = null, error: VisualNode | null = null, size: $SizeVariantValue = 'large', style: InputTheme | null = null, semanticLabel: string | null = null) {
-        return new NumberInput(value, onChanged, title, unit, min, max, placeholder, helper, error, size, style, semanticLabel);
+    static numberInput(value: number | null, onChanged: ((int: number | null) => void) | null, title: VisualNode | null, unit: string = '', min: number | null = null, max: number | null = null, placeholder: string | null = null, helper: VisualNode | null = null, error: VisualNode | null = null, size: $SizeVariantValue = 'large', style: InputTheme | null = null, semanticLabel: string | null = null, disabled: boolean = false) {
+        return new NumberInput(value, onChanged, title, unit, min, max, placeholder, helper, error, size, style, semanticLabel, disabled);
     }
 
     static datePicker(selected: DateOnly | null = null, onChanged: ((dateOnly: DateOnly) => void) | null = null, min: DateOnly | null = null, max: DateOnly | null = null, title: VisualNode | null = null, style: InputTheme | null = null, calendarStyle: CalendarTheme | null = null, firstDayOfWeek: string | null = null, semanticLabel: string | null = null, titleHidden: boolean = false) {
@@ -321,8 +321,8 @@ export class UI {
         return new Select(options, selectedIndex, onChanged, hint, groups, style, optionBuilder, title, semanticLabel, { titleHidden: titleHidden });
     }
 
-    static textInput(value: string, onChanged: ((string: string) => void) | null = null, title: VisualNode | null = null, placeholder: string | null = null, helper: VisualNode | null = null, error: VisualNode | null = null, leading: $IconsValue | null = null, size: $SizeVariantValue = 'large', trailing: VisualNode | null = null, kind: $TextEntryKindValue = 'text', prefix: string | null = null, suffix: string | null = null, style: InputTheme | null = null, semanticLabel: string | null = null, formatter: any = null, titleHidden: boolean = false) {
-        return new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix, style, semanticLabel, { titleHidden: titleHidden, formatter: formatter });
+    static textInput(value: string, onChanged: ((string: string) => void) | null = null, title: VisualNode | null = null, placeholder: string | null = null, helper: VisualNode | null = null, error: VisualNode | null = null, leading: $IconsValue | null = null, size: $SizeVariantValue = 'large', trailing: VisualNode | null = null, kind: $TextEntryKindValue = 'text', prefix: string | null = null, suffix: string | null = null, style: InputTheme | null = null, semanticLabel: string | null = null, disabled: boolean = false, autofocus: boolean = false, obscure: boolean = false, onFocusChanged: ((bool: boolean) => void) | null = null, formatter: any = null, titleHidden: boolean = false) {
+        return new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix, style, semanticLabel, disabled, autofocus, obscure, onFocusChanged, { titleHidden: titleHidden, formatter: formatter });
     }
 
     static searchField(query: string, onChanged: ((string: string) => void) | null = null, placeholder: string | null = null, onSubmit: (() => void) | null = null, style: InputTheme | null = null) {

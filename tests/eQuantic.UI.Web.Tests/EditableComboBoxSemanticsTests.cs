@@ -17,7 +17,7 @@ public class EditableComboBoxSemanticsTests
         var list = new Column(gap: 0);
         list.Add(new Pressable(new Text("Alpha", TypeRole.BodyM), () => { }) { Role = PressableRole.Option });
         list.Add(new Pressable(new Text("Beta", TypeRole.BodyM), () => { }) { Role = PressableRole.Option });
-        return new Anchored(new TextEntry("al", typed ?? (_ => { })) { Label = "Go to" }, list)
+        return new Anchored(new TextEntry("al", typed ?? (_ => { }), label: "Go to"), list)
         {
             Open = open,
             PanelRole = AnchorPanelRole.Listbox,

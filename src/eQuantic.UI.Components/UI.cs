@@ -137,20 +137,16 @@ public static class UI
         bool tabular = false, TypeStyle? styleOverride = null, int headingLevel = 0) =>
         new Text(content, role, color, maxLines, align, mono, tabular, styleOverride, headingLevel);
 
-    /// <summary>Single-line entry (spec B9): value + change/submit callbacks. The optional tail is
-    /// the field's own semantic surface — the accessible name (a placeholder is only a hint), the
-    /// hint itself, the disabled bit and password obscuring; validation display and focus plumbing
-    /// belong to the composing form component and stay initializer-only.</summary>
-    public static TextEntry TextEntry(string value, Action<string>? onChanged = null,
-        string? label = null, string? placeholder = null, bool disabled = false,
-        bool obscure = false) =>
-        new TextEntry(value, onChanged)
-        {
-            Label = label,
-            Placeholder = placeholder,
-            Disabled = disabled,
-            Obscure = obscure,
-        };
+    /// <summary>A text entry (spec B9): its value, its change callback, and every knob of the field as an argument,
+    /// as its constructor takes them (#2142). The accessible name comes first (a placeholder is only a hint), then the
+    /// hint itself, the disabled bit and password obscuring.</summary>
+    public static TextEntry TextEntry(string value, Action<string>? onChanged = null, string? label = null,
+        string? placeholder = null, bool disabled = false, bool obscure = false, string? description = null,
+        bool invalid = false, Action? onSubmit = null, Action<bool>? onFocusChanged = null,
+        TextEntryKind kind = TextEntryKind.Text, ITextInputFormatter? formatter = null, TypeRole role = TypeRole.BodyL,
+        bool autofocus = false, bool selectOnFocus = false, int lines = 1) =>
+        new TextEntry(value, onChanged, label, placeholder, disabled, obscure, description, invalid, onSubmit,
+            onFocusChanged, kind, formatter, role, autofocus, selectOnFocus, lines);
 
     /// <summary>Press surface with the §08 hit contract; the child owns all visuals. The optional
     /// tail is the SEMANTIC surface a standalone button needs — the accessible name, the
@@ -683,17 +679,17 @@ public static class UI
     public static MoneyInput MoneyInput(long? amount, Action<long?>? onChanged, VisualNode? title, Currency currency,
         long? min = null, long? max = null, string? placeholder = null, VisualNode? helper = null,
         VisualNode? error = null, SizeVariant size = SizeVariant.Large, InputTheme? style = null,
-        string? semanticLabel = null) =>
+        string? semanticLabel = null, bool disabled = false) =>
         new MoneyInput(amount, onChanged, title, currency, min, max, placeholder, helper, error, size, style,
-            semanticLabel);
+            semanticLabel, disabled);
 
     /// <summary>A whole number with its unit beside it, typed in the culture's way.</summary>
     public static NumberInput NumberInput(int? value, Action<int?>? onChanged, VisualNode? title, string unit = "",
         int? min = null, int? max = null, string? placeholder = null, VisualNode? helper = null,
         VisualNode? error = null, SizeVariant size = SizeVariant.Large, InputTheme? style = null,
-        string? semanticLabel = null) =>
+        string? semanticLabel = null, bool disabled = false) =>
         new NumberInput(value, onChanged, title, unit, min, max, placeholder, helper, error, size, style,
-            semanticLabel);
+            semanticLabel, disabled);
 
     /// <summary>A date, typed or picked from a calendar. <paramref name="titleHidden"/> draws no title, for a
     /// form that lays its own, and <paramref name="semanticLabel"/> names the field then (#1780, #1609).</summary>
@@ -752,10 +748,11 @@ public static class UI
         string? placeholder = null, VisualNode? helper = null, VisualNode? error = null,
         Icons? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
-        InputTheme? style = null, string? semanticLabel = null, ITextInputFormatter? formatter = null,
+        InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
+        bool obscure = false, Action<bool>? onFocusChanged = null, ITextInputFormatter? formatter = null,
         bool titleHidden = false) =>
         new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
-            style, semanticLabel)
+            style, semanticLabel, disabled, autofocus, obscure, onFocusChanged)
         {
             TitleHidden = titleHidden,
             Formatter = formatter,

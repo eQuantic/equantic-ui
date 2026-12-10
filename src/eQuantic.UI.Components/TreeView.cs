@@ -592,18 +592,16 @@ public sealed class TreeView : StatefulComponent
     {
         var theme = context.Theme;
         var serial = _editSerial;
-        var entry = new TextEntry(_editText, text => _editText = text)
-        {
-            Label = SdkStrings.TreeItemName,
-            Role = TypeRole.BodyM,
-            Autofocus = true,
-            SelectOnFocus = true,
-            OnSubmit = () => Commit(serial, giveBack: true),
-            OnFocusChanged = focused =>
+        var entry = new TextEntry(_editText, text => _editText = text,
+            label: SdkStrings.TreeItemName,
+            role: TypeRole.BodyM,
+            autofocus: true,
+            selectOnFocus: true,
+            onSubmit: () => Commit(serial, giveBack: true),
+            onFocusChanged: focused =>
             {
                 if (!focused) Commit(serial, giveBack: false);
-            },
-        };
+            });
         VisualNode field = new Box(new BoxStyle
         {
             Width = SizeValue.Fill,

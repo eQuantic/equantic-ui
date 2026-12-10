@@ -112,7 +112,7 @@ public class AFieldKeepsWhatWasTypedTests
             };
             return wrapped
                 ? new TextInput(_value, onChanged, "Field") { Key = $"field {_generation}" }
-                : new TextEntry(_value, onChanged) { Label = "Field", Key = $"field {_generation}" };
+                : new TextEntry(_value, onChanged, label: "Field") { Key = $"field {_generation}" };
         }
     }
 

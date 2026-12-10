@@ -1513,34 +1513,6 @@ export class DragDismiss extends VisualNode {
   }
 }
 
-interface TextEntryConfig extends VisualNodeConfig {
-  /** Also constructor parameters: an initializer that sets one reaches the config (#1823). */
-  value?: string;
-  onChanged?: ((value: string) => void) | null;
-  placeholder?: string | null;
-  /** The accessible name (aria-label) — the C# initializer `{ Label = … }` lands here. */
-  label?: string | null;
-  /** The accessible description (helper/error caption) — `{ Description = … }` lands here. */
-  description?: string | null;
-  /** The value fails validation — `{ Invalid = … }` lands here. */
-  invalid?: boolean;
-  onSubmit?: (() => void) | null;
-  onFocusChanged?: ((focused: boolean) => void) | null;
-  disabled?: boolean;
-  obscure?: boolean;
-  /** What the field takes (C# `Kind`). */
-  kind?: TextEntryKindValue;
-  /** The rule every edit passes through (C# `Formatter`). */
-  formatter?: ITextInputFormatter | null;
-  role?: string;
-  /** Takes focus on mount (the command-palette contract). */
-  autofocus?: boolean;
-  /** Selects all of the text whenever the entry takes the keyboard (C# `SelectOnFocus`). */
-  selectOnFocus?: boolean;
-  /** Line count: 1 (default) is single-line; more makes it a textarea that tall. */
-  lines?: number;
-}
-
 /** Mirror of the C# `TextEntry` (spec B9/B10): the browser owns caret/IME; >1 line is a textarea. */
 export class TextEntry extends VisualNode {
   readonly nodeKind = 'textEntry';
@@ -1566,14 +1538,43 @@ export class TextEntry extends VisualNode {
   selectOnFocus = false;
   lines = 1;
 
+  /** Every knob is a parameter, as the C# constructor takes it (#2142); the config carries only a node's own. */
   constructor(
     value: string,
     onChanged: ((value: string) => void) | null = null,
-    config?: TextEntryConfig,
+    label: string | null = null,
+    placeholder: string | null = null,
+    disabled = false,
+    obscure = false,
+    description: string | null = null,
+    invalid = false,
+    onSubmit: (() => void) | null = null,
+    onFocusChanged: ((focused: boolean) => void) | null = null,
+    kind: TextEntryKindValue = 'text',
+    formatter: ITextInputFormatter | null = null,
+    role = 'bodyL',
+    autofocus = false,
+    selectOnFocus = false,
+    lines = 1,
+    config?: VisualNodeConfig,
   ) {
     super();
     this.value = value;
     this.onChanged = onChanged;
+    this.label = label;
+    this.placeholder = placeholder;
+    this.disabled = disabled;
+    this.obscure = obscure;
+    this.description = description;
+    this.invalid = invalid;
+    this.onSubmit = onSubmit;
+    this.onFocusChanged = onFocusChanged;
+    this.kind = kind;
+    this.formatter = formatter;
+    this.role = role;
+    this.autofocus = autofocus;
+    this.selectOnFocus = selectOnFocus;
+    this.lines = lines;
     if (config) Object.assign(this, config);
   }
 }

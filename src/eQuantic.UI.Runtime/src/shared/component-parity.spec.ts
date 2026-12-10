@@ -935,7 +935,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       column(
         8,
         new LabelPart(new Text('Email', 'label', photonTheme.textPrimary)),
-        new TextEntry('', () => {}, { description: 'Required' }),
+        new TextEntry('', () => {}, null, null, false, false, 'Required'),
         new DescriptionPart(new Text('We never share it.', 'caption', photonTheme.textPrimary)),
       ),
     ),

@@ -197,7 +197,7 @@ public class ComponentTesterTests
     public void AFieldThatFailsItsValidation_IsAnnouncedInvalid(bool invalid)
     {
         using var tester = new ComponentTester();
-        tester.Pump(new TextEntry("ana@", _ => { }) { Label = "Email", Invalid = invalid });
+        tester.Pump(new TextEntry("ana@", _ => { }, label: "Email", invalid: invalid));
 
         var field = tester.Find(SemanticRole.TextField, "Email");
         field.Invalid.Should().Be(invalid);
