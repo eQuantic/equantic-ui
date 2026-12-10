@@ -124,7 +124,7 @@ names. A pin that moves anywhere else is a defect of the group, not a regenerati
       an entry that imports only `lowering/index.ts` and `vocabulary.ts`, and compare it with one
       that also imports the owners. Write the bytes in the pull request against the 74,038 of the
       design.
-- [ ] 6.8 Check against the real thing: the suites of 2.6. Then the e2e `ssr-hydration.spec.ts`. Then
+- [x] 6.8 Check against the real thing: the suites of 2.6. Then the e2e `ssr-hydration.spec.ts`. Then
       `samples/DefaultUIDashboard`'s pages that show a code editor, a spreadsheet, a table view, a
       sortable data table and a chart, served and hydrated in a browser, each adopting its markup
       without drawing over. Last, the Conformance suite on the served `runtime.js`.
@@ -142,5 +142,5 @@ names. A pin that moves anywhere else is a defect of the group, not a regenerati
       branch named like this change's branch: where it says `lowering.ts`, the folder and its
       strategies.
 - [x] 7.5 One ledger entry, as a file of its own under `docs/ledger/`, citing #2197.
-- [ ] 7.6 `./scripts/check-openspec.sh`, then `openspec archive
+- [x] 7.6 `./scripts/check-openspec.sh`, then `openspec archive
       the-web-realizer-lowers-each-node-through-its-own-strategy --yes` before the merge.
