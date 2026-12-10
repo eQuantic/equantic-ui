@@ -16,6 +16,8 @@ divergence (#2175) shows on a Windows host with an NVIDIA GPU, and the shader co
   downloaded, verified and run on a Windows 11 host, and the Linux one on Ubuntu 24.04 (WSL) on the same machine.
 - Git for Windows' bash (MSYS2) and Cygwin read as `windows`, the program is `bin/slangc.exe` there, and the toolchain
   package's suffix for it is `Win64`, as the runtime packages name it.
+- `scripts/generate-shaders.sh` writes `Sdf.metal` with LF line endings: Windows' `slangc` writes it with CRLF, and
+  git keeps `*.metal` as binary, so nothing would normalize it on the way in.
 - The digest is taken with `sha256sum` where coreutils has it and with `shasum` (Perl's) otherwise: a minimal Linux
   image has no Perl, and an empty digest would read as a mismatch nobody measured.
 - `CLAUDE.md`'s Shader Toolchain section names the three hosts, and says that the Linux and Windows `slangc`, which
@@ -36,7 +38,7 @@ moves, so the change sets `skip_specs`.)
 
 ## Impact
 
-- **Scripts**: `scripts/slang-toolchain.sh`, and `scripts/generate-shaders.sh` through it.
+- **Scripts**: `scripts/slang-toolchain.sh`, and `scripts/generate-shaders.sh`.
 - **Generated shaders**: unchanged. `Sdf.metal` regenerates byte for byte on Windows and on Linux; the SPIR-V differs
   only in the numbering above, and the committed files stay as they are.
 - **Public surface**: none.
