@@ -361,18 +361,12 @@ of a page than its prose. So a page is written the way the site reads it (#2181)
   the navigation (.74) and the lists, cards and tables (.76) each carried one in its place.
 - **Each release adds its entry to the [Changelog](https://github.com/eQuantic/equantic-ui/wiki/Changelog)**
   when it is tagged. The Changelog is written in English alone, and the site shows that page under
-  every language's sidebar. The entry goes above the previous release's, newest first:
-
-  ```markdown
-  ## 0.2.0-preview.N
-
-  *Month D, YYYY* · [What to change](Upgrading#to-020-previewN) · [Full notes](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.N)
-
-  <the summary>
-  ```
-
-  The summary is the one the release is published with: the first paragraph of the annotated tag's
-  message, after its version line. The page's `<!-- eq:releases -->` makes each heading the mark of
+  every language's sidebar. The entry goes above the previous release's, newest first, in the shape
+  every entry shares: the heading `## 0.2.0-preview.N`; a line with the date in italics,
+  `*Month D, YYYY*`, a "What to change" link to `Upgrading#to-020-previewN` and a "Full notes" link
+  to the release's page, `releases/tag/v0.2.0-preview.N`, joined by ` · `; then the summary the
+  release is published with, the first paragraph of the annotated tag's message after its version
+  line. The page's `<!-- eq:releases -->` makes each heading the mark of
   its own section, and the site's version menu lists the headings.
   [Upgrading](https://github.com/eQuantic/equantic-ui/wiki/Upgrading) keeps its
   `## To 0.2.0-preview.N`, in every language it is written in, for what the release asks of an
