@@ -56,9 +56,43 @@ public sealed class SheetDocument
     /// <summary>The same cells, by their values.</summary>
     public IReadOnlyDictionary<long, SheetValue> Values => _values;
 
-    /// <summary>What reads an input's value: the culture's words for true and false are the component's to hand.
-    /// Reading happens when an input is written, so a reader set later reads only what is written after it.</summary>
-    public SheetValueReader Reader { get; set; } = new();
+    /// <summary>
+    /// What reads an input's value: the culture's words for true and false are the component's to hand. Reading
+    /// happens when an input is written; a reader set later reads again only the cells whose input is a word for
+    /// true or false to it or to the reader before it, so a sheet loaded before its component built holds the
+    /// booleans of the app's language.
+    /// </summary>
+    public SheetValueReader Reader
+    {
+        get => _reader;
+        set
+        {
+            var before = _reader;
+            _reader = value;
+            var changed = new List<CellRef>();
+            foreach (var (key, input) in _cells)
+            {
+                var text = input.Trim();
+                if (IsWord(text, before) || IsWord(text, value)) changed.Add(CellRef.FromKey(key));
+            }
+            foreach (var cell in changed)
+            {
+                var input = GetCell(cell);
+                if (Calculator is { } calculator && calculator.Claims(input)) continue;
+                var read = value.Read(input);
+                if (read == GetValue(cell)) continue;
+                _values[cell.Key] = read;
+                Version++;
+                Recalculate(cell);
+            }
+        }
+    }
+
+    private SheetValueReader _reader = new();
+
+    private static bool IsWord(string text, SheetValueReader reader) =>
+        string.Equals(text, reader.TrueWord, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(text, reader.FalseWord, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>What computes the inputs it claims, a formula engine (#989); without one every input is read by the
     /// <see cref="Reader"/>, <c>=7*6</c> as text.</summary>
@@ -92,6 +126,16 @@ public sealed class SheetDocument
     {
         if (GetCell(cell) == input && GetValue(cell) == value) return;
         Write(cell, input, input.Length == 0 ? SheetValue.Empty : value);
+    }
+
+    /// <summary>What <paramref name="cell"/> shows: its input as it was written, or, for an input the calculator
+    /// claims, its value as Excel's General format writes it.</summary>
+    public string Shown(CellRef cell)
+    {
+        var input = GetCell(cell);
+        return input.Length > 0 && Calculator is { } calculator && calculator.Claims(input)
+            ? Reader.Write(GetValue(cell))
+            : input;
     }
 
     /// <summary>A cell's input and value, captured for undo.</summary>

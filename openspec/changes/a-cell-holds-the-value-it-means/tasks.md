@@ -2,34 +2,34 @@
 
 ## 1. The value and its reading
 
-- [ ] 1.1 Measure in .NET (`dotnet fsi`) every input of the conformance table in `en-US`, `pt-BR`, `de-DE` and
+- [x] 1.1 Measure in .NET (`dotnet fsi`) every input of the conformance table in `en-US`, `pt-BR`, `de-DE` and
       `fr-FR`: `double.TryParse` with groups and exponent, the `N0` round trip, `DateTime.TryParse`, and record the
       cases where .NET and Excel disagree
-- [ ] 1.2 `SheetValue`, `SheetValueKind`, `SheetError` and `SheetValueReader` in the engine, reading errors, the given
+- [x] 1.2 `SheetValue`, `SheetValueKind`, `SheetError` and `SheetValueReader` in the engine, reading errors, the given
       boolean words, numbers with Excel's grouping by the `N0` round trip and a percent, dates and times, and text;
       the `PublicAPI` lines; verify engine tests for the spec's "Numbers in English", "Numbers in Portuguese" and
       "Dates, booleans and errors"
-- [ ] 1.3 A conformance table executing the reader on both sides per culture, the transpiled twin regenerated;
+- [x] 1.3 A conformance table executing the reader on both sides per culture, the transpiled twin regenerated;
       verify the spec's "The same reading on both targets"
 
 ## 2. The document holds values, and a calculator plugs in
 
-- [ ] 2.1 `SheetDocument` keeps the value beside the input, read by `SetCell` and set by `SetValue`; `GetValue`; the
+- [x] 2.1 `SheetDocument` keeps the value beside the input, read by `SetCell` and set by `SetValue`; `GetValue`; the
       history's snapshots carry both; verify that an undo restores the value read, after the culture changed
-- [ ] 2.2 `ISheetCalculator` and `SheetController.Calculator`: claimed inputs evaluated when written, dependents
+- [x] 2.2 `ISheetCalculator` and `SheetController.Calculator`: claimed inputs evaluated when written, dependents
       re-evaluated in the calculator's order; verify the spec's "No calculator" and "A calculator that multiplies"
       with a test calculator
-- [ ] 2.3 The summary counts numbers and dates by value; the status bar requirement's scenarios, the new "A number
+- [x] 2.3 The summary counts numbers and dates by value; the status bar requirement's scenarios, the new "A number
       with a thousands separator" included, on Photon and in the runtime
 
 ## 3. A cell shows its value's kind
 
-- [ ] 3.1 `SheetController.SpillRun`; `Spreadsheet` draws each cell aligned by kind, the table under the cells holding
+- [x] 3.1 `SheetController.SpillRun`; `Spreadsheet` draws each cell aligned by kind, the table under the cells holding
       their background, spilling text unclipped over its run with the gridlines it crosses left out, and `###` for a
       number or a date too wide; `SdkStrings` gains the boolean words in each culture and the component hands them
       to the engine; verify Photon and runtime tests for "Alignment by kind", "Text spills over empty neighbours" and
       "A number too wide for its column", A/B against the component before it
-- [ ] 3.2 The parity fixture's spreadsheet cases and the variant matrix's pins regenerated and reviewed; the spreadsheet
+- [x] 3.2 The parity fixture's spreadsheet cases and the variant matrix's pins regenerated and reviewed; the spreadsheet
       bench holds its ceilings
 - [ ] 3.3 Check against the real thing: the dashboard's sheet in Chromium and PhotonDesktop's sheet, numbers on the
       right, long text running over empty cells, `###` in a narrow column, and the cells read one by one

@@ -41,6 +41,25 @@ export class SheetValueReader {
         return SheetValue.fromText(input);
     }
 
+    write(value: SheetValue) {
+        switch (value.kind) {
+            case 'number':
+                return $eq.text.format(value.number, 'G15', undefined, undefined, 'double');
+            case 'date':
+                let date = value.date;
+                if (value.number < 1 && value.number >= 0) return $eq.text.format(date, 't');
+                return date.timeOfDay.equals($eq.time.timeSpan.zero) ? $eq.text.format(date, 'd') : $eq.text.format(date, 'g');
+            case 'boolean':
+                return value.isTrue ? this.trueWord : this.falseWord;
+            case 'error':
+                return SheetValue.codeOf(value.error);
+            case 'text':
+                return value.text;
+            default:
+                return '';
+        }
+    }
+
     static hasDigit(text: string) {
         for (const c of text.split('')) if (c >= '0' && c <= '9') return true;
         return false;

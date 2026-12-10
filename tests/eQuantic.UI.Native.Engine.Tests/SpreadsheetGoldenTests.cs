@@ -1,3 +1,4 @@
+using System.Globalization;
 using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
@@ -23,14 +24,25 @@ public class SpreadsheetGoldenTests
     private static (PhotonHost Host, SheetController Sheet) Open(ThemeMode mode = ThemeMode.Light)
     {
         var sheet = new SheetController(rows: 30, cols: 4);
-        sheet.Document.SetCell(new CellRef(0, 0), "Ledger");
-        sheet.Document.SetCell(new CellRef(0, 1), "Amount");
-        sheet.Document.SetCell(new CellRef(0, 2), "Status");
-        for (var r = 1; r <= 8; r++)
+        // The amounts are written in Portuguese and read as numbers there, whatever culture runs the test (#987): a
+        // value is read when it is written, and the picture of a number stands at its cell's end.
+        var culture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("pt-BR");
+        try
         {
-            sheet.Document.SetCell(new CellRef(r, 0), $"Entry {r}");
-            sheet.Document.SetCell(new CellRef(r, 1), $"{r * 7},00");
-            sheet.Document.SetCell(new CellRef(r, 2), r % 2 == 0 ? "pending" : "settled");
+            sheet.Document.SetCell(new CellRef(0, 0), "Ledger");
+            sheet.Document.SetCell(new CellRef(0, 1), "Amount");
+            sheet.Document.SetCell(new CellRef(0, 2), "Status");
+            for (var r = 1; r <= 8; r++)
+            {
+                sheet.Document.SetCell(new CellRef(r, 0), $"Entry {r}");
+                sheet.Document.SetCell(new CellRef(r, 1), $"{r * 7},00");
+                sheet.Document.SetCell(new CellRef(r, 2), r % 2 == 0 ? "pending" : "settled");
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
         }
         var host = new PhotonHost(
             new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
@@ -61,6 +73,30 @@ public class SpreadsheetGoldenTests
         host.RenderFrame(builder, timeMs);
         backend.Render(builder.Build(), surface);
         GoldenImage.Match(surface, golden);
+    }
+
+    [Fact]
+    public void ATextRunsOverItsEmptyNeighbours_AndANumberTooWideShowsHashes()
+    {
+        var (host, sheet) = Open();
+        sheet.Document.SetCell(new CellRef(1, 2), "");
+        sheet.Document.SetCell(new CellRef(2, 1), "A note longer than its column runs on");
+        sheet.Document.SetCell(new CellRef(2, 2), "");
+        sheet.Document.SetCell(new CellRef(4, 1), "12345678901234567890");
+        Changed(host);
+        host.RenderFrame(new DisplayListBuilder(), 50);
+
+        // The assertion beside the image: the note is one text, drawn past its cell, and the number is hashes.
+        var shown = new List<string>();
+        void Walk(Framework.LayoutNode node)
+        {
+            if (node.Source is Text text) shown.Add(text.Content);
+            foreach (var child in node.Children) Walk(child);
+        }
+        Walk(host.LastFrame!.Root);
+        shown.Should().ContainSingle(text => text == "A note longer than its column runs on");
+        shown.Should().Contain(text => text.Length > 3 && text.All(c => c == '#'));
+        Render(host, "sheet-values-spill");
     }
 
     [Fact]

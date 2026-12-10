@@ -12,7 +12,7 @@ export class SheetDocument {
         this.version = 0;
         this.rows = 0;
         this.cols = 0;
-        this.reader = new SheetValueReader();
+        this._reader = new SheetValueReader();
         this.calculator = null;
         this.rows = Math.max(1, rows);
         this.cols = Math.max(1, Math.min(cols, 16384));
@@ -30,7 +30,7 @@ export class SheetDocument {
     version!: number;
     rows!: number;
     cols!: number;
-    reader!: SheetValueReader;
+    _reader!: SheetValueReader;
     calculator!: any;
     static defaultRowHeight: number = 28;
     static defaultColWidth: number = 96;
@@ -51,6 +51,34 @@ export class SheetDocument {
         return this._values;
     }
 
+    get reader(): SheetValueReader {
+        return this._reader;
+    }
+
+    set reader(value: SheetValueReader) {
+        let before = this._reader;
+        this._reader = value;
+        let changed: CellRef[] = [];
+        for (const [key, input] of this._cells) {
+            let text = $eq.text.trim(input);
+            if (SheetDocument.isWord(text, before) || SheetDocument.isWord(text, value)) $eq.collections.listAdd(changed, CellRef.fromKey(key));
+        }
+        for (const cell of $eq.collections.listWalk(changed)) {
+            let input = this.getCell(cell);
+            let calculator: any; 
+            if ((calculator = this.calculator) != null && calculator.claims(input)) continue;
+            let read = value.read(input);
+            if ($eq.equals(read, this.getValue(cell))) continue;
+            $eq.mapSet(this._values, cell.key, read);
+            this.version = this.version + 1 | 0;
+            this.recalculate(cell);
+        }
+    }
+
+    static isWord(text: string, reader: SheetValueReader) {
+        return $eq.text.equals(text, reader.trueWord, 'ordinalIgnoreCase') || $eq.text.equals(text, reader.falseWord, 'ordinalIgnoreCase');
+    }
+
     getCell(cell: CellRef) {
         let input: any; 
         return (($0, $1) => ($0.has($1) ? ((input = $0.get($1)), true) : ((input = null!), false)))(this._cells, cell.key) ? input : '';
@@ -69,6 +97,12 @@ export class SheetDocument {
     setValue(cell: CellRef, input: string, value: SheetValue) {
         if (this.getCell(cell) === input && $eq.equals(this.getValue(cell), value)) return;
         this.write(cell, input, input.length === 0 ? SheetValue.empty : value);
+    }
+
+    shown(cell: CellRef) {
+        let input = this.getCell(cell);
+        let calculator: any; 
+        return input.length > 0 && (calculator = this.calculator) != null && calculator.claims(input) ? this.reader.write(this.getValue(cell)) : input;
     }
 
     snapshot(cell: CellRef) {

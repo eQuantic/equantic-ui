@@ -67,3 +67,5 @@ eQuantic.UI.Sheet.SheetValueReader.SheetValueReader(string! trueWord = "TRUE", s
 eQuantic.UI.Sheet.SheetValueReader.TrueWord.get -> string!
 eQuantic.UI.Sheet.SheetValueReader.FalseWord.get -> string!
 eQuantic.UI.Sheet.SheetValueReader.Read(string! input) -> eQuantic.UI.Sheet.SheetValue
+eQuantic.UI.Sheet.SheetDocument.Shown(eQuantic.UI.Sheet.CellRef cell) -> string!
+eQuantic.UI.Sheet.SheetValueReader.Write(eQuantic.UI.Sheet.SheetValue value) -> string!

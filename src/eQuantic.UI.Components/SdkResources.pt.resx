@@ -78,6 +78,12 @@
   <data name="InvalidReference" xml:space="preserve">
     <value>A referência não é válida</value>
   </data>
+  <data name="SheetTrue" xml:space="preserve">
+    <value>VERDADEIRO</value>
+  </data>
+  <data name="SheetFalse" xml:space="preserve">
+    <value>FALSO</value>
+  </data>
   <data name="RangeSize" xml:space="preserve">
     <value>{0}L x {1}C</value>
   </data>

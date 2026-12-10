@@ -68,6 +68,34 @@ public sealed class SheetValueReader
         return SheetValue.FromText(input);
     }
 
+    /// <summary>
+    /// What <paramref name="value"/> shows as Excel's General format writes it in the culture the app runs in: a
+    /// number in up to fifteen significant digits, a date in the culture's short date, a time of day alone in its short
+    /// time and a date with a time in both, a boolean as this reader's word, an error as its code.
+    /// </summary>
+    public string Write(SheetValue value)
+    {
+        switch (value.Kind)
+        {
+            case SheetValueKind.Number:
+                return value.Number.ToString("G15", CultureInfo.CurrentCulture);
+            case SheetValueKind.Date:
+                var date = value.Date;
+                if (value.Number < 1 && value.Number >= 0) return date.ToString("t", CultureInfo.CurrentCulture);
+                return date.TimeOfDay == TimeSpan.Zero
+                    ? date.ToString("d", CultureInfo.CurrentCulture)
+                    : date.ToString("g", CultureInfo.CurrentCulture);
+            case SheetValueKind.Boolean:
+                return value.IsTrue ? TrueWord : FalseWord;
+            case SheetValueKind.Error:
+                return SheetValue.CodeOf(value.Error);
+            case SheetValueKind.Text:
+                return value.Text;
+            default:
+                return "";
+        }
+    }
+
     private static bool HasDigit(string text)
     {
         foreach (var c in text)
