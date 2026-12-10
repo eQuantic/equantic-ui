@@ -388,8 +388,9 @@ Every picture the root `README.md` shows of a sample SHALL be a capture on recor
 `assets/readme/captures.json`, which names the files the pictured screen is written in and the digest
 each had when the picture was taken. The test suite SHALL fail when one of those files changes,
 naming the picture and the target of `scripts/capture-readme.sh` that takes it again, and SHALL pass
-again only when the record holds the files as they are. A picture SHALL be still, since nuget.org
-gives an animated image no control to stop it, and SHALL be written in the README as a Markdown
+again only when the record holds the files as they are. A picture SHALL be still, or a GIF whose record names its still, the
+PNG of the same name, which every package's readme SHALL show in its place, since nuget.org gives an
+animated image no control to stop it and GitHub gives one. A picture SHALL be written in the README as a Markdown
 image named by its path in the repository, which GitHub draws on every branch and in a fork. A package's readme SHALL be that README with each picture at its full address under the tag of
 the package's own release, written when the package packs, since nuget.org shows a readme's HTML as
 text and draws nothing from a path.
@@ -418,14 +419,21 @@ text and draws nothing from a path.
 
 #### Scenario: A picture that moves
 
-- **WHEN** the folder holds a picture that moves, an animated GIF or a PNG with an animation chunk
+- **WHEN** the folder holds a picture that moves, an animated GIF or a PNG with an animation chunk, and its
+  record names no still, or a still that is not the PNG of the same name, or a still that moves
 - **THEN** the test fails, naming it
+
+#### Scenario: A GIF with its still
+
+- **WHEN** `README.md` shows `hero.gif`, and its record names `hero.png`, a PNG that does not move
+- **THEN** the test passes, GitHub draws the GIF, and every package's readme shows `hero.png` at its
+  release's address where the README shows the GIF
 
 #### Scenario: A package packs
 
 - **WHEN** a package packs
 - **THEN** the readme inside it is `README.md` byte for byte, but for each picture's path, which is
-  the picture's address under `v<the package's version>`
+  the picture's address under `v<the package's version>`, and each GIF, which is its still
 
 #### Scenario: A capture of nothing
 
