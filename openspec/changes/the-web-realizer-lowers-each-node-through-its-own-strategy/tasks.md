@@ -86,14 +86,14 @@ names. A pin that moves anywhere else is a defect of the group, not a regenerati
 
 ## 5. The list of kinds and the suite that enumerates
 
-- [ ] 5.1 `NodeKindTsGenerator` writes `export const NODE_KINDS = [...] as const` and derives `NodeKind`
+- [x] 5.1 `NodeKindTsGenerator` writes `export const NODE_KINDS = [...] as const` and derives `NodeKind`
       from it. Regenerate the pin with `EQ_UPDATE_NODE_KINDS_TS=1` on `NodeKindTsGeneratorTests`.
       Read the diff: only the list is new.
-- [ ] 5.2 `lowering-strategies.spec.ts` walks `NODE_KINDS` and fails on a kind with no entry.
+- [x] 5.2 `lowering-strategies.spec.ts` walks `NODE_KINDS` and fails on a kind with no entry.
       `node-kinds.spec.ts` keeps its seam and unknown-kind cases.
-- [ ] 5.3 Prove it fails: on an entry removed behind an `as any`, and on a kind added to the
+- [x] 5.3 Prove it fails: on an entry removed behind an `as any`, and on a kind added to the
       generated list with no entry.
-- [ ] 5.4 Check: `TestRuntime` and `tests/eQuantic.UI.Web.Tests` green.
+- [x] 5.4 Check: `TestRuntime` and `tests/eQuantic.UI.Web.Tests` green.
 
 ## 6. The deferred kinds
 

@@ -64,13 +64,41 @@ public static class NodeKindTsGenerator
         ts.AppendLine(" * Regenerate: EQ_UPDATE_NODE_KINDS_TS=1 dotnet test eQuantic.UI.Web.Tests");
         ts.AppendLine(" * (NodeKindTsGeneratorTests pins this file byte-for-byte against the generator).");
         ts.AppendLine(" *");
-        ts.AppendLine(" * This union is what makes the browser's dispatch exhaustive: `lowerNodeKind`");
-        ts.AppendLine(" * ends in assertNever, so a kind added here with no case is a build error.");
+        ts.AppendLine(" * This union is what makes the browser's dispatch exhaustive: the lowering table is typed");
+        ts.AppendLine(" * over it, so a kind added here with no strategy or owner is a build error. The list is what a");
+        ts.AppendLine(" * test can walk, because the union is erased at run time; the union is derived from it, so the");
+        ts.AppendLine(" * two cannot disagree.");
         ts.AppendLine(" */");
         ts.AppendLine();
-        TsUnion.Write(ts, "NodeKind", Kinds());
+        WriteList(ts, "NODE_KINDS", Kinds());
+        ts.AppendLine();
+        ts.AppendLine("export type NodeKind = (typeof NODE_KINDS)[number];");
 
         return ts.ToString();
+    }
+
+    /// <summary>
+    /// Writes <c>export const Name = ['a', 'b'] as const;</c>, wrapped at the column <see cref="TsUnion"/> wraps at:
+    /// the list the suite walks, which the union is derived from.
+    /// </summary>
+    private static void WriteList(CodeWriter ts, string name, IEnumerable<string> members)
+    {
+        const int width = 100;
+        ts.AppendLine($"export const {name} = [");
+        var line = new System.Text.StringBuilder("  "); // LINE ONLY
+        foreach (var member in members.Select(member => $"'{member}',"))
+        {
+            var piece = line.Length == 2 ? member : $" {member}";
+            if (line.Length + piece.Length > width)
+            {
+                ts.AppendLine(line.ToString());
+                line = new System.Text.StringBuilder("  " + member); // LINE ONLY
+                continue;
+            }
+            line.Append(piece);
+        }
+        ts.AppendLine(line.ToString());
+        ts.AppendLine("] as const;");
     }
 
     /// <summary>
