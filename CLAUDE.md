@@ -349,15 +349,14 @@ of a page than its prose. So a page is written the way the site reads it (#2181)
   release goes out before the pull request merges. The wiki's Home, under "For contributors", says
   how N is read from git, what `symbol`, `src` and `note` are and what `<!-- eq:releases -->` does,
   and `WikiVersionMarkTests` holds each mark of the English pages to the first release whose files
-  hold its symbol. A
-  change to what a section already documents is a subsection of its own, under its own mark, and the
-  older section's text and example stay as they were: a reader who pins an older release on the
-  site reads them, and the site's CI compiles every C# example against the release the site is built
+  hold its symbol. A change to what a section already documents is a subsection of its own, under
+  its own mark, and the older section's text and example stay as they were: a reader who pins an
+  older release on the site reads them, and the site's CI compiles every C# example against the release the site is built
   from, except one under the mark of a later release (`DocsSnippetTests`), so an unmarked example
   that uses a new API fails it. Components' "A style of your own for lists, cards and tables"
   reached the wiki with no mark and failed that guard on a site built from 0.2.0-preview.75, and
   Uploads' "Drawing your own" was rewritten in place for 0.2.0-preview.78's `UploadRefusal`, so a
-  reader who pins .77 reads an example .77 does not compile.
+  reader who pinned .77 read an example .77 does not compile.
 - **Each release adds its entry to the [Changelog](https://github.com/eQuantic/equantic-ui/wiki/Changelog)**,
   on the release's own wiki branch, in every language the page is written in: `## 0.2.0-preview.N`
   at the top, newest first, with the date and the links every entry carries, then the summary the
@@ -1028,10 +1027,11 @@ made to pass without reading the diff — `./scripts/public-api.sh update` print
 "Read the diff before committing it — that IS the API review" for exactly that reason.
 
 **And the release's entry in the Changelog.** The same wiki branch adds `## <version>` at the top of
-the wiki's [Changelog](https://github.com/eQuantic/equantic-ui/wiki/Changelog): the summary the
-release is published with, linking the sections that tell it. Upgrading says what the release asks
-of an app's code and the Changelog what it brought, and the documentation site's tests fail without
-the entry: the releases from .76 to .80 wrote Upgrading alone (#2181). The Workflow's
+the wiki's [Changelog](https://github.com/eQuantic/equantic-ui/wiki/Changelog), in every language
+the page is written in: the summary the release is published with, linking the sections that tell
+it. Upgrading says what the release asks of an app's code and the Changelog what it brought, and the
+documentation site's tests fail without the entry once the site is built from that release: the
+releases from .76 to .80 wrote Upgrading alone (#2181). The Workflow's
 "Documentation and the ledger" says how the entry is written.
 
 The analyzer holds C# signatures and nothing else, and the product principle puts the rest of what an
