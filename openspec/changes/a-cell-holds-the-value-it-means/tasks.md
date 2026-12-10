@@ -47,7 +47,7 @@
 
 ## 5. AutoComplete
 
-- [ ] 5.1 AutoComplete in the entry; verify engine tests for "One name in the column" and "Two names that start
+- [x] 5.1 AutoComplete in the entry; verify engine tests for "One name in the column" and "Two names that start
       alike", Backspace and Tab, and the same keys through the web's text door and Photon's host
 - [ ] 5.2 Check against the real thing: typing in a column of names in Chromium and PhotonDesktop, an input method's
       composition included

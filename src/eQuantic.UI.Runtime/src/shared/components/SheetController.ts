@@ -1,4 +1,4 @@
-import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, CellRef, CodeDocument, CodeEditorController, CodeGrid, CodeKeymap, CodeRange, DateTime, Point, Rect, SheetDocument, SheetEdit, SheetEntryLanguage, SheetFormulaBar, SheetGrid, SheetHistory, SheetKeymap, SheetNameBox, SheetRange, SheetReference, SheetSelection, SheetSeries, SheetSummary, SheetValue, Size, TsvCodec } from "../runtime-exports";
+import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, CellRef, CodeDocument, CodeEditorController, CodeGrid, CodeKeymap, CodePosition, CodeRange, DateTime, Point, Rect, SheetDocument, SheetEdit, SheetEntryLanguage, SheetFormulaBar, SheetGrid, SheetHistory, SheetKeymap, SheetNameBox, SheetRange, SheetReference, SheetSelection, SheetSeries, SheetSummary, SheetValue, Size, TsvCodec } from "../runtime-exports";
 
 export class SheetController {
     constructor(rows: number = 1000, cols: number = 26) {
@@ -100,6 +100,7 @@ export class SheetController {
     tabReleased!: boolean;
     _entryKeysFor!: $KeyboardConventionValue | null;
     static fillHandleGrab: number = 8;
+    static completionReach: number = 10000;
 
     get selection(): SheetRange {
         return this._selection;
@@ -998,7 +999,40 @@ export class SheetController {
         this.tabReleased = false;
         if (!this.editing) this.beginEdit('', 'enter');
         this.useCellView();
-        return this.entry.handleText(text);
+        if (!this.entry.handleText(text)) return false;
+        this.complete();
+        return true;
+    }
+
+    complete() {
+        let document = this.entry.document;
+        let end = document.end;
+        if (document.lineCount !== 1 || !$eq.equals(this.entry.selection, new CodeRange(end, end))) return;
+        let typed = document.text;
+        if ($eq.text.trim(typed).length === 0 || this.document.reader.read(typed).isNumeric) return;
+        let found: string | null = null;
+        for (const candidate of $eq.collections.listWalk(this.columnTexts(this.activeCell))) {
+            if (candidate.length <= typed.length || !$eq.text.startsWith(candidate, typed, 'ordinalIgnoreCase')) continue;
+            if (found == null) found = candidate; else if (!$eq.text.equals(found, candidate, 'ordinalIgnoreCase')) return;
+        }
+        if (found == null) return;
+        this.entry.apply(new CodeRange(CodePosition.start, end), found);
+        this.entry.selection = new CodeRange(new CodePosition(0, typed.length), this.entry.document.end);
+    }
+
+    columnTexts(cell: CellRef) {
+        let texts: string[] = [];
+        for (let row = cell.row - 1 | 0; row >= 0 && (cell.row - row | 0) <= SheetController.completionReach; row = row - 1 | 0) {
+            let at = new CellRef(row, cell.col);
+            if (!this.document.hasValue(at)) break;
+            if (this.document.getValue(at).kind === 'text') $eq.collections.listAdd(texts, this.document.getCell(at));
+        }
+        for (let row = cell.row + 1 | 0; row < this.document.rows && (row - cell.row | 0) <= SheetController.completionReach; row = row + 1 | 0) {
+            let at = new CellRef(row, cell.col);
+            if (!this.document.hasValue(at)) break;
+            if (this.document.getValue(at).kind === 'text') $eq.collections.listAdd(texts, this.document.getCell(at));
+        }
+        return texts;
     }
 
     setComposition(text: string) {

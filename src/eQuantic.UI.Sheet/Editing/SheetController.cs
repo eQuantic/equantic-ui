@@ -1480,7 +1480,58 @@ public sealed class SheetController : ISheetSurfaceModel
         TabReleased = false;
         if (!Editing) BeginEdit("", SheetEditMode.Enter);
         UseCellView();
-        return Entry.HandleText(text);
+        if (!Entry.HandleText(text)) return false;
+        Complete();
+        return true;
+    }
+
+    /// <summary>How many cells above and below the active one AutoComplete reads for the column's texts.</summary>
+    private const int CompletionReach = 10_000;
+
+    /// <summary>
+    /// Excel's AutoComplete (#987): while a cell is entered with its caret at the end, when what was typed starts
+    /// exactly one text the column holds in the cells above and below without a gap, the entry shows that text, its
+    /// rest selected after the caret. Typing on replaces the rest, Backspace takes it away, and a commit takes the
+    /// whole. A start that two texts share, or a number, offers nothing.
+    /// </summary>
+    private void Complete()
+    {
+        var document = Entry.Document;
+        var end = document.End;
+        if (document.LineCount != 1 || Entry.Selection != new CodeRange(end, end)) return;
+        var typed = document.Text;
+        if (typed.Trim().Length == 0 || Document.Reader.Read(typed).IsNumeric) return;
+        string? found = null;
+        foreach (var candidate in ColumnTexts(ActiveCell))
+        {
+            if (candidate.Length <= typed.Length || !candidate.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (found is null) found = candidate;
+            else if (!string.Equals(found, candidate, StringComparison.OrdinalIgnoreCase)) return;
+        }
+        if (found is null) return;
+        Entry.Apply(new CodeRange(CodePosition.Start, end), found);
+        Entry.Selection = new CodeRange(new CodePosition(0, typed.Length), Entry.Document.End);
+    }
+
+    /// <summary>The texts of the cells above and below <paramref name="cell"/> in its column, as far as the first
+    /// empty cell each way.</summary>
+    private List<string> ColumnTexts(CellRef cell)
+    {
+        var texts = new List<string>();
+        for (var row = cell.Row - 1; row >= 0 && cell.Row - row <= CompletionReach; row--)
+        {
+            var at = new CellRef(row, cell.Col);
+            if (!Document.HasValue(at)) break;
+            if (Document.GetValue(at).Kind == SheetValueKind.Text) texts.Add(Document.GetCell(at));
+        }
+        for (var row = cell.Row + 1; row < Document.Rows && row - cell.Row <= CompletionReach; row++)
+        {
+            var at = new CellRef(row, cell.Col);
+            if (!Document.HasValue(at)) break;
+            if (Document.GetValue(at).Kind == SheetValueKind.Text) texts.Add(Document.GetCell(at));
+        }
+        return texts;
     }
 
     /// <inheritdoc />
