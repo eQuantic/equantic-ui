@@ -54,7 +54,7 @@ names. A pin that moves anywhere else is a defect of the group, not a regenerati
       `docs/NATIVE-GPU-ENGINE-PLAN.md`, and the C# doc comments that name it
       (`TextDirectionBindingTests`, `WebFrameRealizerTests`, `NavigableKeyTableTests`,
       `StyleAtomizerTests`).
-- [ ] 3.4 Check: the suites of 2.6 and `DocsIndexTests` (its citation guards), run against the wiki
+- [x] 3.4 Check: the suites of 2.6 and `DocsIndexTests` (its citation guards), run against the wiki
       branch through `EQ_WIKI_DIR`. Then run a served page of `samples/DefaultUIDashboard` in a
       browser, and the e2e `ssr-hydration.spec.ts` on `tests/HydrationSite`: both hydrate without
       drawing over.
@@ -81,7 +81,7 @@ names. A pin that moves anywhere else is a defect of the group, not a regenerati
       deleted.
 - [x] 4.8 Each strategy's doc comment names its C# twin. Each moved function's citations in the docs
       follow it.
-- [ ] 4.9 Check, after each commit: `TestRuntime`, `tests/eQuantic.UI.Web.Tests` and `DocsIndexTests`.
+- [x] 4.9 Check, after each commit: `TestRuntime`, `tests/eQuantic.UI.Web.Tests` and `DocsIndexTests`.
       After the last one, the suites of 2.6 and the served page and e2e hydration of 3.4.
 
 ## 5. The list of kinds and the suite that enumerates
