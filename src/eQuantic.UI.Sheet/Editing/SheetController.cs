@@ -974,6 +974,10 @@ public sealed class SheetController : ISheetSurfaceModel
     /// source, and always a straight extension of it (Excel picks ONE axis per drag).</summary>
     public SheetRange? FillTarget { get; private set; }
 
+    /// <summary>The cells a release would clear: the handle dragged back into its own selection shades the cells it
+    /// leaves, as Excel does (#987). Never set beside a <see cref="FillTarget"/>.</summary>
+    public SheetRange? FillClear { get; private set; }
+
     public bool Filling => FillSource is not null;
 
     /// <summary>The drag grabbed the little square: the current selection becomes the source.</summary>
@@ -981,6 +985,7 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         FillSource = _selection;
         FillTarget = null;
+        FillClear = null;
     }
 
     /// <summary>
@@ -995,9 +1000,18 @@ public sealed class SheetController : ISheetSurfaceModel
             : at.Row > source.BottomRow ? at.Row - source.BottomRow : 0;
         var dCol = at.Col < source.LeftCol ? at.Col - source.LeftCol
             : at.Col > source.RightCol ? at.Col - source.RightCol : 0;
+        FillClear = null;
         if (dRow == 0 && dCol == 0)
         {
             FillTarget = null;
+            // Back inside the source: the rows or the columns after the pointer's are the ones a release clears,
+            // along the axis the pointer went furthest back on, and never the first.
+            var rows = source.BottomRow - at.Row;
+            var cols = source.RightCol - at.Col;
+            if (rows > 0 && rows >= cols)
+                FillClear = new SheetRange(new CellRef(at.Row + 1, source.LeftCol), new CellRef(source.BottomRow, source.RightCol));
+            else if (cols > 0)
+                FillClear = new SheetRange(new CellRef(source.TopRow, at.Col + 1), new CellRef(source.BottomRow, source.RightCol));
             return;
         }
         FillTarget = Math.Abs(dRow) >= Math.Abs(dCol)
@@ -1014,15 +1028,20 @@ public sealed class SheetController : ISheetSurfaceModel
     }
 
     /// <summary>
-    /// Release: the source tiles across the target (one undo step) and the selection grows to
-    /// cover both — exactly what Excel leaves selected after the handle drops.
+    /// Release: the source continues across the target as a series (one undo step) and the selection grows to
+    /// cover both — exactly what Excel leaves selected after the handle drops. <paramref name="swapped"/>, Ctrl or ⌥
+    /// held at the release, asks for the other of a series and a copy. A release back inside the source clears the
+    /// cells it shaded, and the selection shrinks to what is left.
     /// </summary>
-    public bool CommitFill()
+    public bool CommitFill(bool swapped = false)
     {
         var source = FillSource;
         var target = FillTarget;
+        var clear = FillClear;
         FillSource = null;
         FillTarget = null;
+        FillClear = null;
+        if (source is { } kept && clear is { } gone) return ClearBack(kept, gone);
         if (source is null || target is null) return false;
         var selectionBefore = Selected();
         _others.Clear();
@@ -1032,7 +1051,62 @@ public sealed class SheetController : ISheetSurfaceModel
             new CellRef(Math.Max(source.Value.BottomRow, target.Value.BottomRow),
                 Math.Max(source.Value.RightCol, target.Value.RightCol)));
         _active = source.Value.TopLeft;
-        return Fill(source.Value, target.Value, selectionBefore);
+        return Fill(source.Value, target.Value, selectionBefore, series: true, swapped: swapped);
+    }
+
+    /// <summary>The cells of <paramref name="source"/> the handle was dragged back over empty, as one undo step, and
+    /// the selection is what is left of it.</summary>
+    private bool ClearBack(SheetRange source, SheetRange gone)
+    {
+        var selected = Selected();
+        var edit = new SheetEdit { Kind = SheetEditKind.SetCells, SelectionBefore = selected };
+        for (var row = gone.TopRow; row <= gone.BottomRow; row++)
+        {
+            for (var col = gone.LeftCol; col <= gone.RightCol; col++)
+            {
+                var cell = new CellRef(row, col);
+                var old = Document.Snapshot(cell);
+                if (old.Input.Length == 0) continue;
+                Document.SetCell(cell, "");
+                edit.Before.Add(old);
+                edit.After.Add(Document.Snapshot(cell));
+            }
+        }
+        _others.Clear();
+        _selection = gone.TopRow > source.TopRow
+            ? new SheetRange(source.TopLeft, new CellRef(gone.TopRow - 1, source.RightCol))
+            : new SheetRange(source.TopLeft, new CellRef(source.BottomRow, gone.LeftCol - 1));
+        _active = source.TopLeft;
+        Reveal();
+        if (edit.Before.Count == 0)
+        {
+            Refresh();
+            return false;
+        }
+        edit.SelectionAfter = Selected();
+        Commit(edit);
+        return true;
+    }
+
+    /// <summary>
+    /// A double-click on the fill handle: the selection fills down to the last row of the block of data the column
+    /// to its left holds from the selection's first row, or the column to its right when the left one holds nothing
+    /// there, as a drag of the handle to that row would (#987).
+    /// </summary>
+    public bool FillToData()
+    {
+        var source = _selection;
+        var beside = source.LeftCol > 0 && Document.HasValue(new CellRef(source.TopRow, source.LeftCol - 1))
+            ? source.LeftCol - 1
+            : source.RightCol + 1;
+        if (beside >= Document.Cols || !Document.HasValue(new CellRef(source.TopRow, beside))) return false;
+        var last = source.TopRow;
+        while (last + 1 < Document.Rows && Document.HasValue(new CellRef(last + 1, beside))) last++;
+        if (last <= source.BottomRow) return false;
+        FillSource = source;
+        FillTarget = new SheetRange(new CellRef(source.BottomRow + 1, source.LeftCol), new CellRef(last, source.RightCol));
+        FillClear = null;
+        return CommitFill();
     }
 
     /// <summary>The drag left the surface without releasing over a target.</summary>
@@ -1040,14 +1114,20 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         FillSource = null;
         FillTarget = null;
+        FillClear = null;
     }
 
     /// <summary>
-    /// The fill ENGINE the handle and ⌘D/⌘R share: the source block tiles across the target as one
-    /// undo step. Wrap-around indexing keeps the pattern in phase in all four directions.
+    /// The fill ENGINE the handle and ⌘D/⌘R share, as one undo step. A copy (⌘D, ⌘R) tiles the source block across
+    /// the target, wrap-around indexing keeping the pattern in phase in all four directions. A
+    /// <paramref name="series"/> (the handle) continues each line of the source along the fill, as
+    /// <see cref="SheetSeries"/> reads it, and <paramref name="swapped"/> asks it for the other of a series and a copy.
     /// </summary>
-    public bool Fill(SheetRange source, SheetRange target, SheetSelection? selectionBefore = null)
+    public bool Fill(SheetRange source, SheetRange target, SheetSelection? selectionBefore = null, bool series = false,
+        bool swapped = false)
     {
+        var down = target.TopRow > source.BottomRow || target.BottomRow < source.TopRow;
+        var lines = new Dictionary<int, SheetSeries>();
         var edit = new SheetEdit
         {
             Kind = SheetEditKind.SetCells,
@@ -1061,10 +1141,24 @@ public sealed class SheetController : ISheetSurfaceModel
             {
                 var cell = new CellRef(row, col);
                 if (!InBounds(cell) || source.Contains(cell)) continue;
-                var from = new CellRef(
-                    source.TopRow + Mod(row - source.TopRow, sourceRows),
-                    source.LeftCol + Mod(col - source.LeftCol, sourceCols));
-                var value = Document.GetCell(from);
+                string value;
+                if (series)
+                {
+                    var line = down ? col : row;
+                    if (!lines.TryGetValue(line, out var run))
+                    {
+                        run = Line(source, line, down, swapped);
+                        lines[line] = run;
+                    }
+                    value = run.At(down ? row - source.TopRow : col - source.LeftCol);
+                }
+                else
+                {
+                    var from = new CellRef(
+                        source.TopRow + Mod(row - source.TopRow, sourceRows),
+                        source.LeftCol + Mod(col - source.LeftCol, sourceCols));
+                    value = Document.GetCell(from);
+                }
                 var old = Document.Snapshot(cell);
                 if (old.Input == value) continue;
                 Document.SetCell(cell, value);
@@ -1080,6 +1174,23 @@ public sealed class SheetController : ISheetSurfaceModel
     }
 
     private static int Mod(int value, int size) => ((value % size) + size) % size;
+
+    /// <summary>One line of <paramref name="source"/> along the fill — a column filled down or up, a row filled
+    /// across — as the series it continues.</summary>
+    private SheetSeries Line(SheetRange source, int line, bool down, bool swapped)
+    {
+        var inputs = new List<string>();
+        var values = new List<SheetValue>();
+        var first = down ? source.TopRow : source.LeftCol;
+        var last = down ? source.BottomRow : source.RightCol;
+        for (var at = first; at <= last; at++)
+        {
+            var cell = down ? new CellRef(at, line) : new CellRef(line, at);
+            inputs.Add(Document.GetCell(cell));
+            values.Add(Document.GetValue(cell));
+        }
+        return new SheetSeries(inputs, values, Document.Reader, !swapped);
+    }
 
     /// <summary>⌘D: the selection's first row pours down through the rest of it. A single-row
     /// selection takes from the row ABOVE instead — Excel's exact reading.</summary>
@@ -1544,6 +1655,11 @@ public sealed class SheetController : ISheetSurfaceModel
                 if (Editing) CommitEdit();
                 if (OnFillHandle(position))
                 {
+                    if (clicks >= 2)
+                    {
+                        FillToData();
+                        return true;
+                    }
                     BeginFill();
                     _dragAt = position;
                     return true;
@@ -1607,7 +1723,9 @@ public sealed class SheetController : ISheetSurfaceModel
                     return true;
                 }
                 if (!Filling) return wasSelecting;
-                CommitFill();
+                // Ctrl swaps a series and a copy, and ⌥ on a Mac; a browser reports Ctrl as the platform's
+                // command key, so any of the three does.
+                CommitFill((modifiers & (KeyModifiers.Command | KeyModifiers.Control | KeyModifiers.Alt)) != 0);
                 return true;
             }
             case PointerPhase.Cancel:

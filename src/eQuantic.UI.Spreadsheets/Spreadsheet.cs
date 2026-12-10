@@ -594,6 +594,16 @@ public sealed class Spreadsheet : StatefulComponent
                 BorderWidth = 1.5f,
             })));
         }
+        if (Controller.FillClear is { } cleared)
+        {
+            // The handle dragged back over its own cells shades the ones a release clears, as Excel greys them.
+            marks.Add(Mark(cleared, new Box(new BoxStyle
+            {
+                Width = SizeValue.Fill,
+                Height = SizeValue.Fill,
+                Background = palette.DimmedOutline.WithOpacity(0.45f),
+            })));
+        }
         if (Controller.Editing)
         {
             marks.Add(Mark(Controller.EditorRange, Editor(palette)));

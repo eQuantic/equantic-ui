@@ -103,7 +103,7 @@ there, as a drag of the handle to that row would.
 #### Scenario: A column of names beside it
 
 - **WHEN** A2:A10 hold names, B2 holds `1`, B3 holds `2`, B2:B3 is selected and its fill handle is double-clicked
-- **THEN** B4 to B10 hold `3` to `10`, and B11 is empty
+- **THEN** B4 to B10 hold `3` to `9`, and B11 is empty
 
 ### Requirement: The fill handle dragged back clears what it leaves
 

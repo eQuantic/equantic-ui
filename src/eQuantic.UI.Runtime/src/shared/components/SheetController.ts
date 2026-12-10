@@ -1,4 +1,4 @@
-import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, CellRef, CodeDocument, CodeEditorController, CodeGrid, CodeKeymap, CodeRange, DateTime, Point, Rect, SheetDocument, SheetEdit, SheetEntryLanguage, SheetFormulaBar, SheetGrid, SheetHistory, SheetKeymap, SheetNameBox, SheetRange, SheetReference, SheetSelection, SheetSummary, SheetValue, Size, TsvCodec } from "../runtime-exports";
+import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, CellRef, CodeDocument, CodeEditorController, CodeGrid, CodeKeymap, CodeRange, DateTime, Point, Rect, SheetDocument, SheetEdit, SheetEntryLanguage, SheetFormulaBar, SheetGrid, SheetHistory, SheetKeymap, SheetNameBox, SheetRange, SheetReference, SheetSelection, SheetSeries, SheetSummary, SheetValue, Size, TsvCodec } from "../runtime-exports";
 
 export class SheetController {
     constructor(rows: number = 1000, cols: number = 26) {
@@ -30,6 +30,7 @@ export class SheetController {
         this.now = () => $eq.time.dateTime.now();
         this.fillSource = null;
         this.fillTarget = null;
+        this.fillClear = null;
         this.grid = SheetGrid.default;
         this._selecting = false;
         this._tapped = null;
@@ -81,6 +82,7 @@ export class SheetController {
     now!: () => DateTime;
     fillSource!: SheetRange | null;
     fillTarget!: SheetRange | null;
+    fillClear!: SheetRange | null;
     grid!: SheetGrid;
     _selecting!: boolean;
     _tapped!: CellRef | null;
@@ -754,6 +756,7 @@ export class SheetController {
     beginFill() {
         this.fillSource = this._selection;
         this.fillTarget = null;
+        this.fillClear = null;
     }
 
     updateFill(at: CellRef) {
@@ -762,42 +765,104 @@ export class SheetController {
         at = this.document.clamp(at);
         let dRow = at.row < source.topRow ? at.row - source.topRow | 0 : at.row > source.bottomRow ? at.row - source.bottomRow | 0 : 0;
         let dCol = at.col < source.leftCol ? at.col - source.leftCol | 0 : at.col > source.rightCol ? at.col - source.rightCol | 0 : 0;
+        this.fillClear = null;
         if (dRow === 0 && dCol === 0) {
             this.fillTarget = null;
+            let rows = source.bottomRow - at.row | 0;
+            let cols = source.rightCol - at.col | 0;
+            if (rows > 0 && rows >= cols) this.fillClear = new SheetRange(new CellRef(at.row + 1 | 0, source.leftCol), new CellRef(source.bottomRow, source.rightCol)); else if (cols > 0) this.fillClear = new SheetRange(new CellRef(source.topRow, at.col + 1 | 0), new CellRef(source.bottomRow, source.rightCol));
             return;
         }
         this.fillTarget = $eq.num.abs(dRow, 32) >= $eq.num.abs(dCol, 32) ? dRow > 0 ? new SheetRange(new CellRef(source.bottomRow + 1 | 0, source.leftCol), new CellRef(at.row, source.rightCol)) : new SheetRange(new CellRef(at.row, source.leftCol), new CellRef(source.topRow - 1 | 0, source.rightCol)) : dCol > 0 ? new SheetRange(new CellRef(source.topRow, source.rightCol + 1 | 0), new CellRef(source.bottomRow, at.col)) : new SheetRange(new CellRef(source.topRow, at.col), new CellRef(source.bottomRow, source.leftCol - 1 | 0));
     }
 
-    commitFill() {
+    commitFill(swapped: boolean = false) {
         let source = this.fillSource;
         let target = this.fillTarget;
+        let clear = this.fillClear;
         this.fillSource = null;
         this.fillTarget = null;
+        this.fillClear = null;
+        let kept: any; let gone: any; 
+        if ((kept = source) != null && (gone = clear) != null) return this.clearBack(kept, gone);
         if (source == null || target == null) return false;
         let selectionBefore = this.selected();
         $eq.collections.listClear(this._others);
         this._selection = new SheetRange(new CellRef(Math.min($eq.nullable.value(source).topRow, $eq.nullable.value(target).topRow), Math.min($eq.nullable.value(source).leftCol, $eq.nullable.value(target).leftCol)), new CellRef(Math.max($eq.nullable.value(source).bottomRow, $eq.nullable.value(target).bottomRow), Math.max($eq.nullable.value(source).rightCol, $eq.nullable.value(target).rightCol)));
         this._active = $eq.nullable.value(source).topLeft;
-        return this.fill($eq.nullable.value(source), $eq.nullable.value(target), selectionBefore);
+        return this.fill($eq.nullable.value(source), $eq.nullable.value(target), selectionBefore, true, swapped);
+    }
+
+    clearBack(source: SheetRange, gone: SheetRange) {
+        let selected = this.selected();
+        let $n7: SheetEdit; 
+        let edit = ($n7 = new SheetEdit(), $n7.kind = 'setCells', $n7.selectionBefore = selected, $n7);
+        for (let row = gone.topRow; row <= gone.bottomRow; row = row + 1 | 0) {
+            for (let col = gone.leftCol; col <= gone.rightCol; col = col + 1 | 0) {
+                let cell = new CellRef(row, col);
+                let old = this.document.snapshot(cell);
+                if (old.input.length === 0) continue;
+                this.document.setCell(cell, '');
+                $eq.collections.listAdd(edit.before, old);
+                $eq.collections.listAdd(edit.after, this.document.snapshot(cell));
+            }
+        }
+        $eq.collections.listClear(this._others);
+        this._selection = gone.topRow > source.topRow ? new SheetRange(source.topLeft, new CellRef(gone.topRow - 1 | 0, source.rightCol)) : new SheetRange(source.topLeft, new CellRef(source.bottomRow, gone.leftCol - 1 | 0));
+        this._active = source.topLeft;
+        this.reveal();
+        if (edit.before.length === 0) {
+            this.refresh();
+            return false;
+        }
+        edit.selectionAfter = this.selected();
+        this.commit(edit);
+        return true;
+    }
+
+    fillToData() {
+        let source = this._selection;
+        let beside = source.leftCol > 0 && this.document.hasValue(new CellRef(source.topRow, source.leftCol - 1 | 0)) ? source.leftCol - 1 | 0 : source.rightCol + 1 | 0;
+        if (beside >= this.document.cols || !this.document.hasValue(new CellRef(source.topRow, beside))) return false;
+        let last = source.topRow;
+        while ((last + 1 | 0) < this.document.rows && this.document.hasValue(new CellRef(last + 1 | 0, beside))) last = last + 1 | 0;
+        if (last <= source.bottomRow) return false;
+        this.fillSource = source;
+        this.fillTarget = new SheetRange(new CellRef(source.bottomRow + 1 | 0, source.leftCol), new CellRef(last, source.rightCol));
+        this.fillClear = null;
+        return this.commitFill();
     }
 
     cancelFill() {
         this.fillSource = null;
         this.fillTarget = null;
+        this.fillClear = null;
     }
 
-    fill(source: SheetRange, target: SheetRange, selectionBefore: SheetSelection | null = null) {
-        let $n7: SheetEdit; 
-        let edit = ($n7 = new SheetEdit(), $n7.kind = 'setCells', $n7.selectionBefore = selectionBefore ?? this.selected(), $n7);
+    fill(source: SheetRange, target: SheetRange, selectionBefore: SheetSelection | null = null, series: boolean = false, swapped: boolean = false) {
+        let down = target.topRow > source.bottomRow || target.bottomRow < source.topRow;
+        let lines: any = $eq.collections.dictionary<number, SheetSeries>();
+        let $n8: SheetEdit; 
+        let edit = ($n8 = new SheetEdit(), $n8.kind = 'setCells', $n8.selectionBefore = selectionBefore ?? this.selected(), $n8);
         let sourceRows = (source.bottomRow - source.topRow | 0) + 1 | 0;
         let sourceCols = (source.rightCol - source.leftCol | 0) + 1 | 0;
         for (let row = target.topRow; row <= target.bottomRow; row = row + 1 | 0) {
             for (let col = target.leftCol; col <= target.rightCol; col = col + 1 | 0) {
                 let cell = new CellRef(row, col);
                 if (!this.inBounds(cell) || source.contains(cell)) continue;
-                let from = new CellRef(source.topRow + SheetController.mod(row - source.topRow | 0, sourceRows) | 0, source.leftCol + SheetController.mod(col - source.leftCol | 0, sourceCols) | 0);
-                let value = this.document.getCell(from);
+                let value = null;
+                if (series) {
+                    let line = down ? col : row;
+                    let run!: SheetSeries; 
+                    if (!(lines.has(line) ? ((run = lines.get(line)), true) : ((run = null!), false))) {
+                        run = this.line(source, line, down, swapped);
+                        $eq.mapSet(lines, line, run);
+                    }
+                    value = run.at(down ? row - source.topRow | 0 : col - source.leftCol | 0);
+                } else {
+                    let from = new CellRef(source.topRow + SheetController.mod(row - source.topRow | 0, sourceRows) | 0, source.leftCol + SheetController.mod(col - source.leftCol | 0, sourceCols) | 0);
+                    value = this.document.getCell(from);
+                }
                 let old = this.document.snapshot(cell);
                 if (old.input === value) continue;
                 this.document.setCell(cell, value);
@@ -814,6 +879,19 @@ export class SheetController {
 
     static mod(value: number, size: number) {
         return $eq.num.intRem($eq.num.intRem(value, size) + size | 0, size);
+    }
+
+    line(source: SheetRange, line: number, down: boolean, swapped: boolean) {
+        let inputs: string[] = [];
+        let values: SheetValue[] = [];
+        let first = down ? source.topRow : source.leftCol;
+        let last = down ? source.bottomRow : source.rightCol;
+        for (let at = first; at <= last; at = at + 1 | 0) {
+            let cell = down ? new CellRef(at, line) : new CellRef(line, at);
+            $eq.collections.listAdd(inputs, this.document.getCell(cell));
+            $eq.collections.listAdd(values, this.document.getValue(cell));
+        }
+        return new SheetSeries(inputs, values, this.document.reader, !swapped);
     }
 
     fillDown() {
@@ -997,6 +1075,10 @@ export class SheetController {
                     }
                     if (this.editing) this.commitEdit();
                     if (this.onFillHandle(position)) {
+                        if (clicks >= 2) {
+                            this.fillToData();
+                            return true;
+                        }
                         this.beginFill();
                         this._dragAt = position;
                         return true;
@@ -1050,7 +1132,7 @@ export class SheetController {
                         return true;
                     }
                     if (!this.filling) return wasSelecting;
-                    this.commitFill();
+                    this.commitFill((modifiers & (4 | 8 | 2)) !== 0);
                     return true;
                 }
             case 'cancel':

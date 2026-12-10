@@ -36,10 +36,10 @@
 
 ## 4. Fill series
 
-- [ ] 4.1 The series of `Fill`, the modifier switching series and copy, and a fill back counting back; verify engine
+- [x] 4.1 The series of `Fill`, the modifier switching series and copy, and a fill back counting back; verify engine
       tests for "Two numbers", "One number, and the copy switched" and "Names and dates" in `en-US` and `pt-BR`,
       against the sequences Excel produces
-- [ ] 4.2 The fill handle dragged back into the selection shades and clears; the double-click on the handle fills to
+- [x] 4.2 The fill handle dragged back into the selection shades and clears; the double-click on the handle fills to
       the neighbour's data; verify engine and host tests for "Dragged back two rows" and "A column of names beside it"
       on both targets
 - [ ] 4.3 Check against the real thing: in the dashboard and PhotonDesktop, a series dragged, a copy with Ctrl (⌥),

@@ -240,6 +240,7 @@ export { SheetPalette } from './SheetPalette';
 export { SheetRange } from './SheetRange';
 export { SheetReference } from './SheetReference';
 export { SheetSelection } from './SheetSelection';
+export { SheetSeries } from './SheetSeries';
 export { SheetSpans } from './SheetSpans';
 export { SheetSummary } from './SheetSummary';
 export { SheetValue } from './SheetValue';

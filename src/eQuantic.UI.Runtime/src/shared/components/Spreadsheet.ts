@@ -293,6 +293,10 @@ export class Spreadsheet extends StatefulComponent {
         if ((preview = this.controller.fillTarget) != null) {
             $eq.collections.listAdd(marks, Spreadsheet.mark(preview, new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, borderColor: palette.fillPreview, borderWidth: 1.5 }))));
         }
+        let cleared: any; 
+        if ((cleared = this.controller.fillClear) != null) {
+            $eq.collections.listAdd(marks, Spreadsheet.mark(cleared, new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: palette.dimmedOutline.withOpacity(Math.fround(0.45)) }))));
+        }
         if (this.controller.editing) {
             $eq.collections.listAdd(marks, Spreadsheet.mark(this.controller.editorRange, this.editor(palette)));
             return marks;
