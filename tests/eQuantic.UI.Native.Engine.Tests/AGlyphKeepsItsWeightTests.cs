@@ -35,9 +35,10 @@ public class AGlyphKeepsItsWeightTests(ITestOutputHelper output)
 
     /// <summary>
     /// A theme's text on its own ground, which the guess does not know: Material's on-surface grey on its light surface,
-    /// and its light grey on its dark surface. Each bound is the worst measured, the same on the Reference backend, Metal
-    /// and Vulkan: 2/255 on the light surface (at coverage 147) and 1/255 on the dark one. A blend in encoded values
-    /// without the correction misses by far more (<see cref="AnIcon_BlendsAsTheWebBlendsAnSvg"/>).
+    /// and its light grey on its dark surface. Each bound is the worst measured on the Reference backend and Metal:
+    /// 2/255 on the light surface (at coverage 147) and 1/255 on the dark one, and Vulkan adds the one level its blend
+    /// unit's rounding may (<see cref="BlendPrecision"/>, #2189). A blend in encoded values without the correction misses
+    /// by far more (<see cref="AnIcon_BlendsAsTheWebBlendsAnSvg"/>).
     /// </summary>
     [SkippableTheory]
     [InlineData(Target.Reference)]
