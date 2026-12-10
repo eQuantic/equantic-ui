@@ -70,6 +70,43 @@ describe('AppLifecycleRelay', () => {
     expect(read).toEqual(['inactive:inactive', 'hidden:hidden', 'paused:paused']);
   });
 
+  it('tells a report made inside a listener after the walk being told, each whole and in order', () => {
+    const relay = new AppLifecycleRelay();
+    relay.report('resumed');
+    const heard: string[] = [];
+    let reentered = false;
+    relay.subscribe((state) => {
+      heard.push(state);
+      if (state !== 'inactive' || reentered) return;
+      reentered = true;
+      relay.report('resumed');
+    });
+
+    relay.report('paused');
+
+    expect(heard).toEqual(['inactive', 'hidden', 'paused', 'hidden', 'inactive', 'resumed']);
+    expect(relay.current).toBe('resumed');
+  });
+
+  it('ends the walk of a listener that throws where it was told, and hears the next report', () => {
+    const relay = new AppLifecycleRelay();
+    relay.report('resumed');
+    const heard: string[] = [];
+    let thrown = false;
+    relay.subscribe((state) => {
+      heard.push(state);
+      if (state !== 'inactive' || thrown) return;
+      thrown = true;
+      throw new Error('a listener failed');
+    });
+
+    expect(() => relay.report('hidden')).toThrow('a listener failed');
+    expect(relay.current).toBe('inactive');
+
+    relay.report('hidden');
+    expect(heard).toEqual(['inactive', 'hidden']);
+  });
+
   it('tells a listener disposed in the middle of a walk none of the rest of it', () => {
     const relay = new AppLifecycleRelay();
     relay.report('resumed');

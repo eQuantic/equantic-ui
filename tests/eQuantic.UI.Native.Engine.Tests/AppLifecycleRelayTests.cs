@@ -151,6 +151,57 @@ public class AppLifecycleRelayTests
         read.Should().Equal("Inactive:Inactive", "Hidden:Hidden", "Paused:Paused");
     }
 
+    /// <summary>
+    /// A report made from inside a listener, as a modal dialog's message pump delivers an activation inside the
+    /// callback that opened it, waits for the walk being told: both are heard whole, in the order they were made,
+    /// and Current ends at the last report, never at the end of a walk computed before it.
+    /// </summary>
+    [Fact]
+    public void AReportMadeWhileAWalkIsTold_WaitsItsTurn_AndEachIsHeardWhole()
+    {
+        var relay = new AppLifecycleRelay();
+        relay.Report(AppLifecycleState.Resumed);
+        var heard = new List<AppLifecycleState>();
+        var reentered = false;
+        using var _ = relay.Subscribe(state =>
+        {
+            heard.Add(state);
+            if (state != AppLifecycleState.Inactive || reentered) return;
+            reentered = true;
+            relay.Report(AppLifecycleState.Resumed);
+        });
+
+        relay.Report(AppLifecycleState.Paused);
+
+        heard.Should().Equal(
+            AppLifecycleState.Inactive, AppLifecycleState.Hidden, AppLifecycleState.Paused,
+            AppLifecycleState.Hidden, AppLifecycleState.Inactive, AppLifecycleState.Resumed);
+        relay.Current.Should().Be(AppLifecycleState.Resumed);
+    }
+
+    [Fact]
+    public void AListenerThatThrows_EndsItsWalkWhereItWasTold_AndTheNextReportIsHeard()
+    {
+        var relay = new AppLifecycleRelay();
+        relay.Report(AppLifecycleState.Resumed);
+        var heard = new List<AppLifecycleState>();
+        var thrown = false;
+        using var _ = relay.Subscribe(state =>
+        {
+            heard.Add(state);
+            if (state != AppLifecycleState.Inactive || thrown) return;
+            thrown = true;
+            throw new InvalidOperationException("a listener failed");
+        });
+
+        var report = () => relay.Report(AppLifecycleState.Hidden);
+        report.Should().Throw<InvalidOperationException>();
+        relay.Current.Should().Be(AppLifecycleState.Inactive, "the walk ended at the last state told");
+
+        relay.Report(AppLifecycleState.Hidden);
+        heard.Should().Equal(AppLifecycleState.Inactive, AppLifecycleState.Hidden);
+    }
+
     [Theory]
     [InlineData(AppLifecycleState.Resumed, AppLifecycleState.Paused,
         new[] { AppLifecycleState.Inactive, AppLifecycleState.Hidden, AppLifecycleState.Paused })]

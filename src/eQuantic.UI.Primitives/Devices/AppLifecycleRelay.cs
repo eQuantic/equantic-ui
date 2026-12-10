@@ -16,7 +16,9 @@ public sealed class AppLifecycleRelay : IAppLifecycle
 {
     private readonly Lock _gate = new();
     private readonly List<Subscription> _listeners = [];
+    private readonly Queue<AppLifecycleState> _pending = new();
     private AppLifecycleState _current = AppLifecycleState.Detached;
+    private bool _walking;
 
     /// <inheritdoc />
     public AppLifecycleState Current
@@ -37,26 +39,59 @@ public sealed class AppLifecycleRelay : IAppLifecycle
     /// Where the app is now, as the platform just said it. Every listener hears each state between
     /// where it was and this one, in order, and a report of the state it is already in is not heard
     /// at all, since a platform often says the same thing twice (a window activated, then focused).
+    /// <para>
+    /// ONE WALK AT A TIME. A report made while a walk is being told, from inside a listener (a modal dialog
+    /// pumps the window's messages inside its callback, and the activation arrives there) or from another
+    /// thread, waits its turn and is told by the walk already running, so each report is heard whole and in
+    /// the order the reports were made, as if they had come one after the other. Each step is taken from where
+    /// the app is at that moment, never from a walk computed before it.
+    /// </para>
     /// </summary>
     public void Report(AppLifecycleState state)
     {
-        AppLifecycleState[] steps;
-        Subscription[] listeners;
         lock (_gate)
         {
-            steps = StepsBetween(_current, state);
-            if (steps.Length == 0) return;
-            listeners = [.. _listeners];
+            _pending.Enqueue(state);
+            if (_walking) return;
+            _walking = true;
         }
 
-        // OUTSIDE the lock: a component disposes its subscription from inside its own callback as an
-        // ordinary part of being torn down, and from then on it hears nothing, the rest of this walk included.
-        // Current moves with each step, as Flutter's lifecycleState does, so a listener that reads it hears the
-        // state it is being told, and a listener that throws leaves it at the last state told.
-        foreach (var step in steps)
+        try
         {
-            lock (_gate) _current = step;
-            foreach (var listener in listeners) listener.Hear(step);
+            while (true)
+            {
+                AppLifecycleState step;
+                Subscription[] listeners;
+                lock (_gate)
+                {
+                    while (_pending.Count > 0 && _pending.Peek() == _current) _pending.Dequeue();
+                    if (_pending.Count == 0)
+                    {
+                        _walking = false;
+                        return;
+                    }
+                    step = StepsBetween(_current, _pending.Peek())[0];
+                    // Current moves with each step, as Flutter's lifecycleState does: a listener that reads it
+                    // reads the state it is being told.
+                    _current = step;
+                    if (step == _pending.Peek()) _pending.Dequeue();
+                    listeners = [.. _listeners];
+                }
+
+                // OUTSIDE the lock: a component disposes its subscription from inside its own callback as an
+                // ordinary part of being torn down, and from then on it hears nothing, the rest of a walk included.
+                foreach (var listener in listeners) listener.Hear(step);
+            }
+        }
+        catch
+        {
+            // A listener that throws ends the walk where it was told; the next report starts from there.
+            lock (_gate)
+            {
+                _pending.Clear();
+                _walking = false;
+            }
+            throw;
         }
     }
 

@@ -19,6 +19,8 @@ const ORDER: readonly AppLifecycleStateValue[] = ['detached', 'resumed', 'inacti
 export class AppLifecycleRelay {
   private state: AppLifecycleStateValue = 'detached';
   private readonly listeners = new Set<(state: AppLifecycleStateValue) => void>();
+  private readonly pending: AppLifecycleStateValue[] = [];
+  private walking = false;
 
   get current(): AppLifecycleStateValue {
     return this.state;
@@ -35,15 +37,30 @@ export class AppLifecycleRelay {
     };
   }
 
+  /**
+   * One walk at a time, as in C#: a report made while a walk is being told (a listener that moves the focus fires
+   * `focus` inside its own callback) waits its turn, and each step is taken from where the page is at that moment.
+   */
   report(state: AppLifecycleStateValue): void {
-    const steps = AppLifecycleRelay.stepsBetween(this.state, state);
-    if (steps.length === 0) return;
-    const listeners = [...this.listeners];
-    // A listener disposed during the walk, from its own callback included, hears none of the rest of it, and
-    // `current` moves with each step, so a listener that reads it reads the state it is being told.
-    for (const step of steps) {
-      this.state = step;
-      for (const listener of listeners) if (this.listeners.has(listener)) listener(step);
+    this.pending.push(state);
+    if (this.walking) return;
+    this.walking = true;
+    try {
+      for (;;) {
+        while (this.pending.length > 0 && this.pending[0] === this.state) this.pending.shift();
+        if (this.pending.length === 0) return;
+        const step = AppLifecycleRelay.stepsBetween(this.state, this.pending[0])[0];
+        // `current` moves with each step, so a listener that reads it reads the state it is being told.
+        this.state = step;
+        if (step === this.pending[0]) this.pending.shift();
+        // A listener disposed during the walk, from its own callback included, hears none of the rest of it.
+        for (const listener of [...this.listeners]) if (this.listeners.has(listener)) listener(step);
+      }
+    } catch (error) {
+      this.pending.length = 0;
+      throw error;
+    } finally {
+      this.walking = false;
     }
   }
 
