@@ -45,5 +45,5 @@ public class ServedRuntimeIsABuildOutputTests
     /// git answers in milliseconds: a git that hangs fails the case rather than holding the test host
     /// (#971).</summary>
     private static string Git(string root, params string[] arguments) =>
-        ChildProcess.Run("git", arguments, TimeSpan.FromMinutes(1), root).Output;
+        ChildProcess.Git(arguments, TimeSpan.FromMinutes(1), root).Output;
 }

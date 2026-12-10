@@ -43,7 +43,7 @@ internal static class ChangeGrowth
             var zip = EmbeddedBun.Archive(root);
             zip.Should().NotBeNull("the SDK ships a bun for this machine, which bundles the base as it bundles the runtime");
             var archive = Path.Combine(work, "sources.zip");
-            var (archived, _, archiveError) = ChildProcess.Run("git",
+            var (archived, _, archiveError) = ChildProcess.Git(
                 ["-C", root, "archive", "--format=zip", "-o", archive, commit, Runtime, Resources, Server,
                     Path.GetRelativePath(root, zip!).Replace('\\', '/')], TimeSpan.FromMinutes(2));
             archived.Should().Be(0, $"git archives {commit}'s runtime and its bun: {archiveError}");
@@ -132,7 +132,7 @@ internal static class ChangeGrowth
 
     private static string? Git(string root, params string[] arguments)
     {
-        var (code, output, _) = ChildProcess.Run("git", ["-C", root, .. arguments], TimeSpan.FromMinutes(1));
+        var (code, output, _) = ChildProcess.Git(["-C", root, .. arguments], TimeSpan.FromMinutes(1));
         return code == 0 && output.Trim() is { Length: > 0 } answer ? answer : null;
     }
 }
