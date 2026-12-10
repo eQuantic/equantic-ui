@@ -73,7 +73,7 @@ names. A pin that moves anywhere else is a defect of the group, not a regenerati
       safeArea, anchored, scrollView, overlay, positioned, flexible, spacer, layoutId, and the
       layout questions (`fills`, `layerCore`, `capsAt`, `cappedByTheStack`, `fixedSize`).
       `WrapperLayoutTransparencyTests` reads them here.
-- [ ] 4.6 `tree.ts` (`WebLoweringVisitor.cs`): component, inherited.
+- [x] 4.6 `tree.ts` (`WebLoweringVisitor.cs`): component, inherited.
 - [ ] 4.7 For now, the kinds that group 6 defers go to their own modules, still imported by
       `strategies.ts`: `code-surface.ts`, `sheet-surface.ts`, `text-door.ts`, `table.ts`, `zones.ts`,
       `sortable.ts`, `canvas.ts`, `web-frame.ts`, `camera-preview.ts`, `listener.ts`,

@@ -3,16 +3,16 @@
  * strategy, which calls the function of the family that lowers it.
  */
 
-import type { VisualNodeValue } from '../nodes';
 import type { NodeKind } from '../node-kinds.generated';
-import { lowerCameraPreview, lowerCanvas, lowerCodeSurface, lowerCustomLayout, lowerDragItem, lowerDropZone, lowerInherited, lowerLayoutBuilder, lowerListener, lowerRawGestureDetector, lowerSheetSurface, lowerSortable, lowerSortableItem, lowerTableViewport, lowerWebFrame } from './families';
+import { lowerCameraPreview, lowerCanvas, lowerCodeSurface, lowerCustomLayout, lowerDragItem, lowerDropZone, lowerLayoutBuilder, lowerListener, lowerRawGestureDetector, lowerSheetSurface, lowerSortable, lowerSortableItem, lowerTableViewport, lowerWebFrame } from './families';
+import { componentStrategy, inheritedStrategy } from './tree';
 import { adaptiveStrategy, anchoredStrategy, boxStrategy, flexStrategy, flexibleStrategy, gridStrategy, layoutIdStrategy, overlayStrategy, pinnedStrategy, positionedStrategy, safeAreaStrategy, scrollViewStrategy, spacerStrategy, stackStrategy } from './containers';
 import { adjustableStrategy, contextTargetStrategy, dragDismissStrategy, draggableStrategy, dropTargetStrategy, groupStrategy, hoverableStrategy, inFlowStrategy, inViewStrategy, linkStrategy, liveRegionStrategy, loopMotionStrategy, navigableStrategy, opacityMaskStrategy, presenceStrategy, pressableStrategy, progressStrategy, shortcutStrategy, simulatedStrategy } from './interaction';
 import { textEntryStrategy, textStrategy } from './text';
 import { drawingStrategy, iconStrategy, imageStrategy, spinnerStrategy, vectorStrategy } from './graphics';
 import { descriptionPartStrategy, excludeSemanticsStrategy, labelPartStrategy, mergeSemanticsStrategy, semanticsStrategy } from './semantics';
 import { installStrategies, type LoweringStrategy } from './registry';
-import { frameOf, lowerNode } from './walk';
+import { lowerNode } from './walk';
 
 /**
  * Every kind the vocabulary declares, or `tsc` fails naming the one with no entry: the browser's half of "one door per
@@ -90,28 +90,10 @@ const STRATEGIES = {
   simulated: simulatedStrategy,
   opacityMask: opacityMaskStrategy,
   inFlow: inFlowStrategy,
-  // An inherited component holds a value for its subtree and draws nothing of its own: every pass
-  // draws its child as if it were not there (the C# `WebLoweringVisitor`). Who depends on its value
-  // is the element engine's to track, which drives the browser from E3b.
-  inherited: { lower: (node, context, horizontalAxis, path) => lowerInherited(node, context, horizontalAxis, path) },
+  inherited: inheritedStrategy,
   inView: inViewStrategy,
   positioned: positionedStrategy,
-  component: {
-    lower: (node, context, horizontalAxis, path) => {
-      // A FRAME OF A LIVE TREE built it already, through the owner's boundary and with the server's
-      // data in front of it, with the instance its position keeps (C# `Visit(UiComponent)` with a
-      // frame). What it built is lowered as it stands, one step down (path/~), a step the scope of a
-      // grid's ids reads past (pathScope).
-      // Inside its position, so a component found there is the one the engine placed below this
-      // one, even when it is this same instance again (C# twin, #1544).
-      const frame = frameOf(context);
-      const { built, position } = frame.at(node);
-      if (!built) return null;
-      return frame.within(position, () =>
-        lowerNode(built as unknown as VisualNodeValue, context, horizontalAxis, path + '/~'),
-      );
-    },
-  },
+  component: componentStrategy,
 } satisfies { [K in NodeKind]: LoweringStrategy<K> };
 
 installStrategies(STRATEGIES);

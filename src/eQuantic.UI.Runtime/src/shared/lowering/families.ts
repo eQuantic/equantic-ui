@@ -19,10 +19,10 @@ import { installPointerListener } from '../../dom/pointer-listener';
 import { installGestureArena, type GestureRequest } from '../../dom/gesture-arena';
 import type { GestureRecognizerFactory } from '../components/GestureRecognizerFactory';
 import { MOUNTED_HOOK, clickWithEvent } from '../../dom/reconciler';
-import { directionSetBy, getPhotonTheme } from '../photon-context';
+import { getPhotonTheme } from '../photon-context';
 import type { PointerEvent as HeardPointer } from '../value-types';
 import { hashDeclaration, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
-import type { BoxStyleValue, CameraPreviewNode, CanvasNodeValue, CodeSurfaceModelLike, CodeSurfaceNode, DragItemNode, DropZoneNode, InheritedNode, LayoutBuilderValue, LayoutIdValue, ListenerNode, PositionedNode, RawGestureDetectorNode, SheetSurfaceNode, SortDropValue, SortableItemNode, SortableNode, TableViewCellNode, TableViewportNode, TextReadingLike, VisualNodeValue, WebFrameNode, ZoneDropValue } from '../nodes';
+import type { BoxStyleValue, CameraPreviewNode, CanvasNodeValue, CodeSurfaceModelLike, CodeSurfaceNode, DragItemNode, DropZoneNode, LayoutBuilderValue, LayoutIdValue, ListenerNode, PositionedNode, RawGestureDetectorNode, SheetSurfaceNode, SortDropValue, SortableItemNode, SortableNode, TableViewCellNode, TableViewportNode, TextReadingLike, VisualNodeValue, WebFrameNode, ZoneDropValue } from '../nodes';
 import type { KeyboardConventionValue } from '../enums.generated';
 import { TAKES_KEY_FIRST } from '../../dom/shortcuts';
 import { declareFrameChannel, releaseFrameChannel } from '../frame-channels';
@@ -1735,27 +1735,6 @@ export function lowerCustomLayout(
   });
   box.attributes['data-eq-custom-layout'] = id;
   return box;
-}
-
-/**
- * A value for a subtree, lowered as its child one step down (C# `Visit(InheritedComponent)`). A
- * `Directionality` is the one the page itself hears (#1568): it writes `dir` on its child's own element,
- * so every start and end the subtree writes as logical CSS mirrors under it, and a direction that changes
- * rewrites one attribute. It adds no element, which would take what a parent writes on its child; an
- * element that already says its direction keeps it, so the nearest `Directionality` wins.
- */
-export function lowerInherited(
-  node: InheritedNode,
-  context: LoweringContext,
-  horizontalAxis: boolean | null,
-  path: string,
-): HtmlNode | null {
-  const child = lowerNode(node.child, context, horizontalAxis, path + '/0');
-  const direction = directionSetBy(node);
-  if (direction !== null && child && child.tag !== '#text' && child.attributes['dir'] === undefined) {
-    child.attributes['dir'] = direction === 'rightToLeft' ? 'rtl' : 'ltr';
-  }
-  return child;
 }
 
 /**
