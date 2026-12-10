@@ -6,15 +6,15 @@ names. A pin that moves anywhere else is a defect of the group, not a regenerati
 
 ## 1. The walk's state becomes one object (in place, in `lowering.ts`)
 
-- [ ] 1.1 Record the baseline before any edit: the perf specs (`spreadsheet-perf.spec.ts`,
+- [x] 1.1 Record the baseline before any edit: the perf specs (`spreadsheet-perf.spec.ts`,
       `table-viewport-perf.spec.ts`) and the bundle bytes with a metafile, using the Server's own
       bun arguments (design.md, Decision 7).
-- [ ] 1.2 Gather `placing`, `simulatedState`, `inDisabledControl`, `inControl`, `inEnabledControl` and
+- [x] 1.2 Gather `placing`, `simulatedState`, `inDisabledControl`, `inControl`, `inEnabledControl` and
       `enclosingGates` into one walk-state object read and written through the walk.
       `walkAmbients`/`setWalkAmbients` read and write that object. Move `resting` and
       `watchingModifiers` next to the code surface's functions, and `gradientDefs` and
       `knownGradients` next to the graphics functions. No logic changes.
-- [ ] 1.3 Check: `TestRuntime` green, `dotnet test tests/eQuantic.UI.Web.Tests` green, and
+- [x] 1.3 Check: `TestRuntime` green, `dotnet test tests/eQuantic.UI.Web.Tests` green, and
       `component-parity.spec.ts` passing with its fixture unregenerated.
 
 ## 2. The table (still one file)

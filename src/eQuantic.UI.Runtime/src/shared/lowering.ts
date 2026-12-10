@@ -404,7 +404,6 @@ export function lowerVisualNode(node: VisualNodeValue, context: LoweringContext)
   }));
 }
 
-
 /**
  * A render the page's owners asked for, LOWERED BY WHAT THEY BUILT (E3b-3, #1455): `node`, the tree
  * the page built last, is built again through its owner, which builds the marked positions and
@@ -495,8 +494,6 @@ setRootRelowering((node) => relowerBuilt(node, ambientLoweringContext()));
 
 // ---- token → CSS value formatting (mirrors C# TokenCss) ------------------------------------------
 
-
-
 /**
  * The C# `BorderSides` flags, by value: Top 1, End 2, Bottom 4, Start 8, All 15. They cross as
  * numbers because that is what a [Flags] enum transpiles to, and both sides read the same bits.
@@ -552,7 +549,6 @@ export function px(dp: number): string {
   if (dp === 0) return '0';
   return `${floatText(Math.fround(dp), 2)}px`;
 }
-
 
 /** Mirrors C# TokenCss.Transform: translate → rotate → scale, only non-neutral parts. */
 function transformValue(t: TransformValue): string | undefined {
@@ -757,20 +753,56 @@ interface WalkAmbients {
   readonly enclosingGates: readonly string[];
 }
 
+/**
+ * Everything the walk carries down to what it lowers, in ONE object: a parent sets a field around its
+ * children and puts it back after (a module `let` could not be assigned from another module, and the
+ * strategies of one family are not in the module of the walk). `walkAmbients`/`setWalkAmbients` read and
+ * write the five a component's re-lowering has to restore; `inEnabledControl` is set and read inside one
+ * control's subtree only.
+ */
+interface WalkState {
+  /** The rule of the container a component stands in, while it builds (C# `_placing`). */
+  placing: PlaceRule | null;
+  /** What the subtree being lowered right now is being DRAWN as (the C# WebRealizer ambient twin). */
+  simulatedState: number;
+  /** True while a DISABLED control's subtree is lowered (C# `_inDisabledControl`, #508). */
+  inDisabledControl: boolean;
+  /** True while an enabled control's subtree is lowered under a Simulated node (C# `_inControl`, #616). */
+  inControl: boolean;
+  /** True while the nearest control is ENABLED, whose hover its boxes then take (C# `_inEnabledControl`, #614). */
+  inEnabledControl: boolean;
+  /**
+   * The gates around the subtree being lowered, outermost first — empty outside every AdaptiveNode
+   * arm. Ambient for the reason InFlow is: a Shortcut can sit any number of components below the arm
+   * that hides it, and all of them lower inside this one walk.
+   */
+  enclosingGates: readonly string[];
+}
+
+const walkState: WalkState = {
+  placing: null,
+  simulatedState: 0,
+  inDisabledControl: false,
+  inControl: false,
+  inEnabledControl: false,
+  enclosingGates: [],
+};
+
 function inputsOf(context: LoweringContext, horizontalAxis: boolean | null, path: string): LoweringInputs {
   return { context: { ...context, frame: undefined }, horizontalAxis, path, ambients: walkAmbients() };
 }
 
 function walkAmbients(): WalkAmbients {
+  const { placing, simulatedState, inDisabledControl, inControl, enclosingGates } = walkState;
   return { placing, simulatedState, inDisabledControl, inControl, enclosingGates };
 }
 
 function setWalkAmbients(ambients: WalkAmbients): void {
-  placing = ambients.placing;
-  simulatedState = ambients.simulatedState;
-  inDisabledControl = ambients.inDisabledControl;
-  inControl = ambients.inControl;
-  enclosingGates = ambients.enclosingGates;
+  walkState.placing = ambients.placing;
+  walkState.simulatedState = ambients.simulatedState;
+  walkState.inDisabledControl = ambients.inDisabledControl;
+  walkState.inControl = ambients.inControl;
+  walkState.enclosingGates = ambients.enclosingGates;
 }
 
 /**
@@ -842,10 +874,10 @@ function lowerNodeKind(
 
   // A container's rule waiting for what a component builds (C# `Lower`, #738): an AdaptiveNode is
   // placed like one written in the container, and anything but another component ends the wait.
-  const rule = placing;
+  const rule = walkState.placing;
   if (rule) {
     if (foreign.nodeKind === 'adaptive') {
-      placing = null;
+      walkState.placing = null;
       return lowerAdaptive(
         node as unknown as AdaptiveNodeValue,
         path,
@@ -853,7 +885,7 @@ function lowerNodeKind(
         context,
       );
     }
-    if (!buildsItsOwnNode(node)) placing = null;
+    if (!buildsItsOwnNode(node)) walkState.placing = null;
   }
 
   if (foreign.nodeKind === undefined) {
@@ -1634,6 +1666,83 @@ class CodeSurfaceState implements NodeState {
   dispose(): void {
     if (resting?.id === this.id) resting = null;
   }
+}
+
+/**
+ * Where the pointer rests over a code surface (#1084): its model, the element it rests over, the point on the
+ * PAGE, and what it held. Kept on the page, not the surface, because the code scrolls under a pointer that
+ * does not move: the point is read against the surface's box as it stands when a modifier changes. A press,
+ * the pointer leaving or resting on something else takes it away (C# twin: PhotonHost._codeHoverAt).
+ */
+type CodeRest = {
+  model: CodeSurfaceModelLike;
+  element: HTMLElement;
+  /** The surface's id, which finds it again when the render replaced its element. */
+  id: string;
+  clientX: number;
+  clientY: number;
+  modifiers: number;
+  changed: () => void;
+};
+let resting: CodeRest | null = null;
+
+/** Where `rest` falls on its surface now, or null when the surface is gone. */
+function restingAt(rest: CodeRest): { x: number; y: number } | null {
+  const element = rest.element.isConnected === false
+    ? (typeof document === 'undefined' ? null : (document.querySelector(`[data-eq-code="${rest.id}"]`) as HTMLElement | null))
+    : rest.element;
+  if (!element) return null;
+  rest.element = element;
+  const box = element.getBoundingClientRect();
+  return { x: rest.clientX - box.left, y: rest.clientY - box.top };
+}
+
+let watchingModifiers = false;
+
+/**
+ * ONE document-level listener for the modifier keys, installed lazily by the lowering and idempotent, as the
+ * draggable controller is (C# twin: a shell's flagsChanged, which PhotonHost.ModifiersChanged hears whatever
+ * holds the keyboard). A modifier pressed or released with the pointer at rest over a code surface hands its
+ * model a hover again where the pointer stands; the window losing the keyboard releases them all, since the
+ * key's release goes to another window.
+ */
+function watchCodeModifiers(convention: KeyboardConventionValue): void {
+  if (watchingModifiers || typeof document === 'undefined') return;
+  watchingModifiers = true;
+  const heard = (held: number) => {
+    const rest = resting;
+    if (!rest || rest.modifiers === held) return;
+    rest.modifiers = held;
+    const at = restingAt(rest);
+    if (!at) return;
+    if (rest.model.handlePointer('hover', at, held, 0)) rest.changed();
+  };
+  const keyed = (event: KeyboardEvent) => {
+    if (modifierKey(event.key)) heard(doorModifiers(event, convention));
+  };
+  // Captured, so the code's own keydown hears the key after the hover it changed.
+  document.addEventListener('keydown', keyed, true);
+  document.addEventListener('keyup', keyed, true);
+  if (typeof window !== 'undefined') window.addEventListener('blur', () => heard(0));
+}
+
+/** Whether a key is a modifier alone, whose press or release changes what the pointer holds. */
+function modifierKey(key: string): boolean {
+  return key === 'Meta' || key === 'Control' || key === 'Shift' || key === 'Alt';
+}
+
+/**
+ * Shows the pointer over the surface it rests on as its model answers, after the render that drew it (#1084):
+ * a link that arrives with the pointer still is a hand without a move.
+ */
+function showCursorAfterRender(rest: CodeRest): void {
+  const show = () => {
+    if (resting !== rest) return;
+    const at = restingAt(rest);
+    if (at) rest.element.style.cursor = cssCursor(rest.model.cursorAt(at));
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(show);
+  if (typeof setTimeout === 'function') setTimeout(show, 48);
 }
 
 /**
@@ -4168,22 +4277,22 @@ function lowerBox(box: BoxNode, context: LoweringContext, path: string, extra?: 
   // class for the same property instead would leave the winner to stylesheet insertion order —
   // every atomic class has equal specificity — and would emit a class set the C# side does not.
   // Hover, then the control's focus, then its press: the order a real one wins by specificity (C#).
-  if (style.hover && simulatedState & SIMULATED_HOVERED) applyDiff(entries, style.hover, style);
+  if (style.hover && walkState.simulatedState & SIMULATED_HOVERED) applyDiff(entries, style.hover, style);
   // A box inside a disabled control shows neither of its control's states (C# twin, #508).
-  const focus = inDisabledControl ? null : style.focus;
-  const pressed = inDisabledControl ? null : style.pressed;
-  if (focus && simulatedState & SIMULATED_FOCUSED) applyDiff(entries, focus, style);
-  if (pressed && simulatedState & SIMULATED_PRESSED) applyDiff(entries, pressed, style);
+  const focus = walkState.inDisabledControl ? null : style.focus;
+  const pressed = walkState.inDisabledControl ? null : style.pressed;
+  if (focus && walkState.simulatedState & SIMULATED_FOCUSED) applyDiff(entries, focus, style);
+  if (pressed && walkState.simulatedState & SIMULATED_PRESSED) applyDiff(entries, pressed, style);
 
   // What a caller places the box with beside its look: a custom layout's room and its children's boxes (#1556).
   if (extra) Object.assign(entries, extra);
   const result = element('div', entries);
 
   // Inside an enabled control the hover is the control's (C# twin, #614).
-  if (style.hover && !(simulatedState & SIMULATED_HOVERED))
-    appendDiff(result, inEnabledControl ? CONTROL_HOVER : ':hover', style.hover, style);
-  if (focus && !(simulatedState & SIMULATED_FOCUSED)) appendDiff(result, CONTROL_FOCUS, focus, style);
-  if (pressed && !(simulatedState & SIMULATED_PRESSED))
+  if (style.hover && !(walkState.simulatedState & SIMULATED_HOVERED))
+    appendDiff(result, walkState.inEnabledControl ? CONTROL_HOVER : ':hover', style.hover, style);
+  if (focus && !(walkState.simulatedState & SIMULATED_FOCUSED)) appendDiff(result, CONTROL_FOCUS, focus, style);
+  if (pressed && !(walkState.simulatedState & SIMULATED_PRESSED))
     appendDiff(result, CONTROL_PRESSED, pressed, style);
   // The HEADER's scroll (C# twin, #1769): a rule on the nearest header's attribute, which the
   // controller sets, so a header with no scrolled style of its own is tracked as soon as a box asks.
@@ -4191,9 +4300,9 @@ function lowerBox(box: BoxNode, context: LoweringContext, path: string, extra?: 
   // so the state it pictures is laid over the scroll, in the order a real one wins (C# twin).
   if (style.scrolled) {
     let scrolled: StyleDiffValue = style.scrolled;
-    if (style.hover && simulatedState & SIMULATED_HOVERED) scrolled = laidOver(scrolled, style.hover);
-    if (focus && simulatedState & SIMULATED_FOCUSED) scrolled = laidOver(scrolled, focus);
-    if (pressed && simulatedState & SIMULATED_PRESSED) scrolled = laidOver(scrolled, pressed);
+    if (style.hover && walkState.simulatedState & SIMULATED_HOVERED) scrolled = laidOver(scrolled, style.hover);
+    if (focus && walkState.simulatedState & SIMULATED_FOCUSED) scrolled = laidOver(scrolled, focus);
+    if (pressed && walkState.simulatedState & SIMULATED_PRESSED) scrolled = laidOver(scrolled, pressed);
     appendDiff(result, HEADER_SCROLLED, scrolled, style);
     installScrolledController();
   }
@@ -4434,9 +4543,6 @@ function lowerFlexItem(
  */
 type PlaceRule = (child: VisualNodeValue, path: string) => HtmlNode | null;
 
-/** The rule of the container a component stands in, while it builds (C# `_placing`). */
-let placing: PlaceRule | null = null;
-
 function placeChild(
   child: VisualNodeValue,
   path: string,
@@ -4457,12 +4563,12 @@ function placeChild(
   if (!buildsItsOwnNode(child)) return rule(child, path);
 
   // A component builds in its own turn, once, so the rule waits for what it builds (C# twin, #738).
-  const outer = placing;
-  placing = rule;
+  const outer = walkState.placing;
+  walkState.placing = rule;
   try {
     return rule(child, path);
   } finally {
-    placing = outer;
+    walkState.placing = outer;
   }
 }
 
@@ -5108,26 +5214,26 @@ function lowerPressable(
   // lowered with the control's simulated states masked and its boxes writing no focus or press rule.
   // A hover is the box's own and stays. A control nested in another one under a picture is masked
   // the same way, as a real press or focus stops at it (C# twin, #616).
-  const outerSimulated = simulatedState;
-  const outerDisabled = inDisabledControl;
-  const outerInControl = inControl;
-  const outerInEnabledControl = inEnabledControl;
+  const outerSimulated = walkState.simulatedState;
+  const outerDisabled = walkState.inDisabledControl;
+  const outerInControl = walkState.inControl;
+  const outerInEnabledControl = walkState.inEnabledControl;
   if (disabled) {
-    simulatedState &= ~(SIMULATED_PRESSED | SIMULATED_FOCUSED);
-    inDisabledControl = true;
-  } else if (inControl) simulatedState &= ~(SIMULATED_PRESSED | SIMULATED_FOCUSED | SIMULATED_HOVERED);
-  inControl = true;
-  inEnabledControl = !disabled;
+    walkState.simulatedState &= ~(SIMULATED_PRESSED | SIMULATED_FOCUSED);
+    walkState.inDisabledControl = true;
+  } else if (walkState.inControl) walkState.simulatedState &= ~(SIMULATED_PRESSED | SIMULATED_FOCUSED | SIMULATED_HOVERED);
+  walkState.inControl = true;
+  walkState.inEnabledControl = !disabled;
   // What THIS control is pictured as: its ring below reads it (C# `pictured`).
-  const pictured = simulatedState;
+  const pictured = walkState.simulatedState;
   let child: HtmlNode | null;
   try {
     child = lowerNode(pressable.child, context, null, path + '/0');
   } finally {
-    simulatedState = outerSimulated;
-    inDisabledControl = outerDisabled;
-    inControl = outerInControl;
-    inEnabledControl = outerInEnabledControl;
+    walkState.simulatedState = outerSimulated;
+    walkState.inDisabledControl = outerDisabled;
+    walkState.inControl = outerInControl;
+    walkState.inEnabledControl = outerInEnabledControl;
   }
 
   // HTML forbids a button inside a button (and an anchor inside an anchor): the parser closes the
@@ -6153,15 +6259,6 @@ const SIMULATED_HOVERED = 1;
 const SIMULATED_PRESSED = 2;
 const SIMULATED_FOCUSED = 4;
 
-/** What the subtree being lowered right now is being DRAWN as (the C# WebRealizer ambient twin). */
-let simulatedState = 0;
-/** True while a DISABLED control's subtree is lowered (C# `_inDisabledControl`, #508). */
-let inDisabledControl = false;
-/** True while an enabled control's subtree is lowered under a Simulated node (C# `_inControl`, #616). */
-let inControl = false;
-/** True while the nearest control is ENABLED, whose hover its boxes then take (C# `_inEnabledControl`, #614). */
-let inEnabledControl = false;
-
 /**
  * Draws the subtree in the given states (the C# `LowerSimulated`). `:hover` and `:focus-visible`
  * cannot be forced from CSS — nothing can, which is the point of a pseudo-class — so the diffs
@@ -6173,17 +6270,17 @@ function lowerSimulated(
   horizontalAxis: boolean | null,
   path: string,
 ): HtmlNode | null {
-  const previous = simulatedState;
-  const previousInControl = inControl;
+  const previous = walkState.simulatedState;
+  const previousInControl = walkState.inControl;
   // Nested previews COMBINE: a hovered card holding a pressed button is two nodes, and the inner
   // one must not turn the outer's hover off.
-  simulatedState = previous | node.state;
-  inControl = false;
+  walkState.simulatedState = previous | node.state;
+  walkState.inControl = false;
   try {
     return lowerNode(node.child, context, horizontalAxis, path + '/0');
   } finally {
-    simulatedState = previous;
-    inControl = previousInControl;
+    walkState.simulatedState = previous;
+    walkState.inControl = previousInControl;
   }
 }
 
@@ -6494,21 +6591,13 @@ function mergeScrolledClasses(node: HtmlNode, classes: string): void {
   node.attributes['class'] = existing ? `${existing} ${classes}` : classes;
 }
 
-
-/**
- * The gates around the subtree being lowered, outermost first — empty outside every AdaptiveNode
- * arm. Ambient for the reason InFlow is: a Shortcut can sit any number of components below the arm
- * that hides it, and all of them lower inside this one walk.
- */
-let enclosingGates: readonly string[] = [];
-
 /**
  * The `live` a binding declared at this point of the walk carries: none outside an arm, and
  * inside one the question "is every arm around it on screen", over the gates as they are HERE —
  * the walk moves on long before any key is pressed.
  */
 function liveInEnclosingArms(): (() => boolean) | undefined {
-  const gates = enclosingGates;
+  const gates = walkState.enclosingGates;
   return gates.length === 0 ? undefined : () => gates.every(adaptiveGateOpen);
 }
 
@@ -6563,13 +6652,13 @@ function lowerAdaptive(
     if (!holds(index)) return;
     // Every declared arm is MOUNTED and only one is shown, so what an arm subscribes to has to know
     // which gate it sits behind — Photon lays out the one arm, and nothing in the others exists.
-    const outer = enclosingGates;
-    enclosingGates = [...outer, gate];
+    const outer = walkState.enclosingGates;
+    walkState.enclosingGates = [...outer, gate];
     let lowered: HtmlNode | null;
     try {
       lowered = place(variant, `${path}/${index}`);
     } finally {
-      enclosingGates = outer;
+      walkState.enclosingGates = outer;
     }
     if (!lowered) return;
     ensureAdaptiveGate(gate);
@@ -6713,83 +6802,6 @@ function caretAtEnd(element: HTMLInputElement | HTMLTextAreaElement): void {
   } catch {
     // An input whose type has no selection (a number, an email) throws, and has no caret to place.
   }
-}
-
-/**
- * Where the pointer rests over a code surface (#1084): its model, the element it rests over, the point on the
- * PAGE, and what it held. Kept on the page, not the surface, because the code scrolls under a pointer that
- * does not move: the point is read against the surface's box as it stands when a modifier changes. A press,
- * the pointer leaving or resting on something else takes it away (C# twin: PhotonHost._codeHoverAt).
- */
-type CodeRest = {
-  model: CodeSurfaceModelLike;
-  element: HTMLElement;
-  /** The surface's id, which finds it again when the render replaced its element. */
-  id: string;
-  clientX: number;
-  clientY: number;
-  modifiers: number;
-  changed: () => void;
-};
-let resting: CodeRest | null = null;
-
-/** Where `rest` falls on its surface now, or null when the surface is gone. */
-function restingAt(rest: CodeRest): { x: number; y: number } | null {
-  const element = rest.element.isConnected === false
-    ? (typeof document === 'undefined' ? null : (document.querySelector(`[data-eq-code="${rest.id}"]`) as HTMLElement | null))
-    : rest.element;
-  if (!element) return null;
-  rest.element = element;
-  const box = element.getBoundingClientRect();
-  return { x: rest.clientX - box.left, y: rest.clientY - box.top };
-}
-
-let watchingModifiers = false;
-
-/**
- * ONE document-level listener for the modifier keys, installed lazily by the lowering and idempotent, as the
- * draggable controller is (C# twin: a shell's flagsChanged, which PhotonHost.ModifiersChanged hears whatever
- * holds the keyboard). A modifier pressed or released with the pointer at rest over a code surface hands its
- * model a hover again where the pointer stands; the window losing the keyboard releases them all, since the
- * key's release goes to another window.
- */
-function watchCodeModifiers(convention: KeyboardConventionValue): void {
-  if (watchingModifiers || typeof document === 'undefined') return;
-  watchingModifiers = true;
-  const heard = (held: number) => {
-    const rest = resting;
-    if (!rest || rest.modifiers === held) return;
-    rest.modifiers = held;
-    const at = restingAt(rest);
-    if (!at) return;
-    if (rest.model.handlePointer('hover', at, held, 0)) rest.changed();
-  };
-  const keyed = (event: KeyboardEvent) => {
-    if (modifierKey(event.key)) heard(doorModifiers(event, convention));
-  };
-  // Captured, so the code's own keydown hears the key after the hover it changed.
-  document.addEventListener('keydown', keyed, true);
-  document.addEventListener('keyup', keyed, true);
-  if (typeof window !== 'undefined') window.addEventListener('blur', () => heard(0));
-}
-
-/** Whether a key is a modifier alone, whose press or release changes what the pointer holds. */
-function modifierKey(key: string): boolean {
-  return key === 'Meta' || key === 'Control' || key === 'Shift' || key === 'Alt';
-}
-
-/**
- * Shows the pointer over the surface it rests on as its model answers, after the render that drew it (#1084):
- * a link that arrives with the pointer still is a hand without a move.
- */
-function showCursorAfterRender(rest: CodeRest): void {
-  const show = () => {
-    if (resting !== rest) return;
-    const at = restingAt(rest);
-    if (at) rest.element.style.cursor = cssCursor(rest.model.cursorAt(at));
-  };
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(show);
-  if (typeof setTimeout === 'function') setTimeout(show, 48);
 }
 
 /**
