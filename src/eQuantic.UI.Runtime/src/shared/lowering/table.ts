@@ -6,7 +6,7 @@ import type { HtmlNode } from '../../core/types';
 import type { TableViewCellNode, TableViewportNode, VisualNodeValue } from '../nodes';
 import { declareTableViewport, tableCellPlace } from '../table-viewports';
 import { positionOf } from '../node-states';
-import type { LoweringContext, LoweringStrategy } from './registry';
+import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { element, px, sizeValue } from './styles';
 import { decorate, lowerNode, pathScope } from './walk';
 
@@ -278,10 +278,13 @@ function lowerTableScrollbar(inTable: boolean): HtmlNode {
 /**
  * C# twin: `WebLoweringVisitor.Table.cs`, `LowerTableViewport`.
  */
-export const tableViewportStrategy: LoweringStrategy<'tableViewport'> = { lower: (node, context, _horizontalAxis, path) => lowerTableViewport(node, context, path) };
+const tableViewportStrategy: LoweringStrategy<'tableViewport'> = { lower: (node, context, _horizontalAxis, path) => lowerTableViewport(node, context, path) };
 
 /**
  * Outside a viewport a cell has nothing to be placed against: it is its child (C# twin).
  * C# twin: `WebLoweringVisitor.Table.cs`, `Visit(TableViewCell)`.
  */
-export const tableViewCellStrategy: LoweringStrategy<'tableViewCell'> = { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') };
+const tableViewCellStrategy: LoweringStrategy<'tableViewCell'> = { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') };
+
+registerLowering('tableViewport', tableViewportStrategy);
+registerLowering('tableViewCell', tableViewCellStrategy);

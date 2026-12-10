@@ -9,7 +9,7 @@ import { DomCanvasPainter } from '../canvas-painter';
 import { declareCanvas } from '../canvas-surface';
 import type { CanvasNodeValue } from '../nodes';
 import { positionOf } from '../node-states';
-import type { LoweringContext, LoweringStrategy } from './registry';
+import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { atomicAttrs, px } from './styles';
 
 /** W3: the app's own drawing as one inline `<svg>`, with its pointer handlers attached. */
@@ -124,4 +124,6 @@ export function lowerCanvas(node: CanvasNodeValue, context: LoweringContext): Ht
  * C# twin (W3): the app's own shapes as inline SVG, in call order.
  * C# twin: `WebLoweringVisitor.Graphics.cs`, `LowerCanvas`.
  */
-export const canvasStrategy: LoweringStrategy<'canvas'> = { lower: (node, context) => lowerCanvas(node, context) };
+const canvasStrategy: LoweringStrategy<'canvas'> = { lower: (node, context) => lowerCanvas(node, context) };
+
+registerLowering('canvas', canvasStrategy);

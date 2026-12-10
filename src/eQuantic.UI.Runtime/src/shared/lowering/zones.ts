@@ -7,7 +7,7 @@ import { num } from '../css-values';
 import { installDropZoneController } from '../../dom/drop-zone';
 import { replaceAtomicDeclaration } from '../style-atomizer';
 import type { DragItemNode, DropZoneNode, ZoneDropValue } from '../nodes';
-import type { LoweringContext, LoweringStrategy } from './registry';
+import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { lowerNode } from './walk';
 import { FOCUSABLE_TAGS } from './interaction';
 
@@ -105,9 +105,12 @@ export function lowerDragItem(
 /**
  * C# twin: `WebLoweringVisitor.Zones.cs`, `LowerDropZone`.
  */
-export const dropZoneStrategy: LoweringStrategy<'dropZone'> = { lower: (node, context, horizontalAxis, path) => lowerDropZone(node, context, horizontalAxis, path) };
+const dropZoneStrategy: LoweringStrategy<'dropZone'> = { lower: (node, context, horizontalAxis, path) => lowerDropZone(node, context, horizontalAxis, path) };
 
 /**
  * C# twin: `WebLoweringVisitor.Zones.cs`, `LowerDragItem`.
  */
-export const dragItemStrategy: LoweringStrategy<'dragItem'> = { lower: (node, context, horizontalAxis, path) => lowerDragItem(node, context, horizontalAxis, path) };
+const dragItemStrategy: LoweringStrategy<'dragItem'> = { lower: (node, context, horizontalAxis, path) => lowerDragItem(node, context, horizontalAxis, path) };
+
+registerLowering('dropZone', dropZoneStrategy);
+registerLowering('dragItem', dragItemStrategy);

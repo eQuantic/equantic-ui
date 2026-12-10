@@ -6,7 +6,7 @@ import type { EventHandler, HtmlNode } from '../../core/types';
 import { installPointerListener } from '../../dom/pointer-listener';
 import type { PointerEvent as HeardPointer } from '../value-types';
 import type { ListenerNode } from '../nodes';
-import type { LoweringContext, LoweringStrategy } from './registry';
+import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { element, sizeValue } from './styles';
 import { lowerNode } from './walk';
 import { capsAt, fills } from './containers';
@@ -48,4 +48,6 @@ export function lowerListener(node: ListenerNode, context: LoweringContext, path
 /**
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerListener`.
  */
-export const listenerStrategy: LoweringStrategy<'listener'> = { lower: (node, context, _horizontalAxis, path) => lowerListener(node, context, path) };
+const listenerStrategy: LoweringStrategy<'listener'> = { lower: (node, context, _horizontalAxis, path) => lowerListener(node, context, path) };
+
+registerLowering('listener', listenerStrategy);

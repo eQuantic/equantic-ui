@@ -7,7 +7,7 @@ import { declareCustomLayout } from '../custom-layouts';
 import type { MultiChildLayoutDelegate } from '../layout-delegates';
 import type { BoxStyleValue, LayoutIdValue } from '../nodes';
 import { positionOf } from '../node-states';
-import type { LoweringContext, LoweringStrategy } from './registry';
+import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { element } from './styles';
 import { frameOf } from './walk';
 import { BUILDER_BOX_STYLE, lowerBox } from './containers';
@@ -63,7 +63,7 @@ export function lowerCustomLayout(
  * C# twin (#1556): the children in wrappers at the box's origin, placed after the pass by the app's delegate.
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerCustomLayout`.
  */
-export const customMultiChildLayoutStrategy: LoweringStrategy<'customMultiChildLayout'> = {
+const customMultiChildLayoutStrategy: LoweringStrategy<'customMultiChildLayout'> = {
   lower: (node, context, _horizontalAxis, path) =>
     lowerCustomLayout(node, node.delegate, node.children ?? [], context, path),
 };
@@ -71,7 +71,10 @@ export const customMultiChildLayoutStrategy: LoweringStrategy<'customMultiChildL
 /**
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerCustomLayout`.
  */
-export const customSingleChildLayoutStrategy: LoweringStrategy<'customSingleChildLayout'> = {
+const customSingleChildLayoutStrategy: LoweringStrategy<'customSingleChildLayout'> = {
   lower: (node, context, _horizontalAxis, path) =>
     lowerCustomLayout(node, node.multiChildDelegate, [node.laidOutChild], context, path),
 };
+
+registerLowering('customMultiChildLayout', customMultiChildLayoutStrategy);
+registerLowering('customSingleChildLayout', customSingleChildLayoutStrategy);

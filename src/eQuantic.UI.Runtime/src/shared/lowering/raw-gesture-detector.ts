@@ -6,7 +6,7 @@ import type { EventHandler, HtmlNode } from '../../core/types';
 import { installGestureArena, type GestureRequest } from '../../dom/gesture-arena';
 import type { GestureRecognizerFactory } from '../components/GestureRecognizerFactory';
 import type { RawGestureDetectorNode } from '../nodes';
-import type { LoweringContext, LoweringStrategy } from './registry';
+import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { element, sizeValue } from './styles';
 import { lowerNode } from './walk';
 import { capsAt, fills } from './containers';
@@ -43,4 +43,6 @@ export function lowerRawGestureDetector(node: RawGestureDetectorNode, context: L
 /**
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerRawGestureDetector`.
  */
-export const rawGestureDetectorStrategy: LoweringStrategy<'rawGestureDetector'> = { lower: (node, context, _horizontalAxis, path) => lowerRawGestureDetector(node, context, path) };
+const rawGestureDetectorStrategy: LoweringStrategy<'rawGestureDetector'> = { lower: (node, context, _horizontalAxis, path) => lowerRawGestureDetector(node, context, path) };
+
+registerLowering('rawGestureDetector', rawGestureDetectorStrategy);

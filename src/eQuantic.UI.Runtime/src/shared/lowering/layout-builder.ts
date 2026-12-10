@@ -6,7 +6,7 @@ import type { HtmlNode } from '../../core/types';
 import { declareLayoutBuilder } from '../layout-builders';
 import type { LayoutBuilderValue } from '../nodes';
 import { positionOf } from '../node-states';
-import type { LoweringContext, LoweringStrategy } from './registry';
+import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { frameOf, showLayer } from './walk';
 import { BUILDER_BOX_STYLE, lowerBox } from './containers';
 
@@ -30,4 +30,6 @@ export function lowerLayoutBuilder(node: LayoutBuilderValue, context: LoweringCo
  * C# twin (#1555): the builder's box, empty until the browser has measured the room it is given.
  * C# twin: `WebLoweringVisitor.cs`, `Visit(LayoutBuilder)`.
  */
-export const layoutBuilderStrategy: LoweringStrategy<'layoutBuilder'> = { lower: (node, context, _horizontalAxis, path) => lowerLayoutBuilder(node, context, path) };
+const layoutBuilderStrategy: LoweringStrategy<'layoutBuilder'> = { lower: (node, context, _horizontalAxis, path) => lowerLayoutBuilder(node, context, path) };
+
+registerLowering('layoutBuilder', layoutBuilderStrategy);

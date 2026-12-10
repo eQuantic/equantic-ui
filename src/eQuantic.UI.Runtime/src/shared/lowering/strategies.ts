@@ -4,32 +4,25 @@
  */
 
 import type { NodeKind } from '../node-kinds.generated';
-import { customMultiChildLayoutStrategy, customSingleChildLayoutStrategy } from './custom-layout';
-import { layoutBuilderStrategy } from './layout-builder';
-import { rawGestureDetectorStrategy } from './raw-gesture-detector';
-import { listenerStrategy } from './listener';
-import { cameraPreviewStrategy } from './camera-preview';
-import { webFrameStrategy } from './web-frame';
-import { canvasStrategy } from './canvas';
-import { sortableItemStrategy, sortableStrategy } from './sortable';
-import { dragItemStrategy, dropZoneStrategy } from './zones';
-import { tableViewCellStrategy, tableViewportStrategy } from './table';
-import { sheetSurfaceStrategy } from './sheet-surface';
-import { codeSurfaceStrategy } from './code-surface';
 import { componentStrategy, inheritedStrategy } from './tree';
 import { adaptiveStrategy, anchoredStrategy, boxStrategy, flexStrategy, flexibleStrategy, gridStrategy, layoutIdStrategy, overlayStrategy, pinnedStrategy, positionedStrategy, safeAreaStrategy, scrollViewStrategy, spacerStrategy, stackStrategy } from './containers';
 import { adjustableStrategy, contextTargetStrategy, dragDismissStrategy, draggableStrategy, dropTargetStrategy, groupStrategy, hoverableStrategy, inFlowStrategy, inViewStrategy, linkStrategy, liveRegionStrategy, loopMotionStrategy, navigableStrategy, opacityMaskStrategy, presenceStrategy, pressableStrategy, progressStrategy, shortcutStrategy, simulatedStrategy } from './interaction';
 import { textEntryStrategy, textStrategy } from './text';
 import { drawingStrategy, iconStrategy, imageStrategy, spinnerStrategy, vectorStrategy } from './graphics';
 import { descriptionPartStrategy, excludeSemanticsStrategy, labelPartStrategy, mergeSemanticsStrategy, semanticsStrategy } from './semantics';
-import { installStrategies, type LoweringStrategy } from './registry';
+import { deferredTo, installStrategies, type TableEntry } from './registry';
 
 /**
  * Every kind the vocabulary declares, or `tsc` fails naming the one with no entry: the browser's half of "one door per
  * node", which was the `assertNever` of a switch (docs/VOCABULARY-DISPATCH-PLAN.md). The C# realizers get the same
  * guarantee from a visitor, which the client cannot have because class names do not survive bundling.
+ *
+ * An entry is the kind's strategy, or `deferredTo(owner)` for a kind only some pages show: its lowering is a module
+ * of its own that the node's class module (the owner) imports and that registers it when it loads, so this file
+ * imports none of them and a page that builds no such node never loads its lowering (`lowering-strategies.spec.ts`
+ * holds that, and that each owner registers its kind).
  */
-const STRATEGIES = {
+export const STRATEGIES = {
   box: boxStrategy,
   row: flexStrategy,
   column: flexStrategy,
@@ -39,25 +32,25 @@ const STRATEGIES = {
   pressable: pressableStrategy,
   flexible: flexibleStrategy,
   spacer: spacerStrategy,
-  sheetSurface: sheetSurfaceStrategy,
+  sheetSurface: deferredTo('shared/sheet-surface-node'),
   scrollView: scrollViewStrategy,
-  tableViewport: tableViewportStrategy,
-  tableViewCell: tableViewCellStrategy,
+  tableViewport: deferredTo('shared/table-nodes'),
+  tableViewCell: deferredTo('shared/table-nodes'),
   loopMotion: loopMotionStrategy,
   presence: presenceStrategy,
   dragDismiss: dragDismissStrategy,
   draggable: draggableStrategy,
   link: linkStrategy,
-  cameraPreview: cameraPreviewStrategy,
-  webFrame: webFrameStrategy,
-  codeSurface: codeSurfaceStrategy,
+  cameraPreview: deferredTo('shared/camera-preview-node'),
+  webFrame: deferredTo('shared/web-frame-node'),
+  codeSurface: deferredTo('shared/code-surface-node'),
   image: imageStrategy,
   icon: iconStrategy,
   vector: vectorStrategy,
-  canvas: canvasStrategy,
-  layoutBuilder: layoutBuilderStrategy,
-  customMultiChildLayout: customMultiChildLayoutStrategy,
-  customSingleChildLayout: customSingleChildLayoutStrategy,
+  canvas: deferredTo('shared/canvas-node'),
+  layoutBuilder: deferredTo('shared/layout-builder-node'),
+  customMultiChildLayout: deferredTo('shared/custom-layout-nodes'),
+  customSingleChildLayout: deferredTo('shared/custom-layout-nodes'),
   layoutId: layoutIdStrategy,
   drawing: drawingStrategy,
   spinner: spinnerStrategy,
@@ -81,12 +74,12 @@ const STRATEGIES = {
   hoverable: hoverableStrategy,
   dropTarget: dropTargetStrategy,
   contextTarget: contextTargetStrategy,
-  listener: listenerStrategy,
-  rawGestureDetector: rawGestureDetectorStrategy,
-  sortable: sortableStrategy,
-  sortableItem: sortableItemStrategy,
-  dropZone: dropZoneStrategy,
-  dragItem: dragItemStrategy,
+  listener: deferredTo('shared/listener-node'),
+  rawGestureDetector: deferredTo('shared/raw-gesture-detector-node'),
+  sortable: deferredTo('shared/sortable-nodes'),
+  sortableItem: deferredTo('shared/sortable-nodes'),
+  dropZone: deferredTo('shared/zone-nodes'),
+  dragItem: deferredTo('shared/zone-nodes'),
   simulated: simulatedStrategy,
   opacityMask: opacityMaskStrategy,
   inFlow: inFlowStrategy,
@@ -94,6 +87,6 @@ const STRATEGIES = {
   inView: inViewStrategy,
   positioned: positionedStrategy,
   component: componentStrategy,
-} satisfies { [K in NodeKind]: LoweringStrategy<K> };
+} satisfies { [K in NodeKind]: TableEntry<K> };
 
 installStrategies(STRATEGIES);

@@ -6,7 +6,7 @@ import type { HtmlNode } from '../../core/types';
 import type { WebFrameNode } from '../nodes';
 import { declareFrameChannel, releaseFrameChannel } from '../frame-channels';
 import { positionOf } from '../node-states';
-import type { LoweringContext, LoweringStrategy } from './registry';
+import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { atomicAttrs, radiusValue, rigid, sizeValue } from './styles';
 
 /** What a WebSandbox flag loosens of the frame's isolation: its `sandbox` token, in declaration order. */
@@ -118,4 +118,6 @@ export function lowerWebFrame(node: WebFrameNode, context: LoweringContext): Htm
 /**
  * C# twin: `WebLoweringVisitor.Graphics.cs`, `LowerWebFrame`.
  */
-export const webFrameStrategy: LoweringStrategy<'webFrame'> = { lower: (node, context) => lowerWebFrame(node, context) };
+const webFrameStrategy: LoweringStrategy<'webFrame'> = { lower: (node, context) => lowerWebFrame(node, context) };
+
+registerLowering('webFrame', webFrameStrategy);

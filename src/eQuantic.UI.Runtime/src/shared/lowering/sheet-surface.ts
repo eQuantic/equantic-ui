@@ -8,7 +8,7 @@ import { clickWithEvent } from '../../dom/reconciler';
 import { getPhotonTheme } from '../photon-context';
 import type { SheetSurfaceNode } from '../nodes';
 import { positionOf } from '../node-states';
-import type { LoweringContext, LoweringStrategy } from './registry';
+import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { cssCursor, element, prependClass, px, sizeValue } from './styles';
 import { lowerNode } from './walk';
 import { textLeaf } from './text';
@@ -287,4 +287,6 @@ const sheetClicksAnswered = new WeakSet<object>();
 /**
  * C# twin: `WebLoweringVisitor.Text.cs`, `LowerSheetSurface`.
  */
-export const sheetSurfaceStrategy: LoweringStrategy<'sheetSurface'> = { lower: (node, context, horizontalAxis, path) => lowerSheetSurface(node, context, horizontalAxis, path) };
+const sheetSurfaceStrategy: LoweringStrategy<'sheetSurface'> = { lower: (node, context, horizontalAxis, path) => lowerSheetSurface(node, context, horizontalAxis, path) };
+
+registerLowering('sheetSurface', sheetSurfaceStrategy);

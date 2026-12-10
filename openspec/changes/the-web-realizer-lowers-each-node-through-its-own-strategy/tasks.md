@@ -97,30 +97,30 @@ names. A pin that moves anywhere else is a defect of the group, not a regenerati
 
 ## 6. The deferred kinds
 
-- [ ] 6.1 `DeferredLowering`, `deferredTo(owner)`, `DeferredKind` derived from `STRATEGIES`, and
+- [x] 6.1 `DeferredLowering`, `deferredTo(owner)`, `DeferredKind` derived from `STRATEGIES`, and
       `registerLowering<K extends DeferredKind>`. A second registration of a kind with another
       strategy throws; the same strategy is accepted.
-- [ ] 6.2 The loud failure: a `DeferredLowering` entry with nothing registered throws the error of
+- [x] 6.2 The loud failure: a `DeferredLowering` entry with nothing registered throws the error of
       design.md, Decision 3. Scenario test: a code surface lowered with its owner not loaded throws,
       naming `codeSurface` and its owner (`web-lowering`).
-- [ ] 6.3 Move the sixteen classes out of `vocabulary.ts`, unchanged, into their owner modules
+- [x] 6.3 Move the sixteen classes out of `vocabulary.ts`, unchanged, into their owner modules
       (`code-surface-node.ts`, `sheet-surface-node.ts`, `table-nodes.ts`, `sortable-nodes.ts`,
       `zone-nodes.ts`, `canvas-node.ts`, `web-frame-node.ts`, `camera-preview-node.ts`,
       `listener-node.ts`, `raw-gesture-detector-node.ts`, `layout-builder-node.ts`,
       `custom-layout-nodes.ts`). Each imports `VisualNode` from `vocabulary.ts` and its lowering for
       the registration. `runtime-exports.ts` re-exports them under the same names. `vocabulary.ts`
       imports none of them.
-- [ ] 6.4 Switch the sixteen entries in `STRATEGIES` to `deferredTo(<owner>)`, and have
+- [x] 6.4 Switch the sixteen entries in `STRATEGIES` to `deferredTo(<owner>)`, and have
       `strategies.ts` stop importing their modules.
-- [ ] 6.5 Point `VocabularyMirrorShapeTests` and `VocabularyConfigShapeTests` at the owner modules
+- [x] 6.5 Point `VocabularyMirrorShapeTests` and `VocabularyConfigShapeTests` at the owner modules
       beside `vocabulary.ts`. The 7 specs that build a deferred node as a plain object import its
       owner.
-- [ ] 6.6 Complete the suite (design.md, Decision 4): each owner, imported alone after
+- [x] 6.6 Complete the suite (design.md, Decision 4): each owner, imported alone after
       `vi.resetModules()`, registers its kind. The import graph from `lowering/index.ts` reaches no
       deferred lowering, and each deferred lowering has exactly its owner as importer. Prove each
       check fails: remove an owner's import, import `code-surface.ts` from `containers.ts`, and
       register the wrong kind in an owner.
-- [ ] 6.7 Measure the core's loss the way design.md, Decision 7 does, now on the real modules. Bundle
+- [x] 6.7 Measure the core's loss the way design.md, Decision 7 does, now on the real modules. Bundle
       an entry that imports only `lowering/index.ts` and `vocabulary.ts`, and compare it with one
       that also imports the owners. Write the bytes in the pull request against the 74,038 of the
       design.

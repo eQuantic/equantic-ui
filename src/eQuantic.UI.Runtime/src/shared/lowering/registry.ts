@@ -8,6 +8,7 @@ import type { ElementFrame } from '../element-frame';
 import type { PartsMark } from '../naming-parts';
 import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, BoxNode, CameraPreviewNode, CanvasNodeValue, CodeSurfaceNode, ColorTokenValue, ComponentNode, ContentStyleValue, ContextTargetNode, CustomMultiChildLayoutValue, CustomSingleChildLayoutValue, DescriptionPartNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, GridNode, GroupNode, HoverableNode, IconNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutBuilderValue, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, NavigableNode, OpacityMaskNode, OverlayNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SemanticsNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SortableItemNode, SortableNode, SpacerNode, SpinnerNode, StackNode, TableViewCellNode, TableViewportNode, TextEntryNode, TextNode, VectorNode, WebFrameNode } from '../nodes';
 import type { NodeKind } from '../node-kinds.generated';
+import type { STRATEGIES } from './strategies';
 
 export interface LoweringContext {
   /** The theme's TextPrimary token — the default Text color (mirrors `theme.TextPrimary`). */
@@ -124,6 +125,34 @@ export interface LoweringStrategy<K extends NodeKind> {
 }
 
 /**
+ * A kind whose lowering rides its node's class: the module that registers it when it loads (`owner`, a path under
+ * `src/` without its extension). The kind is in the table so the vocabulary's completeness is still checked, and
+ * the strategy arrives with the class, so a page whose code builds no such node never loads its lowering.
+ */
+export interface DeferredLowering {
+  readonly owner: string;
+}
+
+/** The entry of a kind whose lowering `owner` registers. */
+export function deferredTo(owner: string): DeferredLowering {
+  return { owner };
+}
+
+/** What the table holds for a kind: its strategy, or the module that brings it. */
+export type TableEntry<K extends NodeKind> = LoweringStrategy<K> | DeferredLowering;
+
+/** True for an entry that names an owner, which a strategy (it has `lower`) never does. */
+export function isDeferred(entry: TableEntry<NodeKind>): entry is DeferredLowering {
+  return 'owner' in entry;
+}
+
+/**
+ * The kinds the table declares deferred, derived from the table itself: `registerLowering` cannot register a core
+ * kind, and a kind cannot be both.
+ */
+export type DeferredKind = { [K in NodeKind]: (typeof STRATEGIES)[K] extends DeferredLowering ? K : never }[NodeKind];
+
+/**
  * A strategy as the walk calls it, once the node's kind has picked it. The table above is what proves each one takes
  * the node of its own kind; the walk holds only a kind it read off the node, so it hands the node over as `never`.
  */
@@ -133,13 +162,43 @@ interface PickedStrategy {
 }
 
 const strategies = new Map<string, PickedStrategy>();
+const owners = new Map<string, string>();
 
-/** Fills the lookup with the table `strategies.ts` declares: every kind the vocabulary declares, or `tsc` fails. */
-export function installStrategies(table: { [K in NodeKind]: LoweringStrategy<K> }): void {
-  for (const [kind, strategy] of Object.entries(table)) strategies.set(kind, strategy as PickedStrategy);
+/**
+ * Fills the lookup with the table `strategies.ts` declares: every kind the vocabulary declares, or `tsc` fails. A
+ * deferred kind notes its owner and keeps what its owner already registered, since a module that registers can run
+ * before the table does.
+ */
+export function installStrategies(table: { [K in NodeKind]: TableEntry<K> }): void {
+  for (const [kind, entry] of Object.entries(table) as [string, TableEntry<NodeKind>][]) {
+    if (isDeferred(entry)) owners.set(kind, entry.owner);
+    else strategies.set(kind, entry as PickedStrategy);
+  }
 }
 
-/** The strategy of a kind, or undefined for a string that is none the vocabulary declares. */
+/**
+ * A deferred kind's owner module calls this when it loads. The same strategy twice is accepted (a module evaluated
+ * again), another one for a kind that has one throws: two lowerings for one kind would be the page's choice of the
+ * last to load.
+ */
+export function registerLowering<K extends DeferredKind>(kind: K, strategy: LoweringStrategy<K>): void {
+  const registered = strategies.get(kind);
+  if (registered !== undefined && registered !== (strategy as PickedStrategy)) {
+    throw new Error(`The node kind '${kind}' already has a lowering, and a second one was registered for it.`);
+  }
+  strategies.set(kind, strategy as PickedStrategy);
+}
+
+/**
+ * The strategy of a kind, or undefined for a string that is none the vocabulary declares. A deferred kind whose owner
+ * has not loaded throws, naming the kind and the module that registers it: nothing is drawn in its place.
+ */
 export function strategyOf(kind: string): PickedStrategy | undefined {
-  return strategies.get(kind);
+  const strategy = strategies.get(kind);
+  if (strategy !== undefined) return strategy;
+  const owner = owners.get(kind);
+  if (owner !== undefined) {
+    throw new Error(`The node kind '${kind}' was lowered before its lowering loaded: ${owner} registers it, and no module this page loaded has imported it.`);
+  }
+  return undefined;
 }

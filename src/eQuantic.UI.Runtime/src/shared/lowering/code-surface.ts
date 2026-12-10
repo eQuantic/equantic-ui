@@ -11,7 +11,7 @@ import { hashDeclaration, mergeAtomicDeclaration } from '../style-atomizer';
 import type { CodeSurfaceModelLike, CodeSurfaceNode, PositionedNode } from '../nodes';
 import type { KeyboardConventionValue } from '../enums.generated';
 import { DISPOSABLE, nodeStateFor, positionOf, type NodeState } from '../node-states';
-import type { LoweringContext, LoweringStrategy } from './registry';
+import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { cssCursor, element, prependClass, px } from './styles';
 import { lowerNode } from './walk';
 import { textLeaf } from './text';
@@ -506,4 +506,6 @@ function revealCaret(id: string): void {
 /**
  * C# twin: `WebLoweringVisitor.Text.cs`, `LowerCodeSurface`.
  */
-export const codeSurfaceStrategy: LoweringStrategy<'codeSurface'> = { lower: (node, context, _horizontalAxis, path) => lowerCodeSurface(node, context, path) };
+const codeSurfaceStrategy: LoweringStrategy<'codeSurface'> = { lower: (node, context, _horizontalAxis, path) => lowerCodeSurface(node, context, path) };
+
+registerLowering('codeSurface', codeSurfaceStrategy);

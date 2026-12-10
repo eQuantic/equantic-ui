@@ -127,10 +127,7 @@ export {
   Grid,
   GridTrack,
   AdaptiveNode,
-  LayoutBuilder,
   LayoutId,
-  CustomMultiChildLayout,
-  CustomSingleChildLayout,
   Anchored,
   StyleDiff,
   ShadowSpec,
@@ -144,10 +141,6 @@ export {
   Pinned,
   Text,
   Pressable,
-  CodeSurface,
-  SheetSurface,
-  TableViewport,
-  TableViewCell,
   TableSpans,
   Adjustable,
   Progress,
@@ -160,24 +153,15 @@ export {
   DescriptionPart,
   RangeValue,
   Navigable,
-  CameraPreview,
-  WebFrame,
   Hoverable,
   DropTarget,
   ContextTarget,
-  Listener,
-  RawGestureDetector,
-  Sortable,
-  SortableItem,
-  DropZone,
-  DragItem,
   Flexible,
   Spacer,
   Stack,
   Positioned,
   Icon,
   Vector,
-  Canvas,
   CanvasPointer,
   Drawing,
   VectorDrawing,
@@ -220,6 +204,18 @@ export {
   Draggable,
   SafeArea,
 } from './shared/vocabulary';
+export { CameraPreview } from './shared/camera-preview-node';
+export { Canvas } from './shared/canvas-node';
+export { CodeSurface } from './shared/code-surface-node';
+export { CustomMultiChildLayout, CustomSingleChildLayout } from './shared/custom-layout-nodes';
+export { LayoutBuilder } from './shared/layout-builder-node';
+export { Listener } from './shared/listener-node';
+export { RawGestureDetector } from './shared/raw-gesture-detector-node';
+export { SheetSurface } from './shared/sheet-surface-node';
+export { Sortable, SortableItem } from './shared/sortable-nodes';
+export { TableViewport, TableViewCell } from './shared/table-nodes';
+export { WebFrame } from './shared/web-frame-node';
+export { DropZone, DragItem } from './shared/zone-nodes';
 export { VisualNodeExtensions } from './shared/visual-node-extensions';
 export {
   Color,

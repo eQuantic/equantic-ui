@@ -4,7 +4,7 @@
 
 import type { HtmlNode } from '../../core/types';
 import type { CameraPreviewNode } from '../nodes';
-import type { LoweringStrategy } from './registry';
+import { type LoweringStrategy, registerLowering } from './registry';
 import { atomicAttrs, px, radiusValue } from './styles';
 
 /** Spec A11 mirror: explicitly sized <img> with object-fit and the rrect clip. */
@@ -47,4 +47,6 @@ export function lowerCameraPreview(node: CameraPreviewNode): HtmlNode {
 /**
  * C# twin: `WebLoweringVisitor.Graphics.cs`, `LowerCameraPreview`.
  */
-export const cameraPreviewStrategy: LoweringStrategy<'cameraPreview'> = { lower: (node) => lowerCameraPreview(node) };
+const cameraPreviewStrategy: LoweringStrategy<'cameraPreview'> = { lower: (node) => lowerCameraPreview(node) };
+
+registerLowering('cameraPreview', cameraPreviewStrategy);

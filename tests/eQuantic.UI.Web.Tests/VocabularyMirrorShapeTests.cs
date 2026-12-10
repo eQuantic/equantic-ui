@@ -30,11 +30,13 @@ public class VocabularyMirrorShapeTests
 
     /// <summary>
     /// Every HAND-WRITTEN mirror. The transpiled modules are not here: they are emitted from the
-    /// same C# they mirror and cannot disagree with it. These four are typed by a person, which is
+    /// same C# they mirror and cannot disagree with it. These are typed by a person, which is
     /// the only way the two declarations ever drift apart.
     /// </summary>
     private static string[] MirrorPaths() =>
         new[] { "vocabulary.ts", "value-types.ts", "primitive-values.ts", "route-values.ts" }
+            // The node classes whose lowering rides them, beside the vocabulary (a node only some pages show).
+            .Concat(new[] { "camera-preview-node.ts", "canvas-node.ts", "code-surface-node.ts", "custom-layout-nodes.ts", "layout-builder-node.ts", "listener-node.ts", "raw-gesture-detector-node.ts", "sheet-surface-node.ts", "sortable-nodes.ts", "table-nodes.ts", "web-frame-node.ts", "zone-nodes.ts" })
             .Select(name => Path.Combine(RepoRoot(),
                 "src", "eQuantic.UI.Runtime", "src", "shared", name))
             .ToArray();

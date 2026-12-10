@@ -13,13 +13,12 @@ import {
   Box,
   BoxStyle,
   Directionality,
-  DragItem,
-  DropZone,
   Positioned,
   Row,
   Stack,
   Text,
 } from '../shared/vocabulary';
+import { DragItem, DropZone } from '../shared/zone-nodes';
 import type { TextDirectionValue } from '../shared/enums.generated';
 import { Rect, Size, ZoneAnnouncements, type ZoneDrop } from '../shared/value-types';
 import { SdkStrings } from '../shared/components/SdkStrings';

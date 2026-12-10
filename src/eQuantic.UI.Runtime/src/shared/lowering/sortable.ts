@@ -7,7 +7,7 @@ import { num } from '../css-values';
 import { installSortableController } from '../../dom/sortable';
 import { replaceAtomicDeclaration } from '../style-atomizer';
 import type { SortDropValue, SortableItemNode, SortableNode } from '../nodes';
-import type { LoweringContext, LoweringStrategy } from './registry';
+import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { lowerNode } from './walk';
 import { FOCUSABLE_TAGS } from './interaction';
 
@@ -112,9 +112,12 @@ export function lowerSortableItem(
 /**
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerSortable`.
  */
-export const sortableStrategy: LoweringStrategy<'sortable'> = { lower: (node, context, horizontalAxis, path) => lowerSortable(node, context, horizontalAxis, path) };
+const sortableStrategy: LoweringStrategy<'sortable'> = { lower: (node, context, horizontalAxis, path) => lowerSortable(node, context, horizontalAxis, path) };
 
 /**
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerSortableItem`.
  */
-export const sortableItemStrategy: LoweringStrategy<'sortableItem'> = { lower: (node, context, horizontalAxis, path) => lowerSortableItem(node, context, horizontalAxis, path) };
+const sortableItemStrategy: LoweringStrategy<'sortableItem'> = { lower: (node, context, horizontalAxis, path) => lowerSortableItem(node, context, horizontalAxis, path) };
+
+registerLowering('sortable', sortableStrategy);
+registerLowering('sortableItem', sortableItemStrategy);
