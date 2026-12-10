@@ -116,6 +116,26 @@ public class AppLifecycleRelayTests
         heard.Should().Equal(AppLifecycleState.Resumed);
     }
 
+    /// <summary>A component unmounted at Inactive, in the middle of a walk to Hidden, must not hear Hidden: its
+    /// SetState would reach a component no longer in the tree.</summary>
+    [Fact]
+    public void AListenerDisposedInTheMiddleOfAWalk_HearsNoneOfTheRest()
+    {
+        var relay = new AppLifecycleRelay();
+        relay.Report(AppLifecycleState.Resumed);
+        var heard = new List<AppLifecycleState>();
+        IDisposable? subscription = null;
+        subscription = relay.Subscribe(state =>
+        {
+            heard.Add(state);
+            subscription!.Dispose();
+        });
+
+        relay.Report(AppLifecycleState.Paused);
+
+        heard.Should().Equal(AppLifecycleState.Inactive);
+    }
+
     [Theory]
     [InlineData(AppLifecycleState.Resumed, AppLifecycleState.Paused,
         new[] { AppLifecycleState.Inactive, AppLifecycleState.Hidden, AppLifecycleState.Paused })]

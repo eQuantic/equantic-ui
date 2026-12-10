@@ -15,7 +15,7 @@ namespace eQuantic.UI.Primitives;
 public sealed class AppLifecycleRelay : IAppLifecycle
 {
     private readonly Lock _gate = new();
-    private readonly List<Action<AppLifecycleState>> _listeners = [];
+    private readonly List<Subscription> _listeners = [];
     private AppLifecycleState _current = AppLifecycleState.Detached;
 
     /// <inheritdoc />
@@ -28,8 +28,9 @@ public sealed class AppLifecycleRelay : IAppLifecycle
     public IDisposable Subscribe(Action<AppLifecycleState> onChanged)
     {
         ArgumentNullException.ThrowIfNull(onChanged);
-        lock (_gate) _listeners.Add(onChanged);
-        return new Subscription(this, onChanged);
+        var subscription = new Subscription(this, onChanged);
+        lock (_gate) _listeners.Add(subscription);
+        return subscription;
     }
 
     /// <summary>
@@ -40,7 +41,7 @@ public sealed class AppLifecycleRelay : IAppLifecycle
     public void Report(AppLifecycleState state)
     {
         AppLifecycleState[] steps;
-        Action<AppLifecycleState>[] listeners;
+        Subscription[] listeners;
         lock (_gate)
         {
             steps = StepsBetween(_current, state);
@@ -50,9 +51,9 @@ public sealed class AppLifecycleRelay : IAppLifecycle
         }
 
         // OUTSIDE the lock: a component disposes its subscription from inside its own callback as an
-        // ordinary part of being torn down.
+        // ordinary part of being torn down, and from then on it hears nothing, the rest of this walk included.
         foreach (var step in steps)
-            foreach (var listener in listeners) listener(step);
+            foreach (var listener in listeners) listener.Hear(step);
     }
 
     /// <summary>
@@ -87,13 +88,18 @@ public sealed class AppLifecycleRelay : IAppLifecycle
 
     private sealed class Subscription(AppLifecycleRelay relay, Action<AppLifecycleState> listener) : IDisposable
     {
-        private bool _disposed;
+        private volatile bool _disposed;
+
+        internal void Hear(AppLifecycleState state)
+        {
+            if (!_disposed) listener(state);
+        }
 
         public void Dispose()
         {
             if (_disposed) return;
             _disposed = true;
-            lock (relay._gate) relay._listeners.Remove(listener);
+            lock (relay._gate) relay._listeners.Remove(this);
         }
     }
 }

@@ -40,7 +40,9 @@ export class AppLifecycleRelay {
     if (steps.length === 0) return;
     this.state = state;
     const listeners = [...this.listeners];
-    for (const step of steps) for (const listener of listeners) listener(step);
+    // A listener disposed during the walk, from its own callback included, hears none of the rest of it.
+    for (const step of steps)
+      for (const listener of listeners) if (this.listeners.has(listener)) listener(step);
   }
 
   static stepsBetween(from: AppLifecycleStateValue, to: AppLifecycleStateValue): AppLifecycleStateValue[] {

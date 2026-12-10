@@ -58,6 +58,20 @@ describe('AppLifecycleRelay', () => {
 
     expect(heard).toEqual(['resumed']);
   });
+
+  it('tells a listener disposed in the middle of a walk none of the rest of it', () => {
+    const relay = new AppLifecycleRelay();
+    relay.report('resumed');
+    const heard: string[] = [];
+    const subscription = relay.subscribe((state) => {
+      heard.push(state);
+      subscription.dispose();
+    });
+
+    relay.report('paused');
+
+    expect(heard).toEqual(['inactive']);
+  });
 });
 
 describe('WebAppLifecycle', () => {
