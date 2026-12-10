@@ -6,10 +6,11 @@
 import { boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
 import type { PressableNode, VisualNodeValue } from '../nodes';
 import type { NodeKind } from '../node-kinds.generated';
-import { lowerAdaptive, lowerAdjustable, lowerAnchored, lowerBox, lowerCameraPreview, lowerCanvas, lowerCodeSurface, lowerContextTarget, lowerCustomLayout, lowerDragDismiss, lowerDragItem, lowerDraggable, lowerDropTarget, lowerDropZone, lowerFlex, lowerFlexible, lowerGrid, lowerGroup, lowerHoverable, lowerInFlow, lowerInView, lowerInherited, lowerLayoutBuilder, lowerLink, lowerListener, lowerLiveRegion, lowerLoopMotion, lowerNavigable, lowerOpacityMask, lowerOverlay, lowerPinned, lowerPresence, lowerPressable, lowerProgress, lowerRawGestureDetector, lowerSafeArea, lowerScrollView, lowerSheetSurface, lowerShortcut, lowerSimulated, lowerSortable, lowerSortableItem, lowerSpacer, lowerStack, lowerTableViewport, lowerWebFrame, placeChild } from './families';
+import { lowerAdaptive, lowerAnchored, lowerBox, lowerCameraPreview, lowerCanvas, lowerCodeSurface, lowerCustomLayout, lowerDragItem, lowerDropZone, lowerFlex, lowerFlexible, lowerGrid, lowerInherited, lowerLayoutBuilder, lowerListener, lowerOverlay, lowerPinned, lowerRawGestureDetector, lowerSafeArea, lowerScrollView, lowerSheetSurface, lowerSortable, lowerSortableItem, lowerSpacer, lowerStack, lowerTableViewport, lowerWebFrame, placeChild } from './families';
+import { adjustableStrategy, contextTargetStrategy, dragDismissStrategy, draggableStrategy, dropTargetStrategy, groupStrategy, hoverableStrategy, inFlowStrategy, inViewStrategy, linkStrategy, liveRegionStrategy, loopMotionStrategy, navigableStrategy, opacityMaskStrategy, presenceStrategy, pressableStrategy, progressStrategy, shortcutStrategy, simulatedStrategy } from './interaction';
 import { textEntryStrategy, textStrategy } from './text';
 import { drawingStrategy, iconStrategy, imageStrategy, spinnerStrategy, vectorStrategy } from './graphics';
-import { containerSettle, descriptionPartStrategy, excludeSemanticsStrategy, labelPartStrategy, mergeSemanticsStrategy, semanticsStrategy } from './semantics';
+import { descriptionPartStrategy, excludeSemanticsStrategy, labelPartStrategy, mergeSemanticsStrategy, semanticsStrategy } from './semantics';
 import { installStrategies, type LoweringStrategy } from './registry';
 import { comboboxOf } from './styles';
 import { frameOf, lowerNode, walkState } from './walk';
@@ -36,14 +37,7 @@ const STRATEGIES = {
       else boundaryLowered(mark);
     },
   },
-  pressable: {
-    lower: (node, context, _horizontalAxis, path) => lowerPressable(node, context, path),
-    settle: (node, lowered, mark) => {
-      const role = node.role;
-      if (role === 'checkbox' || role === 'radio' || role === 'switch') controlLowered(mark, lowered, !!node.label);
-      else otherLowered(mark, node.nodeKind);
-    },
-  },
+  pressable: pressableStrategy,
   flexible: { lower: (node, context, horizontalAxis, path) => lowerFlexible(node, context, horizontalAxis, path) },
   spacer: { lower: (node, _context, horizontalAxis) => lowerSpacer(node, horizontalAxis) },
   sheetSurface: { lower: (node, context, horizontalAxis, path) => lowerSheetSurface(node, context, horizontalAxis, path) },
@@ -51,11 +45,11 @@ const STRATEGIES = {
   tableViewport: { lower: (node, context, _horizontalAxis, path) => lowerTableViewport(node, context, path) },
   // Outside a viewport a cell has nothing to be placed against: it is its child (C# twin).
   tableViewCell: { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') },
-  loopMotion: { lower: (node, context, _horizontalAxis, path) => lowerLoopMotion(node, context, path) },
-  presence: { lower: (node, context, horizontalAxis, path) => lowerPresence(node, context, horizontalAxis, path) },
-  dragDismiss: { lower: (node, context, horizontalAxis, path) => lowerDragDismiss(node, context, horizontalAxis, path) },
-  draggable: { lower: (node, context, horizontalAxis, path) => lowerDraggable(node, context, horizontalAxis, path) },
-  link: { lower: (node, context, _horizontalAxis, path) => lowerLink(node, context, path) },
+  loopMotion: loopMotionStrategy,
+  presence: presenceStrategy,
+  dragDismiss: dragDismissStrategy,
+  draggable: draggableStrategy,
+  link: linkStrategy,
   cameraPreview: { lower: (node) => lowerCameraPreview(node) },
   webFrame: { lower: (node, context) => lowerWebFrame(node, context) },
   codeSurface: { lower: (node, context, _horizontalAxis, path) => lowerCodeSurface(node, context, path) },
@@ -94,7 +88,7 @@ const STRATEGIES = {
       return lowerAdaptive(node, path, (arm, armPath) => lowerNode(arm, context, horizontalAxis, armPath), context);
     },
   },
-  shortcut: { lower: (node, context, horizontalAxis, path) => lowerShortcut(node, context, horizontalAxis, path) },
+  shortcut: shortcutStrategy,
   pinned: { lower: (node, context, _horizontalAxis, path) => lowerPinned(node, context, path) },
   safeArea: { lower: (node, context, _horizontalAxis, path) => lowerSafeArea(node, context, path) },
   anchored: {
@@ -107,46 +101,33 @@ const STRATEGIES = {
       else otherLowered(mark, node.nodeKind);
     },
   },
-  adjustable: {
-    lower: (node, context, _horizontalAxis, path) => lowerAdjustable(node, context, path),
-    // A radio group is named as a field is, by the one part beside it, its heading (#1607).
-    settle: (node, lowered, mark) => {
-      if (node.role === 'radiogroup') controlLowered(mark, lowered, !!node.label);
-      else otherLowered(mark, node.nodeKind);
-    },
-  },
-  progress: { lower: (node, context, _horizontalAxis, path) => lowerProgress(node, context, path) },
-  liveRegion: {
-    lower: (node, context, _horizontalAxis, path) => lowerLiveRegion(node, context, path),
-    settle: containerSettle,
-  },
-  group: {
-    lower: (node, context, _horizontalAxis, path) => lowerGroup(node, context, path),
-    settle: containerSettle,
-  },
+  adjustable: adjustableStrategy,
+  progress: progressStrategy,
+  liveRegion: liveRegionStrategy,
+  group: groupStrategy,
   mergeSemantics: mergeSemanticsStrategy,
   excludeSemantics: excludeSemanticsStrategy,
   labelPart: labelPartStrategy,
   descriptionPart: descriptionPartStrategy,
   semantics: semanticsStrategy,
-  navigable: { lower: (node, context, _horizontalAxis, path) => lowerNavigable(node, context, path) },
-  hoverable: { lower: (node, context, _horizontalAxis, path) => lowerHoverable(node, context, path) },
-  dropTarget: { lower: (node, context, _horizontalAxis, path) => lowerDropTarget(node, context, path) },
-  contextTarget: { lower: (node, context, _horizontalAxis, path) => lowerContextTarget(node, context, path) },
+  navigable: navigableStrategy,
+  hoverable: hoverableStrategy,
+  dropTarget: dropTargetStrategy,
+  contextTarget: contextTargetStrategy,
   listener: { lower: (node, context, _horizontalAxis, path) => lowerListener(node, context, path) },
   rawGestureDetector: { lower: (node, context, _horizontalAxis, path) => lowerRawGestureDetector(node, context, path) },
   sortable: { lower: (node, context, horizontalAxis, path) => lowerSortable(node, context, horizontalAxis, path) },
   sortableItem: { lower: (node, context, horizontalAxis, path) => lowerSortableItem(node, context, horizontalAxis, path) },
   dropZone: { lower: (node, context, horizontalAxis, path) => lowerDropZone(node, context, horizontalAxis, path) },
   dragItem: { lower: (node, context, horizontalAxis, path) => lowerDragItem(node, context, horizontalAxis, path) },
-  simulated: { lower: (node, context, horizontalAxis, path) => lowerSimulated(node, context, horizontalAxis, path) },
-  opacityMask: { lower: (node, context, _horizontalAxis, path) => lowerOpacityMask(node, context, path) },
-  inFlow: { lower: (node, context, horizontalAxis, path) => lowerInFlow(node, context, horizontalAxis, path) },
+  simulated: simulatedStrategy,
+  opacityMask: opacityMaskStrategy,
+  inFlow: inFlowStrategy,
   // An inherited component holds a value for its subtree and draws nothing of its own: every pass
   // draws its child as if it were not there (the C# `WebLoweringVisitor`). Who depends on its value
   // is the element engine's to track, which drives the browser from E3b.
   inherited: { lower: (node, context, horizontalAxis, path) => lowerInherited(node, context, horizontalAxis, path) },
-  inView: { lower: (node, context, horizontalAxis, path) => lowerInView(node, context, horizontalAxis, path) },
+  inView: inViewStrategy,
   // Outside a Stack there is no anchor frame — degrade to the child (parity with the realizers).
   positioned: { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') },
   component: {

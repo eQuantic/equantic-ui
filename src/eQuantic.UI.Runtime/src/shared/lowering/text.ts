@@ -14,7 +14,7 @@ import { writtenDestination } from '../../utils/link-scheme';
 import { declareFamily } from '../face-declarations';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { element, gradientValue, prependClass, px, textControlOf, transitionValue, type StyleEntries } from './styles';
-import { warmsOnHover } from './families';
+import { warmsOnHover } from './interaction';
 
 /**
  * The stacking PLANES, because CSS gives you one number and a page needs three (the C#
