@@ -118,7 +118,7 @@ public class SheetFillSeriesTests
 
         Column(sheet, "B3", 1).Should().Equal("janeiro");
         Column(sheet, "C3", 1).Should().Equal("11/12/2026");
-        Column(sheet, "D3", 1).Should().Equal("ter.");
+        Column(sheet, "D3", 1).Should().Equal("ter");   // a short name written without its point continues without one
     }
 
     [Fact]

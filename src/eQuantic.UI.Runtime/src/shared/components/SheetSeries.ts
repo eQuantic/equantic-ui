@@ -11,6 +11,7 @@ export class SheetSeries {
         this._prefix = '';
         this._digits = 0;
         this._case = '';
+        this._dotless = false;
         this._percent = false;
         this._time = false;
         this._inputs = $eq.collections.listCopy(inputs);
@@ -51,6 +52,9 @@ export class SheetSeries {
             this._start = at[0];
             this._step = count > 1 ? SheetSeries.mod(at[1] - at[0] | 0, names.length) : 1;
             this._case = SheetSeries.caseOf(inputs);
+            let dotless = true;
+            for (const input of $eq.collections.sequenceWalk(inputs)) dotless = dotless && !$eq.text.trim(input).endsWith('.');
+            this._dotless = dotless;
             return;
         }
         let prefix = '';
@@ -77,6 +81,7 @@ export class SheetSeries {
     _prefix!: string;
     _digits!: number;
     _case!: string;
+    _dotless!: boolean;
     _percent!: boolean;
     _time!: boolean;
 
@@ -96,6 +101,7 @@ export class SheetSeries {
                 {
                     let names = this._names!;
                     let name = names[SheetSeries.mod($eq.num.saturate((this._start + this._step * position)), names.length)];
+                    if (this._dotless && name.endsWith('.')) name = $eq.text.substring(name, 0, name.length - 1 | 0);
                     return this._case === 'upper' ? $eq.text.toUpper(name) : this._case === 'lower' ? $eq.text.toLower(name) : name;
                 }
             case 'numbered':

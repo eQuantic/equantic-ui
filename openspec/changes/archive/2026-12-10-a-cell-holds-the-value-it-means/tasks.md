@@ -24,8 +24,8 @@
 
 ## 3. A cell shows its value's kind
 
-- [x] 3.1 `SheetController.SpillRun`; `Spreadsheet` draws each cell aligned by kind, the table under the cells holding
-      their background, spilling text unclipped over its run with the gridlines it crosses left out, and `###` for a
+- [x] 3.1 `Spreadsheet` draws each cell aligned by kind, finds how far a text runs over the empty cells after it, the
+      text's cell painting the run's ground under it with the gridlines it crosses left out, and `###` for a
       number or a date too wide; `SdkStrings` gains the boolean words in each culture and the component hands them
       to the engine; verify Photon and runtime tests for "Alignment by kind", "Text spills over empty neighbours" and
       "A number too wide for its column", A/B against the component before it
@@ -54,10 +54,10 @@
 
 ## 6. Documentation and integration
 
-- [ ] 6.1 The wiki's Components page (the spreadsheet: values, display, fill and AutoComplete) in its five languages,
+- [x] 6.1 The wiki's Components page (the spreadsheet: values, display, fill and AutoComplete) in its five languages,
       on a wiki branch named like this pull request's; `docs/SPREADSHEET-PLAN.md` (slice 5 delivered, D7, D8 and the
       fill half of D16 closed); a ledger entry under `docs/ledger/` citing #987
 - [ ] 6.2 The full local suites, one at a time under the locks: the runtime, every test project and Conformance; the
       four samples build; OpenSpec validates strictly
-- [ ] 6.3 Archive the change (`openspec archive a-cell-holds-the-value-it-means --yes`) before the pull request merges,
+- [x] 6.3 Archive the change (`openspec archive a-cell-holds-the-value-it-means --yes`) before the pull request merges,
       and verify `openspec/specs` reads the new requirements

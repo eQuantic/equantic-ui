@@ -22,6 +22,7 @@ export class Spreadsheet extends StatefulComponent {
     _resizeBase: number = -1;
     _runs: any = $eq.collections.dictionary<bigint, number>();
     _before: any = $eq.collections.dictionary<bigint, number>();
+    _reader: any = null;
     _measure: ((value: string) => number) | null = null;
     static runReach: number = 256;
     static cursorKey: string = 'cursor';
@@ -64,7 +65,12 @@ export class Spreadsheet extends StatefulComponent {
         this._measure = measure;
         this._runs.clear();
         this._before.clear();
-        if (document.reader.trueWord !== SdkStrings.sheetTrue || document.reader.falseWord !== SdkStrings.sheetFalse) document.reader = new SheetValueReader(SdkStrings.sheetTrue, SdkStrings.sheetFalse);
+        let reader = document.reader;
+        let ours = (reader === this._reader) || reader.trueWord === 'TRUE' && reader.falseWord === 'FALSE';
+        if (ours && (reader.trueWord !== SdkStrings.sheetTrue || reader.falseWord !== SdkStrings.sheetFalse)) {
+            this._reader = new SheetValueReader(SdkStrings.sheetTrue, SdkStrings.sheetFalse);
+            document.reader = this._reader;
+        }
         let $n0: SheetGrid; 
         this.controller.grid = ($n0 = new SheetGrid(this._scroll, numbers, Spreadsheet.headerHeight), $n0.measure = measure, $n0.lineHeight = cellType.lineHeight, $n0.cellPadding = Spreadsheet.cellPadding, $n0.resizeGrip = Spreadsheet.grip, $n0);
         let revealed = this.controller.revealCell;

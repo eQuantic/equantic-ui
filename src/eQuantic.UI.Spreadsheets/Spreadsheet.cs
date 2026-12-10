@@ -140,9 +140,15 @@ public sealed class Spreadsheet : StatefulComponent
         _measure = measure;
         _runs.Clear();
         _before.Clear();
-        // A cell reads true and false in the app's language, as Excel does (#987): the engine holds no strings.
-        if (document.Reader.TrueWord != SdkStrings.SheetTrue || document.Reader.FalseWord != SdkStrings.SheetFalse)
-            document.Reader = new SheetValueReader(SdkStrings.SheetTrue, SdkStrings.SheetFalse);
+        // A cell reads true and false in the app's language, as Excel does (#987): the engine holds no strings. Only
+        // the engine's default reader, or the one set here, is replaced: a reader the app gave keeps its words.
+        var reader = document.Reader;
+        var ours = ReferenceEquals(reader, _reader) || (reader.TrueWord == "TRUE" && reader.FalseWord == "FALSE");
+        if (ours && (reader.TrueWord != SdkStrings.SheetTrue || reader.FalseWord != SdkStrings.SheetFalse))
+        {
+            _reader = new SheetValueReader(SdkStrings.SheetTrue, SdkStrings.SheetFalse);
+            document.Reader = _reader;
+        }
         Controller.Grid = new SheetGrid(_scroll, numbers, HeaderHeight)
         {
             Measure = measure,
@@ -402,6 +408,9 @@ public sealed class Spreadsheet : StatefulComponent
     /// <summary>For each empty cell asked this build, the column of the cell in use nearest before it in its row, −1 for
     /// none within reach: the cells of a row are built from its start, so each asks its neighbour's answer.</summary>
     private readonly Dictionary<long, int> _before = new();
+
+    /// <summary>The reader this component gave the document, with the app's language's words.</summary>
+    private SheetValueReader? _reader;
 
     /// <summary>The cells' type measured, this build's.</summary>
     private Func<string, float>? _measure;

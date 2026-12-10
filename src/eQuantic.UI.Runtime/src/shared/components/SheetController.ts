@@ -128,7 +128,7 @@ export class SheetController {
             if (!value.isNumeric) return;
             numbers = numbers + 1 | 0;
             if (!fits) return;
-            if (!(Math.abs(value.number) < 7.9e28)) {
+            if (!(Math.abs(value.number) < 7.9228e28)) {
                 fits = false;
                 return;
             }

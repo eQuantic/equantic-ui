@@ -412,7 +412,7 @@ public sealed class SheetController : ISheetSurfaceModel
                 numbers++;
                 if (!fits) return;
                 // A decimal holds less than 8e28; a double past it, or one that is no number, ends the sum.
-                if (!(Math.Abs(value.Number) < 7.9e28))
+                if (!(Math.Abs(value.Number) < 7.9228e28))
                 {
                     fits = false;
                     return;

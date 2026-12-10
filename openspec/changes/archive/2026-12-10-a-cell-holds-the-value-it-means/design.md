@@ -85,19 +85,19 @@ written, and re-evaluates the dependents of every cell a step changed, in that o
 order are the calculator's to answer (#989); the engine only keeps the values. A computed value is shown as Excel's
 General format writes it in the culture (the status bar's writer already does, #984).
 
-### 4. Display by kind, spilling over transparent neighbours
+### 4. Display by kind, spilling over bare neighbours
 
-The component aligns the cell's text by its value's kind. For spilling, the grid's background moves from every cell
-to the table under them: an empty cell draws no background, only its gridlines, so text drawn past its own cell
-shows through. The engine says how far a cell's text may run (`SheetController.SpillRun`: the empty cells after it
-in its row, up to the first in use); the component measures the text, and when it is wider than its cell draws it
-unclipped over as many of those cells as it needs, cut at the run's end, and leaves out the gridlines it crosses
-(the source's end side and the neighbours' start sides, `BorderSides`). A number or a date wider than its cell
-draws `#` as many times as fit. Each cell stays its own cell to a reader.
+The component aligns the cell's text by its value's kind. A text wider than its cell runs over the empty cells after
+it in its row, up to the first in use, as far as it needs: the component measures the text and finds the run itself,
+once per build, each empty cell asking its neighbour's answer. Cells are drawn in order, so a later empty cell would
+paint over the text: an empty cell under a text paints no ground, and the text's cell paints the ground of the whole
+run, inside its gridlines, under the text, cut at the run's end. The gridlines the text crosses are left out
+(`BorderSides`). Every other cell keeps its own ground, so the headers keep their colours. A number or a date wider
+than its cell draws `#` as many times as fit. Each cell stays its own cell to a reader.
 
 *Alternatives:* a span over the empty neighbours makes them one cell to a reader and drops them from their row,
 which WebKit then misreads (#1081); drawing the text as a mark over the cells hides it from a reader and draws it
-twice.
+twice; moving every cell's ground to the table under them changes the translucent headers' colours.
 
 ### 5. Fill series
 
@@ -119,10 +119,8 @@ commit takes the whole. Numbers, booleans and dates are never offered.
 
 - [`DateTime.TryParse` accepts more than Excel in some cultures.] → The conformance table pins each case per culture,
   and a disagreement with Excel found there is recorded beside its row.
-- [Spilling needs the width of a text and of its neighbours on every build.] → Measured only for text wider than its
-  cell, which the measurer caches; the spreadsheet bench holds its ceiling with it.
-- [The empty cells no longer draw a background.] → The grid's background is the table's; the pins of every cell are
-  regenerated and reviewed.
+- [Spilling needs the width of a text and of its neighbours on every build.] → Measured once per cell per build and
+  asked of the neighbour's answer; the spreadsheet bench holds its ceiling with it.
 - [A culture's boolean words come from `SdkStrings`.] → The engine stays free of strings and takes the words it is
   given, English by default.
 

@@ -20,6 +20,7 @@ public sealed class SheetSeries
     private readonly string _prefix = "";
     private readonly int _digits;
     private readonly string _case = "";
+    private readonly bool _dotless;
     private readonly bool _percent;
     private readonly bool _time;
 
@@ -82,6 +83,9 @@ public sealed class SheetSeries
             _start = at[0];
             _step = count > 1 ? Mod(at[1] - at[0], names.Length) : 1;
             _case = CaseOf(inputs);
+            var dotless = true;
+            foreach (var input in inputs) dotless = dotless && !input.Trim().EndsWith('.');
+            _dotless = dotless;
             return;
         }
 
@@ -124,6 +128,8 @@ public sealed class SheetSeries
             {
                 var names = _names!;
                 var name = names[Mod((int)(_start + _step * position), names.Length)];
+                // A short name written without the point its culture ends it with continues without one: jan, fev.
+                if (_dotless && name.EndsWith('.')) name = name.Substring(0, name.Length - 1);
                 return _case == "upper" ? name.ToUpper(CultureInfo.CurrentCulture)
                     : _case == "lower" ? name.ToLower(CultureInfo.CurrentCulture)
                     : name;
