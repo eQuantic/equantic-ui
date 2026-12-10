@@ -1,1167 +1,65 @@
 /**
- * Client-side lowering of the shared abstract vocabulary to `HtmlNode` — the EXACT mirror of the C#
- * `WebRealizer` (SSR path). Hydration correctness depends on the two producing identical DOM, so
- * every rule here is normative and cross-pinned by tests on both sides:
- * - colors lower as `light-dark(#light, #dark)` straight from tokens (mode-free DOM);
- * - Box → div with `box-sizing: border-box` (Photon's inside border = the CSS parity contract);
- * - Row/Column → flex with the spec alignment defaults; Flexible → `flex: n s basis` + `min-size: 0`;
- * - Text → role-classed span with single-line ellipsis; Pressable → neutralized <button>;
- * - styles lower to ATOMIC CLASSES (style-atomizer.ts twin of the C# StyleAtomizer): identical
- *   declarations hash to identical class names on both sides, so hydration compares one sorted
- *   class string per element; only custom-property tails stay inline.
+ * The lowering of every node kind the vocabulary declares, in one module for now: the strategies
+ * (`strategies.ts`) call the functions below, and a later change gives each family a module of its own
+ * (the C# `WebLoweringVisitor` partial files, one to one).
  */
 
-import { adoptServerStateFor, awaitsServerState, componentIdentity, nextTree, runLoweringWalk } from '../core/component';
-import { assertNever } from '../utils/assert-never';
-import { round as dotnetRound } from '../utils/dotnet-math';
-import { Dictionary, plainBag } from '../utils/dictionary';
-import { PINNED_MARKER } from './markers';
-import type { EventHandler, HtmlNode, RenderContext } from '../core/types';
-import { CanvasPointer } from './canvas-pointer';
-import { browserPastesOn, ClipboardRefused, CodeSurfaceClipboard } from './code-surface-clipboard';
-// Leaf helpers — see css-values for why they are not defined here.
-import { floatText, hex, modifiersOf, num, tokenValue } from './css-values';
-import { cssUrl, drawingInherits, drawingRuns, drawingShapes, gradientElement, svgDataUrl, tileArtwork } from './tile-artwork';
-export { gradientId } from './tile-artwork';
-export { num, tokenValue };
-import { DomCanvasPainter } from './canvas-painter';
-import { declareCanvas } from './canvas-surface';
-import { declareLayoutBuilder } from './layout-builders';
-import { declareCustomLayout } from './custom-layouts';
-import type { MultiChildLayoutDelegate } from './layout-delegates';
-import { installDraggableController } from '../dom/draggable';
-import { installSortableController } from '../dom/sortable';
-import { installDropZoneController } from '../dom/drop-zone';
-import { dropHandlers, installDropGuard } from '../dom/file-drop';
-import { installContextController } from '../dom/context-request';
-import { installPointerListener } from '../dom/pointer-listener';
-import { installGestureArena, type GestureRequest } from '../dom/gesture-arena';
-import type { GestureRecognizerFactory } from './components/GestureRecognizerFactory';
-import { MOUNTED_HOOK, clickWithEvent } from '../dom/reconciler';
-import { installDragDismissController } from '../dom/drag-dismiss';
-import {
-  describeComponentFailure,
-  reportComponentFailure,
-  setFailureRenderer,
-} from './component-boundary';
-import { getActivePass, setRootLowering, setRootRelowering, type Relowered, type SubtreePatch } from './element-roots';
-import { ElementFrame, type ComponentPosition } from './element-frame';
-// The engine's types through the barrel its own modules import from, for the reason
-// `element-frame.ts` gives; its classes through the seam the barrel registers them in.
-import type { BuildOwner, Element as Position } from './runtime-exports';
-import { liveOwner as makeLiveOwner, structuralOwner as makeStructuralOwner } from './element-engine';
-import { adaptiveWindowWidth, documentHoldsEveryArm, noteThreshold } from './adaptive-window';
-import type { LinearOpacityGradient, RadialExtent, RadialOpacityGradient, VisualNode } from './vocabulary';
-import {
-  ambientLoweringContext,
-  directionSetBy,
-  getPhotonTheme,
-  photonComponentContext,
-} from './photon-context';
-import { declareInView } from './in-view';
-import {
-  beginParts,
-  boundaryLowered,
-  containerLowered,
-  controlLowered,
-  inPartsWalk,
-  otherLowered,
-  partLowered,
-  type PartsMark,
-} from './naming-parts';
-import { artworkAspect, cssFontWeight, isWellFormedFace } from './value-types';
-import {
-  adaptiveGateOpen,
-  atomicDeclaration,
-  atomizeEntries,
-  atomizePseudo,
-  atomizeScrolled,
-  CONTROL_FOCUS,
-  CONTROL_HOVER,
-  CONTROL_PRESSED,
-  HEADER_SCROLLED,
-  ensureAdaptiveGate,
-  gateCompactUntil,
-  gateExpandedFrom,
-  gateMediumFrom,
-  hashDeclaration,
-  isAdaptiveGate,
-  mergeAtomicDeclaration,
-  replaceAtomicDeclaration,
-} from './style-atomizer';
-import type {
-  BoxNode,
-  BoxStyleValue,
-  ComponentNode,
-  ContentStyleValue,
-  ColorTokenValue,
-  ColorValue,
-  CanvasNodeValue,
-  LayoutBuilderValue,
-  CustomMultiChildLayoutValue,
-  CustomSingleChildLayoutValue,
-  LayoutIdValue,
-  DrawingNode,
-  VectorPaintValue,
-  VectorShapeValue,
-  CornerRadiiValue,
-  CurveValue,
-  EdgeInsetsValue,
-  FlexNodeValue,
-  FlexibleNode,
-  IconGlyphValue,
-  IconNode,
-  AdjustableNode,
-  ProgressNode,
-  LiveRegionNode,
-  GroupNode,
-  MergeSemanticsNode,
-  ExcludeSemanticsNode,
-  SemanticsNode,
-  LabelPartNode,
-  DescriptionPartNode,
-  NavigableNode,
-  NavigableMoveValue,
-  CameraPreviewNode,
-  WebFrameNode,
-  CodeSurfaceModelLike,
-  TextReadingLike,
-  CodeSurfaceNode,
-  ImageNode,
-  DrawingPatternValue,
-  ImagePatternValue,
-  PatternValue,
-  TileLengthValue,
-  LinearGradientValue,
-  RadialGradientValue,
-  DragDismissNode,
-  DraggableNode,
-  LinkNode,
-  LoopMotionNode,
-  OverlayNode,
-  PresenceNode,
-  SpinnerNode,
-  PositionedNode,
-  PressableNode,
-  HoverableNode,
-  DropTargetNode,
-  ContextTargetNode,
-  ListenerNode,
-  RawGestureDetectorNode,
-  SortableItemNode,
-  SortDropValue,
-  SortableNode,
-  DropZoneNode,
-  DragItemNode,
-  ZoneDropValue,
-  InFlowNode,
-  InheritedNode,
-  InViewNode,
-  SimulatedNode,
-  OpacityMaskNode,
-  ScrollViewNode,
-  SizeValueValue,
-  StackNode,
-  SpacerNode,
-  VectorNode,
-  AdaptiveNodeValue,
-  GridNode,
-  AnchoredNode,
-  SafeAreaNode,
-  PinnedNode,
-  ShadowSpecValue,
-  StyleDiffValue,
-  TextEntryNode,
-  TextNode,
-  TypeStyleValue,
-  TransformValue,
-  TransitionSpecValue,
-  ShortcutNode,
-  KeyChordValue,
-  SheetSurfaceNode,
-  TableViewCellNode,
-  TableViewportNode,
-  VisualNodeValue,
-} from './nodes';
-import type { NodeKind } from './node-kinds.generated';
-import type { BoxAreaValue, KeyboardConventionValue, TextDirectionValue, TextEntryKindValue, TileRepeatValue } from './enums.generated';
-import { readsRightToLeft } from '../dom/reading-direction';
-import { declareShortcut, shortcutMark, TAKES_KEY_FIRST } from '../dom/shortcuts';
-import { installScrolledController } from './scrolled-pinned';
-import { declareScrollViewport, scrollOffsetOf } from './scroll-viewports';
-import { declareFrameChannel, releaseFrameChannel } from './frame-channels';
-import { declareTableViewport, tableCellPlace } from './table-viewports';
-import { Curve, Motion } from './design-system.generated';
-import { StyleChannels } from './value-types';
-import type { ContextRequest, PointerEvent as HeardPointer } from './value-types';
-import { writtenDestination } from '../utils/link-scheme';
-import { declareFamily } from './face-declarations';
-import { ContentStyle } from './content-style';
-import { DISPOSABLE, nodeStateFor, positionOf, type NodeState } from './node-states';
-import { collectBuilds, declarerAmong, lowerRecorded, patchableAt, reachedInto, replay, type LoweredRecord } from './lowered-records';
+import { assertNever } from '../../utils/assert-never';
+import { round as dotnetRound } from '../../utils/dotnet-math';
+import { PINNED_MARKER } from '../markers';
+import type { EventHandler, HtmlNode } from '../../core/types';
+import { CanvasPointer } from '../canvas-pointer';
+import { ClipboardRefused, CodeSurfaceClipboard, browserPastesOn } from '../code-surface-clipboard';
+import { modifiersOf, num, tokenValue } from '../css-values';
+import { drawingRuns, drawingShapes, gradientElement } from '../tile-artwork';
+import { DomCanvasPainter } from '../canvas-painter';
+import { declareCanvas } from '../canvas-surface';
+import { declareLayoutBuilder } from '../layout-builders';
+import { declareCustomLayout } from '../custom-layouts';
+import type { MultiChildLayoutDelegate } from '../layout-delegates';
+import { installDraggableController } from '../../dom/draggable';
+import { installSortableController } from '../../dom/sortable';
+import { installDropZoneController } from '../../dom/drop-zone';
+import { dropHandlers, installDropGuard } from '../../dom/file-drop';
+import { installContextController } from '../../dom/context-request';
+import { installPointerListener } from '../../dom/pointer-listener';
+import { installGestureArena, type GestureRequest } from '../../dom/gesture-arena';
+import type { GestureRecognizerFactory } from '../components/GestureRecognizerFactory';
+import { MOUNTED_HOOK, clickWithEvent } from '../../dom/reconciler';
+import { installDragDismissController } from '../../dom/drag-dismiss';
+import type { ComponentPosition } from '../element-frame';
+import type { Element as Position } from '../runtime-exports';
+import { noteThreshold } from '../adaptive-window';
+import type { LinearOpacityGradient, RadialExtent, RadialOpacityGradient } from '../vocabulary';
+import { directionSetBy, getPhotonTheme } from '../photon-context';
+import { declareInView } from '../in-view';
+import { beginParts, boundaryLowered, containerLowered } from '../naming-parts';
+import { artworkAspect, cssFontWeight, isWellFormedFace, type ContextRequest, type PointerEvent as HeardPointer } from '../value-types';
+import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_SCROLLED, atomicDeclaration, atomizePseudo, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
+import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, BoxNode, BoxStyleValue, CameraPreviewNode, CanvasNodeValue, CodeSurfaceModelLike, CodeSurfaceNode, ColorTokenValue, ContentStyleValue, ContextTargetNode, DescriptionPartNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, GridNode, GroupNode, HoverableNode, IconGlyphValue, IconNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutBuilderValue, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, NavigableMoveValue, NavigableNode, OpacityMaskNode, OverlayNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SemanticsNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortDropValue, SortableItemNode, SortableNode, SpacerNode, SpinnerNode, StackNode, StyleDiffValue, TableViewCellNode, TableViewportNode, TextEntryNode, TextNode, TextReadingLike, TypeStyleValue, VectorPaintValue, VectorShapeValue, VisualNodeValue, WebFrameNode, ZoneDropValue } from '../nodes';
+import type { KeyboardConventionValue, TextDirectionValue, TextEntryKindValue } from '../enums.generated';
+import { readsRightToLeft } from '../../dom/reading-direction';
+import { TAKES_KEY_FIRST, declareShortcut, shortcutMark } from '../../dom/shortcuts';
+import { installScrolledController } from '../scrolled-pinned';
+import { declareScrollViewport, scrollOffsetOf } from '../scroll-viewports';
+import { declareFrameChannel, releaseFrameChannel } from '../frame-channels';
+import { declareTableViewport, tableCellPlace } from '../table-viewports';
+import { Motion } from '../design-system.generated';
+import { writtenDestination } from '../../utils/link-scheme';
+import { declareFamily } from '../face-declarations';
+import { ContentStyle } from '../content-style';
+import { DISPOSABLE, nodeStateFor, positionOf, type NodeState } from '../node-states';
+import { reachedInto } from '../lowered-records';
+import type { LoweringContext } from './registry';
+import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, cssCursor, diffEntries, edge, element, gradientValue, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, pct, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, textControlOf, towardEnd, transformValue, transitionValue, type StyleEntries } from './styles';
+import { buildsItsOwnNode, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
 const ANCHOR_MOTION_LIFT = 8;
 
-export interface LoweringContext {
-  /** The theme's TextPrimary token — the default Text color (mirrors `theme.TextPrimary`). */
-  textPrimary: ColorTokenValue;
-  /** Passed verbatim to `component.build(...)` when expanding shared components. */
-  componentContext?: unknown;
-  /**
-   * The frame of the live element tree this lowering walks, when one built it: a component is then
-   * lowered from what its position built, and a layer is shown to the owner before it lowers (the
-   * C# visitor's `ElementFrame` field). Absent for a subtree the tree does not hold.
-   */
-  frame?: ElementFrame;
-  /**
-   * The look the boxes above hand the text and icons they hold (C# `WebLoweringVisitor`'s content
-   * look, #1577): each box lays its `content` over this one, and a text or an icon that names none
-   * takes what is here. Part of what a lowered record keeps, so a component lowered again alone is
-   * lowered under the look it first was.
-   */
-  content?: ContentStyleValue | null;
-}
-
-/**
- * The contained failure as DOM — for the seams that own a whole tree rather than a node inside one:
- * a PAGE whose own build throws has no parent to contain it, and without this the mount throws and
- * the root is never written, which is the white screen itself.
- */
-export function renderContainedFailure(componentName: string, error: unknown): HtmlNode {
-  reportComponentFailure(componentName, error);
-  const theme = getPhotonTheme();
-  return lowerVisualNode(describeComponentFailure(componentName, error, theme), {
-    textPrimary: theme.textPrimary,
-  });
-}
-
-/**
- * The context a component builds with: the one the lowering was handed, or the ambient one when it was
- * handed none. A component with or without state builds here, and the stateless one used to render
- * itself with the ambient context, so a lowering called with a bare context still builds it as before.
- */
-function componentContextOf(context: LoweringContext): unknown {
-  return context.componentContext ?? photonComponentContext();
-}
-
-/**
- * The frame the lowering reads positions from. Every lowering of a vocabulary tree builds one
- * (`lowerVisualNode`), so a node that reaches here without one was handed to the lowering some other
- * way, and nothing can say what it built.
- */
-function frameOf(context: LoweringContext): ElementFrame {
-  const frame = context.frame;
-  if (!frame) throw new Error('A component was lowered outside a frame of the tree that built it.');
-  return frame;
-}
-
-/**
- * Shows `layer` in the deferred slot of `holder`'s position, so the owner builds what it holds now
- * (C# `ElementFrame.Show`). The web shows a layer whenever it lowers one: a layer kept mounted while
- * closed, for its motion, is shown too.
- */
-function showLayer(holder: VisualNodeValue, layer: VisualNodeValue, context: LoweringContext): VisualNodeValue {
-  return (frameOf(context).show(holder, layer as unknown as VisualNode) as unknown as VisualNodeValue);
-}
-
-/**
- * How many components may stand inside one another before the walk is taken for one that never
- * ends: the C# boundary's bound (`ComponentBoundary.MaxDepth`), read from the element tree's depth as
- * it is there. A cycle is infinite, so it exceeds any bound, and sixty-four is several times the
- * deepest thing anybody composes.
- */
-const MAX_COMPONENT_DEPTH = 64;
-
-/**
- * The tree each owner builds, as the walk in flight counted it (`r0`, `r1`, …, `nextTree`): the order
- * the render lowers its trees in, which is the order the server draws them in too.
- */
-const treeOfOwner = new WeakMap<BuildOwner, string>();
-
-/**
- * The key the server names a component's data by (the C# `ElementFrame.KeyOf`): the tree it stands
- * in, its type, and the slots from that tree's root down to its position (`Element.slotsBelow`). Null
- * for an owner no lowering counted, which builds nothing the server drew.
- */
-function serverDataKey(component: object, owner: BuildOwner): string | null {
-  const tree = treeOfOwner.get(owner);
-  const position = owner.building;
-  if (tree === undefined || position === null) return null;
-  return `${tree}/${componentIdentity(component)}@${position.slotsBelow(0)}`;
-}
-
-/**
- * How a component builds in the browser: the callback every owner the lowering makes is handed (the
- * C# `ComponentBoundary.BuildAtDepth` twin, with the browser's server data in front of it).
- *
- * THE SERVER'S DATA FIRST: what the server loaded for the component arrives keyed by where it stands
- * (`serverDataKey`), and has to land before `build` reads the field defaults. Both sides read that key
- * off the position, so the order either side built in does not enter it, nor which arm of an adaptive
- * node a window resolves. Every build of a fresh instance asks, a stateless one handed anew at a kept
- * position included; a kept instance took what it was owed when it mounted (`adoptServerStateFor`).
- *
- * THEN THE BOUNDARY: a component's throw costs its own subtree, which draws the failure, and nothing
- * else. A chain of components that never reaches an ordinary node is contained the same way.
- */
-function buildComponent(
-  component: UiComponentLike,
-  context: unknown,
-  depth: number,
-  owner: BuildOwner,
-): VisualNodeValue {
-  if (awaitsServerState(component)) {
-    const key = serverDataKey(component, owner);
-    if (key !== null) adoptServerStateFor(component, key);
-  }
-  const name = component.constructor?.name ?? 'Component';
-  try {
-    if (depth >= MAX_COMPONENT_DEPTH) {
-      throw new Error(
-        `${name} was still building components after ${MAX_COMPONENT_DEPTH} expansions, so what it ` +
-          'builds was never reached: a component that builds itself, a cycle of components, or a ' +
-          'tree nested deeper than this boundary allows.',
-      );
-    }
-    return component.build(context) as VisualNodeValue;
-  } catch (error) {
-    reportComponentFailure(name, error);
-    return describeComponentFailure(name, error, getPhotonTheme());
-  }
-}
-
-/** A component as the build callback reads it: what the engine hands it is any `UiComponent`. */
-interface UiComponentLike {
-  readonly constructor?: { readonly name?: string };
-  build(context: unknown): unknown;
-}
-
-/** An owner of a tree the browser keeps across renders: it mounts and unmounts what it holds. */
-function liveOwner(): BuildOwner {
-  return makeLiveOwner(buildComponent as never);
-}
-
-/** An owner of a tree laid out once, which nothing draws again: it calls no lifecycle hook. */
-function structuralOwner(): BuildOwner {
-  return makeStructuralOwner(buildComponent as never);
-}
-
-/**
- * Builds `node` through `owner` for this lowering, with the context the lowering builds its components
- * with, and answers the root of what it built. Every position builds when the page built itself, and
- * only the marked ones in a render the page's owners asked for.
- */
-function buildTree(owner: BuildOwner, node: VisualNodeValue, context: LoweringContext): Position {
-  // A tree the page keeps holds what the document holds: every arm of an adaptive node until the page has
-  // hydrated, the one the window resolves after (#1783). A tree laid out once keeps every arm behind its
-  // gate, since nothing renders it again when the window changes.
-  if (owner.live) owner.holdsEveryArm = documentHoldsEveryArm();
-  return owner.build(
-    node as unknown as VisualNode,
-    componentContextOf(context) as RenderContext,
-    // Read only where one arm is held: an owner that holds every arm resolves none.
-    owner.holdsEveryArm ? Number.POSITIVE_INFINITY : adaptiveWindowWidth(),
-    getActivePass()?.rebuildAll ?? true,
-  );
-}
-
-/**
- * Lowers an abstract node tree to an HtmlNode the reconciler renders.
- *
- * THROUGH THE ELEMENT ENGINE: the tree is built by an owner first, and then lowered from what each
- * position built (the C# `WebRealizer.LowerFrame`). Inside a page's pass the owner is the page's, kept
- * across its renders, one per root the render lowers; outside one, nothing draws the tree again, so it
- * is built by a structural owner that calls no lifecycle hook and is discarded, as a tree drawn once.
- */
-export function lowerVisualNode(node: VisualNodeValue, context: LoweringContext): HtmlNode {
-  const pass = getActivePass();
-  // Each root of a pass takes a unique, order-stable prefix so several bridges on one page cannot
-  // collide on identity paths, and the owner of that slot; outside a pass paths are inert.
-  const root = pass ? pass.roots.nextRoot(liveOwner) : null;
-  const rootPath = root?.path ?? 'r';
-  // THE SERVER-DATA WALK, around the whole tree: inside a page render this joins the one the root
-  // opened, and standing alone — a Core page's bridge to a write-once subtree reaches here with no
-  // root render of its own — it opens one, so the components below are named from `#0` on every
-  // render rather than counting on from the last.
-  return runLoweringWalk(() => inPartsWalk(() => {
-    // A web component handed in as the root renders itself (the mixing seam): there is no tree of
-    // the vocabulary to build, and the engine holds none of it, as in C#.
-    // Which tree of the walk this is, counted as the server counts its trees: after the walk's
-    // restart, so a page's own tree and an escape-hatch page's first bridge are both `r0`.
-    const tree = nextTree();
-    let framed: LoweringContext = context;
-    if ((node as { nodeKind?: string }).nodeKind !== undefined) {
-      const owner = root?.owner ?? structuralOwner();
-      treeOfOwner.set(owner, tree);
-      framed = { ...context, frame: new ElementFrame(buildTree(owner, node, context)) };
-    }
-    return (
-      lowerNode(node, framed, null, rootPath) ?? {
-        tag: 'span',
-        attributes: {},
-        events: {},
-        children: [],
-      }
-    );
-  }));
-}
-
-/**
- * A render the page's owners asked for, LOWERED BY WHAT THEY BUILT (E3b-3, #1455): `node`, the tree
- * the page built last, is built again through its owner, which builds the marked positions and
- * nothing else, and each component that built is lowered alone, with what it was lowered with and
- * what its parents did to its root done again (lowered-records.ts). What the page drew elsewhere is
- * not lowered.
- *
- * Null when the render cannot be answered so: no pass, a component no record can stand for alone
- * (one a parent read or walked into, up to the page), or a parent's change the replay cannot say.
- * The page then lowers whole, as before, and its owner builds nothing twice.
- */
-export function relowerBuilt(node: VisualNodeValue, context: LoweringContext): Relowered | null {
-  const pass = getActivePass();
-  if (!pass) return null;
-  const root = pass.roots.nextRoot(liveOwner);
-  // The frame this render ends draws only the components lowered again, and the owner judges only the
-  // layers among them (`DrewOnly`): an open overlay elsewhere on the page stays as the page shows it.
-  // A render that falls back drew nothing here, and the whole render that follows draws the rest
-  // (#1575).
-  const drewNothing = (): null => {
-    root.owner.drewOnly([]);
-    return null;
-  };
-  return runLoweringWalk(() => inPartsWalk(() => {
-    const tree = nextTree();
-    treeOfOwner.set(root.owner, tree);
-    const { result: built, positions } = collectBuilds(() => buildTree(root.owner, node, context));
-    const records: LoweredRecord[] = [];
-    for (const position of positions) {
-      const record = patchableAt(position);
-      if (!record) return drewNothing();
-      if (!records.includes(record)) records.push(record);
-    }
-    const topmost = records.filter((record) => !records.some((other) => other !== record && isBelow(record, other)));
-    const frame = new ElementFrame(built);
-    const patches: SubtreePatch[] = [];
-    for (const record of topmost) {
-      const drawn = record.root!;
-      const next = relowerRecord(record, frame);
-      if (next === undefined) return drewNothing();
-      patches.push({ drawn, next });
-    }
-    // A position marked inside a layer this render did not draw builds only when its layer is shown,
-    // which a whole render does.
-    if (root.owner.waitsForALayer) return drewNothing();
-    root.owner.drewOnly(topmost.map((record) => record.position));
-    return { patches, declaredBy: (binding) => declarerAmong(topmost, binding.within) };
-  }));
-}
-
-/** Whether `record` stands below `above`. */
-function isBelow(record: LoweredRecord, above: LoweredRecord): boolean {
-  for (let at = record.parent; at; at = at.parent) if (at === above) return true;
-  return false;
-}
-
-/**
- * Lowers `record`'s component again, with what it was lowered with, and does again what its parents
- * did to its root. Undefined when what they did cannot be said exactly.
- */
-function relowerRecord(record: LoweredRecord, frame: ElementFrame): HtmlNode | null | undefined {
-  const inputs = record.inputs as LoweringInputs;
-  const node = record.position.configuration as unknown as VisualNodeValue;
-  const drawn = { root: record.root, snapshot: record.snapshot };
-  const outer = walkAmbients();
-  setWalkAmbients(inputs.ambients);
-  try {
-    const context: LoweringContext = { ...inputs.context, frame };
-    // From the component position above the record's, where a lowering from the root stands when it
-    // reaches it, so the record's own position is the one found (#1544).
-    const fresh = frame.withinParentOf(record.position, () =>
-      lowerRecorded(
-        record.position,
-        inputs,
-        () => decorate(node, lowerNodeKind(node, context, inputs.horizontalAxis, inputs.path)),
-        record.parent,
-      ),
-    );
-    return replay(drawn, fresh);
-  } finally {
-    setWalkAmbients(outer);
-  }
-}
-
-// Registered here rather than imported by the page bases: see `setRootLowering`.
-setRootLowering((node) => lowerVisualNode(node, ambientLoweringContext()));
-setRootRelowering((node) => relowerBuilt(node, ambientLoweringContext()));
-
-// ---- token → CSS value formatting (mirrors C# TokenCss) ------------------------------------------
-
-/**
- * The C# `BorderSides` flags, by value: Top 1, End 2, Bottom 4, Start 8, All 15. They cross as
- * numbers because that is what a [Flags] enum transpiles to, and both sides read the same bits.
- */
-const BORDER_ALL = 15;
-
-function sidesAreAll(style: { borderSides?: number }): boolean {
-  return (style.borderSides ?? BORDER_ALL) === BORDER_ALL;
-}
-
-function partialBorder(style: { borderWidth?: number; borderSides?: number }): boolean {
-  const sides = style.borderSides ?? BORDER_ALL;
-  return (style.borderWidth ?? 0) > 0 && sides !== BORDER_ALL && sides !== 0;
-}
-
-/**
- * Whether a box draws its start or its end and not both (C# `DrawsOneInlineSide`): then its widths are
- * `border-block-width` and `border-inline-width`, which mirror under `rtl`, and otherwise the physical
- * `border-width`, which reads the same either way (#1568). End is bit 2 and Start bit 8.
- */
-function drawsOneInlineSide(sides: number): boolean {
-  return ((sides & 8) !== 0) !== ((sides & 2) !== 0);
-}
-
-/** One side's width: the box's, or 0 where it draws none. */
-function sideWidth(width: number, sides: number, bit: number): string {
-  return (sides & bit) !== 0 ? px(width) : '0';
-}
-
-/** `border-width` in CSS's own order — top, right, bottom, left — from the logical sides, for a box
- * whose start and end draw alike. */
-function sideWidths(width: number, sides: number): string {
-  return `${sideWidth(width, sides, 1)} ${sideWidth(width, sides, 2)} ${sideWidth(width, sides, 4)} ${sideWidth(width, sides, 8)}`;
-}
-
-/** The two sides of one axis as a logical shorthand writes them (C# `TokenCss.Pair`): one length when equal. */
-function pair(first: string, second: string): string {
-  return first === second ? first : `${first} ${second}`;
-}
-
-/** A partial border's widths in the shape that mirrors (C# twin: the base's three width members and
- * `DiffDeclarations`): the physical shorthand, or the block and inline pairs when one inline side draws alone. */
-function borderWidthEntries(width: number, sides: number): Record<string, string> {
-  return drawsOneInlineSide(sides)
-    ? {
-        'border-block-width': pair(sideWidth(width, sides, 1), sideWidth(width, sides, 4)),
-        'border-inline-width': pair(sideWidth(width, sides, 8), sideWidth(width, sides, 2)),
-      }
-    : { 'border-width': sideWidths(width, sides) };
-}
-
-export function px(dp: number): string {
-  if (dp === 0) return '0';
-  return `${floatText(Math.fround(dp), 2)}px`;
-}
-
-/** Mirrors C# TokenCss.Transform: translate → rotate → scale, only non-neutral parts. */
-function transformValue(t: TransformValue): string | undefined {
-  const tx = t.translateX ?? 0;
-  const ty = t.translateY ?? 0;
-  const fx = t.translateFractionX ?? 0;
-  const fy = t.translateFractionY ?? 0;
-  const rot = t.rotationDegrees ?? 0;
-  const sx = t.scaleX ?? 1;
-  const sy = t.scaleY ?? 1;
-  const parts: string[] = [];
-  if (tx !== 0 || ty !== 0 || fx !== 0 || fy !== 0)
-    parts.push(`translate(${offsetValue(tx, fx)}, ${offsetValue(ty, fy)})`);
-  if (rot !== 0) parts.push(`rotate(${num(rot)}deg)`);
-  if (sx !== 1 || sy !== 1)
-    parts.push(sx === sy ? `scale(${num(sx)})` : `scale(${num(sx)}, ${num(sy)})`);
-  return parts.length > 0 ? parts.join(' ') : undefined;
-}
-
-/** One axis of a translation (C# `TokenCss.Offset`): units, a percentage of the element's own size,
- * or their sum. */
-function offsetValue(units: number, fraction: number): string {
-  if (fraction === 0) return px(units);
-  const percent = `${num(Math.fround(fraction * 100))}%`;
-  return units === 0 ? percent : `calc(${percent} + ${px(units)})`;
-}
-
-function radiusValue(radii: CornerRadiiValue): string {
-  const { topLeft, topRight, bottomRight, bottomLeft } = radii;
-  return topLeft === topRight && topRight === bottomRight && bottomRight === bottomLeft
-    ? px(topLeft)
-    : `${px(topLeft)} ${px(topRight)} ${px(bottomRight)} ${px(bottomLeft)}`;
-}
-
-/**
- * A padding's declarations (C# `TokenCss.Padding`, `PaddingBlock`, `PaddingInline`): the physical
- * shorthand when its start and end are equal, so it reads the same in both directions and the classes of
- * a symmetric padding never move; `padding-block` and `padding-inline` when they differ, so it mirrors
- * under `rtl` (#1568); nothing for none.
- */
-function paddingEntries(insets: EdgeInsetsValue | null | undefined): Record<string, string | undefined> {
-  if (!insets || isZeroInsets(insets)) return {};
-  if (insets.start === insets.end) {
-    return { padding: `${px(insets.top)} ${px(insets.end)} ${px(insets.bottom)} ${px(insets.start)}` };
-  }
-  return {
-    'padding-block': pair(px(insets.top), px(insets.bottom)),
-    'padding-inline': pair(px(insets.start), px(insets.end)),
-  };
-}
-
-/**
- * A FIXED size does not shrink — the C# `WebRealizer.Rigid` twin. CSS disagrees by default: a flex
- * item's `flex-shrink` is 1, so a box with `width: 68px` beside an overflowing sibling is quietly
- * squeezed and everything inside it moves. Photon never does that, so neither does the web.
- * (The code editor's gutter was the symptom: line numbers slid left on exactly the lines whose code
- * ran past the viewport, and slid back when a scroll took those lines out of the window.)
- */
-function rigid(
-  width: SizeValueValue | undefined,
-  height: SizeValueValue | undefined,
-): string | undefined {
-  return width?.kind === 'fixed' || height?.kind === 'fixed' ? '0' : undefined;
-}
-
-/**
- * A size on ONE axis — the C# `Size` twin. The axis matters for exactly one kind: the window is
- * `100vh` down and `100vw` across, and every other kind reads the same either way.
- */
-/** A cap as a SizeValue, whichever shape the payload used. */
-function asSize(cap: SizeValueValue | number | undefined): SizeValueValue | undefined {
-  if (cap === undefined || cap === null) return undefined;
-  if (typeof cap === 'number') return cap > 0 ? ({ kind: 'fixed', value: cap } as SizeValueValue) : undefined;
-  return cap;
-}
-
-function sizeValue(size: SizeValueValue | undefined, vertical = false): string | undefined {
-  if (!size) return undefined;
-  switch (size.kind) {
-    case 'fixed':
-      return px(size.value);
-    case 'fill':
-      return '100%';
-    // The window, less an inset. `calc` rather than a bare `vh` because the inset is the point:
-    // "as tall as the window allows, minus the bar above me" is a cap no constant can express.
-    case 'windowMinus':
-      return size.value > 0
-        ? `calc(100${vertical ? 'vh' : 'vw'} - ${px(size.value)})`
-        : `100${vertical ? 'vh' : 'vw'}`;
-    default:
-      return undefined; // hug = auto
-  }
-}
-
-// ---- style string assembly — the C# HtmlStyle.ToCssString property ORDER, subset used -------------
-
-type StyleEntries = Partial<Record<string, string | undefined>>;
-
-// ---- node lowering --------------------------------------------------------------------------------
-
-/**
- * The single dispatch every node passes through — and therefore the one place the design-mode origin
- * can be attached, once, instead of in each of the thirty branches below.
- *
- * `origin` is set only by a DESIGN-MODE compilation, so in every shipped build this is one undefined
- * check per node and the DOM is byte-identical. That matters more than it looks: SSR emits this same
- * attribute from C# (`WebRealizer`), and if the two producers disagreed by so much as one attribute,
- * hydration would diverge.
- */
-function lowerNode(
-  node: VisualNodeValue,
-  context: LoweringContext,
-  horizontalAxis: boolean | null,
-  path: string,
-): HtmlNode | null {
-  // A component's position keeps what it lowered to, and with what (lowered-records.ts), so a render
-  // its owner asks for can lower it alone (#1455).
-  const position = node.nodeKind === 'component' ? context.frame?.elementAt(node) : null;
-  const mark = beginParts();
-  const lowered = !position
-    ? decorate(node, lowerNodeKind(node, context, horizontalAxis, path))
-    : lowerRecorded(position, inputsOf(context, horizontalAxis, path), () =>
-        decorate(node, lowerNodeKind(node, context, horizontalAxis, path)),
-      );
-  if (lowered) {
-    // What the node is to the parts lowered under it (#1916): its strategy says, and a node that says nothing
-    // hands them on (`otherLowered`). A foreign node has no kind, so no strategy.
-    const settle = node.nodeKind === undefined ? undefined : strategyOf(node.nodeKind)?.settle;
-    if (settle) settle(node as never, lowered, mark, path);
-    else otherLowered(mark, node.nodeKind);
-  }
-  return lowered;
-}
-
-/**
- * What a component was lowered with, so it can be lowered again exactly so: its context (without the
- * frame, which the next render makes anew and which holds the whole tree), the axis it was laid on,
- * its path, and the walk's ambients its parents had set.
- */
-interface LoweringInputs {
-  readonly context: LoweringContext;
-  readonly horizontalAxis: boolean | null;
-  readonly path: string;
-  readonly ambients: WalkAmbients;
-}
-
-/** The state a walk carries down to what it lowers, set by a parent around its children. */
-interface WalkAmbients {
-  readonly placing: PlaceRule | null;
-  readonly simulatedState: number;
-  readonly inDisabledControl: boolean;
-  readonly inControl: boolean;
-  readonly enclosingGates: readonly string[];
-}
-
-/**
- * Everything the walk carries down to what it lowers, in ONE object: a parent sets a field around its
- * children and puts it back after (a module `let` could not be assigned from another module, and the
- * strategies of one family are not in the module of the walk). `walkAmbients`/`setWalkAmbients` read and
- * write the five a component's re-lowering has to restore; `inEnabledControl` is set and read inside one
- * control's subtree only.
- */
-interface WalkState {
-  /** The rule of the container a component stands in, while it builds (C# `_placing`). */
-  placing: PlaceRule | null;
-  /** What the subtree being lowered right now is being DRAWN as (the C# WebRealizer ambient twin). */
-  simulatedState: number;
-  /** True while a DISABLED control's subtree is lowered (C# `_inDisabledControl`, #508). */
-  inDisabledControl: boolean;
-  /** True while an enabled control's subtree is lowered under a Simulated node (C# `_inControl`, #616). */
-  inControl: boolean;
-  /** True while the nearest control is ENABLED, whose hover its boxes then take (C# `_inEnabledControl`, #614). */
-  inEnabledControl: boolean;
-  /**
-   * The gates around the subtree being lowered, outermost first — empty outside every AdaptiveNode
-   * arm. Ambient for the reason InFlow is: a Shortcut can sit any number of components below the arm
-   * that hides it, and all of them lower inside this one walk.
-   */
-  enclosingGates: readonly string[];
-}
-
-const walkState: WalkState = {
-  placing: null,
-  simulatedState: 0,
-  inDisabledControl: false,
-  inControl: false,
-  inEnabledControl: false,
-  enclosingGates: [],
-};
-
-function inputsOf(context: LoweringContext, horizontalAxis: boolean | null, path: string): LoweringInputs {
-  return { context: { ...context, frame: undefined }, horizontalAxis, path, ambients: walkAmbients() };
-}
-
-function walkAmbients(): WalkAmbients {
-  const { placing, simulatedState, inDisabledControl, inControl, enclosingGates } = walkState;
-  return { placing, simulatedState, inDisabledControl, inControl, enclosingGates };
-}
-
-function setWalkAmbients(ambients: WalkAmbients): void {
-  walkState.placing = ambients.placing;
-  walkState.simulatedState = ambients.simulatedState;
-  walkState.inDisabledControl = ambients.inDisabledControl;
-  walkState.inControl = ambients.inControl;
-  walkState.enclosingGates = ambients.enclosingGates;
-}
-
-/**
- * What the funnel writes on the element a node lowered to (the C# `WebLoweringVisitor.Decorate`
- * twin). A function of its own, apart from the dispatch, for the one place that builds a node's
- * element without dispatching the node: a container placing an AdaptiveNode's arms itself
- * (`placeChild`), whose wrapper is still that node's element and carries its key, bookmark, origin.
- */
-function decorate(node: VisualNodeValue, lowered: HtmlNode | null): HtmlNode | null {
-  // A node's Key is its identity among siblings — the same one property Photon reads into a
-  // keyed path segment — and here it becomes the reconciler's key, so a keyed row that moved
-  // from the third position to the first is a MOVED row, not a rewritten one, and the focus,
-  // the hover and the scroll state on its element move with it. The C# twin
-  // (WebRealizer.LowerNode) writes the same field; SSR emits no attribute for it.
-  const keyed = node as { key?: string | null };
-  if (lowered && keyed.key) lowered.key = keyed.key;
-
-  // The C# twin writes exactly this (WebRealizer.LowerNode), because an in-page link may point at
-  // ANY node — and because SSR and hydration disagreeing by one attribute is a diverged tree.
-  const bookmarked = node as { bookmark?: string };
-  if (lowered && bookmarked.bookmark) {
-    lowered.attributes['id'] = bookmarked.bookmark;
-    // Room to land under a pinned header — the variable the pinned itself publishes, never a
-    // number the author repeats. See the C# side for the reasoning.
-    // An ATOMIC CLASS, not an inline declaration. Under the style sink the C# realizer atomises
-    // every declaration and leaves inline only the custom-property tail — so writing this one
-    // inline here would put SSR and hydration one attribute apart on every bookmarked element,
-    // and the reconciler would patch it on every hydrate. The hash is the same on both sides
-    // (that cross-pin is what the atomiser exists for), so the class list stays byte-identical.
-    const room = atomizeEntries({ 'scroll-margin-top': 'var(--eq-anchor-offset, 0px)' });
-    if (room.class) {
-      const existing = lowered.attributes['class'];
-      lowered.attributes['class'] = existing ? `${existing} ${room.class}` : room.class;
-    }
-  }
-
-  const stamped = node as { origin?: string; originLabel?: string };
-  if (lowered && stamped.origin) {
-    lowered.attributes['data-eq-origin'] = stamped.origin;
-    if (stamped.originLabel) lowered.attributes['data-eq-component'] = stamped.originLabel;
-  }
-  return lowered;
-}
-
-/**
- * A node a component rendered for itself, its own bags as plain objects. A consumer's `HtmlElement`
- * builds its node in C#, whose attributes and events are the runtime's `Dictionary`, and every pass
- * after this one reads or writes the node's attributes by name: a bookmark's id, the origin stamp, a
- * drag handle, a child's alignment. The node the realizer builds passes through untouched.
- */
-function plainNode(node: HtmlNode): HtmlNode {
-  if (!(node.attributes instanceof Dictionary) && !(node.events instanceof Dictionary)) return node;
-  return { ...node, attributes: plainBag(node.attributes), events: plainBag(node.events) };
-}
-
-function lowerNodeKind(
-  node: VisualNodeValue,
-  context: LoweringContext,
-  horizontalAxis: boolean | null,
-  path: string,
-): HtmlNode | null {
-  // MIXING SEAM, and it is ahead of the switch rather than in a default arm because the switch no
-  // longer HAS one: a WEB component (the low-level HtmlElement, the DOM escape hatch) composed inside
-  // an abstract tree is typed as a VisualNodeValue at the call site and is not one: as in C#, where
-  // `HtmlElement` is an `IComponent` and no node, it carries no nodeKind at all, and renders itself.
-  // So the test is for the discriminator's ABSENCE, which is the truth about these objects, rather
-  // than for a case the union does not have.
-  const foreign = node as { nodeKind?: string; render?: () => HtmlNode };
-
-  // A container's rule waiting for what a component builds (C# `Lower`, #738): anything but another component
-  // ends the wait. An AdaptiveNode takes the rule itself (its strategy), and is placed like one written in the
-  // container.
-  if (walkState.placing && foreign.nodeKind !== 'adaptive' && !buildsItsOwnNode(node)) walkState.placing = null;
-
-  if (foreign.nodeKind === undefined) {
-    // NOTHING TO SAY ABOUT THE WALK: the realizer does not enter an HtmlElement either. A component
-    // with or without state is a `UiComponent`, a node of kind `component`, and takes the arm below.
-    return typeof foreign.render === 'function' ? plainNode(foreign.render()) : null;
-  }
-
-  const strategy = strategyOf(node.nodeKind);
-  // THE DOOR CLOSED, at run time. `nodeKind` is the generated NodeKind union and STRATEGIES has a key for
-  // every member of it, so this is reached only by a value that lied about its type (a node from a bundle
-  // this one has never heard of). The compile-time half is the table's own type.
-  if (!strategy) return assertNever(node.nodeKind as never, 'node kind');
-  return strategy.lower(node as never, context, horizontalAxis, path);
-}
-
-// ---- the table: one strategy per node kind ----------------------------------------------------------
-
-/**
- * Each node kind's interface in `nodes.ts`. A kind with no key is a type error where `NodeOfKind` indexes it, and
- * one whose interface names another kind is one in `NodeKindsAgree`, so the table below is typed over the very
- * kinds the vocabulary declares.
- */
-interface NodeOfKindMap {
-  adaptive: AdaptiveNodeValue;
-  adjustable: AdjustableNode;
-  anchored: AnchoredNode;
-  box: BoxNode;
-  cameraPreview: CameraPreviewNode;
-  canvas: CanvasNodeValue;
-  codeSurface: CodeSurfaceNode;
-  column: FlexNodeValue;
-  component: ComponentNode;
-  contextTarget: ContextTargetNode;
-  customMultiChildLayout: CustomMultiChildLayoutValue;
-  customSingleChildLayout: CustomSingleChildLayoutValue;
-  descriptionPart: DescriptionPartNode;
-  dragDismiss: DragDismissNode;
-  dragItem: DragItemNode;
-  draggable: DraggableNode;
-  drawing: DrawingNode;
-  dropTarget: DropTargetNode;
-  dropZone: DropZoneNode;
-  excludeSemantics: ExcludeSemanticsNode;
-  flexible: FlexibleNode;
-  grid: GridNode;
-  group: GroupNode;
-  hoverable: HoverableNode;
-  icon: IconNode;
-  image: ImageNode;
-  inFlow: InFlowNode;
-  inView: InViewNode;
-  inherited: InheritedNode;
-  labelPart: LabelPartNode;
-  layoutBuilder: LayoutBuilderValue;
-  layoutId: LayoutIdValue;
-  link: LinkNode;
-  listener: ListenerNode;
-  liveRegion: LiveRegionNode;
-  loopMotion: LoopMotionNode;
-  mergeSemantics: MergeSemanticsNode;
-  navigable: NavigableNode;
-  opacityMask: OpacityMaskNode;
-  overlay: OverlayNode;
-  pinned: PinnedNode;
-  positioned: PositionedNode;
-  presence: PresenceNode;
-  pressable: PressableNode;
-  progress: ProgressNode;
-  rawGestureDetector: RawGestureDetectorNode;
-  row: FlexNodeValue;
-  safeArea: SafeAreaNode;
-  scrollView: ScrollViewNode;
-  semantics: SemanticsNode;
-  sheetSurface: SheetSurfaceNode;
-  shortcut: ShortcutNode;
-  simulated: SimulatedNode;
-  sortable: SortableNode;
-  sortableItem: SortableItemNode;
-  spacer: SpacerNode;
-  spinner: SpinnerNode;
-  stack: StackNode;
-  tableViewCell: TableViewCellNode;
-  tableViewport: TableViewportNode;
-  text: TextNode;
-  textEntry: TextEntryNode;
-  vector: VectorNode;
-  webFrame: WebFrameNode;
-}
-
-/** The node a kind's strategy lowers. */
-type NodeOfKind<K extends NodeKind> = NodeOfKindMap[K];
-
-type MustBeTrue<T extends true> = T;
-
-/** True only while every kind's interface in `NodeOfKindMap` declares that kind (`nodeKind: 'box'`). */
-export type NodeKindsAgree = MustBeTrue<{ [K in NodeKind]: K extends NodeOfKind<K>['nodeKind'] ? true : false }[NodeKind]>;
-
-/**
- * How one kind of node is lowered (C# twin: the kind's `Visit` of `WebLoweringVisitor`). `lower` writes the node's
- * element, and `settle`, for the kinds the naming walk (#1916) has something to say about, says what the node is to
- * the parts lowered under it: a part waits for the nameable it reaches; a container that names itself, or a nameable
- * control, takes the parts inside it; a layer that is no dialog drops them. A kind with no `settle` hands them the one
- * candidate control it holds, or leaves them to the node above (`otherLowered`).
- */
-interface LoweringStrategy<K extends NodeKind> {
-  lower: (node: NodeOfKind<K>, context: LoweringContext, horizontalAxis: boolean | null, path: string) => HtmlNode | null;
-  settle?: (node: NodeOfKind<K>, lowered: HtmlNode, mark: PartsMark, path: string) => void;
-}
-
-const flexStrategy: LoweringStrategy<'row' | 'column'> = {
-  lower: (node, context, _horizontalAxis, path) => lowerFlex(node, context, path),
-};
-
-const partStrategy = (own: boolean): LoweringStrategy<'labelPart' | 'descriptionPart'> => ({
-  lower: (node, context, _horizontalAxis, path) => lowerPart(node, context, path),
-  settle: (node, lowered, mark, path) =>
-    own
-      ? partLowered(mark, false, lowered, `eq-label-${pathScope(path)}`, (node as LabelPartNode).namesContainer === true)
-      : partLowered(mark, true, lowered, `eq-desc-${pathScope(path)}`, false),
-});
-
-/** A container that names itself, or a node that holds one (a group, a live region). */
-const containerSettle = (_node: unknown, lowered: HtmlNode, mark: PartsMark): void => containerLowered(mark, lowered);
-
-/**
- * Every kind the vocabulary declares, or `tsc` fails naming the one with no entry: the browser's half of "one door per
- * node", which was the `assertNever` of a switch (docs/VOCABULARY-DISPATCH-PLAN.md). The C# realizers get the same
- * guarantee from a visitor, which the client cannot have because class names do not survive bundling.
- */
-const STRATEGIES = {
-  box: { lower: (node, context, _horizontalAxis, path) => lowerBox(node, context, path) },
-  row: flexStrategy,
-  column: flexStrategy,
-  text: { lower: (node, context) => lowerText(node, context) },
-  textEntry: {
-    lower: (node, context) => lowerTextEntry(node, context),
-    settle: (node, lowered, mark) => controlLowered(mark, textControlOf(lowered) ?? lowered, !!node.label),
-  },
-  overlay: {
-    lower: (node, context, _horizontalAxis, path) => lowerOverlay(node, context, path),
-    settle: (node, lowered, mark) => {
-      if (node.modal !== false && node.open !== false) containerLowered(mark, lowered);
-      else boundaryLowered(mark);
-    },
-  },
-  pressable: {
-    lower: (node, context, _horizontalAxis, path) => lowerPressable(node, context, path),
-    settle: (node, lowered, mark) => {
-      const role = node.role;
-      if (role === 'checkbox' || role === 'radio' || role === 'switch') controlLowered(mark, lowered, !!node.label);
-      else otherLowered(mark, node.nodeKind);
-    },
-  },
-  flexible: { lower: (node, context, horizontalAxis, path) => lowerFlexible(node, context, horizontalAxis, path) },
-  spacer: { lower: (node, _context, horizontalAxis) => lowerSpacer(node, horizontalAxis) },
-  sheetSurface: { lower: (node, context, horizontalAxis, path) => lowerSheetSurface(node, context, horizontalAxis, path) },
-  scrollView: { lower: (node, context, horizontalAxis, path) => lowerScrollView(node, context, horizontalAxis, path) },
-  tableViewport: { lower: (node, context, _horizontalAxis, path) => lowerTableViewport(node, context, path) },
-  // Outside a viewport a cell has nothing to be placed against: it is its child (C# twin).
-  tableViewCell: { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') },
-  loopMotion: { lower: (node, context, _horizontalAxis, path) => lowerLoopMotion(node, context, path) },
-  presence: { lower: (node, context, horizontalAxis, path) => lowerPresence(node, context, horizontalAxis, path) },
-  dragDismiss: { lower: (node, context, horizontalAxis, path) => lowerDragDismiss(node, context, horizontalAxis, path) },
-  draggable: { lower: (node, context, horizontalAxis, path) => lowerDraggable(node, context, horizontalAxis, path) },
-  link: { lower: (node, context, _horizontalAxis, path) => lowerLink(node, context, path) },
-  cameraPreview: { lower: (node) => lowerCameraPreview(node) },
-  webFrame: { lower: (node, context) => lowerWebFrame(node, context) },
-  codeSurface: { lower: (node, context, _horizontalAxis, path) => lowerCodeSurface(node, context, path) },
-  image: { lower: (node) => lowerImage(node) },
-  icon: { lower: (node, context) => lowerIcon(node, context) },
-  // C# twin: a vector IS an icon free of the §07 size whitelist, and free of the square box.
-  vector: {
-    lower: (node) =>
-      lowerGlyph(node.glyph, node.size, node.height ?? node.size, node.color ?? null, node.label ?? null),
-  },
-  // C# twin (W3): the app's own shapes as inline SVG, in call order.
-  canvas: { lower: (node, context) => lowerCanvas(node, context) },
-  // C# twin (#1555): the builder's box, empty until the browser has measured the room it is given.
-  layoutBuilder: { lower: (node, context, _horizontalAxis, path) => lowerLayoutBuilder(node, context, path) },
-  // C# twin (#1556): the children in wrappers at the box's origin, placed after the pass by the app's delegate.
-  customMultiChildLayout: {
-    lower: (node, context, _horizontalAxis, path) =>
-      lowerCustomLayout(node, node.delegate, node.children ?? [], context, path),
-  },
-  customSingleChildLayout: {
-    lower: (node, context, _horizontalAxis, path) =>
-      lowerCustomLayout(node, node.multiChildDelegate, [node.laidOutChild], context, path),
-  },
-  // Outside a custom layout an id says nothing, and the node is its child's.
-  layoutId: { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') },
-  // C# twin: artwork stays VECTOR in the DOM — one <path> per shape, the paint the file chose.
-  drawing: { lower: (node) => lowerDrawing(node) },
-  spinner: { lower: (node) => lowerSpinner(node) },
-  stack: { lower: (node, context, _horizontalAxis, path) => lowerStack(node, context, path) },
-  grid: { lower: (node, context, _horizontalAxis, path) => lowerGrid(node, context, path) },
-  adaptive: {
-    // A container placing it waits for it with a rule, and it is placed like one written in the container; a
-    // parent with no rule of its own for a direct child has it lowered as asked, on the same axis (a flex, a grid
-    // and a stack place their children themselves).
-    lower: (node, context, horizontalAxis, path) => {
-      const rule = walkState.placing;
-      if (rule) {
-        walkState.placing = null;
-        return lowerAdaptive(node, path, (arm, armPath) => placeChild(arm, armPath, context, rule), context);
-      }
-      return lowerAdaptive(node, path, (arm, armPath) => lowerNode(arm, context, horizontalAxis, armPath), context);
-    },
-  },
-  shortcut: { lower: (node, context, horizontalAxis, path) => lowerShortcut(node, context, horizontalAxis, path) },
-  pinned: { lower: (node, context, _horizontalAxis, path) => lowerPinned(node, context, path) },
-  safeArea: { lower: (node, context, _horizontalAxis, path) => lowerSafeArea(node, context, path) },
-  anchored: {
-    lower: (node, context, _horizontalAxis, path) => lowerAnchored(node, context, path),
-    // A combobox: the trigger a listbox hangs from, whose element took the role when the node was lowered (C# twin,
-    // #2061). A text entry at the anchor is named through the entry, and is a control already.
-    settle: (node, lowered, mark) => {
-      const combobox = node.panelRole === 'listbox' && node.anchor.nodeKind === 'pressable' ? comboboxOf(lowered) : null;
-      if (combobox) controlLowered(mark, combobox, !!(node.anchor as PressableNode).label);
-      else otherLowered(mark, node.nodeKind);
-    },
-  },
-  adjustable: {
-    lower: (node, context, _horizontalAxis, path) => lowerAdjustable(node, context, path),
-    // A radio group is named as a field is, by the one part beside it, its heading (#1607).
-    settle: (node, lowered, mark) => {
-      if (node.role === 'radiogroup') controlLowered(mark, lowered, !!node.label);
-      else otherLowered(mark, node.nodeKind);
-    },
-  },
-  progress: { lower: (node, context, _horizontalAxis, path) => lowerProgress(node, context, path) },
-  liveRegion: {
-    lower: (node, context, _horizontalAxis, path) => lowerLiveRegion(node, context, path),
-    settle: containerSettle,
-  },
-  group: {
-    lower: (node, context, _horizontalAxis, path) => lowerGroup(node, context, path),
-    settle: containerSettle,
-  },
-  mergeSemantics: { lower: (node, context, _horizontalAxis, path) => lowerMergeSemantics(node, context, path) },
-  excludeSemantics: { lower: (node, context, _horizontalAxis, path) => lowerExcludeSemantics(node, context, path) },
-  labelPart: partStrategy(true),
-  descriptionPart: partStrategy(false),
-  semantics: { lower: (node, context, _horizontalAxis, path) => lowerSemantics(node, context, path) },
-  navigable: { lower: (node, context, _horizontalAxis, path) => lowerNavigable(node, context, path) },
-  hoverable: { lower: (node, context, _horizontalAxis, path) => lowerHoverable(node, context, path) },
-  dropTarget: { lower: (node, context, _horizontalAxis, path) => lowerDropTarget(node, context, path) },
-  contextTarget: { lower: (node, context, _horizontalAxis, path) => lowerContextTarget(node, context, path) },
-  listener: { lower: (node, context, _horizontalAxis, path) => lowerListener(node, context, path) },
-  rawGestureDetector: { lower: (node, context, _horizontalAxis, path) => lowerRawGestureDetector(node, context, path) },
-  sortable: { lower: (node, context, horizontalAxis, path) => lowerSortable(node, context, horizontalAxis, path) },
-  sortableItem: { lower: (node, context, horizontalAxis, path) => lowerSortableItem(node, context, horizontalAxis, path) },
-  dropZone: { lower: (node, context, horizontalAxis, path) => lowerDropZone(node, context, horizontalAxis, path) },
-  dragItem: { lower: (node, context, horizontalAxis, path) => lowerDragItem(node, context, horizontalAxis, path) },
-  simulated: { lower: (node, context, horizontalAxis, path) => lowerSimulated(node, context, horizontalAxis, path) },
-  opacityMask: { lower: (node, context, _horizontalAxis, path) => lowerOpacityMask(node, context, path) },
-  inFlow: { lower: (node, context, horizontalAxis, path) => lowerInFlow(node, context, horizontalAxis, path) },
-  // An inherited component holds a value for its subtree and draws nothing of its own: every pass
-  // draws its child as if it were not there (the C# `WebLoweringVisitor`). Who depends on its value
-  // is the element engine's to track, which drives the browser from E3b.
-  inherited: { lower: (node, context, horizontalAxis, path) => lowerInherited(node, context, horizontalAxis, path) },
-  inView: { lower: (node, context, horizontalAxis, path) => lowerInView(node, context, horizontalAxis, path) },
-  // Outside a Stack there is no anchor frame — degrade to the child (parity with the realizers).
-  positioned: { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') },
-  component: {
-    lower: (node, context, horizontalAxis, path) => {
-      // A FRAME OF A LIVE TREE built it already, through the owner's boundary and with the server's
-      // data in front of it, with the instance its position keeps (C# `Visit(UiComponent)` with a
-      // frame). What it built is lowered as it stands, one step down (path/~), a step the scope of a
-      // grid's ids reads past (pathScope).
-      // Inside its position, so a component found there is the one the engine placed below this
-      // one, even when it is this same instance again (C# twin, #1544).
-      const frame = frameOf(context);
-      const { built, position } = frame.at(node);
-      if (!built) return null;
-      return frame.within(position, () =>
-        lowerNode(built as unknown as VisualNodeValue, context, horizontalAxis, path + '/~'),
-      );
-    },
-  },
-} satisfies { [K in NodeKind]: LoweringStrategy<K> };
-
-/**
- * A strategy as the walk calls it, once the node's kind has picked it. The table above is what proves each one takes
- * the node of its own kind; the walk holds only a kind it read off the node, so it hands the node over as `never`.
- */
-interface PickedStrategy {
-  lower: (node: never, context: LoweringContext, horizontalAxis: boolean | null, path: string) => HtmlNode | null;
-  settle?: (node: never, lowered: HtmlNode, mark: PartsMark, path: string) => void;
-}
-
-const strategies = new Map<string, PickedStrategy>(Object.entries(STRATEGIES));
-
-/** The strategy of a kind, or undefined for a string that is none the vocabulary declares. */
-function strategyOf(kind: string): PickedStrategy | undefined {
-  return strategies.get(kind);
-}
-
-function element(tag: string, style: StyleEntries, children: HtmlNode[] = []): HtmlNode {
-  return {
-    tag,
-    attributes: atomicAttrs(style),
-    events: {},
-    children,
-  };
-}
-
-/**
- * STYLE-SEMANTICS-PLAN §2: regular declarations become sorted atomic classes (rules memoized in the
- * registry); only the custom-property tail stays inline. `semanticClass` (eq-type-*, eq-spinner…)
- * goes FIRST — the same merge order the C# AtomizeTree uses, so hydration compares equal strings.
- */
-function atomicAttrs(style: StyleEntries, semanticClass?: string): Record<string, string> {
-  const atomized = atomizeEntries(style);
-  const cls = semanticClass
-    ? atomized.class
-      ? `${semanticClass} ${atomized.class}`
-      : semanticClass
-    : atomized.class;
-  const attributes: Record<string, string> = {};
-  if (cls) attributes['class'] = cls;
-  if (atomized.style) attributes['style'] = atomized.style;
-  return attributes;
-}
-
-/** Prepend a semantic class to an already-atomized element (the post-element() assignment sites). */
-function prependClass(node: HtmlNode, semanticClass: string): void {
-  const existing = node.attributes['class'];
-  node.attributes['class'] = existing ? `${semanticClass} ${existing}` : semanticClass;
-}
-
 /** Spec §06 mirror: enter motion — NO wrapper; the mount-playing animation class rides the lowered
  * child's own root (identical DOM to the C# SSR realizer, so hydration adopts it untouched). */
-function lowerPresence(
+export function lowerPresence(
   node: PresenceNode,
   context: LoweringContext,
   horizontalAxis: boolean | null,
@@ -1197,7 +95,7 @@ function lowerPresence(
  * holds nothing: what reaches it is taken out as an edit of the document.
  * </p>
  */
-function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext, path: string): HtmlNode {
   const model = node.model;
   // ATOMISED, like every other node, with the SAME declarations the C# arm gives it (the web
   // realizer's LowerCodeSurface), so the two sides write one shape. The server builds this surface
@@ -1736,6 +634,7 @@ type CodeRest = {
   modifiers: number;
   changed: () => void;
 };
+
 let resting: CodeRest | null = null;
 
 /** Where `rest` falls on its surface now, or null when the surface is gone. */
@@ -2003,6 +902,7 @@ function plainContent(text: TextNode): string {
 }
 
 const PINNED_LAYER = '100';
+
 const FLOATING_CHROME_LAYER = '110';
 
 /**
@@ -2048,7 +948,7 @@ function warmsOnHover(destination: string): boolean {
   return destination.startsWith('/') && !destination.startsWith('//');
 }
 
-function lowerLink(node: LinkNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerLink(node: LinkNode, context: LoweringContext, path: string): HtmlNode {
   // The active language rides the href (C# twin: RenderChannels.ResolveDestination). An author
   // writes `/pricing` once and the link is right in every language — including after a
   // client-side switch, which re-renders this node with a different active culture.
@@ -2100,7 +1000,7 @@ function lowerLink(node: LinkNode, context: LoweringContext, path: string): Html
  * C# twin: the gesture's RULES travel as data and one controller does the tracking. The rest offset
  * is a plain transform, so a row that is already open renders open before any script has run.
  */
-function lowerDraggable(
+export function lowerDraggable(
   node: DraggableNode,
   context: LoweringContext,
   horizontalAxis: boolean | null,
@@ -2158,7 +1058,7 @@ function lowerDraggable(
   return child;
 }
 
-function lowerDragDismiss(
+export function lowerDragDismiss(
   node: DragDismissNode,
   context: LoweringContext,
   horizontalAxis: boolean | null,
@@ -2177,7 +1077,7 @@ function lowerDragDismiss(
 }
 
 /** Phase C mirror: the generated fixed inset-0 stacking layer (.eq-overlay). */
-function lowerOverlay(node: OverlayNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerOverlay(node: OverlayNode, context: LoweringContext, path: string): HtmlNode {
   const layer: HtmlNode = {
     tag: 'div',
     attributes: {
@@ -2248,7 +1148,7 @@ function writeKind(input: HtmlNode, kind: TextEntryKindValue, obscure: boolean):
 
 /** Spec B9/B10 mirror: the REAL chrome-less <input> — identical DOM to the C# SSR realizer, plus
  * the client-only handlers (input → onChanged, Enter → onSubmit, focus/blur → onFocusChanged). */
-function lowerTextEntry(node: TextEntryNode, context: LoweringContext): HtmlNode {
+export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): HtmlNode {
   // C# twin: >1 line IS a textarea — its value is CONTENT, not an attribute.
   const lines = node.lines ?? 1;
   const multiline = lines > 1;
@@ -2342,82 +1242,6 @@ function lowerTextEntry(node: TextEntryNode, context: LoweringContext): HtmlNode
   return host;
 }
 
-/** Mirror of C# TokenCss.Gradient: linear-gradient with light-dark() stops; a `via` midpoint
- * lands as the third stop at its percentage position. */
-function gradientValue(gradient: LinearGradientValue): string {
-  const direction =
-    gradient.direction === 'toBottom'
-      ? 'to bottom'
-      : gradient.direction === 'toBottomRight'
-        ? 'to bottom right'
-        : gradient.direction === 'toBottomLeft'
-          ? 'to bottom left'
-          : 'to right';
-  const via = gradient.via
-    ? ` ${tokenValue(gradient.via)} ${num((gradient.viaPosition ?? 0.5) * 100)}%,`
-    : '';
-  return `linear-gradient(${direction}, ${tokenValue(gradient.from)},${via} ${tokenValue(gradient.to)})`;
-}
-
-/** Mirror of C# TokenCss.Bezier: the curve's own data, its four points in the record's order. */
-function bezier(easing: CurveValue | undefined): string {
-  const c = easing ?? Curve.standard;
-  return `cubic-bezier(${num(c.x1)}, ${num(c.y1)}, ${num(c.x2)}, ${num(c.y2)})`;
-}
-
-/**
- * Mirror of C# TokenCss.Transition (spec S6) — one entry per covered channel, all sharing the
- * duration/easing/delay. The channel → property mapping is NORMATIVE and must stay byte-identical
- * to the C# side: SSR emits these declarations and hydration re-derives them, so class identity
- * (and therefore a repaint-free handover) depends on the exact string.
- */
-function transitionValue(spec: TransitionSpecValue): string {
-  const timing =
-    `${num(spec.durationMs ?? Motion.baseMs)}ms ${bezier(spec.easing)}` +
-    (spec.delayMs && spec.delayMs > 0 ? ` ${num(spec.delayMs)}ms` : '');
-  const properties: string[] = [];
-  const channels = spec.channels ?? 0;
-  if (channels & StyleChannels.colors)
-    properties.push(
-      'background-color',
-      'background-image',
-      'border-color',
-      'color',
-      'fill',
-      'stroke',
-    );
-  if (channels & StyleChannels.opacity) properties.push('opacity');
-  if (channels & StyleChannels.transform) properties.push('transform');
-  if (channels & StyleChannels.shadow) properties.push('box-shadow');
-  if (channels & StyleChannels.filters) properties.push('filter', 'backdrop-filter');
-  if (channels & StyleChannels.size) properties.push('width', 'height', 'max-width', 'max-height');
-  return properties.map((property) => `${property} ${timing}`).join(', ');
-}
-
-/** The C# MotionTransition twin: the Anchored open/close list. `visibility` always rides along —
- * it flips at the fade's end on exit and its start on enter, which is what parks a closed panel
- * outside hit-testing and the focus order without any JS. */
-function motionTransition(motion: TransitionSpecValue, withTransform: boolean): string {
-  const timing = `${num(motion.durationMs ?? Motion.baseMs)}ms ${bezier(motion.easing)}`;
-  return withTransform
-    ? `opacity ${timing}, transform ${timing}, visibility ${timing}`
-    : `opacity ${timing}, visibility ${timing}`;
-}
-
-/** Mirror of C# TokenCss.Glow: the elliptical spotlight as a CSS radial-gradient(). */
-function glowValue(glow: RadialGradientValue): string {
-  return (
-    `radial-gradient(${px(glow.radiusX)} ${px(glow.radiusY)} at ` +
-    `${num(glow.centerX * 100)}% ${num(glow.centerY * 100)}%, ` +
-    `${tokenValue(glow.from)}, ${tokenValue(glow.to)})`
-  );
-}
-
-/** Fraction → CSS percentage, mirroring C# TokenCss.Percent ("0.##": -0.35 → "-35%"). */
-function pct(fraction: number): string {
-  return `${parseFloat((fraction * 100).toFixed(2))}%`;
-}
-
 /** A style's font size: px, or `clamp(min, Nvw, max)` when it follows the window (C# TokenCss.FontSize twin). */
 function fontSize(style: TypeStyleValue): string {
   const fluid = style.fluid;
@@ -2434,34 +1258,12 @@ function lineHeight(style: TypeStyleValue): string {
   return style.fluid && style.size > 0 ? num(style.lineHeight / style.size) : px(style.lineHeight);
 }
 
-/** One edge of a positioned box: a point, a fraction of the containing box, or both (C# TokenCss.Edge twin). */
-function edge(point: number | null | undefined, fraction: number | null | undefined): string | undefined {
-  if (point == null && fraction == null) return undefined;
-  if (fraction == null) return px(point as number);
-  if (point == null || point === 0) return pct(fraction);
-  return `calc(${pct(fraction)} ${point < 0 ? '-' : '+'} ${px(Math.abs(point))})`;
-}
-
-/** A shift by fractions of the box's own size, or none (C# TokenCss.Shift twin): across, toward the END,
- * through the `--eq-inline` the token sheet sets to 1 under `ltr` and -1 under `rtl` (#1568). */
-function shift(x: number, y: number): string | undefined {
-  return x === 0 && y === 0
-    ? undefined
-    : `translate(${x === 0 ? '0' : towardEnd(pct(x))}, ${y === 0 ? '0' : pct(y)})`;
-}
-
-/** A horizontal length measured toward the END of the direction where its element sits (C# TokenCss.TowardEnd twin):
- * `--eq-inline` is 1 under `ltr` and -1 under `rtl`, so the same string follows a direction that changes. */
-function towardEnd(length: string): string {
-  return `calc(var(--eq-inline, 1) * ${length})`;
-}
-
 /**
  * A subtree faded along a gradient (#1938, the C# `LowerOpacityMask` twin): ONE wrapper `div` carrying `mask-image`, the
  * child inside it, standing in for the child's layout with its 100% and its cap as a hoverable's host does. It
  * writes the mask's RESOLVED stops (`opacityGradientCss`).
  */
-function lowerOpacityMask(node: OpacityMaskNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerOpacityMask(node: OpacityMaskNode, context: LoweringContext, path: string): HtmlNode {
   const fill = fills(node.child);
   const host = element('div', {
     // A child that hugs leaves the wrapper to shrink around it (the C# twin): the gradient covers the child's bounds.
@@ -2528,7 +1330,7 @@ function gradientExtent(extent: RadialExtent): string {
 
 /** Spec §06 mirror: the generated eq-slide-x keyframes animate the wrapper; endpoints ride custom
  * properties at the style TAIL (the C# cross-pin), duration rides the animation shorthand. */
-function lowerLoopMotion(node: LoopMotionNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerLoopMotion(node: LoopMotionNode, context: LoweringContext, path: string): HtmlNode {
   const wrapper = element('div', {
     animation: `eq-slide-x ${node.durationMs}ms linear infinite`,
     '--eq-loop-from': pct(node.fromX),
@@ -2554,7 +1356,7 @@ function lowerLoopMotion(node: LoopMotionNode, context: LoweringContext, path: s
  * grant), and the browser's reload keys are never the sheet's.
  * </p>
  */
-function lowerSheetSurface(
+export function lowerSheetSurface(
   node: SheetSurfaceNode,
   context: LoweringContext,
   horizontalAxis: boolean | null,
@@ -2832,7 +1634,7 @@ const sheetClicksAnswered = new WeakSet<object>();
  * the marks, which take no pointer; a scrollbar on each axis, hidden until the window is measured. The
  * browser scrolls nothing here: the model owns the offset (see table-viewports.ts).
  */
-function lowerTableViewport(node: TableViewportNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerTableViewport(node: TableViewportNode, context: LoweringContext, path: string): HtmlNode {
   const pinnedRows = Math.min(Math.max(node.pinnedRows ?? 0, 0), node.rows.count);
   const pinnedColumns = Math.min(Math.max(node.pinnedColumns ?? 0, 0), node.columns.count);
   // The C# twin casts these to float before it spells them, so the spelling rounds the same here.
@@ -2962,23 +1764,6 @@ interface TableSemantics {
   readonly grid: boolean;
   readonly rows: boolean;
   readonly scope: string;
-}
-
-/**
- * The scope a grid's or a table's cells' ids are unique in: its path below its root, past the steps into what a
- * component builds (`~`), hashed with the atomizer's FNV, the same on both sides whichever root this pass gave it
- * and whether a component was mounted as a root or met inside the tree (C# twin: LoweringPath.Scope). The label was the
- * scope, so two grids of one label, two spreadsheets or two unlabelled tables shared their cells' ids (#1115).
- */
-function pathScope(path: string): string {
-  const below = path.indexOf('/');
-  const steps = below < 0 ? [] : path.slice(below + 1).split('/');
-  return hashDeclaration(
-    steps
-      .filter((step) => step !== '~')
-      .map((step) => '/' + step)
-      .join(''),
-  );
 }
 
 /** The id a table's cell answers to, which its row's `aria-owns` names (C# twin: TableCellId). */
@@ -3128,7 +1913,7 @@ function fillsViewport(lowered: HtmlNode | null, horizontal: boolean): HtmlNode 
 }
 
 /** Spec A6 mirror: native browser scrolling — overflow auto on the axis, hidden on the cross. */
-function lowerScrollView(
+export function lowerScrollView(
   node: ScrollViewNode,
   context: LoweringContext,
   horizontalAxis: boolean | null,
@@ -3213,7 +1998,7 @@ function lowerScrollView(
  * SurfaceSubtle placeholder Image degrades to — both realizers must agree, or hydration does not.
  * With one, a muted autoplaying video the after-pass sweep wires to its MediaStream by id.
  */
-function lowerCameraPreview(node: CameraPreviewNode): HtmlNode {
+export function lowerCameraPreview(node: CameraPreviewNode): HtmlNode {
   const radius = node.cornerRadius;
   const hasRadius =
     !!radius &&
@@ -3281,7 +2066,7 @@ const DELEGATED_FEATURES: ReadonlyArray<readonly [number, string]> = [
  * both. This doc used to say "inline document wins over source", which is what the node's two
  * nullable strings needed and what the type now makes unrepresentable.
  */
-function lowerWebFrame(node: WebFrameNode, context: LoweringContext): HtmlNode {
+export function lowerWebFrame(node: WebFrameNode, context: LoweringContext): HtmlNode {
   // A frame that talks to a document without an origin of its own is refused, naming the fix, in the
   // words the server's half uses (C# twin, pinned by web-frame-channel.fixture.json, #2078): no
   // message could be traced to it or addressed to it, and the channel would be silent.
@@ -3350,7 +2135,7 @@ function lowerWebFrame(node: WebFrameNode, context: LoweringContext): HtmlNode {
   return { tag: 'iframe', attributes, events: {}, children: [] };
 }
 
-function lowerImage(node: ImageNode): HtmlNode {
+export function lowerImage(node: ImageNode): HtmlNode {
   const fit = node.fit === 'contain' ? 'contain' : node.fit === 'stretch' ? 'fill' : 'cover';
   const radius = node.cornerRadius;
   const hasRadius =
@@ -3434,7 +2219,7 @@ const RevolutionMs = 800;
 
 /** Spec B15 mirror: 8 rrect bars in the 16 viewBox, phase stagger via per-bar negative
  * animation-delays over the generated 800ms fade — byte parity with the C# SSR realizer. */
-function lowerSpinner(node: SpinnerNode): HtmlNode {
+export function lowerSpinner(node: SpinnerNode): HtmlNode {
   const svg: HtmlNode = {
     tag: 'svg',
     attributes: {
@@ -3482,14 +2267,14 @@ function lowerSpinner(node: SpinnerNode): HtmlNode {
 }
 
 /** Spec A10 mirror: inline SVG, registry path, fill=currentColor riding the color token. */
-function lowerIcon(node: IconNode, context: LoweringContext): HtmlNode {
+export function lowerIcon(node: IconNode, context: LoweringContext): HtmlNode {
   // Its own size, else the box's, else 24 (C# `Icon.SizeUnder`, #1577).
   const size = node.size ?? context.content?.iconSize ?? 24;
   return lowerGlyph(node.glyph, size, size, node.color ?? null, node.label ?? null);
 }
 
 /** The shape both an icon and a vector draw as — the C# `LowerGlyph`, box included. */
-function lowerGlyph(
+export function lowerGlyph(
   glyph: IconGlyphValue,
   width: number,
   height: number,
@@ -3560,7 +2345,9 @@ function lowerGlyph(
  * id — so the server's is adopted when it is there, and its ids are seeded as already-known.
  */
 const SVG_NS = 'http://www.w3.org/2000/svg';
+
 const knownGradients = new Set<string>();
+
 let gradientDefs: Element | null = null;
 
 function gradientRegistry(): Element | null {
@@ -3624,7 +2411,7 @@ function domFromNode(node: HtmlNode): Element {
 }
 
 /** W3: the app's own drawing as one inline `<svg>`, with its pointer handlers attached. */
-function lowerCanvas(node: CanvasNodeValue, context: LoweringContext): HtmlNode {
+export function lowerCanvas(node: CanvasNodeValue, context: LoweringContext): HtmlNode {
   // Its position's id keys its element, as its path did, so a canvas that takes another's place is
   // given an element of its own; and, when it fills, the drawing the after-pass makes once it is
   // measured.
@@ -3731,7 +2518,7 @@ function lowerCanvas(node: CanvasNodeValue, context: LoweringContext): HtmlNode 
   return { tag: 'svg', attributes, events, children: painter.shapes, key: id };
 }
 
-function lowerDrawing(node: DrawingNode): HtmlNode {
+export function lowerDrawing(node: DrawingNode): HtmlNode {
   const artwork = node.artwork;
   // The C# LowerDrawing twin: a dp width is the box, both axes in px; a fill width is `100%`, and
   // the artwork's own aspect decides the height unless the author did.
@@ -3833,7 +2620,7 @@ function shapeHoverEntries(hover: StyleDiffValue): Record<string, string | undef
 }
 
 /** Spec A3 mirror of the C# WebRealizer: single-cell grid stack + absolute Positioned anchors. */
-function lowerStack(node: StackNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerStack(node: StackNode, context: LoweringContext, path: string): HtmlNode {
   const alignIndex: Record<string, number> = {
     topStart: 0,
     topCenter: 1,
@@ -4133,20 +2920,6 @@ function textLeaf(content: string): HtmlNode {
   return { tag: '#text', attributes: {}, events: {}, children: [], textContent: content };
 }
 
-/** The C# PointerCursor member names (camelCase over the wire) → the CSS keywords they mirror. */
-function cssCursor(cursor: string): string {
-  switch (cursor) {
-    case 'colResize':
-      return 'col-resize';
-    case 'rowResize':
-      return 'row-resize';
-    case 'notAllowed':
-      return 'not-allowed';
-    default:
-      return cursor; // pointer, text, crosshair — already the CSS keyword
-  }
-}
-
 /** The twin of C# `WebRealizer.PaintsNothing`: a box with no content and nothing painted. */
 function paintsNothing(box: BoxNode): boolean {
   const style = box.style ?? ({} as BoxStyleValue);
@@ -4171,7 +2944,7 @@ const BUILDER_BOX_STYLE = { width: { kind: 'fill', value: 0 }, height: { kind: '
  * marked for the pass's commit, which measures it (layout-builders.ts); a box the server wrote carries
  * no mark, and the client's adds it, as a canvas's.
  */
-function lowerLayoutBuilder(node: LayoutBuilderValue, context: LoweringContext, path: string): HtmlNode {
+export function lowerLayoutBuilder(node: LayoutBuilderValue, context: LoweringContext, path: string): HtmlNode {
   const { id, state } = declareLayoutBuilder(positionOf(frameOf(context), node));
   const built = state.childFor(node, node.builder);
   const child = built ? showLayer(node, built, context) : null;
@@ -4186,7 +2959,7 @@ function lowerLayoutBuilder(node: LayoutBuilderValue, context: LoweringContext, 
  * box its bounds are set on inside it. The box is marked for the commit (custom-layouts.ts); the server writes no
  * mark, and the client's adds it, as a builder's.
  */
-function lowerCustomLayout(
+export function lowerCustomLayout(
   node: object,
   delegate: MultiChildLayoutDelegate,
   children: LayoutIdValue[],
@@ -4227,7 +3000,7 @@ function lowerCustomLayout(
   return box;
 }
 
-function lowerBox(box: BoxNode, context: LoweringContext, path: string, extra?: StyleEntries): HtmlNode {
+export function lowerBox(box: BoxNode, context: LoweringContext, path: string, extra?: StyleEntries): HtmlNode {
   const style = box.style ?? ({} as BoxStyleValue);
   // A CAP with no decided height bounds the child (the C# twin, CapsItsChild): as a flex column, a
   // child that may shrink takes the capped height and scrolls. As a block, a scroller's
@@ -4396,140 +3169,7 @@ function stretchesChildHeight(box: BoxNode): boolean {
   return false;
 }
 
-/** One more declaration on an already-lowered node, as its own atomic class. */
-function appendAtomic(node: HtmlNode, entries: StyleEntries): void {
-  const atomized = atomizeEntries(entries);
-  if (!atomized.class) return;
-  const existing = node.attributes['class'];
-  node.attributes['class'] = existing ? `${existing} ${atomized.class}` : atomized.class;
-}
-
-/** The focus ring's place in a shadow list: the C# `TokenCss.RingSlot` (#508). */
-const RING_SLOT = 'var(--eq-ring, 0 0 #0000)';
-
-/** One shadow in the C# `TokenCss.Shadow` spelling. */
-function shadowValue(spec: ShadowSpecValue): string {
-  return `0 ${px(spec.offsetY)} ${px(spec.blur)} ${px(spec.spread)} ${tokenValue(spec.color)}`;
-}
-
-/** The C# `ShadowSpec.IsNone`: no offset, no blur, no spread, so nothing to draw. */
-function isNoShadow(spec: ShadowSpecValue): boolean {
-  return spec.blur === 0 && spec.offsetY === 0 && spec.spread === 0;
-}
-
-/**
- * The C# `ShadowList`: the elevation's shadow, the custom shadow, the custom list, then the inset
- * highlight, in that order, skipping a shadow with nothing to draw. Both producers write the same
- * string, because the class a declaration hashes to is how hydration recognises the server's markup.
- */
-function shadowList(
-  elevation: number,
-  shadow: ShadowSpecValue | null | undefined,
-  shadows: ShadowSpecValue[] | null | undefined,
-  inset: ColorTokenValue | null | undefined,
-): string | undefined {
-  // Most boxes have no shadow at all, and every box asks (C# twin).
-  if (elevation <= 0 && !shadow && !(shadows && shadows.length > 0) && !inset) return undefined;
-  const parts: string[] = [];
-  if (elevation > 0) {
-    const spec = getPhotonTheme().elevation(elevation);
-    if (spec && !isNoShadow(spec)) parts.push(shadowValue(spec));
-  }
-  if (shadow && !isNoShadow(shadow)) parts.push(shadowValue(shadow));
-  if (shadows) for (const entry of shadows) if (!isNoShadow(entry)) parts.push(shadowValue(entry));
-  if (inset) parts.push(`inset 0 1px 0 ${tokenValue(inset)}`);
-  // The focus ring's slot leads the list (the C# twin), so a focused control keeps its shadows.
-  return parts.length > 0 ? `${RING_SLOT}, ${parts.join(', ')}` : undefined;
-}
-
-/**
- * The C# `StateShadowList`: the list while a state is active, or undefined when the state changes no
- * shadow and the base's stands. CSS replaces box-shadow whole, so a state that changes one part
- * writes every part again; its custom shadows replace both of the base's. The ring's slot alone
- * when nothing is left to draw (#504, #508).
- */
-function stateShadowList(style: BoxStyleValue, diff: StyleDiffValue): string | undefined {
-  if (diff.elevation == null && diff.shadows == null) return undefined;
-  const elevation = diff.elevation ?? style.elevation ?? 0;
-  const list =
-    diff.shadows != null
-      ? shadowList(elevation, null, diff.shadows, style.insetHighlight)
-      : shadowList(elevation, style.shadow, style.shadows, style.insetHighlight);
-  return list ?? RING_SLOT;
-}
-
-/** A StyleDiff's set members, written over the given entries — what a simulated state does. */
-function applyDiff(
-  entries: Record<string, string | undefined>,
-  diff: StyleDiffValue,
-  style: BoxStyleValue,
-): void {
-  Object.assign(entries, diffEntries(diff, style));
-}
-
-/** `over`'s members laid over `under`'s, each one it sets replacing the other's (C# `LaidOver`, #1769). */
-function laidOver(under: StyleDiffValue, over: StyleDiffValue): StyleDiffValue {
-  const laid: Record<string, unknown> = { ...under };
-  for (const [member, value] of Object.entries(over)) if (value !== undefined && value !== null) laid[member] = value;
-  return laid as StyleDiffValue;
-}
-
-/** Spec S5 mirror of the C# AppendDiff — identical declaration strings, pseudo-hashed classes. */
-function appendDiff(node: HtmlNode, pseudo: string, diff: StyleDiffValue, style: BoxStyleValue): void {
-  const classes = atomizePseudo(pseudo, diffEntries(diff, style));
-  if (classes) {
-    const existing = node.attributes['class'];
-    node.attributes['class'] = existing ? `${existing} ${classes}` : classes;
-  }
-}
-
-/** The C# `DiffDeclarations`: the declarations a state's diff carries over the base it changes, in
- * the same order — one builder, so the pseudo path and the simulated path cannot drift apart. */
-/** C# `default(ColorToken)`: transparent black in both modes. */
-const NO_COLOR: ColorTokenValue = {
-  light: { r: 0, g: 0, b: 0, a: 0 },
-  dark: { r: 0, g: 0, b: 0, a: 0 },
-} as ColorTokenValue;
-
-function diffEntries(diff: StyleDiffValue, style: BoxStyleValue): Record<string, string | undefined> {
-  const entries: Record<string, string | undefined> = {};
-  if (diff.background) entries['background-color'] = tokenValue(diff.background);
-  if (diff.foreground) entries['color'] = tokenValue(diff.foreground);
-  // The border along the edges the BASE draws, in the base's own shape (C# twin, #506): the
-  // shorthand for every edge, per-side widths for some, and a width alone in the base's colour.
-  if (diff.borderWidth != null) {
-    // C#'s base colour is a struct that is never absent: an unset one is transparent black.
-    const value = tokenValue(diff.borderColor ?? style.borderColor ?? NO_COLOR);
-    if (sidesAreAll(style)) {
-      entries['border'] = `${px(diff.borderWidth)} solid ${value}`;
-    } else {
-      Object.assign(entries, borderWidthEntries(diff.borderWidth, style.borderSides ?? BORDER_ALL));
-      entries['border-style'] = 'solid';
-      entries['border-color'] = value;
-    }
-  } else if (diff.borderColor) {
-    entries['border-color'] = tokenValue(diff.borderColor);
-  }
-  const shadows = stateShadowList(style, diff);
-  if (shadows !== undefined) entries['box-shadow'] = shadows;
-  if (diff.opacity != null) entries['opacity'] = num(diff.opacity);
-  // Every list, padded for the gradient's layer: CSS repeats a short list from its start, so the
-  // base's lists would otherwise shift by one layer under the state (C# twin).
-  if (diff.gradient) {
-    for (const [name, value] of Object.entries(backgroundEntries({ ...style, gradient: diff.gradient })))
-      if (value !== undefined && !name.startsWith('--')) entries[name] = value;
-  }
-  if (diff.backdropBlur != null) {
-    const filter = diff.backdropBlur > 0 ? `blur(${px(diff.backdropBlur)})` : 'none';
-    entries['backdrop-filter'] = filter;
-    entries['-webkit-backdrop-filter'] = filter;
-  }
-  // An identity transform is "none": it is how a state undoes the base's transform.
-  if (diff.transform) entries['transform'] = transformValue(diff.transform) ?? 'none';
-  return entries;
-}
-
-function lowerFlex(flex: FlexNodeValue, context: LoweringContext, path: string): HtmlNode {
+export function lowerFlex(flex: FlexNodeValue, context: LoweringContext, path: string): HtmlNode {
   const horizontal = flex.nodeKind === 'row';
   const result = element('div', {
     'box-sizing': 'border-box',
@@ -4586,16 +3226,7 @@ function lowerFlexItem(
   return lowered;
 }
 
-/**
- * A container's DIRECT child, placed by the container's own `rule` for one — the C# `Place` twin,
- * and the one door that sees through an AdaptiveNode. Its gates are display:contents, so to the
- * browser every ARM is the container's child and is owed the same rule: a flex's axis and
- * align-self, a grid's span, a stack's anchor or cell (#670, #671). The wrapper is still the
- * node's element, so it carries the node's own key, bookmark and origin.
- */
-type PlaceRule = (child: VisualNodeValue, path: string) => HtmlNode | null;
-
-function placeChild(
+export function placeChild(
   child: VisualNodeValue,
   path: string,
   context: LoweringContext,
@@ -4656,209 +3287,6 @@ function crossAlign(value: FlexNodeValue['cross']): string {
     default:
       return 'stretch';
   }
-}
-
-/** One layer of a box's CSS background: its entry in each `background-*` list (C# `BackgroundLayer`). */
-interface BackgroundLayer {
-  image: string;
-  size?: string;
-  repeat?: string;
-  position?: string;
-  origin?: string;
-  clip?: string;
-  attachment?: string;
-}
-
-/** CSS's own initial value of each list, which a list padded for another layer repeats. */
-const LAYER_DEFAULTS = {
-  size: 'auto',
-  repeat: 'repeat',
-  position: '0% 0%',
-  origin: 'padding-box',
-  clip: 'border-box',
-  attachment: 'scroll',
-} as const;
-
-/** The legs a tile's image may vary by, in the order its variants chain (C# `PatternLayers.Legs`). */
-const LEGS: readonly (readonly [dark: boolean, more: boolean])[] = [
-  [false, false],
-  [false, true],
-  [true, false],
-  [true, true],
-];
-
-/** A token's leg, as the C# `ColorToken.Resolve` picks it: More falls back to the Standard leg. */
-function tokenLeg(token: ColorTokenValue, dark: boolean, more: boolean): ColorValue {
-  return dark ? (more ? token.moreDark ?? token.dark : token.dark) : more ? token.moreLight ?? token.light : token.light;
-}
-
-/** A fraction as the C# `TokenCss.Percent` writes it from a float: `(fraction * 100).ToString("0.##")`. */
-function floatPercent(fraction: number): string {
-  return `${floatText(Math.fround(Math.fround(fraction) * 100), 2)}%`;
-}
-
-/**
- * The C# `PatternLayers.Varying`: the layer's image directly when it is the same in every mode and
- * contrast; otherwise one custom property per variant, valid only while the theme's toggles on
- * `:root` select it, read through nested fallbacks — the palette's own decision picks the artwork.
- */
-function varyingImage(
-  index: number,
-  image: (dark: boolean, more: boolean) => string,
-  variants: Record<string, string>,
-): string {
-  const images = LEGS.map(([dark, more]) => image(dark, more));
-  const byMode = images[0] !== images[2] || images[1] !== images[3];
-  const byContrast = images[0] !== images[1] || images[2] !== images[3];
-  if (!byMode && !byContrast) return images[0];
-  const names: string[] = [];
-  LEGS.forEach(([dark, more], leg) => {
-    if ((!byMode && dark) || (!byContrast && more)) return;
-    const name = `--eq-p${index}-${byMode ? (dark ? 'd' : 'l') : ''}${byContrast ? (more ? 'm' : 's') : ''}`;
-    const toggles =
-      (byMode ? `var(--eq-on-${dark ? 'dark' : 'light'}) ` : '') + (byContrast ? `var(--eq-on-${more ? 'more' : 'std'}) ` : '');
-    variants[name] = toggles + images[leg];
-    names.push(name);
-  });
-  let chain = `var(${names[names.length - 1]})`;
-  for (let i = names.length - 2; i >= 0; i--) chain = `var(${names[i]}, ${chain})`;
-  return chain;
-}
-
-function boxArea(area: BoxAreaValue | undefined, standard: BoxAreaValue): string {
-  switch (area ?? standard) {
-    case 'border':
-      return 'border-box';
-    case 'content':
-      return 'content-box';
-    default:
-      return 'padding-box';
-  }
-}
-
-function tileRepeat(repeat: TileRepeatValue | undefined): string {
-  switch (repeat ?? 'repeat') {
-    case 'once':
-      return 'no-repeat';
-    case 'spaced':
-      return 'space';
-    case 'fitted':
-      return 'round';
-    default:
-      return 'repeat';
-  }
-}
-
-function tileLength(length: TileLengthValue): string {
-  return length.isAuto ? 'auto' : length.isFraction ? floatPercent(length.value) : px(length.value);
-}
-
-function tilePosition(anchor: number, offset: number): string {
-  if (offset === 0) return floatPercent(anchor);
-  return offset > 0
-    ? `calc(${floatPercent(anchor)} + ${px(offset)})`
-    : `calc(${floatPercent(anchor)} - ${px(-offset)})`;
-}
-
-/** The C# `PatternLayers.Tile`: the entries a drawing tile and an image tile share. */
-function tileLayer(pattern: DrawingPatternValue | ImagePatternValue, image: string): BackgroundLayer {
-  const fit = pattern.fit;
-  const anchor = pattern.anchor ?? { x: 0, y: 0 };
-  const offset = pattern.offset ?? { x: 0, y: 0 };
-  const across = tileRepeat(pattern.horizontalRepeat);
-  const down = tileRepeat(pattern.verticalRepeat);
-  return {
-    image,
-    size:
-      fit === 'contain' ? 'contain'
-        : fit === 'cover' ? 'cover'
-          : fit === 'stretch' ? '100% 100%'
-            : `${tileLength(pattern.width)} ${tileLength(pattern.height)}`,
-    repeat: across === down ? across : `${across} ${down}`,
-    position: `${tilePosition(anchor.x, offset.x)} ${tilePosition(anchor.y, offset.y)}`,
-    origin: boxArea(pattern.area, 'padding'),
-    clip: boxArea(pattern.clipTo, 'border'),
-    attachment: pattern.attachment === 'window' ? 'fixed' : 'scroll',
-  };
-}
-
-/**
- * The C# `PatternLayers` visitor: each kind's layers, switched on `patternKind` and ended by an
- * exhaustive check, so a kind added to the set fails the type check until it is drawn here.
- */
-function patternLayers(pattern: PatternValue, index: number, variants: Record<string, string>): BackgroundLayer[] {
-  switch (pattern.patternKind) {
-    case 'grid': {
-      const color = tokenValue(pattern.color);
-      const line = px(pattern.lineWidth);
-      const cell = px(pattern.cell);
-      return ['to right', 'to bottom'].map((direction) => ({
-        image: `linear-gradient(${direction}, ${color} ${line}, transparent ${line})`,
-        size: `${cell} ${cell}`,
-        origin: boxArea(pattern.area, 'padding'),
-        clip: boxArea(pattern.clipTo, 'border'),
-        attachment: pattern.attachment === 'window' ? 'fixed' : 'scroll',
-      }));
-    }
-    case 'drawing': {
-      const tint = pattern.tint ?? getPhotonTheme().textPrimary;
-      const inherits = drawingInherits(pattern.artwork);
-      const opacity = pattern.opacity ?? 1;
-      const documents = new Map<string, string>();
-      const image = (dark: boolean, more: boolean): string => {
-        const color = inherits ? tokenLeg(tint, dark, more) : { r: 0, g: 0, b: 0, a: 0 };
-        const key = hex(color);
-        let url = documents.get(key);
-        if (url === undefined) {
-          url = cssUrl(svgDataUrl(tileArtwork(pattern.artwork, opacity, color)));
-          documents.set(key, url);
-        }
-        return url;
-      };
-      return [tileLayer(pattern, varyingImage(index, image, variants))];
-    }
-    case 'image':
-      return [
-        tileLayer(
-          pattern,
-          varyingImage(index, (dark) => cssUrl(dark && pattern.darkSource ? pattern.darkSource : pattern.source), variants),
-        ),
-      ];
-    default:
-      return assertNever(pattern);
-  }
-}
-
-/**
- * Mirror of the C# `BackgroundLayers`: every layer above the box's colour in CSS's order, the FIRST
- * on top — the gradient, the glow, then the patterns from the last to the first. Each list is
- * written only when one of its entries is not CSS's default, and then padded for every layer; the
- * size list whenever the box has a pattern. The variants of a layer that differs by mode or contrast
- * are the custom properties it returns beside the lists.
- */
-function backgroundEntries(style: BoxStyleValue): Record<string, string | undefined> {
-  const layers: BackgroundLayer[] = [];
-  if (style.gradient) layers.push({ image: gradientValue(style.gradient) });
-  if (style.glow) layers.push({ image: glowValue(style.glow) });
-  const patterns = style.patterns ?? [];
-  const variants: Record<string, string> = {};
-  for (let index = patterns.length - 1; index >= 0; index--) layers.push(...patternLayers(patterns[index], index, variants));
-  const list = (entry: keyof typeof LAYER_DEFAULTS): string | undefined =>
-    layers.some((layer) => (layer[entry] ?? LAYER_DEFAULTS[entry]) !== LAYER_DEFAULTS[entry])
-      ? layers.map((layer) => layer[entry] ?? LAYER_DEFAULTS[entry]).join(', ')
-      : undefined;
-  const clips = list('clip');
-  return {
-    'background-image': layers.length === 0 ? undefined : layers.map((layer) => layer.image).join(', '),
-    'background-size': patterns.length > 0 ? layers.map((layer) => layer.size ?? LAYER_DEFAULTS.size).join(', ') : undefined,
-    'background-position': list('position'),
-    'background-repeat': list('repeat'),
-    'background-origin': list('origin'),
-    '-webkit-background-clip': clips,
-    'background-clip': clips,
-    'background-attachment': list('attachment'),
-    ...variants,
-  };
 }
 
 /**
@@ -4923,7 +3351,7 @@ function underContent(text: TextNode, around: ContentStyleValue | null | undefin
   } as ResolvedText;
 }
 
-function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
+export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
   // From here on `text` is the paragraph as drawn, and `held` the one the tree holds.
   const text = underContent(held, context.content);
   // A family the node names that ships files is declared in the document the first time text is set
@@ -5254,7 +3682,7 @@ function drawsNoBox(node: HtmlNode): boolean {
   return (node.attributes['class'] ?? '').split(' ').some((cls) => isAdaptiveGate(cls));
 }
 
-function lowerPressable(
+export function lowerPressable(
   pressable: PressableNode,
   context: LoweringContext,
   path: string,
@@ -5428,7 +3856,7 @@ function wrapsAnInteractive(node: HtmlNode): boolean {
   return (node.children ?? []).some(wrapsAnInteractive);
 }
 
-function lowerFlexible(
+export function lowerFlexible(
   flexible: FlexibleNode,
   context: LoweringContext,
   horizontalAxis: boolean | null,
@@ -5476,7 +3904,7 @@ function wordsOf(node: HtmlNode): string {
  * invisible fixed scrim as a REAL pressable while dismissible, and the absolute panel positioned
  * ENTIRELY by the generated placement classes — the gap rides the margin as an atomic declaration.
  */
-function lowerAnchored(node: AnchoredNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path: string): HtmlNode {
   const host: HtmlNode = {
     tag: 'div',
     attributes: {
@@ -5638,7 +4066,7 @@ function appendDeclarations(node: HtmlNode, entries: Record<string, string | und
  * the live registration is what makes the chord fire. Mounting is the subscription — the pass's
  * declarations replace the previous set when it commits, so an unmounted subtree stops matching.
  */
-function lowerShortcut(
+export function lowerShortcut(
   node: ShortcutNode,
   context: LoweringContext,
   horizontalAxis: boolean | null,
@@ -5687,19 +4115,6 @@ function focusWithin(scope: string): boolean {
   return false;
 }
 
-/** The chord's wire form — the C# WebRealizer.ChordId twin (fixed modifier order). */
-function chordId(chord: KeyChordValue | undefined): string {
-  if (!chord) return '';
-  const modifiers = chord.modifiers ?? 0;
-  const parts: string[] = [];
-  if (modifiers & 4) parts.push('command');
-  if (modifiers & 8) parts.push('control');
-  if (modifiers & 2) parts.push('alt');
-  if (modifiers & 1) parts.push('shift');
-  parts.push((chord.key ?? '').toLowerCase());
-  return parts.join('+');
-}
-
 /**
  * PROGRESS semantics (C# twin: LowerProgress). One host carrying role="progressbar", its name and
  * how far along it is. No tabindex and no handler — nothing here is operable, which is the whole
@@ -5709,7 +4124,7 @@ function chordId(chord: KeyChordValue | undefined): string {
  * the slider's, where a missing value means the node is not a slider and the role is withheld.
  * Two rules that look alike and are not, so they are written out rather than shared.
  */
-function lowerProgress(node: ProgressNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerProgress(node: ProgressNode, context: LoweringContext, path: string): HtmlNode {
   const host = semanticsHost(node.child, { role: 'progressbar' }, node.label, false);
   const value = node.value;
   if (value) {
@@ -5734,7 +4149,7 @@ function lowerProgress(node: ProgressNode, context: LoweringContext, path: strin
  * assertive in the spec, but implementations have historically disagreed about whether an alert
  * added to the DOM after load is announced at all, so this states both rather than relying on it.
  */
-function lowerLiveRegion(node: LiveRegionNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerLiveRegion(node: LiveRegionNode, context: LoweringContext, path: string): HtmlNode {
   const assertive = node.urgency === 'assertive';
   // The region is announced as a WHOLE when any part of it changes (aria-atomic). Without this a reader
   // reads only the changed node, so a banner whose title and body both change is announced as a fragment.
@@ -5754,7 +4169,7 @@ function lowerLiveRegion(node: LiveRegionNode, context: LoweringContext, path: s
  * `aria-label` and then walks into. No label, no `aria-label` (the lowerLiveRegion rule). The
  * host takes the child's fill and cap, as every role-bearing wrapper's does.
  */
-function lowerGroup(node: GroupNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerGroup(node: GroupNode, context: LoweringContext, path: string): HtmlNode {
   const host = semanticsHost(node.child, { role: 'group' }, node.label, false);
   const child = lowerNode(node.child, context, null, path + '/0');
   if (child) host.children.push(child);
@@ -5773,7 +4188,7 @@ function lowerGroup(node: GroupNode, context: LoweringContext, path: string): Ht
  * cannot sit inside a heading element. The two are one heading with one name. A payload may predate the
  * field or carry anything at all, so a level HTML does not have is no heading rather than an `h9`.
  */
-function lowerMergeSemantics(node: MergeSemanticsNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerMergeSemantics(node: MergeSemanticsNode, context: LoweringContext, path: string): HtmlNode {
   const child = lowerNode(node.child, context, null, path + '/0');
   const level = node.headingLevel;
   const heading =
@@ -5821,7 +4236,7 @@ function isPhrasing(node: HtmlNode | null): boolean {
  * A SUBTREE A READER PASSES OVER (C# twin: LowerExcludeSemantics): a host marked `aria-hidden` while it
  * excludes, and a plain one when it does not, so the shape is the same either way.
  */
-function lowerExcludeSemantics(node: ExcludeSemanticsNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerExcludeSemantics(node: ExcludeSemanticsNode, context: LoweringContext, path: string): HtmlNode {
   const host = semanticsHost(node.child, {}, undefined, false);
   if (node.excluding !== false) host.attributes['aria-hidden'] = 'true';
   const child = lowerNode(node.child, context, null, path + '/0');
@@ -5834,7 +4249,7 @@ function lowerExcludeSemantics(node: ExcludeSemanticsNode, context: LoweringCont
  * lowered inside it. Which nameable it reaches, and the id it then takes, the funnel settles as the walk unwinds
  * (naming-parts.ts).
  */
-function lowerPart(node: LabelPartNode | DescriptionPartNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerPart(node: LabelPartNode | DescriptionPartNode, context: LoweringContext, path: string): HtmlNode {
   const host = semanticsHost(node.child, {}, undefined, false);
   const child = lowerNode(node.child, context, null, path + '/0');
   if (child) host.children.push(child);
@@ -5846,7 +4261,7 @@ function lowerPart(node: LabelPartNode | DescriptionPartNode, context: LoweringC
  * `role="img"`, which makes what it holds presentational, so the part is one stop named by its label and nothing it
  * draws is heard besides. With no label the host bears no role and what it holds speaks for itself.
  */
-function lowerSemantics(node: SemanticsNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerSemantics(node: SemanticsNode, context: LoweringContext, path: string): HtmlNode {
   const named = !!node.label;
   const host = semanticsHost(node.child, named ? { role: 'img' } : {}, named ? node.label : undefined, false);
   const child = lowerNode(node.child, context, null, path + '/0');
@@ -6036,7 +4451,7 @@ function saysSomething(node: HtmlNode): boolean {
  * whole control, arrows nudge, and the inner press targets stay pointer-only — the wrapper is the
  * Tab stop, so the browser's own focus order matches the native one.
  */
-function lowerAdjustable(node: AdjustableNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerAdjustable(node: AdjustableNode, context: LoweringContext, path: string): HtmlNode {
   const role = node.role ?? 'slider';
   // ARIA pairs the role with the value, so BOTH halves are derived here rather than copied (C# twin:
   // WebLoweringVisitor's AriaRole). The value is a SLIDER's or a SEPARATOR's and no other role's, and
@@ -6178,7 +4593,7 @@ function navigableMove(event: KeyboardEvent, direction: TextDirectionValue): Nav
  * same arrow. That is the line between this and `Shortcut`, which is page-level by design and stays
  * the tool for Esc-dismiss and ⌘K.
  */
-function lowerNavigable(node: NavigableNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerNavigable(node: NavigableNode, context: LoweringContext, path: string): HtmlNode {
   const host = element('div', {});
   // A TREE's rows are its visible items, and a tree must not hold rows (#1529): they are lowered as
   // they are, and numbered by the same walk under the same id scheme (the C# twin does the same).
@@ -6305,18 +4720,11 @@ function markColumnHeaders(rowContent: HtmlNode): void {
 }
 
 /**
- * The C# `SimulatedState` flags, by value — a [Flags] enum crosses as its number.
- */
-const SIMULATED_HOVERED = 1;
-const SIMULATED_PRESSED = 2;
-const SIMULATED_FOCUSED = 4;
-
-/**
  * Draws the subtree in the given states (the C# `LowerSimulated`). `:hover` and `:focus-visible`
  * cannot be forced from CSS — nothing can, which is the point of a pseudo-class — so the diffs
  * those rules carry fold into the BASE style instead. Same declarations, so the picture is honest.
  */
-function lowerSimulated(
+export function lowerSimulated(
   node: SimulatedNode,
   context: LoweringContext,
   horizontalAxis: boolean | null,
@@ -6334,23 +4742,6 @@ function lowerSimulated(
     walkState.simulatedState = previous;
     walkState.inControl = previousInControl;
   }
-}
-
-/**
- * Arms the in-flow intent while the child BUILDS (the C# `LowerInFlow`). The overlay reads it in
- * its own build — the only moment the answer can change anything, because by the time a tree exists
- * the scrim and the layer are already in it.
- */
-/**
- * A component the walk can go THROUGH: one that builds its own node.
- *
- * Every `UiComponent`, with or without state, carries `nodeKind === 'component'`. The build is
- * tested too because it is the thing this walk needs, the offsets living in the node a component
- * BUILDS, and a value that only declares one still answers it.
- */
-function buildsItsOwnNode(node: unknown): boolean {
-  const candidate = node as { nodeKind?: string; build?: unknown } | null | undefined;
-  return candidate?.nodeKind === 'component' || typeof candidate?.build === 'function';
 }
 
 /**
@@ -6390,7 +4781,7 @@ function resolveStackChild(
  * rewrites one attribute. It adds no element, which would take what a parent writes on its child; an
  * element that already says its direction keeps it, so the nearest `Directionality` wins.
  */
-function lowerInherited(
+export function lowerInherited(
   node: InheritedNode,
   context: LoweringContext,
   horizontalAxis: boolean | null,
@@ -6409,7 +4800,7 @@ function lowerInherited(
  * same element without the marker — it cannot watch anything — so hydration is an attribute diff
  * rather than a replaced subtree.
  */
-function lowerInView(
+export function lowerInView(
   node: InViewNode,
   context: LoweringContext,
   horizontalAxis: boolean | null,
@@ -6436,7 +4827,7 @@ function lowerInView(
  * components below from their positions (`underInFlow`), which every tree the browser lowers has, so
  * no ambient channel is armed (#1395).
  */
-function lowerInFlow(
+export function lowerInFlow(
   node: InFlowNode,
   context: LoweringContext,
   horizontalAxis: boolean | null,
@@ -6449,7 +4840,7 @@ function lowerInFlow(
  * S5 programmable hover (the C# LowerHoverable twin): a layout-transparent div whose
  * mouseenter/mouseleave feed the boolean callback. Fill passes through like Pressable's button.
  */
-function lowerHoverable(node: HoverableNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerHoverable(node: HoverableNode, context: LoweringContext, path: string): HtmlNode {
   const fill = fills(node.child);
   const cap = capsAt(node.child);
   const host = element('div', {
@@ -6535,7 +4926,7 @@ function anchorPlacementClass(placement: AnchoredNode['placement']): string {
  * C# twin of the SafeArea lowering: the browser fills `env(safe-area-inset-*)` — zero where there is
  * no cutout, the real number where there is. An edge the caller left out keeps only its own padding.
  */
-function lowerSafeArea(node: SafeAreaNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerSafeArea(node: SafeAreaNode, context: LoweringContext, path: string): HtmlNode {
   const extra = node.extra;
   const inset = (flag: number, name: string, own: number): string => {
     const env = `env(safe-area-inset-${name}, 0px)`;
@@ -6601,7 +4992,7 @@ function asksForAll(node: HtmlNode): { width: boolean; height: boolean; cap?: st
  */
 const PINNED_BASE: BoxStyleValue = { borderSides: 4 } as BoxStyleValue;
 
-function lowerPinned(node: PinnedNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerPinned(node: PinnedNode, context: LoweringContext, path: string): HtmlNode {
   const float = node.float === true;
   const wrapper = element('div', {
     // Floating chrome (the fixed header) paints above the page; plain pinned stays in flow.
@@ -6644,16 +5035,6 @@ function mergeScrolledClasses(node: HtmlNode, classes: string): void {
 }
 
 /**
- * The `live` a binding declared at this point of the walk carries: none outside an arm, and
- * inside one the question "is every arm around it on screen", over the gates as they are HERE —
- * the walk moves on long before any key is pressed.
- */
-function liveInEnclosingArms(): (() => boolean) | undefined {
-  const gates = walkState.enclosingGates;
-  return gates.length === 0 ? undefined : () => gates.every(adaptiveGateOpen);
-}
-
-/**
  * Spec S6 mirror of the C# LowerAdaptive: every declared variant gated by the fixed media rules,
  * each arm lowered by `place` — the rule of the parent that lays it out.
  *
@@ -6663,7 +5044,7 @@ function liveInEnclosingArms(): (() => boolean) | undefined {
  * keyed by its index, the same in both cases, so the render after hydration keeps the shown arm's DOM
  * and takes the others out, and a window crossing a threshold swaps one box for the other.
  */
-function lowerAdaptive(
+export function lowerAdaptive(
   node: AdaptiveNodeValue,
   path: string,
   place: (arm: VisualNodeValue, path: string) => HtmlNode | null,
@@ -6732,7 +5113,7 @@ function lowerAdaptive(
 }
 
 /** Spec S4 mirror: CSS Grid — identical track/gap/span strings to the C# LowerGrid. */
-function lowerGrid(grid: GridNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerGrid(grid: GridNode, context: LoweringContext, path: string): HtmlNode {
   const tracks = grid.columns
     .map((t) =>
       t.repeats
@@ -6782,7 +5163,7 @@ function lowerGridItem(
   return lowered;
 }
 
-function lowerSpacer(spacer: SpacerNode, horizontalAxis: boolean | null): HtmlNode | null {
+export function lowerSpacer(spacer: SpacerNode, horizontalAxis: boolean | null): HtmlNode | null {
   if (horizontalAxis === null) return null; // layout-only outside a flex container
 
   const style: StyleEntries =
@@ -6800,41 +5181,6 @@ function lowerSpacer(spacer: SpacerNode, horizontalAxis: boolean | null): HtmlNo
   const node = element('div', style);
   node.attributes['aria-hidden'] = 'true';
   return node;
-}
-
-function isZeroInsets(insets: EdgeInsetsValue): boolean {
-  return insets.start === 0 && insets.top === 0 && insets.end === 0 && insets.bottom === 0;
-}
-
-function isZeroRadii(radii: CornerRadiiValue): boolean {
-  return (
-    radii.topLeft === 0 && radii.topRight === 0 && radii.bottomRight === 0 && radii.bottomLeft === 0
-  );
-}
-
-// The page-level seam lives in core/component.ts, which cannot import this module (components →
-// runtime exports → component base = a cycle, and a cycle means an undefined base class). So the
-// lowering hands its renderer DOWN to the leaf module instead. See component-boundary.ts.
-setFailureRenderer(renderContainedFailure);
-
-/** The text control `node` holds, an `input` or a `textarea`, or null (C# twin: `TextControlIn`). */
-function textControlOf(node: HtmlNode): HtmlNode | null {
-  if (node.tag === 'input' || node.tag === 'textarea') return node;
-  for (const child of node.children) {
-    const found = textControlOf(child);
-    if (found) return found;
-  }
-  return null;
-}
-
-/** The element an anchored node's lowering made the combobox, its trigger's (C# twin: `ComboboxIn`, #2061). */
-function comboboxOf(node: HtmlNode): HtmlNode | null {
-  if (node.attributes['role'] === 'combobox') return node;
-  for (const child of node.children) {
-    const found = comboboxOf(child);
-    if (found) return found;
-  }
-  return null;
 }
 
 /** Puts the caret of a text control at the end of its text; a control with no selection keeps none. */
@@ -6861,7 +5207,7 @@ function caretAtEnd(element: HTMLInputElement | HTMLTextAreaElement): void {
  * context target, marked `data-eq-listener` with its behaviour, which the pointer controller (dom/pointer-listener.ts)
  * hit-tests and tells as `eq-pointer`, turned here into the C# callback of the event's phase.
  */
-function lowerListener(node: ListenerNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerListener(node: ListenerNode, context: LoweringContext, path: string): HtmlNode {
   const fill = fills(node.child);
   const cap = capsAt(node.child);
   const host = element('div', {
@@ -6897,7 +5243,7 @@ function lowerListener(node: ListenerNode, context: LoweringContext, path: strin
  * its factories with `eq-gestures` before its recognizers hear anything, and this handler, which every build
  * replaces, answers with the ones the latest build wrote.
  */
-function lowerRawGestureDetector(node: RawGestureDetectorNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerRawGestureDetector(node: RawGestureDetectorNode, context: LoweringContext, path: string): HtmlNode {
   const fill = fills(node.child);
   const cap = capsAt(node.child);
   const host = element('div', {
@@ -6924,7 +5270,7 @@ function lowerRawGestureDetector(node: RawGestureDetectorNode, context: Lowering
  * drop area, marked `data-eq-context`, whose request the context controller (dom/context-request.ts) dispatches as
  * `eq-context-requested`, turned here into the C# callback.
  */
-function lowerContextTarget(node: ContextTargetNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerContextTarget(node: ContextTargetNode, context: LoweringContext, path: string): HtmlNode {
   const fill = fills(node.child);
   const cap = capsAt(node.child);
   const host = element('div', {
@@ -6948,7 +5294,7 @@ function lowerContextTarget(node: ContextTargetNode, context: LoweringContext, p
  * `data-eq-drop`, whose drag handlers read the files (dom/file-drop.ts). Lowering one also arms the
  * document's guard, so a file that misses every area is refused rather than opened over the page.
  */
-function lowerDropTarget(node: DropTargetNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerDropTarget(node: DropTargetNode, context: LoweringContext, path: string): HtmlNode {
   const fill = fills(node.child);
   const cap = capsAt(node.child);
   const host = element('div', {
@@ -6970,7 +5316,7 @@ function lowerDropTarget(node: DropTargetNode, context: LoweringContext, path: s
  * A list a pointer sorts (#1535, C# twin: LowerSortable): no element of its own, its CHILD marked as the
  * list the sortable controller finds, and the controller's custom events turned into the C# callbacks.
  */
-function lowerSortable(
+export function lowerSortable(
   node: SortableNode,
   context: LoweringContext,
   horizontalAxis: boolean | null,
@@ -7044,7 +5390,7 @@ const FOCUSABLE_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea']);
  * An area items are carried over (#2117, C# twin: LowerDropZone): no element of its own, its CHILD marked as the zone
  * the zone controller finds, and the controller's custom events turned into the C# callbacks.
  */
-function lowerDropZone(
+export function lowerDropZone(
   node: DropZoneNode,
   context: LoweringContext,
   horizontalAxis: boolean | null,
@@ -7111,7 +5457,7 @@ function lowerDropZone(
  * One item carried over a zone (#2117, C# twin: LowerDragItem): its child marked with the item's id, and a target for
  * the pointer, which `none` from a transparent layer above would otherwise take away.
  */
-function lowerDragItem(
+export function lowerDragItem(
   node: DragItemNode,
   context: LoweringContext,
   horizontalAxis: boolean | null,
@@ -7135,7 +5481,7 @@ function lowerDragItem(
  * One item a pointer picks up (#1535, C# twin: LowerSortableItem): its child marked with the item's id,
  * and a target for the pointer, which `none` from a transparent row above would otherwise take away.
  */
-function lowerSortableItem(
+export function lowerSortableItem(
   node: SortableItemNode,
   context: LoweringContext,
   horizontalAxis: boolean | null,

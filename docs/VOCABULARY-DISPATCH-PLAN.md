@@ -19,7 +19,7 @@ with silence.
 |---|---|---|---|
 | `LayoutEngine` | `MeasureCore(node, constraints, ctx, path)` | 37 of 39 | a zero-sized box |
 | `WebRealizer` | `LowerNodeKind(node, context, horizontalAxis)` | 37 of 39 (39 once #121 lands) | `null` |
-| `lowering.ts` | `lowerNodeKind(node, context, horizontalAxis, path)` | 39 of 39 | `render()` or `null` |
+| `lowering/` | `lowerNodeKind(node, context, horizontalAxis, path)` | 39 of 39 | `render()` or `null` |
 | `PhotonRealizer` | `EmitNode(laidOut, theme, mode, builder, …)` over `laidOut.Source` | 28 of 39 | nothing |
 | `Semantics` | `Walk(laidOut, nodes)` | 13 of 39 | the children are walked |
 | `EmailRealizer` | `Write(node, context, html)` | 6 of 39 | **throws**, naming the node |
@@ -177,7 +177,7 @@ switch they were called from.
 
 ### The TypeScript side: a generated union and an exhaustive switch
 
-`lowering.ts` dispatches on the wire kind (`case 'box':`), and TypeScript can make that exhaustive at
+`lowering/` dispatches on the wire kind (`case 'box':`), and TypeScript can make that exhaustive at
 compile time if the kind is a union type rather than `string`. The union is GENERATED, by the tool that
 already writes `enums.generated.ts` and `design-system.generated.ts` from the assembly:
 
@@ -357,7 +357,7 @@ measured by `MeasureCore`; review caught it. A regex can be wrong about a dispat
 |---|---|
 | `Semantics.Walk` | `SemanticsVisitor` — 13 visits, 27 declines, each decline a `const bool` named for its reason |
 | `EmailRealizer.Write`, `EmailRenderer.WalkText` | one shared refusal set on the abstract `EmailWalk`, so neither alternative can answer for a node the other refuses |
-| `lowering.ts` | a GENERATED `NodeKind` union ending in `assertNever`, so a missing kind fails `tsc` |
+| `lowering/` | a GENERATED `NodeKind` union ending in `assertNever`, so a missing kind fails `tsc` |
 | `WebRealizer.LowerNodeKind` | `WebLoweringVisitor`, four partial files |
 | `LayoutEngine.MeasureCore` | `MeasureVisitor` — and two nodes came out of a default arm that had never mentioned them |
 | `PhotonRealizer.EmitNode` | `EmitVisitor` — and a TWELFTH absence appeared that the pin could not have seen |

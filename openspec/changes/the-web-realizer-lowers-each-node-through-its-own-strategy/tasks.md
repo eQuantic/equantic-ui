@@ -39,16 +39,16 @@ names. A pin that moves anywhere else is a defect of the group, not a regenerati
 
 ## 3. The folder: `lowering.ts` becomes `shared/lowering/`
 
-- [ ] 3.1 Split the file into `lowering/index.ts` (today's exports, and it imports `strategies.ts`),
+- [x] 3.1 Split the file into `lowering/index.ts` (today's exports, and it imports `strategies.ts`),
       `walk.ts`, `registry.ts` (a leaf that imports types only), `styles.ts` (the helpers many
       families share, importing no family) and `strategies.ts`. The families stay together for now
       in one `families.ts`. `lowering.ts` is deleted, and every `./lowering` import resolves to the
       folder unchanged.
-- [ ] 3.2 Point the C# tests that read the file by path at the module that holds their lines now:
+- [x] 3.2 Point the C# tests that read the file by path at the module that holds their lines now:
       `WrapperLayoutTransparencyTests` (`fills`, `layerCore`), `FloatSeamsTests` (the folder, not one
       file) and `RuntimeSourceMapTests` (a source under `shared/lowering/`). Do the same for
       `dev/frame-owner.ts`'s example and `dev/error-overlay.spec.ts`.
-- [ ] 3.3 Re-point every docs citation of `lowering.ts` to the module that holds its line:
+- [x] 3.3 Re-point every docs citation of `lowering.ts` to the module that holds its line:
       `docs/HANDOFF-FIDELITY-AUDIT.md`, `docs/ARCHITECTURE-AUDIT.md`, `docs/VOCABULARY-DISPATCH-PLAN.md`,
       `docs/SHARED-COMPONENTS-PLAN.md`, `docs/CODE-EDITOR-PLAN.md`, `docs/ELEMENT-TREE-PLAN.md`,
       `docs/NATIVE-GPU-ENGINE-PLAN.md`, and the C# doc comments that name it
