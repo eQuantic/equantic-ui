@@ -209,7 +209,6 @@ public class ChildProcessTests
     public void NoTestStartsAProcessButThroughTheOwner()
     {
         var root = SdkProbe.RepoRoot();
-        var separator = Path.DirectorySeparatorChar;
 
         var copies = TestSources(root).Where(file => ProcessStarts(File.ReadAllText(Path.Combine(root, file))) > 0).ToList();
 
@@ -241,21 +240,40 @@ public class ChildProcessTests
 
     /// <summary>
     /// The places <paramref name="source"/> runs git around <c>ChildProcess.Git</c>, by the syntax tree:
-    /// a <c>ChildProcess.Run</c> or <c>ChildProcess.Started</c> whose program is the literal
-    /// <c>"git"</c>. A mention in a comment or a string runs nothing.
+    /// a <c>ChildProcess.Run</c> or <c>ChildProcess.Started</c> whose program is <c>"git"</c> or
+    /// <c>"git.exe"</c>, written as the literal or as a name the same file declares with it. A mention in
+    /// a comment or a string runs nothing.
     /// </summary>
-    internal static int GitRuns(string source) =>
-        CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>().Count(invocation =>
+    internal static int GitRuns(string source)
+    {
+        var root = CSharpSyntaxTree.ParseText(source).GetRoot();
+        var names = root.DescendantNodes().OfType<VariableDeclaratorSyntax>()
+            .Where(declared => declared.Initializer?.Value is LiteralExpressionSyntax value && IsGit(value.Token.ValueText))
+            .Select(declared => declared.Identifier.ValueText)
+            .ToHashSet();
+        return root.DescendantNodes().OfType<InvocationExpressionSyntax>().Count(invocation =>
             invocation.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Run" or "Started" } call
             && call.Expression.ToString() is "ChildProcess" or "eQuantic.UI.Tests.ChildProcess"
-            && invocation.ArgumentList.Arguments is [{ Expression: LiteralExpressionSyntax program }, ..]
-            && program.Token.ValueText == "git");
+            && invocation.ArgumentList.Arguments is [{ Expression: var program }, ..]
+            && program switch
+            {
+                LiteralExpressionSyntax literal => IsGit(literal.Token.ValueText),
+                IdentifierNameSyntax name => names.Contains(name.Identifier.ValueText),
+                _ => false,
+            });
+
+        static bool IsGit(string program) => program.Equals("git", StringComparison.OrdinalIgnoreCase)
+            || program.Equals("git.exe", StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>The git guard's own reading, both ways.</summary>
     [Theory]
     [InlineData("var r = ChildProcess.Run(\"git\", [\"status\"], TimeSpan.FromMinutes(1));", 1)]
     [InlineData("var r = eQuantic.UI.Tests.ChildProcess.Run(\"git\", a, d, root);", 1)]
     [InlineData("using var p = ChildProcess.Started(\"git\", [\"status\"]);", 1)]
+    [InlineData("var r = ChildProcess.Run(\"git.exe\", [\"status\"], d);", 1)]
+    [InlineData("const string Program = \"git\"; var r = ChildProcess.Run(Program, a, d);", 1)]
+    [InlineData("const string Program = \"bun\"; var r = ChildProcess.Run(Program, a, d);", 0)]
     [InlineData("var r = ChildProcess.Git([\"status\"], TimeSpan.FromMinutes(1));", 0)]
     [InlineData("var r = ChildProcess.Run(\"bun\", [\"x\"], TimeSpan.FromMinutes(1));", 0)]
     [InlineData("// ChildProcess.Run(\"git\", a, d) read it in the code page", 0)]
