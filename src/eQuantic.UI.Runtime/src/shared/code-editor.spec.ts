@@ -2652,3 +2652,58 @@ describe('a reader hears the field and its text as one thing', () => {
     }
   });
 });
+
+/**
+ * A code surface says it is invalid, and why, as a text entry does (#1078, C# twin:
+ * SurfaceSsrTests.AnInvalidSurface_SaysSo_AndIsDescribedByItsTwin): the door's aria-invalid, and a hidden twin
+ * of the description the door's aria-describedby names, there from the first paint so a description that
+ * appears changes attributes rather than the surface's shape.
+ */
+describe('a code surface says it is invalid, and why', () => {
+  let render = rendersOfOnePage();
+  beforeEach(() => {
+    render = rendersOfOnePage();
+  });
+  const lower = (editor: CodeEditorController, config: { invalid?: boolean; description?: string | null }) =>
+    render(() =>
+      lowerVisualNode(new CodeSurface(new Text('B0', 'labelSmall'), editor, { label: 'Name box', ...config }) as never, {
+        textPrimary: photonTheme.textPrimary,
+        componentContext: { theme: photonTheme, typeScale: 1 },
+      }),
+    );
+
+  it('is invalid and described on the door, and its twin keeps its place when the words come and go', () => {
+    const parent = document.createElement('div');
+    document.body.append(parent);
+    try {
+      const editor = new CodeEditorController('B0', CodeLanguages.for('csharp'));
+      const reconciler = new Reconciler();
+      const plain = lower(editor, {});
+      reconciler.reconcile(parent, null, plain);
+      const door = parent.querySelector('textarea')!;
+      const twin = parent.querySelector('.eq-code-surface > span.eq-desc') as HTMLElement;
+      expect(twin).not.toBeNull();
+      expect(twin.hidden).toBe(true);
+      expect(twin.textContent).toBe('');
+      expect(door.hasAttribute('aria-invalid')).toBe(false);
+      expect(door.hasAttribute('aria-describedby')).toBe(false);
+
+      const said = lower(editor, { invalid: true, description: "Reference isn't valid" });
+      reconciler.reconcile(parent, plain, said);
+      expect(parent.querySelector('textarea')).toBe(door);
+      expect(parent.querySelector('.eq-code-surface > span.eq-desc')).toBe(twin);
+      expect(door.getAttribute('aria-invalid')).toBe('true');
+      expect(door.getAttribute('aria-label')).toBe('Name box');
+      expect(door.getAttribute('aria-describedby')).toBe(twin.id);
+      expect(twin.textContent).toBe("Reference isn't valid");
+
+      const cleared = lower(editor, {});
+      reconciler.reconcile(parent, said, cleared);
+      expect(door.hasAttribute('aria-invalid')).toBe(false);
+      expect(door.hasAttribute('aria-describedby')).toBe(false);
+      expect(twin.textContent).toBe('');
+    } finally {
+      parent.remove();
+    }
+  });
+});

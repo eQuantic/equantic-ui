@@ -229,8 +229,8 @@ export class UI {
         return new LoopMotion(child, effect, fromX, toX, durationMs, { hideAtRest: hideAtRest });
     }
 
-    static codeSurface(child: VisualNode, model: any, onChanged: (() => void) | null = null, label: string | null = null, autofocus: boolean = false) {
-        return new CodeSurface(child, model, { onChanged: onChanged, label: label, autofocus: autofocus });
+    static codeSurface(child: VisualNode, model: any, onChanged: (() => void) | null = null, label: string | null = null, autofocus: boolean = false, description: string | null = null, invalid: boolean = false) {
+        return new CodeSurface(child, model, { onChanged: onChanged, label: label, autofocus: autofocus, description: description, invalid: invalid });
     }
 
     static sheetSurface(child: VisualNode, model: any, onChanged: (() => void) | null = null, label: string | null = null) {

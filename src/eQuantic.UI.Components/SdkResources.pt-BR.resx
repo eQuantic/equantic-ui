@@ -74,6 +74,9 @@
   <data name="NameBox" xml:space="preserve">
     <value>Caixa de nome</value>
   </data>
+  <data name="InvalidReference" xml:space="preserve">
+    <value>A referência não é válida</value>
+  </data>
   <data name="RangeSize" xml:space="preserve">
     <value>{0}L x {1}C</value>
   </data>

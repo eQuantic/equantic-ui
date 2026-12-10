@@ -1247,6 +1247,11 @@ export interface CodeSurfaceNode extends VisualNodeValue {
   model: CodeSurfaceModelLike;
   onChanged?: (() => void) | null;
   label?: string | null;
+  /** Why the text is invalid, or how to fill it (C# `CodeSurface.Description`): the door's description,
+   * through the surface's hidden twin, as a text entry's. */
+  description?: string | null;
+  /** What the surface holds fails validation (C# `CodeSurface.Invalid`): the door's `aria-invalid`. */
+  invalid?: boolean;
   autofocus?: boolean;
   /** The caret's ink (C# `CodeSurface.CaretColor`) — an editor on an inverse slab writes with an
    * ink of its own, and the page theme's would vanish into the slab. The selection needs none here:

@@ -369,6 +369,24 @@ internal sealed partial class WebLoweringVisitor
         foreach (var text in (ReadOnlySpan<string>)["beforeinput", "compositionupdate", "compositionend"])
             door.CustomEvents[text] = ClientDispatches;
         element.Children.Add(door);
+        // Invalid, and why (#1078, TS twin: lowerCodeSurface): a state, and the description a text entry's
+        // twin gives (LowerTextEntry), hidden, named by the door's aria-describedby and present from the first
+        // paint, so a description that appears changes attributes rather than the surface's shape. The
+        // component that shows the words announces them itself.
+        if (surface.Invalid) input["aria-invalid"] = "true";
+        var description = new RealizedElement("span")
+        {
+            ClassName = "eq-desc",
+            RawAttributes = new Dictionary<string, string> { ["hidden"] = "" },
+        };
+        if (surface.Description is { Length: > 0 } words)
+        {
+            var descriptionId = $"eq-desc-{StyleAtomizer.Hash(words)}";
+            description.RawAttributes["id"] = descriptionId;
+            description.InnerHtml = words;
+            input["aria-describedby"] = descriptionId;
+        }
+        element.Children.Add(description);
         // What the surface EXPLAINS (TS twin: lowerCodeSurface): each note over the code and the caret,
         // at its start and top in the surface's coordinates. A card shows as a pointer rests or a key
         // asks, so a page rarely carries one from the server; written when it does, as the list is. Its

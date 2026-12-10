@@ -85,8 +85,10 @@ internal sealed partial class SemanticsVisitor
     /// </summary>
     public bool Visit(CodeSurface node, LayoutNode laidOut)
     {
+        // Invalid, and why, as a text entry's field says them (#1078); every shell reads both off the node.
         Announce(new(SemanticRole.CodeField, IdOf(laidOut), laidOut.Bounds,
-            node.Label ?? "", node.Model.Reading.Text, false));
+            node.Label ?? "", node.Model.Reading.Text, false, Invalid: node.Invalid,
+            Description: node.Description is { Length: > 0 } words ? words : null));
         // What the surface OFFERS at its caret is no part of the code's text: after the field it
         // belongs to, its rows announce as options, the one the keyboard is on selected.
         for (var i = 1; i < laidOut.Children.Count; i++) SemanticsTree.Walk(laidOut.Children[i], this);

@@ -370,6 +370,8 @@ public class ComponentParityFixtureTests
             new eQuantic.UI.Components.Calendar(new DateOnly(2026, 7, 17))), NoPresses),
         ("formula-bar", new eQuantic.UI.Spreadsheets.FormulaBar(Editing()), NoPresses),
         ("name-box", new eQuantic.UI.Spreadsheets.NameBox(Editing()), NoPresses),
+        // A Go To that named nothing (#1078): the box invalid and described, and the message in the panel's region.
+        ("name-box-invalid", new eQuantic.UI.Spreadsheets.NameBox(NamedNothing()), NoPresses),
         ("status-bar", new eQuantic.UI.Spreadsheets.StatusBar(Summing()), NoPresses),
         ("status-bar-general", new eQuantic.UI.Spreadsheets.StatusBar(Summing("123456789012", "1", "2")), NoPresses),
         ("status-bar-small", new eQuantic.UI.Spreadsheets.StatusBar(Summing("0.0000000001", "-0.0000000003", "text")), NoPresses),
@@ -782,6 +784,18 @@ public class ComponentParityFixtureTests
 
     /// <summary>A sheet whose B2 is being edited from its value, with part of the entry selected: the cell's
     /// editor draws the entry, the band under the selection and the caret.</summary>
+    /// <summary>A sheet whose name box was given the keyboard, B0 typed into it and Enter pressed: a Go To that
+    /// names nothing, so the box keeps B0 and is invalid.</summary>
+    private static eQuantic.UI.Sheet.SheetController NamedNothing()
+    {
+        var sheet = new eQuantic.UI.Sheet.SheetController(rows: 30, cols: 6);
+        var box = (eQuantic.UI.Primitives.ICodeSurfaceModel)sheet.NameBox;
+        box.FocusChanged(true);
+        box.HandleText("B0");
+        box.HandleKey("Enter", KeyModifiers.None, eQuantic.UI.Primitives.KeyboardConvention.Standard, null);
+        return sheet;
+    }
+
     private static eQuantic.UI.Sheet.SheetController Editing()
     {
         var sheet = new eQuantic.UI.Sheet.SheetController(rows: 30, cols: 6);

@@ -172,6 +172,11 @@ namespace eQuantic.UI.Components
             get { return ResourceManager.GetString("NameBox", Culture)!; }
         }
 
+        internal static string InvalidReference
+        {
+            get { return ResourceManager.GetString("InvalidReference", Culture)!; }
+        }
+
         internal static string RangeSize
         {
             get { return ResourceManager.GetString("RangeSize", Culture)!; }

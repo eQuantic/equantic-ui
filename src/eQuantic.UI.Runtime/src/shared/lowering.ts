@@ -1208,7 +1208,22 @@ function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext, path:
   // kept in step with the model after each render (readAfterRender).
   const reading = model.reading;
   if (reading.text.length > 0) input.children = [textLeaf(reading.text)];
-  surface.children.push(input);
+  // Invalid, and why (#1078, C# twin: LowerCodeSurface): a state, and the description a text entry's twin
+  // gives, hidden, named by the door's aria-describedby and present from the first paint, so a description
+  // that appears changes attributes rather than the surface's shape. The component that shows the words
+  // announces them itself. Keyed beside the door, as the door is.
+  if (node.invalid === true) input.attributes['aria-invalid'] = 'true';
+  const description = element('span', {});
+  prependClass(description, 'eq-desc');
+  description.attributes['hidden'] = '';
+  description.key = `${id}/description`;
+  if (node.description) {
+    const descriptionId = `eq-desc-${hashDeclaration(node.description)}`;
+    description.attributes['id'] = descriptionId;
+    description.children.push(textLeaf(node.description));
+    input.attributes['aria-describedby'] = descriptionId;
+  }
+  surface.children.push(input, description);
 
   // What the surface EXPLAINS (C# twin: LowerCodeSurface): each note over the code and the caret, at
   // its start and top in the surface's coordinates. A note takes the pointer: a press on it is its own,

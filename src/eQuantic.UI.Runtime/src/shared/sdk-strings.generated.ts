@@ -41,6 +41,7 @@ export const sdkNeutralStrings: Record<string, string> = {
   'HiddenLine': "1 hidden line",
   'HiddenLines': "{0} hidden lines",
   'ImplementationsCount': "Implementations ({0})",
+  'InvalidReference': "Reference isn\u0027t valid",
   'LineNumbered': "Line {0}",
   'NameBox': "Name box",
   'NamedWithAffixes': "{0} ({1})",

@@ -9,9 +9,10 @@ namespace eQuantic.UI.Spreadsheets;
 /// Excel's name box, a component the app places beside its grid over the same controller: the active cell's
 /// address, or the size of the range a drag is drawing (<c>5R x 3C</c>, in the app's language), and a way to
 /// go somewhere. A press takes the keyboard with the address selected; Enter goes to a cell, a range, rows
-/// or columns and hands the keyboard back to the grid, or keeps a text that names nothing and marks the box
-/// invalid; Escape puts the address back. A reference wider than the box scrolls, and the caret is kept in
-/// view. F5 and Ctrl+G (⌃G on a Mac) bring the keyboard here from the grid while a name box is mounted.
+/// or columns and hands the keyboard back to the grid, or keeps a text that names nothing, marks the box
+/// invalid and says so under it, seen and heard (#1078); Escape puts the address back. A reference wider than
+/// the box scrolls, and the caret is kept in view. F5 and Ctrl+G (⌃G on a Mac) bring the keyboard here from the
+/// grid while a name box is mounted.
 /// </summary>
 public sealed class NameBox : StatefulComponent
 {
@@ -102,8 +103,11 @@ public sealed class NameBox : StatefulComponent
             OnChanged = () => Controller.Refresh(),
             Label = SdkStrings.NameBox,
             CaretColor = palette.CellText,
+            // A Go To that named nothing: the box is invalid, and described by the words drawn under it (#1078).
+            Invalid = box.Invalid,
+            Description = box.Invalid ? SdkStrings.InvalidReference : null,
         };
-        return new Box(new BoxStyle
+        var field = new Box(new BoxStyle
         {
             Width = _config.Width,
             Height = SizeValue.Fixed(height + 2),
@@ -120,6 +124,31 @@ public sealed class NameBox : StatefulComponent
                 SetState(() => _viewportWidth = width);
             },
         });
+
+        // THE MESSAGE, under the box and over the grid below it: the box stands in a row the grid paints after, so
+        // the words are an anchored panel, which every target draws above the page. The panel is open always and
+        // holds a polite live region, which holds the balloon while the box is invalid and nothing otherwise: a
+        // region added to the page already holding its words is announced by some readers and not by others, so it
+        // is there before them, as a text input's message line is (#1332). It is no dialog, so nothing in it names
+        // the box: the box's own description carries the same words.
+        var invalid = theme.Colors(Variant.Destructive);
+        VisualNode message = box.Invalid
+            ? new Box(new BoxStyle
+            {
+                Background = invalid.Subtle,
+                BorderColor = invalid.Base,
+                BorderWidth = 1f,
+                CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Small)),
+                Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
+                Foreground = invalid.OnSubtle,
+                Content = new ContentStyle { Role = TypeRole.Caption, MaxLines = 1 },
+            }, new Text(SdkStrings.InvalidReference))
+            : new Box();
+        return new Anchored(field, new LiveRegion(message))
+        {
+            Open = true,
+            Placement = AnchorPlacement.BottomStart,
+        };
     }
 
     /// <summary>What the box shows at rest: the size of the range a drag is drawing, or the active cell.</summary>
