@@ -431,6 +431,7 @@ declare global {
 // What a browser can do, registered under the C# interface names — see shared/devices.
 export { registerDeviceCapabilities } from './shared/devices/register';
 export { UiDispatcher } from './shared/devices/ui-dispatcher';
+export { AppLifecycleRelay } from './shared/devices/app-lifecycle';
 export { RouteValues } from './shared/route-values';
 export {
   FileFilter,
