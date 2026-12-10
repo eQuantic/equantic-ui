@@ -32,7 +32,7 @@ export class Dialog extends StatelessComponent {
         let theme = context.theme;
         let slot = ModalTheme.merge(theme.modal, this.style);
         let title: VisualNode = new Box(new BoxStyle({ content: new ContentStyle({ role: 'title' }) }), this.title);
-        if (!context.inFlow) title = new LabelPart(title, { namesContainer: true });
+        if (!context.inFlow) title = new LabelPart(title, true);
         let texts = new Column(slot?.dialogTextGap ?? 8);
         texts.add(title);
         texts.add(new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: 'bodyM', maxLines: 6 }) }), this.content));

@@ -6,7 +6,9 @@ them. The issue types (Epic, Feature, User Story, Task, Bug) are the organizatio
 hierarchy is sub-issues.
 
 Every request goes to `gh api graphql` with the query and its variables as JSON on standard input,
-so no title, body or other text read from GitHub is ever part of a command line.
+so no title, body or other text read from GitHub is ever part of a command line. What gh and git write
+is read as UTF-8, which both write, and never in the locale's code page: on Windows that is cp1252, and
+the first answer that held a character it lacks stopped the report (#2172).
 """
 from __future__ import annotations
 
@@ -29,7 +31,7 @@ def gql(query: str, **variables) -> dict:
     for _ in range(3):
         try:
             result = subprocess.run(["gh", "api", "graphql", "--input", "-"], capture_output=True, text=True,
-                                    input=payload, timeout=90)
+                                    encoding="utf-8", input=payload, timeout=90)
         except subprocess.TimeoutExpired:
             problem = "no answer within 90 seconds"
             continue
@@ -161,7 +163,8 @@ def lines_on_main(ref: str = "origin/main") -> dict:
     out. The clone's main is fetched first, so the history is the repository's."""
     subprocess.run(["git", "fetch", "--quiet", "origin", "main"], capture_output=True)
     log = subprocess.run(["git", "log", "--first-parent", "--diff-merges=first-parent", "--numstat",
-                          "--format=@%cd", "--date=short", ref], capture_output=True, text=True)
+                          "--format=@%cd", "--date=short", ref], capture_output=True, text=True,
+                         encoding="utf-8")
     if log.returncode:
         # Outside a clone of the repository the history is not here: the report goes on without it.
         print(f"The lines on main are left out: git could not read {ref} ({log.stderr.strip()[:80]}).")

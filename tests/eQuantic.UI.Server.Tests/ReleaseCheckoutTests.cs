@@ -74,7 +74,7 @@ public class ReleaseCheckoutTests
 
     private static string? Parent(string checkout)
     {
-        var (code, output, _) = ChildProcess.Run("git", ["-C", checkout, "rev-parse", "--verify", "--quiet", "HEAD^1^{commit}"],
+        var (code, output, _) = ChildProcess.Git(["-C", checkout, "rev-parse", "--verify", "--quiet", "HEAD^1^{commit}"],
             TimeSpan.FromMinutes(1));
         return code == 0 ? output.Trim() : null;
     }
@@ -83,7 +83,7 @@ public class ReleaseCheckoutTests
     {
         string[] all = ["-C", repository, "-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false",
             "-c", "tag.gpgsign=false", .. arguments];
-        var (code, output, error) = ChildProcess.Run("git", all, TimeSpan.FromMinutes(1));
+        var (code, output, error) = ChildProcess.Git(all, TimeSpan.FromMinutes(1));
         code.Should().Be(0, $"git {string.Join(' ', arguments)}: {error}");
         return output;
     }

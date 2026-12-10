@@ -294,8 +294,8 @@ export class TreeView extends StatefulComponent {
         let menuOpen = !(this._menuKey == null);
         let activeNode = active >= 0 ? this._rows[active].node : null;
         let activeFree = !(activeNode == null) && !this._busy.has(activeNode.key);
-        tree = new Shortcut(tree, KeyChord.enter, $eq.delegates.bound(this, this.pressActive), { focusScoped: true, enabled: active >= 0 && !editing && !menuOpen });
-        tree = new Shortcut(tree, new KeyChord('F2'), $eq.delegates.bound(this, this.renameActive), { focusScoped: true, enabled: !(this.onRenamed == null) && activeFree && !editing && !menuOpen });
+        tree = new Shortcut(tree, KeyChord.enter, $eq.delegates.bound(this, this.pressActive), true, active >= 0 && !editing && !menuOpen);
+        tree = new Shortcut(tree, new KeyChord('F2'), $eq.delegates.bound(this, this.renameActive), true, !(this.onRenamed == null) && activeFree && !editing && !menuOpen);
         tree = MenuPanel.withKeys(tree, menuOpen && $eq.collections.count(this._menuItems) > 0, () => this.setState(() => this._menuHighlight = MenuPanel.step(this._menuItems, this._menuHighlight, +1)), () => this.setState(() => this._menuHighlight = MenuPanel.step(this._menuItems, this._menuHighlight, -1)), () => this.chooseMenu(this._menuHighlight));
         let height: any; 
         if (!((height = this.height) != null)) return new Box(new BoxStyle({ width: this.width }), tree);
@@ -420,7 +420,7 @@ export class TreeView extends StatefulComponent {
             if (!focused) this.commit(serial, false);
         } });
         let field: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.surface, borderWidth: 1, borderColor: theme.colors('primary').base, cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(4, 0) }), entry);
-        return new Shortcut(field, KeyChord.escape, () => this.closeEdit(serial), { focusScoped: true });
+        return new Shortcut(field, KeyChord.escape, () => this.closeEdit(serial), true);
     }
 
     childrenOf(node: TreeNode) {
