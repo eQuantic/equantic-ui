@@ -99,6 +99,7 @@ public sealed unsafe class PhotonWindow
     private bool _imeAssociated = true;
     private nint _hoveredCaption;
     private nint _pressedCaption;
+    private WindowLifecycle? _lifecycle;
 
     public PhotonWindow(string className, string title, float width = 800, float height = 600,
         WindowChrome chrome = WindowChrome.Standard, bool resizable = true,
@@ -129,6 +130,10 @@ public sealed unsafe class PhotonWindow
     /// <summary>Text another process handed this window through <c>WM_COPYDATA</c> — the URL a
     /// second instance was launched with, forwarded here so the running app opens it.</summary>
     public Action<string>? OnCopyData { get; set; }
+
+    /// <summary>Where the window reports the app's lifecycle: shown, minimized, activated and destroyed, as
+    /// <see cref="WindowLifecycle"/> reads them (#1566). Null reports nothing.</summary>
+    public AppLifecycleRelay? Lifecycle { get; set; }
 
     /// <summary>
     /// Opens the window and runs the message/render loop until the window closes (or
@@ -270,6 +275,7 @@ public sealed unsafe class PhotonWindow
             Console.WriteLine("[photon] UI Automation and file drops are off: the window's thread is not a single-threaded apartment");
 
         _clock.Start();
+        _lifecycle = Lifecycle is { } relay ? new WindowLifecycle(relay) : null;
         ShowWindow(_hwnd, SW_SHOW);
 
         try
@@ -737,7 +743,20 @@ public sealed unsafe class PhotonWindow
 
             case WM_SIZE:
                 if (wParam != SIZE_MINIMIZED) Resized((int)(lParam & 0xFFFF), (int)((lParam >> 16) & 0xFFFF));
+                // The two other kinds are said to pop-up windows about another window's maximize.
+                if (wParam is SIZE_MINIMIZED or SIZE_RESTORED or SIZE_MAXIMIZED)
+                    _lifecycle?.Minimized(wParam == SIZE_MINIMIZED);
                 return 0;
+
+            // The lifecycle's two other facts, noted on the way to the default procedure, which still shows the
+            // window and moves the keyboard's focus as it always did.
+            case WM_SHOWWINDOW:
+                _lifecycle?.Shown(wParam != 0);
+                break;
+
+            case WM_ACTIVATE:
+                _lifecycle?.Activated((wParam & 0xFFFF) != WA_INACTIVE);
+                break;
 
             case WM_GETMINMAXINFO:
             {
@@ -1015,6 +1034,7 @@ public sealed unsafe class PhotonWindow
                 _fileDrop?.Revoke();
                 _fileDrop = null;
                 _closed = true;
+                _lifecycle?.Destroyed();
                 PostQuitMessage(0);
                 return 0;
         }

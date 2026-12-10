@@ -225,6 +225,8 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     /// </summary>
     protected override void OnDestroy()
     {
+        // Said while the tree is still mounted, so a component hears it before it is unmounted (#1566).
+        AndroidAppLifecycle.Relay.Report(AppLifecycleState.Detached);
         StopFollowingContrast();
         TakeDown();
         base.OnDestroy();
@@ -255,22 +257,32 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     /// is where a capability that lost its hardware to the window that had the focus asks again.</summary>
     internal event Action? Resumed;
 
+    // The app's lifecycle is reported from the same four callbacks (#1566), as AndroidAppLifecycle reads them.
     protected override void OnStart()
     {
         base.OnStart();
+        AndroidAppLifecycle.Relay.Report(AppLifecycleState.Inactive);
         Started?.Invoke();
     }
 
     protected override void OnStop()
     {
         base.OnStop();
+        AndroidAppLifecycle.Relay.Report(AppLifecycleState.Paused);
         Stopped?.Invoke();
     }
 
     protected override void OnResume()
     {
         base.OnResume();
+        AndroidAppLifecycle.Relay.Report(AppLifecycleState.Resumed);
         Resumed?.Invoke();
+    }
+
+    protected override void OnPause()
+    {
+        base.OnPause();
+        AndroidAppLifecycle.Relay.Report(AppLifecycleState.Inactive);
     }
 
     public void SurfaceCreated(ISurfaceHolder holder)
