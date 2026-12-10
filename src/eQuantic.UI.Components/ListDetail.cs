@@ -49,11 +49,13 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class ListDetail : StatelessComponent
 {
-    public ListDetail(Func<VisualNode> list, Func<VisualNode>? detail = null, Action? onBack = null,
-        ListTheme? style = null)
+    public ListDetail(Func<VisualNode> list, Func<VisualNode>? detail = null, Func<VisualNode>? listTitle = null,
+        Func<VisualNode>? title = null, Action? onBack = null, ListTheme? style = null)
     {
         List = list;
         Detail = detail;
+        ListTitle = listTitle;
+        Title = title;
         OnBack = onBack;
         Style = style;
     }
@@ -78,7 +80,7 @@ public sealed class ListDetail : StatelessComponent
     /// <summary>
     /// Builds the detail's title, handed to the bar of the detail pane as its title: beside the back
     /// affordance on a phone, above the detail on a wide window. Any node, so a string reads as it did
-    /// (<c>Title = () =&gt; "Message"</c>) and a glyph beside the words, a count or a logo is the title
+    /// (<c>title: () =&gt; "Message"</c>) and a glyph beside the words, a count or a logo is the title
     /// too, drawn in the bar's title type and heard as the screen's heading. Called once per shape that
     /// shows the detail, like <see cref="Detail"/>, and each call must return a NEW tree. Null draws no
     /// bar, for a detail that carries its own header.

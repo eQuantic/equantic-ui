@@ -34,10 +34,10 @@ public sealed class AppShell : StatefulComponent
         SafeArea(new ListDetail(
             list: () => Inbox.List(_selected, index => SetState(() => _selected = index)),
             detail: _selected is { } chosen ? () => Inbox.Detail(context.Theme, chosen) : null,
+            listTitle: () => "Inbox",
+            title: _selected is { } open ? () => Inbox.Items[open].Title : null,
             onBack: () => SetState(() => _selected = null))
         {
-            ListTitle = () => "Inbox",
-            Title = _selected is { } open ? () => Inbox.Items[open].Title : null,
             Placeholder = EmptyState(Icon(Icons.Mail), "Pick a message",
                 "Choose one on the left and it opens here."),
         }, SafeEdges.Top));
