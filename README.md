@@ -23,6 +23,8 @@
   <sub>Write a component in C#, press Run, and watch it render, compiled by the eqc deployed with the playground, which can trail the newest preview. Nothing to install.</sub>
 </p>
 
+![The same C# components on the web, native desktop, iPhone and Android](assets/readme/hero.gif)
+
 <p align="center">
   <a href="#see-it-running">See it running</a> •
   <a href="#quick-start">Quick Start</a> •
