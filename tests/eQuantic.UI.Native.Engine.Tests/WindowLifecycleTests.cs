@@ -44,6 +44,17 @@ public class WindowLifecycleTests
         heard.Should().Equal(AppLifecycleState.Resumed);
     }
 
+    [WindowsFact]
+    public void HiddenBeforeItWasEverShown_TheWindowSaysNothing()
+    {
+        var (window, heard) = Watched();
+
+        window.Shown(false);
+        window.Minimized(true);
+
+        heard.Should().BeEmpty("the app is detached until its window first shows");
+    }
+
     [WindowsTheory]
     [InlineData(true)]
     [InlineData(false)]

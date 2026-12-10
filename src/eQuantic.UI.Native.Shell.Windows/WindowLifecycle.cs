@@ -28,6 +28,8 @@ internal sealed class WindowLifecycle(AppLifecycleRelay relay)
 
     internal void Shown(bool shown)
     {
+        // Hidden before it was ever shown is no change: the app is still detached, and says nothing.
+        if (shown == _shown) return;
         _shown = shown;
         relay.Report(State);
     }

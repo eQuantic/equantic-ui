@@ -183,15 +183,29 @@ describe('WebAppLifecycle', () => {
     const heard: string[] = [];
     lifecycle.subscribe((state) => heard.push(state));
 
-    const cached = new Event('pagehide') as PageTransitionEvent;
-    Object.defineProperty(cached, 'persisted', { value: true });
-    window.dispatchEvent(cached);
+    // In the order a browser fires them: `pagehide`, THEN the document turned hidden and `visibilitychange`.
+    const leave = (persisted: boolean) => {
+      const event = new Event('pagehide') as PageTransitionEvent;
+      Object.defineProperty(event, 'persisted', { value: persisted });
+      window.dispatchEvent(event);
+      visibility = 'hidden';
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    const back = () => {
+      visibility = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+
+    leave(true);
+    expect(lifecycle.current).toBe('paused');
+    back();
+    expect(lifecycle.current, 'a page in the cache wakes on pageshow, not on its visibility').toBe('paused');
     window.dispatchEvent(new Event('pageshow'));
     document.dispatchEvent(new Event('freeze'));
     document.dispatchEvent(new Event('resume'));
-    const unloaded = new Event('pagehide') as PageTransitionEvent;
-    Object.defineProperty(unloaded, 'persisted', { value: false });
-    window.dispatchEvent(unloaded);
+    leave(false);
+    back();
+    window.dispatchEvent(new Event('pageshow'));
 
     expect(heard).toEqual([
       'inactive', 'hidden', 'paused',
@@ -200,5 +214,6 @@ describe('WebAppLifecycle', () => {
       'hidden', 'inactive', 'resumed',
       'inactive', 'hidden', 'paused', 'detached',
     ]);
+    expect(lifecycle.current, 'nothing takes an unloaded page out of detached').toBe('detached');
   });
 });

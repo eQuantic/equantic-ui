@@ -97,16 +97,38 @@ export class WebAppLifecycle extends AppLifecycleRelay {
     super();
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
     this.report(WebAppLifecycle.read());
-    const follow = () => this.report(WebAppLifecycle.read());
+    // A browser fires `pagehide` BEFORE it turns the document hidden (the HTML standard's "unload a document"),
+    // so the `visibilitychange` that follows must not take a paused page back to hidden, or an unloaded one out
+    // of detached. While the page is frozen or kept in the cache, only `resume` and `pageshow` wake it, and an
+    // unloaded page says nothing more.
+    let suspended = false;
+    let unloaded = false;
+    const follow = () => {
+      if (!suspended && !unloaded) this.report(WebAppLifecycle.read());
+    };
+    const wake = () => {
+      if (unloaded) return;
+      suspended = false;
+      follow();
+    };
     window.addEventListener('focus', follow);
     window.addEventListener('blur', follow);
     document.addEventListener('visibilitychange', follow);
-    document.addEventListener('freeze', () => this.report('paused'));
-    document.addEventListener('resume', follow);
-    window.addEventListener('pagehide', (event) =>
-      this.report((event as PageTransitionEvent).persisted ? 'paused' : 'detached'),
-    );
-    window.addEventListener('pageshow', follow);
+    document.addEventListener('freeze', () => {
+      suspended = true;
+      this.report('paused');
+    });
+    document.addEventListener('resume', wake);
+    window.addEventListener('pagehide', (event) => {
+      if ((event as PageTransitionEvent).persisted) {
+        suspended = true;
+        this.report('paused');
+      } else {
+        unloaded = true;
+        this.report('detached');
+      }
+    });
+    window.addEventListener('pageshow', wake);
   }
 
   private static read(): AppLifecycleStateValue {
