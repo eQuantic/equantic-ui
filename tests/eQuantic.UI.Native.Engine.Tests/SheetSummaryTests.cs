@@ -8,8 +8,9 @@ using Xunit;
 namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
-/// What the status bar sums (#984): the cells in use the ranges cover, counted once, and the plain numbers
-/// among them read in the page's culture until values are typed, with their sum and their average.
+/// What the status bar sums (#984): the cells in use the ranges cover, counted once, and the numbers and dates
+/// among them, their values read in the page's culture when they were written (#987), with their sum and their
+/// average.
 /// </summary>
 public class SheetSummaryTests
 {
@@ -37,30 +38,51 @@ public class SheetSummaryTests
     public void Portuguese_ReadsItsDecimalComma()
     {
         var sheet = new SheetController(100, 10);
-        sheet.Document.SetCell(Cell("B2"), "7,01");
-        sheet.Document.SetCell(Cell("B3"), "14,02");
-        sheet.Document.SetCell(Cell("B4"), "texto");
-        sheet.Selection = new SheetRange(Cell("B2"), Cell("B4"));
-
-        var summary = InCulture("pt-BR", () => sheet.Summary);
+        var summary = InCulture("pt-BR", () =>
+        {
+            sheet.Document.SetCell(Cell("B2"), "7,01");
+            sheet.Document.SetCell(Cell("B3"), "14,02");
+            sheet.Document.SetCell(Cell("B4"), "texto");
+            sheet.Selection = new SheetRange(Cell("B2"), Cell("B4"));
+            return sheet.Summary;
+        });
 
         summary.Should().Be(new SheetSummary(3, 2, 21.03m, 10.515m));
     }
 
     [Fact]
-    public void English_ReadsAPlainNumber_AndNoThousandsSeparator()
+    public void English_ReadsItsGroups_AndNotACommaThatGroupsNothing()
     {
         var sheet = new SheetController(100, 10);
-        sheet.Document.SetCell(Cell("B2"), "7,01");
-        sheet.Document.SetCell(Cell("B3"), "2.5");
-        sheet.Document.SetCell(Cell("B4"), "-1e2");
-        sheet.Selection = new SheetRange(Cell("B2"), Cell("B4"));
+        var summary = InCulture("en-US", () =>
+        {
+            sheet.Document.SetCell(Cell("B2"), "7,01");
+            sheet.Document.SetCell(Cell("B3"), "2.5");
+            sheet.Document.SetCell(Cell("B4"), "-1e2");
+            sheet.Document.SetCell(Cell("B5"), "1,000");
+            sheet.Selection = new SheetRange(Cell("B2"), Cell("B5"));
+            return sheet.Summary;
+        });
 
-        var summary = InCulture("en-US", () => sheet.Summary);
+        summary.Count.Should().Be(4);
+        summary.Numbers.Should().Be(3, "`7,01` is text where the comma groups thousands, and `1,000` is a thousand");
+        summary.Sum.Should().Be(902.5m);
+    }
 
-        summary.Count.Should().Be(3);
-        summary.Numbers.Should().Be(2, "`7,01` is text where the comma is a thousands separator");
-        summary.Sum.Should().Be(-97.5m);
+    [Fact]
+    public void ADate_CountsAsANumber_AndABooleanDoesNot()
+    {
+        var sheet = new SheetController(100, 10);
+        var summary = InCulture("en-US", () =>
+        {
+            sheet.Document.SetCell(Cell("B2"), "1/1/2026");
+            sheet.Document.SetCell(Cell("B3"), "TRUE");
+            sheet.Document.SetCell(Cell("B4"), "1");
+            sheet.Selection = new SheetRange(Cell("B2"), Cell("B4"));
+            return sheet.Summary;
+        });
+
+        summary.Should().Be(new SheetSummary(3, 2, 46024, 23012), "the first of January 2026 is Excel's serial 46023");
     }
 
     [Fact]
@@ -176,14 +198,18 @@ public class SheetSummaryTests
     }
 
     [Fact]
-    public void AChangeOfCulture_ReadsTheNumbersAgain()
+    public void AChangeOfCulture_KeepsTheValuesRead()
     {
         var sheet = new SheetController(100, 10);
-        sheet.Document.SetCell(Cell("B2"), "7,01");
-        sheet.Document.SetCell(Cell("B3"), "14,02");
+        InCulture("pt-BR", () =>
+        {
+            sheet.Document.SetCell(Cell("B2"), "7,01");
+            sheet.Document.SetCell(Cell("B3"), "14,02");
+            return 0;
+        });
         sheet.Selection = new SheetRange(Cell("B2"), Cell("B3"));
 
-        InCulture("pt-BR", () => sheet.Summary).Numbers.Should().Be(2);
-        InCulture("en-US", () => sheet.Summary).Numbers.Should().Be(0, "a comma is no decimal point in en-US");
+        InCulture("en-US", () => sheet.Summary).Should().Be(new SheetSummary(2, 2, 21.03m, 10.515m),
+            "a value is read when it is written, as Excel keeps it");
     }
 }
