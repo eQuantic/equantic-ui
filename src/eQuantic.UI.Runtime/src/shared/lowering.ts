@@ -92,6 +92,7 @@ import {
 import type {
   BoxNode,
   BoxStyleValue,
+  ComponentNode,
   ContentStyleValue,
   ColorTokenValue,
   ColorValue,
@@ -182,6 +183,7 @@ import type {
   TableViewportNode,
   VisualNodeValue,
 } from './nodes';
+import type { NodeKind } from './node-kinds.generated';
 import type { BoxAreaValue, KeyboardConventionValue, TextDirectionValue, TextEntryKindValue, TileRepeatValue } from './enums.generated';
 import { readsRightToLeft } from '../dom/reading-direction';
 import { declareShortcut, shortcutMark, TAKES_KEY_FIRST } from '../dom/shortcuts';
@@ -673,63 +675,14 @@ function lowerNode(
     : lowerRecorded(position, inputsOf(context, horizontalAxis, path), () =>
         decorate(node, lowerNodeKind(node, context, horizontalAxis, path)),
       );
-  if (lowered) settleParts(node, lowered, mark, path);
-  return lowered;
-}
-
-/**
- * What `node` is to the parts lowered under it (#1916, C# twin: `Settle`): a part waits for the nameable it reaches; a
- * container that names itself, or a nameable control, takes the parts inside it; a layer that is no dialog drops them;
- * anything else hands them the one candidate control it holds, or leaves them to the node above. An anchored panel is
- * settled where it is built (`buildAnchorPanel`), since it is no node.
- */
-function settleParts(node: VisualNodeValue, lowered: HtmlNode, mark: PartsMark, path: string): void {
-  switch (node.nodeKind) {
-    case 'labelPart':
-      partLowered(mark, false, lowered, `eq-label-${pathScope(path)}`, (node as unknown as LabelPartNode).namesContainer === true);
-      return;
-    case 'descriptionPart':
-      partLowered(mark, true, lowered, `eq-desc-${pathScope(path)}`, false);
-      return;
-    case 'group':
-    case 'liveRegion':
-      containerLowered(mark, lowered);
-      return;
-    case 'overlay': {
-      const overlay = node as unknown as OverlayNode;
-      if (overlay.modal !== false && overlay.open !== false) containerLowered(mark, lowered);
-      else boundaryLowered(mark);
-      return;
-    }
-    case 'textEntry':
-      controlLowered(mark, textControlOf(lowered) ?? lowered, !!(node as TextEntryNode).label);
-      return;
-    case 'pressable': {
-      const pressable = node as PressableNode;
-      const role = pressable.role;
-      if (role === 'checkbox' || role === 'radio' || role === 'switch') controlLowered(mark, lowered, !!pressable.label);
-      else otherLowered(mark, node.nodeKind);
-      return;
-    }
-    case 'adjustable': {
-      // A radio group is named as a field is, by the one part beside it, its heading (#1607).
-      const adjustable = node as AdjustableNode;
-      if (adjustable.role === 'radiogroup') controlLowered(mark, lowered, !!adjustable.label);
-      else otherLowered(mark, node.nodeKind);
-      return;
-    }
-    case 'anchored': {
-      // A combobox: the trigger a listbox hangs from, whose element took the role when the node was lowered (C# twin,
-      // #2061). A text entry at the anchor is named through the entry, and is a control already.
-      const anchored = node as unknown as AnchoredNode;
-      const combobox = anchored.panelRole === 'listbox' && anchored.anchor.nodeKind === 'pressable' ? comboboxOf(lowered) : null;
-      if (combobox) controlLowered(mark, combobox, !!(anchored.anchor as PressableNode).label);
-      else otherLowered(mark, node.nodeKind);
-      return;
-    }
-    default:
-      otherLowered(mark, node.nodeKind);
+  if (lowered) {
+    // What the node is to the parts lowered under it (#1916): its strategy says, and a node that says nothing
+    // hands them on (`otherLowered`). A foreign node has no kind, so no strategy.
+    const settle = node.nodeKind === undefined ? undefined : strategyOf(node.nodeKind)?.settle;
+    if (settle) settle(node as never, lowered, mark, path);
+    else otherLowered(mark, node.nodeKind);
   }
+  return lowered;
 }
 
 /**
@@ -872,21 +825,10 @@ function lowerNodeKind(
   // than for a case the union does not have.
   const foreign = node as { nodeKind?: string; render?: () => HtmlNode };
 
-  // A container's rule waiting for what a component builds (C# `Lower`, #738): an AdaptiveNode is
-  // placed like one written in the container, and anything but another component ends the wait.
-  const rule = walkState.placing;
-  if (rule) {
-    if (foreign.nodeKind === 'adaptive') {
-      walkState.placing = null;
-      return lowerAdaptive(
-        node as unknown as AdaptiveNodeValue,
-        path,
-        (arm, armPath) => placeChild(arm, armPath, context, rule),
-        context,
-      );
-    }
-    if (!buildsItsOwnNode(node)) walkState.placing = null;
-  }
+  // A container's rule waiting for what a component builds (C# `Lower`, #738): anything but another component
+  // ends the wait. An AdaptiveNode takes the rule itself (its strategy), and is placed like one written in the
+  // container.
+  if (walkState.placing && foreign.nodeKind !== 'adaptive' && !buildsItsOwnNode(node)) walkState.placing = null;
 
   if (foreign.nodeKind === undefined) {
     // NOTHING TO SAY ABOUT THE WALK: the realizer does not enter an HtmlElement either. A component
@@ -894,163 +836,264 @@ function lowerNodeKind(
     return typeof foreign.render === 'function' ? plainNode(foreign.render()) : null;
   }
 
-  switch (node.nodeKind) {
-    case 'box':
-      return lowerBox(node as BoxNode, context, path);
-    case 'row':
-    case 'column':
-      return lowerFlex(node as FlexNodeValue, context, path);
-    case 'text':
-      return lowerText(node as TextNode, context);
-    case 'textEntry':
-      return lowerTextEntry(node as TextEntryNode, context);
-    case 'overlay':
-      return lowerOverlay(node as OverlayNode, context, path);
-    case 'pressable':
-      return lowerPressable(node as PressableNode, context, path);
-    case 'flexible':
-      return lowerFlexible(node as FlexibleNode, context, horizontalAxis, path);
-    case 'spacer':
-      return lowerSpacer(node as SpacerNode, horizontalAxis);
-    case 'sheetSurface':
-      return lowerSheetSurface(node as unknown as SheetSurfaceNode, context, horizontalAxis, path);
-    case 'scrollView':
-      return lowerScrollView(node as ScrollViewNode, context, horizontalAxis, path);
-    case 'tableViewport':
-      return lowerTableViewport(node as unknown as TableViewportNode, context, path);
-    case 'tableViewCell':
-      // Outside a viewport a cell has nothing to be placed against: it is its child (C# twin).
-      return lowerNode((node as unknown as TableViewCellNode).child, context, horizontalAxis, path + '/0');
-    case 'loopMotion':
-      return lowerLoopMotion(node as LoopMotionNode, context, path);
-    case 'presence':
-      return lowerPresence(node as PresenceNode, context, horizontalAxis, path);
-    case 'dragDismiss':
-      return lowerDragDismiss(node as DragDismissNode, context, horizontalAxis, path);
-    case 'draggable':
-      return lowerDraggable(node as DraggableNode, context, horizontalAxis, path);
-    case 'link':
-      return lowerLink(node as LinkNode, context, path);
-    case 'cameraPreview':
-      return lowerCameraPreview(node as unknown as CameraPreviewNode);
-    case 'webFrame':
-      return lowerWebFrame(node as unknown as WebFrameNode, context);
-    case 'codeSurface':
-      return lowerCodeSurface(node as unknown as CodeSurfaceNode, context, path);
-    case 'image':
-      return lowerImage(node as ImageNode);
-    case 'icon':
-      return lowerIcon(node as IconNode, context);
-    // C# twin: a vector IS an icon free of the §07 size whitelist, and free of the square box.
-    case 'vector': {
-      const vector = node as unknown as VectorNode;
-      return lowerGlyph(
-        vector.glyph,
-        vector.size,
-        vector.height ?? vector.size,
-        vector.color ?? null,
-        vector.label ?? null,
-      );
-    }
-    // C# twin (W3): the app's own shapes as inline SVG, in call order.
-    case 'canvas':
-      return lowerCanvas(node as unknown as CanvasNodeValue, context);
-    // C# twin (#1555): the builder's box, empty until the browser has measured the room it is given.
-    case 'layoutBuilder':
-      return lowerLayoutBuilder(node as unknown as LayoutBuilderValue, context, path);
-    // C# twin (#1556): the children in wrappers at the box's origin, placed after the pass by the app's delegate.
-    case 'customMultiChildLayout': {
-      const layout = node as unknown as CustomMultiChildLayoutValue;
-      return lowerCustomLayout(layout, layout.delegate, layout.children ?? [], context, path);
-    }
-    case 'customSingleChildLayout': {
-      const layout = node as unknown as CustomSingleChildLayoutValue;
-      return lowerCustomLayout(layout, layout.multiChildDelegate, [layout.laidOutChild], context, path);
-    }
-    // Outside a custom layout an id says nothing, and the node is its child's.
-    case 'layoutId':
-      return lowerNode((node as unknown as LayoutIdValue).child, context, horizontalAxis, path + '/0');
-    // C# twin: artwork stays VECTOR in the DOM — one <path> per shape, the paint the file chose.
-    case 'drawing':
-      return lowerDrawing(node as unknown as DrawingNode);
-    case 'spinner':
-      return lowerSpinner(node as SpinnerNode);
-    case 'stack':
-      return lowerStack(node as StackNode, context, path);
-    case 'grid':
-      return lowerGrid(node as unknown as GridNode, context, path);
-    case 'adaptive':
-      // Reached from a parent with no rule of its own for a direct child — the arms lower as the
-      // node was asked to, on the same axis. A flex, a grid and a stack place them themselves.
-      return lowerAdaptive(
-        node as unknown as AdaptiveNodeValue,
-        path,
-        (arm, armPath) => lowerNode(arm, context, horizontalAxis, armPath),
-        context,
-      );
-    case 'shortcut':
-      return lowerShortcut(node as unknown as ShortcutNode, context, horizontalAxis, path);
-    case 'pinned':
-      return lowerPinned(node as unknown as PinnedNode, context, path);
-    case 'safeArea':
-      return lowerSafeArea(node as unknown as SafeAreaNode, context, path);
-    case 'anchored':
-      return lowerAnchored(node as unknown as AnchoredNode, context, path);
-    case 'adjustable':
-      return lowerAdjustable(node as unknown as AdjustableNode, context, path);
-    case 'progress':
-      return lowerProgress(node as unknown as ProgressNode, context, path);
-    case 'liveRegion':
-      return lowerLiveRegion(node as unknown as LiveRegionNode, context, path);
-    case 'group':
-      return lowerGroup(node as unknown as GroupNode, context, path);
-    case 'mergeSemantics':
-      return lowerMergeSemantics(node as unknown as MergeSemanticsNode, context, path);
-    case 'excludeSemantics':
-      return lowerExcludeSemantics(node as unknown as ExcludeSemanticsNode, context, path);
-    case 'labelPart':
-      return lowerPart(node as unknown as LabelPartNode, context, path);
-    case 'descriptionPart':
-      return lowerPart(node as unknown as DescriptionPartNode, context, path);
-    case 'semantics':
-      return lowerSemantics(node as unknown as SemanticsNode, context, path);
-    case 'navigable':
-      return lowerNavigable(node as unknown as NavigableNode, context, path);
-    case 'hoverable':
-      return lowerHoverable(node as unknown as HoverableNode, context, path);
-    case 'dropTarget':
-      return lowerDropTarget(node as unknown as DropTargetNode, context, path);
-    case 'contextTarget':
-      return lowerContextTarget(node as unknown as ContextTargetNode, context, path);
-    case 'listener':
-      return lowerListener(node as unknown as ListenerNode, context, path);
-    case 'rawGestureDetector':
-      return lowerRawGestureDetector(node as unknown as RawGestureDetectorNode, context, path);
-    case 'sortable':
-      return lowerSortable(node as unknown as SortableNode, context, horizontalAxis, path);
-    case 'sortableItem':
-      return lowerSortableItem(node as unknown as SortableItemNode, context, horizontalAxis, path);
-    case 'dropZone':
-      return lowerDropZone(node as unknown as DropZoneNode, context, horizontalAxis, path);
-    case 'dragItem':
-      return lowerDragItem(node as unknown as DragItemNode, context, horizontalAxis, path);
-    case 'simulated':
-      return lowerSimulated(node as unknown as SimulatedNode, context, horizontalAxis, path);
-    case 'opacityMask':
-      return lowerOpacityMask(node as unknown as OpacityMaskNode, context, path);
-    case 'inFlow':
-      return lowerInFlow(node as unknown as InFlowNode, context, horizontalAxis, path);
-    // An inherited component holds a value for its subtree and draws nothing of its own: every pass
-    // draws its child as if it were not there (the C# `WebLoweringVisitor`). Who depends on its value
-    // is the element engine's to track, which drives the browser from E3b.
-    case 'inherited':
-      return lowerInherited(node as unknown as InheritedNode, context, horizontalAxis, path);
-    case 'inView':
-      return lowerInView(node as unknown as InViewNode, context, horizontalAxis, path);
-    case 'positioned':
-      // Outside a Stack there is no anchor frame — degrade to the child (parity with the realizers).
-      return lowerNode((node as PositionedNode).child, context, horizontalAxis, path + '/0');
-    case 'component': {
+  const strategy = strategyOf(node.nodeKind);
+  // THE DOOR CLOSED, at run time. `nodeKind` is the generated NodeKind union and STRATEGIES has a key for
+  // every member of it, so this is reached only by a value that lied about its type (a node from a bundle
+  // this one has never heard of). The compile-time half is the table's own type.
+  if (!strategy) return assertNever(node.nodeKind as never, 'node kind');
+  return strategy.lower(node as never, context, horizontalAxis, path);
+}
+
+// ---- the table: one strategy per node kind ----------------------------------------------------------
+
+/**
+ * Each node kind's interface in `nodes.ts`. A kind with no key is a type error where `NodeOfKind` indexes it, and
+ * one whose interface names another kind is one in `NodeKindsAgree`, so the table below is typed over the very
+ * kinds the vocabulary declares.
+ */
+interface NodeOfKindMap {
+  adaptive: AdaptiveNodeValue;
+  adjustable: AdjustableNode;
+  anchored: AnchoredNode;
+  box: BoxNode;
+  cameraPreview: CameraPreviewNode;
+  canvas: CanvasNodeValue;
+  codeSurface: CodeSurfaceNode;
+  column: FlexNodeValue;
+  component: ComponentNode;
+  contextTarget: ContextTargetNode;
+  customMultiChildLayout: CustomMultiChildLayoutValue;
+  customSingleChildLayout: CustomSingleChildLayoutValue;
+  descriptionPart: DescriptionPartNode;
+  dragDismiss: DragDismissNode;
+  dragItem: DragItemNode;
+  draggable: DraggableNode;
+  drawing: DrawingNode;
+  dropTarget: DropTargetNode;
+  dropZone: DropZoneNode;
+  excludeSemantics: ExcludeSemanticsNode;
+  flexible: FlexibleNode;
+  grid: GridNode;
+  group: GroupNode;
+  hoverable: HoverableNode;
+  icon: IconNode;
+  image: ImageNode;
+  inFlow: InFlowNode;
+  inView: InViewNode;
+  inherited: InheritedNode;
+  labelPart: LabelPartNode;
+  layoutBuilder: LayoutBuilderValue;
+  layoutId: LayoutIdValue;
+  link: LinkNode;
+  listener: ListenerNode;
+  liveRegion: LiveRegionNode;
+  loopMotion: LoopMotionNode;
+  mergeSemantics: MergeSemanticsNode;
+  navigable: NavigableNode;
+  opacityMask: OpacityMaskNode;
+  overlay: OverlayNode;
+  pinned: PinnedNode;
+  positioned: PositionedNode;
+  presence: PresenceNode;
+  pressable: PressableNode;
+  progress: ProgressNode;
+  rawGestureDetector: RawGestureDetectorNode;
+  row: FlexNodeValue;
+  safeArea: SafeAreaNode;
+  scrollView: ScrollViewNode;
+  semantics: SemanticsNode;
+  sheetSurface: SheetSurfaceNode;
+  shortcut: ShortcutNode;
+  simulated: SimulatedNode;
+  sortable: SortableNode;
+  sortableItem: SortableItemNode;
+  spacer: SpacerNode;
+  spinner: SpinnerNode;
+  stack: StackNode;
+  tableViewCell: TableViewCellNode;
+  tableViewport: TableViewportNode;
+  text: TextNode;
+  textEntry: TextEntryNode;
+  vector: VectorNode;
+  webFrame: WebFrameNode;
+}
+
+/** The node a kind's strategy lowers. */
+type NodeOfKind<K extends NodeKind> = NodeOfKindMap[K];
+
+type MustBeTrue<T extends true> = T;
+
+/** True only while every kind's interface in `NodeOfKindMap` declares that kind (`nodeKind: 'box'`). */
+export type NodeKindsAgree = MustBeTrue<{ [K in NodeKind]: K extends NodeOfKind<K>['nodeKind'] ? true : false }[NodeKind]>;
+
+/**
+ * How one kind of node is lowered (C# twin: the kind's `Visit` of `WebLoweringVisitor`). `lower` writes the node's
+ * element, and `settle`, for the kinds the naming walk (#1916) has something to say about, says what the node is to
+ * the parts lowered under it: a part waits for the nameable it reaches; a container that names itself, or a nameable
+ * control, takes the parts inside it; a layer that is no dialog drops them. A kind with no `settle` hands them the one
+ * candidate control it holds, or leaves them to the node above (`otherLowered`).
+ */
+interface LoweringStrategy<K extends NodeKind> {
+  lower: (node: NodeOfKind<K>, context: LoweringContext, horizontalAxis: boolean | null, path: string) => HtmlNode | null;
+  settle?: (node: NodeOfKind<K>, lowered: HtmlNode, mark: PartsMark, path: string) => void;
+}
+
+const flexStrategy: LoweringStrategy<'row' | 'column'> = {
+  lower: (node, context, _horizontalAxis, path) => lowerFlex(node, context, path),
+};
+
+const partStrategy = (own: boolean): LoweringStrategy<'labelPart' | 'descriptionPart'> => ({
+  lower: (node, context, _horizontalAxis, path) => lowerPart(node, context, path),
+  settle: (node, lowered, mark, path) =>
+    own
+      ? partLowered(mark, false, lowered, `eq-label-${pathScope(path)}`, (node as LabelPartNode).namesContainer === true)
+      : partLowered(mark, true, lowered, `eq-desc-${pathScope(path)}`, false),
+});
+
+/** A container that names itself, or a node that holds one (a group, a live region). */
+const containerSettle = (_node: unknown, lowered: HtmlNode, mark: PartsMark): void => containerLowered(mark, lowered);
+
+/**
+ * Every kind the vocabulary declares, or `tsc` fails naming the one with no entry: the browser's half of "one door per
+ * node", which was the `assertNever` of a switch (docs/VOCABULARY-DISPATCH-PLAN.md). The C# realizers get the same
+ * guarantee from a visitor, which the client cannot have because class names do not survive bundling.
+ */
+const STRATEGIES = {
+  box: { lower: (node, context, _horizontalAxis, path) => lowerBox(node, context, path) },
+  row: flexStrategy,
+  column: flexStrategy,
+  text: { lower: (node, context) => lowerText(node, context) },
+  textEntry: {
+    lower: (node, context) => lowerTextEntry(node, context),
+    settle: (node, lowered, mark) => controlLowered(mark, textControlOf(lowered) ?? lowered, !!node.label),
+  },
+  overlay: {
+    lower: (node, context, _horizontalAxis, path) => lowerOverlay(node, context, path),
+    settle: (node, lowered, mark) => {
+      if (node.modal !== false && node.open !== false) containerLowered(mark, lowered);
+      else boundaryLowered(mark);
+    },
+  },
+  pressable: {
+    lower: (node, context, _horizontalAxis, path) => lowerPressable(node, context, path),
+    settle: (node, lowered, mark) => {
+      const role = node.role;
+      if (role === 'checkbox' || role === 'radio' || role === 'switch') controlLowered(mark, lowered, !!node.label);
+      else otherLowered(mark, node.nodeKind);
+    },
+  },
+  flexible: { lower: (node, context, horizontalAxis, path) => lowerFlexible(node, context, horizontalAxis, path) },
+  spacer: { lower: (node, _context, horizontalAxis) => lowerSpacer(node, horizontalAxis) },
+  sheetSurface: { lower: (node, context, horizontalAxis, path) => lowerSheetSurface(node, context, horizontalAxis, path) },
+  scrollView: { lower: (node, context, horizontalAxis, path) => lowerScrollView(node, context, horizontalAxis, path) },
+  tableViewport: { lower: (node, context, _horizontalAxis, path) => lowerTableViewport(node, context, path) },
+  // Outside a viewport a cell has nothing to be placed against: it is its child (C# twin).
+  tableViewCell: { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') },
+  loopMotion: { lower: (node, context, _horizontalAxis, path) => lowerLoopMotion(node, context, path) },
+  presence: { lower: (node, context, horizontalAxis, path) => lowerPresence(node, context, horizontalAxis, path) },
+  dragDismiss: { lower: (node, context, horizontalAxis, path) => lowerDragDismiss(node, context, horizontalAxis, path) },
+  draggable: { lower: (node, context, horizontalAxis, path) => lowerDraggable(node, context, horizontalAxis, path) },
+  link: { lower: (node, context, _horizontalAxis, path) => lowerLink(node, context, path) },
+  cameraPreview: { lower: (node) => lowerCameraPreview(node) },
+  webFrame: { lower: (node, context) => lowerWebFrame(node, context) },
+  codeSurface: { lower: (node, context, _horizontalAxis, path) => lowerCodeSurface(node, context, path) },
+  image: { lower: (node) => lowerImage(node) },
+  icon: { lower: (node, context) => lowerIcon(node, context) },
+  // C# twin: a vector IS an icon free of the §07 size whitelist, and free of the square box.
+  vector: {
+    lower: (node) =>
+      lowerGlyph(node.glyph, node.size, node.height ?? node.size, node.color ?? null, node.label ?? null),
+  },
+  // C# twin (W3): the app's own shapes as inline SVG, in call order.
+  canvas: { lower: (node, context) => lowerCanvas(node, context) },
+  // C# twin (#1555): the builder's box, empty until the browser has measured the room it is given.
+  layoutBuilder: { lower: (node, context, _horizontalAxis, path) => lowerLayoutBuilder(node, context, path) },
+  // C# twin (#1556): the children in wrappers at the box's origin, placed after the pass by the app's delegate.
+  customMultiChildLayout: {
+    lower: (node, context, _horizontalAxis, path) =>
+      lowerCustomLayout(node, node.delegate, node.children ?? [], context, path),
+  },
+  customSingleChildLayout: {
+    lower: (node, context, _horizontalAxis, path) =>
+      lowerCustomLayout(node, node.multiChildDelegate, [node.laidOutChild], context, path),
+  },
+  // Outside a custom layout an id says nothing, and the node is its child's.
+  layoutId: { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') },
+  // C# twin: artwork stays VECTOR in the DOM — one <path> per shape, the paint the file chose.
+  drawing: { lower: (node) => lowerDrawing(node) },
+  spinner: { lower: (node) => lowerSpinner(node) },
+  stack: { lower: (node, context, _horizontalAxis, path) => lowerStack(node, context, path) },
+  grid: { lower: (node, context, _horizontalAxis, path) => lowerGrid(node, context, path) },
+  adaptive: {
+    // A container placing it waits for it with a rule, and it is placed like one written in the container; a
+    // parent with no rule of its own for a direct child has it lowered as asked, on the same axis (a flex, a grid
+    // and a stack place their children themselves).
+    lower: (node, context, horizontalAxis, path) => {
+      const rule = walkState.placing;
+      if (rule) {
+        walkState.placing = null;
+        return lowerAdaptive(node, path, (arm, armPath) => placeChild(arm, armPath, context, rule), context);
+      }
+      return lowerAdaptive(node, path, (arm, armPath) => lowerNode(arm, context, horizontalAxis, armPath), context);
+    },
+  },
+  shortcut: { lower: (node, context, horizontalAxis, path) => lowerShortcut(node, context, horizontalAxis, path) },
+  pinned: { lower: (node, context, _horizontalAxis, path) => lowerPinned(node, context, path) },
+  safeArea: { lower: (node, context, _horizontalAxis, path) => lowerSafeArea(node, context, path) },
+  anchored: {
+    lower: (node, context, _horizontalAxis, path) => lowerAnchored(node, context, path),
+    // A combobox: the trigger a listbox hangs from, whose element took the role when the node was lowered (C# twin,
+    // #2061). A text entry at the anchor is named through the entry, and is a control already.
+    settle: (node, lowered, mark) => {
+      const combobox = node.panelRole === 'listbox' && node.anchor.nodeKind === 'pressable' ? comboboxOf(lowered) : null;
+      if (combobox) controlLowered(mark, combobox, !!(node.anchor as PressableNode).label);
+      else otherLowered(mark, node.nodeKind);
+    },
+  },
+  adjustable: {
+    lower: (node, context, _horizontalAxis, path) => lowerAdjustable(node, context, path),
+    // A radio group is named as a field is, by the one part beside it, its heading (#1607).
+    settle: (node, lowered, mark) => {
+      if (node.role === 'radiogroup') controlLowered(mark, lowered, !!node.label);
+      else otherLowered(mark, node.nodeKind);
+    },
+  },
+  progress: { lower: (node, context, _horizontalAxis, path) => lowerProgress(node, context, path) },
+  liveRegion: {
+    lower: (node, context, _horizontalAxis, path) => lowerLiveRegion(node, context, path),
+    settle: containerSettle,
+  },
+  group: {
+    lower: (node, context, _horizontalAxis, path) => lowerGroup(node, context, path),
+    settle: containerSettle,
+  },
+  mergeSemantics: { lower: (node, context, _horizontalAxis, path) => lowerMergeSemantics(node, context, path) },
+  excludeSemantics: { lower: (node, context, _horizontalAxis, path) => lowerExcludeSemantics(node, context, path) },
+  labelPart: partStrategy(true),
+  descriptionPart: partStrategy(false),
+  semantics: { lower: (node, context, _horizontalAxis, path) => lowerSemantics(node, context, path) },
+  navigable: { lower: (node, context, _horizontalAxis, path) => lowerNavigable(node, context, path) },
+  hoverable: { lower: (node, context, _horizontalAxis, path) => lowerHoverable(node, context, path) },
+  dropTarget: { lower: (node, context, _horizontalAxis, path) => lowerDropTarget(node, context, path) },
+  contextTarget: { lower: (node, context, _horizontalAxis, path) => lowerContextTarget(node, context, path) },
+  listener: { lower: (node, context, _horizontalAxis, path) => lowerListener(node, context, path) },
+  rawGestureDetector: { lower: (node, context, _horizontalAxis, path) => lowerRawGestureDetector(node, context, path) },
+  sortable: { lower: (node, context, horizontalAxis, path) => lowerSortable(node, context, horizontalAxis, path) },
+  sortableItem: { lower: (node, context, horizontalAxis, path) => lowerSortableItem(node, context, horizontalAxis, path) },
+  dropZone: { lower: (node, context, horizontalAxis, path) => lowerDropZone(node, context, horizontalAxis, path) },
+  dragItem: { lower: (node, context, horizontalAxis, path) => lowerDragItem(node, context, horizontalAxis, path) },
+  simulated: { lower: (node, context, horizontalAxis, path) => lowerSimulated(node, context, horizontalAxis, path) },
+  opacityMask: { lower: (node, context, _horizontalAxis, path) => lowerOpacityMask(node, context, path) },
+  inFlow: { lower: (node, context, horizontalAxis, path) => lowerInFlow(node, context, horizontalAxis, path) },
+  // An inherited component holds a value for its subtree and draws nothing of its own: every pass
+  // draws its child as if it were not there (the C# `WebLoweringVisitor`). Who depends on its value
+  // is the element engine's to track, which drives the browser from E3b.
+  inherited: { lower: (node, context, horizontalAxis, path) => lowerInherited(node, context, horizontalAxis, path) },
+  inView: { lower: (node, context, horizontalAxis, path) => lowerInView(node, context, horizontalAxis, path) },
+  // Outside a Stack there is no anchor frame — degrade to the child (parity with the realizers).
+  positioned: { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') },
+  component: {
+    lower: (node, context, horizontalAxis, path) => {
       // A FRAME OF A LIVE TREE built it already, through the owner's boundary and with the server's
       // data in front of it, with the instance its position keeps (C# `Visit(UiComponent)` with a
       // frame). What it built is lowered as it stands, one step down (path/~), a step the scope of a
@@ -1063,15 +1106,24 @@ function lowerNodeKind(
       return frame.within(position, () =>
         lowerNode(built as unknown as VisualNodeValue, context, horizontalAxis, path + '/~'),
       );
-    }
-    // THE DOOR CLOSED. `nodeKind` is the generated NodeKind union, so this arm is unreachable for
-    // every kind the vocabulary declares — and the day it declares one more, this line stops
-    // compiling until the case above it exists. It is the browser's half of "one door per node":
-    // the C# realizers get the same guarantee from a visitor, which the client cannot have because
-    // class names do not survive bundling.
-    default:
-      return assertNever(node.nodeKind, 'node kind');
-  }
+    },
+  },
+} satisfies { [K in NodeKind]: LoweringStrategy<K> };
+
+/**
+ * A strategy as the walk calls it, once the node's kind has picked it. The table above is what proves each one takes
+ * the node of its own kind; the walk holds only a kind it read off the node, so it hands the node over as `never`.
+ */
+interface PickedStrategy {
+  lower: (node: never, context: LoweringContext, horizontalAxis: boolean | null, path: string) => HtmlNode | null;
+  settle?: (node: never, lowered: HtmlNode, mark: PartsMark, path: string) => void;
+}
+
+const strategies = new Map<string, PickedStrategy>(Object.entries(STRATEGIES));
+
+/** The strategy of a kind, or undefined for a string that is none the vocabulary declares. */
+function strategyOf(kind: string): PickedStrategy | undefined {
+  return strategies.get(kind);
 }
 
 function element(tag: string, style: StyleEntries, children: HtmlNode[] = []): HtmlNode {

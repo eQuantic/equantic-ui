@@ -19,19 +19,19 @@ names. A pin that moves anywhere else is a defect of the group, not a regenerati
 
 ## 2. The table (still one file)
 
-- [ ] 2.1 `NodeOfKind<K>`: map each kind to its `nodes.ts` interface, and check it complete against
+- [x] 2.1 `NodeOfKind<K>`: map each kind to its `nodes.ts` interface, and check it complete against
       `NodeKind` at compile time.
-- [ ] 2.2 `LoweringStrategy<K>` (`lower`, optional `settle`) and `STRATEGIES`, typed
+- [x] 2.2 `LoweringStrategy<K>` (`lower`, optional `settle`) and `STRATEGIES`, typed
       `satisfies { [K in NodeKind]: LoweringStrategy<K> }`. Each entry calls the function its case
       called, with the same arguments, and the `as unknown as` casts go.
-- [ ] 2.3 `lowerNodeKind` dispatches through the table. The mixing seam (no `nodeKind`) and the
+- [x] 2.3 `lowerNodeKind` dispatches through the table. The mixing seam (no `nodeKind`) and the
       pending placement rule stay ahead of the dispatch, and the rule is handed to the adaptive
       strategy on the walk. A kind outside the union still reaches `assertNever`.
-- [ ] 2.4 `settleParts` dissolves into the `settle` of its nine kinds, and the walk's default is
+- [x] 2.4 `settleParts` dissolves into the `settle` of its nine kinds, and the walk's default is
       `otherLowered`.
-- [ ] 2.5 Prove the compile-time door. Remove one entry and `tsc` fails naming the kind; put it back.
+- [x] 2.5 Prove the compile-time door. Remove one entry and `tsc` fails naming the kind; put it back.
       Do the same with a plausible wrong one, an entry typed with another kind's interface.
-- [ ] 2.6 Check: `TestRuntime`, `tests/eQuantic.UI.Web.Tests`, `tests/eQuantic.UI.Conformance.Tests`,
+- [x] 2.6 Check: `TestRuntime`, `tests/eQuantic.UI.Web.Tests`, `tests/eQuantic.UI.Conformance.Tests`,
       and `tests/eQuantic.UI.Server.Tests` (`ServedRuntimeBudgetTests` included) all green. Run the
       perf specs again and write the numbers against 1.1 in the pull request. If the budget refuses
       the growth, regenerate it with `EQ_UPDATE_RUNTIME_BUDGET=1` and `EQ_RUNTIME_BOUGHT="a strategy
