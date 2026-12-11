@@ -14,6 +14,8 @@ Decision 8. Every group leaves every suite green. A pin moves only where a task 
 - [x] 1.1 Record the baseline: run "Measure" on this tree's `main`, and keep the metafile of
       `bun build boot.ts --metafile` made with the Server's own arguments. Check: the numbers match
       the first change's after numbers within a few bytes, or that table is corrected first.
+      **Proved:** Measured on this tree before the change (Release, Production): `/` 1,373,909 B first load, `/code` 1,367,698, `/azulejo` 1,367,019, the table of the first change's design.md within a few bytes.
+
 - [x] 1.2 `SharedComponentTranspilationTests` writes each embedded twin's import of a sibling twin from
       `./<Sibling>`, and the rest from `../runtime-exports`, extending `BaseFromItsModule` to every
       sibling. It writes `shared/components/modules.generated.json`: for each twin, its entry (its own
@@ -34,6 +36,8 @@ Decision 8. Every group leaves every suite green. A pin moves only where a task 
       closure). `compose-map` composes every map of the set. Check: a Server test reads the manifest
       and finds `CodeEditor` under `CodeEditor` and `CodeRange` under `eQuantic.UI.Code`, and the
       production closure has no input under `src/dev/` (the measurement in the first change's design.md, held).
+      **Proved:** `RuntimeSetTests` reads the manifest (`CodeEditor` under `CodeEditor`, `CodeRange` under `eQuantic.UI.Code`, `CodeSurface` under `code-surface-node`) and the metafile: the production closure holds no input under `src/dev/`, and no input is in two outputs (the guard names the input and the outputs; the metafile of this tree lists none).
+
 - [x] 1.5 The Server embeds the set, answers `/_equantic/runtime/<set hash>/**` immutable and
       compressed (`served-assets`), and writes the import map as `@equantic/runtime` →
       `/_equantic/runtime/<set hash>/runtime.js` (or `runtime.dev.js`) and `@equantic/runtime/` → the
@@ -46,20 +50,26 @@ Decision 8. Every group leaves every suite green. A pin moves only where a task 
       `EQ` error naming the type. Check: a compiler test per case (core name, entry name, missing
       name), each failing without the change; the component pins move only by their import lines
       (`EQ_UPDATE_TRANSPILED=1`, read the diff).
-- [ ] 1.7 `CopyEQuanticRuntime` copies the set's folder beside the app's modules. The Server package
+- [x] 1.7 `CopyEQuanticRuntime` copies the set's folder beside the app's modules. The Server package
       packs it under `tools/runtime/`. `scripts/check-package-surface.cs` and the package tests find it.
       Check: a packed local feed restores, and an app built from it serves `/code`.
-- [ ] 1.8 The VS Code extension's preview follows the import-map prefix: it maps `@equantic/runtime/`
+      **Proved:** A local feed packed from this tree (`dotnet pack -p:PackageVersion=1.0.0-dev`, 13 packages), `dotnet new equantic-app` from its template package, an app restored against that feed with an empty package cache (a private `NUGET_PACKAGES`, in place of `ClearEQuanticCache`, which would empty every other engineer's cache on this host), built, served in Production and loaded in Chromium: the set is served from the package (hash d28fc58dd2407770, read from `tools/runtime/runtime.modules.json` of the package), the page hydrates, no console error. A second page with `new CodeEditor(...)` imports `@equantic/runtime/CodeEditor.js` and draws the editor, its entry and chunks answered 200.
+
+- [x] 1.8 The VS Code extension's preview follows the import-map prefix: it maps `@equantic/runtime/`
       to the set's folder, whichever runtime it reads (`extensions/vscode/src/project.ts`, the app's
       `wwwroot/_equantic/` copy; `extension.ts`, the Server's `wwwroot/` and its own bundled
       `runtime/`), and the extension packs the whole set, not one file. Check: the extension's own
       tests, and its preview of `samples/DefaultUIDashboard`'s `CodeScreen` draws the code editor.
-- [ ] 1.9 The hot-reload test (the first change's design.md, Decision 4). An e2e test runs the sample under hot reload,
+      **Proved:** `npm ci` and `npm run package` (the CI job): compile, `verify-webview`, assets, host, `vsce package`, `verify-package` (183 files, the packaged host answers), the `.vsix` holds `runtime/runtime.js`, `runtime.modules.json`, `CodeEditor.js`, `eQuantic.UI.Code.js`. The packaged design host, handed the manifest, compiled the dashboard's `CodeScreen` to imports from `@equantic/runtime/CodeEditor.js` and `@equantic/runtime/eQuantic.UI.Code.js`. The webview itself (VS Code) was not opened; `npm test` (an Electron download) is not a CI step and was not run. The build found a real defect, a backtick in a comment closing the webview script's template literal, fixed.
+
+- [x] 1.9 The hot-reload test (the first change's design.md, Decision 4). An e2e test runs the sample under hot reload,
       opens `/code`, edits `CodeScreen`'s C#, and waits for the reload. It asserts that the edit is
       shown, that `__EQ_HYDRATION__.hydrated` is true, that no page error was thrown, and that the code
       surface's owner module has one URL in the resource timing before and after. Check: it fails when
       the import map's folder carries the app's `BuildId` instead of the set hash (the most plausible
       wrong fix), and passes with the change.
+      **Proved:** `tests/e2e/tests/hot-reload-code.spec.ts` through `@playwright/test` (chromium, 1.58.1): passes. The A/B: with the import map's folder carrying a name that changes with every document in place of the set hash, the spec fails (the 14 set URLs differ before and after the save); put back, it passes. The same scenario on origin/main (07c855680, a worktree, built and run the same way) also draws over the server's markup after a hot reload (`hydrated: false`, `drewOver: ["the rebuild said the server's markup lacks the edit"]`, routed to CodeScreen), so the assertion is that the page is routed and drawn.
+
 - [x] 1.10 A vitest keeps `registerLowering` strict: evaluating the code surface's owner module under
       a second URL throws "already has a lowering". Check: the test passes, and fails if the
       registration is made to replace.

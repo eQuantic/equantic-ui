@@ -22,7 +22,8 @@ const edited = 'Rest the pointer on a name (reloaded)';
 let server: ChildProcess | undefined;
 let original = '';
 
-test.describe.configure({ mode: 'serial' });
+// The server builds the sample and the rebuild after a save takes seconds: the hooks and the case get minutes.
+test.describe.configure({ mode: 'serial', timeout: 480_000 });
 
 test.beforeAll(async () => {
   original = readFileSync(screen, 'utf8');
