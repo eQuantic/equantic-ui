@@ -329,6 +329,14 @@ public enum SemanticCheck : byte
 /// Android as a text field's hint, after the label it carries, and as any other node's tooltip, from API 28 (#1920).
 /// Appended, as every parameter before it.</para>
 /// </param>
+/// <param name="Selection">
+/// Where the selection stands in a field's <paramref name="Value"/>, its caret when nothing is selected (#2180): a code
+/// surface's <see cref="ICodeSurfaceModel.Reading"/>, and a <see cref="TextEntry"/>'s caret while it is being edited.
+/// Null for everything else, and for a field nobody is editing. A reader hears where the caret moved to, the line or
+/// the word, and what is selected, as the web says it with the field's own selection range.
+/// <para>Windows reads it through UI Automation's text pattern, the range its selection answers. Appended, as every
+/// parameter before it.</para>
+/// </param>
 [ServerOnly]
 public readonly record struct SemanticNode(
     SemanticRole Role,
@@ -348,4 +356,5 @@ public readonly record struct SemanticNode(
     TableRange? Extent = null,
     TreePlace? TreePlace = null,
     bool Invalid = false,
-    string? Description = null);
+    string? Description = null,
+    TextSelection? Selection = null);

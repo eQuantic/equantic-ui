@@ -55,6 +55,8 @@ internal readonly record struct UiaNode(SemanticNode Node)
         UiaPattern.RangeValue => Node.Range is not null,
         UiaPattern.Grid => Node.Role is SemanticRole.Table or SemanticRole.Grid && Node.Extent is not null,
         UiaPattern.GridItem => Node.Place is not null,
+        // A field's text, and where its caret stands in it (#2180): what Narrator reads a caret's move through.
+        UiaPattern.Text => IsField && Node.Value is not null,
         _ => false,
     };
 
