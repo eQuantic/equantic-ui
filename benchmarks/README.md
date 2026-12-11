@@ -37,7 +37,7 @@ No implementation uses a third-party component library. All three use the system
 - **Context:**
   - the clean build time;
   - the published artifact's size, as a package consumer's publish would be: the eQuantic.UI app builds against this repository's projects, which a publish would otherwise copy with their XML documentation files and their symbols, and a publish from the packages carries neither, so the app's publish leaves them out (`PublishReferencesDocumentationFiles=false`, and the SDK projects' `.pdb` removed from the publish list);
-  - the app's lines of code, counted by `cloc`;
+  - the app's lines of code, counted by `cloc` over the same BenchBoard files in all three: the three pages, the layout, the startup (`Program.cs`, and the browser's too for WebAssembly) and the stylesheet where the visual target is written apart from the pages, never the template's scaffolding the contract asks for none of (Blazor's reconnect modal, error and not-found pages, root component and router);
   - what each does offline.
 
 ## Fairness rules

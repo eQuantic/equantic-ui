@@ -109,6 +109,23 @@ public sealed class ReportWriterTests
     }
 
     [Fact]
+    public void TheLinesOfCodeCountFilesThatExistInsideEachFrameworksOwnApp()
+    {
+        var apps = Path.Combine(new RepositoryRoot().Path, "benchmarks", "apps");
+
+        foreach (var framework in _catalog.All)
+        {
+            var folder = framework.Project.Split('/')[0];
+            Assert.NotEmpty(framework.Source);
+            foreach (var file in framework.Source)
+            {
+                Assert.StartsWith($"{folder}/", file);
+                Assert.True(File.Exists(Path.Combine(apps, file)), $"{framework.Name} counts {file}, which does not exist.");
+            }
+        }
+    }
+
+    [Fact]
     public void TheWarmUpRoundAndAFailedRoundAreNotCounted()
     {
         var summary = new RunSummary(new SampleRun().Data);
