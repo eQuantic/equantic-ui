@@ -27,14 +27,33 @@ public sealed class WireRecorder
         public bool Responded;
     }
 
+    /// <summary>The Chrome DevTools Protocol events the recorder reads.</summary>
+    public static IReadOnlyList<string> Events { get; } =
+    [
+        "Network.requestWillBeSent",
+        "Network.responseReceived",
+        "Network.loadingFinished",
+        "Network.webSocketFrameReceived",
+        "Network.webSocketFrameSent",
+    ];
+
     /// <summary>Starts listening on a session of the page. Network events are enabled by the caller.</summary>
     public void Attach(ICDPSession session)
     {
-        session.Event("Network.requestWillBeSent").OnEvent += (_, e) => OnRequest(e!.Value);
-        session.Event("Network.responseReceived").OnEvent += (_, e) => OnResponse(e!.Value);
-        session.Event("Network.loadingFinished").OnEvent += (_, e) => OnFinished(e!.Value);
-        session.Event("Network.webSocketFrameReceived").OnEvent += (_, e) => OnFrame(e!.Value);
-        session.Event("Network.webSocketFrameSent").OnEvent += (_, e) => OnFrame(e!.Value);
+        foreach (var name in Events) session.Event(name).OnEvent += (_, e) => Receive(name, e!.Value);
+    }
+
+    /// <summary>Takes one event of the protocol, by its method name and its parameters, as a session delivers it.</summary>
+    public void Receive(string method, JsonElement parameters)
+    {
+        switch (method)
+        {
+            case "Network.requestWillBeSent": OnRequest(parameters); break;
+            case "Network.responseReceived": OnResponse(parameters); break;
+            case "Network.loadingFinished": OnFinished(parameters); break;
+            case "Network.webSocketFrameReceived" or "Network.webSocketFrameSent": OnFrame(parameters); break;
+            default: throw new ArgumentException($"The recorder reads no event named {method}.", nameof(method));
+        }
     }
 
     /// <summary>The finished responses so far, and the WebSocket bytes so far.</summary>
