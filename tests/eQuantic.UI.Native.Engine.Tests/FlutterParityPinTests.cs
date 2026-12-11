@@ -146,6 +146,12 @@ public class FlutterParityPinTests
         ProjectSource("eQuantic.UI.Native.Shell.iOS", atLeast: 5,
             because: "the shell is several files; a probe that found one would assert about little")));
 
+    /// <summary>The macOS shell's CODE, comments stripped and read once, for the same reason: its notifications are
+    /// named in strings, which a probe of the public surface cannot see.</summary>
+    private static readonly Lazy<string> MacShellCode = new(() => WithoutComments(
+        ProjectSource("eQuantic.UI.Native.Shell.MacOS", atLeast: 5,
+            because: "the shell is several files; a probe that found one would assert about little")));
+
     /// <summary>The Android shell's CODE, comments stripped and read once, for the same reason.</summary>
     private static readonly Lazy<string> AndroidShellCode = new(() => WithoutComments(
         ProjectSource("eQuantic.UI.Native.Shell.Android", atLeast: 5,
@@ -459,14 +465,26 @@ public class FlutterParityPinTests
             && Has("MoneyInput") && Has("NumberInput"),
 
         // 10 — lifecycle and windows
-        // The vocabulary and its walk, reported by the Windows window and the Android activity (#1566); the web's twin
-        // is held to the walk by app-lifecycle.spec.ts.
-        // What keeps the row PARTIAL is the Apple shells, which report nothing: the day the iOS shell does, this
-        // fails, and the row moves with it.
+        // The vocabulary and its walk, reported by every shell (#1566): the Windows window, the Android activity, the
+        // iOS scene and the macOS application with its window. The web's twin is held to the walk by
+        // app-lifecycle.spec.ts. The two Apple shells are read as code, since the iOS one cannot be loaded here and the
+        // macOS one names its notifications in strings: what each reports into, and the callbacks that tell it.
         ["WidgetsBindingObserver"] = () => Has("IAppLifecycle") && HasMember("AppLifecycleRelay", "StepsBetween")
             && typeof(eQuantic.UI.Native.Shell.Windows.PhotonWindow).GetProperty("Lifecycle") is not null
             && AndroidShellCode.Value.Contains("AndroidAppLifecycle.Relay.Report", StringComparison.Ordinal)
-            && !IosShellCode.Value.Contains("AppLifecycle", StringComparison.Ordinal),
+            && IosShellCode.Value.Contains("IAppLifecycle>(_ => IosAppLifecycle.Relay)", StringComparison.Ordinal)
+            && new[] { "Connected(", "BecameActive(", "WillResignActive(", "EnteredBackground(", "WillEnterForeground(", "Disconnected(" }
+                .All(callback => IosShellCode.Value.Contains("IosAppLifecycle.Scenes." + callback, StringComparison.Ordinal))
+            && typeof(eQuantic.UI.Native.Shell.MacOS.PhotonWindow).GetProperty("Lifecycle") is not null
+            && MacShellCode.Value.Contains("IAppLifecycle>(_ => MacOSAppLifecycle.Relay)", StringComparison.Ordinal)
+            && new[]
+            {
+                "NSApplicationDidBecomeActiveNotification", "NSApplicationDidResignActiveNotification",
+                "NSApplicationDidHideNotification", "NSApplicationDidUnhideNotification",
+                "NSWindowDidMiniaturizeNotification", "NSWindowDidDeminiaturizeNotification",
+                "NSWindowDidChangeOcclusionStateNotification",
+                "NSApplicationWillTerminateNotification",
+            }.All(name => MacShellCode.Value.Contains("\"" + name + "\"", StringComparison.Ordinal)),
         // One host, no contract between it and the shells, none of Flutter's per-concern bindings.
         ["WidgetsFlutterBinding"] = () => Has("PhotonHost") && Nothing("IPhotonHost", "FocusManager",
             "GestureBinding", "SchedulerBinding", "ServicesBinding", "PaintingBinding", "SemanticsBinding",

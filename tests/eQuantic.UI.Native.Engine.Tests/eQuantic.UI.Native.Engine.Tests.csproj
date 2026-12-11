@@ -14,6 +14,10 @@
 
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- This assembly is also a program, MacLifecycleWindowHost, which a case starts to open a REAL Mac window on its
+         main thread, the only thread AppKit takes a window on: its entry point replaces the one the test SDK would
+         generate, as the web tests' ArgumentEcho does. -->
+    <GenerateProgramFile>false</GenerateProgramFile>
   </PropertyGroup>
 
   <ItemGroup>
