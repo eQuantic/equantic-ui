@@ -29,3 +29,5 @@
       one ledger entry under `docs/ledger/`
 - [x] 3.5 Archive this change (`openspec archive a-benchmark-anyone-can-rerun --yes`) in this pull request, before it
       merges, and verify that `openspec/specs/benchmarks` reads its requirements
+- [x] 3.6 CI runs the harness's tests whenever `benchmarks/` or the README changes (`benchmark-harness`, the classifier's
+      `benchmarks` switch with its self-test), not as a required check: the review found the report's guard ran nowhere

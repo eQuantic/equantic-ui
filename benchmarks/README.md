@@ -100,6 +100,6 @@ benchmarks/
   benchmarks.sln          the benchmark's own solution
 ```
 
-This folder has its own solution and its own workflow. It is not part of the repository's main build, so a pull request's CI does not pay for it. It runs by hand, and on each release tag.
+This folder has its own solution and its own workflow. It is not part of the repository's main build, so a pull request's CI does not pay for the measurement, which runs by hand and on each release tag. The harness's tests are the exception: CI's `benchmark-harness` job runs them whenever a change touches `benchmarks/`, the root `README.md`, `global.json` or the CI workflow, so a hand edit to `REPORT.md` or to the README's section fails the pull request.
 
 MIT licensed, as eQuantic.UI is.

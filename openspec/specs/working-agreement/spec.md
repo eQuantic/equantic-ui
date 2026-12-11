@@ -1000,7 +1000,10 @@ CI SHALL classify a pull request's or a merge group's change by the paths it tou
 run the test groups that read documents and the guards every change runs, and skip the build, the
 conformance suite, the runtime's tests, the Mac jobs, the samples and the extension; a change whose
 every path is the VS Code extension's SHALL build the extension and run no .NET test; any other change,
-and any change the classifier cannot read, SHALL run everything. A push, a tag and a manual run SHALL
+and any change the classifier cannot read, SHALL run everything. A change that touches `benchmarks/`, the root README.md, `global.json` or the CI workflow, and any
+change the classifier cannot read, SHALL also run the benchmark harness's tests, which hold the committed
+`benchmarks/REPORT.md` and the README's benchmark section to the report writer's output; that job SHALL NOT be a
+required check. A push, a tag and a manual run SHALL
 run everything. The required checks SHALL report under their names whatever runs, and a push to main
 SHALL cancel the run of the push it replaces.
 
@@ -1013,7 +1016,12 @@ SHALL cancel the run of the push it replaces.
 #### Scenario: A pull request that changes only the benchmark
 
 - **WHEN** a pull request changes only paths under benchmarks/
-- **THEN** its run is that of a change of documents
+- **THEN** its run is that of a change of documents, and it also runs the benchmark harness's tests
+
+#### Scenario: A pull request that changes the root README
+
+- **WHEN** a pull request changes the root README.md, which carries the benchmark's section
+- **THEN** its run is the whole pipeline and the benchmark harness's tests, and a hand edit to the section fails them
 
 #### Scenario: A pull request that changes code
 

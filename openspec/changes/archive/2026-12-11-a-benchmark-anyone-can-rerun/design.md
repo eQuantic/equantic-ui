@@ -72,8 +72,10 @@ committed files are the writer's output for the latest published run or for none
 repository's version, warnings-as-errors bar and API analyzers never reach an app being measured (the Blazor template
 ships with a package the audit flags, and a benchmark must run the template as it ships). The eQuantic.UI app alone
 imports the repository's props, as a sample does, because it is built from the tree. The root solution does not list the
-projects, the workflows do not run the harness on a pull request, and `scripts/ci-changes.sh` classifies a change to
-`benchmarks/` like a document. The repository's guards that read source (one type per file reads `src/`, the repeated
+projects, the workflows do not run the harness's measurement on a pull request, and `scripts/ci-changes.sh` classifies a
+change to `benchmarks/` like a document. The harness's own tests are the exception, found by the review: they are the
+guard that holds `REPORT.md` and the README's section to the writer, so CI's `benchmark-harness` job runs them whenever
+`benchmarks/` or the README changes, through the classifier's `benchmarks` switch, and no required check names it. The repository's guards that read source (one type per file reads `src/`, the repeated
 code measure reads the runtime and the components) do not scan it, and should not: it is not the SDK, and it follows the
 one-type-per-file rule on its own.
 
