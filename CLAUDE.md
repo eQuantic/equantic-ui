@@ -835,6 +835,21 @@ A new file gets no entry. Split it, or add the entry BY HAND with its reason —
 (`EQ_UPDATE_ONE_TYPE_BASELINE=1`) exists for a REMOVAL: it carries every reason across and never
 writes the sentence that would justify a new one.
 
+## One concept is written once, or the pair says why not
+
+A change to a concept should find ONE place. Two files that carry the same six consecutive lines of code (blank
+lines, comments and imports left out, and the names of locals compared by where they first appear) are a concept
+written twice: the runtime's public entry listed every export its internal aggregator lists, a node's configuration
+type copied the members of its wire shape one by one, and the sortable list and the drop zone each wrote the same pointer
+carry and keyboard carry (#2198). Fixing it is making the two places ONE implementation that both use.
+
+`NoRepeatedCodeTests` (`tests/eQuantic.UI.Web.Tests/Coverage/Repetition`) measures the runtime's hand-written TypeScript
+and the C# the transpiled twins are written from, never the twins themselves, whose repetition is their C#'s. What the
+tree still repeats is `repeated-code.baseline.txt`, one line per pair of files with the count of windows they share, and
+it may only SHRINK: a pair that is new or has grown fails naming both places by file and line, and regenerating
+(`EQ_UPDATE_REPEATED_CODE_BASELINE=1`) writes a removal and refuses a copy. A pair that is two things which happen to
+read alike is added BY HAND with its reason, the way the one-type-per-file list is.
+
 ## Authoring: the declarative surface
 
 Trees are written with FACTORIES, never `new`: `Column(gap: Space.S3, children: [ Text(…),
