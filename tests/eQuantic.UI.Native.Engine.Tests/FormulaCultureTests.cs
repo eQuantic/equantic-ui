@@ -16,9 +16,8 @@ public class FormulaCultureTests
 {
     private static CellRef At(string a1) => CellRef.ParseA1(a1)!.Value;
 
-    private static readonly FormulaCatalog Catalog = new FormulaTestSupport().Catalog
-        .With(new FormulaFunction("IF", [new FormulaParameter("test"), new FormulaParameter("then"), new FormulaParameter("else", Optional: true)],
-            args => args.Boolean(0) ? args.Value(1) : args.Value(2)));
+    /// <summary>The standard catalogue, its tier-1 IF and SUM among them, as the test support builds it.</summary>
+    private static readonly FormulaCatalog Catalog = new FormulaTestSupport().Catalog;
 
     /// <summary>Runs <paramref name="body"/> in a culture and puts the thread's own back.</summary>
     private static void In(string culture, Action body)
