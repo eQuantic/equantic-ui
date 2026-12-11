@@ -144,9 +144,9 @@ src/eQuantic.UI.Runtime/src/utils/sort.ts  src/eQuantic.UI.Runtime/src/utils/sor
 src/eQuantic.UI.Runtime/src/utils/string-search.ts  src/eQuantic.UI.Runtime/src/utils/string-search.ts  10  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/string-split.ts  src/eQuantic.UI.Runtime/src/utils/string-split.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/string-statics.ts  src/eQuantic.UI.Runtime/src/utils/string-statics.ts  4  not looked at yet
-src/eQuantic.UI.Sheet/Document/SheetDocument.cs  src/eQuantic.UI.Sheet/Document/SheetDocument.cs  2  not looked at yet
-src/eQuantic.UI.Sheet/Editing/SheetController.cs  src/eQuantic.UI.Sheet/Editing/SheetController.cs  3  not looked at yet
-src/eQuantic.UI.Spreadsheets/FormulaBar.cs  src/eQuantic.UI.Spreadsheets/NameBox.cs  6  not looked at yet
+src/eQuantic.UI.Sheet/Document/SheetDocument.cs  src/eQuantic.UI.Sheet/Document/SheetDocument.cs  7  grown by #2231, the formula engine's first PR, which landed before this guard: the sheet session folds it into one implementation (#2239)
+src/eQuantic.UI.Sheet/Editing/SheetController.cs  src/eQuantic.UI.Sheet/Editing/SheetController.cs  10  grown by #2231, the formula engine's first PR, which landed before this guard: the sheet session folds it into one implementation (#2239)
+src/eQuantic.UI.Spreadsheets/FormulaBar.cs  src/eQuantic.UI.Spreadsheets/NameBox.cs  12  grown by #2231, the formula engine's first PR, which landed before this guard: the sheet session folds it into one implementation (#2239)
 src/eQuantic.UI.Spreadsheets/FormulaBar.cs  src/eQuantic.UI.Spreadsheets/Spreadsheet.cs  13  not looked at yet
 src/eQuantic.UI.Spreadsheets/FormulaBar.cs  src/eQuantic.UI.Spreadsheets/StatusBar.cs  18  not looked at yet
 src/eQuantic.UI.Spreadsheets/NameBox.cs  src/eQuantic.UI.Spreadsheets/Spreadsheet.cs  1  not looked at yet
