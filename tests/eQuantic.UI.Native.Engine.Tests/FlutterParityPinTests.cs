@@ -268,6 +268,12 @@ public class FlutterParityPinTests
             && HasMember("Navigable", "OnTextSearch"),
         ["TableViewport"] = () => HasMember("TableViewport", "PinnedRows") && HasMember("TableViewport", "PinnedColumns")
             && Has("ITableScrollModel") && Has("TableScroll") && Nothing("TwoDimensionalScrollView"),
+        // PARTIAL: the lowering of a node arrives with its class module, but as a table keyed by the kind, since the
+        // vocabulary stays target-neutral and so holds no lowering of its own.
+        ["RenderObjectWidget.createRenderObject"] = () => !HasMember("VisualNode", "CreateRenderObject")
+            && RuntimeModule("shared/lowering/strategies.ts").Contains("satisfies { [K in NodeKind]: TableEntry<K> }")
+            && RuntimeModule("shared/lowering/strategies.ts").Contains("deferredTo('shared/code-surface-node')")
+            && RuntimeModule("shared/code-surface-node.ts").Contains("import './lowering/code-surface'"),
         // The shapes, ONE of three named: SingleChildNode holds the twenty-two wrappers whose child
         // is required, and FlexNode covers the flex containers only — nothing sits between VisualNode
         // and the four many-child nodes, or between it and the eleven leaves.
@@ -280,12 +286,6 @@ public class FlutterParityPinTests
         // measurement this PR's prose and the audit both quote; twenty-three nodes wrap one child and
         // Box's is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
-        // PARTIAL: the lowering of a node arrives with its class module, but as a table keyed by the kind, since the
-        // vocabulary stays target-neutral and so holds no lowering of its own.
-        ["RenderObjectWidget.createRenderObject"] = () => !HasMember("VisualNode", "CreateRenderObject")
-            && RuntimeModule("shared/lowering/strategies.ts").Contains("satisfies { [K in NodeKind]: TableEntry<K> }")
-            && RuntimeModule("shared/lowering/strategies.ts").Contains("deferredTo('shared/code-surface-node')")
-            && RuntimeModule("shared/code-surface-node.ts").Contains("import './lowering/code-surface'"),
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
             && Descendants("SingleChildNode") == 40 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),

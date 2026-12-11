@@ -136,10 +136,6 @@ export function rigid(
   return width?.kind === 'fixed' || height?.kind === 'fixed' ? '0' : undefined;
 }
 
-/**
- * A size on ONE axis — the C# `Size` twin. The axis matters for exactly one kind: the window is
- * `100vh` down and `100vw` across, and every other kind reads the same either way.
- */
 /** A cap as a SizeValue, whichever shape the payload used. */
 export function asSize(cap: SizeValueValue | number | undefined): SizeValueValue | undefined {
   if (cap === undefined || cap === null) return undefined;
@@ -147,6 +143,10 @@ export function asSize(cap: SizeValueValue | number | undefined): SizeValueValue
   return cap;
 }
 
+/**
+ * A size on ONE axis — the C# `Size` twin. The axis matters for exactly one kind: the window is
+ * `100vh` down and `100vw` across, and every other kind reads the same either way.
+ */
 export function sizeValue(size: SizeValueValue | undefined, vertical = false): string | undefined {
   if (!size) return undefined;
   switch (size.kind) {
@@ -401,14 +401,14 @@ export function appendDiff(node: HtmlNode, pseudo: string, diff: StyleDiffValue,
   }
 }
 
-/** The C# `DiffDeclarations`: the declarations a state's diff carries over the base it changes, in
- * the same order — one builder, so the pseudo path and the simulated path cannot drift apart. */
 /** C# `default(ColorToken)`: transparent black in both modes. */
 const NO_COLOR: ColorTokenValue = {
   light: { r: 0, g: 0, b: 0, a: 0 },
   dark: { r: 0, g: 0, b: 0, a: 0 },
 } as ColorTokenValue;
 
+/** The C# `DiffDeclarations`: the declarations a state's diff carries over the base it changes, in
+ * the same order — one builder, so the pseudo path and the simulated path cannot drift apart. */
 export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue): Record<string, string | undefined> {
   const entries: Record<string, string | undefined> = {};
   if (diff.background) entries['background-color'] = tokenValue(diff.background);

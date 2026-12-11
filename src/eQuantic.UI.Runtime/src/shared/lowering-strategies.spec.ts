@@ -172,6 +172,9 @@ describe('the core lowering reaches no deferred lowering', () => {
     const core = reachedFromTheCore();
     // Not vacuous: the walk the core loads is in it, so a path read another way cannot make this pass.
     expect(core.has('shared/lowering/walk.ts'), 'lowering/index.ts reaches the walk').toBe(true);
+    // An owner module is the door a deferred lowering comes in by: the core reaching one, by a value import a type
+    // import was meant to be, would load that lowering with the core while the check below still passed.
+    for (const owner of OWNER_FILES) expect(core.has(owner), `${owner} is reached from lowering/index.ts`).toBe(false);
     for (const path of registrars) expect(core.has(path), `${path} is reached from lowering/index.ts without crossing its owner`).toBe(false);
   });
 
