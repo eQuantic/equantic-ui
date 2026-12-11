@@ -526,16 +526,60 @@ public class FormulaStructureTests
         grid.Everything().Should().Equal(after);
     }
 
+    // What Excel does, measured in Excel for Mac by cut and paste: D3:D5, G3:G5 and J3:J5 hold 1, 2, 3; A1 (9) goes onto D4,
+    // A2 (9) onto G3, and A5:A7 (7, 8, 9) onto J3:J5.
+    private static Grid ThreeColumnsOfOneTwoThree() =>
+        new Grid().Has(("D3", "1"), ("D4", "2"), ("D5", "3"), ("G3", "1"), ("G4", "2"), ("G5", "3"), ("J3", "1"), ("J4", "2"),
+            ("J5", "3"), ("A1", "9"), ("A2", "9"), ("A5", "7"), ("A6", "8"), ("A7", "9"), ("E1", "=SUM(D3:D5)"), ("F1", "=D4"),
+            ("H1", "=SUM(G3:G5)"), ("K1", "=SUM(J3:J5)"));
+
     [Fact]
-    public void ARangeThatReachesAnOverwrittenCell_IsRef_AndOneThatDoesNotIsNot()
+    public void ARangeWithItsMiddleOverwritten_KeepsItsText()
     {
-        var grid = new Grid().Has(("A1", "5"), ("E1", "=SUM(D3:D5)"), ("E2", "=SUM(D6:D7)"), ("E3", "=SUM(A1:A1)"));
+        var grid = ThreeColumnsOfOneTwoThree();
 
         grid.Sheet.MoveRange(new SheetRange(At("A1")), At("D4"));
 
-        grid["E1"].Should().Be("=SUM(#REF!)");
+        grid["F1"].Should().Be("=#REF!", "one cell overwritten is a reference to nothing");
+        grid.Value("F1").Should().Be(Error(SheetError.Reference));
+        grid["E1"].Should().Be("=SUM(D3:D5)");
+        grid.Value("E1").Should().Be(Number(13), "1 + 9 + 3");
+    }
+
+    [Fact]
+    public void ARangeWithACornerOverwritten_KeepsItsText()
+    {
+        var grid = ThreeColumnsOfOneTwoThree();
+
+        grid.Sheet.MoveRange(new SheetRange(At("A2")), At("G3"));
+
+        grid["H1"].Should().Be("=SUM(G3:G5)");
+        grid.Value("H1").Should().Be(Number(14), "9 + 2 + 3");
+    }
+
+    [Fact]
+    public void ARangeWhollyOverwritten_IsRef()
+    {
+        var grid = ThreeColumnsOfOneTwoThree();
+
+        grid.Sheet.MoveRange(new SheetRange(At("A5"), At("A7")), At("J3"));
+
+        grid["K1"].Should().Be("=SUM(#REF!)");
+        grid.Value("K1").Should().Be(Error(SheetError.Reference));
+        grid.Sheet.Undo();
+        grid["K1"].Should().Be("=SUM(J3:J5)");
+        grid.Value("K1").Should().Be(Number(6));
+    }
+
+    [Fact]
+    public void ARangeWhollyInsideTheMovedCells_FollowsThem_AndOneApartIsNotTouched()
+    {
+        var grid = new Grid().Has(("A1", "5"), ("E2", "=SUM(D6:D7)"), ("E3", "=SUM(A1:A1)"));
+
+        grid.Sheet.MoveRange(new SheetRange(At("A1")), At("D4"));
+
         grid["E2"].Should().Be("=SUM(D6:D7)");
-        grid["E3"].Should().Be("=SUM(D4:D4)", "a range wholly inside the moved cells follows them");
+        grid["E3"].Should().Be("=SUM(D4:D4)");
     }
 
     [Fact]

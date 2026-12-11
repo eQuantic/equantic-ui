@@ -3,10 +3,14 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// <summary>
 /// A range of cells moved to another place, as Excel's cut and paste moves it (#989, 7c): a reference to a cell of the
 /// range, and one to a range wholly inside it, follow the cells to where they went, anchored or not; every other
-/// reference stays. A reference to a cell the range lands on, outside the range itself, is <c>#REF!</c>, as is any range
-/// that reaches such a cell (a range partly overwritten: Excel's rule as it was told to us, to be confirmed against
-/// Excel itself). The formulas of the range move with it, their text as it was but for what they read of the range. A
-/// formula the moved range lands on is overwritten, so nothing is answered for it.
+/// reference stays, but for what the move overwrites. A reference to one cell the range lands on, outside the range
+/// itself, is <c>#REF!</c>; a range is <c>#REF!</c> only when every one of its cells is overwritten, and a range partly
+/// overwritten keeps its text and reads what is there now. Measured in Microsoft Excel for Mac, by cut and paste: with
+/// 1, 2, 3 in D3:D5, G3:G5 and J3:J5, and <c>=SUM(D3:D5)</c>, <c>=D4</c>, <c>=SUM(G3:G5)</c> and <c>=SUM(J3:J5)</c> beside
+/// them, a cell cut onto D4 left <c>=SUM(D3:D5)</c> (13) and made <c>=D4</c> <c>#REF!</c>; one cut onto G3, a corner, left
+/// <c>=SUM(G3:G5)</c> (14); three cut onto J3:J5 made <c>=SUM(J3:J5)</c> <c>=SUM(#REF!)</c>. The formulas of the range move
+/// with it, their text as it was but for what they read of the range. A formula the moved range lands on is overwritten,
+/// so nothing is answered for it.
 /// </summary>
 internal sealed class FormulaMover : FormulaStructureRewriter
 {
@@ -33,7 +37,7 @@ internal sealed class FormulaMover : FormulaStructureRewriter
     {
         var at = new CellRef(cell.Row, cell.Col);
         if (_source.Contains(at)) return Placed(cell, cell.Row + _rows, cell.Col + _cols);
-        return Overwritten(new SheetRange(at)) ? Gone() : cell;
+        return _target.Contains(at) ? Gone() : cell;
     }
 
     protected override FormulaNode Range(FormulaRange range)
@@ -45,19 +49,16 @@ internal sealed class FormulaMover : FormulaStructureRewriter
             return Spanned(range,
                 Placed(range.First, first.Row + _rows, first.Col + _cols),
                 Placed(range.Last, last.Row + _rows, last.Col + _cols));
-        return Overwritten(range.Area) ? Gone() : range;
+        return Overwrites(range.Area) ? Gone() : range;
     }
 
-    /// <summary>Whether <paramref name="area"/> holds a cell the move overwrites: one the moved range lands on that is not
-    /// itself a cell of the moved range, whose content moves on with it. A reference that reads such a cell reads what was
-    /// there, which is gone, and Excel writes <c>#REF!</c> for it, a range that reaches any of them included.</summary>
-    private bool Overwritten(SheetRange area)
+    /// <summary>Whether the move overwrites every cell of <paramref name="area"/>: all of it lies in the cells the moved range
+    /// lands on, and none of it is a cell of the moved range, whose content moves on with it.</summary>
+    private bool Overwrites(SheetRange area)
     {
-        var top = Math.Max(area.TopRow, _target.TopRow);
-        var bottom = Math.Min(area.BottomRow, _target.BottomRow);
-        var left = Math.Max(area.LeftCol, _target.LeftCol);
-        var right = Math.Min(area.RightCol, _target.RightCol);
-        if (top > bottom || left > right) return false;
-        return !(_source.Contains(new CellRef(top, left)) && _source.Contains(new CellRef(bottom, right)));
+        var inside = _target.Contains(area.TopLeft) && _target.Contains(new CellRef(area.BottomRow, area.RightCol));
+        var apart = area.BottomRow < _source.TopRow || area.TopRow > _source.BottomRow
+            || area.RightCol < _source.LeftCol || area.LeftCol > _source.RightCol;
+        return inside && apart;
     }
 }

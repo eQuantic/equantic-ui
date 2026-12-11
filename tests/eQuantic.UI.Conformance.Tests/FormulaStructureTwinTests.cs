@@ -148,6 +148,12 @@ public class FormulaStructureTwinTests
                     ["commit", "E2", "x"], ["paste", "C6"], ["copy", "C1"], ["paste", "C7"]],
                 // Clearing a selection walks what the sheet holds, and undoes whole.
                 [["set", "A1", "1"], ["set", "B2", "=A1+1"], ["set", "H12", "z"], ["clear", "A1:H16"], ["undo"], ["redo"]],
+                // What Excel does with a range a move overwrites, measured in Excel for Mac: a cell onto the middle of a range
+                // leaves it, onto a corner leaves it, and onto all of it makes it #REF!; a lone cell is #REF! at once.
+                [["set", "D3", "1"], ["set", "D4", "2"], ["set", "D5", "3"], ["set", "F3", "1"], ["set", "F4", "2"], ["set", "F5", "3"],
+                    ["set", "H3", "1"], ["set", "H4", "2"], ["set", "H5", "3"], ["set", "A1", "9"], ["set", "A2", "9"], ["set", "A5", "7"],
+                    ["set", "A6", "8"], ["set", "A7", "9"], ["set", "B1", "=SUM(D3:D5)"], ["set", "C1", "=D4"], ["set", "E1", "=SUM(F3:F5)"],
+                    ["set", "G1", "=SUM(H3:H5)"], ["move", "A1", "D4"], ["move", "A2", "F3"], ["move", "A5:A7", "H3"], ["undo"], ["undo"], ["undo"]],
             ];
 
             public static List<string> Run()
@@ -208,6 +214,11 @@ public class FormulaStructureTwinTests
     [InlineData(6, 4, "C5{=D4*2|10|Number|10|None}")]
     [InlineData(7, 3, "E1{=#REF!|#REF!|Error|0|Reference}")]
     [InlineData(7, 4, "E1{=D4|9|Number|9|None}")]
+    [InlineData(10, 18, "B1{=SUM(D3:D5)|13|Number|13|None}")]
+    [InlineData(10, 18, "C1{=#REF!|#REF!|Error|0|Reference}")]
+    [InlineData(10, 19, "E1{=SUM(F3:F5)|14|Number|14|None}")]
+    [InlineData(10, 20, "G1{=SUM(#REF!)|#REF!|Error|0|Reference}")]
+    [InlineData(10, 23, "C1{=D4|2|Number|2|None}")]
     [InlineData(8, 3, "C5{0|0|Number|0|None}")]
     [InlineData(8, 6, "C6{0|0|Number|0|None}")]
     [InlineData(8, 8, "C7{=A7|0|Number|0|None}")]
