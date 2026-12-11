@@ -96,6 +96,7 @@ public class FormulaCultureTests
     [InlineData("fr-FR", "=SUM(1,5;2)&\"a;b,c\"")]
     [InlineData("de-CH", "=SUM(1.5;2)&\"a;b,c\"")]
     [InlineData("ja-JP", "=SUM(1.5,2)&\"a;b,c\"")]
+    [InlineData("en-PT", "=SUM(1,5;2)&\"a;b,c\"")]   // .NET's list separator is the decimal comma there: Excel's semicolon
     public void TheCulturesForm_IsStoredAsExcels_AndReadBackAsTyped(string culture, string typed)
     {
         In(culture, () =>

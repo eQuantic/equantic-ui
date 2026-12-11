@@ -23,10 +23,16 @@ internal sealed class FormulaDialect
 
     /// <summary>The form the person types in and reads: the page's culture's decimal separator and list separator, read
     /// now, and the words for true and false the sheet's <paramref name="words"/> read, written in capitals as Excel writes
-    /// them.</summary>
-    public static FormulaDialect OfTheCulture(SheetValueReader words) =>
-        new(CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator, CultureInfo.CurrentCulture.TextInfo.ListSeparator,
-            words.TrueWord.ToUpperInvariant(), words.FalseWord.ToUpperInvariant());
+    /// them. A culture whose list separator IS its decimal separator (.NET's en-PT writes a comma for both) separates
+    /// arguments with a semicolon, as Excel does where the two would collide: <c>=SUM(1,5;2)</c>, never an ambiguous
+    /// <c>=SUM(1,5,2)</c>.</summary>
+    public static FormulaDialect OfTheCulture(SheetValueReader words)
+    {
+        var decimalSeparator = CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator;
+        var listSeparator = CultureInfo.CurrentCulture.TextInfo.ListSeparator;
+        if (listSeparator == decimalSeparator) listSeparator = ";";
+        return new(decimalSeparator, listSeparator, words.TrueWord.ToUpperInvariant(), words.FalseWord.ToUpperInvariant());
+    }
 
     public string DecimalSeparator { get; }
 

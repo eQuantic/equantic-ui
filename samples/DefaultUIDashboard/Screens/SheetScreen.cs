@@ -20,8 +20,7 @@ public sealed class SheetScreen : StatefulComponent
 
     private static SheetController Seed()
     {
-        var calculator = new FormulaCalculator();
-        var sheet = new SheetController(rows: 200, cols: 8, calculator: calculator);
+        var sheet = new SheetController(rows: 200, cols: 8, calculator: new FormulaCalculator());
         sheet.Document.SetCell(new CellRef(0, 0), "Ledger");
         sheet.Document.SetCell(new CellRef(0, 1), "Amount");
         sheet.Document.SetCell(new CellRef(0, 2), "Status");
@@ -30,9 +29,8 @@ public sealed class SheetScreen : StatefulComponent
         sheet.Document.SetCell(new CellRef(0, 5), "Notes");
         sheet.Document.SetCell(new CellRef(0, 6), "Follow up");
         sheet.Document.SetCell(new CellRef(0, 7), "Running total");
-        // A formula is typed in the culture's form (its list separator, its decimal mark) and the calculator stores it
-        // in Excel's, so the sheet holds the same formulas whatever language the page is read in.
-        var separator = CultureInfo.CurrentCulture.TextInfo.ListSeparator;
+        // A sheet loads its formulas in Excel's own form, the form a cell keeps, and shows them in the page's culture's
+        // (=IF(C2="pending";"Chase";"Ok") in pt-BR), so the same sheet reads alike in every language.
         for (var r = 1; r <= 40; r++)
         {
             // Written as a person in the page's culture types them, and read as the values they mean: the amounts and
@@ -43,21 +41,18 @@ public sealed class SheetScreen : StatefulComponent
             sheet.Document.SetCell(new CellRef(r, 3), new DateTime(2026, 1, 1).AddDays(r * 3).ToString("d", CultureInfo.CurrentCulture));
             sheet.Document.SetCell(new CellRef(r, 4), r % 3 == 0 ? SdkStrings.SheetFalse : SdkStrings.SheetTrue);
             // What each entry asks of the person, and what the amounts add up to so far.
-            sheet.Document.SetCell(new CellRef(r, 6), Stored(calculator, $"=IF(C{r + 1}=\"pending\"{separator}\"Chase\"{separator}\"Ok\")"));
-            sheet.Document.SetCell(new CellRef(r, 7), Stored(calculator, $"=SUM($B$2:B{r + 1})"));
+            sheet.Document.SetCell(new CellRef(r, 6), $"=IF(C{r + 1}=\"pending\",\"Chase\",\"Ok\")");
+            sheet.Document.SetCell(new CellRef(r, 7), $"=SUM($B$2:B{r + 1})");
         }
         // The totals under the amounts.
         sheet.Document.SetCell(new CellRef(41, 0), "Total");
-        sheet.Document.SetCell(new CellRef(41, 1), Stored(calculator, "=SUM(B2:B41)"));
+        sheet.Document.SetCell(new CellRef(41, 1), "=SUM(B2:B41)");
         sheet.Document.SetCell(new CellRef(42, 0), "Average");
-        sheet.Document.SetCell(new CellRef(42, 1), Stored(calculator, "=AVERAGE(B2:B41)"));
+        sheet.Document.SetCell(new CellRef(42, 1), "=AVERAGE(B2:B41)");
         // A note longer than its column runs over the empty cells after it.
         sheet.Document.SetCell(new CellRef(3, 5), "Reconciled against the bank statement of December, two entries pending");
         return sheet;
     }
-
-    /// <summary>A formula as the calculator keeps it, which is the form a person typed it in, read back in Excel's.</summary>
-    private static string Stored(FormulaCalculator calculator, string typed) => calculator.Store(typed).Input;
 
     public override VisualNode Build(ComponentContext context)
     {
