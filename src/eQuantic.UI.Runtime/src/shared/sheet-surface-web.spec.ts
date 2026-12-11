@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { lowerVisualNode, type LoweringContext } from './lowering';
+import './sheet-surface-node';
 import { effectiveStyle } from './style-atomizer';
 import { photonTheme } from './design-system.generated';
 import { SheetController } from './components/SheetController';

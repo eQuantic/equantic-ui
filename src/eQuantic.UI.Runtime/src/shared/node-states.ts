@@ -22,7 +22,8 @@
 // TYPES only: the lowering imports this module, and a value read through the barrel the engine's
 // modules are reached by would load every generated module while the lowering's own imports are
 // still being evaluated, so a component class would extend a base not yet defined.
-import type { Element, NodeElement } from './runtime-exports';
+import type { Element } from './components/Element';
+import type { NodeElement } from './components/NodeElement';
 import type { ElementFrame } from './element-frame';
 
 /** The interfaces a node state's class declares, as a compiled twin declares them: it is disposable. */

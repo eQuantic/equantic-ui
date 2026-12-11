@@ -20,7 +20,7 @@
 import { BoxConstraints } from './value-types';
 import { num } from './css-values';
 import { elementEngine } from './element-engine';
-import type { Element as Position } from './runtime-exports';
+import type { Element as Position } from './components/Element';
 import type { VisualNodeValue } from './nodes';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
 import { passInvalidator } from './pass-invalidator';

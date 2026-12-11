@@ -89,19 +89,9 @@ export {
   VectorShape,
   VectorStop,
 } from './vocabulary';
-export { CameraPreview } from './camera-preview-node';
-export { Canvas } from './canvas-node';
-// The code surface's node class is not here: its module owns the surface's lowering, and a page that builds no code
-// editor never loads either (#2196). Its twins import it from its file, and a page's module from the set's entry of it.
-export { CustomMultiChildLayout, CustomSingleChildLayout } from './custom-layout-nodes';
-export { LayoutBuilder } from './layout-builder-node';
-export { Listener } from './listener-node';
-export { RawGestureDetector } from './raw-gesture-detector-node';
-export { SheetSurface } from './sheet-surface-node';
-export { Sortable, SortableItem } from './sortable-nodes';
-export { TableViewport, TableViewCell } from './table-nodes';
-export { WebFrame } from './web-frame-node';
-export { DropZone, DragItem } from './zone-nodes';
+// No node class whose lowering is `deferredTo` its owner module is exported from here: the module of the node's class owns the
+// lowering, and a page that builds no such node never loads either (#2196). Its twins import the class from its file, and a
+// page's module from the runtime's set, where the manifest names the entry the class is in.
 export { DynamicElement } from '../core/dynamic-element';
 export { Navigator } from '../router/navigator';
 export { DevelopmentNotices } from './development-notices';
@@ -236,12 +226,6 @@ export {
 } from './design-system.generated';
 export { VisualNodeComponent } from './visual-node-component';
 
-// The shared component LIBRARY itself — embeds that compose other embeds (List → ListItem/Divider,
-// EmptyState → Button) resolve those names through this aggregator too. The module cycle
-// (components/X → runtime-exports → components/X) is benign: ESM live bindings only dereference at
-// build()/render() time, never during module evaluation.
-// The roster is the GENERATED barrel, never a hand-kept list: a list fell thirteen components
-// behind, and each of them transpiled, embedded, and then failed to import.
 // The .NET-compat value types a twin can NAME in an annotation (`selected: DateOnly | null`).
 // The values are built through `$eq.time.*`, but the TYPE has to resolve or the generated module
 // does not compile — and a page that does not compile is a page that does not render.
@@ -260,18 +244,34 @@ export { StringBuilder } from '../utils/string-builder';
 export { CalendarNames } from './calendar-names';
 export { CultureCalendar } from './culture-calendar';
 // The vocabulary's interface defaults (#414): a twin that relies on one delegates to it by the
-// interface's name, and an embedded twin imports from this barrel, not from index (found in review,
+// interface's name, and an embedded twin imports from this aggregator, not from index (found in review,
 // #418). export-parity.spec.ts holds every one of them here.
 export { IAppTheme, ICodeCompletionProvider, ICodeLanguage, ICodeSignatureProvider } from './interface-defaults';
-export * from './components';
-// The element engine the lowering builds through, handed to it once every module above has loaded:
-// element-engine.ts says why the lowering cannot import it.
-import { BuildOwner, ComponentElement, ElementIds, NodeElement } from './components';
+
+// The shared component LIBRARY is not here (#2196). Its twins are the modules of the runtime's set, each imported from its
+// file by a twin that needs it and by a page from the entry of the manifest that names it; a hand-written module of the core
+// imports the few it reaches from their files. A roster here, hand-kept, had fallen thirteen components behind, and a barrel
+// generated from the directory carried every one of them into every page.
+//
+// What is re-exported below is the one exception, and the library's own generated file names it (`aggregated` in
+// modules.generated.json, held by runtime-set.spec.ts): the classes that extend `Element`, which `Element` itself reads. A
+// base and its derived classes import each other, and a base that took them from their files would be evaluated after them,
+// meeting `extends` on a base that is not defined yet. The base takes them from here instead, a binding it reads only when
+// it runs. The element engine is imported first, in the order the cycle needs: the owner of the elements, then what it builds.
+// The element engine the lowering builds through, handed to it once the modules it is built from have loaded:
+// element-engine.ts says why the lowering cannot import it. Each is imported from its file.
+import { BuildOwner } from './components/BuildOwner';
+import { ComponentElement } from './components/ComponentElement';
+import { ElementIds } from './components/ElementIds';
+import { NodeElement } from './components/NodeElement';
 import { registerElementEngine } from './element-engine';
+export { ComponentElement, NodeElement };
+export { InheritedElement } from './components/InheritedElement';
 registerElementEngine({ BuildOwner, ComponentElement, ElementIds, NodeElement });
 // The refusal a Server Action's validation answers with (#1984), built as the vocabulary's twin: the
 // bridge sits in core, under the twins, so they are handed to it here, once loaded.
-import { FieldError, ServerValidationException } from './components';
+import { FieldError } from './components/FieldError';
+import { ServerValidationException } from './components/ServerValidationException';
 import { registerValidationRefusal } from '../core/server-actions';
 registerValidationRefusal(
   (title, errors) => new ServerValidationException(title, errors.map(([path, message]) => new FieldError(path, message))),

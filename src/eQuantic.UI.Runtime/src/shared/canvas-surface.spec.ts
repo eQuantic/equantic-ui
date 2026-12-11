@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commitCanvasSurfaces, declareCanvas } from './canvas-surface';
 import type { ICanvasPainter } from './nodes';
 import { modifiersOf } from './css-values';
-import type { Element as Position } from './runtime-exports';
+import type { Element as Position } from './components/Element';
 import { positionsOf } from './test-positions';
 import { Text } from './vocabulary';
 

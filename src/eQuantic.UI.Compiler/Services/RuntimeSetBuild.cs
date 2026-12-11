@@ -14,9 +14,10 @@ namespace eQuantic.UI.Compiler.Services;
 /// serves it under and the core's closure.
 /// <para>
 /// The entries are <c>runtime</c> and <c>runtime.dev</c> (the boot, and the boot with the dev loop installed), one for
-/// each entry the library's modules file names as out of the barrel (an engine's assembly, a component type), and one
-/// for each module that owns a lowering the barrel does not re-export. The modules file is written by the test that
-/// writes the twins, so it says what the library holds and cannot drift from it.
+/// each entry the library's modules file names (an engine's assembly, a component type), and one for each module that
+/// owns a deferred lowering. The library has no barrel: what the core carries of it is what a hand-written module of the
+/// core imports from its file, and the bundler places the rest by what the entries share. The modules file is written by
+/// the test that writes the twins, so it says what the library holds and cannot drift from it.
 /// </para>
 /// </summary>
 public sealed class RuntimeSetBuild
@@ -65,12 +66,13 @@ public sealed class RuntimeSetBuild
         }
 
         var graph = Graph.Read(metafile);
-        var core = graph.ExportsOf(Core).Concat(plan.TypeOnly.Where(name => !plan.OutOfBarrel.Contains(name)))
-            .ToHashSet(StringComparer.Ordinal);
+        var core = graph.ExportsOf(Core).ToHashSet(StringComparer.Ordinal);
         var named = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var entry in entries.Where(entry => entry is not (Core or Dev)))
             foreach (var name in graph.ExportsOf(entry)) named[name] = entry;
-        foreach (var name in plan.TypeOnly.Where(plan.OutOfBarrel.Contains)) named.TryAdd(name, plan.EntryOf[name]);
+        // An interface's twin is a type and has no module to export it: a page that names it imports the name, and the
+        // bundler drops an import no value uses, so the entry it names is never fetched.
+        foreach (var name in plan.TypeOnly.Where(name => !core.Contains(name))) named.TryAdd(name, plan.EntryOf[name]);
 
         var set = Hash(output);
         var closure = graph.Closure(Core);
@@ -110,7 +112,7 @@ public sealed class RuntimeSetBuild
         // that builds a node rides with the node's class, so a page that calls it loads the lowering with it.
         var writers = new SortedDictionary<string, RuntimeEntryWriter>(StringComparer.Ordinal);
         RuntimeEntryWriter WriterOf(string entry) => writers.TryGetValue(entry, out var writer) ? writer : writers[entry] = new RuntimeEntryWriter();
-        foreach (var name in plan.OutOfBarrel.Where(name => !plan.TypeOnly.Contains(name)).Order(StringComparer.Ordinal))
+        foreach (var name in plan.EntryOf.Keys.Where(name => !plan.TypeOnly.Contains(name) && !plan.Owners.Any(owner => owner.Exports.Contains(name))).Order(StringComparer.Ordinal))
             WriterOf(plan.EntryOf[name]).ReExport(name, Path.Combine(twins, name));
         foreach (var owner in plan.Owners) WriterOf(owner.Entry).ReExportAll(Path.Combine(source, owner.Module));
         foreach (var (entry, writer) in writers) Write(entry, writer);
@@ -184,7 +186,6 @@ public sealed class RuntimeSetBuild
     private sealed class Plan
     {
         public required IReadOnlyDictionary<string, string> EntryOf { get; init; }
-        public required IReadOnlySet<string> OutOfBarrel { get; init; }
         public required IReadOnlySet<string> TypeOnly { get; init; }
         public required IReadOnlyList<Owner> Owners { get; init; }
 
@@ -196,17 +197,16 @@ public sealed class RuntimeSetBuild
             {
                 EntryOf = root.GetProperty("entries").EnumerateObject()
                     .ToDictionary(entry => entry.Name, entry => entry.Value.GetString()!, StringComparer.Ordinal),
-                OutOfBarrel = root.GetProperty("outOfBarrel").EnumerateArray().Select(name => name.GetString()!)
-                    .ToHashSet(StringComparer.Ordinal),
                 TypeOnly = root.GetProperty("typeOnly").EnumerateArray().Select(name => name.GetString()!)
                     .ToHashSet(StringComparer.Ordinal),
                 Owners = root.GetProperty("owners").EnumerateArray()
-                    .Select(owner => new Owner(owner.GetProperty("module").GetString()!, owner.GetProperty("entry").GetString()!))
+                    .Select(owner => new Owner(owner.GetProperty("module").GetString()!, owner.GetProperty("entry").GetString()!,
+                        owner.GetProperty("exports").EnumerateArray().Select(name => name.GetString()!).ToList()))
                     .ToList(),
             };
         }
 
-        public sealed record Owner(string Module, string Entry);
+        public sealed record Owner(string Module, string Entry, IReadOnlyList<string> Exports);
     }
 
     /// <summary>The bundler's metafile: each output's exports and static imports.</summary>
