@@ -141,6 +141,7 @@ ceiling in a test that fails.
 | `string Relocate(string input, CellRef from, CellRef to)` | — | NEW: `input` as it reads when copied from `from` to `to` (a fill, a copy, Ctrl+Enter): relative references shift, anchored ones hold |
 | `IReadOnlyList<SheetCellInput> Move(SheetRange source, CellRef to)` | — | NEW: the formulas elsewhere that read into `source` follow it to `to`, answered as their new texts |
 | `ISheetEntryAssist? Assist { get; }` | — | NEW: what the entry needs to edit a claimed input (decision 6), null for a calculator that offers none |
+| `SheetDocument? Holder { get; set; }` | — | NEW (found while building the seam): the document that holds the calculator, set by the document when it takes it, so a second document refuses it. The design gave the document no way to know |
 
 New value types in `eQuantic.UI.Sheet`: `SheetShift(SheetAxis Axis, int At, int Delta)`, `SheetCellInput(CellRef
 Cell, string Input)`, and `ISheetEntryAssist` with `SheetReferenceMark` (decision 6).
@@ -149,7 +150,11 @@ Cell, string Input)`, and `ISheetEntryAssist` with `SheetReferenceMark` (decisio
 
 - every write (`SetCell`, `SetValue`, `Restore`, the shifts) calls `Bind` before anything else, so an import with
   cached values and an undo leave the calculator's graph whole; `SetValue` keeps the value it is given and does not
-  evaluate, as an import of a workbook's cached results means;
+  evaluate the cell itself, as an import of a workbook's cached results means, but the cells that follow it are
+  evaluated again;
+- `Dependents(changed)` is the contract the formula engine follows: the claimed cells whose values follow any changed
+  cell, once each and in the order to evaluate them, never the changed cells themselves unless a change reaches them
+  again; a cell on a cycle is left out of the answer, named by `Circular`, and holds 0;
 - setting `Calculator` binds every cell already held and computes every claimed one, so a sheet loaded before its
   calculator arrives calculates; a calculator refuses a second document (`InvalidOperationException`), because its
   graph is one sheet's;
