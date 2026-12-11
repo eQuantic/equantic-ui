@@ -364,6 +364,25 @@ because `Markdown` imports `CodeBlock`, and the sheet engine (`SheetController`,
 longer reach `UI`'s whole library, and the third takes the bytes. The sheet engine reaching the code
 editor's controller is also why the `/sheet` page's projection carries most of the code engine.
 
+## Decision 6, as the first change shipped it
+
+- **A constant is not a field.** A `const` crosses as a module constant (`Class$name`) and does not keep a class whole.
+  A static property of any kind (computed ones included), an event, a static constructor, an operator, a C# 14
+  extension block, a type parameter (the class or an owner) and a static field each keep the class whole.
+- **The classes the rule reaches**, counted on this tree: the SDK's 25 (`UI`, `ChartsUI`, `SpreadsheetsUI`,
+  `MarkdownParser`, `MermaidLayout`, `BarChartLayout`, `ValueScale`, `ControlMetrics`, `MenuPanel`, `CodeHoverCard`,
+  `CodeGoToView`, `CodeSignatureCard`, `CodeCompletionView`, `CodeDiffer`, `CodePatch`, `SheetKeymap`,
+  `SheetReference`, `TsvCodec`, `Rules`, `SortPlacement`, `SortWords`, `ZonePlacement`, `ChildSlots`, `UiThread`,
+  `ProviderRequest`), two of the samples' own (one in `SharedLibrary`, one in `PhotonDesktop`; thirteen stay whole) and
+  the generated `AppUI` of each app. `CodeKeymap` stays whole: a private static field keeps it so, which only the
+  assembly itself shows an app.
+- **Source and assembly answer alike.** A reference shows public members only, so the rule reads the assembly's own
+  metadata for a class that is not source (`StaticFunctions`), and `AStaticClassCrossesTheSameWhereItIsWrittenAndWhereAnAppReadsItTests`
+  holds every public static class of the SDK to one answer both ways.
+- **A host with no project compilation keeps every class whole** (the playground's one-file mode, a resolver with no
+  compilation): the parser, the resolver and a call each read their own file's model there and could answer apart.
+  The SDK's own factories are the exception, since the runtime ships them as functions whatever the host.
+
 ## Risks / Trade-offs
 
 - **More requests.** A first load goes from 4 modules to about 40 to 60 (projection). HTTP/2
