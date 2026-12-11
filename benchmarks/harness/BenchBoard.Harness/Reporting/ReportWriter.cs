@@ -196,6 +196,8 @@ public sealed class ReportWriter(FrameworkCatalog catalog)
     {
         report.AppendLine("## Context");
         report.AppendLine();
+        report.AppendLine("The published artifact is the publish folder as a package consumer's would be: eQuantic.UI's app builds against this repository's projects, and its publish leaves out their documentation files and symbols, as a publish from the packages does.");
+        report.AppendLine();
         var table = new MarkdownTable("Framework", "Published artifact", "Lines of code (`cloc`)", "Clean build", "Works offline after load", "Rounds counted", "Failed rounds", "Failed loads");
         foreach (var framework in catalog.All)
         {

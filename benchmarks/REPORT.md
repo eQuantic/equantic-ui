@@ -119,6 +119,8 @@ The server process's resident memory per connected session: what it grew by with
 
 ## Context
 
+The published artifact is the publish folder as a package consumer's would be: eQuantic.UI's app builds against this repository's projects, and its publish leaves out their documentation files and symbols, as a publish from the packages does.
+
 | Framework | Published artifact | Lines of code (`cloc`) | Clean build | Works offline after load | Rounds counted | Failed rounds | Failed loads |
 |---|---|---|---|---|---|---|---|
 | eQuantic.UI | ‹pending› | ‹pending› | ‹pending› | ‹pending› | ‹pending› | ‹pending› | ‹pending› |

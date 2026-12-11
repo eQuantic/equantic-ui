@@ -36,7 +36,7 @@ No implementation uses a third-party component library. All three use the system
   - the server's memory per connected session (1, 10 and 50), for all three, not only for Blazor Server.
 - **Context:**
   - the clean build time;
-  - the published artifact's size;
+  - the published artifact's size, as a package consumer's publish would be: the eQuantic.UI app builds against this repository's projects, which a publish would otherwise copy with their XML documentation files and their symbols, and a publish from the packages carries neither, so the app's publish leaves them out (`PublishReferencesDocumentationFiles=false`, and the SDK projects' `.pdb` removed from the publish list);
   - the app's lines of code, counted by `cloc`;
   - what each does offline.
 
