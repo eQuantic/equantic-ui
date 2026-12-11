@@ -131,6 +131,58 @@ engine's entry, which is one module per assembly; `/code` 327,673, 228,172 of th
 still downloads less in all than the first load of `/` alone before the first change: 323,724 to 484,961 bytes gzip
 against 551,102, `/sheet` the largest. Splitting an engine assembly into finer entries is not this change's.
 
+### Measured after the fourth change (the document preloads its graph, Release, Production)
+
+Every route of the dashboard, each cell `after the third change → after the fourth`: the third is the table above, the
+fourth is its branch at d5bebdc7c with slice 3's branch (on `main` since slice 2's squash) merged in. Same script, same
+build, served in Production; Brotli is the fourth's alone, as the third's table kept it in the JSON. The last column is
+the number of `modulepreload` links the document carries, and `--check-preloads` found every route's links equal to its
+first load's modules, URL for URL (32 of 32 routes, in Production and in Development, where the dev runtime's closure
+replaces the core's).
+
+| route | first load raw | gzip | br | modules | navigation from `/` raw | gzip | br | modules | links |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `/` | 721,883 → 721,708 | 323,724 → 323,590 | 272,318 | 65 → 65 | 0 → 0 | 0 → 0 | 0 | 0 → 0 | 65 |
+| `/404` | 624,721 → 624,544 | 276,324 → 276,190 | 231,079 | 36 → 36 | 1,004 → 915 | 671 → 603 | 525 | 1 → 1 | 36 |
+| `/azulejo` | 641,374 → 641,198 | 279,305 → 279,170 | 233,746 | 30 → 30 | 21,844 → 21,756 | 6,287 → 6,218 | 5,578 | 1 → 1 | 30 |
+| `/board` | 643,899 → 643,725 | 285,432 → 285,298 | 238,650 | 35 → 35 | 5,333 → 5,247 | 2,693 → 2,625 | 2,250 | 2 → 2 | 35 |
+| `/charts` | 679,297 → 679,122 | 304,779 → 304,645 | 255,550 | 56 → 56 | 24,265 → 24,178 | 12,616 → 12,548 | 10,914 | 12 → 12 | 56 |
+| `/clock` | 624,225 → 623,954 | 275,745 → 275,524 | 230,345 | 31 → 31 | 4,695 → 4,512 | 2,727 → 2,572 | 2,177 | 2 → 2 | 31 |
+| `/code` | 947,484 → 947,311 | 402,577 → 402,446 | 336,335 | 50 → 50 | 327,673 → 327,588 | 129,338 → 129,273 | 107,949 | 20 → 20 | 50 |
+| `/colors` | 621,554 → 621,380 | 274,221 → 274,087 | 229,144 | 30 → 30 | 2,024 → 1,938 | 1,203 → 1,135 | 976 | 1 → 1 | 30 |
+| `/declarative` | 624,865 → 624,685 | 276,373 → 276,239 | 231,135 | 36 → 36 | 1,148 → 1,056 | 720 → 652 | 581 | 1 → 1 | 36 |
+| `/desk` | 630,651 → 630,381 | 277,214 → 276,997 | 231,643 | 31 → 31 | 11,121 → 10,939 | 4,196 → 4,045 | 3,475 | 2 → 2 | 31 |
+| `/diff` | 904,795 → 904,622 | 384,625 → 384,491 | 320,489 | 47 → 47 | 281,578 → 281,493 | 109,263 → 109,195 | 90,210 | 13 → 13 | 47 |
+| `/files` | 684,472 → 684,298 | 304,954 → 304,822 | 255,445 | 45 → 45 | 45,906 → 45,820 | 22,215 → 22,149 | 19,045 | 12 → 12 | 45 |
+| `/form` | 664,200 → 663,930 | 296,047 → 295,827 | 247,985 | 52 → 52 | 31,516 → 31,334 | 15,363 → 15,209 | 13,134 | 13 → 13 | 52 |
+| `/frames` | 628,268 → 628,093 | 278,553 → 278,419 | 232,920 | 37 → 37 | 4,551 → 4,464 | 2,900 → 2,832 | 2,366 | 2 → 2 | 37 |
+| `/frames/inside` | 625,587 → 625,412 | 276,890 → 276,756 | 231,548 | 36 → 36 | 1,870 → 1,783 | 1,237 → 1,169 | 994 | 1 → 1 | 36 |
+| `/gestures` | 649,300 → 649,123 | 289,412 → 289,278 | 242,387 | 48 → 48 | 25,583 → 25,494 | 13,759 → 13,691 | 11,833 | 13 → 13 | 48 |
+| `/header` | 622,162 → 621,987 | 274,277 → 274,143 | 229,191 | 30 → 30 | 2,632 → 2,545 | 1,259 → 1,191 | 1,023 | 1 → 1 | 30 |
+| `/i18n` | 909,665 → 909,492 | 389,575 → 389,441 | 324,912 | 59 → 59 | 269,727 → 269,642 | 104,686 → 104,618 | 86,526 | 17 → 17 | 59 |
+| `/identity` | 620,805 → 620,628 | 273,827 → 273,693 | 228,815 | 30 → 30 | 1,275 → 1,186 | 809 → 741 | 647 | 1 → 1 | 30 |
+| `/layout` | 626,862 → 626,687 | 276,834 → 276,701 | 231,410 | 32 → 32 | 7,332 → 7,245 | 3,816 → 3,749 | 3,242 | 3 → 3 | 32 |
+| `/live` | 623,402 → 623,229 | 275,142 → 275,008 | 229,875 | 30 → 30 | 3,872 → 3,787 | 2,124 → 2,056 | 1,707 | 1 → 1 | 30 |
+| `/map` | 621,408 → 621,236 | 274,165 → 274,031 | 229,102 | 30 → 30 | 1,878 → 1,794 | 1,147 → 1,079 | 934 | 1 → 1 | 30 |
+| `/markdown` | 713,798 → 713,621 | 317,095 → 316,965 | 266,371 | 64 → 64 | 89,234 → 89,145 | 40,951 → 40,887 | 35,428 | 29 → 29 | 64 |
+| `/passkeys` | 629,560 → 629,384 | 278,155 → 278,022 | 232,606 | 36 → 36 | 5,843 → 5,755 | 2,502 → 2,435 | 2,052 | 1 → 1 | 36 |
+| `/recovery-codes` | 626,584 → 626,402 | 277,232 → 277,098 | 231,862 | 36 → 36 | 2,867 → 2,773 | 1,579 → 1,511 | 1,308 | 1 → 1 | 36 |
+| `/rows` | 629,539 → 629,366 | 278,389 → 278,255 | 232,839 | 36 → 36 | 10,009 → 9,924 | 5,371 → 5,303 | 4,671 | 7 → 7 | 36 |
+| `/server-data` | 621,290 → 621,111 | 273,973 → 273,843 | 228,936 | 30 → 30 | 1,760 → 1,669 | 955 → 891 | 768 | 1 → 1 | 30 |
+| `/sheet` | 1,041,597 → 1,041,423 | 434,255 → 434,127 | 363,135 | 50 → 50 | 422,067 → 421,981 | 161,237 → 161,175 | 134,967 | 21 → 21 | 50 |
+| `/table` | 920,011 → 919,837 | 388,641 → 388,507 | 322,502 | 41 → 41 | 300,481 → 300,395 | 115,623 → 115,555 | 94,334 | 12 → 12 | 41 |
+| `/ticker` | 621,307 → 621,035 | 274,371 → 274,151 | 229,200 | 31 → 31 | 1,777 → 1,593 | 1,353 → 1,199 | 1,032 | 2 → 2 | 31 |
+| `/uploads` | 633,125 → 632,949 | 280,561 → 280,427 | 234,648 | 37 → 37 | 7,675 → 7,587 | 3,949 → 3,881 | 3,297 | 2 → 2 | 37 |
+| `/week` | 651,418 → 651,245 | 288,745 → 288,613 | 241,509 | 35 → 35 | 15,688 → 15,603 | 7,283 → 7,217 | 6,206 | 3 → 3 | 35 |
+
+The modules a page downloads did not change: every count is the same, and every route's bytes are 170 to 275 fewer, all of
+them in the app's own modules (the navigation columns move by the same 85 to 185 bytes), which `main` merged in since the
+third was measured rewrote; the runtime's set is the same files (its hash, 9df08952d8537483, is the third's). What changed
+is when the browser asks for them: the document names the whole graph in its head, so a first load requests every module at
+once instead of one import at a time. The browser's resource timing on `/code` (`tests/e2e/tests/document-preloads.spec.ts`):
+its 50 modules are each fetched once, every one requested before the page's own module had arrived, and the same document
+with its links taken out requests the page's imports only once that module has arrived.
+
 ### Measured experiments (scratch tree, the embedded bun 1.4.3, the Server's minify arguments)
 
 The scratch tree copied the runtime's source and made four edits. It rewrote each twin's
