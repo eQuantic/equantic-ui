@@ -82,7 +82,7 @@ internal static class ChangeGrowth
         var (code, said, error) = ChildProcess.Run("dotnet",
             [eqc!, "runtime-set", "--bun", bun, "--runtime-source", source, "--boot", Path.Combine(work, Resources, "boot.ts"),
                 "--boot-dev", Path.Combine(work, Resources, "boot.dev.ts"), "--modules", Path.Combine(source, "shared", "components", "modules.generated.json"),
-                "--output", output, "--scratch", Path.Combine(work, "scratch"), "--names-from", Path.Combine(work, "src")],
+                "--output", output, "--scratch", Path.Combine(work, Runtime, "obj", "runtime-set"), "--names-from", Path.Combine(work, "src")],
             TimeSpan.FromMinutes(5));
         code.Should().Be(0, $"eqc builds {commit}'s runtime set: {said}{error}");
         using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(output, "runtime.modules.json")));

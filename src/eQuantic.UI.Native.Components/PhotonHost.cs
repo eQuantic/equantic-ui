@@ -2004,12 +2004,30 @@ public sealed partial class PhotonHost
     {
         if (_lastFrame is null) return Array.Empty<SemanticNode>();
         var nodes = SemanticsTree.Collect(_lastFrame);
-        if (_lift == 0) return nodes;
-        // Read where it is drawn: a finger exploring the lifted screen finds what is under it.
-        var lifted = new SemanticNode[nodes.Count];
+        var caret = EditedFieldSelection();
+        if (_lift == 0 && caret is null) return nodes;
+        var read = new SemanticNode[nodes.Count];
         for (var i = 0; i < nodes.Count; i++)
-            lifted[i] = nodes[i] with { Bounds = nodes[i].Bounds with { Y = nodes[i].Bounds.Y - _lift } };
-        return lifted;
+        {
+            var node = nodes[i];
+            // Read where it is drawn: a finger exploring the lifted screen finds what is under it.
+            if (_lift != 0) node = node with { Bounds = node.Bounds with { Y = node.Bounds.Y - _lift } };
+            // The caret of the field being edited, which only this host knows (#2180).
+            if (caret is { } edited && node.Id == edited.Id) node = node with { Selection = edited.Selection };
+            read[i] = node;
+        }
+        return read;
+    }
+
+    /// <summary>
+    /// The text field being edited and where its selection stands, its caret when nothing is selected (#2180): a reader
+    /// hears the line or the word the caret moved to. Null when no text field is being edited; a code surface's
+    /// selection is its model's, which the semantics read without this host.
+    /// </summary>
+    private (int Id, TextSelection Selection)? EditedFieldSelection()
+    {
+        if (_textAt is null || TextTarget is null || EditingValue is not { } value) return null;
+        return (_textAt.Id, new TextSelection(value.SelectionBase, value.SelectionExtent));
     }
 
     /// <summary>

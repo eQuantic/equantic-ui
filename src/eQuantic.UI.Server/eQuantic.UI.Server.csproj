@@ -99,7 +99,8 @@
       <_EqRuntimeSetArgument Include="bootdev" Option="--boot-dev" Value="$(MSBuildProjectDirectory)/../eQuantic.UI.Sdk/Resources/boot.dev.ts" />
       <_EqRuntimeSetArgument Include="modules" Option="--modules" Value="$(MSBuildProjectDirectory)/../eQuantic.UI.Runtime/src/shared/components/modules.generated.json" />
       <_EqRuntimeSetArgument Include="output" Option="--output" Value="$(MSBuildProjectDirectory)/wwwroot/runtime" />
-      <_EqRuntimeSetArgument Include="scratch" Option="--scratch" Value="$(MSBuildProjectDirectory)/$(IntermediateOutputPath)runtime-set" />
+      <!-- The entries are written beside the runtime's source, whatever the configuration is: bun names a chunk by a hash of its modules' paths from the folder it runs in, and a scratch folder that moves with the configuration or the checkout names every chunk otherwise, which the budget's measurement of a commit built elsewhere would read as growth. -->
+      <_EqRuntimeSetArgument Include="scratch" Option="--scratch" Value="$(MSBuildProjectDirectory)/../eQuantic.UI.Runtime/obj/runtime-set" />
       <_EqRuntimeSetArgument Include="names" Option="--names-from" Value="$(MSBuildThisFileDirectory).." />
     </ItemGroup>
     <RunProgram Program="dotnet" Arguments="@(_EqRuntimeSetArgument)" WorkingDirectory="$(MSBuildProjectDirectory)" />

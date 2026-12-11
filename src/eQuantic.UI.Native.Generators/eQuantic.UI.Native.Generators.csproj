@@ -1,6 +1,10 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="PublishAot">
 
     <PropertyGroup>
+        <!-- No native image is ever made of it. An app published with `-p:PublishAot=true` hands that to every project of
+             its graph at RESTORE, where no edge's GlobalPropertiesToRemove reaches, and NETSDK1207 refuses it for
+             netstandard2.0 (#2204). A global property wins over the project's own unless the project says it is local. -->
+        <PublishAot>false</PublishAot>
         <!-- A tool of the SDK (#899): the source generator the native SDK hands every app, shipped inside a package and never compiled
              against by an app. Its surface class says so, written into the assembly. -->
         <_EqSurface>tool</_EqSurface>

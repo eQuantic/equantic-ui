@@ -23,6 +23,10 @@ public static class MacLifecycleWindowHost
     /// <summary>The argument that makes this assembly open the window, and the title it is given.</summary>
     public const string Flag = "--mac-lifecycle-window";
 
+    /// <summary>The step a run takes when the system leaves the app in view behind another application after the
+    /// unhide, where putting Finder in front would prove nothing more.</summary>
+    public const string BehindAlready = "behind another application already";
+
     private static IntPtr Application() => Send(objc_getClass("NSApplication"), Sel("sharedApplication"));
 
     /// <summary>The window of this run, by the title it was given: the application's windows are all it has.</summary>
@@ -60,6 +64,7 @@ public static class MacLifecycleWindowHost
 
         var relay = new AppLifecycleRelay();
         var step = 0;
+        var shown = IntPtr.Zero;
 
         void Do(string what, Action act)
         {
@@ -72,22 +77,24 @@ public static class MacLifecycleWindowHost
             var inView = state is Inactive or Resumed;
             switch (step)
             {
-                // In view: miniaturize the window, as the yellow button does.
+                // In view: miniaturize the window, as the yellow button does. The window is found here, on the main thread,
+                // and kept: the step that ends the run may be taken from another thread.
                 case 0 when inView:
                     step = 1;
-                    Do("miniaturize", () => SendVoid(WindowTitled(title), Sel("miniaturize:"), IntPtr.Zero));
+                    shown = WindowTitled(title);
+                    Do("miniaturize", () => SendVoid(shown, Sel("miniaturize:"), IntPtr.Zero));
                     break;
                 // Out of view: restore it.
                 case 1 when state == Hidden:
                     step = 2;
-                    Do("deminiaturize", () => After(0.7, WindowTitled(title), "deminiaturize:"));
+                    Do("deminiaturize", () => After(0.7, shown, "deminiaturize:"));
                     break;
                 // Back in view: hide the application, as Command-H does.
                 case 2 when inView:
                     step = 3;
                     Do("hide", () => SendVoid(Application(), Sel("hide:"), IntPtr.Zero));
                     break;
-                // Out of view again: show it, and take the front.
+                // Out of view again: show it, and ask for the front.
                 case 3 when state == Hidden:
                     step = 4;
                     Do("unhide", () =>
@@ -98,21 +105,41 @@ public static class MacLifecycleWindowHost
                     break;
                 // In front: put another application there, as a click on it does.
                 case 4 when state == Resumed:
-                    step = 5;
+                    if (Interlocked.CompareExchange(ref step, 5, 4) != 4) break;
                     // Asked off the main thread: the listener runs ON it, and a Finder that has to start first (a fresh
                     // runner's) kept `open` waiting while the window's loop stood still, past the test's deadline (#2234).
                     Do("activate Finder", () => Task.Run(() => ChildProcess.Run("/usr/bin/open", ["-b", "com.apple.finder"], TimeSpan.FromSeconds(30))));
                     break;
-                // Behind it, the window is in view without the focus: end the app, by closing the window or as Command-Q
-                // does, which exits the process from inside the run and returns to nobody.
+                // In view and NOT in front. The walk to Resumed passes Inactive, so this may be on the way to the front;
+                // or the system did not give it, as a GitHub runner's session may refuse a background process the
+                // activation, and Inactive is where the app stays, measured on one (#2244). Two seconds tell them apart:
+                // when no Resumed came, the app is in view behind another application, which is what putting Finder in
+                // front proves, and the run ends from here.
+                case 4 when state == Inactive:
+                    Task.Run(async () =>
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(2));
+                        if (Interlocked.CompareExchange(ref step, 6, 4) != 4) return;
+                        System.Console.WriteLine($"step: {BehindAlready}");
+                        End();
+                    });
+                    break;
+                // Behind it, the window is in view without the focus: end the app.
                 case 5 when state == Inactive:
                     step = 6;
-                    // Asked from outside the listener, as Command-Q is: a quit made inside the walk that tells this state
-                    // exits before the walk can tell the next.
-                    if (terminate) Do("terminate", () => After(0.2, Application(), "terminate:"));
-                    else Do("close", () => SendVoid(WindowTitled(title), Sel("close")));
+                    End();
                     break;
             }
+        }
+
+        // The end of the run, by closing the window or as Command-Q does, which exits the process from inside the run
+        // and returns to nobody. Both are asked from outside the listener and on the main thread: a quit made inside
+        // the walk that tells a state exits before the walk can tell the next, and AppKit takes a window's close on
+        // the main thread alone.
+        void End()
+        {
+            if (terminate) Do("terminate", () => After(0.2, Application(), "terminate:"));
+            else Do("close", () => After(0, shown, "close"));
         }
 
         relay.Subscribe(state =>

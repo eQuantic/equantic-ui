@@ -346,6 +346,7 @@
     "NavigationRail": "NavigationRail",
     "NodeElement": "NodeElement",
     "NodeSlots": "NodeSlots",
+    "NumberEntry": "NumberEntry",
     "NumberInput": "NumberInput",
     "OptionGroup": "OptionGroup",
     "PageIndicator": "PageIndicator",

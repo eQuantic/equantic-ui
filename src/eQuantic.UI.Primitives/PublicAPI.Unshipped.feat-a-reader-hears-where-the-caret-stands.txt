@@ -1,0 +1,24 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.SemanticNode.Deconstruct(out eQuantic.UI.Primitives.SemanticRole Role, out int Id, out eQuantic.UI.Primitives.Rect Bounds, out string! Label, out string? Value, out bool Disabled, out eQuantic.UI.Primitives.SemanticCheck? Checked, out bool? Expanded, out bool Current, out bool? Selected, out int HeadingLevel, out eQuantic.UI.Primitives.LiveRegionUrgency? Live, out eQuantic.UI.Primitives.RangeValue? Range, out eQuantic.UI.Primitives.TableRange? Place, out eQuantic.UI.Primitives.TableRange? Extent, out eQuantic.UI.Primitives.TreePlace? TreePlace, out bool Invalid, out string? Description) -> void
+*REMOVED*eQuantic.UI.Primitives.SemanticNode.SemanticNode(eQuantic.UI.Primitives.SemanticRole Role, int Id, eQuantic.UI.Primitives.Rect Bounds, string! Label, string? Value, bool Disabled, eQuantic.UI.Primitives.SemanticCheck? Checked = null, bool? Expanded = null, bool Current = false, bool? Selected = null, int HeadingLevel = 0, eQuantic.UI.Primitives.LiveRegionUrgency? Live = null, eQuantic.UI.Primitives.RangeValue? Range = null, eQuantic.UI.Primitives.TableRange? Place = null, eQuantic.UI.Primitives.TableRange? Extent = null, eQuantic.UI.Primitives.TreePlace? TreePlace = null, bool Invalid = false, string? Description = null) -> void
+eQuantic.UI.Primitives.SemanticNode.Deconstruct(out eQuantic.UI.Primitives.SemanticRole Role, out int Id, out eQuantic.UI.Primitives.Rect Bounds, out string! Label, out string? Value, out bool Disabled, out eQuantic.UI.Primitives.SemanticCheck? Checked, out bool? Expanded, out bool Current, out bool? Selected, out int HeadingLevel, out eQuantic.UI.Primitives.LiveRegionUrgency? Live, out eQuantic.UI.Primitives.RangeValue? Range, out eQuantic.UI.Primitives.TableRange? Place, out eQuantic.UI.Primitives.TableRange? Extent, out eQuantic.UI.Primitives.TreePlace? TreePlace, out bool Invalid, out string? Description, out eQuantic.UI.Primitives.TextSelection? Selection) -> void
+eQuantic.UI.Primitives.SemanticNode.SemanticNode(eQuantic.UI.Primitives.SemanticRole Role, int Id, eQuantic.UI.Primitives.Rect Bounds, string! Label, string? Value, bool Disabled, eQuantic.UI.Primitives.SemanticCheck? Checked = null, bool? Expanded = null, bool Current = false, bool? Selected = null, int HeadingLevel = 0, eQuantic.UI.Primitives.LiveRegionUrgency? Live = null, eQuantic.UI.Primitives.RangeValue? Range = null, eQuantic.UI.Primitives.TableRange? Place = null, eQuantic.UI.Primitives.TableRange? Extent = null, eQuantic.UI.Primitives.TreePlace? TreePlace = null, bool Invalid = false, string? Description = null, eQuantic.UI.Primitives.TextSelection? Selection = null) -> void
+eQuantic.UI.Primitives.SemanticNode.Selection.get -> eQuantic.UI.Primitives.TextSelection?
+eQuantic.UI.Primitives.SemanticNode.Selection.init -> void
+eQuantic.UI.Primitives.TextSelection
+eQuantic.UI.Primitives.TextSelection.Deconstruct(out int Anchor, out int Focus) -> void
+eQuantic.UI.Primitives.TextSelection.Equals(eQuantic.UI.Primitives.TextSelection other) -> bool
+eQuantic.UI.Primitives.TextSelection.TextSelection() -> void
+eQuantic.UI.Primitives.TextSelection.TextSelection(int Anchor, int Focus) -> void
+override eQuantic.UI.Primitives.TextSelection.GetHashCode() -> int
+static eQuantic.UI.Primitives.TextSelection.operator !=(eQuantic.UI.Primitives.TextSelection left, eQuantic.UI.Primitives.TextSelection right) -> bool
+static eQuantic.UI.Primitives.TextSelection.operator ==(eQuantic.UI.Primitives.TextSelection left, eQuantic.UI.Primitives.TextSelection right) -> bool
+~override eQuantic.UI.Primitives.TextSelection.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.TextSelection.ToString() -> string
+eQuantic.UI.Primitives.TextSelection.Anchor.get -> int
+eQuantic.UI.Primitives.TextSelection.Anchor.init -> void
+eQuantic.UI.Primitives.TextSelection.Focus.get -> int
+eQuantic.UI.Primitives.TextSelection.Focus.init -> void
+eQuantic.UI.Primitives.TextSelection.Start.get -> int
+eQuantic.UI.Primitives.TextSelection.End.get -> int
+eQuantic.UI.Primitives.TextSelection.IsCollapsed.get -> bool
