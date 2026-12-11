@@ -8,11 +8,17 @@ namespace eQuantic.UI.Web.Tests.Coverage.Repetition;
 /// imports are not between them) that appears twice, in two files or twice in one at least a window
 /// apart.
 /// <para>
-/// Two windows are the same when their tokens are, line by line, and a token the file declares as a
-/// local (see <see cref="CodeToken.IsLocal"/>) is compared by the order it first appears in the
-/// window, not by its spelling, so renaming a variable does not hide a copy. That is all the
-/// normalization there is; the windows' text is otherwise compared as it was written, whitespace
-/// aside.
+/// Two windows are the same when their tokens are, line by line, as written, whitespace aside, OR
+/// when they are once a token the file declares as a local (see <see cref="CodeToken.IsLocal"/>) is
+/// read by the order it first appears in the window, not by its spelling, so renaming a variable does
+/// not hide a copy. Both readings are tried because a name is a local where the file declares it
+/// anywhere and the reading is per file: a property that one file also uses as a parameter's name
+/// would otherwise differ from the same property in a file that does not. That is all the
+/// normalization there is.
+/// </para>
+/// <para>
+/// <see cref="RepeatedPair.Windows"/> counts the windows of the first file that are written again
+/// in the second (or, for a file with itself, later in it).
 /// </para>
 /// </summary>
 public sealed class RepeatedWindows
@@ -22,31 +28,22 @@ public sealed class RepeatedWindows
     public IReadOnlyList<RepeatedPair> Find(IReadOnlyDictionary<string, IReadOnlyList<CodeLine>> files)
     {
         var paths = files.Keys.OrderBy(path => path, StringComparer.Ordinal).ToArray();
-        var seen = new Dictionary<string, List<(int File, int Index)>>(StringComparer.Ordinal);
-        for (var file = 0; file < paths.Length; file++)
+        var matches = new SortedDictionary<(int A, int B), SortedDictionary<int, int>>();
+        foreach (var places in Index(files, paths, normalize: false).Values.Concat(Index(files, paths, normalize: true).Values))
         {
-            var lines = files[paths[file]];
-            for (var index = 0; index + WindowSize <= lines.Count; index++)
+            if (places.Count < 2) continue;
+            foreach (var inA in places.GroupBy(place => place.File))
             {
-                var key = KeyOf(lines, index);
-                if (!seen.TryGetValue(key, out var places)) seen[key] = places = [];
-                places.Add((file, index));
-            }
-        }
+                var others = places.Where(place => place.File > inA.Key).GroupBy(place => place.File);
+                foreach (var inB in others)
+                    foreach (var place in inA)
+                        Record(matches, inA.Key, inB.Key, place.Index, inB.First().Index);
 
-        var matches = new SortedDictionary<(int A, int B), List<(int IndexA, int IndexB)>>();
-        foreach (var places in seen.Values.Where(places => places.Count > 1))
-        {
-            var firstPerFile = places.GroupBy(place => place.File).Select(group => group.First()).ToList();
-            for (var a = 0; a < firstPerFile.Count; a++)
-            for (var b = a + 1; b < firstPerFile.Count; b++)
-                Record(matches, firstPerFile[a].File, firstPerFile[b].File, firstPerFile[a].Index, firstPerFile[b].Index);
-
-            foreach (var group in places.GroupBy(place => place.File))
-            {
-                var inFile = group.Select(place => place.Index).ToList();
-                var later = inFile.Where(index => index >= inFile[0] + WindowSize).Select(index => (int?)index).FirstOrDefault();
-                if (later is not null) Record(matches, group.Key, group.Key, inFile[0], later.Value);
+                foreach (var place in inA)
+                {
+                    var later = inA.Where(other => other.Index >= place.Index + WindowSize).Select(other => (int?)other.Index).FirstOrDefault();
+                    if (later is not null) Record(matches, inA.Key, inA.Key, place.Index, later.Value);
+                }
             }
         }
 
@@ -56,15 +53,34 @@ public sealed class RepeatedWindows
             .ToList();
     }
 
-    private static void Record(SortedDictionary<(int A, int B), List<(int IndexA, int IndexB)>> matches,
-        int a, int b, int indexA, int indexB)
+    /// <summary>Every window of every file, by its key, in file and line order.</summary>
+    private static Dictionary<string, List<(int File, int Index)>> Index(
+        IReadOnlyDictionary<string, IReadOnlyList<CodeLine>> files, string[] paths, bool normalize)
     {
-        if (!matches.TryGetValue((a, b), out var list)) matches[(a, b)] = list = [];
-        list.Add((indexA, indexB));
+        var seen = new Dictionary<string, List<(int File, int Index)>>(StringComparer.Ordinal);
+        for (var file = 0; file < paths.Length; file++)
+        {
+            var lines = files[paths[file]];
+            for (var index = 0; index + WindowSize <= lines.Count; index++)
+            {
+                var key = KeyOf(lines, index, normalize);
+                if (!seen.TryGetValue(key, out var places)) seen[key] = places = [];
+                places.Add((file, index));
+            }
+        }
+
+        return seen;
     }
 
-    /// <summary>The window's key: its tokens, line by line, each local named by where it first appears in the window.</summary>
-    private static string KeyOf(IReadOnlyList<CodeLine> lines, int start)
+    private static void Record(SortedDictionary<(int A, int B), SortedDictionary<int, int>> matches,
+        int a, int b, int indexA, int indexB)
+    {
+        if (!matches.TryGetValue((a, b), out var windows)) matches[(a, b)] = windows = [];
+        if (!windows.TryGetValue(indexA, out var known) || indexB < known) windows[indexA] = indexB;
+    }
+
+    /// <summary>The window's key: its tokens, line by line, and with <paramref name="normalize"/> each local named by where it first appears in the window.</summary>
+    private static string KeyOf(IReadOnlyList<CodeLine> lines, int start, bool normalize)
     {
         var key = new StringBuilder();
         var locals = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -72,7 +88,7 @@ public sealed class RepeatedWindows
         {
             foreach (var token in lines[i].Tokens)
             {
-                if (token.IsLocal)
+                if (normalize && token.IsLocal)
                 {
                     if (!locals.TryGetValue(token.Text, out var order)) locals[token.Text] = order = locals.Count;
                     key.Append('$').Append(order);
@@ -90,15 +106,14 @@ public sealed class RepeatedWindows
 
     /// <summary>Joins windows that are neighbours in both files into one block.</summary>
     private static IReadOnlyList<RepeatedBlock> Blocks(string pathA, IReadOnlyList<CodeLine> linesA,
-        string pathB, IReadOnlyList<CodeLine> linesB, List<(int IndexA, int IndexB)> matches)
+        string pathB, IReadOnlyList<CodeLine> linesB, SortedDictionary<int, int> matches)
     {
-        var all = matches.ToHashSet();
         var blocks = new List<RepeatedBlock>();
-        foreach (var (indexA, indexB) in matches.OrderBy(match => match.IndexA).ThenBy(match => match.IndexB))
+        foreach (var (indexA, indexB) in matches)
         {
-            if (all.Contains((indexA - 1, indexB - 1))) continue;
+            if (matches.TryGetValue(indexA - 1, out var before) && before == indexB - 1) continue;
             var run = 1;
-            while (all.Contains((indexA + run, indexB + run))) run++;
+            while (matches.TryGetValue(indexA + run, out var after) && after == indexB + run) run++;
             var last = WindowSize - 1 + run - 1;
             blocks.Add(new RepeatedBlock(
                 pathA, linesA[indexA].Number, linesA[indexA + last].Number,

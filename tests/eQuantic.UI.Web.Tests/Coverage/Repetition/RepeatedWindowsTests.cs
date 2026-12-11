@@ -75,6 +75,24 @@ public class RepeatedWindowsTests
     }
 
     [Fact]
+    public void ANameThatIsALocalInOneFileOnly_DoesNotHideACopy()
+    {
+        const string members = """
+            interface Node {
+              value: string;
+              label?: string | null;
+              hint?: string;
+              disabled?: boolean;
+              onPressed?: (() => void) | null;
+              lines?: number;
+            }
+            """;
+        // `label` is a parameter in the second file, so that file reads it as a local and the first does not.
+        var other = "function show(label) {\n  return label;\n}\n" + members;
+        Assert.Single(Measure(("a.ts", members), ("b.ts", other)));
+    }
+
+    [Fact]
     public void RenamingAProperty_DoesHideIt_BecauseItIsNotALocal()
     {
         var renamed = SixLines.Replace("item.hidden", "item.visible");
