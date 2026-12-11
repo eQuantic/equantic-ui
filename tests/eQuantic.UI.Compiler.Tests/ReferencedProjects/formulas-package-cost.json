@@ -1,5 +1,5 @@
 {
-  "measuredWith": "the fastest of 3 builds of one tree, eqc\u0027s own build only, over the package\u0027s own sources and a page that gives its sheet a FormulaCalculator and seeds forty rows of formulas",
+  "measuredWith": "the fastest of 3 builds of one tree, eqc's own build only, over the package's own sources and a page that gives its sheet a FormulaCalculator and seeds forty rows of formulas",
   "modulesWithThePackage": 125,
   "savedModules": 1,
   "coldMilliseconds": 1057,
@@ -9,8 +9,23 @@
   "unrelatedSaveMilliseconds": 45,
   "unrelatedSaveMillisecondsWithoutIt": 20,
   "dashboard": {
-    "measuredWith": "scripts/measure-edit-to-view.cs web, six saves, the first (cold) apart, on a machine at a load average of 7 to 12; the fastest, median and slowest warm save of the whole path, in milliseconds. The page saved is the dashboard\u0027s declarative screen, which does not reach the package, and with --screen sheet the spreadsheet\u0027s, which does. The same tree without the package is the sample as it stood before it referenced it",
+    "measuredWith": "scripts/measure-edit-to-view.cs web, six saves, the first (cold) apart, on a machine at a load average of 7 to 12; the fastest, median and slowest warm save of the whole path, in milliseconds. The page saved is the dashboard's declarative screen, which does not reach the package, and with --screen sheet the spreadsheet's, which does. The same tree without the package is the sample as it stood before it referenced it. withPackage is measured after #2224, four saves of each screen on a machine at a load of 8 to 17, and withPackageBefore2224 is what the same tree measured before it. A save of the sheet screen bundles the package again with the screen, 288 KB, which the declarative screen's save does not (#2254)",
     "withPackage": {
+      "declarativeSave": {
+        "min": 463,
+        "median": 529,
+        "max": 573,
+        "eqcMin": 365
+      },
+      "sheetSave": {
+        "min": 458,
+        "median": 497,
+        "max": 514,
+        "eqcMin": 322,
+        "bundledKb": 288
+      }
+    },
+    "withPackageBefore2224": {
       "declarativeSave": {
         "min": 891,
         "median": 1015,
@@ -57,7 +72,7 @@
         114,
         117
       ],
-      "note": "a load of 12 to 15 moves a whole build by a factor of three: this cannot resolve what the package adds, which is eqc\u0027s cold build above"
+      "note": "a load of 12 to 15 moves a whole build by a factor of three: this cannot resolve what the package adds, which is eqc's cold build above"
     }
   }
 }

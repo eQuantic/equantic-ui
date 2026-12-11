@@ -24,7 +24,7 @@ namespace eQuantic.UI.Compiler.Tests.ReferencedProjects;
 /// says why. A save of the page costs what the save of an app without the package costs and a little more, for the package's
 /// files are checked and the modules of its types taken as the build before wrote them: it was every referenced type the
 /// page reaches transpiled again, a second of eqc a save, until #2224. A page that reaches none of the package costs the
-/// same, which is the property (<see cref="BuildCostMeasurement.UnrelatedSaveMultiple"/>), and the dashboard's own saves are
+/// same, held by the work it does (the page compiled alone, no type of the package compiled), and the dashboard's own saves are
 /// read against its budget (<c>scripts/edit-to-view.budget.json</c>, 1.5 s) by the measurement of the sample itself.
 /// </para>
 /// </summary>
@@ -185,11 +185,9 @@ public class TheFormulaPackageHasACostTests
             return;
         }
 
-        // The property, held on this run's own two numbers and not on a record: what a save of a page that reaches none of
-        // the package costs with it is a few times what it costs without it, whatever the machine is.
-        noteWith.Warm.Should().BeLessThanOrEqualTo(
-            BuildCostMeasurement.UnrelatedSaveMultiple * noteWithout.Warm + BuildCostMeasurement.UnrelatedSaveSlack,
-            "a save of a page that reaches none of the package costs what it does without the package, give or take what checking the package's files costs");
+        // The property is the WORK above, which no machine's load moves: a save of a page that reaches none of the package
+        // compiles that page alone and none of the package's types (#2224). Its time is held to its record, an order of
+        // magnitude loose, below; a bound on this run's two times would read a shared runner's disk as a regression.
 
         File.Exists(RecordPath()).Should().BeTrue("the cost is recorded at " + RecordPath());
         var record = JsonNode.Parse(File.ReadAllText(RecordPath()))!;
