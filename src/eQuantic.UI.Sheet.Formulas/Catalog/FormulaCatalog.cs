@@ -14,12 +14,22 @@ public sealed class FormulaCatalog
     /// <summary>A catalog that holds no function.</summary>
     public static FormulaCatalog Empty { get; } = new(new Dictionary<string, FormulaFunction>());
 
-    /// <summary>The functions of the tiers the package delivers, which a calculator takes when it is given no catalog of
-    /// its own. An app adds one with <see cref="With"/>, which answers a catalog and leaves this one as it is.</summary>
-    public static FormulaCatalog Standard { get; } = new(new Dictionary<string, FormulaFunction>());
+    /// <summary>
+    /// The functions the engine ships (#989): the first tier of the spec, the math, statistics, logic, text and
+    /// information functions whose answer Excel decides alone, and the later tiers as they are written. An app adds its
+    /// own with <see cref="With"/>; this catalogue is immutable, so no app changes what another sees.
+    /// </summary>
+    public static FormulaCatalog Standard { get; } = Of(FormulaTierOne.Functions());
 
     /// <summary>The functions, in the order they were added.</summary>
     public IReadOnlyCollection<FormulaFunction> Functions => _functions.Values;
+
+    private static FormulaCatalog Of(List<FormulaFunction> functions)
+    {
+        var catalog = Empty;
+        foreach (var function in functions) catalog = catalog.With(function);
+        return catalog;
+    }
 
     /// <summary>The function called <paramref name="name"/>, in any case; null when the catalog holds none.</summary>
     public FormulaFunction? Find(string name) =>

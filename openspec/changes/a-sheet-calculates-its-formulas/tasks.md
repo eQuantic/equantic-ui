@@ -62,15 +62,20 @@ land; each says the sub-issues it closes, and ends with its documentation, its s
       order with no recursion, the area index for ranges, volatile cells, cycles holding 0 with `Circular`; the status
       bar's words and the surface's announcement; verify "A chain of 100 000 cells", "Two cells that read each other"
       and "The cycle broken"; the most plausible wrong fix (a recursive evaluation) fails the chain in the runtime
-- [ ] 1.12 The catalogue: `FormulaCatalog`, `FormulaFunction`, `FormulaParameter`, `FormulaCategory`, tier 1 exactly as
+- [x] 1.12 The catalogue: `FormulaCatalog`, `FormulaFunction`, `FormulaParameter`, `FormulaCategory`, tier 1 exactly as
       the spec lists it, `With` refusing a taken name, `Without`; verify the catalogue requirement's scenarios on both
       targets, the app's own function included
+      (done on .NET: `FormulaCatalogTests` and `FormulaFunctionsTests`, and the part-2 scenarios re-run against the real
+      `SQRT`, `NA`, `IFERROR` and `COUNT`; the twin half waits for 1.17. The spec lists 42 functions, not the 43 its
+      heading and the design's say: the list is what is built and pinned)
 - [x] 1.13 Excel's form stored, the culture's shown: `Display` and `Store` with the culture's decimal and list
       separators and boolean words; verify "Typed in Portuguese" and "The same sheet in two cultures"
-- [ ] 1.14 The fixture's source: `formulas.fixture.tsv` written with every tier-1 function, operator and coercion case
+- [x] 1.14 The fixture's source: `formulas.fixture.tsv` written with every tier-1 function, operator and coercion case
       and each scenario's formula, and a generator in the test project (`System.IO.Compression` and `XmlWriter`)
       writing from it an unsaved `formulas.source.xlsx`, whose cells hold the inputs and the formulas and no cached
       value
+      (`tests/Fixtures/formulas.fixture.tsv`, `FormulaFixtureSource` and `FormulaFixtureSourceTests`; the source is
+      written by `EQ_WRITE_FORMULAS_SOURCE=<path>` on that test class)
 - [ ] 1.15 HAND THE SOURCE TO EDGAR: the generated `formulas.source.xlsx` is handed to him (its path in the pull
       request's conversation); he opens it in Excel for the web and saves it; the file he returns is committed as
       `tests/Fixtures/formulas.xlsx` exactly as it came back, and its `docProps/app.xml` names the Excel that saved it.

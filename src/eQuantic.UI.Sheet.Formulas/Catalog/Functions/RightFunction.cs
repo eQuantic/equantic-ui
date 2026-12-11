@@ -1,0 +1,19 @@
+using eQuantic.UI.Sheet;
+
+namespace eQuantic.UI.Sheet.Formulas;
+
+/// <summary><c>RIGHT</c>: the last characters of a text, one when the count is left out; a negative count is <c>#VALUE!</c>.</summary>
+internal static class RightFunction
+{
+    public static FormulaFunction Create() =>
+        new("RIGHT", [new FormulaParameter("text"), new FormulaParameter("num_chars", Optional: true)], Evaluate, FormulaCategory.Text);
+
+    private static SheetValue Evaluate(FormulaArguments args)
+    {
+        var text = args.Text(0);
+        var count = args.Count > 1 ? args.Number(1) : 1;
+        if (count < 0) return SheetValue.FromError(SheetError.Value);
+        var length = (int)Math.Min(Math.Floor(count), text.Length);
+        return SheetValue.FromText(text.Substring(text.Length - length));
+    }
+}
