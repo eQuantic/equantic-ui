@@ -1,3 +1,4 @@
+import * as path from 'path';
 import * as vscode from 'vscode';
 import { CompileResult, EditResult, OpenBuffer, PaletteEntry, Sidecar } from './sidecar';
 import { LayerNode, LayersProvider } from './layers';
@@ -20,6 +21,7 @@ export class PreviewPanel {
   private compileTimer: NodeJS.Timeout | undefined;
   private diagnoseTimer: NodeJS.Timeout | undefined;
   private runtimeUri = '';
+  private runtimeFolderUri = '';
   /** Resolves when the webview's script has registered its message listener. */
   private ready!: Promise<void>;
   private announceReady!: () => void;
@@ -49,7 +51,8 @@ export class PreviewPanel {
         // The panel holds a mounted component tree; rebuilding it on every tab switch would throw
         // away scroll position and any state the preview has accumulated.
         retainContextWhenHidden: true,
-        localResourceRoots: [extensionUri, vscode.Uri.file(layout.dir)],
+        // The runtime's set is a folder: the core and every module the page imports by name from it.
+        localResourceRoots: [extensionUri, vscode.Uri.file(layout.dir), vscode.Uri.file(path.dirname(layout.runtimePath))],
       },
     );
 
@@ -68,6 +71,8 @@ export class PreviewPanel {
     this.ready = new Promise<void>((resolve) => { this.announceReady = resolve; });
 
     this.runtimeUri = this.panel.webview.asWebviewUri(vscode.Uri.file(layout.runtimePath)).toString();
+    // The folder `@equantic/runtime/` names in a served page's import map: the set's modules are imported from it by name.
+    this.runtimeFolderUri = this.panel.webview.asWebviewUri(vscode.Uri.file(path.dirname(layout.runtimePath))).toString() + '/';
     this.panel.webview.html = this.shell();
 
     this.disposables.push(
@@ -193,7 +198,7 @@ export class PreviewPanel {
     this.lastGood = result;
     this.post({
       type: 'render', js: result.js, className: result.className, theme: this.theme,
-      runtime: this.runtimeUri, target: this.layout.target,
+      runtime: this.runtimeUri, runtimeFolder: this.runtimeFolderUri, target: this.layout.target,
     });
     this.log(`compiled ${result.className} in ${result.elapsedMs} ms (round trip ${Date.now() - started} ms, ${result.js.length} B)`);
   }
@@ -1298,8 +1303,11 @@ export class PreviewPanel {
     adoptTarget(payload.target);
 
     // The bare specifier has no import map behind it here, so it is pointed straight at the
-    // runtime the project's own build produced.
-    const source = payload.js.replace(/"@equantic\\/runtime"/g, JSON.stringify(payload.runtime));
+    // runtime the project's own build produced, and a module of its set (`@equantic/runtime/<Entry>`, the
+    // import map's prefix) at the folder that set is in.
+    const source = payload.js
+      .replace(/"@equantic\\/runtime\\/([^"]+)"/g, (_whole, entry) => JSON.stringify(payload.runtimeFolder + entry + '.js'))
+      .replace(/"@equantic\\/runtime"/g, JSON.stringify(payload.runtime));
     const module = new Blob([source], { type: 'text/javascript' });
 
     // The previous module's URL is revoked only after the next one is in hand, so a failed import
