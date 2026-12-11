@@ -851,7 +851,7 @@ export class Text extends VisualNode {
 }
 
 // `onPressed` is also a constructor parameter: an initializer that sets it reaches the config (#1823).
-type PressableConfig = SingleChildNodeConfig & ConfigOf<PressableNode, 'child'>;
+interface PressableConfig extends SingleChildNodeConfig, ConfigOf<PressableNode, 'child'> {}
 
 export class Pressable extends VisualNode {
   readonly nodeKind = 'pressable';
@@ -1147,7 +1147,7 @@ export class DragDismiss extends VisualNode {
 
 // `value`, `onChanged` and the rest of the constructor's parameters are also here: an initializer that sets one reaches
 // the config (#1823).
-type TextEntryConfig = VisualNodeConfig & ConfigOf<TextEntryNode>;
+interface TextEntryConfig extends VisualNodeConfig, ConfigOf<TextEntryNode> {}
 
 /** Mirror of the C# `TextEntry` (spec B9/B10): the browser owns caret/IME; >1 line is a textarea. */
 export class TextEntry extends VisualNode {
