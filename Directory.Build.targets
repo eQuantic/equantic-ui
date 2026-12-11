@@ -322,11 +322,14 @@
 
       A program writes the marker, and the paths never cross MSBuild's text (see AddressReadmePictures).
       EQuanticProjectSources.targets is imported only into a project that holds the declaration and only when
-      the SDK is not already importing it for the question (CustomAfterMicrosoftCommonTargets names it then),
-      so no project meets it twice.
+      the SDK is not already importing it for the question, so no project meets it twice. The SDK asks that
+      question with CustomAfterMicrosoftCommonTargets set to that very file, as a global property, so the
+      guard reads whether the property NAMES it. It cannot read whether the property is empty: MSBuild gives
+      it a default (Custom.After.Microsoft.Common.targets) before it imports this file, so a project of this
+      tree never found it empty and the import never happened, and packing one failed with MSB4057 (#2207).
     -->
     <Import Project="$(MSBuildThisFileDirectory)src/eQuantic.UI.Sdk/Sdk/EQuanticProjectSources.targets"
-            Condition="Exists('$(MSBuildProjectDirectory)/EqSourceLibrary.marker') And '$(CustomAfterMicrosoftCommonTargets)' == ''" />
+            Condition="Exists('$(MSBuildProjectDirectory)/EqSourceLibrary.marker') And !$(CustomAfterMicrosoftCommonTargets.EndsWith('EQuanticProjectSources.targets'))" />
 
     <UsingTask TaskName="WriteSourceLibraryMarker" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
         <ParameterGroup>
