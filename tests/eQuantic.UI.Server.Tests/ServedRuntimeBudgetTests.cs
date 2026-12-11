@@ -8,9 +8,9 @@ namespace eQuantic.UI.Server.Tests;
 /// only by a change that says why (#290).
 /// <para>
 /// What is measured is what a page downloads of the runtime, the core's closure: the entry the Server answers at
-/// <c>/_equantic/runtime/&lt;set hash&gt;/runtime.js</c> and the chunks it imports (#2196). Every app downloads these bytes, and the shared
-/// component library ships inside them, so a component added to the SDK is a cost every page pays
-/// before its own module loads. The number is gzip at the smallest-size level, the unit a bundle
+/// <c>/_equantic/runtime/&lt;set hash&gt;/runtime.js</c> and the chunks it imports (#2196). Every app downloads these bytes before its own module loads,
+/// and the shared component library is not among them: a component is a module of the set a page loads where it
+/// reaches it, so what is measured here is what every page pays whatever it builds. The number is gzip at the smallest-size level, the unit a bundle
 /// budget is quoted in. The raw size is printed and not recorded: a number in the tree that nothing
 /// compares drifts into a false one.
 /// </para>

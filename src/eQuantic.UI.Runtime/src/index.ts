@@ -3,9 +3,10 @@
  */
 
 // Everything an eqc-transpiled module imports from "@equantic/runtime" — the vocabulary, the value types, the
-// themes, the design system, the device capabilities and the shared component library — is listed ONCE, in the
-// aggregator the embedded twins import from. The entry takes it from there and lists only what a page's own
-// code reaches beyond it, so a name added for a twin reaches the package by the one line that adds it.
+// themes, the design system and the device capabilities — is listed ONCE, in the aggregator the twins import from.
+// The entry takes it from there and lists only what a page's own code reaches beyond it, so a name added for a twin
+// reaches the package by the one line that adds it. The shared component library is not in it: each twin is a module
+// of the runtime's set, which a page imports from the entry the manifest names (#2196).
 export * from './shared/runtime-exports';
 
 // Core

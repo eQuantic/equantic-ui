@@ -58,10 +58,12 @@ function watch(page: Page): string[] {
   page.on('console', (message) => {
     if (message.type() === 'error') problems.push(`console: ${message.text()}`);
   });
-  // A stream the page opened (server events) is cancelled when the page leaves, which is not a failure.
+  // A stream the page opened is cancelled when the document that opened it leaves, which is not a failure: the server's events,
+  // and in Development the hot reload's, which the frames screen's framed app opens too and drops when the screen goes.
+  const streams = ['/_equantic/events', '/_equantic/hmr'];
   page.on('requestfailed', (request) => {
     const reason = request.failure()?.errorText ?? '';
-    if (reason.includes('ERR_ABORTED') && request.url().includes('/_equantic/events')) return;
+    if (reason.includes('ERR_ABORTED') && streams.some((stream) => new URL(request.url()).pathname.startsWith(stream))) return;
     problems.push(`failed: ${request.url()} ${reason}`);
   });
   page.on('response', (response) => {

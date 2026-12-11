@@ -1,8 +1,8 @@
 /**
  * Internal aggregator of every symbol eqc-transpiled modules import from "@equantic/runtime".
- * The transpiled shared-library components EMBEDDED in this runtime (shared/components/*.ts) import
- * from HERE instead of "@equantic/runtime" — importing the package name from inside its own bundle
- * would be a self-referential cycle. App-emitted modules keep the package import; the embedded
+ * The transpiled shared-library components built with this runtime, as modules of its set
+ * (shared/components/*.ts), import from HERE instead of "@equantic/runtime" — importing the package
+ * name from inside its own build would be a self-referential cycle. App-emitted modules keep the package import; the embedded
  * copies are the same pinned bytes with only the import source rewritten (see
  * SharedComponentTranspilationTests).
  *
