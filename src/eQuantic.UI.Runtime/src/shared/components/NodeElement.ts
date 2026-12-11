@@ -1,4 +1,4 @@
-import { $eq, AdaptiveNode, ChildSlots, NodeSlots, VisualNode } from "../runtime-exports";
+import { $eq, AdaptiveNode, ChildSlots$of, NodeSlots, VisualNode } from "../runtime-exports";
 import { Element } from "./Element";
 
 export class NodeElement extends Element {
@@ -77,7 +77,7 @@ export class NodeElement extends Element {
     }
 
     updateChildren(force: boolean) {
-        let slots = ChildSlots.of(this.configuration, this.owner.windowWidth, this.owner.holdsEveryArm);
+        let slots = ChildSlots$of(this.configuration, this.owner.windowWidth, this.owner.holdsEveryArm);
         this._deferred = slots.deferred;
         if (slots.isList && this.anyKey(slots)) {
             this.updateKeyed(slots, force);
@@ -182,7 +182,7 @@ export class NodeElement extends Element {
     }
 
     fillForgotten() {
-        let slots = ChildSlots.of(this.configuration, this.owner.windowWidth, this.owner.holdsEveryArm);
+        let slots = ChildSlots$of(this.configuration, this.owner.windowWidth, this.owner.holdsEveryArm);
         for (let slot = 0; slot < slots.count && slot < this._children.length; slot = slot + 1 | 0) {
             let node: any; 
             if (slot !== this._deferred && this._children[slot] == null && (node = slots.item(slot)) != null) $eq.collections.listSet(this._children, slot, this.inflate(node, slot));

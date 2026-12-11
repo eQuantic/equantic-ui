@@ -63,7 +63,7 @@ public class APackageThatCarriesItsSourcesTests
         """;
 
     private static void ItIsNotImportedFromTheRuntime(Built built, string because) =>
-        built.Module("Home").Should().NotMatchRegex(@"import\s*\{[^}]*\bTax\b[^}]*\}\s*from\s*""@equantic/runtime""", because);
+        built.Module("Home").Should().NotMatchRegex(@"import\s*\{[^}]*(?<![\w$])Tax(\$\w+)?(?![\w$])[^}]*\}\s*from\s*""@equantic/runtime""", because);
 
     private static Solution Of(string package, string home, params (string Path, string Text)[] files) =>
         new Solution()
@@ -80,8 +80,8 @@ public class APackageThatCarriesItsSourcesTests
 
         built.Failed.Should().BeFalse(built.Errors);
         built.Errors.Should().BeEmpty();
-        built.Module("Tax").Should().Contain("export class Tax").And.Contain("static of(amount");
-        built.SiblingImportsOf("Home").Should().Contain("Tax");
+        built.Module("Tax$of").Should().Contain("export function Tax$of(amount");
+        built.SiblingImportsOf("Home").Should().Contain("Tax$of");
         built.Output.Should().Contain("Compiling 1 referenced project(s) from source: Vendor");
     }
 
@@ -94,7 +94,7 @@ public class APackageThatCarriesItsSourcesTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Modules.Should().BeEquivalentTo(["Home", "Tax"],
+        built.Modules.Should().BeEquivalentTo(["Home", "Tax$of"],
             "the build writes the app's own type and what it reaches, and the package's Archive reads a file nobody names");
         File.ReadAllText(solution.MarkerOf("Vendor")).Should().Contain("compiled: obj/Debug/net10.0/Vendor.GlobalUsings.g.cs",
             "the marker keeps apart what the package's build generated, as the sources list does for a project");
@@ -118,8 +118,8 @@ public class APackageThatCarriesItsSourcesTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Module("Tax").Should().Contain("export class Tax");
-        built.SiblingImportsOf("Home").Should().Contain("Tax", "the package's module is a sibling of the page's");
+        built.Module("Tax$of").Should().Contain("export function Tax$of");
+        built.SiblingImportsOf("Home").Should().Contain("Tax$of", "the package's module is a sibling of the page's");
         ItIsNotImportedFromTheRuntime(built, "the runtime exports no Tax: the package's assembly is not one it carries");
     }
 
@@ -135,7 +135,7 @@ public class APackageThatCarriesItsSourcesTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.SiblingImportsOf("Home").Should().Contain("Tax");
+        built.SiblingImportsOf("Home").Should().Contain("Tax$of");
         ItIsNotImportedFromTheRuntime(built, "the runtime exports no Tax");
     }
 
@@ -179,7 +179,7 @@ public class APackageThatCarriesItsSourcesTests
 
         built.Failed.Should().BeFalse(built.Errors);
         File.ReadAllText(solution.MarkerOf("Vendor")).Should().StartWith("symbols: QUARTER");
-        built.Module("Tax").Should().Contain("/ 4").And.NotContain("/ 5");
+        built.Module("Tax$of").Should().Contain("/ 4").And.NotContain("/ 5");
     }
 
     /// <summary>A package that references another that carries its sources: the restore graph lists each as a package,

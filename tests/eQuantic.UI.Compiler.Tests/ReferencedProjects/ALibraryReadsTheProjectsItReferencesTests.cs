@@ -82,8 +82,8 @@ public sealed class ALibraryReadsTheProjectsItReferencesTests
 
         built.Failed.Should().BeFalse(built.Errors);
         built.Errors.Should().BeEmpty("the library's code binds as the C# compiler bound it");
-        built.Module("Typography").Should().NotBeNull($"the page reaches the library's class. Modules: {string.Join(", ", built.Modules)}. Home: {built.Module("Home")}");
-        built.SiblingImportsOf("Typography").Should().Contain("Ruler",
+        built.Module("Typography$spacing").Should().NotBeNull($"the page reaches the library's function. Modules: {string.Join(", ", built.Modules)}. Home: {built.Module("Home")}");
+        built.SiblingImportsOf("Typography$spacing").Should().Contain("Ruler",
             "the class the library uses inside a method is a module the library's module imports");
     }
 
@@ -103,7 +103,7 @@ public sealed class ALibraryReadsTheProjectsItReferencesTests
 
         built.Failed.Should().BeFalse(built.Errors);
         built.Errors.Should().BeEmpty("the library's code binds as the C# compiler bound it");
-        built.SiblingImportsOf("Typography").Should().Contain("Ruler");
+        built.SiblingImportsOf("Typography$spacing").Should().Contain("Ruler");
     }
 
     [Fact]

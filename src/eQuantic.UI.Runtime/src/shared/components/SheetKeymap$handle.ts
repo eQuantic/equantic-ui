@@ -1,0 +1,33 @@
+import { $eq, $KeyboardConventionValue, SheetController, SheetKeymap$handleAtRest, SheetKeymap$handleEntry, SheetKeymap$isDateOrTime, SheetKeymap$isModifierKey } from "../runtime-exports";
+
+export function SheetKeymap$handle(sheet: SheetController, key: string, modifiers: number, convention: $KeyboardConventionValue, clipboard: any = null) {
+    if (SheetKeymap$isModifierKey(key)) return false;
+    if (key !== 'Tab' && key !== 'Escape') sheet.tabReleased = false;
+    let command = (modifiers & 4) !== 0;
+    let shift = (modifiers & 1) !== 0;
+    if (command && !(clipboard == null) && key.length === 1 && (modifiers & 2) === 0) {
+        {
+            let copied: any; let cut: any;
+            switch ($eq.text.toLower(key[0], true)) {
+                case 'c':
+                    if ((($0) => (($0 != null && $0.length > 0) && (copied = $0, true)))(sheet.copyText())) clipboard.write(copied);
+                    return true;
+                case 'x':
+                    if ((($0) => !((($0 != null && $0.length > 0) && (cut = $0, true))))(sheet.copyText())) return true;
+                    clipboard.write(cut);
+                    sheet.cut();
+                    return true;
+                case 'v':
+                    sheet.pasteFromAsync(clipboard);
+                    return true;
+            }
+        }
+    }
+    let time: any; 
+    if (($o => (time = $o.time, $o.$))(SheetKeymap$isDateOrTime(key, modifiers, convention))) {
+        sheet.typeNow(time);
+        return true;
+    }
+    return sheet.editing ? SheetKeymap$handleEntry(sheet, key, modifiers, convention) : SheetKeymap$handleAtRest(sheet, key, modifiers, convention, command, shift);
+}
+

@@ -12,14 +12,20 @@
 import { describe, expect, it } from 'vitest';
 import { FieldError } from './components/FieldError';
 import { FormController } from './components/FormController';
-import { Rules } from './components/Rules';
+import { Rules$custom } from './components/Rules$custom';
+import { Rules$email } from './components/Rules$email';
+import { Rules$matches } from './components/Rules$matches';
+import { Rules$minLength } from './components/Rules$minLength';
+import { Rules$range } from './components/Rules$range';
+import { Rules$required } from './components/Rules$required';
+import { Rules$when } from './components/Rules$when';
 import { ServerValidationException } from './components/ServerValidationException';
 
 const signUp = () => {
   const form = new FormController();
-  form.add('email', '', [Rules.required(), Rules.email()]);
-  const password = form.add('password', '', [Rules.required(), Rules.minLength(8)]);
-  form.add('confirm', '', [Rules.required(), Rules.matches(password)]);
+  form.add('email', '', [Rules$required(), Rules$email()]);
+  const password = form.add('password', '', [Rules$required(), Rules$minLength(8)]);
+  form.add('confirm', '', [Rules$required(), Rules$matches(password)]);
   return form;
 };
 
@@ -61,7 +67,7 @@ describe('the form model in the browser (C# cross-pin)', () => {
   /** The rule whose emission was broken: a numeric range parsed through the culture overload. */
   it('reads a numeric range (the TryParse the emitter used to mangle)', () => {
     const form = new FormController();
-    const age = form.add('age', '', [Rules.range(18, 120)]);
+    const age = form.add('age', '', [Rules$range(18, 120)]);
 
     age.set('42');
     expect(age.error).toBeNull();
@@ -91,7 +97,7 @@ describe('the form model in the browser (C# cross-pin)', () => {
     ['', true],
   ])('reads %j as a number the way .NET does, valid: %s', (value, valid) => {
     const form = new FormController();
-    const age = form.add('age', '', [Rules.range(18, 120)]);
+    const age = form.add('age', '', [Rules$range(18, 120)]);
 
     age.set(value);
 
@@ -102,7 +108,7 @@ describe('the form model in the browser (C# cross-pin)', () => {
   it('takes a custom predicate (the Func<string, bool> the emitter used to spell in C#)', () => {
     const form = new FormController();
     const coupon = form.add('coupon', '', [
-      Rules.custom('Coupons start with EQ.', (value: string) => value.startsWith('EQ')),
+      Rules$custom('Coupons start with EQ.', (value: string) => value.startsWith('EQ')),
     ]);
 
     coupon.set('EQ-2026');
@@ -229,7 +235,7 @@ describe('the form model in the browser (C# cross-pin)', () => {
   it('does not ask a conditional rule while its condition is false', () => {
     const form = new FormController();
     const kind = form.add('kind', 'personal');
-    form.add('taxNumber', '', [Rules.when(() => kind.value === 'company', Rules.required())]);
+    form.add('taxNumber', '', [Rules$when(() => kind.value === 'company', Rules$required())]);
 
     expect(form.valid).toBe(true);
 
@@ -242,7 +248,7 @@ describe('the form model in the browser (C# cross-pin)', () => {
   it('an irrelevant field holds no error, blocks nothing, and keeps what was typed', () => {
     const form = new FormController();
     const contact = form.add('contact', 'phone');
-    form.add('phone', '', [Rules.required(), Rules.minLength(9)], () => contact.value === 'phone');
+    form.add('phone', '', [Rules$required(), Rules$minLength(9)], () => contact.value === 'phone');
 
     form.set('phone', '123');
     form.touch('phone');

@@ -1,4 +1,4 @@
-import { $CodeDefinitionKindValue, $eq, CancellationToken, CancellationTokenSource, CodeDocument, CodeEditorController, CodeLocation, CodePosition, CodeRange, ProviderRequest, UiThread } from "../runtime-exports";
+import { $CodeDefinitionKindValue, $eq, CancellationToken, CancellationTokenSource, CodeDocument, CodeEditorController, CodeLocation, CodePosition, CodeRange, ProviderRequest$cancel, UiThread$run } from "../runtime-exports";
 
 export class CodeDefinitions {
     constructor(editor: CodeEditorController) {
@@ -50,7 +50,7 @@ export class CodeDefinitions {
             if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
                 return [];
             } else {
-                UiThread.run(() => this.failed?.(error));
+                UiThread$run(() => this.failed?.(error));
                 return [];
             }
         }
@@ -87,7 +87,7 @@ export class CodeDefinitions {
                 throw $e;
             }
         }
-        UiThread.run(() => {
+        UiThread$run(() => {
             if (generation !== this._generation || $eq.collections.count(places) === 0) return;
             this._link = word;
             this.changed?.();
@@ -101,7 +101,7 @@ export class CodeDefinitions {
 
     clearLink() {
         this._generation = this._generation + 1 | 0;
-        ProviderRequest.cancel(this._request, this.failed);
+        ProviderRequest$cancel(this._request, this.failed);
         this._request = null;
         this._asked = null;
         if (this._link == null) return;

@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SpreadsheetsUI$spreadsheet.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Spreadsheets/SpreadsheetsUI.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAkBI;IAEI"
+}

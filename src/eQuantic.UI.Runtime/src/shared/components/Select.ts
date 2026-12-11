@@ -1,4 +1,4 @@
-import { $eq, Anchored, Box, BoxStyle, BuildContext, Column, ContentStyle, ControlMetrics, CornerRadii, EdgeInsets, Flexible, Group, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, OptionGroup, Pressable, Row, SdkStrings, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, TextInput, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, Anchored, Box, BoxStyle, BuildContext, Column, ContentStyle, ControlMetrics$height, CornerRadii, EdgeInsets, Flexible, Group, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, OptionGroup, Pressable, Row, SdkStrings, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, TextInput, UiComponent, VisualNode } from "../runtime-exports";
 
 export class Select extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.Select';
@@ -65,7 +65,7 @@ export class Select extends StatefulComponent {
         let title = TextInput.drawn(this.title);
         let theme = context.theme;
         let slot = InputTheme.merge(theme.input, this.style);
-        let height = ControlMetrics.height(context, 'medium', (slot?.controls ?? null));
+        let height = ControlMetrics$height(context, 'medium', (slot?.controls ?? null));
         let paddingX = slot?.pickerPaddingX ?? 12;
         let gap = slot?.pickerGap ?? 8;
         let radius = slot?.radius ?? theme.shape('medium');

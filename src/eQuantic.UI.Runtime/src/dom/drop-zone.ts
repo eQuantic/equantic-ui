@@ -25,8 +25,10 @@
  * event on the zone's element, which the lowering turns into the C# callback. The controller never applies a drop: the
  * place is the app's, and the next build shows where the item went.
  */
-import { SortWords } from '../shared/components/SortWords';
-import { ZonePlacement } from '../shared/components/ZonePlacement';
+import { SortWords$fill } from '../shared/components/SortWords$fill';
+import { ZonePlacement$keyStep } from '../shared/components/ZonePlacement$keyStep';
+import { ZonePlacement$neighbour } from '../shared/components/ZonePlacement$neighbour';
+import { ZonePlacement$place } from '../shared/components/ZonePlacement$place';
 import { Point, Rect, Size, ZoneAnnouncements, ZoneDrop } from '../shared/value-types';
 import {
   announce,
@@ -91,7 +93,7 @@ function dropIn(
   const rtl = readsRightToLeft(zone);
   // Under rtl the reading start is the zone's right edge, and an item's start is its own right edge.
   const start = rtl ? box.right - (left + size.width) : left - box.left;
-  const position = ZonePlacement.place(
+  const position = ZonePlacement$place(
     start,
     top - box.top,
     size,
@@ -266,7 +268,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
   // One carry, one voice: every step is said in the words of the zone the item was picked up from.
   const words = wordsOf(source);
   const say = (text: string | undefined, place: string): string =>
-    words && text ? SortWords.fill(text, [name, place]) : '';
+    words && text ? SortWords$fill(text, [name, place]) : '';
   const box = item.getBoundingClientRect();
   const size = new Size(box.width, box.height);
 
@@ -274,7 +276,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
    * its centre. */
   const dropAt = (zone: HTMLElement, x: number, y: number): ZoneDrop => {
     const edges = zone.getBoundingClientRect();
-    const position = ZonePlacement.place(
+    const position = ZonePlacement$place(
       x,
       y,
       size,
@@ -313,8 +315,8 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
     const step = stepOf(within);
     const moved =
       across !== 0
-        ? ZonePlacement.keyStep(at.position.x, across, bounds.width, size.width, step.width)
-        : ZonePlacement.keyStep(at.position.y, down, bounds.height, size.height, step.height);
+        ? ZonePlacement$keyStep(at.position.x, across, bounds.width, size.width, step.width)
+        : ZonePlacement$keyStep(at.position.y, down, bounds.height, size.height, step.height);
     if (moved !== null)
       return [
         within,
@@ -327,7 +329,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
       const b = each.getBoundingClientRect();
       return new Rect(rtl ? -b.right : b.left, b.top, b.width, b.height);
     });
-    const index = ZonePlacement.neighbour(boxes, zones.indexOf(within), across, down);
+    const index = ZonePlacement$neighbour(boxes, zones.indexOf(within), across, down);
     if (index < 0) return null;
     return [zones[index], dropAt(zones[index], at.position.x, at.position.y)];
   };

@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MermaidParser } from './components/MermaidParser';
-import { MermaidLayout } from './components/MermaidLayout';
+import { MermaidLayout$solve } from './components/MermaidLayout$solve';
 import type { MermaidScene } from './components/MermaidScene';
 
 // Resolved from the package root (vitest's cwd) — import.meta.url is http-schemed under the
@@ -60,7 +60,7 @@ function dump(scene: MermaidScene): string {
 function solveAndDump(source: string): string {
   const graph = MermaidParser.parse(source);
   expect(graph).not.toBeNull();
-  return dump(MermaidLayout.solve(graph!));
+  return dump(MermaidLayout$solve(graph!));
 }
 
 describe('Mermaid twin layout (cross-pinned with MermaidTests.cs)', () => {

@@ -362,7 +362,7 @@ public class ComponentCompiler
 
     /// <summary>The name a definition's twin is written under: its owners' twin names and its own.</summary>
     private static string TwinNameOf(ComponentDefinition component) =>
-        DeclarationOf(component) is { } declaration
+        !component.IsStaticFunction && DeclarationOf(component) is { } declaration
             ? CodeGen.TypeSyntaxExtensions.TwinTypeName(declaration)
             : component.Name;
 
@@ -406,9 +406,10 @@ public class ComponentCompiler
         foreach (var component in list)
         {
             var result = Compile(component);
-            result.IsComponent = !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsUnionType
+            result.IsComponent = !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction && !component.IsUnionType
                 && !component.IsInterfaceTwin;
-            if (duplicated.TryGetValue(TwinNameOf(component), out var namesakes))
+            // Two functions of one name are two overloads, which the class's own checks refuse (EQ1007).
+            if (!component.IsStaticFunction && duplicated.TryGetValue(TwinNameOf(component), out var namesakes))
             {
                 result.Success = false;
                 result.Errors.Add(Duplicated(component, namesakes));
@@ -626,11 +627,12 @@ public class ComponentCompiler
     private NamedSourceTypes NamedBy(ComponentDefinition component, Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax declaration,
         SemanticModel model)
     {
-        var declarations = new List<SyntaxNode> { declaration };
-        if (model.GetDeclaredSymbol(declaration) is INamedTypeSymbol self)
+        // A function module is written from its member alone, and names what that member names.
+        var declarations = new List<SyntaxNode> { component.FunctionSyntax ?? declaration };
+        if (!component.IsStaticFunction && model.GetDeclaredSymbol(declaration) is INamedTypeSymbol self)
             declarations.AddRange(DefaultInterfaceMembers.Of(self, model.Compilation)
                 .Select(inherited => inherited.Declaration).OfType<SyntaxNode>());
-        var asComponent = !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsUnionType
+        var asComponent = !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction && !component.IsUnionType
                 && !component.IsInterfaceTwin;
         return NamedSourceTypes.Of(declarations,
             node => ReferenceEquals(node.SyntaxTree, model.SyntaxTree) ? model : model.Compilation.ModelOf(node.SyntaxTree),
@@ -677,6 +679,7 @@ public class ComponentCompiler
             ComponentName = component.Name,
             Namespace = component.Namespace,
             IsPage = component.PageRoutes.Count > 0,
+            IsStaticFunction = component.IsStaticFunction,
         };
         
         try
@@ -728,11 +731,11 @@ public class ComponentCompiler
             // lost one of the two in its own way, in silence. So it is refused before any of them
             // runs (EQ1007).
             // A server mark on an accessor means nothing either side can honour, so it is refused there too (EQ2019).
-            if (DeclarationOf(component) is { } declaration)
+            if (DeclarationOf(component) is { } declaration && (!component.IsStaticFunction || component.ChecksItsClass))
             {
                 var declarationModel = component.SyntaxTree is { } tree ? _semanticModelProvider.GetSemanticModel(tree) : null;
                 var refused = Services.OverloadedMethods.Check(declaration, component.SourcePath,
-                    isComponent: !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper,
+                    isComponent: !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction,
                     declarationModel);
                 refused.AddRange(Services.ServerMarksOnAccessors.Check(declaration, component.SourcePath, declarationModel));
                 if (refused.Count > 0)
@@ -794,6 +797,18 @@ public class ComponentCompiler
             {
                 var pm = component.SyntaxTree != null ? _semanticModelProvider.GetSemanticModel(component.SyntaxTree) : null;
                 result.TypeScript = _tsEmitter.EmitPlainClassModule(plainClass, pm);
+                CollectResourceUses(_tsEmitter.GetLastResourceUses(), result);
+                AttachSourceMap(result, component);
+                result.Success = true;
+                CollectDiagnostics(result, component.SourcePath, _tsEmitter.GetLastDiagnostics());
+                return result;
+            }
+
+            // A member of a static class that holds no state: a module of one function or one constant (#2196).
+            if (component.IsStaticFunction && component.FunctionSyntax is { } function)
+            {
+                var fm = component.SyntaxTree != null ? _semanticModelProvider.GetSemanticModel(component.SyntaxTree) : null;
+                result.TypeScript = _tsEmitter.EmitStaticFunctionModule(component.Name, function, fm);
                 CollectResourceUses(_tsEmitter.GetLastResourceUses(), result);
                 AttachSourceMap(result, component);
                 result.Success = true;
@@ -1006,6 +1021,10 @@ public class CompilationResult
     /// <summary>A component's module, rather than a record's, a plain class's, a static class's or a union's:
     /// a component is a root of what the browser reaches (AppModules).</summary>
     internal bool IsComponent { get; set; }
+
+    /// <summary>A method or a constant of a static class that crosses as functions (<see cref="CodeGen.StaticFunctions"/>,
+    /// #2196): its module is <c>Class$member</c>, and the class has none.</summary>
+    public bool IsStaticFunction { get; set; }
 
     /// <summary>
     /// The sibling imports whose type is still decided by the names the declaration's symbols name, since a writer

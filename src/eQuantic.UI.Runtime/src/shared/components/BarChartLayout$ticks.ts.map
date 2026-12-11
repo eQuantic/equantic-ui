@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "BarChartLayout$ticks.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Charts/BarChartLayout.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAyDI;IAGI,8CACI;IAEJ;IACA;IACA;QAEI;QACA;QACA;YAEI,uCAAiB;YACjB;YACA;gBAEI,YAAY,oBACP;;gBAIL,cAAc;gBACd,aAAa;;;QAIrB;YAEI,qBAAqB;YACrB,oBAAoB;;;IAI5B,wBAAuB;IACvB,wBAAuB;IACvB"
+}

@@ -1,4 +1,4 @@
-import { $eq, $NavigableMoveValue, Anchored, Box, BoxStyle, BuildContext, Color, ColorToken, ContextRequest, ContextTarget, ControlMetrics, CornerRadii, DateTime, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, ListTheme, MenuItem, MenuPanel, Navigable, Positioned, Pressable, Row, ScrollRequest, ScrollView, SdkStrings, Shortcut, SizeValue, Sortable, SortableItem, SortDrop, SortPlacement, Stack, StatefulComponent, StyleDiff, Text, TextEntry, TreeMove, TreeNode, TreePlace, TreeRowState, TreeViewRow, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $NavigableMoveValue, Anchored, Box, BoxStyle, BuildContext, Color, ColorToken, ContextRequest, ContextTarget, ControlMetrics$height, CornerRadii, DateTime, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, ListTheme, MenuItem, MenuPanel$build, MenuPanel$firstEnabled, MenuPanel$step, MenuPanel$withKeys, Navigable, Positioned, Pressable, Row, ScrollRequest, ScrollView, SdkStrings, Shortcut, SizeValue, Sortable, SortableItem, SortDrop, SortPlacement$hasDepths, Stack, StatefulComponent, StyleDiff, Text, TextEntry, TreeMove, TreeNode, TreePlace, TreeRowState, TreeViewRow, UiComponent, VisualNode } from "../runtime-exports";
 
 export class TreeView extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TreeView';
@@ -268,7 +268,7 @@ export class TreeView extends StatefulComponent {
         if ((busyKeys = this.busyKeys) != null) for (const key of $eq.collections.sequenceWalk(busyKeys)) $eq.collections.setAdd(this._busy, key);
         this.adoptRequests();
         let slot = ListTheme.merge(context.theme.list, this.style);
-        this._rowHeight = slot?.treeRowHeight ?? ControlMetrics.height(context, 'small');
+        this._rowHeight = slot?.treeRowHeight ?? ControlMetrics$height(context, 'small');
         this._indent = slot?.treeIndent ?? 16;
         this._rows = this.flatten();
         let statusKey: any; 
@@ -296,7 +296,7 @@ export class TreeView extends StatefulComponent {
         let activeFree = !(activeNode == null) && !this._busy.has(activeNode.key);
         tree = new Shortcut(tree, KeyChord.enter, $eq.delegates.bound(this, this.pressActive), true, active >= 0 && !editing && !menuOpen);
         tree = new Shortcut(tree, new KeyChord('F2'), $eq.delegates.bound(this, this.renameActive), true, !(this.onRenamed == null) && activeFree && !editing && !menuOpen);
-        tree = MenuPanel.withKeys(tree, menuOpen && $eq.collections.count(this._menuItems) > 0, () => this.setState(() => this._menuHighlight = MenuPanel.step(this._menuItems, this._menuHighlight, +1)), () => this.setState(() => this._menuHighlight = MenuPanel.step(this._menuItems, this._menuHighlight, -1)), () => this.chooseMenu(this._menuHighlight));
+        tree = MenuPanel$withKeys(tree, menuOpen && $eq.collections.count(this._menuItems) > 0, () => this.setState(() => this._menuHighlight = MenuPanel$step(this._menuItems, this._menuHighlight, +1)), () => this.setState(() => this._menuHighlight = MenuPanel$step(this._menuItems, this._menuHighlight, -1)), () => this.chooseMenu(this._menuHighlight));
         let height: any; 
         if (!((height = this.height) != null)) return new Box(new BoxStyle({ width: this.width }), tree);
         if (this._scrollToActive && active >= 0 && this._viewport > 0) {
@@ -385,7 +385,7 @@ export class TreeView extends StatefulComponent {
         if (!(this.onMoved == null)) item = new SortableItem(item, node.key, { key: key, enabled: !busy && this._editKey == null, depth: row.level - 1 | 0 });
         if (!(this.menuBuilder == null)) item = new ContextTarget(item, (request) => this.requestMenu(node, request), { key: key, enabled: !busy && !renaming });
         if (this._menuKey === node.key) {
-            item = new Anchored(item, MenuPanel.build(context, this._menuItems, true, this._menuHighlight, $eq.delegates.bound(this, this.chooseMenu), null, null), { key: key, at: this._menuAt, placement: 'bottomStart', open: true, onDismiss: $eq.delegates.bound(this, this.closeMenu).bind(this), panelRole: 'menu', activeIndex: this._menuHighlight });
+            item = new Anchored(item, MenuPanel$build(context, this._menuItems, true, this._menuHighlight, $eq.delegates.bound(this, this.chooseMenu), null, null), { key: key, at: this._menuAt, placement: 'bottomStart', open: true, onDismiss: $eq.delegates.bound(this, this.closeMenu).bind(this), panelRole: 'menu', activeIndex: this._menuHighlight });
         }
         return item;
     }
@@ -718,7 +718,7 @@ export class TreeView extends StatefulComponent {
             carries = 0;
             if (row.node == null) continue;
             if (row.key === carried) {
-                if (SortPlacement.hasDepths(this._indent)) carries = row.level;
+                if (SortPlacement$hasDepths(this._indent)) carries = row.level;
                 continue;
             }
             $eq.collections.listAdd(others, row);
@@ -881,7 +881,7 @@ export class TreeView extends StatefulComponent {
             this._menuKey = $eq.collections.count(items) > 0 ? node.key : null;
             this._menuAt = request.at;
             this._menuItems = items;
-            this._menuHighlight = MenuPanel.firstEnabled(items);
+            this._menuHighlight = MenuPanel$firstEnabled(items);
         });
     }
 

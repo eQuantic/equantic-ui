@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "ControlMetrics$rungAt.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/ControlMetrics.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAuDI;IACI"
+}
