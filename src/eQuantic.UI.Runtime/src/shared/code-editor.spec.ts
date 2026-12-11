@@ -879,6 +879,145 @@ describe('code surface pointer (the SAME model the native host drives)', () => {
 });
 
 /**
+ * What reaches the model across renders and over what is drawn on the code (#2217): the surface is
+ * lowered again after every press, and a release on a note, the list or a pressable inside it is no
+ * release of the code under it.
+ */
+describe('the pointer across renders, and over what is drawn on the code (#2217)', () => {
+  /** A model that says which phases of the pointer it was handed. */
+  function watched(code: string) {
+    const editor = new CodeEditorController(code, CodeLanguages.for('csharp'));
+    editor.grid = new CodeGrid(new Point(12, 12), new Size(COLUMN, LINE));
+    const phases: string[] = [];
+    const model = new Proxy(editor, {
+      get(target, property, receiver) {
+        if (property === 'handlePointer')
+          return (phase: string, ...rest: unknown[]) => {
+            phases.push(phase);
+            return (target.handlePointer as (...args: unknown[]) => boolean).call(target, phase, ...rest);
+          };
+        return Reflect.get(target, property, receiver);
+      },
+    });
+    return { editor, model, phases };
+  }
+
+  const context = { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: 1 } };
+
+  it('a finger presses once, across the render its press causes and the mousedown that follows its release', () => {
+    const { model, phases } = watched('one two three');
+    // Rendered as a page renders it: the press renders again, and the surface keeps its position.
+    const render = rendersOfOnePage();
+    const lower = () =>
+      render(() => lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), model, { onChanged: () => {} }) as never, context as never));
+    const first = lower();
+    pointer(first, 'pointerdown', ...cell(0, 5), { pointerType: 'touch', detail: 0 });
+
+    const second = lower();
+    pointer(second, 'pointerup', ...cell(0, 5), { pointerType: 'touch' });
+    // The browser's compatibility mouse events come once the touch has ENDED, to the render that stands.
+    pointer(second, 'mousedown', ...cell(0, 1), { detail: 1 });
+
+    expect(phases.filter((phase) => phase === 'down')).toHaveLength(1);
+  });
+
+  it('a mouse press after a finger is still read from its mousedown', () => {
+    const { model, phases } = watched('one two three');
+    const render = rendersOfOnePage();
+    const lower = () =>
+      render(() => lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), model, { onChanged: () => {} }) as never, context as never));
+    pointer(lower(), 'pointerdown', ...cell(0, 5), { pointerType: 'touch', detail: 0 });
+    const second = lower();
+    pointer(second, 'pointerup', ...cell(0, 5), { pointerType: 'touch' });
+    pointer(second, 'mousedown', ...cell(0, 5), { detail: 1 });
+
+    mousePress(lower(), ...cell(0, 2));
+
+    expect(phases.filter((phase) => phase === 'down')).toHaveLength(2);
+  });
+
+  /** The surface mounted, with a note and a list over its code and a pressable row inside it. */
+  function mounted() {
+    const { model, phases } = watched('one two three');
+    const lowered = lowerVisualNode(
+      new CodeSurface(new Text('one two three', 'labelSmall'), model, {
+        notes: [new Positioned(new Text('a note', 'labelSmall'), 0, null, null, 0)],
+        options: new Text('a row', 'labelSmall'),
+      }) as never,
+      context as never,
+    );
+    const parent = document.createElement('div');
+    document.body.appendChild(parent);
+    new Reconciler().reconcile(parent, null, lowered);
+    const surface = parent.querySelector('.eq-code-surface') as HTMLElement;
+    const row = document.createElement('button');
+    surface.appendChild(row);
+    const released: string[] = [];
+    (surface as unknown as { releasePointerCapture: (id: number) => void }).releasePointerCapture = () => {
+      released.push('released');
+    };
+    // At the surface's own corner, where the pointer rests when released over the code.
+    const release = (on: Element) => on.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, clientX: 0, clientY: 0 }));
+    return { parent, surface, row, phases, released, release };
+  }
+
+  it('hears a release over the code itself, which rests the pointer there', () => {
+    const { parent, surface, phases, release } = mounted();
+    try {
+      release(surface);
+
+      expect(phases).toEqual(['up']);
+      expect(surface.style.cursor, 'the pointer looks as the model answers').not.toBe('');
+    } finally {
+      parent.remove();
+    }
+  });
+
+  for (const [name, find] of [
+    ['a note', (parent: HTMLElement) => parent.querySelector('.eq-code-note')!],
+    ['the completion list', (parent: HTMLElement) => parent.querySelector('[role="listbox"]')!],
+  ] as const) {
+    it(`hears no release over ${name}, and rests the pointer nowhere`, () => {
+      const { parent, surface, phases, release } = mounted();
+      try {
+        release(find(parent));
+
+        expect(phases).toEqual([]);
+        expect(surface.style.cursor).toBe('');
+      } finally {
+        parent.remove();
+      }
+    });
+  }
+
+  it('hears no release over a pressable inside it, but lets go of the capture it took', () => {
+    const { parent, surface, row, phases, released, release } = mounted();
+    try {
+      release(row);
+
+      expect(phases).toEqual([]);
+      expect(surface.style.cursor).toBe('');
+      expect(released, 'a capture the surface took is never kept').toEqual(['released']);
+    } finally {
+      parent.remove();
+    }
+  });
+
+  it('still hears the release of a drag that began on the code and ended over the list, which the capture retargets to the surface', () => {
+    const { parent, surface, phases, release } = mounted();
+    try {
+      surface.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX: 0, clientY: 0 }));
+      // The browser sends the pointer's events to the capturing element, whatever is under the pointer.
+      release(surface);
+
+      expect(phases).toEqual(['down', 'up']);
+    } finally {
+      parent.remove();
+    }
+  });
+});
+
+/**
  * The MODEL's rules, as the browser runs them: the engine the page carries is the C# one
  * transpiled, and these ask it what CodeViewModelTests and CodeEditorControllerTests ask natively.
  */

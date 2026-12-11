@@ -177,6 +177,7 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
     wrapper.events['pointerdown'] = own;
     wrapper.events['mousedown'] = own;
     wrapper.events['pointermove'] = own;
+    wrapper.events['pointerup'] = own;
     surface.children.push(wrapper);
   });
 
@@ -206,6 +207,7 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
       list.events['mousedown'] = keep;
       // …and a pointer moving over the list is over the list, not over the code it hides.
       list.events['pointermove'] = keep;
+      list.events['pointerup'] = keep;
       // No aria-expanded: ARIA allows it on a combobox and not on the textbox a textarea is, and
       // the list it controls and the option it points at already say that one is showing.
       input.attributes['aria-autocomplete'] = 'list';
@@ -271,7 +273,10 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   // never selectable here. A finger or a pen has no click count to lose, and its compatibility
   // `mousedown` arrives only AFTER the touch ended, so for those the press is the `pointerdown`.
   // The capture is taken on the `pointerdown` either way, since it names the pointer to capture.
-  let pressedBy = 'mouse';
+  // Who pressed is kept on the surface's position, not in this render's closure (#2217): a finger's press
+  // renders again, and the compatibility `mousedown` that follows its release reaches the NEW render's
+  // handler. Every `pointerdown` writes it, so a mouse's press, which always has one first, is read as a
+  // mouse's again whatever a finger left; nothing else has to clear it.
   // A PRESSABLE drawn inside the surface takes its own press, as it does on Photon, where a press goes
   // to what is drawn on top: a diff's folded run opens on a press on its row. The surface captured
   // the pointer on every press, so the release went to the surface and the row's click never came.
@@ -288,9 +293,9 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   };
   surface.events['pointerdown'] = ((event: PointerEvent) => {
     if (onPressable(event)) return;
-    pressedBy = event.pointerType || 'mouse';
+    state.pressedBy = event.pointerType || 'mouse';
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
-    if (pressedBy !== 'mouse') {
+    if (state.pressedBy !== 'mouse') {
       focusInput(event);
       press(event, 1);
     }
@@ -301,7 +306,7 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
     // was pressed — the code's text, which cannot hold it — and that took it from the input the
     // keyboard types into, the moment it had been given.
     event.preventDefault();
-    if (pressedBy !== 'mouse') return;
+    if (state.pressedBy !== 'mouse') return;
     focusInput(event);
     // The platform counts the clicks — its double-click interval is a system setting, never ours.
     press(event, event.detail > 0 ? event.detail : 1);
@@ -336,6 +341,10 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   surface.events['pointerup'] = ((event: PointerEvent) => {
     const element = event.currentTarget as HTMLElement;
     element.releasePointerCapture?.(event.pointerId);
+    // A release on a pressable drawn inside the surface is the pressable's, as its press was: it is no
+    // release of the code under it (#2217). A drag that began on the code reaches here with the surface
+    // for its target whatever it ends over, since the capture retargets it, so it still ends.
+    if (onPressable(event)) return;
     const at = local(event);
     const held = doorModifiers(event, convention);
     if (model.handlePointer('up', at, held, 1)) changed();
@@ -353,7 +362,7 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
 
 /**
  * What a code surface's position keeps between renders: the reveal version it was last rendered at
- * (see lowerCodeSurface), and its id, so that leaving lets go of a pointer resting over it.
+ * (see lowerCodeSurface), the pointer that pressed last, and its id, so that leaving lets go of a pointer resting over it.
  */
 class CodeSurfaceState implements NodeState {
   /** Disposed when its position leaves the tree (`node-states.ts`). */
@@ -361,6 +370,9 @@ class CodeSurfaceState implements NodeState {
 
   id = '';
   revealed: number | undefined = undefined;
+  /** The pointer that made the last press: a finger or a pen presses on its `pointerdown`, a mouse on its
+   *  `mousedown` (see lowerCodeSurface), and the two are in different renders (#2217). */
+  pressedBy = 'mouse';
 
   dispose(): void {
     if (resting?.id === this.id) resting = null;
