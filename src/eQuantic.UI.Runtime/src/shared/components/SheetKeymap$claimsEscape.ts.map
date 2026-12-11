@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SheetKeymap$claimsEscape.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Sheet/Editing/SheetKeymap.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAyPI;IAA4D"
+}

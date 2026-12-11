@@ -25,8 +25,9 @@ public class RuntimeSourceMapTests
 
     /// <summary>
     /// End to end, against the bytes the Server serves: a statement of <c>SheetController</c>'s
-    /// constructor, found in the served runtime, leads through the embedded map to the C# line the
-    /// module's own committed map gives that statement.
+    /// constructor, found in the module of the runtime's set that carries it, leads through that module's embedded map
+    /// to the C# line the twin's own committed map gives that statement. The sheet engine is not in the core (#2196): a
+    /// page loads it where it reaches it, and a frame inside it is named by its C# all the same.
     /// </summary>
     [Fact]
     public void TheServedRuntimesMap_LeadsATranspiledModulesCode_ToItsCSharp()
@@ -39,15 +40,20 @@ public class RuntimeSourceMapTests
         using var stageOne = JsonDocument.Parse(File.ReadAllText(Path.Combine(components, "SheetController.ts.map")));
         var expected = Mappings(stageOne.RootElement)[tsLine].Should().NotBeEmpty("eqc maps the statement").And.Subject.First();
 
-        var runtime = Embedded("eQuantic.UI.Server.runtime.js");
+        // The statement is in one module of the set, which splits what its entries share into chunks, and not in the core.
         const string anchor = "this.revealVersion=0";
+        var served = new ServedRuntime();
+        var file = served.Modules().Where(each => System.Text.Encoding.UTF8.GetString(served.Bytes(each)).Contains(anchor, StringComparison.Ordinal)).ToList();
+        file.Should().ContainSingle("the set holds the statement once");
+        served.Closure(dev: false).Should().NotContain(file[0], "the sheet engine is a module of the set, not of the core");
+        var runtime = System.Text.Encoding.UTF8.GetString(served.Bytes(file[0]));
         var at = runtime.IndexOf(anchor, StringComparison.Ordinal);
         at.Should().BeGreaterThan(0, "the bundle holds the statement");
         runtime.IndexOf(anchor, at + 1, StringComparison.Ordinal).Should().Be(-1, "the anchor names one place");
         var jsLine = runtime[..at].Count(c => c == '\n');
         var jsColumn = at - (runtime.LastIndexOf('\n', at - 1) + 1);
 
-        using var map = JsonDocument.Parse(Embedded("eQuantic.UI.Server.runtime.js.map"));
+        using var map = JsonDocument.Parse(System.Text.Encoding.UTF8.GetString(served.Bytes(file[0] + ".map")));
         var sources = map.RootElement.GetProperty("sources").EnumerateArray().Select(s => s.GetString()!).ToArray();
         var segment = Mappings(map.RootElement)[jsLine].Last(s => s[0] <= jsColumn);
 
@@ -57,9 +63,10 @@ public class RuntimeSourceMapTests
         segment[2].Should().Be(expected[2], "the line is the one the module's own map gives the statement");
         map.RootElement.TryGetProperty("sourcesContent", out _).Should().BeFalse(
             "the map names the SDK's sources, it does not carry them");
-        sources.Should().Contain("eQuantic.UI.Runtime/src/shared/lowering/walk.ts",
+        served.SourcesOf(served.Closure(dev: false)).Should().Contain("eQuantic.UI.Runtime/src/shared/lowering/walk.ts",
             "the hand-written runtime is named by its module, from src/");
-        sources.Should().OnlyContain(source => !source.StartsWith("..") && !Path.IsPathRooted(source),
+        var everySource = served.SourcesOf(served.Modules());
+        everySource.Should().OnlyContain(source => !source.StartsWith("..") && !Path.IsPathRooted(source),
             "no source names the build machine's layout");
     }
 
@@ -71,7 +78,7 @@ public class RuntimeSourceMapTests
         var (app, client) = await StartAsync(environment);
         await using var _ = app;
 
-        using var answer = await client.GetAsync("/_equantic/runtime.js.map");
+        using var answer = await client.GetAsync(new ServedRuntime().Url("runtime.js.map"));
 
         answer.StatusCode.Should().Be(status);
         if (status == HttpStatusCode.OK)

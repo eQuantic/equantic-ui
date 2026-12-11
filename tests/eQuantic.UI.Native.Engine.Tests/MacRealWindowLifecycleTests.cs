@@ -46,8 +46,12 @@ public class MacRealWindowLifecycleTests
     {
         var (steps, heard, exitCode, said, output) = Drive("close");
 
-        steps.Should().Equal(["miniaturize", "deminiaturize", "hide", "unhide", "activate Finder", "close"],
-            $"the window was driven through every step; {said}");
+        // The system gives the app the front after the unhide, or leaves it in view behind another application, as a
+        // GitHub runner's session may (#2244): either way the app was heard in view without the focus before it closed.
+        string[] inFront = ["miniaturize", "deminiaturize", "hide", "unhide", "activate Finder", "close"];
+        string[] behind = ["miniaturize", "deminiaturize", "hide", "unhide", MacLifecycleWindowHost.BehindAlready, "close"];
+        (steps.SequenceEqual(inFront) || steps.SequenceEqual(behind)).Should().BeTrue(
+            $"the window was driven through every step, given the front or left behind another app; {said}");
         exitCode.Should().Be(0, said);
         output.Should().Contain("done: 6");
         heard[0].Should().BeOneOf(AppLifecycleState.Inactive, AppLifecycleState.Resumed);
@@ -62,7 +66,8 @@ public class MacRealWindowLifecycleTests
     {
         var (steps, heard, exitCode, said, output) = Drive("terminate");
 
-        steps.Should().EndWith(["activate Finder", "terminate"], said);
+        steps.Should().Match<IEnumerable<string>>(taken => taken.TakeLast(2).SequenceEqual(new[] { "activate Finder", "terminate" })
+            || taken.TakeLast(2).SequenceEqual(new[] { MacLifecycleWindowHost.BehindAlready, "terminate" }), said);
         output.Should().NotContain("done:", "terminate exits the process from inside the run, which never returns");
         heard.TakeLast(3).Should().Equal([AppLifecycleState.Hidden, AppLifecycleState.Paused, AppLifecycleState.Detached], said);
         exitCode.Should().Be(0, said);

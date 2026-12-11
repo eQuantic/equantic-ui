@@ -1,6 +1,7 @@
 EQ0000 eQuantic.UI.Compiler/Services/AppBuild.cs
 EQ0001 eQuantic.UI.Compiler/Services/AppBuild.cs
 EQ0002 eQuantic.UI.Compiler/Services/AppBuild.cs
+EQ0003 eQuantic.UI.Compiler/CodeGen/RecordTypeEmitter.cs eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs
 EQ1001 eQuantic.UI.Compiler/CodeGen/CSharpToJsConverter.cs
 EQ1002 eQuantic.UI.Compiler/CodeGen/CSharpToJsConverter.cs
 EQ1003 eQuantic.UI.Compiler/CodeGen/CSharpToJsConverter.cs

@@ -13,7 +13,7 @@ public abstract record JsClassMember
     public JsOrigin? Origin { get; init; }
 
     /// <summary>Whether the member has a body between braces — what the class layout rule keys on.</summary>
-    public bool HasBody => this is JsAccessorMember or JsMethodMember or JsConstructorMember;
+    public bool HasBody => this is JsAccessorMember or JsMethodMember or JsConstructorMember or JsFunctionMember;
 
     /// <summary>The strangler seam: a member line as the emitter wrote it.</summary>
     public static JsClassMember Raw(string text) => new JsMemberRaw(text);
@@ -34,6 +34,12 @@ public abstract record JsClassMember
         new JsMethodMember(modifiers, name, typeParameters, parameters, annotation, body);
 
     public static JsClassMember Constructor(string parameters, JsStatement body) => new JsConstructorMember(parameters, body);
+
+    /// <summary>An exported function declared at the top of a module: what a static class's method is when the class
+    /// crosses as functions (#2196).</summary>
+    public static JsClassMember Function(bool isAsync, string name, string typeParameters, string parameters,
+        string annotation, JsStatement body) =>
+        new JsFunctionMember(isAsync, name, typeParameters, parameters, annotation, body);
 }
 
 public sealed record JsMemberRaw(string Text) : JsClassMember;

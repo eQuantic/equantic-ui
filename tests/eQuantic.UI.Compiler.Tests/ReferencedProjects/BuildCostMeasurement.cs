@@ -17,10 +17,11 @@ internal static class BuildCostMeasurement
     /// failed main on shared runners (#2237): a save of the formula package's page read 1396 ms against twice 654.</summary>
     public const double Alarm = 10;
 
+
     /// <summary>What a tree cost: the fastest cold build and the fastest save of the page, in milliseconds, and the work of
     /// the last of each, read while the solution is still on disk.</summary>
     public sealed record Cost(double Cold, double Warm, int Modules, int ModulesWrittenCold, int ModulesWrittenSaved,
-        IReadOnlyList<string> CompiledSaved);
+        IReadOnlyList<string> CompiledSaved, int ReferencedTypesCompiledSaved);
 
     /// <summary>Builds <paramref name="solution"/> cold, then saves <paramref name="file"/> of <paramref name="project"/> with
     /// the text <paramref name="saved"/> gives for each save, and rebuilds as a served eqc does.</summary>
@@ -49,6 +50,6 @@ internal static class BuildCostMeasurement
             previous = warmBuilt;
         }
         return new Cost(cold.Min(), warm.Min(), coldBuilt!.Modules.Count(), coldBuilt.AppBuild.ModulesWritten,
-            warmBuilt!.AppBuild.ModulesWritten, [.. warmBuilt.AppBuild.CompiledFiles]);
+            warmBuilt!.AppBuild.ModulesWritten, [.. warmBuilt.AppBuild.CompiledFiles], warmBuilt.AppBuild.ReferencedTypesCompiled);
     }
 }

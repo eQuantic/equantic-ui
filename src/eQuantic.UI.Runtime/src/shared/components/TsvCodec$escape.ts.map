@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "TsvCodec$escape.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Sheet/Document/TsvCodec.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAsBI;IAEI,kFACI;IACJ"
+}

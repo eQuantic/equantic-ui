@@ -1,4 +1,10 @@
-import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, CodeBlock, Column, CornerRadii, Divider, EdgeInsets, Grid, GridTrack, MarkdownBlock, MarkdownParser, MarkdownRun, MarkdownTheme, Mermaid, Row, SizeValue, StatelessComponent, Text, TextRun, TypeStyle } from "../runtime-exports";
+import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Grid, GridTrack, MarkdownTheme, Row, SizeValue, StatelessComponent, Text, TextRun, TypeStyle } from "../runtime-exports";
+import { CodeBlock } from "./CodeBlock";
+import { Divider } from "./Divider";
+import { MarkdownBlock } from "./MarkdownBlock";
+import { MarkdownParser$parse } from "./MarkdownParser$parse";
+import { MarkdownRun } from "./MarkdownRun";
+import { Mermaid } from "./Mermaid";
 
 export class Markdown extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Markdown';
@@ -15,7 +21,7 @@ export class Markdown extends StatelessComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let style = MarkdownTheme.merge(theme.markdown, this.style) ?? new MarkdownTheme();
-        let blocks = MarkdownParser.parse(this.source);
+        let blocks = MarkdownParser$parse(this.source);
         let column = new Column(style.blockGap ?? 14, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         for (const block of $eq.collections.listWalk(blocks)) column.add(Markdown.blockView(block, theme, style, context));
         return column;

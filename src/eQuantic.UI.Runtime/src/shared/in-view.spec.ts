@@ -15,7 +15,7 @@ import {
   scheduleInViewCommit,
 } from './in-view';
 import { lowerVisualNode } from './lowering';
-import type { Element as Position } from './runtime-exports';
+import type { Element as Position } from './components/Element';
 import { positionsOf } from './test-positions';
 import { Text } from './vocabulary';
 import type { LoweringContext } from './lowering';

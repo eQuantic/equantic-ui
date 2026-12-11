@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "ValueScale$nice.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Charts/ValueScale.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA0BI;IAEI,gBAAgB;IAChB;QAEI;QACA;QACA;;IAGJ,kBAAiB;IAEjB;IACA;IACA,gCAAgC;IAChC,0BAA0B;IAE1B;IACA;IACA;IACA;IACA,gBAAgB;IAChB"
+}

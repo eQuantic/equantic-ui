@@ -1,4 +1,18 @@
-import { $eq, $SheetAxisValue, $SheetValueKindValue, $TypeRoleValue, Box, BoxStyle, BuildContext, CellRef, Column, Draggable, EdgeInsets, EntryLines, ExcludeSemantics, LeadingSpans, Motion, Point, Positioned, Row, SdkStrings, SheetController, SheetDocument, SheetGrid, SheetPalette, SheetRange, SheetSurface, SheetValueReader, Size, SizeValue, Stack, StatefulComponent, TableOffset, TableRange, TableScroll, TableScrollRequest, TableView, TableViewCell, Text, UiComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $SheetAxisValue, $SheetValueKindValue, $TypeRoleValue, Box, BoxStyle, BuildContext, Column, Draggable, EdgeInsets, ExcludeSemantics, Motion, Point, Positioned, Row, Size, SizeValue, Stack, StatefulComponent, TableOffset, TableRange, TableScrollRequest, Text, UiComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { CellRef } from "./CellRef";
+import { EntryLines } from "./EntryLines";
+import { LeadingSpans } from "./LeadingSpans";
+import { SdkStrings } from "./SdkStrings";
+import { SheetController } from "./SheetController";
+import { SheetDocument } from "./SheetDocument";
+import { SheetGrid } from "./SheetGrid";
+import { SheetPalette } from "./SheetPalette";
+import { SheetRange } from "./SheetRange";
+import { SheetValueReader } from "./SheetValueReader";
+import { TableScroll } from "./TableScroll";
+import { TableView } from "./TableView";
+import { SheetSurface } from "../sheet-surface-node";
+import { TableViewCell } from "../table-nodes";
 
 export class Spreadsheet extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Spreadsheets.Spreadsheet';

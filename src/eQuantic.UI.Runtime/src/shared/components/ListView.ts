@@ -1,4 +1,6 @@
-import { BuildContext, CustomScrollView, SizeValue, SliverList, StatelessComponent, VisualNode } from "../runtime-exports";
+import { BuildContext, SizeValue, StatelessComponent, VisualNode } from "../runtime-exports";
+import { CustomScrollView } from "./CustomScrollView";
+import { SliverList } from "./SliverList";
 
 export class ListView extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.ListView';

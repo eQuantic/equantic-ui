@@ -1,4 +1,7 @@
-import { $CodeTokenKindValue, $eq, CodeDocument, CodeLanguageRules, CodeToken } from "../runtime-exports";
+import { $CodeTokenKindValue, $eq } from "../runtime-exports";
+import { CodeDocument } from "./CodeDocument";
+import { CodeLanguageRules } from "./CodeLanguageRules";
+import { CodeToken } from "./CodeToken";
 
 export class PythonLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];

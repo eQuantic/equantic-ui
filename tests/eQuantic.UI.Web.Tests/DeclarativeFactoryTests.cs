@@ -9,7 +9,7 @@ namespace eQuantic.UI.Web.Tests;
 /// <summary>
 /// The DECLARATIVE factory surface (<c>using static eQuantic.UI.Components.UI</c>) is the official
 /// authoring style — <c>Column(gap: …, children: [ … ])</c> instead of <c>new</c>. Every factory
-/// call must translate through the class (<c>UI.column(…)</c>); resolved as a member of the page
+/// call must translate through the class (<c>UI$column(…)</c>); resolved as a member of the page
 /// (<c>this.column(…)</c>) it is undefined at runtime, which is a blank screen with no error.
 /// </summary>
 public class DeclarativeFactoryTests
@@ -73,8 +73,8 @@ public class DeclarativeFactoryTests
     {
         var js = Compile(withReferences);
 
-        js.Should().Contain("UI.column(").And.Contain("UI.text(").And.Contain("UI.row(")
-            .And.Contain("UI.button(");
+        js.Should().Contain("UI$column(").And.Contain("UI$text(").And.Contain("UI$row(")
+            .And.Contain("UI$button(");
         js.Should().NotContain("this.column(").And.NotContain("this.text(")
             .And.NotContain("this.row(").And.NotContain("this.button(");
         // …and the component model's own contract stays the component's: SetState reads exactly
@@ -97,7 +97,7 @@ public class DeclarativeFactoryTests
         // `Button("Count", onPressed: …)` skips variant and size. JS has only positions, so the
         // skipped ones must be filled from their defaults — emitted positionally, the handler
         // lands in the VARIANT slot and the button does nothing at all.
-        Compile(withReferences: true).Should().Contain("UI.button(VisualNode.fromString('Count'), 'primary', 'medium', () =>");
+        Compile(withReferences: true).Should().Contain("UI$button(VisualNode.fromString('Count'), 'primary', 'medium', () =>");
     }
 
 
@@ -124,6 +124,6 @@ public class DeclarativeFactoryTests
             }
             """, "HomePage.cs").Single().TypeScript;
 
-        js.Should().Contain("UI.gap(34)").And.NotContain("this.gap(");
+        js.Should().Contain("UI$gap(34)").And.NotContain("this.gap(");
     }
 }

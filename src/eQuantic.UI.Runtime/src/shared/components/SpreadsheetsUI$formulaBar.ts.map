@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SpreadsheetsUI$formulaBar.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Spreadsheets/SpreadsheetsUI.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA2BI;IAAgF"
+}

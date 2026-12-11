@@ -1,4 +1,6 @@
-import { $eq, SheetValue, SheetValueReader } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { SheetValue } from "./SheetValue";
+import { SheetValueReader } from "./SheetValueReader";
 
 export class SheetSeries {
     constructor(inputs: string[], values: SheetValue[], reader: SheetValueReader, series: boolean = true) {

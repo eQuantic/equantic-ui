@@ -240,11 +240,13 @@ internal sealed class Solution : IDisposable
     /// <param name="graph">The references the assets file says each project makes, by project name,
     /// in place of the ones the solution declares: a graph that leaves an edge out is how a test shows
     /// the build follows the graph and nothing else.</param>
+    /// <param name="runtimeModules">The runtime's manifest (<c>--runtime-modules</c>, #2196), which says which module of the
+    /// runtime's set each name it provides is imported from; null hands none.</param>
     /// <param name="handSources">True hands the build what each project compiled, its Compile items and its
     /// symbols, as the SDK does since #828; false lets it walk each directory, as every build before.</param>
     public Built Build(bool handProjects = true, string? bun = null, Func<IDisposable>? whileEqcRuns = null,
         bool handAssemblyName = true, bool handGraph = true, IReadOnlyDictionary<string, string[]>? graph = null,
-        bool handSources = true)
+        bool handSources = true, string? runtimeModules = null)
     {
         foreach (var project in _projects) Compile(project);
 
@@ -282,6 +284,7 @@ internal sealed class Solution : IDisposable
             ProjectAssetsFile = handProjects && handGraph ? assetsFile : null,
             AssemblyName = handAssemblyName ? app.AssemblyName : null,
             SourcesFile = handSources ? sourcesFile : null,
+            RuntimeModulesFile = runtimeModules,
             BunPath = bun,
             // One reference per assembly for the whole test process (#481).
             ReferenceReader = TestReferences.Of,

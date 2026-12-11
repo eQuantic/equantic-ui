@@ -1,4 +1,17 @@
-import { $CodeDefinitionKindValue, $CodeGoToModeValue, $eq, CancellationToken, CancellationTokenSource, CodeChange, CodeDocument, CodeEditorController, CodeFuzzyMatch, CodeGoToEntry, CodeGoToLine, CodeGoToNotFound, CodeLocation, CodePosition, CodeRange, CodeSymbol, ProviderRequest, Rect, UiThread } from "../runtime-exports";
+import { $CodeDefinitionKindValue, $CodeGoToModeValue, $eq, CancellationToken, CancellationTokenSource, Rect } from "../runtime-exports";
+import { CodeChange } from "./CodeChange";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeFuzzyMatch } from "./CodeFuzzyMatch";
+import { CodeGoToEntry } from "./CodeGoToEntry";
+import { CodeGoToLine } from "./CodeGoToLine";
+import { CodeGoToNotFound } from "./CodeGoToNotFound";
+import { CodeLocation } from "./CodeLocation";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
+import { CodeSymbol } from "./CodeSymbol";
+import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
+import { UiThread$run } from "./UiThread$run";
 
 export class CodeGoTo {
     constructor(editor: CodeEditorController) {
@@ -272,7 +285,7 @@ export class CodeGoTo {
 
     stopSymbols() {
         this._generation = this._generation + 1 | 0;
-        ProviderRequest.cancel(this._request, null);
+        ProviderRequest$cancel(this._request, null);
         this._request = null;
         this._asking = false;
         $eq.collections.listClear(this._symbols);
@@ -356,7 +369,7 @@ export class CodeGoTo {
 
     ask() {
         let generation = this._generation = this._generation + 1 | 0;
-        ProviderRequest.cancel(this._request, null);
+        ProviderRequest$cancel(this._request, null);
         $eq.collections.listClear(this._symbols);
         $eq.collections.listClear(this._containers);
         let request = $eq.cancellation.source();
@@ -376,7 +389,7 @@ export class CodeGoTo {
                 throw $e;
             }
         }
-        UiThread.run(() => {
+        UiThread$run(() => {
             if (generation !== this._generation) return;
             this._asking = false;
             this.flatten(answer);
@@ -545,7 +558,7 @@ export class CodeGoTo {
                 throw $e;
             }
         }
-        UiThread.run(() => {
+        UiThread$run(() => {
             if (generation !== this._placesGeneration) return;
             this._placesRequest = null;
             this.answered(mode, kind, at, muted, places);
@@ -686,7 +699,7 @@ export class CodeGoTo {
 
     stopAsking() {
         this._placesGeneration = this._placesGeneration + 1 | 0;
-        ProviderRequest.cancel(this._placesRequest, null);
+        ProviderRequest$cancel(this._placesRequest, null);
         this._placesRequest = null;
     }
 

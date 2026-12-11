@@ -30,7 +30,7 @@ import { frameOf, positionsOf, specOwner } from './test-positions';
 import { Point, Size } from './value-types';
 import { Column, ScrollView, Text, type VisualNode } from './vocabulary';
 import { CodeSurface } from './code-surface-node';
-import type { Element as Position } from './runtime-exports';
+import type { Element as Position } from './components/Element';
 
 setPhotonTheme(photonTheme);
 

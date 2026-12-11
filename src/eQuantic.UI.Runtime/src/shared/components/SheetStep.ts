@@ -1,4 +1,4 @@
-import { SheetDocument } from "../runtime-exports";
+import { SheetDocument } from "./SheetDocument";
 
 export class SheetStep {
     static $interfaces = ['System.IDisposable'];

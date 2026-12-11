@@ -1,4 +1,4 @@
-import { MarkdownCell } from "../runtime-exports";
+import { MarkdownCell } from "./MarkdownCell";
 
 export class MarkdownRow {
     constructor() {

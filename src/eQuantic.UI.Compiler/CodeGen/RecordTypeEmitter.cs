@@ -30,6 +30,15 @@ public class RecordTypeEmitter
     internal Services.ReferencedNames Referenced { get; init; } = Services.ReferencedNames.None;
     private readonly MethodLowering _lowering;
 
+    /// <summary>The runtime's manifest, when the build was handed one: see <see cref="TypeScriptEmitter.RuntimeModules"/>.</summary>
+    internal Services.RuntimeModules? RuntimeModules { get; init; }
+
+    private RuntimeImports? _runtimeImports;
+
+    /// <summary>What a build says of a name the runtime's set holds no module for.</summary>
+    internal static string RuntimeSetRefusal(string name) =>
+        $"The runtime's set holds no module that exports '{name}'. The set is written by the Server's build, and this build was handed one without it: build the SDK's runtime again, or build with the SDK that ships the type.";
+
     /// <summary>Whether this emission writes TypeScript: set by <see cref="Emit"/>, read wherever the
     /// variables an expression declares are declared, since <c>let n: any;</c> does not parse as
     /// JavaScript.</summary>
@@ -225,8 +234,10 @@ public class RecordTypeEmitter
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToArray();
 
-        var imports = new StringBuilder(
-            $"import {{ {string.Join(", ", used)} }} from \"@equantic/runtime\";\n");
+        var imports = new StringBuilder();
+        foreach (var import in (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => _converter.ProjectCompilation)).Of(used,
+                     name => _converter.Report(type, ConversionSeverity.Error, "EQ0003", RuntimeSetRefusal(name))))
+            imports.Append($"import {{ {string.Join(", ", import.Names)} }} from \"{import.From}\";\n");
         // A base record is emitted as its own module — import it so `extends` resolves.
         var (baseName, _) = BaseInfo(type);
         if (baseName != null) imports.Append($"import {{ {baseName} }} from \"./{baseName}\";\n");

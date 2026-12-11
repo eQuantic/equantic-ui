@@ -1,4 +1,5 @@
-import { $eq, BuildContext, Button, Column, StatefulComponent, VisualNode } from "@equantic/runtime";
+import { $eq, BuildContext, Column, StatefulComponent, VisualNode } from "@equantic/runtime";
+import { Button } from "../components/Button";
 import { NestedChild } from "./NestedChild";
 
 export class NestedHost extends StatefulComponent {

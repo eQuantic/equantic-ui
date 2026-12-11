@@ -1,4 +1,5 @@
-import { $eq, CodeLineCells } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeLineCells } from "./CodeLineCells";
 
 export class CodeLineAdvances {
     constructor(cells: CodeLineCells, measure: (value: string) => number) {

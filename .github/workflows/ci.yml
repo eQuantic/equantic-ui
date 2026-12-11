@@ -50,12 +50,12 @@ env:
   EQ_WORKLOAD_SET: 10.0.404
 
 jobs:
-  # What the change can affect (#1421), read once and handed to the jobs below as three switches,
+  # What the change can affect (#1421), read once and handed to the jobs below as four switches,
   # each "false" only when that job's work cannot fail because of the change: `code` (the build, the
   # runtime's tests, conformance, the Mac jobs, the samples), `dotnet_tests` (the .NET test groups at
-  # all) and `extension`. scripts/ci-changes.sh decides, and fails OPEN: anything it does not know,
-  # a push, a tag or a manual run is the whole pipeline. The jobs read the switches as `!= 'false'`,
-  # so a failure of this job runs everything rather than nothing.
+  # all), `extension` and `aot` (the Native AOT publish on Windows, #2204). scripts/ci-changes.sh
+  # decides, and fails OPEN: anything it does not know, a push, a tag or a manual run is the whole pipeline.
+  # The jobs read the switches as `!= 'false'`, so a failure of this job runs everything rather than nothing.
   #
   # The required checks keep their names whatever runs. A job skipped by its `if:` reports success,
   # but a MATRIX job skipped as a whole never creates its per-entry checks, and the ruleset waits for
@@ -67,6 +67,7 @@ jobs:
       code: ${{ steps.scope.outputs.code }}
       dotnet_tests: ${{ steps.scope.outputs.dotnet_tests }}
       extension: ${{ steps.scope.outputs.extension }}
+      aot: ${{ steps.scope.outputs.aot }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -507,7 +508,10 @@ jobs:
           set -euo pipefail
           package=$(ls src/eQuantic.UI.Server/bin/Release/eQuantic.UI.Server.[0-9]*.nupkg)
           unzip -p "$package" tools/runtime/runtime.js > packed-runtime.js
-          cmp packed-runtime.js src/eQuantic.UI.Server/wwwroot/runtime.js
+          cmp packed-runtime.js src/eQuantic.UI.Server/wwwroot/runtime/runtime.js
+          # The package ships the whole set, not one file: the manifest eqc imports by, and the modules a page imports by name.
+          unzip -p "$package" tools/runtime/runtime.modules.json | grep -q '"CodeEditor"'
+          unzip -l "$package" | grep -q 'tools/runtime/CodeEditor.js'
           # The bundle EXPORTS boot, under its own name whatever the minifier calls the function inside
           # (`sPe as boot` since #2199 shortened the locals), so the export is what is looked for (#2229).
           grep -qE 'function boot\(|[{,]boot[,}]| as boot[,}]' packed-runtime.js
@@ -931,14 +935,14 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
-          copies=$(find samples -name obj -prune -o -name bin -prune -o -path "*/wwwroot/_equantic/runtime.js" -print | sort)
+          copies=$(find samples -name obj -prune -o -name bin -prune -o -path "*/wwwroot/_equantic/runtime/runtime.js" -print | sort)
           if [ -z "$copies" ]; then
-            echo "::error::no sample wrote wwwroot/_equantic/runtime.js"
+            echo "::error::no sample wrote wwwroot/_equantic/runtime/runtime.js"
             exit 1
           fi
           status=0
           for copy in $copies; do
-            if cmp -s "$copy" src/eQuantic.UI.Server/wwwroot/runtime.js; then
+            if cmp -s "$copy" src/eQuantic.UI.Server/wwwroot/runtime/runtime.js; then
               echo "$copy is the served runtime."
             else
               echo "::error::$copy is not the runtime the Server serves"
@@ -1012,7 +1016,7 @@ jobs:
         run: |
           set -uo pipefail
           dir=published/wwwroot/_equantic
-          modules=$(find "$dir" -name '*.js' ! -name runtime.js | sort)
+          modules=$(find "$dir" -name '*.js' ! -path "$dir/runtime/*" | sort)
           if [ -z "$modules" ]; then
             echo "::error::the publish holds no page module, so there is nothing to report"
             exit 1
@@ -1150,6 +1154,80 @@ jobs:
           dotnet run scripts/measure-edit-to-view.cs -- web --runs 4 --budget scripts/edit-to-view.budget.json || status=1
           exit $status
 
+
+  # The first row of the native track's Native AOT matrix (#2204): the Photon desktop app, published with
+  # PublishAot on Windows, as a developer's app is, through the SDK this tree builds (its `Sdk.props`
+  # swaps every package for a project beside it, as in `samples`). Three things are held, and each one fails
+  # alone:
+  #   - the image is made: the trimmer and the native compiler run to the end;
+  #   - its trimming and AOT warnings (IL2xxx, IL3xxx) are the baseline's, which only shrinks
+  #     (scripts/check-aot-warnings.cs, scripts/aot-warnings.baseline.txt). A new one names its code and its source;
+  #   - the image RUNS: it starts, presents frames, builds its UI Automation tree and exits by itself, on the
+  #     Reference backend where the runner has no GPU, and the run is read, never just its exit code
+  #     (scripts/check-aot-image.cs).
+  # The publish is not made to fail on a warning (TreatWarningsAsErrors is off for it): the repository builds with
+  # it on, so the trimmer and the compiler would stop at the first and the rest would go uncounted.
+  # TrimmerSingleWarn is off so that a warning of an assembly is reported one by one rather than as "this assembly
+  # produced warnings", which a count could not tell apart.
+  # A pull request runs it when it touches what the publish is made of (scripts/ci-changes.sh); a push to main and
+  # a merge group always do, which is where a change to a library the track only shares is met.
+  aot-windows:
+    needs: [changes]
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.aot != 'false') }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Cache the NuGet packages
+        uses: ./.github/actions/nuget-cache
+        with:
+          scope: ${{ github.job }}
+
+      # The two instruments, before they are trusted with an answer: what they read, as fixtures of every shape
+      # they must tell apart, and what they refuse.
+      - name: The warning check and the image check still discriminate
+        shell: bash
+        run: |
+          set -uo pipefail
+          status=0
+          dotnet run scripts/check-aot-warnings.cs -- --self-test || status=1
+          dotnet run scripts/check-aot-image.cs -- --self-test || status=1
+          exit $status
+
+      - name: Publish the desktop sample with Native AOT
+        id: publish
+        shell: bash
+        run: |
+          set -uo pipefail
+          dotnet publish samples/PhotonDesktop -r win-x64 -c Release -o aot-publish \
+            -p:PublishAot=true -p:TrimmerSingleWarn=false -p:TreatWarningsAsErrors=false \
+            "-flp:logfile=aot-publish.log;verbosity=normal"
+
+      - name: Its trimming and AOT warnings are the baseline's
+        if: ${{ !cancelled() && steps.publish.outcome == 'success' }}
+        shell: bash
+        run: dotnet run scripts/check-aot-warnings.cs -- aot-publish.log
+
+      # Frames are asked for with `--Photon:MaxFrames`, which the window loop honours and then exits: the same
+      # request `scripts/check-frame-pools.sh` makes of the Mac window.
+      - name: The image starts, draws and exits
+        if: ${{ !cancelled() && steps.publish.outcome == 'success' }}
+        shell: bash
+        run: dotnet run scripts/check-aot-image.cs -- aot-publish/PhotonDesktop.exe --frames 120
+
+      - name: Keep the publish's log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: aot-publish-log
+          path: aot-publish.log
+          if-no-files-found: ignore
 
   # GitHub Packages is a convenience feed for every main push — a light ubuntu job so the heavy
   # macOS build job never dies on the upload (exit 137).
@@ -1321,7 +1399,7 @@ jobs:
             7z e -so "$server_package" tools/runtime/runtime.js > served-runtime.js
           fi
           test -s served-runtime.js
-          cmp served-runtime.js "$FIRST"/publish/wwwroot/_equantic/runtime.js
+          cmp served-runtime.js "$FIRST"/publish/wwwroot/_equantic/runtime/runtime.js
           # boot is looked for as the bundle exports it, as in build-packages (#2229).
           grep -qE 'function boot\(|[{,]boot[,}]| as boot[,}]' served-runtime.js
 

@@ -1,7 +1,10 @@
 using System.Reflection;
+using eQuantic.UI.Compiler.CodeGen;
 using eQuantic.UI.Compiler.Services;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace eQuantic.UI.Web.Tests;
 
@@ -86,14 +89,24 @@ public class PrimitivesRuntimeExportTests
         // The two engines left this namespace for assemblies of their own, and the mask engine has one
         // too, routed to the runtime exactly the same way (the compiler's VocabularyNamespaces), so the
         // promise — and the question — covers all four.
-        var names = new[]
-            {
-                typeof(VisualNode).Assembly, typeof(eQuantic.UI.Code.CodeEditorController).Assembly,
-                typeof(eQuantic.UI.Sheet.SheetController).Assembly, typeof(eQuantic.UI.Masking.MaskFormatter).Assembly,
-            }
+        var assemblies = new[]
+        {
+            typeof(VisualNode).Assembly, typeof(eQuantic.UI.Code.CodeEditorController).Assembly,
+            typeof(eQuantic.UI.Sheet.SheetController).Assembly, typeof(eQuantic.UI.Masking.MaskFormatter).Assembly,
+        };
+        // A static class that holds no state crosses as functions (#2196), and the runtime exports each of them
+        // under the name `Class$member`: it owes no export of the class's own name. Asked of the symbol, by the
+        // rule eqc writes its modules by.
+        var compilation = CSharpCompilation.Create("Exports", [],
+            ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+                .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                .Select(path => (MetadataReference)TestReferences.Of(path)),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        var names = assemblies
             .SelectMany(assembly => assembly.GetTypes())
             .Where(t => t.IsInAVocabularyNamespace())
             .Where(NeedsExport)
+            .Where(t => !compilation.GetTypeByMetadataName(t.FullName!).CrossesAsFunctions())
             .Select(t => t.Name)
             .Distinct()
             .OrderBy(name => name, StringComparer.Ordinal)

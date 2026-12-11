@@ -1,4 +1,8 @@
-import { $KeyboardConventionValue, $PointerPhaseValue, CodeGrid, Point, Rect, SheetController, SheetKeymap, TextReading } from "../runtime-exports";
+import { $KeyboardConventionValue, $PointerPhaseValue, Point, Rect, TextReading } from "../runtime-exports";
+import { CodeGrid } from "./CodeGrid";
+import { SheetController } from "./SheetController";
+import { SheetKeymap$handle } from "./SheetKeymap$handle";
+import { SheetKeymap$isModifierKey } from "./SheetKeymap$isModifierKey";
 
 export class SheetFormulaBar {
     constructor(sheet: SheetController) {
@@ -48,9 +52,9 @@ export class SheetFormulaBar {
 
     handleKey(key: string, modifiers: number, convention: $KeyboardConventionValue, clipboard: any) {
         if (!this._sheet.editing && (key === 'Tab' || key === 'Escape')) return false;
-        if (SheetKeymap.isModifierKey(key)) return false;
+        if (SheetKeymap$isModifierKey(key)) return false;
         this.take();
-        let claimed = SheetKeymap.handle(this._sheet, key, modifiers, convention, clipboard);
+        let claimed = SheetKeymap$handle(this._sheet, key, modifiers, convention, clipboard);
         if (!this._sheet.editing) this._sheet.requestFocus();
         return claimed;
     }

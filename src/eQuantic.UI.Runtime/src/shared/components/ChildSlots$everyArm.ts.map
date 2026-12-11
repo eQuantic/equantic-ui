@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "ChildSlots$everyArm.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Elements/ChildSlots.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAiHI;IAAwD"
+}

@@ -12,12 +12,17 @@
 #   scope=full        anything else, and whenever this cannot tell. It fails OPEN: a path it does
 #                     not know, an empty list (a diff that could not be read) or a mix is `full`.
 #
-# and three switches the jobs read, each "false" only when the job's work cannot be affected, so an
+# and four switches the jobs read, each "false" only when the job's work cannot be affected, so an
 # empty or missing output (this job failed) runs everything:
 #
 #   code          the build, the runtime's tests, conformance, the Mac jobs and the samples
 #   dotnet_tests  the .NET test groups at all
 #   extension     the VS Code extension
+#   aot           the Photon desktop app's Native AOT publish on Windows (#2204): "false" for a change
+#                 that touches nothing the publish is made of, the native track and the two SDKs, the
+#                 build's own files and the job's. Only a pull request's run reads it: the job runs on
+#                 every push to main and in every merge group, which is where a change to a library the
+#                 track only shares is met.
 #
 #   scripts/ci-changes.sh < paths       classify
 #   scripts/ci-changes.sh --self-test   prove the classification against its cases
@@ -42,6 +47,18 @@ is_doc() {
     .github/copilot-instructions.md|.github/instructions/*) return 0 ;;
     .claude/skills/*|.claude/commands/*) return 0 ;;
     *.md) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# What the Photon desktop app's Native AOT publish is made of, or is judged by.
+is_aot() {
+  case "$1" in
+    src/eQuantic.UI.Native*|src/eQuantic.UI.Sdk*|src/Shared/*) return 0 ;;
+    samples/PhotonDesktop/*) return 0 ;;
+    Directory.Build.*|Directory.Packages.props|global.json|NuGet.config|nuget.config) return 0 ;;
+    scripts/check-aot-*|scripts/aot-warnings.baseline.txt) return 0 ;;
+    .github/workflows/ci.yml|.github/actions/*) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -71,14 +88,27 @@ classify() {
   fi
 }
 
+# Whether any path is one the native publish is made of. An empty list is "yes": a diff that could not
+# be read changes nothing it can vouch for.
+touches_aot() {
+  local path total=0
+  while IFS= read -r path || [ -n "$path" ]; do
+    [ -z "$path" ] && continue
+    total=$((total + 1))
+    if is_aot "$path"; then echo true; return; fi
+  done
+  if [ "$total" -eq 0 ]; then echo true; else echo false; fi
+}
+
 outputs() {
-  local scope=$1
+  local scope=$1 aot=${2:-true}
   echo "scope=$scope"
   case "$scope" in
     docs) echo "code=false"; echo "dotnet_tests=true"; echo "extension=false" ;;
     extension) echo "code=false"; echo "dotnet_tests=false"; echo "extension=true" ;;
     *) echo "code=true"; echo "dotnet_tests=true"; echo "extension=true" ;;
   esac
+  echo "aot=$aot"
 }
 
 self_test() {
@@ -115,6 +145,34 @@ self_test() {
   # The extension.
   check extension extensions/vscode/package.json extensions/vscode/src/extension.ts
 
+  # The native publish: what it is made of, and nothing else.
+  check_aot() {
+    local expected=$1 actual
+    shift
+    cases=$((cases + 1))
+    actual=$(printf '%s\n' "$@" | touches_aot)
+    if [ "$actual" != "$expected" ]; then
+      echo "FAIL: aot expected $expected, got $actual, for: $*" >&2
+      failures=$((failures + 1))
+    fi
+  }
+  check_aot true src/eQuantic.UI.Native.Shell.Windows/PhotonWindow.cs
+  check_aot true src/eQuantic.UI.Sdk.Native/Sdk/Sdk.targets docs/PRINCIPLES.md
+  check_aot true src/eQuantic.UI.Sdk.Tasks/RunProgram.cs
+  check_aot true samples/PhotonDesktop/Program.cs
+  check_aot true Directory.Build.props
+  check_aot true scripts/check-aot-warnings.cs
+  check_aot true .github/workflows/ci.yml
+  check_aot false src/eQuantic.UI.Compiler/CodeGen/CSharpToJsConverter.cs
+  check_aot false src/eQuantic.UI.Server/Program.cs tests/eQuantic.UI.Compiler.Tests/A.cs
+  check_aot false docs/PRINCIPLES.md extensions/vscode/package.json
+  check_aot false samples/DefaultUIDashboard/Program.cs
+  check_aot true
+  [ "$(printf 'docs/A.md\n' | classify)" = docs ] || { echo "FAIL: the aot cases lost the classifier" >&2; failures=$((failures + 1)); }
+  [ "$(outputs docs false | grep '^aot=')" = "aot=false" ] || { echo "FAIL: outputs does not carry the aot switch" >&2; failures=$((failures + 1)); }
+  [ "$(outputs full | grep '^aot=')" = "aot=true" ] || { echo "FAIL: an unasked aot switch is not true" >&2; failures=$((failures + 1)); }
+  cases=$((cases + 2))
+
   # Code, and everything this cannot vouch for.
   check full README.md
   check full src/eQuantic.UI.Compiler/README.md
@@ -148,6 +206,8 @@ self_test() {
 
 case "${1:-}" in
   --self-test) self_test ;;
-  "") outputs "$(classify)" ;;
+  "")
+    paths=$(cat)
+    outputs "$(printf '%s\n' "$paths" | classify)" "$(printf '%s\n' "$paths" | touches_aot)" ;;
   *) echo "usage: scripts/ci-changes.sh [--self-test] < paths" >&2; exit 2 ;;
 esac

@@ -47,7 +47,8 @@
         <script type="importmap" nonce="{{Nonce}}">
             {
                 "imports": {
-                    "@equantic/runtime": "/_equantic/{{RuntimeFile}}?v={{BuildId}}"
+                    "@equantic/runtime": "/_equantic/runtime/{{RuntimeSet}}/{{RuntimeFile}}",
+                    "@equantic/runtime/": "/_equantic/runtime/{{RuntimeSet}}/"
                 }
             }
         </script>

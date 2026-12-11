@@ -1,4 +1,7 @@
-import { $eq, CancellationToken, CodeDocument, CodeFold, CodeLineCells } from "../runtime-exports";
+import { $eq, CancellationToken } from "../runtime-exports";
+import { CodeDocument } from "./CodeDocument";
+import { CodeFold } from "./CodeFold";
+import { CodeLineCells } from "./CodeLineCells";
 
 export class IndentationFoldProvider {
     static $interfaces = ['eQuantic.UI.Code.ICodeFoldProvider'];
