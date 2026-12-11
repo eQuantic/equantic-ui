@@ -938,12 +938,20 @@ public static partial class Gallery
         sheet.Document.SetCell(new CellRef(0, 0), "Ledger");
         sheet.Document.SetCell(new CellRef(0, 1), "Amount");
         sheet.Document.SetCell(new CellRef(0, 2), "Status");
+        sheet.Document.SetCell(new CellRef(0, 3), "Due");
+        sheet.Document.SetCell(new CellRef(0, 4), "Paid");
+        sheet.Document.SetCell(new CellRef(0, 5), "Notes");
         for (var r = 1; r <= 40; r++)
         {
+            // Written as a person in the app's culture types them, and read as the values they mean, as the web's
+            // sheet at /sheet holds them.
             sheet.Document.SetCell(new CellRef(r, 0), $"Entry {r}");
-            sheet.Document.SetCell(new CellRef(r, 1), $"{r * 7},{r % 100:D2}");
+            sheet.Document.SetCell(new CellRef(r, 1), (r * 7 + r % 100 / 100.0).ToString("F2", CultureInfo.CurrentCulture));
             sheet.Document.SetCell(new CellRef(r, 2), r % 3 == 0 ? "pending" : "settled");
+            sheet.Document.SetCell(new CellRef(r, 3), new DateTime(2026, 1, 1).AddDays(r * 3).ToString("d", CultureInfo.CurrentCulture));
+            sheet.Document.SetCell(new CellRef(r, 4), r % 3 == 0 ? SdkStrings.SheetFalse : SdkStrings.SheetTrue);
         }
+        sheet.Document.SetCell(new CellRef(3, 5), "Reconciled against the bank statement of December, two entries pending");
         return sheet;
     }
 
