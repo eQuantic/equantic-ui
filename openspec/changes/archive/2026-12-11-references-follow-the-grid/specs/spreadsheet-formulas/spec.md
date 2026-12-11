@@ -48,9 +48,10 @@ formula with its relative references shifted by the distance from its source and
 relative reference shifted before the first row or column SHALL become `#REF!`. The fill handle SHALL copy a formula
 in this way and never count it as a series. A paste of text that came from elsewhere SHALL be written as typed. A
 copy SHALL put on the clipboard what the copied cells show, and SHALL end as Excel's copy mode does: Escape, any edit of
-the sheet (an entry committed or cancelled, a clear, a fill, Ctrl+Enter, a paste of other text, an insert, a delete or a
+the sheet's cells (an entry committed or cancelled, a clear, a fill, Ctrl+Enter, a paste of other text, an insert, a delete or a
 move), an undo, a redo or a new copy, while two pastes of a live copy SHALL both relocate it; a cut SHALL end at its first
-paste. After a copy ends a paste SHALL be text. Moving a range
+paste, and a paste of its text after that SHALL do nothing, as Excel empties its clipboard; a resize of a row or a
+column SHALL NOT end a copy. After a copy ends a paste SHALL be text. Moving a range
 SHALL leave the moved formulas' text as it was and SHALL make every reference into the moved range follow it, as one
 undo step. A reference to a single cell the move overwrites SHALL become `#REF!`, and so SHALL a range every cell of
 which is overwritten; a range overwritten in part SHALL keep its text, as Excel's move does.

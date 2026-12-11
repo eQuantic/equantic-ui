@@ -1028,9 +1028,12 @@ public sealed class SheetController : ISheetSurfaceModel
         if (Editing) return Entry.Paste(text);
         // The text this sheet copied is its own: what it remembers is written, its formulas moved to where they land.
         var copy = _copy is not null && _copy.Matches(text) ? _copy : null;
+        // A cut is spent: Excel empties its clipboard with the first paste, so another paste of that text does nothing.
+        if (copy is { Consumed: true }) return false;
         var grid = copy is null ? TsvCodec.Parse(text) : copy.Inputs;
         if (grid.Count == 0) return false;
-        _copy = copy is { IsCut: false } ? copy : null;
+        copy?.Consume();
+        _copy = copy;
         var origin = _selection.TopLeft;
 
         var maxCols = 0;
@@ -1101,7 +1104,7 @@ public sealed class SheetController : ISheetSurfaceModel
             inputs[new CellRef(cell.Row + to.Row - source.TopRow, cell.Col + to.Col - source.LeftCol).Key] = Document.GetCell(cell);
         if (Document.Calculator is { } calculator)
         {
-            foreach (var formula in calculator.Move(source, to)) inputs[formula.Cell.Key] = formula.Input;
+            foreach (var formula in calculator.Move(source.OnTheGrid(Document.Rows, Document.Cols), to)) inputs[formula.Cell.Key] = formula.Input;
         }
 
         var write = new SheetWrite(Document, Selected());

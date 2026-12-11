@@ -4,6 +4,7 @@ export class SheetCopy {
     constructor(document: SheetDocument, source: SheetRange, text: string, cut: boolean) {
         this._origin = CellRef.$zero();
         this._cut = false;
+        this.consumed = false;
         this.text = null!;
         this.inputs = [];
         this._origin = source.topLeft;
@@ -18,11 +19,16 @@ export class SheetCopy {
 
     _origin!: CellRef;
     _cut!: boolean;
+    consumed!: boolean;
     text!: string;
     inputs!: string[][];
 
     get isCut(): boolean {
         return this._cut;
+    }
+
+    consume() {
+        return this.consumed = this._cut;
     }
 
     matches(pasted: string) {

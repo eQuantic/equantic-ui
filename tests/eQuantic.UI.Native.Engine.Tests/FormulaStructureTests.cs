@@ -512,17 +512,36 @@ public class FormulaStructureTests
     }
 
     [Fact]
-    public void ACutIsConsumedByItsFirstPaste_AndACopyServesEveryPaste()
+    public void ACutIsConsumedByItsFirstPaste_ASecondPasteOfItsTextDoesNothing()
     {
-        var grid = new Grid().Has(("C1", "=A1"));
+        var grid = new Grid().Has(("A1", "7"), ("C1", "=A1"));
         var cut = grid.Selects("C1").Sheet.Cut();
-        cut.Should().Be("0");
+        cut.Should().Be("7");
 
-        grid.Selects("C5").Sheet.Paste(cut);
-        grid.Selects("C6").Sheet.Paste(cut);
+        grid.Selects("C5").Sheet.Paste(cut).Should().BeTrue();
+        var undoable = grid.Sheet.History.CanUndo;
+        grid.Selects("C9").Sheet.Paste(cut).Should().BeFalse("Excel empties its clipboard with the first paste of a cut");
 
         grid["C5"].Should().Be("=A1", "the first paste of a cut writes what it took, its formula as it was");
-        grid["C6"].Should().Be("0", "Excel consumes a cut with its first paste: the second is the text");
+        grid["C9"].Should().BeEmpty();
+        undoable.Should().BeTrue();
+        grid.Sheet.Undo();
+        grid["C5"].Should().BeEmpty("the undo stack holds one paste, and one undo takes it back");
+        grid["C1"].Should().BeEmpty("and the second undo is the cut's own clear");
+        grid.Sheet.Undo();
+        grid["C1"].Should().Be("=A1");
+    }
+
+    [Fact]
+    public void AConsumedCuts_TextPastesAgainOnceAnotherEditOrCopyReplacedIt()
+    {
+        var grid = new Grid().Has(("A1", "7"), ("C1", "=A1"));
+        var cut = grid.Selects("C1").Sheet.Cut();
+        grid.Selects("C5").Sheet.Paste(cut);
+
+        grid.Selects("E1").Sheet.SetCell(At("E1"), "x");
+        grid.Selects("C9").Sheet.Paste(cut).Should().BeTrue("an edit of the sheet replaced the memory, so the text is text");
+        grid["C9"].Should().Be("7");
     }
 
     [Fact]
@@ -551,6 +570,36 @@ public class FormulaStructureTests
         grid.Selects("C5").Sheet.Paste(copied);
 
         grid["C5"].Should().Be("=A5", "the size of a column is no edit of the cells");
+    }
+
+    // ---- Review: a column picked by its header spans the sheet, whatever its size ------------------
+
+    [Fact]
+    public void AWholeColumnOfASmallSheet_FollowsAMove_LikeOneOfExcelsSize()
+    {
+        var grid = new Grid().Has(("A1", "4"), ("F1", "=SUM(A:A)"), ("F2", "=SUM(B:B)"), ("F3", "=SUM(C:D)"));
+        grid.Sheet.Document.Rows.Should().Be(100);
+
+        grid.Sheet.MoveRange(new SheetRange(At("A1"), At("A100")), At("D1")).Should().BeTrue();
+
+        grid["F1"].Should().Be("=SUM(D:D)", "the header's column spans every row of the sheet, as it does in Excel");
+        grid["F2"].Should().Be("=SUM(B:B)");
+        grid["F3"].Should().Be("=SUM(C:D)", "partly overwritten keeps its text");
+        grid.Value("F1").Should().Be(Number(4));
+    }
+
+    [Fact]
+    public void AWholeColumnOfASmallSheetWhollyOverwritten_IsRef_AndAWholeRowFollows()
+    {
+        var grid = new Grid().Has(("A1", "4"), ("F1", "=SUM(D:D)"), ("A3", "5"), ("F5", "=SUM(3:3)"));
+
+        grid.Sheet.MoveRange(new SheetRange(At("A1"), At("A100")), At("D1")).Should().BeTrue();
+        grid["F1"].Should().Be("=SUM(#REF!)");
+        grid.Sheet.Undo();
+        grid["F1"].Should().Be("=SUM(D:D)");
+
+        grid.Sheet.MoveRange(new SheetRange(At("A3"), At("Z3")), At("A8")).Should().BeTrue();
+        grid["F5"].Should().Be("=SUM(8:8)", "a header's row spans every column of the sheet");
     }
 
     // ---- Review: whole rows and columns follow a move like any other range -----------------------

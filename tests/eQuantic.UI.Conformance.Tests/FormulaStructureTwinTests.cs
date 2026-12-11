@@ -163,6 +163,11 @@ public class FormulaStructureTwinTests
                 // Whole columns and whole rows follow a move like any range: a whole column moved follows, one partly overwritten stays.
                 [["big"], ["set", "A1", "4"], ["set", "F1", "=SUM(A:A)"], ["set", "F2", "=SUM(C:D)"], ["set", "G1", "=SUM(1:1)"],
                     ["move", "A1:A1048576", "D1"], ["undo"]],
+                // The same on the sheet's own size, 40 rows: a column picked by its header spans them all, and so reads as A:A.
+                [["set", "A1", "4"], ["set", "F1", "=SUM(A:A)"], ["set", "F2", "=SUM(C:D)"], ["set", "G1", "=SUM(D:D)"],
+                    ["move", "A1:A40", "D1"], ["undo"]],
+                // A cut spent by its first paste: a second paste of its text does nothing.
+                [["set", "A1", "7"], ["set", "C1", "=A1"], ["cut", "C1"], ["paste", "C5"], ["paste", "C9"], ["undo"]],
             ];
 
             public static List<string> Run()
@@ -231,13 +236,19 @@ public class FormulaStructureTwinTests
     [InlineData(11, 3, "C5{0|0|Number|0|None}")]
     [InlineData(12, 4, "C5{0|0|Number|0|None}")]
     [InlineData(13, 2, "C5{=A1|0|Number|0|None}")]
-    [InlineData(13, 3, "C6{0|0|Number|0|None}")]
+    [InlineData(13, 3, "paste False")]
     [InlineData(13, 6, "D5{=A5|")]
     [InlineData(13, 7, "D6{=A6|")]
     [InlineData(14, 5, "F1{=SUM(D:D)|4|Number|4|None}")]
     [InlineData(14, 5, "F2{=SUM(C:D)|")]
     [InlineData(14, 5, "G1{=SUM(1:1)|")]
     [InlineData(14, 6, "F1{=SUM(A:A)|4|Number|4|None}")]
+    [InlineData(15, 4, "F1{=SUM(D:D)|4|Number|4|None}")]
+    [InlineData(15, 4, "F2{=SUM(C:D)|")]
+    [InlineData(15, 4, "G1{=SUM(#REF!)|#REF!|Error|0|Reference}")]
+    [InlineData(15, 5, "F1{=SUM(A:A)|4|Number|4|None}")]
+    [InlineData(16, 3, "C5{=A1|7|Number|7|None}")]
+    [InlineData(16, 4, "paste False")]
     [InlineData(8, 3, "C5{0|0|Number|0|None}")]
     [InlineData(8, 6, "C6{0|0|Number|0|None}")]
     [InlineData(8, 8, "C7{=A7|0|Number|0|None}")]

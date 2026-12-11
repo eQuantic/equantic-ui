@@ -818,9 +818,11 @@ export class SheetController {
     paste(text: string) {
         if (this.editing) return this.entry.paste(text);
         let copy = !(this._copy == null) && this._copy.matches(text) ? this._copy : null;
+        if ((copy != null && copy.consumed === true)) return false;
         let grid = copy == null ? TsvCodec$parse(text) : copy.inputs;
         if (grid.length === 0) return false;
-        this._copy = (($0) => (() => { let $p46002_0: any; return ($0 != null && ($p46002_0 ?? ($p46002_0 = [$0.isCut]))[0] === false); })())(copy) ? copy : null;
+        copy?.consume();
+        this._copy = copy;
         let origin = this._selection.topLeft;
         let maxCols = 0;
         for (const line of $eq.collections.listWalk(grid)) maxCols = Math.max(maxCols, line.length);
@@ -871,7 +873,7 @@ export class SheetController {
         for (const cell of $eq.collections.listWalk(moving)) $eq.mapSet(inputs, new CellRef((cell.row + to.row | 0) - source.topRow | 0, (cell.col + to.col | 0) - source.leftCol | 0).key, this.document.getCell(cell));
         let calculator: any; 
         if ((calculator = this.document.calculator) != null) {
-            for (const formula of $eq.collections.sequenceWalk(calculator.move(source, to))) $eq.mapSet(inputs, formula.cell.key, formula.input);
+            for (const formula of $eq.collections.sequenceWalk(calculator.move(source.onTheGrid(this.document.rows, this.document.cols), to))) $eq.mapSet(inputs, formula.cell.key, formula.input);
         }
         let write = new SheetWrite(this.document, this.selected());
         {

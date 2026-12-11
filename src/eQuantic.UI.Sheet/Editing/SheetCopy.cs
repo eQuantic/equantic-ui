@@ -9,8 +9,10 @@ namespace eQuantic.UI.Sheet;
 /// The copy lives as Excel's copy mode does, and the controller ends it where Excel does: Escape, an entry committed or
 /// cancelled, every other edit of the cells (a clear, a fill, Ctrl+Enter, a paste of other text), an insert, a delete, a
 /// move, an undo, a redo, and the next copy. The paste of a copy does not end it, as Excel's copy mode serves more than one
-/// paste; the first paste of a cut does, since Excel consumes a cut. After it ends a paste is text, whatever the clipboard
-/// holds.
+/// paste; the first paste of a cut spends it, since Excel consumes a cut, and a paste of its text after that does nothing,
+/// as Excel's emptied clipboard does, until a copy, a cut or another edit replaces the memory. After it ends a paste is
+/// text, whatever the clipboard holds. What remains is that the platform clipboard still holds the cut's text, so a paste
+/// of it into another application works.
 /// While it lives, a paste is the sheet's own only when the clipboard's text is the text the copy gave it. What remains is
 /// a copy made in another application of text identical to that, with no action in the sheet between: the platforms'
 /// clipboards tell the page nothing of who wrote them, so the sheet cannot see it and takes that paste for its own.
@@ -36,6 +38,12 @@ internal sealed class SheetCopy
 
     /// <summary>Whether it is a cut, which Excel consumes with its first paste.</summary>
     public bool IsCut => _cut;
+
+    /// <summary>Whether a cut has been pasted: the sheet still remembers it, so a paste of its text does nothing.</summary>
+    public bool Consumed { get; private set; }
+
+    /// <summary>Spends a cut with its first paste; a copy is never spent.</summary>
+    public void Consume() => Consumed = _cut;
 
     /// <summary>The text the clipboard was given.</summary>
     public string Text { get; }
