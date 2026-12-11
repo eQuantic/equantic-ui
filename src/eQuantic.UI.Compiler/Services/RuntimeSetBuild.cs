@@ -59,7 +59,10 @@ public sealed class RuntimeSetBuild
 
         // Each map leads to the TypeScript the bundler read, and a twin's to the C# it was written from (#1108).
         foreach (var map in Directory.GetFiles(output, "*.js.map", SearchOption.AllDirectories))
+        {
+            NamedFromItsOwnFolder(map, output);
             SourceMapComposer.ComposeFile(map, _options.NamesFrom);
+        }
 
         var graph = Graph.Read(metafile);
         var core = graph.ExportsOf(Core).Concat(plan.TypeOnly.Where(name => !plan.OutOfBarrel.Contains(name)))
@@ -141,6 +144,23 @@ public sealed class RuntimeSetBuild
         process.WaitForExit();
         if (process.ExitCode != 0)
             throw new InvalidOperationException($"bun refused to build the runtime's set:\n{complained.Result}\n{said.Result}");
+    }
+
+    /// <summary>
+    /// Bun names every map's sources from the folder the entries are written to, a chunk's too, and the composition resolves a
+    /// source from the folder of the map that names it: a chunk's map, a folder down, would name each source one folder too far.
+    /// Each source is named here from the map's own folder.
+    /// </summary>
+    private static void NamedFromItsOwnFolder(string mapFile, string output)
+    {
+        var folder = Path.GetDirectoryName(Path.GetFullPath(mapFile))!;
+        if (Path.TrimEndingDirectorySeparator(folder) == Path.TrimEndingDirectorySeparator(output)) return;
+        var map = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(mapFile))!;
+        var sources = new System.Text.Json.Nodes.JsonArray();
+        foreach (var source in map["sources"]!.AsArray())
+            sources.Add(Path.GetRelativePath(folder, Path.GetFullPath(Path.Combine(output, source!.GetValue<string>()))).Replace('\\', '/'));
+        map["sources"] = sources;
+        File.WriteAllText(mapFile, map.ToJsonString());
     }
 
     /// <summary>The hash of the set's modules: each path and each byte, in the order of the paths.</summary>

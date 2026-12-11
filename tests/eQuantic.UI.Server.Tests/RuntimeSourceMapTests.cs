@@ -61,9 +61,10 @@ public class RuntimeSourceMapTests
         segment[2].Should().Be(expected[2], "the line is the one the module's own map gives the statement");
         map.RootElement.TryGetProperty("sourcesContent", out _).Should().BeFalse(
             "the map names the SDK's sources, it does not carry them");
-        sources.Should().Contain("eQuantic.UI.Runtime/src/shared/lowering/walk.ts",
+        var everySource = served.SourcesOf(served.Closure(dev: false));
+        everySource.Should().Contain("eQuantic.UI.Runtime/src/shared/lowering/walk.ts",
             "the hand-written runtime is named by its module, from src/");
-        sources.Should().OnlyContain(source => !source.StartsWith("..") && !Path.IsPathRooted(source),
+        everySource.Should().OnlyContain(source => !source.StartsWith("..") && !Path.IsPathRooted(source),
             "no source names the build machine's layout");
     }
 
