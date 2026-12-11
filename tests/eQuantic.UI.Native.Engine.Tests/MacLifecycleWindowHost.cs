@@ -99,7 +99,9 @@ public static class MacLifecycleWindowHost
                 // In front: put another application there, as a click on it does.
                 case 4 when state == Resumed:
                     step = 5;
-                    Do("activate Finder", () => ChildProcess.Run("/usr/bin/open", ["-b", "com.apple.finder"], TimeSpan.FromSeconds(30)));
+                    // Asked off the main thread: the listener runs ON it, and a Finder that has to start first (a fresh
+                    // runner's) kept `open` waiting while the window's loop stood still, past the test's deadline (#2234).
+                    Do("activate Finder", () => Task.Run(() => ChildProcess.Run("/usr/bin/open", ["-b", "com.apple.finder"], TimeSpan.FromSeconds(30))));
                     break;
                 // Behind it, the window is in view without the focus: end the app, by closing the window or as Command-Q
                 // does, which exits the process from inside the run and returns to nobody.

@@ -255,7 +255,10 @@ internal static class ChildProcess
         {
             try { process.Kill(entireProcessTree: true); }
             catch (InvalidOperationException) { /* it exited between the deadline and the kill */ }
-            throw new TimeoutException($"{Command(process.StartInfo)} did not finish within {late}, and was killed with every process it started.");
+            // What it said before it was stopped is what says WHERE it stopped: a timeout with no output is a failure
+            // nobody can read, as the Mac's real-window test was on its first GitHub runner (#2234).
+            throw new TimeoutException($"{Command(process.StartInfo)} did not finish within {late}, and was killed with every process it started."
+                + Said("stdout", output) + Said("stderr", error));
         }
         if (!output.Wait(Left()) || !error.Wait(Left()))
             throw new TimeoutException(
@@ -264,6 +267,15 @@ internal static class ChildProcess
         return (process.ExitCode, output.Result, error.Result);
 
         TimeSpan Left() => deadline - Stopwatch.GetElapsedTime(started) is var left && left > TimeSpan.Zero ? left : TimeSpan.Zero;
+    }
+
+    /// <summary>The last lines a stopped process wrote to one of its streams, for the message that says it was
+    /// stopped; nothing when the stream did not end in a few seconds or said nothing.</summary>
+    private static string Said(string stream, Task<string> text)
+    {
+        if (!text.Wait(TimeSpan.FromSeconds(5)) || text.Result.Length == 0) return "";
+        var lines = text.Result.Split('\n');
+        return $"\nIts {stream}, last {Math.Min(lines.Length, 40)} lines:\n" + string.Join('\n', lines.TakeLast(40));
     }
 
     /// <summary>
