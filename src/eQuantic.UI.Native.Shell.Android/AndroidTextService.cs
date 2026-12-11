@@ -203,12 +203,17 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
         // end of the week. What is left is a brand face, which is the case this exists for.
         var baseFace = mono ? Typeface.Monospace : Typeface.Default;
         var asked = (int)weight;   // the weight the face is asked for, from Android 9
+        FontFile? variable = null;
         if (family is { Files.Count: > 0 })
         {
             if (ShippedFace(family, weight, italic) is { } shipped)
             {
                 baseFace = shipped.Face;
-                if (OperatingSystem.IsAndroidVersionAtLeast(28) && ShippedFaces.IsDrawnAsItIs(shipped.File, weight))
+                // A variable file is set on its weight axis below, and asked for at the weight its typeface reads
+                // in the file, its default instance, so minikin lays no fake bold over the instance the axis sets.
+                if (shipped.File.MinWeight < shipped.File.MaxWeight) variable = shipped.File;
+                if (OperatingSystem.IsAndroidVersionAtLeast(28)
+                    && (variable is not null || ShippedFaces.IsDrawnAsItIs(shipped.File, weight)))
                     asked = shipped.Face.Weight;
             }
             else eQuantic.UI.Primitives.FaceResolution.Missing(family.Name);
@@ -235,6 +240,13 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
             paint.SetTypeface(Typeface.Create(baseFace, asked, italic));
         else
             paint.SetTypeface(Typeface.Create(baseFace, style));
+        // A variable file is set at the weight on its wght axis, clamped to the range the family's catalog gives the
+        // file, as CoreText's variation attribute does on the Mac, DirectWrite's axis values on Windows and a
+        // browser from an @font-face range (#1061). The paint's variation settings are Android 8's (API 26); below
+        // it the file's default instance is drawn, as before.
+        if (variable is not null && OperatingSystem.IsAndroidVersionAtLeast(26))
+            paint.SetFontVariationSettings(FormattableString.Invariant(
+                $"'wght' {Math.Clamp((int)weight, variable.MinWeight, variable.MaxWeight)}"));
         _paints[(size, weight, mono, italic, family)] = paint;
         return paint;
     }
