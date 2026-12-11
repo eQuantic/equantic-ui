@@ -144,7 +144,7 @@ describe('a listening canvas captures the press', () => {
     // that case. Without a pointerdown listener the browser never captures, the events stop at the
     // edge, and the same code behaves differently on the two targets.
     const { lowerVisualNode } = await import('./lowering');
-    const { Canvas } = await import('./vocabulary');
+    const { Canvas } = await import('./canvas-node');
 
     const canvas = new Canvas(() => {});
     canvas.onPointerMove = () => {};

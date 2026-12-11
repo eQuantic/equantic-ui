@@ -49,7 +49,7 @@ public class FloatSeamsTests
     private static IEnumerable<string> ConstructedTwins()
     {
         var sources = Directory.EnumerateFiles(Path.Combine(Runtime, "dom"), "*.ts")
-            .Append(Path.Combine(Runtime, "shared", "lowering.ts"))
+            .Concat(Directory.EnumerateFiles(Path.Combine(Runtime, "shared", "lowering"), "*.ts"))
             .Where(file => !file.EndsWith(".spec.ts", StringComparison.Ordinal));
         var constructed = sources
             .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"\bnew\s+([A-Z]\w*?)(?:Ctor)?\s*\(")

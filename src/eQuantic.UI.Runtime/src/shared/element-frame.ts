@@ -134,7 +134,7 @@ export class ElementFrame {
   /**
    * Takes in the positions of a tree built BESIDE the one this frame was made from: an arm the web
    * draws next to the one an adaptive node's position holds, which the C# visitor lowers with no
-   * frame and the browser builds through a structural owner for one render (`lowering.ts`,
+   * frame and the browser builds through a structural owner for one render (`lowering/containers.ts`,
    * `holdArm`), so every component in it still has a position the lowering can ask about.
    */
   include(root: Element): void {

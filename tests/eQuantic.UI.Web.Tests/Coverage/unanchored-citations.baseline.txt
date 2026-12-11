@@ -78,5 +78,4 @@ docs/HANDOFF-FIDELITY-AUDIT.md UIExtensions.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md WalletApp.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md Wave2ComponentTests.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md draggable.ts 5
-docs/HANDOFF-FIDELITY-AUDIT.md lowering.ts 27
 docs/HANDOFF-FIDELITY-AUDIT.md reconciler.ts 1

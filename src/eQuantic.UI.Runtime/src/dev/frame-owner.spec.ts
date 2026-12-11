@@ -53,7 +53,7 @@ describe('nameFrames', () => {
         frame(RUNTIME, {
           func: 'notTheSheets',
           mapped: true,
-          file: 'eQuantic.UI.Runtime/src/shared/lowering.ts',
+          file: 'eQuantic.UI.Runtime/src/shared/lowering/walk.ts',
           line: 1693,
         }),
       ],
@@ -63,12 +63,12 @@ describe('nameFrames', () => {
 
     expect(named).toMatchObject({
       owner: 'sdk',
-      place: 'eQuantic.UI runtime › shared/lowering',
+      place: 'eQuantic.UI runtime › shared/lowering/walk',
       csharp: false,
     });
-    expect(describeFrame(named)).toBe('notTheSheets — eQuantic.UI runtime › shared/lowering');
+    expect(describeFrame(named)).toBe('notTheSheets — eQuantic.UI runtime › shared/lowering/walk');
     expect(describeFrame(named, true)).toBe(
-      'notTheSheets — eQuantic.UI runtime › shared/lowering:1693',
+      'notTheSheets — eQuantic.UI runtime › shared/lowering/walk:1693',
     );
   });
 

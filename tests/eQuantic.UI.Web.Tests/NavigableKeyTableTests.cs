@@ -9,7 +9,7 @@ namespace eQuantic.UI.Web.Tests;
 /// <summary>
 /// The two halves of the grid keyboard, pinned against each other. The abstract layer names MOVES
 /// and never keys, so the key table is a REALIZER's — and there are two realizers for one target:
-/// this one runs before hydration, `lowering.ts`'s runs after. A key one half claims and the other
+/// this one runs before hydration, `lowering/interaction.ts`'s runs after. A key one half claims and the other
 /// ignores is a calendar whose arrows work until the page finishes loading, or start working only
 /// then, and nothing else in the suite would notice.
 /// <para>The fixture holds the table at each direction (<c>leftToRight</c>, <c>rightToLeft</c>): the twin's

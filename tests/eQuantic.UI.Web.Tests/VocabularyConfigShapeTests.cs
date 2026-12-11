@@ -40,8 +40,7 @@ public class VocabularyConfigShapeTests
 
     /// <summary>The hand-written mirrors, as <see cref="VocabularyMirrorShapeTests"/> reads them, without their comments.</summary>
     private static string MirrorText() => Comment.Replace(string.Join("\n",
-        new[] { "vocabulary.ts", "value-types.ts", "primitive-values.ts", "route-values.ts" }
-            .Select(name => File.ReadAllText(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Runtime", "src", "shared", name)))), "");
+        HandWrittenMirrors.Paths(RepoRoot()).Select(File.ReadAllText)), "");
 
     /// <summary>
     /// The text between the bracket just before <paramref name="open"/> and the one that closes it: a brace by
