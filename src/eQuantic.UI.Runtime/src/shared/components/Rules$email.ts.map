@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "Rules$email.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Forms/FormModel.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA+CI;IACI;QAEI,wBAAuB;QACvB;QACA,8CAA6C;QAC7C;QACA;QACA;KAPJ"
+}

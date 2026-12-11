@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SortPlacement$edgeZone.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Sorting/SortPlacement.cs"
+    ],
+    "names" : [],
+    "mappings" : "AA+BuB"
+}

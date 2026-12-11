@@ -8,7 +8,15 @@
  * the keyboard carry ({@link KeyboardCarry}: Space picks up, Enter or Space drops, Escape, Tab or a press puts back), the
  * live region the steps are said through and the description a focused item reads its keys from ({@link Instructions}).
  */
-import { SortPlacement } from '../shared/components/SortPlacement';
+import { SortPlacement$copyElevation } from '../shared/components/SortPlacement$copyElevation';
+import { SortPlacement$copyOpacity } from '../shared/components/SortPlacement$copyOpacity';
+import { SortPlacement$edgeScroll } from '../shared/components/SortPlacement$edgeScroll';
+import { SortPlacement$holdMs } from '../shared/components/SortPlacement$holdMs';
+import { SortPlacement$liftedOpacity } from '../shared/components/SortPlacement$liftedOpacity';
+import { SortPlacement$pickUpTravel } from '../shared/components/SortPlacement$pickUpTravel';
+import { SortPlacement$tilt } from '../shared/components/SortPlacement$tilt';
+import { SortPlacement$tiltMax } from '../shared/components/SortPlacement$tiltMax';
+import { SortPlacement$tiltRestMs } from '../shared/components/SortPlacement$tiltRestMs';
 import { num, tokenValue } from '../shared/css-values';
 import { getPhotonTheme } from '../shared/photon-context';
 import type { SortableTheme } from '../shared/theme-slots';
@@ -53,8 +61,8 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
     margin: '0',
     pointerEvents: 'none',
     zIndex: '2147483000',
-    opacity: num(look.copyOpacity ?? SortPlacement.copyOpacity),
-    boxShadow: shadowOf(look.copyElevation ?? SortPlacement.copyElevation),
+    opacity: num(look.copyOpacity ?? SortPlacement$copyOpacity),
+    boxShadow: shadowOf(look.copyElevation ?? SortPlacement$copyElevation),
     cursor: 'grabbing',
     // The lean is the individual `rotate`, apart from the `transform` that places the copy, so easing it
     // never makes the copy trail the pointer.
@@ -74,7 +82,7 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
 export function keepDimmed(item: HTMLElement, mark: string, lifted: string, look: SortableTheme): () => void {
   const id = item.getAttribute(mark) ?? '';
   const host = item.ownerDocument;
-  const opacity = num(look.liftedOpacity ?? SortPlacement.liftedOpacity);
+  const opacity = num(look.liftedOpacity ?? SortPlacement$liftedOpacity);
   let current: HTMLElement | null = null;
   const find = (): HTMLElement | null =>
     current?.isConnected && current.getAttribute(mark) === id
@@ -326,14 +334,14 @@ export function carryByPointer<Drop>(
   const scroll = (): void => {
     frame = requestAnimationFrame(scroll);
     // A pointer that stopped lets the copy stand up again.
-    if (copy && leans && performance.now() - movedAt > SortPlacement.tiltRestMs) copy.style.setProperty('rotate', '0deg');
+    if (copy && leans && performance.now() - movedAt > SortPlacement$tiltRestMs) copy.style.setProperty('rotate', '0deg');
     const over = landing ? landing.holder : rules.source;
     if (!scrollers.has(over)) scrollers.set(over, scrollerOf(over));
     const scroller = scrollers.get(over) ?? null;
     if (!scroller) return;
     const box = scroller.getBoundingClientRect();
-    const downward = SortPlacement.edgeScroll(pointer.y, box.top, box.bottom);
-    const across = SortPlacement.edgeScroll(pointer.x, box.left, box.right);
+    const downward = SortPlacement$edgeScroll(pointer.y, box.top, box.bottom);
+    const across = SortPlacement$edgeScroll(pointer.x, box.left, box.right);
     if (downward === 0 && across === 0) return;
     scroller.scrollBy(across, downward);
     place();
@@ -369,8 +377,8 @@ export function carryByPointer<Drop>(
       arms:
         down.pointerType === 'touch'
           ? undefined
-          : (ev) => Math.hypot(ev.clientX - down.clientX, ev.clientY - down.clientY) > SortPlacement.pickUpTravel,
-      holdMs: down.pointerType === 'touch' ? SortPlacement.holdMs : undefined,
+          : (ev) => Math.hypot(ev.clientX - down.clientX, ev.clientY - down.clientY) > SortPlacement$pickUpTravel,
+      holdMs: down.pointerType === 'touch' ? SortPlacement$holdMs : undefined,
       armed: () => {
         copy = lift(item, rules.look, rules.marks);
         undim = keepDimmed(item, rules.itemMark, rules.liftedMark, rules.look);
@@ -384,10 +392,10 @@ export function carryByPointer<Drop>(
         if (copy) {
           copy.style.transform = `translate(${ev.clientX - down.clientX}px, ${ev.clientY - down.clientY}px)`;
           if (leans) {
-            const angle = SortPlacement.tilt(
+            const angle = SortPlacement$tilt(
               ev.clientX - pointer.x,
               now - movedAt,
-              rules.look.maxLean ?? SortPlacement.tiltMax,
+              rules.look.maxLean ?? SortPlacement$tiltMax,
             );
             if (angle !== null) copy.style.setProperty('rotate', `${angle}deg`);
           }

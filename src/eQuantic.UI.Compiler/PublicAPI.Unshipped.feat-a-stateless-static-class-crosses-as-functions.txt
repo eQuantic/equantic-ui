@@ -1,0 +1,37 @@
+#nullable enable
+eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember
+eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.Annotation.get -> string!
+eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.Annotation.init -> void
+eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.Body.get -> eQuantic.UI.Compiler.CodeGen.Ir.JsStatement!
+eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.Body.init -> void
+eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.Deconstruct(out bool IsAsync, out string! Name, out string! TypeParameters, out string! Parameters, out string! Annotation, out eQuantic.UI.Compiler.CodeGen.Ir.JsStatement! Body) -> void
+eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.Equals(eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember? other) -> bool
+eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.IsAsync.get -> bool
+eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.IsAsync.init -> void
+eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.JsFunctionMember(bool IsAsync, string! Name, string! TypeParameters, string! Parameters, string! Annotation, eQuantic.UI.Compiler.CodeGen.Ir.JsStatement! Body) -> void
+eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.Name.get -> string!
+eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.Name.init -> void
+eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.Parameters.get -> string!
+eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.Parameters.init -> void
+eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.TypeParameters.get -> string!
+eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.TypeParameters.init -> void
+eQuantic.UI.Compiler.CodeGen.TypeScriptEmitter.EmitStaticFunctionModule(string! name, Microsoft.CodeAnalysis.SyntaxNode! member, Microsoft.CodeAnalysis.SemanticModel? semanticModel) -> string!
+eQuantic.UI.Compiler.Models.ComponentDefinition.ChecksItsClass.get -> bool
+eQuantic.UI.Compiler.Models.ComponentDefinition.ChecksItsClass.set -> void
+eQuantic.UI.Compiler.Models.ComponentDefinition.FunctionSyntax.get -> Microsoft.CodeAnalysis.SyntaxNode?
+eQuantic.UI.Compiler.Models.ComponentDefinition.FunctionSyntax.set -> void
+eQuantic.UI.Compiler.Models.ComponentDefinition.IsStaticFunction.get -> bool
+eQuantic.UI.Compiler.Models.ComponentDefinition.IsStaticFunction.set -> void
+eQuantic.UI.Compiler.Services.TypeScriptCodeBuilder.Declare(eQuantic.UI.Compiler.CodeGen.Ir.JsClassMember! member) -> void
+override eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.<Clone>$() -> eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember!
+override eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.Equals(object? obj) -> bool
+override eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.GetHashCode() -> int
+override eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.ToString() -> string!
+override sealed eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.Equals(eQuantic.UI.Compiler.CodeGen.Ir.JsClassMember? other) -> bool
+static eQuantic.UI.Compiler.CodeGen.Ir.JsClassMember.Function(bool isAsync, string! name, string! typeParameters, string! parameters, string! annotation, eQuantic.UI.Compiler.CodeGen.Ir.JsStatement! body) -> eQuantic.UI.Compiler.CodeGen.Ir.JsClassMember!
+static eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.operator !=(eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember? left, eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember? right) -> bool
+static eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember.operator ==(eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember? left, eQuantic.UI.Compiler.CodeGen.Ir.JsFunctionMember? right) -> bool
+eQuantic.UI.Compiler.CodeGen.StaticFunctions
+static eQuantic.UI.Compiler.CodeGen.StaticFunctions.CrossesAsFunctions(this Microsoft.CodeAnalysis.INamedTypeSymbol? type) -> bool
+eQuantic.UI.Compiler.CompilationResult.IsStaticFunction.get -> bool
+eQuantic.UI.Compiler.CompilationResult.IsStaticFunction.set -> void

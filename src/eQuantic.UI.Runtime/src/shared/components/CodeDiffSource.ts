@@ -1,4 +1,4 @@
-import { $eq, CodeDiffer, CodeDiffGap, CodeDocument, CodeLineChange, CodePatchFile } from "../runtime-exports";
+import { $eq, CodeDiffer$compare, CodeDiffer$innerChanges, CodeDiffGap, CodeDocument, CodeLineChange, CodePatchFile } from "../runtime-exports";
 
 export class CodeDiffSource {
     constructor(original: CodeDocument, originalLineCount: number, modified: CodeDocument, modifiedLineCount: number, changes: CodeLineChange[], originalNumbers: number[] | null, modifiedNumbers: number[] | null, gaps: CodeDiffGap[]) {
@@ -44,7 +44,7 @@ export class CodeDiffSource {
     }
 
     static fromDocuments(original: CodeDocument, modified: CodeDocument) {
-        return new CodeDiffSource(original, original.lineCount, modified, modified.lineCount, CodeDiffer.compare(original, modified), null, null, []);
+        return new CodeDiffSource(original, original.lineCount, modified, modified.lineCount, CodeDiffer$compare(original, modified), null, null, []);
     }
 
     originalLineOf(modifiedLine: number) {
@@ -103,7 +103,7 @@ export class CodeDiffSource {
                 }
                 let originalCount = originalLines.length - originalStart | 0;
                 let modifiedCount = modifiedLines.length - modifiedStart | 0;
-                $eq.collections.listAdd(changes, new CodeLineChange(originalStart, originalCount, modifiedStart, modifiedCount, CodeDiffer.innerChanges(originalLines, originalStart, originalCount, modifiedLines, modifiedStart, modifiedCount)));
+                $eq.collections.listAdd(changes, new CodeLineChange(originalStart, originalCount, modifiedStart, modifiedCount, CodeDiffer$innerChanges(originalLines, originalStart, originalCount, modifiedLines, modifiedStart, modifiedCount)));
             }
             originalEnd = hunk.originalStart + hunk.originalCount | 0;
             modifiedEnd = hunk.modifiedStart + hunk.modifiedCount | 0;

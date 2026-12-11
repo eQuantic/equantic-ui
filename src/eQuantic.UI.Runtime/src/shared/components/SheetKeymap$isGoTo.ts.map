@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SheetKeymap$isGoTo.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Sheet/Editing/SheetKeymap.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAmOI;IACI"
+}

@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, CodeBlock, CodeCompletion, CodeCompletionView, CodeDecoration, CodeDiagnostic, CodeEditorController, CodeFold, CodeGoToView, CodeGrid, CodeGutterMarker, CodeHoverCard, CodeKeyBinding, CodeKeywordCompletionProvider, CodeLanguages, CodeLocation, CodeNoteBuilder, CodeRange, CodeSignatureCard, CodeSurface, CodeWordCompletionProvider, CornerRadii, Directionality, EdgeInsets, Flexible, Icon, IconButton, IconGlyph, KeyChord, Point, Positioned, Rect, Row, ScrollView, SdkStrings, Shortcut, Size, SizeValue, Stack, StatefulComponent, Text, TextEntry, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, CodeBlock, CodeCompletion, CodeCompletionView$build, CodeCompletionView$columnsOf, CodeCompletionView$documentationLineOf, CodeCompletionView$documentationLinesOf, CodeCompletionView$entryColumns, CodeCompletionView$place, CodeCompletionView$widthOf, CodeDecoration, CodeDiagnostic, CodeEditorController, CodeFold, CodeGoToView$build, CodeGoToView$lists, CodeGoToView$notFoundText, CodeGrid, CodeGutterMarker, CodeHoverCard$build, CodeHoverCard$message, CodeHoverCard$severityColor, CodeKeyBinding, CodeKeywordCompletionProvider, CodeLanguages, CodeLocation, CodeNoteBuilder, CodeRange, CodeSignatureCard$build, CodeSurface, CodeWordCompletionProvider, CornerRadii, Directionality, EdgeInsets, Flexible, Icon, IconButton, IconGlyph, KeyChord, Point, Positioned, Rect, Row, ScrollView, SdkStrings, Shortcut, Size, SizeValue, Stack, StatefulComponent, Text, TextEntry, UiComponent, VisualNode } from "../runtime-exports";
 
 export class CodeEditor extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CodeEditor';
@@ -135,20 +135,20 @@ export class CodeEditor extends StatefulComponent {
             let items = completion.items;
             if (!(items === this._measured)) {
                 this._measured = items;
-                this._listColumns = Math.max(this._listColumns, CodeCompletionView.columnsOf(items));
+                this._listColumns = Math.max(this._listColumns, CodeCompletionView$columnsOf(items));
             }
-            this._listColumns = Math.max(this._listColumns, CodeCompletionView.entryColumns($eq.collections.item(items, completion.selected).item));
-            let width = CodeCompletionView.widthOf(metrics, this._listColumns);
+            this._listColumns = Math.max(this._listColumns, CodeCompletionView$entryColumns($eq.collections.item(items, completion.selected).item));
+            let width = CodeCompletionView$widthOf(metrics, this._listColumns);
             if (this._viewportWidth > 0) width = Math.min(width, this._viewportWidth);
             let documentation = $eq.collections.item(items, completion.selected).item.documentation;
-            let documentationLines = (documentation != null && documentation.length > 0) ? CodeCompletionView.documentationLinesOf(context, metrics, documentation, width) : 0;
-            let [x, y, rows, above, documentationShown] = CodeCompletionView.place(metrics, editor.caretRect(completion.start), viewTop, viewBottom, this._scrollX, this._viewportWidth, Math.min(12, $eq.collections.count(items)), width, documentationLines, CodeCompletionView.documentationLineOf(context, metrics));
+            let documentationLines = (documentation != null && documentation.length > 0) ? CodeCompletionView$documentationLinesOf(context, metrics, documentation, width) : 0;
+            let [x, y, rows, above, documentationShown] = CodeCompletionView$place(metrics, editor.caretRect(completion.start), viewTop, viewBottom, this._scrollX, this._viewportWidth, Math.min(12, $eq.collections.count(items)), width, documentationLines, CodeCompletionView$documentationLineOf(context, metrics));
             let selected = completion.selected;
             if (selected < this._listTop) this._listTop = selected;
             if (selected >= (this._listTop + rows | 0)) this._listTop = (selected - rows | 0) + 1 | 0;
             this._listTop = Math.max(0, Math.min(this._listTop, $eq.collections.count(items) - rows | 0));
             completion.pageSize = rows;
-            offered = CodeCompletionView.build(context, completion, metrics, this._listTop, rows, width, above, documentation, documentationShown, (index: number) => this.pick(editor, index));
+            offered = CodeCompletionView$build(context, completion, metrics, this._listTop, rows, width, above, documentation, documentationShown, (index: number) => this.pick(editor, index));
             offeredAt = new Point(x, y);
             highlighted = selected - this._listTop | 0;
             listAbove = above;
@@ -160,19 +160,19 @@ export class CodeEditor extends StatefulComponent {
         let notes: Positioned[] = [];
         let hover = editor.hover;
         if (hover.isOpen && offered == null) {
-            let [card, cardWidth, cardHeight] = CodeHoverCard.build(context, hover, metrics, this._viewportWidth);
+            let [card, cardWidth, cardHeight] = CodeHoverCard$build(context, hover, metrics, this._viewportWidth);
             let at: any; 
             if ((at = CodeNoteBuilder.place(editor.caretRect(hover.range.start), viewTop, viewBottom, this._scrollX, this._viewportWidth, cardWidth, cardHeight, null)) != null) $eq.collections.listAdd(notes, new Positioned(card, at.y, null, null, at.x));
         }
         let nothing: any; 
         if ((nothing = editor.goTo.notFound) != null && !hover.isOpen && offered == null) {
-            let [said, saidWidth, saidHeight] = CodeHoverCard.message(context, metrics, CodeGoToView.notFoundText(nothing), this._viewportWidth);
+            let [said, saidWidth, saidHeight] = CodeHoverCard$message(context, metrics, CodeGoToView$notFoundText(nothing), this._viewportWidth);
             let at: any; 
             if ((at = CodeNoteBuilder.place(editor.caretRect(nothing.at), viewTop, viewBottom, this._scrollX, this._viewportWidth, saidWidth, saidHeight, null)) != null) $eq.collections.listAdd(notes, new Positioned(said, at.y, null, null, at.x));
         }
         let signatures = editor.signatureHelp;
         if (signatures.isOpen && !(signatures.signature == null) && !hover.isOpen) {
-            let [panel, panelWidth, panelHeight] = CodeSignatureCard.build(context, signatures, metrics, this._viewportWidth);
+            let [panel, panelWidth, panelHeight] = CodeSignatureCard$build(context, signatures, metrics, this._viewportWidth);
             let at: any; 
             if ((at = CodeNoteBuilder.place(editor.caretRect(editor.caret), viewTop, viewBottom, this._scrollX, this._viewportWidth, panelWidth, panelHeight, listAbove)) != null) $eq.collections.listAdd(notes, new Positioned(panel, at.y, null, null, at.x));
         }
@@ -219,7 +219,7 @@ export class CodeEditor extends StatefulComponent {
             this._goToTop = Math.max(0, Math.min(this._goToTop, $eq.collections.count(goTo.entries) - 10 | 0));
             goTo.pageSize = 10;
             let centred = new Row(0, 'center', 'center', false, null, null, { width: SizeValue.fill });
-            centred.add(CodeGoToView.build(context, editor, metrics, width, this._goToTop, (typed: string) => this.setState(() => goTo.query = typed), () => this.setState(() => {
+            centred.add(CodeGoToView$build(context, editor, metrics, width, this._goToTop, (typed: string) => this.setState(() => goTo.query = typed), () => this.setState(() => {
                 if (goTo.accept()) this.notify(editor);
             }), () => this.setState(() => goTo.dismiss()), (index: number) => this.setState(() => {
                 goTo.select(index);
@@ -233,7 +233,7 @@ export class CodeEditor extends StatefulComponent {
         keyed = this.goToKey(keyed, 'PageDown', goTo.isOpen, () => goTo.selectNextPage());
         keyed = this.goToKey(keyed, 'PageUp', goTo.isOpen, () => goTo.selectPreviousPage());
         keyed = this.goToKey(keyed, 'Escape', goTo.isOpen, () => goTo.close());
-        let placesShown = goTo.isOpen && CodeGoToView.lists(goTo.mode);
+        let placesShown = goTo.isOpen && CodeGoToView$lists(goTo.mode);
         keyed = this.goToKey(keyed, 'F4', placesShown, () => goTo.nextPlace());
         keyed = new Shortcut(keyed, new KeyChord('F4', 1), () => this.setState(() => goTo.previousPlace()), true, placesShown);
         let closable = new Shortcut(keyed, KeyChord.escape, () => this.closeFind(editor), true, this._findOpen);
@@ -483,7 +483,7 @@ export class CodeEditor extends StatefulComponent {
         for (const problem of $eq.collections.sequenceWalk(problems)) {
             if (problem.range.end.line < first || problem.range.start.line > last) continue;
             let $n7: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n7 = new CodeDecoration(problem.range, problem.severity === 'hint' ? 'dots' : 'squiggle'), $n7.color = CodeHoverCard.severityColor(theme, problem.severity), $n7));
+            $eq.collections.listAdd(marks, ($n7 = new CodeDecoration(problem.range, problem.severity === 'hint' ? 'dots' : 'squiggle'), $n7.color = CodeHoverCard$severityColor(theme, problem.severity), $n7));
         }
         let composition: any; 
         if ((composition = editor.composition) != null) $eq.collections.listAdd(marks, new CodeDecoration(composition, 'underline'));

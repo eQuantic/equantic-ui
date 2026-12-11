@@ -189,6 +189,13 @@ public class ComponentParser
             if (IsRuntimeProvided(classDecl)) continue;
             if (classDecl.Modifiers.Any(SyntaxKind.StaticKeyword))
             {
+                // A class that holds no state is a module for each method and each constant it declares (#2196).
+                // A host with no project compilation holds every class whole (<see cref="StaticFunctions.HasFunction"/>).
+                if (helperModel is not null && ProjectSymbol(classDecl, helperModel) is { } stateless && stateless.CrossesAsFunctions())
+                {
+                    results.AddRange(FunctionsOf(classDecl, helperModel, tree, ns, sourcePath));
+                    continue;
+                }
                 results.Add(new ComponentDefinition
                 {
                     Name = classDecl.TwinTypeName(),
@@ -566,6 +573,52 @@ public class ComponentParser
         _semanticModelProvider?.HasProjectCompilation == true
             ? model?.GetDeclaredSymbol(declaration) as INamedTypeSymbol
             : null;
+
+    /// <summary>
+    /// The modules of a static class that crosses as functions (<see cref="CodeGen.StaticFunctions"/>): one for
+    /// each method with a body and each constant, named by the symbol the member declares. A method that stays on
+    /// the server has none, as no twin holds it. The first of them holds the checks of the class, so a refusal of
+    /// the class is said once.
+    /// </summary>
+    private static IEnumerable<ComponentDefinition> FunctionsOf(ClassDeclarationSyntax cls, SemanticModel model,
+        SyntaxTree tree, string? ns, string sourcePath)
+    {
+        var first = true;
+        foreach (var (syntax, symbol) in cls.Members.SelectMany(member => DeclaredFunctions(member, model)))
+        {
+            yield return new ComponentDefinition
+            {
+                Name = symbol.FunctionName(),
+                SourcePath = sourcePath,
+                SyntaxTree = tree,
+                Namespace = ns ?? "",
+                IsStaticFunction = true,
+                ValueTypeSyntax = cls,
+                FunctionSyntax = syntax,
+                ChecksItsClass = first,
+            };
+            first = false;
+        }
+    }
+
+    /// <summary>The methods and the constants one member declares that a function stands for.</summary>
+    private static IEnumerable<(SyntaxNode Syntax, ISymbol Symbol)> DeclaredFunctions(MemberDeclarationSyntax member, SemanticModel model)
+    {
+        switch (member)
+        {
+            case MethodDeclarationSyntax { Body: null, ExpressionBody: null }:
+                yield break;
+            case MethodDeclarationSyntax method:
+                if (!StaysOnTheServer(method, inAComponent: false, model) && model.GetDeclaredSymbol(method) is { } declared)
+                    yield return (method, declared);
+                break;
+            case FieldDeclarationSyntax field when field.Modifiers.Any(SyntaxKind.ConstKeyword):
+                foreach (var variable in field.Declaration.Variables)
+                    if (model.GetDeclaredSymbol(variable) is { } constant)
+                        yield return (variable, constant);
+                break;
+        }
+    }
 
     private bool IsRuntimeProvided(ClassDeclarationSyntax classDecl)
     {

@@ -21,9 +21,11 @@ namespace eQuantic.UI.Compiler.Tests.ReferencedProjects;
 /// </para>
 /// <para>
 /// The record is <c>formulas-package-cost.json</c>, regenerated with <c>EQ_UPDATE_FORMULA_PACKAGE_COST=1</c> by a change that
-/// says why. What a save of the page costs there is what the route's engineer found over the synthetic catalogue, every
-/// referenced type the page reaches transpiled again, with no reuse, and it is read against the dashboard's budget
-/// (<c>scripts/edit-to-view.budget.json</c>, 1.5 s) by the measurement of the sample itself, which the tasks record.
+/// says why. A save of the page costs what the save of an app without the package costs and a little more, for the package's
+/// files are checked and the modules of its types taken as the build before wrote them: it was every referenced type the
+/// page reaches transpiled again, a second of eqc a save, until #2224. A page that reaches none of the package costs the
+/// same, held by the work it does (the page compiled alone, no type of the package compiled), and the dashboard's own saves are
+/// read against its budget (<c>scripts/edit-to-view.budget.json</c>, 1.5 s) by the measurement of the sample itself.
 /// </para>
 /// </summary>
 [Collection(BuildCostCollection.Name)]
@@ -94,18 +96,40 @@ public class TheFormulaPackageHasACostTests
             : "        sheet.Document.SetCell(new CellRef(41, 1), \"5748.2\");",
         text);
 
+    /// <summary>A page that names nothing of the package, beside the one that does: the save of a screen that is not the one
+    /// the calculator is in.</summary>
+    private const string Note =
+        """
+        using eQuantic.UI.Primitives;
+
+        namespace App.Screens;
+
+        public sealed class Note : StatelessComponent
+        {
+            public override VisualNode Build(ComponentContext context) =>
+                Text("NOTE", TypeRole.BodyM, context.Theme.TextPrimary, maxLines: 1);
+        }
+        """;
+
     private static Solution App(bool withPackage)
     {
         var solution = new Solution();
         if (withPackage) solution.SourcePackage(Package, files: PackageSources());
         return solution.App("App", references: withPackage ? [Package] : [], globalUsings: SharedLibrary.Factories,
-            files: [("Screens/Home.cs", Page(withPackage, "one"))]);
+            files: [("Screens/Home.cs", Page(withPackage, "one")), ("Screens/Note.cs", Note.Replace("NOTE", "one"))]);
     }
 
     private static BuildCostMeasurement.Cost Measure(bool withPackage)
     {
         using var solution = App(withPackage);
         return BuildCostMeasurement.Measure(solution, "App", "Screens/Home.cs", sample => Page(withPackage, "saved " + sample));
+    }
+
+    /// <summary>The save of <c>Note</c>, a page that reaches none of the package, in an app whose <c>Home</c> reaches all of it.</summary>
+    private static BuildCostMeasurement.Cost MeasureNote(bool withPackage)
+    {
+        using var solution = App(withPackage);
+        return BuildCostMeasurement.Measure(solution, "App", "Screens/Note.cs", sample => Note.Replace("NOTE", "saved " + sample));
     }
 
     private static string RecordPath() => Path.Combine(Path.GetDirectoryName(Here())!, "formulas-package-cost.json");
@@ -115,18 +139,29 @@ public class TheFormulaPackageHasACostTests
     {
         var with = Measure(withPackage: true);
         var without = Measure(withPackage: false);
+        var noteWith = MeasureNote(withPackage: true);
+        var noteWithout = MeasureNote(withPackage: false);
 
-        // The work, which no machine moves. The page alone, the package's modules apart, is what an app that does not
-        // calculate writes.
-        without.Modules.Should().Be(1, "the page is the module of an app that does not reference the package");
+        _output.WriteLine($"{with.Modules} modules: cold {with.Cold:F0} ms with the package and {without.Cold:F0} ms without it, "
+            + $"a save of the page {with.Warm:F0} ms with it and {without.Warm:F0} ms without it, "
+            + $"a save of a page that reaches none of it {noteWith.Warm:F0} ms with the package and {noteWithout.Warm:F0} ms without it");
+
+        // The work, which no machine moves. The page and the note, the package's modules apart, are what an app that does
+        // not calculate writes.
+        without.Modules.Should().Be(2, "the page and the note are the modules of an app that does not reference the package");
         with.Modules.Should().BeGreaterThan(without.Modules, "the package's types the page reaches are modules of the app");
         with.ModulesWrittenCold.Should().Be(with.Modules, "a cold build writes every module it compiled");
         with.ModulesWrittenSaved.Should().Be(1, "a save of the page writes the page's module and the package's not at all");
         with.CompiledSaved.Should().ContainSingle().Which.Should().EndWith("Home.cs",
             "the save compiled the page alone, and not one of the package's files");
+        with.ReferencedTypesCompiledSaved.Should().Be(0, "the package's files are as they were, so none of its types is compiled again");
 
-        _output.WriteLine($"{with.Modules} modules: cold {with.Cold:F0} ms with the package and {without.Cold:F0} ms without it, "
-            + $"a save of the page {with.Warm:F0} ms with it and {without.Warm:F0} ms without it");
+        // A page that reaches none of the package, saved in an app that references it, writes and compiles itself alone, and
+        // costs what the same save costs with no package to check (#2224).
+        noteWith.ModulesWrittenSaved.Should().Be(1);
+        noteWith.CompiledSaved.Should().ContainSingle().Which.Should().EndWith("Note.cs");
+        noteWith.ReferencedTypesCompiledSaved.Should().Be(0);
+        noteWithout.ModulesWrittenSaved.Should().Be(1);
 
         var measured = new JsonObject
         {
@@ -137,6 +172,8 @@ public class TheFormulaPackageHasACostTests
             ["coldMillisecondsWithoutIt"] = Math.Round(without.Cold),
             ["saveMilliseconds"] = Math.Round(with.Warm),
             ["saveMillisecondsWithoutIt"] = Math.Round(without.Warm),
+            ["unrelatedSaveMilliseconds"] = Math.Round(noteWith.Warm),
+            ["unrelatedSaveMillisecondsWithoutIt"] = Math.Round(noteWithout.Warm),
         };
         if (Environment.GetEnvironmentVariable("EQ_UPDATE_FORMULA_PACKAGE_COST") == "1")
         {
@@ -148,6 +185,10 @@ public class TheFormulaPackageHasACostTests
             return;
         }
 
+        // The property is the WORK above, which no machine's load moves: a save of a page that reaches none of the package
+        // compiles that page alone and none of the package's types (#2224). Its time is held to its record, an order of
+        // magnitude loose, below; a bound on this run's two times would read a shared runner's disk as a regression.
+
         File.Exists(RecordPath()).Should().BeTrue("the cost is recorded at " + RecordPath());
         var record = JsonNode.Parse(File.ReadAllText(RecordPath()))!;
         ((int)record["modulesWithThePackage"]!).Should().Be(with.Modules,
@@ -158,5 +199,7 @@ public class TheFormulaPackageHasACostTests
             "a cold build with the package costs an order of magnitude above its record at most, on any machine");
         with.Warm.Should().BeLessThanOrEqualTo(BuildCostMeasurement.Alarm * (double)record["saveMilliseconds"]!,
             "a save of the page with the package costs an order of magnitude above its record at most, on any machine");
+        noteWith.Warm.Should().BeLessThanOrEqualTo(BuildCostMeasurement.Alarm * (double)record["unrelatedSaveMilliseconds"]!,
+            "a save of a page that reaches none of the package costs an order of magnitude above its record at most, on any machine");
     }
 }

@@ -1,4 +1,4 @@
-import { $eq, Adjustable, Box, BoxStyle, BuildContext, Column, ContentStyle, ControlMetrics, CornerRadii, LabelPart, Pressable, Row, SelectionControlsTheme, SizeValue, Sizing, StatelessComponent, Text, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, Adjustable, Box, BoxStyle, BuildContext, Column, ContentStyle, ControlMetrics$atDensity, CornerRadii, LabelPart, Pressable, Row, SelectionControlsTheme, SizeValue, Sizing, StatelessComponent, Text, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 
 export class RadioGroup extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.RadioGroup';
@@ -33,8 +33,8 @@ export class RadioGroup extends StatelessComponent {
         let theme = context.theme;
         let primary = theme.colors('primary');
         let slot = SelectionControlsTheme.merge(theme.selectionControls, this.style);
-        let side = ControlMetrics.atDensity((slot?.radioSize ?? null), context.density) ?? (ControlMetrics.atDensity((slot?.box ?? null), context.density) ?? Sizing.selectionBox(context.density));
-        let dot = ControlMetrics.atDensity((slot?.radioDot ?? null), context.density) ?? Sizing.radioDot(context.density);
+        let side = ControlMetrics$atDensity((slot?.radioSize ?? null), context.density) ?? (ControlMetrics$atDensity((slot?.box ?? null), context.density) ?? Sizing.selectionBox(context.density));
+        let dot = ControlMetrics$atDensity((slot?.radioDot ?? null), context.density) ?? Sizing.radioDot(context.density);
         let options = new Column(4, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         for (let i = 0; i < $eq.collections.count(this.options); i = i + 1 | 0) {
             let isSelected = i === this.selected;

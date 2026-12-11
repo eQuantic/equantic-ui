@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SheetReference$letters.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Sheet/Document/SheetReference.cs"
+    ],
+    "names" : [],
+    "mappings" : "AAuFI;IAAA;IAAA;QAEI;QACA,0CAAyC;QACzC;QACA;QACA;YAEI,4BAAqB;YACrB;YACA;;QAEJ,kBAAiB;QACjB;QACA;KAdJ;IAAA"
+}

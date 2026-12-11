@@ -1,4 +1,4 @@
-import { Box, BoxStyle, BuildContext, ControlMetrics, CornerRadii, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, Pressable, Row, SdkStrings, SizeValue, StatelessComponent, StyleDiff, TextEntry, VisualNodeExtensions } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, ControlMetrics$height, CornerRadii, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, Pressable, Row, SdkStrings, SizeValue, StatelessComponent, StyleDiff, TextEntry, VisualNodeExtensions } from "../runtime-exports";
 
 export class SearchField extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.SearchField';
@@ -26,7 +26,7 @@ export class SearchField extends StatelessComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let slot = InputTheme.merge(theme.input, this.style);
-        let height = ControlMetrics.height(context, 'medium', (slot?.controls ?? null));
+        let height = ControlMetrics$height(context, 'medium', (slot?.controls ?? null));
         let fill = slot?.searchFill ?? theme.surfaceSubtle;
         let iconSize = slot?.iconSize ?? 20;
         let row = new Row(slot?.gap ?? 10, 'start', 'center', false, null, null, { height: SizeValue.fill, cross: 'center' });

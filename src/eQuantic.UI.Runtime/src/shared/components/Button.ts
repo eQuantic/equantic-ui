@@ -1,4 +1,4 @@
-import { $SizeVariantValue, $VariantValue, Box, BoxStyle, BuildContext, ButtonTheme, ContentStyle, ControlMetrics, CornerRadii, EdgeInsets, Icon, Pressable, Row, SizeValue, Spinner, StatelessComponent, StyleDiff, TypeStyle, VisualNode } from "../runtime-exports";
+import { $SizeVariantValue, $VariantValue, Box, BoxStyle, BuildContext, ButtonTheme, ContentStyle, ControlMetrics$gap, ControlMetrics$height, ControlMetrics$icon, ControlMetrics$labelSize, ControlMetrics$paddingX, ControlMetrics$radius, CornerRadii, EdgeInsets, Icon, Pressable, Row, SizeValue, Spinner, StatelessComponent, StyleDiff, TypeStyle, VisualNode } from "../runtime-exports";
 
 export class Button extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Button';
@@ -39,12 +39,12 @@ export class Button extends StatelessComponent {
         let colors = theme.colors(this.variant);
         let slot = ButtonTheme.merge(theme.button, this.style);
         let ladder = (slot?.controls ?? null);
-        let height = ControlMetrics.height(context, this.size, ladder);
-        let padX = ControlMetrics.paddingX(context, this.size, ladder);
-        let gap = ControlMetrics.gap(context, this.size, ladder);
-        let labelSize = ControlMetrics.labelSize(context, this.size, ladder);
-        let iconSize = ControlMetrics.icon(context, this.size, ladder);
-        let radius = ControlMetrics.radius(context, this.size, ladder, theme.shape(this.size === 'xLarge' ? 'large' : 'medium'));
+        let height = ControlMetrics$height(context, this.size, ladder);
+        let padX = ControlMetrics$paddingX(context, this.size, ladder);
+        let gap = ControlMetrics$gap(context, this.size, ladder);
+        let labelSize = ControlMetrics$labelSize(context, this.size, ladder);
+        let iconSize = ControlMetrics$icon(context, this.size, ladder);
+        let radius = ControlMetrics$radius(context, this.size, ladder, theme.shape(this.size === 'xLarge' ? 'large' : 'medium'));
         if (this.variant === 'link') padX = slot?.linkPaddingX ?? 6;
         let fill = (($0) => (($0 === 'outline' || $0 === 'ghost') || $0 === 'link'))(this.variant) ? null : colors.base;
         let textColor = colors.onBase;

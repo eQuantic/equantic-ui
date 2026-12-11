@@ -46,6 +46,15 @@ public sealed class AppBuild
     private readonly Dictionary<string, FileCompile> _fileCompiles = new(StringComparer.Ordinal);
     private IReadOnlyDictionary<string, FileCompile> _reusable = new Dictionary<string, FileCompile>();
 
+    // The same for each type of a referenced project this build compiled because a module imported it: the
+    // project's files are as they were when a build is kept, so what a type compiled to is what it compiles to.
+    private readonly Dictionary<ReferencedType, FileCompile> _typeCompiles = new();
+    private IReadOnlyDictionary<ReferencedType, FileCompile> _reusableTypes = new Dictionary<ReferencedType, FileCompile>();
+
+    /// <summary>What the registrations this build read say, for a later build to tell whether the container
+    /// it compiled against is the one it had.</summary>
+    private string _registrations = "";
+
     /// <param name="options">What the build is handed.</param>
     /// <param name="output">Where the build narrates; the console when null.</param>
     /// <param name="errors">Where diagnostics go, in MSBuild's canonical form; the console's error
@@ -271,11 +280,12 @@ public sealed class AppBuild
     /// The build's compilation, and what the compiler reads beside it: the projects the app references,
     /// compiled from their source, and one catalogue id per resource class across all of them.
     /// </summary>
-    private void Adopt(Compilation compilation, IReadOnlyDictionary<ReferencedProject, Compilation>? built)
+    private void Adopt(Compilation compilation, IReadOnlyDictionary<ReferencedProject, Compilation>? built,
+        ReferencedModules? kept = null)
     {
         if (built is { Count: > 0 })
         {
-            _referenced = new ReferencedModules(built, _primarySourceDir);
+            _referenced = kept ?? new ReferencedModules(built, _primarySourceDir);
             _referencedCompilations = built.Values.ToList();
             _compiler.SetReferencedModules(_referenced);
             // One catalogue id per resource class for the whole build: two projects may
@@ -289,9 +299,11 @@ public sealed class AppBuild
         // project's: a component that takes one of those services through its constructor has
         // the browser build the same class (#1335). Read from every compilation a build adopts, the
         // warm one included, so a save to the file that registers a service reaches the next compile.
-        _compiler.SetServiceRegistrations(ServiceRegistrations.Read(
+        var registrations = ServiceRegistrations.Read(
             built is null ? [compilation] : [compilation, .. built.Values],
-            IsSourceOfTheBuild));
+            IsSourceOfTheBuild);
+        _registrations = registrations.Fingerprint;
+        _compiler.SetServiceRegistrations(registrations);
     }
 
     private void ResolveDependencies(Compilation? projectCompilation)
@@ -375,35 +387,42 @@ public sealed class AppBuild
         }
 
         _output.WriteLine($"📚 Kept the project compilation: {replaced.Count} file(s) changed since the last compile");
-        Adopt(compilation, previous._built);
+        Adopt(compilation, previous._built, previous._referenced);
         _sourceFiles = files;
         _inputs = previous._inputs;
         ResolveDependencies(compilation);
-        _reusable = Reusable(previous._fileCompiles, replaced);
+        (_reusable, _reusableTypes) = Reusable(previous, replaced);
         return true;
     }
 
     /// <summary>
-    /// The files whose compile the last build gave this one may take as it is (#1281): when the save
-    /// changed bodies alone, every file that compiled, is not one the save changed, and read none of them.
-    /// After a save that changed anything else, none: a declaration can change what another file's code
-    /// binds to, which nothing the last build recorded can see.
+    /// The compiles of the last build this one may take as they are (#1281): when the save changed bodies
+    /// alone, every file that compiled, is not one the save changed, and read none of them, and every type
+    /// of a referenced project that compiled and read none of them either. After a save that changed
+    /// anything else, none: a declaration can change what another file's code binds to, which nothing the
+    /// last build recorded can see. The same when the registrations the app makes in its container are not
+    /// the ones the last build compiled against, which every compile of a component that takes a service reads.
     /// </summary>
-    private IReadOnlyDictionary<string, FileCompile> Reusable(IReadOnlyDictionary<string, FileCompile> previous,
-        IReadOnlyList<(string File, SyntaxTree Before, SyntaxTree After)> replaced)
+    private (IReadOnlyDictionary<string, FileCompile> Files, IReadOnlyDictionary<ReferencedType, FileCompile> Types) Reusable(
+        AppBuild previous, IReadOnlyList<(string File, SyntaxTree Before, SyntaxTree After)> replaced)
     {
-        var none = new Dictionary<string, FileCompile>();
-        if (previous.Count == 0) return none;
+        var none = (new Dictionary<string, FileCompile>(), new Dictionary<ReferencedType, FileCompile>());
+        if (previous._fileCompiles.Count == 0 && previous._typeCompiles.Count == 0) return none;
         if (replaced.FirstOrDefault(edit => !BodyOnlyEdit.Is(edit.Before, edit.After)) is { File: { } declared })
         {
             _output.WriteLine($"   A declaration changed in {Describe(declared)}: every file is compiled");
             return none;
         }
+        if (_registrations != previous._registrations)
+        {
+            _output.WriteLine("   The registrations in the container changed: every file is compiled");
+            return none;
+        }
         var changed = replaced.Select(edit => Path.GetFullPath(edit.File)).ToHashSet(StringComparer.Ordinal);
-        return previous.Values
-            .Where(compiled => compiled.Succeeded && !changed.Contains(compiled.File)
-                && !compiled.Read.Overlaps(changed))
-            .ToDictionary(compiled => compiled.File, StringComparer.Ordinal);
+        bool Kept(FileCompile compiled) =>
+            compiled.Succeeded && !changed.Contains(compiled.File) && !compiled.Read.Overlaps(changed);
+        return (previous._fileCompiles.Values.Where(Kept).ToDictionary(compiled => compiled.File, StringComparer.Ordinal),
+            previous._typeCompiles.Where(pair => Kept(pair.Value)).ToDictionary(pair => pair.Key, pair => pair.Value));
     }
 
     /// <summary>Whether a referenced project's compilation holds its files as they are on disk: every
@@ -580,6 +599,14 @@ public sealed class AppBuild
     /// them: <see cref="CompiledFiles"/> of how many (#1909).</summary>
     public int FilesWalked { get; private set; }
 
+    /// <summary>How many types of the projects the app references the last compile walked, compiled or taken
+    /// as the build before compiled them: <see cref="ReferencedTypesCompiled"/> of how many (#2224).</summary>
+    public int ReferencedTypesWalked { get; private set; }
+
+    /// <summary>How many of the referenced projects' types the last compile compiled. A served build whose
+    /// save changed bodies alone, in files of the app, compiles none of them again (#2224).</summary>
+    public int ReferencedTypesCompiled { get; private set; }
+
     /// <summary>How many TypeScript modules the last compile wrote, leaving out the ones whose text was
     /// already on disk (#1279). The edit-to-view measurement holds a save to it (#1909).</summary>
     public int ModulesWritten { get; private set; }
@@ -599,6 +626,8 @@ public sealed class AppBuild
         BundleElapsed = TimeSpan.Zero;
         // Counted afresh for every compile, so a second compile of the same build says its own work.
         ModulesWritten = 0;
+        ReferencedTypesWalked = 0;
+        ReferencedTypesCompiled = 0;
         BundleWritten = 0;
         BundleWrittenBytes = 0;
         var sourceDirs = _options.SourceDirectories;
@@ -802,7 +831,17 @@ public sealed class AppBuild
             while (_referenced is not null && reached.TryDequeue(out var type))
             {
                 if (_referenced.ProjectOf(type.File) is not { } project || !compiled.Add(type)) continue;
-                foreach (var result in _compiler.CompileType(type))
+                // What the build before compiled the type to, when nothing the save changed is what it read.
+                ReferencedTypesWalked++;
+                if (_reusableTypes.TryGetValue(type, out var typeCompile))
+                    _compiler.Replay(typeCompile);
+                else
+                {
+                    typeCompile = _compiler.CompileTypeRecorded(type);
+                    ReferencedTypesCompiled++;
+                }
+                _typeCompiles[type] = typeCompile;
+                foreach (var result in typeCompile.Results)
                 {
                     // Claimed as what it is, with its project's assembly: a type of the app and one
                     // of a referenced project that share a full name are two types, and so are two

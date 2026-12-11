@@ -14,8 +14,10 @@ import { Sortable, SortableItem } from '../shared/sortable-nodes';
 import type { TextDirectionValue } from '../shared/enums.generated';
 import { SortAnnouncements, type SortDrop } from '../shared/value-types';
 import { SdkStrings } from '../shared/components/SdkStrings';
-import { SortPlacement } from '../shared/components/SortPlacement';
-import { SortWords } from '../shared/components/SortWords';
+import { SortPlacement$keyStep } from '../shared/components/SortPlacement$keyStep';
+import { SortPlacement$tilt } from '../shared/components/SortPlacement$tilt';
+import { SortPlacement$tiltMax } from '../shared/components/SortPlacement$tiltMax';
+import { SortWords$fill } from '../shared/components/SortWords$fill';
 import { AppThemeExtensions, SortableTheme } from '../shared/theme-slots';
 import { num, tokenValue } from '../shared/css-values';
 import { keepDimmed } from './carry';
@@ -120,20 +122,20 @@ function drag(container: HTMLElement, id: string, path: [number, number][], rele
   if (release) pointer(document, 'pointerup', path[path.length - 1][0], path[path.length - 1][1]);
 }
 
-describe('SortPlacement.keyStep, the twin both targets run (#1533)', () => {
+describe('SortPlacement$keyStep, the twin both targets run (#1533)', () => {
   it('steps through the places inside the items of a list that nests, kept inside it', () => {
     // Two other items (a, b): before a, inside a, before b, inside b, after b.
-    expect(SortPlacement.keyStep(0, -1, 1, 2, true)).toEqual([0, 0]);
-    expect(SortPlacement.keyStep(0, 0, 1, 2, true)).toEqual([1, -1]);
-    expect(SortPlacement.keyStep(1, 1, 1, 2, true)).toEqual([2, -1]);
-    expect(SortPlacement.keyStep(2, -1, 1, 2, true)).toEqual([2, -1]);
-    expect(SortPlacement.keyStep(2, -1, -1, 2, true)).toEqual([1, 1]);
-    expect(SortPlacement.keyStep(0, -1, -1, 2, true)).toEqual([0, -1]);
+    expect(SortPlacement$keyStep(0, -1, 1, 2, true)).toEqual([0, 0]);
+    expect(SortPlacement$keyStep(0, 0, 1, 2, true)).toEqual([1, -1]);
+    expect(SortPlacement$keyStep(1, 1, 1, 2, true)).toEqual([2, -1]);
+    expect(SortPlacement$keyStep(2, -1, 1, 2, true)).toEqual([2, -1]);
+    expect(SortPlacement$keyStep(2, -1, -1, 2, true)).toEqual([1, 1]);
+    expect(SortPlacement$keyStep(0, -1, -1, 2, true)).toEqual([0, -1]);
   });
 
   it('moves one index in a list that does not nest', () => {
-    expect(SortPlacement.keyStep(0, -1, 1, 2, false)).toEqual([1, -1]);
-    expect(SortPlacement.keyStep(2, -1, 1, 2, false)).toEqual([2, -1]);
+    expect(SortPlacement$keyStep(0, -1, 1, 2, false)).toEqual([1, -1]);
+    expect(SortPlacement$keyStep(2, -1, 1, 2, false)).toEqual([2, -1]);
   });
 });
 
@@ -386,10 +388,10 @@ describe('lists a pointer sorts', () => {
   });
 
   it("leans the copy against the pointer's speed across, up to 12 degrees, as the Space's board does", () => {
-    expect(SortPlacement.tilt(10, 10, SortPlacement.tiltMax)).toBe(-8);
-    expect(SortPlacement.tilt(-40, 10, SortPlacement.tiltMax)).toBe(12);
-    expect(SortPlacement.tilt(0, 16, SortPlacement.tiltMax)).toBe(0);
-    expect(SortPlacement.tilt(5, 0, SortPlacement.tiltMax)).toBeNull();
+    expect(SortPlacement$tilt(10, 10, SortPlacement$tiltMax)).toBe(-8);
+    expect(SortPlacement$tilt(-40, 10, SortPlacement$tiltMax)).toBe(12);
+    expect(SortPlacement$tilt(0, 16, SortPlacement$tiltMax)).toBe(0);
+    expect(SortPlacement$tilt(5, 0, SortPlacement$tiltMax)).toBeNull();
 
     let now = 1000;
     const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
@@ -598,7 +600,7 @@ describe('lists a pointer sorts', () => {
 
 /** The holes of a step's words, filled by the rule both targets run (C# twin: `SortWords.Fill`, the same cases in
  * `SortWordsTests`). */
-describe('SortWords.fill (#1564)', () => {
+describe('SortWords$fill (#1564)', () => {
   it.each([
     ['Picked up {0}, position {1} of {2} in {3}.', ['a', '1', '3', 'To do'], 'Picked up a, position 1 of 3 in To do.'],
     ['{1} before {0}', ['a', 'b'], 'b before a'],
@@ -609,7 +611,7 @@ describe('SortWords.fill (#1564)', () => {
     ['{0} is {1}', ['{1}.txt', 'here'], '{1}.txt is here'],
     ['{}{0}{10}', ['a'], '{}a{10}'],
   ])('fills %j', (text, holes, expected) => {
-    expect(SortWords.fill(text, holes)).toBe(expected);
+    expect(SortWords$fill(text, holes)).toBe(expected);
   });
 });
 

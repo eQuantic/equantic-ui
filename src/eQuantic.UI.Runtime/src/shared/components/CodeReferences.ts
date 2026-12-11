@@ -1,4 +1,4 @@
-import { $eq, CancellationToken, CodeDocument, CodeEditorController, CodeLocation, CodePosition, UiThread } from "../runtime-exports";
+import { $eq, CancellationToken, CodeDocument, CodeEditorController, CodeLocation, CodePosition, UiThread$run } from "../runtime-exports";
 
 export class CodeReferences {
     constructor(editor: CodeEditorController) {
@@ -30,7 +30,7 @@ export class CodeReferences {
             if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
                 return [];
             } else {
-                UiThread.run(() => this.failed?.(error));
+                UiThread$run(() => this.failed?.(error));
                 return [];
             }
         }

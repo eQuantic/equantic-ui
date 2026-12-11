@@ -165,7 +165,7 @@ public class ServerOnlyEqualityTests
     /// <summary>One EQ2010, beginning with <paramref name="refusal"/>, told where <paramref name="call"/> is written.</summary>
     private static void RefusedOnceAtTheCall(string source, string call, string refusal)
     {
-        var probe = ProjectProbe.Compile(source).Should().ContainSingle(result => result.ComponentName == "Probe").Which;
+        var probe = ProjectProbe.Compile(source).Should().ContainSingle(result => result.ComponentName == "Probe$run").Which;
 
         var error = probe.Errors.Should().ContainSingle("one call, one refusal").Which;
         error.Code.Should().Be("EQ2010");
@@ -191,7 +191,7 @@ public class ServerOnlyEqualityTests
     [MemberData(nameof(NotRefused))]
     public void AComparisonThatReachesNone_IsNotRefused(string signature, string call, string lowered)
     {
-        var probe = ProjectProbe.Compile(Source(signature, call)).Should().ContainSingle(result => result.ComponentName == "Probe").Which;
+        var probe = ProjectProbe.Compile(Source(signature, call)).Should().ContainSingle(result => result.ComponentName == "Probe$run").Which;
 
         probe.Errors.Select(error => $"{error.Code} {error.Message}").Should().BeEmpty();
         probe.TypeScript.Should().Contain(lowered);

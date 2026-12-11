@@ -25,8 +25,16 @@
  * reading end as deeper; the keyboard's arrows along a horizontal list swap. The carried copy's position, its lean and
  * the edge scroll stay physical on purpose: they follow the finger on the screen.
  */
-import { SortPlacement } from '../shared/components/SortPlacement';
-import { SortWords } from '../shared/components/SortWords';
+import { SortPlacement$depths } from '../shared/components/SortPlacement$depths';
+import { SortPlacement$hasDepths } from '../shared/components/SortPlacement$hasDepths';
+import { SortPlacement$keyDepth } from '../shared/components/SortPlacement$keyDepth';
+import { SortPlacement$keyStep } from '../shared/components/SortPlacement$keyStep';
+import { SortPlacement$look } from '../shared/components/SortPlacement$look';
+import { SortPlacement$place } from '../shared/components/SortPlacement$place';
+import { SortPlacement$siblings } from '../shared/components/SortPlacement$siblings';
+import { SortPlacement$step } from '../shared/components/SortPlacement$step';
+import { SortPlacement$wanted } from '../shared/components/SortPlacement$wanted';
+import { SortWords$fill } from '../shared/components/SortWords$fill';
 import { SortAnnouncements, SortDrop } from '../shared/value-types';
 import { SortableTheme } from '../shared/theme-slots';
 import { getPhotonTheme } from '../shared/photon-context';
@@ -81,7 +89,7 @@ function itemsOf(list: HTMLElement): HTMLElement[] {
 /** How far across the axis one depth of a list's items is indented, or 0 for a list without depths (#1594). */
 function indentOf(list: HTMLElement): number {
   const indent = Number(list.getAttribute('data-eq-sort-indent') ?? '0');
-  return SortPlacement.hasDepths(indent) ? indent : 0;
+  return SortPlacement$hasDepths(indent) ? indent : 0;
 }
 
 /** An item's depth in a list whose items have depths; 0 for one that says none. */
@@ -137,7 +145,7 @@ function placesAt(
   if (into >= 0 || indentOf(list) === 0) return [dropFor(list, id, from, others, index, into, null)];
   const above = index > 0 ? depthOf(others[index - 1]) : null;
   const below = index < others.length ? depthOf(others[index]) : null;
-  return SortPlacement.depths(wants, above, below).map((depth) => dropFor(list, id, from, others, index, -1, depth));
+  return SortPlacement$depths(wants, above, below).map((depth) => dropFor(list, id, from, others, index, -1, depth));
 }
 
 /** The first of the drops the list's guard accepts, or null when it refuses them all. */
@@ -185,7 +193,7 @@ function onPointerDown(down: PointerEvent): void {
         const travelled = vertical
           ? (readsRightToLeft(list) ? -1 : 1) * (pointer.x - down.clientX)
           : pointer.y - down.clientY;
-        const wants = SortPlacement.wanted(ownDepth, travelled, indentOf(list));
+        const wants = SortPlacement$wanted(ownDepth, travelled, indentOf(list));
         const others = othersOf(list, item);
         const [index, into] = spotIn(list, others, pointer.x, pointer.y);
         const around = [others[index - 1], others[index]].map((at) => at?.getAttribute('data-eq-sort-item') ?? '');
@@ -222,7 +230,7 @@ function ownLookOf(list: HTMLElement): SortableTheme | null {
 /** The look of an item carried from a list (#1602): the browser's theme's, the list's own over it, and the defaults
  * where neither says, by the arithmetic both targets run. Every member of the answer is set. */
 export function lookOf(list: HTMLElement): SortableTheme {
-  return SortPlacement.look(getPhotonTheme().sortable ?? null, ownLookOf(list));
+  return SortPlacement$look(getPhotonTheme().sortable ?? null, ownLookOf(list));
 }
 
 /**
@@ -251,7 +259,7 @@ function spotIn(list: HTMLElement, others: HTMLElement[], x: number, y: number):
   // `Place` reads starts that ascend in reading order. A horizontal list under rtl reads from its right edge, so
   // each start is the distance from the right and the pointer is measured the same way; the extents are the same.
   const reversed = !vertical && readsRightToLeft(list);
-  const [index, into] = SortPlacement.place(
+  const [index, into] = SortPlacement$place(
     boxes.map((box) => (vertical ? box.top : reversed ? -box.right : box.left)),
     boxes.map((box) => (vertical ? box.height : box.width)),
     vertical ? y : reversed ? -x : x,
@@ -301,7 +309,7 @@ function wordsOf(list: HTMLElement | null): SortAnnouncements | null {
 
 /** A step's words with its holes filled, by the rule written once (C# twin: `SortWords.Fill`, which Photon runs). */
 function fill(text: string, ...holes: (string | number)[]): string {
-  return SortWords.fill(text, holes.map(String));
+  return SortWords$fill(text, holes.map(String));
 }
 
 /** The focused control of an item says how to sort it: its description names the keys, in its list's words. */
@@ -387,7 +395,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement, fromComposite: 
     if (holder) return say(inside, name, nameOf(holder));
     if (depth === null) return say(moved, name, index + 1, countIn(list), labelOf(list));
     const others = othersIn(list);
-    const [at, position, count] = SortPlacement.siblings(others.map(depthOf), index, depth);
+    const [at, position, count] = SortPlacement$siblings(others.map(depthOf), index, depth);
     return say(moved, name, position, count, at >= 0 ? nameOf(others[at]) : labelOf(list));
   };
 
@@ -400,7 +408,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement, fromComposite: 
   announce(sayPlace(words?.pickedUp, words?.pickedUp));
 
   const moveTo = (target: HTMLElement, at: number, inside = -1, wanted = wants): void => {
-    const clamped = SortPlacement.step(at, 0, countIn(target));
+    const clamped = SortPlacement$step(at, 0, countIn(target));
     const drop = offer(target, clamped, inside, wanted);
     if (!drop) {
       announce(say(words?.refused, name));
@@ -425,7 +433,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement, fromComposite: 
     const below = index < others.length ? depthOf(others[index]) : null;
     let next: number = depth;
     for (;;) {
-      const further = SortPlacement.keyDepth(next, step, above, below);
+      const further = SortPlacement$keyDepth(next, step, above, below);
       if (further === next) break;
       next = further;
       if (accepts(list, dropFor(list, id, from, others, index, -1, next))) {
@@ -448,7 +456,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement, fromComposite: 
     let at = index;
     let inside = into;
     for (;;) {
-      const [nextAt, nextInside] = SortPlacement.keyStep(at, inside, step, others, nests);
+      const [nextAt, nextInside] = SortPlacement$keyStep(at, inside, step, others, nests);
       if (nextAt === at && nextInside === inside) break;
       at = nextAt;
       inside = nextInside;

@@ -1,4 +1,4 @@
-import { $eq, Anchored, BuildContext, ContextRequest, ContextTarget, MenuItem, MenuPanel, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, Anchored, BuildContext, ContextRequest, ContextTarget, MenuItem, MenuPanel$build, MenuPanel$firstEnabled, MenuPanel$step, MenuPanel$withKeys, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
 
 export class ContextMenu extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.ContextMenu';
@@ -37,9 +37,9 @@ export class ContextMenu extends StatefulComponent {
     }
 
     build(context: BuildContext) {
-        let panel = MenuPanel.build(context, this.items, this._open, this._highlight, $eq.delegates.bound(this, this.choose), this.style, this.itemBuilder);
+        let panel = MenuPanel$build(context, this.items, this._open, this._highlight, $eq.delegates.bound(this, this.choose), this.style, this.itemBuilder);
         let menu: VisualNode = new Anchored(new ContextTarget(this.child, $eq.delegates.bound(this, this.request), { enabled: this._enabled && $eq.collections.count(this.items) > 0 }), panel, { at: this._at, placement: 'bottomStart', open: this._open, onDismiss: () => this.setState(() => this._open = false), panelRole: 'menu', activeIndex: this._open ? this._highlight : -1 });
-        return MenuPanel.withKeys(menu, this._open && $eq.collections.count(this.items) > 0, () => this.setState(() => this._highlight = MenuPanel.step(this.items, this._highlight, +1)), () => this.setState(() => this._highlight = MenuPanel.step(this.items, this._highlight, -1)), () => this.choose(this._highlight));
+        return MenuPanel$withKeys(menu, this._open && $eq.collections.count(this.items) > 0, () => this.setState(() => this._highlight = MenuPanel$step(this.items, this._highlight, +1)), () => this.setState(() => this._highlight = MenuPanel$step(this.items, this._highlight, -1)), () => this.choose(this._highlight));
     }
 
     adoptConfig(next: UiComponent) {
@@ -57,7 +57,7 @@ export class ContextMenu extends StatefulComponent {
         return this.setState(() => {
             this._at = request.at;
             this._open = true;
-            this._highlight = MenuPanel.firstEnabled(this.items);
+            this._highlight = MenuPanel$firstEnabled(this.items);
         });
     }
 

@@ -1,4 +1,4 @@
-import { $eq, CancellationToken, CancellationTokenSource, CodeChange, CodeCollapse, CodeDocument, CodeEditorController, CodeFold, CodePosition, CodeRange, CodeRows, IndentationFoldProvider, ProviderRequest, TimeSpan, UiThread } from "../runtime-exports";
+import { $eq, CancellationToken, CancellationTokenSource, CodeChange, CodeCollapse, CodeDocument, CodeEditorController, CodeFold, CodePosition, CodeRange, CodeRows, IndentationFoldProvider, ProviderRequest$cancel, TimeSpan, UiThread$run } from "../runtime-exports";
 
 export class CodeFolding {
     constructor(editor: CodeEditorController) {
@@ -45,7 +45,7 @@ export class CodeFolding {
             return;
         }
         this._generation = this._generation + 1 | 0;
-        ProviderRequest.cancel(this._request, this.failed);
+        ProviderRequest$cancel(this._request, this.failed);
         this._request = null;
         this._regions = [];
         this._folded = [];
@@ -270,7 +270,7 @@ export class CodeFolding {
         this.apply();
         if (this._editor.hidesFolds) this.ask(true); else {
             this._generation = this._generation + 1 | 0;
-            ProviderRequest.cancel(this._request, this.failed);
+            ProviderRequest$cancel(this._request, this.failed);
             this._request = null;
         }
     }
@@ -296,7 +296,7 @@ export class CodeFolding {
 
     async ask(wait: boolean) {
         let generation = this._generation = this._generation + 1 | 0;
-        ProviderRequest.cancel(this._request, this.failed);
+        ProviderRequest$cancel(this._request, this.failed);
         this._request = null;
         if (!this._enabled) return;
         let request = $eq.cancellation.source();
@@ -312,7 +312,7 @@ export class CodeFolding {
                     throw $e;
                 }
             }
-            UiThread.run(() => {
+            UiThread$run(() => {
                 if (waited && generation === this._generation) this.askEvery(generation, request.token);
             });
             return;
@@ -332,7 +332,7 @@ export class CodeFolding {
             if (!((answer = (await one)) != null)) return;
             $eq.collections.listAdd(answers, answer);
         }
-        UiThread.run(() => {
+        UiThread$run(() => {
             if (generation !== this._generation) return;
             this.answered(answers, document);
         });
@@ -346,7 +346,7 @@ export class CodeFolding {
             if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
                 return null;
             } else {
-                UiThread.run(() => this.failed?.(error));
+                UiThread$run(() => this.failed?.(error));
                 return null;
             }
         }

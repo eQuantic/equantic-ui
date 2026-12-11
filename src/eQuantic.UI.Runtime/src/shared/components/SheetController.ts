@@ -1,4 +1,4 @@
-import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryProblemValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, CellRef, CodeDocument, CodeEditorController, CodeGrid, CodeKeymap, CodePosition, CodeRange, DateTime, Point, Rect, SheetCopy, SheetDocument, SheetEdit, SheetEntryLanguage, SheetFormulaBar, SheetGrid, SheetHistory, SheetKeymap, SheetNameBox, SheetRange, SheetReference, SheetSelection, SheetSeries, SheetSummary, SheetValue, SheetWrite, Size, TsvCodec } from "../runtime-exports";
+import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryProblemValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, CellRef, CodeDocument, CodeEditorController, CodeGrid, CodeKeymap, CodePosition, CodeRange, DateTime, Point, Rect, SheetCopy, SheetDocument, SheetEdit, SheetEntryLanguage, SheetFormulaBar, SheetGrid, SheetHistory, SheetKeymap$claimsEscape, SheetKeymap$handle, SheetNameBox, SheetRange, SheetReference$tryParse, SheetSelection, SheetSeries, SheetSummary, SheetValue, SheetWrite, Size, TsvCodec$parse, TsvCodec$serialize } from "../runtime-exports";
 
 export class SheetController {
     constructor(rows: number = 1000, cols: number = 26, calculator: any = null) {
@@ -613,7 +613,7 @@ export class SheetController {
 
     goTo(reference: string) {
         let range!: SheetRange; 
-        if (!($o => (range = $o.range, $o.$))(SheetReference.tryParse(reference, this.document.rows, this.document.cols))) return false;
+        if (!($o => (range = $o.range, $o.$))(SheetReference$tryParse(reference, this.document.rows, this.document.cols))) return false;
         if (!this.closeEntry()) return false;
         $eq.collections.listClear(this._others);
         this._selection = range;
@@ -786,7 +786,7 @@ export class SheetController {
     }
 
     copy(cut: boolean) {
-        let text = TsvCodec.serialize(this.document, this._selection);
+        let text = TsvCodec$serialize(this.document, this._selection);
         this._copy = this.document.calculator == null ? null : new SheetCopy(this.document, this._selection, text, cut);
         return text;
     }
@@ -812,7 +812,7 @@ export class SheetController {
     paste(text: string) {
         if (this.editing) return this.entry.paste(text);
         let copy = !(this._copy == null) && this._copy.matches(text) ? this._copy : null;
-        let grid = copy == null ? TsvCodec.parse(text) : copy.inputs;
+        let grid = copy == null ? TsvCodec$parse(text) : copy.inputs;
         if (grid.length === 0) return false;
         let origin = this._selection.topLeft;
         let maxCols = 0;
@@ -1107,11 +1107,11 @@ export class SheetController {
     }
 
     handleKey(key: string, modifiers: number, convention: $KeyboardConventionValue, clipboard: any) {
-        return SheetKeymap.handle(this, key, modifiers, convention, clipboard);
+        return SheetKeymap$handle(this, key, modifiers, convention, clipboard);
     }
 
     claimsEscape(_convention: $KeyboardConventionValue) {
-        return SheetKeymap.claimsEscape(this);
+        return SheetKeymap$claimsEscape(this);
     }
 
     handleText(text: string) {

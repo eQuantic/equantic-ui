@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "UI$switch.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/UI.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAipBI;IAEI"
+}

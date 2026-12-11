@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, $TextEntryKindValue, Box, BoxStyle, BuildContext, Column, ContentStyle, ControlMetrics, CornerRadii, DescriptionPart, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, LabelPart, LiveRegion, Row, SdkStrings, SizeValue, StatefulComponent, Text, TextEntry, UiComponent } from "../runtime-exports";
+import { $eq, $SizeVariantValue, $TextEntryKindValue, Box, BoxStyle, BuildContext, Column, ContentStyle, ControlMetrics$height, CornerRadii, DescriptionPart, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, LabelPart, LiveRegion, Row, SdkStrings, SizeValue, StatefulComponent, Text, TextEntry, UiComponent } from "../runtime-exports";
 
 export class TextInput extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TextInput';
@@ -115,7 +115,7 @@ export class TextInput extends StatefulComponent {
         if (this.titleHidden && !named) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A field whose title is hidden is named by its semanticLabel (a DateTimePicker\'s dateSemanticLabel): ' + 'give it one, with the words the form draws beside it, or show the title (#1609).');
         let theme = context.theme;
         let slot = InputTheme.merge(theme.input, this.style);
-        let height = ControlMetrics.height(context, this.size, (slot?.controls ?? null));
+        let height = ControlMetrics$height(context, this.size, (slot?.controls ?? null));
         let title = TextInput.drawn(this.title);
         let error = TextInput.drawn(this.error);
         let hasError = !(error == null);

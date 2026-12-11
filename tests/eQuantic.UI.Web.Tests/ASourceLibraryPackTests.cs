@@ -227,7 +227,7 @@ public class ASourceLibraryPackTests
             failed.Should().BeFalse(errors.ToString());
             output.ToString().Should().Contain("Compiling 1 referenced project(s) from source: Vendor.Tax");
             var modules = Directory.GetFiles(build.IntermediateDirectory, "*.ts").Select(Path.GetFileNameWithoutExtension).Order().ToList();
-            modules.Should().BeEquivalentTo(["Home", "Percent", "Rate", "Tax"],
+            modules.Should().BeEquivalentTo(["Home", "Percent$of", "Rate", "Tax"],
                 "the page reaches Tax, which reaches Rate and, under the constant the marker holds, Percent: a file the project links from outside its folder");
             File.ReadAllText(Path.Combine(build.IntermediateDirectory, "Tax.ts")).Should().Contain("export class Tax").And.Contain("static of(");
             File.ReadAllText(Path.Combine(build.IntermediateDirectory, "Home.ts")).Should().Contain("from \"./Tax\"");

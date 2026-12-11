@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "UI$listItem.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/UI.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAy2BI;IAEI"
+}

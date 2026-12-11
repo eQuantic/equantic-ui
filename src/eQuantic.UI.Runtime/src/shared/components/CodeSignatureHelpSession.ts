@@ -1,4 +1,4 @@
-import { $eq, CancellationToken, CancellationTokenSource, CodeChange, CodeDocument, CodeEditorController, CodePosition, CodeSignature, CodeSignatureContext, CodeSignatureHelp, ProviderRequest, TimeSpan, UiThread } from "../runtime-exports";
+import { $eq, CancellationToken, CancellationTokenSource, CodeChange, CodeDocument, CodeEditorController, CodePosition, CodeSignature, CodeSignatureContext, CodeSignatureHelp, ProviderRequest$cancel, TimeSpan, UiThread$run } from "../runtime-exports";
 
 export class CodeSignatureHelpSession {
     constructor(editor: CodeEditorController) {
@@ -63,7 +63,7 @@ export class CodeSignatureHelpSession {
 
     dismiss() {
         this._generation = this._generation + 1 | 0;
-        ProviderRequest.cancel(this._request, this.failed);
+        ProviderRequest$cancel(this._request, this.failed);
         this._request = null;
         this._answers = [];
         this._owed = 0;
@@ -115,7 +115,7 @@ export class CodeSignatureHelpSession {
 
     async ask(context: CodeSignatureContext, wait: boolean) {
         let generation = this._generation = this._generation + 1 | 0;
-        ProviderRequest.cancel(this._request, this.failed);
+        ProviderRequest$cancel(this._request, this.failed);
         let request = $eq.cancellation.source();
         this._request = request;
         if (wait && (this.delay.compareTo($eq.time.timeSpan.zero) > 0)) {
@@ -129,7 +129,7 @@ export class CodeSignatureHelpSession {
                     throw $e;
                 }
             }
-            UiThread.run(() => {
+            UiThread$run(() => {
                 if (waited && generation === this._generation) this.askEvery(context, generation, request.token);
             });
             return;
@@ -164,7 +164,7 @@ export class CodeSignatureHelpSession {
                 failure = error;
             }
         }
-        UiThread.run(() => {
+        UiThread$run(() => {
             if (!(failure == null)) this.failed?.(failure);
             if (generation !== this._generation) return;
             $eq.collections.listSet(this._answers, slot, (answer != null && answer.signatures != null && $eq.collections.count(answer.signatures) > 0) ? answer : null);
