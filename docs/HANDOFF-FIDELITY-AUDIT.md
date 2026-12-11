@@ -1835,7 +1835,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Checkbox.cs`
 - **Handoff**: "Tab stop · Space toggles (Enter does not) · mixed → checked → unchecked."
-- **Code**: The pressable lowers to a real `<button>` (the child Row holds no interactive, so `wrapping` is false) carrying role=checkbox and a click handler. A native button fires click on BOTH Space and Enter, and neither realizer installs a keydown filter, so Enter toggles the checkbox. WebLoweringVisitor.Interaction.cs LowerPressable + WebLoweringVisitor.Interaction.cs LowerPressable; TS twin src/eQuantic.UI.Runtime/src/shared/lowering/ + 2096-2102.
+- **Code**: The pressable lowers to a real `<button>` (the child Row holds no interactive, so `wrapping` is false) carrying role=checkbox and a click handler. A native button fires click on BOTH Space and Enter, and neither realizer installs a keydown filter, so Enter toggles the checkbox. WebLoweringVisitor.Interaction.cs LowerPressable + WebLoweringVisitor.Interaction.cs LowerPressable; TS twin `lowerPressable` in src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts.
 - **Evidence**:
 
   ```

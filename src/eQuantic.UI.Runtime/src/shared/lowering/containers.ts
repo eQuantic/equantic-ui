@@ -25,6 +25,17 @@ import { buildsItsOwnNode, decorate, frameOf, liveInEnclosingArms, lowerNode, pa
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
 const ANCHOR_MOTION_LIFT = 8;
 
+/**
+ * The stacking PLANES, because CSS gives you one number and a page needs three (the C#
+ * `PinnedLayer` / `FloatingChromeLayer` twins).
+ *
+ * CONTENT is elevation 1–5 — the design system's own scale, and the only one an author names.
+ * CHROME is above all of it: a pinned header is not a raised card. Photon needs none of this, since
+ * paint order IS child order there.
+ *
+ * Chrome is TWO bands: a floating header and a pinned rail would otherwise tie on one number and
+ * let document order decide, which is how a rail painted over an open mega menu.
+ */
 const PINNED_LAYER = '100';
 
 const FLOATING_CHROME_LAYER = '110';
@@ -987,7 +998,6 @@ export function lowerFlexible(
   return node;
 }
 
-/** Spec S7 mirror of the C# LowerPinned: CSS `position: sticky` at `offset` from the viewport start. */
 /** The words a lowered element says, in reading order — the C# WordsOf twin (the tooltip id hashes them). */
 function wordsOf(node: HtmlNode): string {
   return (node.textContent ?? '') + node.children.map(wordsOf).join('');
@@ -1318,6 +1328,7 @@ function asksForAll(node: HtmlNode): { width: boolean; height: boolean; cap?: st
  */
 const PINNED_BASE: BoxStyleValue = { borderSides: 4 } as BoxStyleValue;
 
+/** Spec S7 mirror of the C# LowerPinned: CSS `position: sticky` at `offset` from the viewport start. */
 export function lowerPinned(node: PinnedNode, context: LoweringContext, path: string): HtmlNode {
   const float = node.float === true;
   const wrapper = element('div', {

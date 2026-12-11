@@ -18,8 +18,6 @@ import { textLeaf } from './text';
 import { numberItemRows } from './containers';
 import { doorModifiers, focusSurface, focusedVersions, keyboardConvention, mark, openTextDoor, readAfterRender } from './text-door';
 
-/** Navigation mirror: a real <a href> (the SPA router intercepts internal clicks) with UA chrome
- * neutralized by the generated .eq-link — the child owns all visuals (the Pressable contract). */
 /**
  * The editable code surface. The child renders the lines and every mark under them — the active
  * line, the matches, the selection; this wraps them, paints the one mark that blinks (the caret) on

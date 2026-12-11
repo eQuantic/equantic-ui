@@ -7,9 +7,8 @@ import type { CameraPreviewNode } from '../nodes';
 import { type LoweringStrategy, registerLowering } from './registry';
 import { atomicAttrs, px, radiusValue } from './styles';
 
-/** Spec A11 mirror: explicitly sized <img> with object-fit and the rrect clip. */
 /**
- * The live surface (C# twin: EmitVisitor.EmitCameraPreview). Without a session it is the SAME
+ * The live surface (C# twin: `WebLoweringVisitor.LowerCameraPreview`). Without a session it is the SAME
  * SurfaceSubtle placeholder Image degrades to — both realizers must agree, or hydration does not.
  * With one, a muted autoplaying video the after-pass sweep wires to its MediaStream by id.
  */

@@ -55,6 +55,8 @@ export function warmsOnHover(destination: string): boolean {
   return destination.startsWith('/') && !destination.startsWith('//');
 }
 
+/** Navigation mirror: a real <a href> (the SPA router intercepts internal clicks) with UA chrome
+ * neutralized by the generated .eq-link — the child owns all visuals (the Pressable contract). */
 export function lowerLink(node: LinkNode, context: LoweringContext, path: string): HtmlNode {
   // The active language rides the href (C# twin: RenderChannels.ResolveDestination). An author
   // writes `/pricing` once and the link is right in every language — including after a
@@ -99,10 +101,6 @@ export function lowerLink(node: LinkNode, context: LoweringContext, path: string
   return anchor;
 }
 
-/** Gestures v2 mirror: the drag marker + dismiss event ride the child's own root (no wrapper —
- * identical DOM to the C# SSR realizer). The pointer-capture controller installs lazily on the
- * first lowering: it drives the follow/glide and dispatches `eq-drag-dismiss` past the threshold,
- * which the reconciler-attached handler resolves into the component's onDismiss. */
 /**
  * C# twin: the gesture's RULES travel as data and one controller does the tracking. The rest offset
  * is a plain transform, so a row that is already open renders open before any script has run.
@@ -165,6 +163,10 @@ export function lowerDraggable(
   return child;
 }
 
+/** Gestures v2 mirror: the drag marker + dismiss event ride the child's own root (no wrapper —
+ * identical DOM to the C# SSR realizer). The pointer-capture controller installs lazily on the
+ * first lowering: it drives the follow/glide and dispatches `eq-drag-dismiss` past the threshold,
+ * which the reconciler-attached handler resolves into the component's onDismiss. */
 export function lowerDragDismiss(
   node: DragDismissNode,
   context: LoweringContext,

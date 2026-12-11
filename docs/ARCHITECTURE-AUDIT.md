@@ -535,7 +535,7 @@ defects the string model already costs.
 
 | File | Lines | Shape |
 |---|---|---|
-| `Runtime/src/shared/lowering/` | 3,418 | the browser's realizer, one module |
+| ~~`Runtime/src/shared/lowering.ts`~~ | ~~3,418~~ | split into a strategy per node kind under `Runtime/src/shared/lowering/` (#2197) |
 | `Web/WebRealizer.cs` | 2,629 | the server's realizer, one static class, ~70 `Lower*` methods |
 | `Compiler/CodeGen/TypeScriptEmitter.cs` | 2,411 | 71 methods; the strangler boundary's last text |
 | ~~`Primitives/Nodes/VisualNode.cs`~~ | ~~2,213~~ | split into 59 files, one per type (#162) |

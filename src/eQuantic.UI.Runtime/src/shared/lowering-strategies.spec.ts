@@ -113,9 +113,11 @@ describe('a deferred registration', () => {
 
 const SRC = 'src';
 
+/** The modules under a folder, each named with forward slashes as `importsOf` names them: on Windows `join` writes
+ * backslashes, and every comparison below would then match nothing and pass having checked nothing. */
 function sources(directory: string): string[] {
   return readdirSync(join(SRC, directory)).flatMap((name) => {
-    const path = join(directory, name);
+    const path = join(directory, name).replace(/\\/g, '/');
     if (statSync(join(SRC, path)).isDirectory()) return name === '__fixtures__' ? [] : sources(path);
     return name.endsWith('.ts') && !name.endsWith('.spec.ts') && !name.endsWith('.type-test.ts') ? [path] : [];
   });
@@ -168,6 +170,8 @@ describe('the core lowering reaches no deferred lowering', () => {
 
   it('holds no module of one in what lowering/index.ts loads', () => {
     const core = reachedFromTheCore();
+    // Not vacuous: the walk the core loads is in it, so a path read another way cannot make this pass.
+    expect(core.has('shared/lowering/walk.ts'), 'lowering/index.ts reaches the walk').toBe(true);
     for (const path of registrars) expect(core.has(path), `${path} is reached from lowering/index.ts without crossing its owner`).toBe(false);
   });
 
@@ -188,6 +192,8 @@ describe('the lowering folder has no import cycle', () => {
   it('finds no way back to a module from what it imports', () => {
     const inFolder = new Set(LOWERING);
     const edges = new Map(LOWERING.map((path) => [path, importsOf(path).filter((target) => inFolder.has(target))]));
+    // Not vacuous: the families import the walk and the shared styles, so a graph with no edge was read wrong.
+    expect([...edges.values()].flat().length, 'the lowering folder has edges to walk').toBeGreaterThan(0);
     const finished = new Set<string>();
 
     function walkFrom(path: string, trail: string[]): void {

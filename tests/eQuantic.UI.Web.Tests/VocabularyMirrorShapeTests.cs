@@ -33,13 +33,7 @@ public class VocabularyMirrorShapeTests
     /// same C# they mirror and cannot disagree with it. These are typed by a person, which is
     /// the only way the two declarations ever drift apart.
     /// </summary>
-    private static string[] MirrorPaths() =>
-        new[] { "vocabulary.ts", "value-types.ts", "primitive-values.ts", "route-values.ts" }
-            // The node classes whose lowering rides them, beside the vocabulary (a node only some pages show).
-            .Concat(new[] { "camera-preview-node.ts", "canvas-node.ts", "code-surface-node.ts", "custom-layout-nodes.ts", "layout-builder-node.ts", "listener-node.ts", "raw-gesture-detector-node.ts", "sheet-surface-node.ts", "sortable-nodes.ts", "table-nodes.ts", "web-frame-node.ts", "zone-nodes.ts" })
-            .Select(name => Path.Combine(RepoRoot(),
-                "src", "eQuantic.UI.Runtime", "src", "shared", name))
-            .ToArray();
+    private static string[] MirrorPaths() => HandWrittenMirrors.Paths(RepoRoot());
 
     /// <summary>Each `export class X { … }` in the mirror, as its own text. Brace-counted rather
     /// than regex-matched: a class body is full of braces, and a lazy match stopped at the first

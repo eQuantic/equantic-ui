@@ -517,11 +517,6 @@ export function pathScope(path: string): string {
 export type PlaceRule = (child: VisualNodeValue, path: string) => HtmlNode | null;
 
 /**
- * Arms the in-flow intent while the child BUILDS (the C# `LowerInFlow`). The overlay reads it in
- * its own build — the only moment the answer can change anything, because by the time a tree exists
- * the scrim and the layer are already in it.
- */
-/**
  * A component the walk can go THROUGH: one that builds its own node.
  *
  * Every `UiComponent`, with or without state, carries `nodeKind === 'component'`. The build is

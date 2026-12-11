@@ -17,17 +17,6 @@ import { element, gradientValue, prependClass, px, textControlOf, transitionValu
 import { warmsOnHover } from './interaction';
 
 /**
- * The stacking PLANES, because CSS gives you one number and a page needs three (the C#
- * `PinnedLayer` / `FloatingChromeLayer` twins).
- *
- * CONTENT is elevation 1–5 — the design system's own scale, and the only one an author names.
- * CHROME is above all of it: a pinned header is not a raised card. Photon needs none of this, since
- * paint order IS child order there.
- *
- * Chrome is TWO bands: a floating header and a pinned rail would otherwise tie on one number and
- * let document order decide, which is how a rail painted over an open mega menu.
- */
-/**
  * The paragraph as PLAIN text: its content, or the runs joined — the C# `Text.PlainContent` twin.
  * A Text built from runs carries an EMPTY content, so anything that asks the field directly gets
  * nothing and silently decides as if the paragraph were empty.
@@ -200,14 +189,6 @@ const MONO_STACK =
 const SANS_STACK = 'var(--eq-font-family, system-ui, -apple-system, sans-serif)';
 
 /**
- * A NAMED face in front of the stack the page would have used anyway — byte-for-byte the C# twin
- * (`TokenCss.Face`), because the atomic class name is a hash of this string and a difference of one
- * character is SSR and hydration disagreeing on the class.
- *
- * Quoted always: the common case has a space in it ("IBM Plex Sans"), and an unquoted family is a
- * parse error that takes the whole declaration with it.
- */
-/**
  * Mono as the NODE said it, which is the only half the client can know: a mono ROLE rides its
  * `.eq-type-*` class, because the lowering's component context is opaque and cannot be asked for
  * the theme's type scale. C# twin: `WebRealizer.LowerText`.
@@ -216,6 +197,14 @@ function nodeMono(text: TextNode): boolean {
   return text.mono === true || text.styleOverride?.mono === true;
 }
 
+/**
+ * A NAMED face in front of the stack the page would have used anyway — byte-for-byte the C# twin
+ * (`TokenCss.Face`), because the atomic class name is a hash of this string and a difference of one
+ * character is SSR and hydration disagreeing on the class.
+ *
+ * Quoted always: the common case has a space in it ("IBM Plex Sans"), and an unquoted family is a
+ * parse error that takes the whole declaration with it.
+ */
 function faceStack(family: string, mono: boolean): string {
   // QUOTES, does not sanitise — `isWellFormedFace` is what makes quoting sufficient, and the C#
   // twin carries the identical note.
@@ -386,7 +375,6 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
   return node;
 }
 
-/** Puts the caret of a text control at the end of its text; a control with no selection keeps none. */
 /** Selects all of an entry's text, the caret at its end (`TextEntry.SelectOnFocus`). */
 function selectAll(element: HTMLInputElement | HTMLTextAreaElement): void {
   try {
@@ -396,6 +384,7 @@ function selectAll(element: HTMLInputElement | HTMLTextAreaElement): void {
   }
 }
 
+/** Puts the caret of a text control at the end of its text; a control with no selection keeps none. */
 function caretAtEnd(element: HTMLInputElement | HTMLTextAreaElement): void {
   const end = element.value.length;
   try {

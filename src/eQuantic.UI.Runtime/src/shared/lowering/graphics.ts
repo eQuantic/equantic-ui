@@ -11,6 +11,7 @@ import type { ColorTokenValue, DrawingNode, IconGlyphValue, IconNode, ImageNode,
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { atomicAttrs, px, radiusValue, sizeValue } from './styles';
 
+/** Spec A11 mirror: explicitly sized <img> with object-fit and the rrect clip. */
 export function lowerImage(node: ImageNode): HtmlNode {
   const fit = node.fit === 'contain' ? 'contain' : node.fit === 'stretch' ? 'fill' : 'cover';
   const radius = node.cornerRadius;
