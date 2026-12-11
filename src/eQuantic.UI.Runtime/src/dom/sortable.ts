@@ -3,7 +3,8 @@
  * their list and across the lists of a group.
  *
  * The pointer's lifecycle is the gesture core's (`pointer-gesture.ts`), the one `Draggable` and
- * `DragDismiss` run on: this module only says what a sort MEANS. A mouse picks an item up past a few
+ * `DragDismiss` run on, and the carry itself, the copy, the keys and the live region, is `carry.ts`, which the drop
+ * zone runs on too: this module only says what a sort MEANS. A mouse picks an item up past a few
  * pixels, so a press that does not travel still presses it; a finger after holding it still, so a swipe
  * still scrolls the list. A copy of the item follows the pointer and the item is dimmed in place. Over a
  * list of the same group the place is computed from the items' boxes, offered to the list's guard, and
@@ -29,34 +30,40 @@ import { SortWords } from '../shared/components/SortWords';
 import { SortAnnouncements, SortDrop } from '../shared/value-types';
 import { SortableTheme } from '../shared/theme-slots';
 import { getPhotonTheme } from '../shared/photon-context';
-import { num, tokenValue } from '../shared/css-values';
 import { activeItemOf } from './active-item';
-import { followPointer, pointerDownDelegate } from './pointer-gesture';
+import {
+  announce,
+  carryByPointer,
+  CarryController,
+  FIELD,
+  followItem,
+  Instructions,
+  keepDimmed,
+  KeyboardCarry,
+  resetAnnouncer,
+} from './carry';
 import { readsRightToLeft } from './reading-direction';
-import { holdShortcuts } from './shortcuts';
 
-const delegate = pointerDownDelegate(onPointerDown);
-let keyboardInstalled = false;
+const controller = new CarryController({
+  onPointerDown,
+  onKeyDown,
+  describe,
+  release: () => {
+    resetAnnouncer();
+    instructions.remove();
+  },
+});
+const instructions = new Instructions('eq-sort-instructions');
+
+/** The marks a copy of an item drops, so nothing in it is a list or an item of its own. */
+const MARKS = ['data-eq-sort', 'data-eq-sort-item'] as const;
 
 export function installSortableController(): void {
-  delegate.install();
-  if (keyboardInstalled || typeof document === 'undefined') return;
-  keyboardInstalled = true;
-  document.addEventListener('keydown', onKeyDown);
-  document.addEventListener('focusin', describe);
+  controller.install();
 }
 
 export function resetSortableController(): void {
-  delegate.reset();
-  if (typeof document === 'undefined') return;
-  keyboardInstalled = false;
-  document.removeEventListener('keydown', onKeyDown);
-  document.removeEventListener('focusin', describe);
-  carrying?.cancel();
-  announcer?.remove();
-  announcer = null;
-  instructions?.remove();
-  instructions = null;
+  controller.reset();
 }
 
 /** The list an item, or a list nested in an item, belongs to: the nearest one ABOVE it. */
@@ -139,8 +146,6 @@ function firstAccepted(list: HTMLElement, drops: SortDrop[]): SortDrop | null {
   return null;
 }
 
-/** What can hold a field the item's own pointer belongs to. */
-export const FIELD = 'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
 
 function onPointerDown(down: PointerEvent): void {
   if (down.pointerType === 'mouse' && down.button !== 0) return;
@@ -153,129 +158,48 @@ function onPointerDown(down: PointerEvent): void {
   const group = source.getAttribute('data-eq-sort') ?? '';
   const id = item.getAttribute('data-eq-sort-item') ?? '';
   const from = source.getAttribute('data-eq-sort-id') ?? '';
-  const host = document;
-  let copy: HTMLElement | null = null;
-  let landing: { list: HTMLElement; drop: SortDrop } | null = null;
-  let pointer = { x: down.clientX, y: down.clientY };
-  let frame = 0;
-  let movedAt = performance.now();
-  const leans = !prefersReducedMotion();
-  // One carry, one look: the item is carried as the list it was picked up from says, over every list of the group.
-  const look = lookOf(source);
-
-  const report = (list: HTMLElement, drop: SortDrop | null): void => {
-    list.dispatchEvent(new CustomEvent('eq-sort-hovered', { detail: drop }));
-  };
 
   // The guard is asked once per place and depth asked for, not once per move: a tree's walks its subtree. A place is
   // its list, its index and item inside, the items around it (rows that open above shift what an index means) and the
   // depth asked for.
   let asked: { list: HTMLElement; key: string; drop: SortDrop | null } | null = null;
-  const scrollers = new Map<HTMLElement, HTMLElement | null>();
   const ownDepth = depthOf(item);
 
-  /** Where the item would land under the pointer, offered to the list's guard, and reported when it moves. */
-  const place = (): void => {
-    const list = listUnder(pointer.x, pointer.y, group, source, item);
-    let next: { list: HTMLElement; drop: SortDrop } | null = null;
-    if (list) {
-      const vertical = list.getAttribute('data-eq-sort-axis') !== 'x';
-      // The depth the pointer asks for, from its travel across since it picked the item up (#1594).
-      // Toward the reading end of the list it is over, which is leftwards where that list reads right to left.
-      const travelled = vertical ? (readsRightToLeft(list) ? -1 : 1) * (pointer.x - down.clientX) : pointer.y - down.clientY;
-      const wants = SortPlacement.wanted(ownDepth, travelled, indentOf(list));
-      const others = othersOf(list, item);
-      const [index, into] = spotIn(list, others, pointer.x, pointer.y);
-      const around = [others[index - 1], others[index]].map((at) => at?.getAttribute('data-eq-sort-item') ?? '');
-      const key = JSON.stringify([index, into, wants, ...around]);
-      if (!(asked && asked.list === list && asked.key === key))
-        asked = { list, key, drop: firstAccepted(list, placesAt(list, id, from, others, index, into, wants)) };
-      next = asked.drop ? { list, drop: asked.drop } : null;
-    }
-    if (landing && (!next || next.list !== landing.list)) report(landing.list, null);
-    if (next && (!landing || landing.list !== next.list || !same(landing.drop, next.drop))) report(next.list, next.drop);
-    landing = next;
-  };
-
-  // The scroller under the pointer scrolls near its edge, and the place follows what it brings in.
-  const scroll = (): void => {
-    frame = requestAnimationFrame(scroll);
-    // A pointer that stopped lets the copy stand up again.
-    if (copy && leans && performance.now() - movedAt > SortPlacement.tiltRestMs) copy.style.setProperty('rotate', '0deg');
-    const over = landing ? landing.list : source;
-    if (!scrollers.has(over)) scrollers.set(over, scrollerOf(over));
-    const scroller = scrollers.get(over) ?? null;
-    if (!scroller) return;
-    const box = scroller.getBoundingClientRect();
-    const down = SortPlacement.edgeScroll(pointer.y, box.top, box.bottom);
-    const across = SortPlacement.edgeScroll(pointer.x, box.left, box.right);
-    if (down === 0 && across === 0) return;
-    scroller.scrollBy(across, down);
-    place();
-  };
-
-  const escape = (ev: KeyboardEvent): void => {
-    if (ev.key !== 'Escape') return;
-    // The drag's alone: a dialog's or a find bar's Escape around the list must not answer it too.
-    ev.preventDefault();
-    ev.stopImmediatePropagation();
-    gesture.cancel();
-  };
-
-  // The keys are the carry's while the item is carried: an app's chord sits them out.
-  let releaseShortcuts = (): void => undefined;
-  let undim = (): void => undefined;
-
-  const end = (): void => {
-    cancelAnimationFrame(frame);
-    host.removeEventListener('keydown', escape, true);
-    releaseShortcuts();
-    copy?.remove();
-    copy = null;
-    undim();
-    undim = () => undefined;
-    if (landing) report(landing.list, null);
-  };
-
-  const gesture = followPointer(down, {
-    element: item,
-    arms:
-      down.pointerType === 'touch'
-        ? undefined
-        : (ev) => Math.hypot(ev.clientX - down.clientX, ev.clientY - down.clientY) > SortPlacement.pickUpTravel,
-    holdMs: down.pointerType === 'touch' ? SortPlacement.holdMs : undefined,
-    armed: () => {
-      copy = lift(item, look);
-      undim = keepDimmed(item, 'data-eq-sort-item', 'data-eq-sort-lifted', look);
-      releaseShortcuts = holdShortcuts();
-      host.addEventListener('keydown', escape, true);
-      frame = requestAnimationFrame(scroll);
-      place();
+  carryByPointer<SortDrop>(
+    down,
+    item,
+    {
+      source,
+      itemMark: 'data-eq-sort-item',
+      liftedMark: 'data-eq-sort-lifted',
+      marks: MARKS,
+      // One carry, one look: the item is carried as the list it was picked up from says, over every list of the group.
+      look: lookOf(source),
+      /** Where the item would land under the pointer, offered to the list's guard. */
+      place: (pointer) => {
+        const list = listUnder(pointer.x, pointer.y, group, source, item);
+        if (!list) return null;
+        const vertical = list.getAttribute('data-eq-sort-axis') !== 'x';
+        // The depth the pointer asks for, from its travel across since it picked the item up (#1594).
+        // Toward the reading end of the list it is over, which is leftwards where that list reads right to left.
+        const travelled = vertical
+          ? (readsRightToLeft(list) ? -1 : 1) * (pointer.x - down.clientX)
+          : pointer.y - down.clientY;
+        const wants = SortPlacement.wanted(ownDepth, travelled, indentOf(list));
+        const others = othersOf(list, item);
+        const [index, into] = spotIn(list, others, pointer.x, pointer.y);
+        const around = [others[index - 1], others[index]].map((at) => at?.getAttribute('data-eq-sort-item') ?? '');
+        const key = JSON.stringify([index, into, wants, ...around]);
+        if (!(asked && asked.list === list && asked.key === key))
+          asked = { list, key, drop: firstAccepted(list, placesAt(list, id, from, others, index, into, wants)) };
+        return asked.drop ? { holder: list, drop: asked.drop } : null;
+      },
+      same,
+      hover: (list, drop) => list.dispatchEvent(new CustomEvent('eq-sort-hovered', { detail: drop })),
+      dropped: (list, drop) => list.dispatchEvent(new CustomEvent('eq-sort-dropped', { detail: drop })),
     },
-    move: (ev) => {
-      const now = performance.now();
-      if (copy) {
-        copy.style.transform = `translate(${ev.clientX - down.clientX}px, ${ev.clientY - down.clientY}px)`;
-        if (leans) {
-          const angle = SortPlacement.tilt(ev.clientX - pointer.x, now - movedAt, look.maxLean ?? SortPlacement.tiltMax);
-          if (angle !== null) copy.style.setProperty('rotate', `${angle}deg`);
-        }
-      }
-      pointer = { x: ev.clientX, y: ev.clientY };
-      movedAt = now;
-      place();
-    },
-    release: () => {
-      const landed = landing;
-      end();
-      landing = null;
-      if (landed) landed.list.dispatchEvent(new CustomEvent('eq-sort-dropped', { detail: landed.drop }));
-    },
-    cancel: () => {
-      end();
-      landing = null;
-    },
-  }, delegate.guards);
+    controller.guards,
+  );
 }
 
 /** The list's own look of a carried item (#1602), each member its lowering wrote; null for a list with none. */
@@ -299,126 +223,6 @@ function ownLookOf(list: HTMLElement): SortableTheme | null {
  * where neither says, by the arithmetic both targets run. Every member of the answer is set. */
 export function lookOf(list: HTMLElement): SortableTheme {
   return SortPlacement.look(getPhotonTheme().sortable ?? null, ownLookOf(list));
-}
-
-/** The copy's shadow: the theme's for the look's elevation level, in the C# `TokenCss.Shadow` spelling. */
-function shadowOf(level: number): string {
-  const spec = getPhotonTheme().elevation(level);
-  return spec.blur === 0 && spec.offsetY === 0 && spec.spread === 0
-    ? 'none'
-    : `0 ${num(spec.offsetY)}px ${num(spec.blur)}px ${num(spec.spread)}px ${tokenValue(spec.color)}`;
-}
-
-/** The copy that follows the pointer, laid over the item where it stands, as the look says ({@link keepDimmed} dims
- * the item under it). The copy keeps none of the `marks` that make an item or its container findable: a zone's item
- * (#2117) is lifted with its own. */
-export function lift(
-  item: HTMLElement,
-  look: SortableTheme,
-  marks: readonly string[] = ['data-eq-sort', 'data-eq-sort-item'],
-): HTMLElement {
-  const box = item.getBoundingClientRect();
-  const copy = item.cloneNode(true) as HTMLElement;
-  // A copy is a picture: no id answers twice, and nothing in it is a list or an item of its own.
-  for (const element of [copy, ...Array.from(copy.querySelectorAll<HTMLElement>('*'))]) {
-    element.removeAttribute('id');
-    for (const mark of marks) element.removeAttribute(mark);
-  }
-  copy.setAttribute('aria-hidden', 'true');
-  // Laid over the page outside the app's root, so what the item inherits from its ancestors comes with it.
-  const inherited = getComputedStyle(item);
-  Object.assign(copy.style, {
-    font: inherited.font,
-    color: inherited.color,
-    direction: inherited.direction,
-    position: 'fixed',
-    left: `${box.left}px`,
-    top: `${box.top}px`,
-    width: `${box.width}px`,
-    height: `${box.height}px`,
-    margin: '0',
-    pointerEvents: 'none',
-    zIndex: '2147483000',
-    opacity: num(look.copyOpacity ?? SortPlacement.copyOpacity),
-    boxShadow: shadowOf(look.copyElevation ?? SortPlacement.copyElevation),
-    cursor: 'grabbing',
-    // The lean is the individual `rotate`, apart from the `transform` that places the copy, so easing it
-    // never makes the copy trail the pointer.
-    transition: 'rotate 0.1s ease-out',
-  });
-  item.ownerDocument.body.appendChild(copy);
-  return copy;
-}
-
-/**
- * Dims a carried item in its place, as the look says, and keeps it dimmed until the returned function puts it back.
- * Kept, because the app builds again while the item is carried, at each place it is told of, and the build writes the
- * item's element as the app's tree says, which holds no opacity and no mark of the carry: the dimming went with the
- * first report (#2117, and the sortable list's since #1535). The item is the element marked `mark` with the item's id,
- * found again when the build put another element in its place, and it carries the `lifted` mark while it is dimmed.
- */
-export function keepDimmed(item: HTMLElement, mark: string, lifted: string, look: SortableTheme): () => void {
-  const id = item.getAttribute(mark) ?? '';
-  const host = item.ownerDocument;
-  const opacity = num(look.liftedOpacity ?? SortPlacement.liftedOpacity);
-  let current: HTMLElement | null = null;
-  const find = (): HTMLElement | null =>
-    current?.isConnected && current.getAttribute(mark) === id
-      ? current
-      : (Array.from(host.querySelectorAll<HTMLElement>(`[${mark}]`)).find((at) => at.getAttribute(mark) === id) ??
-        null);
-  const apply = (): void => {
-    const at = find();
-    if (!at) return;
-    current = at;
-    if (at.style.opacity !== opacity) at.style.opacity = opacity;
-    if (!at.hasAttribute(lifted)) at.setAttribute(lifted, '');
-  };
-  current = item;
-  apply();
-  // Each write of the build is watched for, and the dimming put back where it went: an equal value writes nothing, so
-  // putting it back is never itself a change to answer.
-  const observer = typeof MutationObserver === 'function' ? new MutationObserver(apply) : null;
-  observer?.observe(host.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', lifted] });
-  return () => {
-    observer?.disconnect();
-    for (const at of [current, item]) {
-      at?.style.removeProperty('opacity');
-      at?.removeAttribute(lifted);
-    }
-  };
-}
-
-/**
- * Holds off the press a keyboard carry's Space would make on its release, since a button takes Space's release as its
- * click: the release of the Space that picked the item up, and of the one that dropped it. `pressed` says the carry
- * took another Space, and `end` that the carry is over: the watch goes with the last held Space's release, or at once
- * when none is held, so the next Space after a carry dropped by Enter presses its button again.
- */
-export function holdSpaceRelease(host: Document): { pressed(): void; end(): void } {
-  let held = true;
-  let ended = false;
-  const keyup = (ev: KeyboardEvent): void => {
-    if (ev.key !== ' ' || !held) return;
-    ev.preventDefault();
-    held = false;
-    if (ended) host.removeEventListener('keyup', keyup, true);
-  };
-  host.addEventListener('keyup', keyup, true);
-  return {
-    pressed: () => {
-      held = true;
-    },
-    end: () => {
-      ended = true;
-      if (!held) host.removeEventListener('keyup', keyup, true);
-    },
-  };
-}
-
-/** Whether the person asked for less motion, in which case nothing leans. */
-export function prefersReducedMotion(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /**
@@ -467,17 +271,6 @@ function same(a: SortDrop, b: SortDrop): boolean {
   return a.to === b.to && a.index === b.index && a.into === b.into && a.depth === b.depth;
 }
 
-/** The nearest element at or above a list that scrolls. */
-export function scrollerOf(list: HTMLElement): HTMLElement | null {
-  for (let at: HTMLElement | null = list; at; at = at.parentElement) {
-    const style = getComputedStyle(at);
-    const scrollsDown = /(auto|scroll)/.test(style.overflowY) && at.scrollHeight > at.clientHeight;
-    const scrollsAcross = /(auto|scroll)/.test(style.overflowX) && at.scrollWidth > at.clientWidth;
-    if (scrollsDown || scrollsAcross) return at;
-  }
-  return null;
-}
-
 // ---- The keyboard (#1536) ------------------------------------------------------------------------------
 //
 // With the focus on an item or inside it, or on a composite whose active item it is (a tree's host, #1533),
@@ -511,42 +304,13 @@ function fill(text: string, ...holes: (string | number)[]): string {
   return SortWords.fill(text, holes.map(String));
 }
 
-let announcer: HTMLElement | null = null;
-let instructions: HTMLElement | null = null;
-
-/** Said once through the one live region, visually hidden (`eq-announcement`, as a spreadsheet's). Words left
- * empty say nothing. A zone's carry (#2117) speaks through the same region. */
-export function announce(text: string): void {
-  if (text === '') return;
-  if (!announcer || !announcer.isConnected) {
-    announcer = document.createElement('div');
-    announcer.className = 'eq-announcement';
-    announcer.setAttribute('role', 'status');
-    announcer.setAttribute('aria-live', 'polite');
-    announcer.setAttribute('aria-atomic', 'true');
-    announcer.setAttribute('data-eq-sort-announcer', '');
-    document.body.appendChild(announcer);
-  }
-  announcer.textContent = text;
-}
-
 /** The focused control of an item says how to sort it: its description names the keys, in its list's words. */
 function describe(ev: FocusEvent): void {
   const focused = ev.target as HTMLElement | null;
   const item = (activeItemOf(focused) ?? focused)?.closest?.('[data-eq-sort-item]');
   if (!focused || !item || item.hasAttribute('data-eq-sort-off') || focused.closest(FIELD)) return;
   const said = wordsOf(listOf(item))?.instructions ?? '';
-  if (said === '') return;
-  if (!instructions || !instructions.isConnected) {
-    instructions = document.createElement('div');
-    instructions.id = 'eq-sort-instructions';
-    instructions.hidden = true;
-    document.body.appendChild(instructions);
-  }
-  instructions.textContent = said;
-  const described = (focused.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
-  if (!described.includes(instructions.id))
-    focused.setAttribute('aria-describedby', [...described, instructions.id].join(' '));
+  if (said !== '') instructions.describe(focused, said);
 }
 
 /** What a reader hears an item called: the name it was given for the steps (#1538), its own accessible name,
@@ -572,13 +336,9 @@ function listsFor(group: string, source: HTMLElement, carried: HTMLElement): HTM
   );
 }
 
-/** An item carried by the keyboard, and the way to put it back. */
-let carrying: { cancel(): void } | null = null;
-
 function onKeyDown(ev: KeyboardEvent): void {
-  if (carrying || ev.key !== ' ' || ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;
+  if (controller.refuses(ev)) return;
   const target = ev.target as Element | null;
-  if (target?.closest?.(FIELD)) return;
   // A composite keeps the focus on its one stop and names its active item: the item is that one.
   const active = activeItemOf(target);
   const item = (active ?? target)?.closest?.('[data-eq-sort-item]') as HTMLElement | null;
@@ -597,7 +357,6 @@ function intoItem(list: HTMLElement, carried: HTMLElement, into: number): HTMLEl
 }
 
 function carryByKeyboard(item: HTMLElement, source: HTMLElement, fromComposite: boolean): void {
-  const host = document;
   const id = item.getAttribute('data-eq-sort-item') ?? '';
   const from = source.getAttribute('data-eq-sort-id') ?? '';
   const group = source.getAttribute('data-eq-sort') ?? '';
@@ -703,51 +462,8 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement, fromComposite: 
     return lists[lists.indexOf(list) + step] ?? null;
   };
 
-  // The release of the Space that picked the item up, or dropped it, presses nothing.
-  const space = holdSpaceRelease(host);
-
-  // The keys are the carry's while the item is carried: an app's chord (a tree's Enter) sits them out.
-  const releaseShortcuts = holdShortcuts();
-
-  const end = (): void => {
-    releaseShortcuts();
-    space.end();
-    host.removeEventListener('keydown', key, true);
-    host.removeEventListener('pointerdown', cancel, true);
-    undim();
-    list.dispatchEvent(new CustomEvent('eq-sort-hovered', { detail: null }));
-    carrying = null;
-  };
-
-  function cancel(): void {
-    end();
-    announce(say(words?.putBack, name));
-  }
-
-  const drop = (): void => {
-    const landed = dropFor(list, id, from, othersIn(list), index, into, depth);
-    const at = list;
-    const said = sayPlace(words?.dropped, words?.droppedInto);
-    end();
-    at.dispatchEvent(new CustomEvent('eq-sort-dropped', { detail: landed }));
-    announce(said);
-    // A composite keeps the focus on its one stop, and follows its moved item itself.
-    if (fromComposite) return;
-    // The app builds the item where it went, perhaps as a new element: the keyboard follows it there.
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        const moved = Array.from(document.querySelectorAll<HTMLElement>('[data-eq-sort-item]')).find(
-          (element) => element.getAttribute('data-eq-sort-item') === id,
-        );
-        const focusable = moved?.matches('[tabindex], button, a, input, select, textarea')
-          ? moved
-          : moved?.querySelector<HTMLElement>('[tabindex], button, a, input, select, textarea');
-        focusable?.focus({ preventScroll: false });
-      }),
-    );
-  };
-
-  function key(ev: KeyboardEvent): void {
+  /** The arrows: along the list one place, across it a depth deeper or shallower or to the neighbouring list. */
+  const step = (ev: KeyboardEvent): boolean => {
     const vertical = list.getAttribute('data-eq-sort-axis') !== 'x';
     // The horizontal arrows are toward the reading end and toward its start, so they swap where the list reads
     // right to left: along a horizontal list (next and previous) and across a vertical one (deeper and shallower).
@@ -759,38 +475,40 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement, fromComposite: 
     switch (ev.key) {
       case next:
         stepAlong(1);
-        break;
+        return true;
       case previous:
         stepAlong(-1);
-        break;
+        return true;
       case across:
       case back: {
-        const step = ev.key === across ? 1 : -1;
-        if (stepDepth(step)) break;
-        const target = neighbour(step);
+        const way = ev.key === across ? 1 : -1;
+        if (stepDepth(way)) return true;
+        const target = neighbour(way);
         if (target) moveTo(target, index);
-        break;
+        return true;
       }
-      case ' ':
-      case 'Enter':
-        if (ev.key === ' ') space.pressed();
-        drop();
-        break;
-      case 'Escape':
-        cancel();
-        break;
-      case 'Tab':
-        // The focus is leaving: the item goes back, and Tab goes on.
-        cancel();
-        return;
       default:
-        return;
+        return false;
     }
-    ev.preventDefault();
-    ev.stopImmediatePropagation();
-  }
+  };
 
-  carrying = { cancel };
-  host.addEventListener('keydown', key, true);
-  host.addEventListener('pointerdown', cancel, true);
+  const drop = (carry: KeyboardCarry): void => {
+    const landed = dropFor(list, id, from, othersIn(list), index, into, depth);
+    const at = list;
+    const said = sayPlace(words?.dropped, words?.droppedInto);
+    carry.end();
+    at.dispatchEvent(new CustomEvent('eq-sort-dropped', { detail: landed }));
+    announce(said);
+    // A composite keeps the focus on its one stop, and follows its moved item itself.
+    if (!fromComposite) followItem('data-eq-sort-item', id);
+  };
+
+  // The keys are the carry's while the item is carried: an app's chord (a tree's Enter) sits them out.
+  new KeyboardCarry(controller, {
+    undim,
+    leave: () => list.dispatchEvent(new CustomEvent('eq-sort-hovered', { detail: null })),
+    step,
+    drop,
+    putBack: () => say(words?.putBack, name),
+  });
 }

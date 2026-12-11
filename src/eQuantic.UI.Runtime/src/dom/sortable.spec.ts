@@ -18,7 +18,8 @@ import { SortPlacement } from '../shared/components/SortPlacement';
 import { SortWords } from '../shared/components/SortWords';
 import { AppThemeExtensions, SortableTheme } from '../shared/theme-slots';
 import { num, tokenValue } from '../shared/css-values';
-import { keepDimmed, resetSortableController } from './sortable';
+import { keepDimmed } from './carry';
+import { resetSortableController } from './sortable';
 
 setPhotonTheme(photonTheme);
 

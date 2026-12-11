@@ -85,7 +85,6 @@ src/eQuantic.UI.Primitives/Elements/ComponentElement.cs  src/eQuantic.UI.Primiti
 src/eQuantic.UI.Runtime/src/core/component.ts  src/eQuantic.UI.Runtime/src/core/component.ts  13  not looked at yet
 src/eQuantic.UI.Runtime/src/dev/error-overlay.ts  src/eQuantic.UI.Runtime/src/dev/error-overlay.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/dev/stack-remapper.ts  src/eQuantic.UI.Runtime/src/dev/stack-remapper.ts  1  not looked at yet
-src/eQuantic.UI.Runtime/src/dom/drop-zone.ts  src/eQuantic.UI.Runtime/src/dom/sortable.ts  66  not looked at yet
 src/eQuantic.UI.Runtime/src/dom/reconciler.ts  src/eQuantic.UI.Runtime/src/dom/reconciler.ts  2  not looked at yet
 src/eQuantic.UI.Runtime/src/dom/sortable.ts  src/eQuantic.UI.Runtime/src/dom/sortable.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/router/navigator.ts  src/eQuantic.UI.Runtime/src/shared/devices/file-saver.ts  1  not looked at yet
