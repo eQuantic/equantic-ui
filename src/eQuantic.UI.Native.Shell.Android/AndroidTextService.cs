@@ -236,15 +236,18 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
         // engine lays a fake bold over a face asked for 200 above that weight, and a file the catalog
         // weighs at 700 that declares 400 drew bolder than on every other target (#1109). A heavier
         // weight than a lighter file sets is asked for as it is, and the fake bold is what it lacks.
+        // Below Android 9 a variable file is asked for without the bold style, which would have Android lay a synthetic
+        // bold over the instance its axis sets.
         if (OperatingSystem.IsAndroidVersionAtLeast(28))
             paint.SetTypeface(Typeface.Create(baseFace, asked, italic));
         else
-            paint.SetTypeface(Typeface.Create(baseFace, style));
+            paint.SetTypeface(Typeface.Create(baseFace,
+                variable is null ? style : italic ? TypefaceStyle.Italic : TypefaceStyle.Normal));
         // A variable file is set at the weight on its wght axis, clamped to the range the family's catalog gives the
         // file, as CoreText's variation attribute does on the Mac, DirectWrite's axis values on Windows and a
-        // browser from an @font-face range (#1061). The paint's variation settings are Android 8's (API 26); below
-        // it the file's default instance is drawn, as before.
-        if (variable is not null && OperatingSystem.IsAndroidVersionAtLeast(26))
+        // browser from an @font-face range (#1061), on every Android the shell supports (API 26, the paint's
+        // variation settings, is its floor).
+        if (variable is not null)
             paint.SetFontVariationSettings(FormattableString.Invariant(
                 $"'wght' {Math.Clamp((int)weight, variable.MinWeight, variable.MaxWeight)}"));
         _paints[(size, weight, mono, italic, family)] = paint;

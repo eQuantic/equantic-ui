@@ -15,7 +15,7 @@ Measured on an Android 15 emulator (API 35), with the variable test face that `F
 
 - `AndroidTextService.PaintFor` sets a variable file's `wght` axis on the paint (`Paint.setFontVariationSettings`, API 26). The weight asked is clamped to the range the family's catalog gives the file, as DirectWrite and CoreText clamp it.
 - The typeface is asked for at the weight it reads in the file, its default instance. minikin compares the weight asked with that one, and would otherwise lay a fake bold over the instance the axis sets.
-- Below API 26 the file's own instance is drawn, as before.
+- Below Android 9 the typeface is asked for without the bold style, for the same reason.
 
 For a developer: a theme whose family ships a variable file draws each weight at that weight on Android too, with nothing to declare.
 

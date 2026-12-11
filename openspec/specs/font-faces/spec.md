@@ -283,9 +283,10 @@ axis at the weight asked, clamped to that range, as the Apple shell and the web 
 
 ### Requirement: Android sets a variable face on its weight axis
 
-From Android 8 (API 26), text in a shipped family whose chosen file covers a range of weights SHALL be set with the
+On Android, text in a shipped family whose chosen file covers a range of weights SHALL be set with the
 file's `wght` axis at the weight asked, clamped to that range, as Apple, Windows and the web set it. The typeface
-SHALL be asked for at the weight it reads in the file, so no fake bold is laid over the instance the axis sets.
+SHALL be asked for at the weight it reads in the file, and below Android 9 without the bold style, so no fake bold
+is laid over the instance the axis sets.
 
 #### Scenario: Six weights along the axis
 
