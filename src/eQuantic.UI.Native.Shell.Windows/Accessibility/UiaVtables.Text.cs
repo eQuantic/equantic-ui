@@ -26,9 +26,21 @@ internal static unsafe partial class UiaVtables
     {
         var entries = (ComWrappers.ComInterfaceEntry*)RuntimeHelpers.AllocateTypeAssociatedMemory(
             typeof(UiaVtables), sizeof(ComWrappers.ComInterfaceEntry) * RangeCount);
-        entries[0] = new() { IID = TextRangeProvider, Vtable = TextRangeTable() };
+        RangeVtable = TextRangeTable();
+        entries[0] = new() { IID = TextRangeProvider, Vtable = RangeVtable };
         return entries;
     }
+
+    /// <summary>
+    /// The table every range this bridge hands out points at, set once by <see cref="BuildRanges"/>: a range a client
+    /// passes back is one of ours only when its first word is this table. No initializer, so the file order of the
+    /// partial class cannot reset it after <see cref="BuildRanges"/> ran.
+    /// </summary>
+    private static IntPtr RangeVtable;
+
+    /// <summary>Whether <paramref name="pointer"/> is a range this bridge handed out, and not another provider's
+    /// interface, which reading as ours would take for an object it is not.</summary>
+    internal static bool IsOurRange(IntPtr pointer) => pointer != IntPtr.Zero && *(IntPtr*)pointer == RangeVtable;
 
     /// <summary>A range as an <c>ITextRangeProvider</c>, or zero for none.</summary>
     private static IntPtr RangeOut(UiaTextRange? range) => UiaComWrappers.Interface(range, TextRangeProvider);
@@ -41,7 +53,7 @@ internal static unsafe partial class UiaVtables
     /// <summary>The range behind an <c>ITextRangeProvider</c> a client handed back: one of this bridge's, or a refusal.</summary>
     private static UiaTextRange RangeIn(IntPtr pointer)
     {
-        if (pointer == IntPtr.Zero) throw new COMException("UI Automation error: no range", unchecked((int)0x80070057));
+        if (!IsOurRange(pointer)) throw new COMException("UI Automation error: not a range of this window", unchecked((int)0x80070057));
         return Range(pointer);
     }
 
@@ -165,7 +177,7 @@ internal static unsafe partial class UiaVtables
 
     [UnmanagedCallersOnly]
     private static int RangeCompare(IntPtr self, IntPtr other, int* result) =>
-        ReadRange(self, result, range => other != IntPtr.Zero && range.Compare(Range(other)) ? 1 : 0);
+        ReadRange(self, result, range => IsOurRange(other) && range.Compare(Range(other)) ? 1 : 0);
 
     [UnmanagedCallersOnly]
     private static int RangeCompareEndpoints(IntPtr self, int endpoint, IntPtr target, int targetEndpoint, int* result) =>

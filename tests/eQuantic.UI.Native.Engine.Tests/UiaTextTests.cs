@@ -226,6 +226,35 @@ public class UiaTextTests
     }
 
     [Fact]
+    public unsafe void AnInterfaceThatIsNoRangeOfOurs_IsRefusedWhereARangeIsAsked_AndNeverReadAsOne()
+    {
+        var host = Open(new TextEntry("Ada", _ => { }) { Label = "Name" });
+        var tree = new UiaTree(host, () => new UiaScreen(0, 0, 1));
+        tree.Read();
+        var element = tree.Find(Field(host, "Name").Id)!;
+        var range = UiaComWrappers.Interface(element.DocumentRange, UiaVtables.TextRangeProvider);
+        var simple = UiaComWrappers.Interface(element, UiaVtables.Simple);
+        try
+        {
+            UiaVtables.IsOurRange(range).Should().BeTrue();
+            UiaVtables.IsOurRange(simple).Should().BeFalse("an element's interface is a pointer UI Automation could hand back");
+
+            var slots = *(IntPtr**)range;
+            int compared;
+            ((delegate* unmanaged<IntPtr, int, IntPtr, int, int*, int>)slots[5])(range, 0, simple, 0, &compared)
+                .Should().Be(unchecked((int)0x80070057), "CompareEndpoints against no range of ours is an invalid argument");
+            int same;
+            ((delegate* unmanaged<IntPtr, IntPtr, int*, int>)slots[4])(range, simple, &same).Should().Be(0);
+            same.Should().Be(0, "a range is never the same as something that is not one");
+        }
+        finally
+        {
+            Marshal.Release(range);
+            Marshal.Release(simple);
+        }
+    }
+
+    [Fact]
     public void SelectingInACodeSurface_IsRefused_AndLeavesTheKeyboardWhereItWas()
     {
         var controller = new eQuantic.UI.Code.CodeEditorController("let x = 1", eQuantic.UI.Code.CodeLanguages.PlainText)
