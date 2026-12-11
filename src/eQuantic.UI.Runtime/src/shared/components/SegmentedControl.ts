@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, Adjustable, Box, BoxStyle, BuildContext, ControlMetrics, CornerRadii, EdgeInsets, Flexible, Motion, Pressable, Row, SegmentedTheme, SizeValue, StatelessComponent, Text, TransitionSpec, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, Adjustable, Box, BoxStyle, BuildContext, ControlMetrics$height, ControlMetrics$labelSize, ControlMetrics$paddingX, ControlMetrics$radius, CornerRadii, EdgeInsets, Flexible, Motion, Pressable, Row, SegmentedTheme, SizeValue, StatelessComponent, Text, TransitionSpec, VisualNode } from "../runtime-exports";
 
 export class SegmentedControl extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.SegmentedControl';
@@ -34,17 +34,17 @@ export class SegmentedControl extends StatelessComponent {
         let theme = context.theme;
         let slot = SegmentedTheme.merge(theme.segmented, this.style);
         let ladder = (slot?.controls ?? null);
-        let height = ControlMetrics.height(context, this.size, ladder);
+        let height = ControlMetrics$height(context, this.size, ladder);
         let inset = slot?.inset ?? 3;
-        let trackRadius = ControlMetrics.radius(context, this.size, ladder);
+        let trackRadius = ControlMetrics$radius(context, this.size, ladder);
         let row = new Row(0, 'start', 'center', false, null, null, { width: this.stretch ? SizeValue.fill : SizeValue.hug, height: SizeValue.fill, cross: 'stretch' });
         for (let i = 0; i < $eq.collections.count(this.segments); i = i + 1 | 0) {
             let index = i;
             let selected = index === this.selectedIndex;
             let label = new Row(0, 'start', 'center', false, null, null, { width: this.stretch ? SizeValue.fill : SizeValue.hug, height: SizeValue.fill, main: 'center', cross: 'center' });
             let builder: any; 
-            if ((builder = this.segmentBuilder) != null) label.add(builder(index)); else label.add(new Text($eq.collections.item(this.segments, index), 'label', selected ? theme.textPrimary : theme.textSecondary, 1, null, false, false, null, 0, { styleOverride: theme.type('label').withSize(ControlMetrics.labelSize(context, this.size, ladder)), transition: TransitionSpec.of(1, Motion.press) }));
-            let segment = new Box(new BoxStyle({ width: this.stretch ? SizeValue.fill : SizeValue.hug, height: SizeValue.fill, padding: this.stretch ? new EdgeInsets() : EdgeInsets.symmetric(ControlMetrics.paddingX(context, this.size, ladder), 0), background: selected ? slot?.thumbFill ?? theme.surface : null, foreground: selected ? theme.textPrimary : theme.textSecondary, cornerRadius: new CornerRadii(Math.fround(trackRadius - inset)), elevation: selected ? slot?.thumbElevation ?? 1 : 0, transition: TransitionSpec.of(1 | 8, Motion.press) }), label);
+            if ((builder = this.segmentBuilder) != null) label.add(builder(index)); else label.add(new Text($eq.collections.item(this.segments, index), 'label', selected ? theme.textPrimary : theme.textSecondary, 1, null, false, false, null, 0, { styleOverride: theme.type('label').withSize(ControlMetrics$labelSize(context, this.size, ladder)), transition: TransitionSpec.of(1, Motion.press) }));
+            let segment = new Box(new BoxStyle({ width: this.stretch ? SizeValue.fill : SizeValue.hug, height: SizeValue.fill, padding: this.stretch ? new EdgeInsets() : EdgeInsets.symmetric(ControlMetrics$paddingX(context, this.size, ladder), 0), background: selected ? slot?.thumbFill ?? theme.surface : null, foreground: selected ? theme.textPrimary : theme.textSecondary, cornerRadius: new CornerRadii(Math.fround(trackRadius - inset)), elevation: selected ? slot?.thumbElevation ?? 1 : 0, transition: TransitionSpec.of(1 | 8, Motion.press) }), label);
             let press = new Pressable(segment, this.disabled || selected ? null : () => this.onChanged?.(index), { disabled: this.disabled, label: $eq.collections.item(this.segments, index), role: 'radio', selected: selected });
             row.add(this.stretch ? new Flexible(press, 1) : press);
         }

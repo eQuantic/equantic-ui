@@ -1,0 +1,6 @@
+import { DropZone, SdkStrings, Size, VisualNode, ZoneAnnouncements, ZoneDrop } from "../runtime-exports";
+
+export function UI$dropZone(child: VisualNode, id: string, onDropped: (zoneDrop: ZoneDrop) => void, announcements: ZoneAnnouncements | null = null, group: string = '', step: Size = new Size(), onHovered: ((zoneDrop: ZoneDrop | null) => void) | null = null, accepts: ((value: ZoneDrop) => boolean) | null = null, describes: ((value: ZoneDrop) => string) | null = null, enabled: boolean = true, label: string = '') {
+    return new DropZone(child, id, onDropped, announcements ?? SdkStrings.zones, { group: group, step: step, onHovered: onHovered, accepts: accepts, describes: describes, enabled: enabled, label: label });
+}
+

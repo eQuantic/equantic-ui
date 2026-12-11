@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SortPlacement$siblings.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Sorting/SortPlacement.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA0MI;IAEI;IACA;IACA;QAEI;YAEI,yDAA4B;YAC5B;;QAEJ,+CAAwB;;IAE5B;IACA;QAEI,+CAAwB;;IAE5B"
+}

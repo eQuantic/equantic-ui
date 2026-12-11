@@ -24,9 +24,16 @@
  * event on the zone's element, which the lowering turns into the C# callback. The controller never applies a drop: the
  * place is the app's, and the next build shows where the item went.
  */
-import { SortPlacement } from '../shared/components/SortPlacement';
-import { SortWords } from '../shared/components/SortWords';
-import { ZonePlacement } from '../shared/components/ZonePlacement';
+import { SortPlacement$edgeScroll } from '../shared/components/SortPlacement$edgeScroll';
+import { SortPlacement$holdMs } from '../shared/components/SortPlacement$holdMs';
+import { SortPlacement$pickUpTravel } from '../shared/components/SortPlacement$pickUpTravel';
+import { SortPlacement$tilt } from '../shared/components/SortPlacement$tilt';
+import { SortPlacement$tiltMax } from '../shared/components/SortPlacement$tiltMax';
+import { SortPlacement$tiltRestMs } from '../shared/components/SortPlacement$tiltRestMs';
+import { SortWords$fill } from '../shared/components/SortWords$fill';
+import { ZonePlacement$keyStep } from '../shared/components/ZonePlacement$keyStep';
+import { ZonePlacement$neighbour } from '../shared/components/ZonePlacement$neighbour';
+import { ZonePlacement$place } from '../shared/components/ZonePlacement$place';
 import { Point, Rect, Size, ZoneAnnouncements, ZoneDrop } from '../shared/value-types';
 import { followPointer, pointerDownDelegate } from './pointer-gesture';
 import { readsRightToLeft } from './reading-direction';
@@ -98,7 +105,7 @@ function dropIn(
   const rtl = readsRightToLeft(zone);
   // Under rtl the reading start is the zone's right edge, and an item's start is its own right edge.
   const start = rtl ? box.right - (left + size.width) : left - box.left;
-  const position = ZonePlacement.place(
+  const position = ZonePlacement$place(
     start,
     top - box.top,
     size,
@@ -203,15 +210,15 @@ function onPointerDown(down: PointerEvent): void {
   const scroll = (): void => {
     frame = requestAnimationFrame(scroll);
     // A pointer that stopped lets the copy stand up again.
-    if (copy && leans && performance.now() - movedAt > SortPlacement.tiltRestMs)
+    if (copy && leans && performance.now() - movedAt > SortPlacement$tiltRestMs)
       copy.style.setProperty('rotate', '0deg');
     const over = landing ? landing.zone : source;
     if (!scrollers.has(over)) scrollers.set(over, scrollerOf(over));
     const scroller = scrollers.get(over) ?? null;
     if (!scroller) return;
     const edges = scroller.getBoundingClientRect();
-    const downward = SortPlacement.edgeScroll(pointer.y, edges.top, edges.bottom);
-    const across = SortPlacement.edgeScroll(pointer.x, edges.left, edges.right);
+    const downward = SortPlacement$edgeScroll(pointer.y, edges.top, edges.bottom);
+    const across = SortPlacement$edgeScroll(pointer.x, edges.left, edges.right);
     if (downward === 0 && across === 0) return;
     scroller.scrollBy(across, downward);
     place();
@@ -249,8 +256,8 @@ function onPointerDown(down: PointerEvent): void {
           ? undefined
           : (ev) =>
               Math.hypot(ev.clientX - down.clientX, ev.clientY - down.clientY) >
-              SortPlacement.pickUpTravel,
-      holdMs: down.pointerType === 'touch' ? SortPlacement.holdMs : undefined,
+              SortPlacement$pickUpTravel,
+      holdMs: down.pointerType === 'touch' ? SortPlacement$holdMs : undefined,
       armed: () => {
         copy = lift(item, look, MARKS);
         undim = keepDimmed(item, 'data-eq-zone-item', LIFTED, look);
@@ -264,10 +271,10 @@ function onPointerDown(down: PointerEvent): void {
         if (copy) {
           copy.style.transform = `translate(${ev.clientX - down.clientX}px, ${ev.clientY - down.clientY}px)`;
           if (leans) {
-            const angle = SortPlacement.tilt(
+            const angle = SortPlacement$tilt(
               ev.clientX - pointer.x,
               now - movedAt,
-              look.maxLean ?? SortPlacement.tiltMax,
+              look.maxLean ?? SortPlacement$tiltMax,
             );
             if (angle !== null) copy.style.setProperty('rotate', `${angle}deg`);
           }
@@ -391,7 +398,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
   // One carry, one voice: every step is said in the words of the zone the item was picked up from.
   const words = wordsOf(source);
   const say = (text: string | undefined, place: string): string =>
-    words && text ? SortWords.fill(text, [name, place]) : '';
+    words && text ? SortWords$fill(text, [name, place]) : '';
   const box = item.getBoundingClientRect();
   const size = new Size(box.width, box.height);
 
@@ -399,7 +406,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
    * its centre. */
   const dropAt = (zone: HTMLElement, x: number, y: number): ZoneDrop => {
     const edges = zone.getBoundingClientRect();
-    const position = ZonePlacement.place(
+    const position = ZonePlacement$place(
       x,
       y,
       size,
@@ -438,8 +445,8 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
     const step = stepOf(within);
     const moved =
       across !== 0
-        ? ZonePlacement.keyStep(at.position.x, across, bounds.width, size.width, step.width)
-        : ZonePlacement.keyStep(at.position.y, down, bounds.height, size.height, step.height);
+        ? ZonePlacement$keyStep(at.position.x, across, bounds.width, size.width, step.width)
+        : ZonePlacement$keyStep(at.position.y, down, bounds.height, size.height, step.height);
     if (moved !== null)
       return [
         within,
@@ -452,7 +459,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
       const b = each.getBoundingClientRect();
       return new Rect(rtl ? -b.right : b.left, b.top, b.width, b.height);
     });
-    const index = ZonePlacement.neighbour(boxes, zones.indexOf(within), across, down);
+    const index = ZonePlacement$neighbour(boxes, zones.indexOf(within), across, down);
     if (index < 0) return null;
     return [zones[index], dropAt(zones[index], at.position.x, at.position.y)];
   };

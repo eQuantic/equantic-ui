@@ -852,6 +852,12 @@ screen composes both identically.
   naming any new one. An app's component that declares a static member gets a `global using` alias
   from the generator, so `ProductEditor.Toggled(…)` reads from any namespace (#1781), except where a
   file imports another type of its name, which the alias would capture.
+- A factory class is a static class that holds no state, and eqc writes such a class as FUNCTIONS (#2196): one
+  module per method, exporting `Class$method` (`UI$button`), and one per constant. A call imports the
+  function it calls, so a page that writes `Button(…)` reaches `Button` and not the whole surface, in the
+  SDK's `UI` and `ChartsUI`, the app's generated `AppUI` and any static class of the app's own or a
+  referenced project's. A class with a static field, a property, an event, a static constructor or a type
+  parameter keeps one class (`StaticFunctions`, decided by the symbol, whether it is source or a reference).
 - eqc reads FILES, so generated sources must be on disk (`EmitCompilerGeneratedFiles`) and scoped
   to the configuration being built (`--generated`), or types arrive twice and resolve to neither.
   eqc takes that list from `ProjectCompilationHelper.GetCompilationUnits` and walks for nothing

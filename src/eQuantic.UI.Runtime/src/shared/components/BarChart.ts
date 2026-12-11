@@ -1,4 +1,4 @@
-import { $eq, BarChartLayout, Box, BoxStyle, BuildContext, Button, Canvas, CanvasPointer, CategoryAxis, ChartSeries, Column, CornerRadii, DataColumn, DataRow, DataTable, EdgeInsets, Flexible, GridTrack, Point, Positioned, Pressable, Rect, Row, SdkStrings, SizeValue, Stack, StatefulComponent, Text, UiComponent, ValueAxis, ValueTicks, VisualNode } from "../runtime-exports";
+import { $eq, BarChartLayout$hitTest, BarChartLayout$solve, BarChartLayout$tickOffset, BarChartLayout$ticks, Box, BoxStyle, BuildContext, Button, Canvas, CanvasPointer, CategoryAxis, ChartSeries, Column, CornerRadii, DataColumn, DataRow, DataTable, EdgeInsets, Flexible, GridTrack, Point, Positioned, Pressable, Rect, Row, SdkStrings, SizeValue, Stack, StatefulComponent, Text, UiComponent, ValueAxis, ValueTicks, VisualNode } from "../runtime-exports";
 
 export class BarChart extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Charts.BarChart';
@@ -142,7 +142,7 @@ export class BarChart extends StatefulComponent {
         let plotRow = new Row(0, 'start', 'stretch');
         let axisRow = new Row(0, 'start', 'start');
         if (vertical) {
-            let ticks = BarChartLayout.ticks(this._series, this.visible(), $eq.collections.count(this._categories.categories), this._layout, this._values);
+            let ticks = BarChartLayout$ticks(this._series, this.visible(), $eq.collections.count(this._categories.categories), this._layout, this._values);
             let band = BarChart.valueBandWidth(this._values, ticks);
             plotRow.add(this.valueLabelsBeside(context, ticks, band));
             plotRow.add(new Flexible(stack));
@@ -165,7 +165,7 @@ export class BarChart extends StatefulComponent {
         let lineHeight = Math.fround(theme.type('caption').lineHeight * context.typeScale);
         let stack = new Stack('topStart', { width: SizeValue.fixed(band), height: SizeValue.fixed(this._plotHeight) });
         for (let i = 0; i < ticks.count; i = i + 1 | 0) {
-            let y = Math.fround(this._plotHeight - BarChartLayout.tickOffset(ticks, i, this._plotHeight));
+            let y = Math.fround(this._plotHeight - BarChartLayout$tickOffset(ticks, i, this._plotHeight));
             let label = new Box(new BoxStyle({ width: SizeValue.fixed(Math.fround(band - 4)) }), new Text(this._values.label(ticks.at(i)), 'caption', theme.textMuted, 1, 'end', false, true));
             stack.add(new Positioned(label, Math.fround(y - Math.fround(lineHeight / 2)), null, null, 0));
         }
@@ -194,7 +194,7 @@ export class BarChart extends StatefulComponent {
     }
 
     valueLabelsBelow(theme: any) {
-        let ticks = BarChartLayout.ticks(this._series, this.visible(), $eq.collections.count(this._categories.categories), this._layout, this._values);
+        let ticks = BarChartLayout$ticks(this._series, this.visible(), $eq.collections.count(this._categories.categories), this._layout, this._values);
         let row = new Row(0, 'spaceBetween');
         for (let i = 0; i < ticks.count; i = i + 1 | 0) {
             row.add(new Text(this._values.label(ticks.at(i)), 'caption', theme.textMuted, 1, null, false, true));
@@ -215,7 +215,7 @@ export class BarChart extends StatefulComponent {
         let theme = this._theme;
         if (theme == null) return;
         let vertical = this._orientation === 'vertical';
-        let geometry = BarChartLayout.solve(this._series, this.visible(), $eq.collections.count(this._categories.categories), this._layout, this._orientation, this._values, p.size.width, p.size.height);
+        let geometry = BarChartLayout$solve(this._series, this.visible(), $eq.collections.count(this._categories.categories), this._layout, this._orientation, this._values, p.size.width, p.size.height);
         this._geometry = geometry;
         for (let i = 0; i < geometry.ticks.count; i = i + 1 | 0) {
             let at = geometry.tickPosition(i);
@@ -246,7 +246,7 @@ export class BarChart extends StatefulComponent {
     pointer(pointer: CanvasPointer) {
         let geometry = this._geometry;
         if (geometry == null) return;
-        let hit = BarChartLayout.hitTest(geometry, pointer.x, pointer.y);
+        let hit = BarChartLayout$hitTest(geometry, pointer.x, pointer.y);
         if (hit < 0 && this._hover < 0) return;
         this.setState(() => {
             this._hover = hit;

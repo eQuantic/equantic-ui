@@ -1,0 +1,6 @@
+import { $HitTestBehaviorValue, Listener, PointerEvent, VisualNode } from "../runtime-exports";
+
+export function UI$listener(child: VisualNode, onPointerDown: ((pointerEvent: PointerEvent) => void) | null = null, onPointerMove: ((pointerEvent: PointerEvent) => void) | null = null, onPointerUp: ((pointerEvent: PointerEvent) => void) | null = null, onPointerCancel: ((pointerEvent: PointerEvent) => void) | null = null, onPointerHover: ((pointerEvent: PointerEvent) => void) | null = null, onPointerScroll: ((pointerEvent: PointerEvent) => void) | null = null, behavior: $HitTestBehaviorValue = 'deferToChild') {
+    return new Listener(child, { onPointerDown: onPointerDown, onPointerMove: onPointerMove, onPointerUp: onPointerUp, onPointerCancel: onPointerCancel, onPointerHover: onPointerHover, onPointerScroll: onPointerScroll, behavior: behavior });
+}
+

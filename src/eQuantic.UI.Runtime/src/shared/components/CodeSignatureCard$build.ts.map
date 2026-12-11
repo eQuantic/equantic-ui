@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CodeSignatureCard$build.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/CodeSignatureCard.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA0BI;IAGI;IACA;IACA;IAEA;IACA;IACA;IAEA;IACA;IACA;IAEA;IACA,sBAAuB;IACvB;IAAA,sGACI;IACJ;IAEA;IACA;IACA;IAMA,wBACI;IACJ;IAEA;QAEI;QACA;;IAMJ;IAAA;QAEI;QACA;;IAGJ"
+}

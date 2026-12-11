@@ -18,7 +18,7 @@ import { setPhotonTheme } from './photon-context';
 import { Column, Text, TextEntry } from './vocabulary';
 import { TextInput } from './components/TextInput';
 import { SearchField } from './components/SearchField';
-import { UI } from './components/UI';
+import { UI$textInput } from './components/UI$textInput';
 
 setPhotonTheme(photonTheme);
 
@@ -472,7 +472,7 @@ describe('a text input hands its formatter to its entry (#1974)', () => {
     const second = formatter();
     // Through the factory a page calls, which hands the formatter on as the C# one does.
     const field = (formatter: unknown) =>
-      UI.textInput('', () => {}, Text.fromString('CPF') as never, null, null, null, null, 'large', null, 'text', null, null, null, null, formatter);
+      UI$textInput('', () => {}, Text.fromString('CPF') as never, null, null, null, null, 'large', null, 'text', null, null, null, null, formatter);
     const kept = field(first);
     expect(entryOf(kept).formatter).toBe(first);
     kept.adoptConfig(field(second));

@@ -149,13 +149,12 @@ public class AppValueTypeImportTests
             var compilation = CSharpCompilation.Create("App", trees, references,
                 new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-            var resolver = new ComponentDependencyResolver();
+            var resolver = new ComponentDependencyResolver(compilation);
             resolver.ScanSourceDirectories([dir]);
             var compiler = new ComponentCompiler();
             compiler.SetProjectCompilation(compilation);
             compiler.SetDependencyResolver(resolver);
-            var result = compiler.CompileFile(Path.Combine(dir, component + ".cs"))
-                .Single(r => r.ComponentName == component);
+            var result = ProjectProbe.Module(compiler.CompileFile(Path.Combine(dir, component + ".cs")), component);
             result.Success.Should().BeTrue(string.Join("; ", result.Errors.Select(e => e.Message)));
             return result.TypeScript;
         }

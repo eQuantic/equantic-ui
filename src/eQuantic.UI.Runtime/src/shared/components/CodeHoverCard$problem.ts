@@ -1,0 +1,12 @@
+import { $eq, Box, BoxStyle, CodeDiagnostic, CodeHoverCard$mark, CodeHoverCard$origin, CodeHoverCard$said, CodeHoverCard$severityColor, CornerRadii, EdgeInsets, Flexible, Row, SizeValue, Text, TextRun, TypeStyle } from "../runtime-exports";
+
+export function CodeHoverCard$problem(theme: any, problem: CodeDiagnostic, prose: TypeStyle, proseLine: number, lines: number) {
+    let runs = [new TextRun(problem.message, theme.textPrimary)];
+    let origin: any; 
+    if ((origin = CodeHoverCard$origin(problem)) != null) $eq.collections.listAdd(runs, new TextRun(`  ${origin}`, theme.textMuted));
+    let row = new Row(4, 'start', 'start', false, null, null, { width: SizeValue.fill });
+    row.add(new Box(new BoxStyle({ width: CodeHoverCard$mark, padding: new EdgeInsets(0, Math.max(0, Math.fround(Math.fround(proseLine - CodeHoverCard$mark) / 2)), 0, 0) }), new Box(new BoxStyle({ width: CodeHoverCard$mark, height: CodeHoverCard$mark, cornerRadius: new CornerRadii(Math.fround(CodeHoverCard$mark / 2)), background: CodeHoverCard$severityColor(theme, problem.severity) }))));
+    row.add(new Flexible(new Text(CodeHoverCard$said(problem), 'labelSmall', theme.textPrimary, lines, null, false, false, null, 0, { styleOverride: prose, spans: runs })));
+    return row;
+}
+

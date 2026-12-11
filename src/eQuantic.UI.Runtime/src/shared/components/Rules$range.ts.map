@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "Rules$range.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Forms/FormModel.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA4DI;IACI;QAEI,wBAAuB;QACvB;QAAA;KAHJ"
+}

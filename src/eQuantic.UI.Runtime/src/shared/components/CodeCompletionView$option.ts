@@ -1,0 +1,20 @@
+import { Box, BoxStyle, CodeBlock$CodeMetrics, CodeCompletionMatch, CodeCompletionView$cellsOf, CodeCompletionView$fit, CodeCompletionView$glyph, CodeCompletionView$marked, EdgeInsets, Flexible, Pressable, Row, SizeValue, Spacer, StyleDiff, Text } from "../runtime-exports";
+
+export function CodeCompletionView$option(theme: any, metrics: CodeBlock$CodeMetrics, match: CodeCompletionMatch, selected: boolean, columns: number, pressed: () => void) {
+    let item = match.item;
+    let ink = selected ? theme.colors('primary').onSubtle : theme.textPrimary;
+    let label = CodeCompletionView$fit(item.label, columns);
+    let row = new Row(4, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill });
+    row.add(CodeCompletionView$glyph(theme, metrics, item.kind));
+    row.add(new Text(label, 'labelSmall', ink, 1, null, false, false, null, 0, { mono: true, styleOverride: metrics.style, spans: CodeCompletionView$marked(label, match.highlights, ink, theme.colors('primary').base) }));
+    let room = (columns - CodeCompletionView$cellsOf(label) | 0) - 2 | 0;
+    let said: any; 
+    let detail = (($0) => (($0 != null && $0.length > 0) && (said = $0, true)))(item.detail) && room >= 2 ? CodeCompletionView$fit(said, room) : null;
+    if (!(detail == null)) {
+        row.add(new Flexible(new Spacer()));
+        row.add(new Text(detail, 'labelSmall', theme.textMuted, 1, null, false, false, null, 0, { mono: true, styleOverride: metrics.style }));
+    }
+    let whole: any; 
+    return new Pressable(new Box(new BoxStyle({ width: SizeValue.fill, height: metrics.lineHeight, padding: EdgeInsets.symmetric(8, 0), background: selected ? theme.colors('primary').subtle : null, hover: selected ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row), pressed, { role: 'option', selected: selected, canRequestFocus: false, label: (($0) => (($0 != null && $0.length > 0) && (whole = $0, true)))(item.detail) ? item.label + ', ' + whole : item.label });
+}
+

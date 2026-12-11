@@ -24,8 +24,25 @@
  * reading end as deeper; the keyboard's arrows along a horizontal list swap. The carried copy's position, its lean and
  * the edge scroll stay physical on purpose: they follow the finger on the screen.
  */
-import { SortPlacement } from '../shared/components/SortPlacement';
-import { SortWords } from '../shared/components/SortWords';
+import { SortPlacement$copyElevation } from '../shared/components/SortPlacement$copyElevation';
+import { SortPlacement$copyOpacity } from '../shared/components/SortPlacement$copyOpacity';
+import { SortPlacement$depths } from '../shared/components/SortPlacement$depths';
+import { SortPlacement$edgeScroll } from '../shared/components/SortPlacement$edgeScroll';
+import { SortPlacement$hasDepths } from '../shared/components/SortPlacement$hasDepths';
+import { SortPlacement$holdMs } from '../shared/components/SortPlacement$holdMs';
+import { SortPlacement$keyDepth } from '../shared/components/SortPlacement$keyDepth';
+import { SortPlacement$keyStep } from '../shared/components/SortPlacement$keyStep';
+import { SortPlacement$liftedOpacity } from '../shared/components/SortPlacement$liftedOpacity';
+import { SortPlacement$look } from '../shared/components/SortPlacement$look';
+import { SortPlacement$pickUpTravel } from '../shared/components/SortPlacement$pickUpTravel';
+import { SortPlacement$place } from '../shared/components/SortPlacement$place';
+import { SortPlacement$siblings } from '../shared/components/SortPlacement$siblings';
+import { SortPlacement$step } from '../shared/components/SortPlacement$step';
+import { SortPlacement$tilt } from '../shared/components/SortPlacement$tilt';
+import { SortPlacement$tiltMax } from '../shared/components/SortPlacement$tiltMax';
+import { SortPlacement$tiltRestMs } from '../shared/components/SortPlacement$tiltRestMs';
+import { SortPlacement$wanted } from '../shared/components/SortPlacement$wanted';
+import { SortWords$fill } from '../shared/components/SortWords$fill';
 import { SortAnnouncements, SortDrop } from '../shared/value-types';
 import { SortableTheme } from '../shared/theme-slots';
 import { getPhotonTheme } from '../shared/photon-context';
@@ -74,7 +91,7 @@ function itemsOf(list: HTMLElement): HTMLElement[] {
 /** How far across the axis one depth of a list's items is indented, or 0 for a list without depths (#1594). */
 function indentOf(list: HTMLElement): number {
   const indent = Number(list.getAttribute('data-eq-sort-indent') ?? '0');
-  return SortPlacement.hasDepths(indent) ? indent : 0;
+  return SortPlacement$hasDepths(indent) ? indent : 0;
 }
 
 /** An item's depth in a list whose items have depths; 0 for one that says none. */
@@ -130,7 +147,7 @@ function placesAt(
   if (into >= 0 || indentOf(list) === 0) return [dropFor(list, id, from, others, index, into, null)];
   const above = index > 0 ? depthOf(others[index - 1]) : null;
   const below = index < others.length ? depthOf(others[index]) : null;
-  return SortPlacement.depths(wants, above, below).map((depth) => dropFor(list, id, from, others, index, -1, depth));
+  return SortPlacement$depths(wants, above, below).map((depth) => dropFor(list, id, from, others, index, -1, depth));
 }
 
 /** The first of the drops the list's guard accepts, or null when it refuses them all. */
@@ -183,7 +200,7 @@ function onPointerDown(down: PointerEvent): void {
       // The depth the pointer asks for, from its travel across since it picked the item up (#1594).
       // Toward the reading end of the list it is over, which is leftwards where that list reads right to left.
       const travelled = vertical ? (readsRightToLeft(list) ? -1 : 1) * (pointer.x - down.clientX) : pointer.y - down.clientY;
-      const wants = SortPlacement.wanted(ownDepth, travelled, indentOf(list));
+      const wants = SortPlacement$wanted(ownDepth, travelled, indentOf(list));
       const others = othersOf(list, item);
       const [index, into] = spotIn(list, others, pointer.x, pointer.y);
       const around = [others[index - 1], others[index]].map((at) => at?.getAttribute('data-eq-sort-item') ?? '');
@@ -201,14 +218,14 @@ function onPointerDown(down: PointerEvent): void {
   const scroll = (): void => {
     frame = requestAnimationFrame(scroll);
     // A pointer that stopped lets the copy stand up again.
-    if (copy && leans && performance.now() - movedAt > SortPlacement.tiltRestMs) copy.style.setProperty('rotate', '0deg');
+    if (copy && leans && performance.now() - movedAt > SortPlacement$tiltRestMs) copy.style.setProperty('rotate', '0deg');
     const over = landing ? landing.list : source;
     if (!scrollers.has(over)) scrollers.set(over, scrollerOf(over));
     const scroller = scrollers.get(over) ?? null;
     if (!scroller) return;
     const box = scroller.getBoundingClientRect();
-    const down = SortPlacement.edgeScroll(pointer.y, box.top, box.bottom);
-    const across = SortPlacement.edgeScroll(pointer.x, box.left, box.right);
+    const down = SortPlacement$edgeScroll(pointer.y, box.top, box.bottom);
+    const across = SortPlacement$edgeScroll(pointer.x, box.left, box.right);
     if (down === 0 && across === 0) return;
     scroller.scrollBy(across, down);
     place();
@@ -242,8 +259,8 @@ function onPointerDown(down: PointerEvent): void {
     arms:
       down.pointerType === 'touch'
         ? undefined
-        : (ev) => Math.hypot(ev.clientX - down.clientX, ev.clientY - down.clientY) > SortPlacement.pickUpTravel,
-    holdMs: down.pointerType === 'touch' ? SortPlacement.holdMs : undefined,
+        : (ev) => Math.hypot(ev.clientX - down.clientX, ev.clientY - down.clientY) > SortPlacement$pickUpTravel,
+    holdMs: down.pointerType === 'touch' ? SortPlacement$holdMs : undefined,
     armed: () => {
       copy = lift(item, look);
       undim = keepDimmed(item, 'data-eq-sort-item', 'data-eq-sort-lifted', look);
@@ -257,7 +274,7 @@ function onPointerDown(down: PointerEvent): void {
       if (copy) {
         copy.style.transform = `translate(${ev.clientX - down.clientX}px, ${ev.clientY - down.clientY}px)`;
         if (leans) {
-          const angle = SortPlacement.tilt(ev.clientX - pointer.x, now - movedAt, look.maxLean ?? SortPlacement.tiltMax);
+          const angle = SortPlacement$tilt(ev.clientX - pointer.x, now - movedAt, look.maxLean ?? SortPlacement$tiltMax);
           if (angle !== null) copy.style.setProperty('rotate', `${angle}deg`);
         }
       }
@@ -298,7 +315,7 @@ function ownLookOf(list: HTMLElement): SortableTheme | null {
 /** The look of an item carried from a list (#1602): the browser's theme's, the list's own over it, and the defaults
  * where neither says, by the arithmetic both targets run. Every member of the answer is set. */
 export function lookOf(list: HTMLElement): SortableTheme {
-  return SortPlacement.look(getPhotonTheme().sortable ?? null, ownLookOf(list));
+  return SortPlacement$look(getPhotonTheme().sortable ?? null, ownLookOf(list));
 }
 
 /** The copy's shadow: the theme's for the look's elevation level, in the C# `TokenCss.Shadow` spelling. */
@@ -339,8 +356,8 @@ export function lift(
     margin: '0',
     pointerEvents: 'none',
     zIndex: '2147483000',
-    opacity: num(look.copyOpacity ?? SortPlacement.copyOpacity),
-    boxShadow: shadowOf(look.copyElevation ?? SortPlacement.copyElevation),
+    opacity: num(look.copyOpacity ?? SortPlacement$copyOpacity),
+    boxShadow: shadowOf(look.copyElevation ?? SortPlacement$copyElevation),
     cursor: 'grabbing',
     // The lean is the individual `rotate`, apart from the `transform` that places the copy, so easing it
     // never makes the copy trail the pointer.
@@ -360,7 +377,7 @@ export function lift(
 export function keepDimmed(item: HTMLElement, mark: string, lifted: string, look: SortableTheme): () => void {
   const id = item.getAttribute(mark) ?? '';
   const host = item.ownerDocument;
-  const opacity = num(look.liftedOpacity ?? SortPlacement.liftedOpacity);
+  const opacity = num(look.liftedOpacity ?? SortPlacement$liftedOpacity);
   let current: HTMLElement | null = null;
   const find = (): HTMLElement | null =>
     current?.isConnected && current.getAttribute(mark) === id
@@ -447,7 +464,7 @@ function spotIn(list: HTMLElement, others: HTMLElement[], x: number, y: number):
   // `Place` reads starts that ascend in reading order. A horizontal list under rtl reads from its right edge, so
   // each start is the distance from the right and the pointer is measured the same way; the extents are the same.
   const reversed = !vertical && readsRightToLeft(list);
-  const [index, into] = SortPlacement.place(
+  const [index, into] = SortPlacement$place(
     boxes.map((box) => (vertical ? box.top : reversed ? -box.right : box.left)),
     boxes.map((box) => (vertical ? box.height : box.width)),
     vertical ? y : reversed ? -x : x,
@@ -508,7 +525,7 @@ function wordsOf(list: HTMLElement | null): SortAnnouncements | null {
 
 /** A step's words with its holes filled, by the rule written once (C# twin: `SortWords.Fill`, which Photon runs). */
 function fill(text: string, ...holes: (string | number)[]): string {
-  return SortWords.fill(text, holes.map(String));
+  return SortWords$fill(text, holes.map(String));
 }
 
 let announcer: HTMLElement | null = null;
@@ -628,7 +645,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement, fromComposite: 
     if (holder) return say(inside, name, nameOf(holder));
     if (depth === null) return say(moved, name, index + 1, countIn(list), labelOf(list));
     const others = othersIn(list);
-    const [at, position, count] = SortPlacement.siblings(others.map(depthOf), index, depth);
+    const [at, position, count] = SortPlacement$siblings(others.map(depthOf), index, depth);
     return say(moved, name, position, count, at >= 0 ? nameOf(others[at]) : labelOf(list));
   };
 
@@ -641,7 +658,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement, fromComposite: 
   announce(sayPlace(words?.pickedUp, words?.pickedUp));
 
   const moveTo = (target: HTMLElement, at: number, inside = -1, wanted = wants): void => {
-    const clamped = SortPlacement.step(at, 0, countIn(target));
+    const clamped = SortPlacement$step(at, 0, countIn(target));
     const drop = offer(target, clamped, inside, wanted);
     if (!drop) {
       announce(say(words?.refused, name));
@@ -666,7 +683,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement, fromComposite: 
     const below = index < others.length ? depthOf(others[index]) : null;
     let next: number = depth;
     for (;;) {
-      const further = SortPlacement.keyDepth(next, step, above, below);
+      const further = SortPlacement$keyDepth(next, step, above, below);
       if (further === next) break;
       next = further;
       if (accepts(list, dropFor(list, id, from, others, index, -1, next))) {
@@ -689,7 +706,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement, fromComposite: 
     let at = index;
     let inside = into;
     for (;;) {
-      const [nextAt, nextInside] = SortPlacement.keyStep(at, inside, step, others, nests);
+      const [nextAt, nextInside] = SortPlacement$keyStep(at, inside, step, others, nests);
       if (nextAt === at && nextInside === inside) break;
       at = nextAt;
       inside = nextInside;

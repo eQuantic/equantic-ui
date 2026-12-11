@@ -152,6 +152,22 @@ public class ComponentDefinition
     public bool IsStaticHelper { get; set; }
 
     /// <summary>
+    /// One member of a static class that crosses as functions (<see cref="CodeGen.StaticFunctions"/>, #2196): a
+    /// method or a constant, a module of its own named <c>Class$member</c>. <see cref="ValueTypeSyntax"/> holds
+    /// the class that declares it, which says what type the module is of, and <see cref="FunctionSyntax"/> the
+    /// member, which is all the module writes.
+    /// </summary>
+    public bool IsStaticFunction { get; set; }
+
+    /// <summary>The method (<c>MethodDeclarationSyntax</c>) or the constant (<c>VariableDeclaratorSyntax</c>) a
+    /// <see cref="IsStaticFunction"/> module is written from.</summary>
+    public Microsoft.CodeAnalysis.SyntaxNode? FunctionSyntax { get; set; }
+
+    /// <summary>Whether this is the first module of its class, which holds the checks of the whole class (EQ1007 and
+    /// the like): a class's checks are said once, where each of its modules would say them again.</summary>
+    public bool ChecksItsClass { get; set; }
+
+    /// <summary>
     /// A plain class the app declares — not a record, not static, not a component. It emits as its
     /// own module of INSTANCE members: identity, not value, so no structural equals and no `with`.
     /// </summary>

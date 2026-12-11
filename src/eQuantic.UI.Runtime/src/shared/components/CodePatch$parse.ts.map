@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CodePatch$parse.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Code/Diff/CodePatch.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAgBI;IAUI;QAEI;YACI;YAAA;;QACJ;QACA;QACA;QACA;QACA;KARJ;IARA;IACA;IACA;IACA;IACA;IACA;IACA;IAaA;IACA;QAEI;QACA;YAEI;YACA;YAGA;YACA;YACA;YACA;YACA;;QAEJ;YAII,+BAA8B;YAC9B;YACA;YACA;YACA;YACA;;QAEJ,0DAA+D,uDAC1D,wDAA6D,qDAC7D,2DAAgE,oBAChE;;;;;QAML;;IAEJ;IACA"
+}
