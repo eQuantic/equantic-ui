@@ -118,7 +118,7 @@ public sealed class ReportWriter(FrameworkCatalog catalog)
     {
         report.AppendLine("## Time to the first working click, FCP and LCP");
         report.AppendLine();
-        report.AppendLine("From the start of the navigation, on a cold load under a weak 4G (1.6 Mbps down, 750 Kbps up, 150 ms RTT) and a 4x slower CPU. "
+        report.AppendLine($"From the start of the navigation, on a cold load under a weak 4G ({NetworkProfile.Weak4G.Description}). "
             + "The first working click is the first click whose result the harness sees in the DOM. Median, then p95.");
         report.AppendLine();
         var table = new MarkdownTable("Framework", "Route", "First working click", "p95", "FCP", "LCP", "Warm: first working click");

@@ -49,7 +49,23 @@ public sealed class WireRecorder
         var url = e.GetProperty("request").GetProperty("url").GetString()!;
         if (url.StartsWith("data:", StringComparison.Ordinal)) return;
         var type = e.TryGetProperty("type", out var t) ? t.GetString() ?? "" : "";
-        lock (_gate) _pending[id] = new PendingRequest { Url = url, Type = type };
+        lock (_gate)
+        {
+            // A redirect reuses the request id: the hop that answered with the redirect crossed the wire too, and is
+            // recorded with its own status, encoding, protocol and size (the redirect response's encodedDataLength,
+            // which is its headers: a redirect has no body worth counting) before the pending entry is replaced.
+            if (e.TryGetProperty("redirectResponse", out var hop) && _pending.TryGetValue(id, out var previous))
+            {
+                var encoding = hop.GetProperty("headers").EnumerateObject()
+                    .FirstOrDefault(header => string.Equals(header.Name, "content-encoding", StringComparison.OrdinalIgnoreCase)).Value;
+                _finished.Add(new RequestRecord(previous.Url, hop.GetProperty("status").GetInt32(),
+                    encoding.ValueKind == JsonValueKind.String ? encoding.GetString() : null,
+                    hop.TryGetProperty("protocol", out var protocol) ? protocol.GetString() : null,
+                    hop.TryGetProperty("encodedDataLength", out var size) ? (long)size.GetDouble() : 0, previous.Type));
+            }
+
+            _pending[id] = new PendingRequest { Url = url, Type = type };
+        }
     }
 
     private void OnResponse(JsonElement e)

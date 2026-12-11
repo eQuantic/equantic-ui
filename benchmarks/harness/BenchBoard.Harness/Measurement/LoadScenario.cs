@@ -13,10 +13,18 @@ public sealed class LoadScenario(BenchBrowser browser, PageScripts scripts, int 
 
     public async Task<IReadOnlyList<LoadResult>> RunAsync(Framework framework, Route route)
     {
-        await using var context = await browser.NewContextAsync();
-        var cold = await LoadAsync(context, framework, route, "cold");
-        var warm = await LoadAsync(context, framework, route, "warm");
-        return [cold, warm];
+        try
+        {
+            await using var context = await browser.NewContextAsync();
+            var cold = await LoadAsync(context, framework, route, "cold");
+            var warm = await LoadAsync(context, framework, route, "warm");
+            return [cold, warm];
+        }
+        catch (Exception error)
+        {
+            // A browser that cannot give a context fails this route's two loads, not the round's other routes.
+            return [Failed(route, "cold", error), Failed(route, "warm", error)];
+        }
     }
 
     private async Task<LoadResult> LoadAsync(Microsoft.Playwright.IBrowserContext context, Framework framework, Route route, string cache)
@@ -32,7 +40,10 @@ public sealed class LoadScenario(BenchBrowser browser, PageScripts scripts, int 
         }
         catch (Exception error)
         {
-            return new LoadResult(route.Path, cache, profile.Name, 0, 0, null, null, null, [], error.Message);
+            return Failed(route, cache, error);
         }
     }
+
+    private LoadResult Failed(Route route, string cache, Exception error) =>
+        new(route.Path, cache, profile.Name, 0, 0, null, null, null, [], error.Message);
 }

@@ -58,7 +58,7 @@ KB is 1,024 bytes. What each server said in `Content-Encoding`, as the number of
 
 ## Time to the first working click, FCP and LCP
 
-From the start of the navigation, on a cold load under a weak 4G (1.6 Mbps down, 750 Kbps up, 150 ms RTT) and a 4x slower CPU. The first working click is the first click whose result the harness sees in the DOM. Median, then p95.
+From the start of the navigation, on a cold load under a weak 4G (1.6 Mbps down, 750 Kbps up, 150 ms RTT and a 4x slower CPU). The first working click is the first click whose result the harness sees in the DOM. Median, then p95.
 
 | Framework | Route | First working click | p95 | FCP | LCP | Warm: first working click |
 |---|---|---|---|---|---|---|

@@ -18,11 +18,22 @@ public sealed class ReadmeSummary(FrameworkCatalog catalog)
         foreach (var framework in catalog.All)
         {
             table.Row(framework.Name,
-                figures.Bytes(summary.Bytes(framework.Id, Route.Items.Path, "cold").Median),
-                figures.Millis(summary.FirstClick(framework.Id, Route.Items.Path, "cold").Median));
+                Headline(summary, figures, framework.Id, figures.Bytes(summary.Bytes(framework.Id, Route.Items.Path, "cold").Median)),
+                Headline(summary, figures, framework.Id, figures.Millis(summary.FirstClick(framework.Id, Route.Items.Path, "cold").Median)));
         }
 
         return table.ToString();
+    }
+
+    /// <summary>
+    /// A headline cell. A framework whose cold loads of the list failed says so and says how many, so that
+    /// "no data" is never the reading of a failure: all failed is <c>failed (n of m)</c>, some is the figure and the count.
+    /// </summary>
+    private static string Headline(RunSummary summary, Figures figures, string framework, string figure)
+    {
+        var (failed, total) = summary.LoadCounts(framework, Route.Items.Path, "cold");
+        if (summary.IsEmpty || failed == 0) return figure;
+        return failed == total ? $"failed ({failed} of {total})" : $"{figure} ({failed} of {total} failed)";
     }
 
     /// <summary>The block the README holds between its markers.</summary>
@@ -32,7 +43,7 @@ public sealed class ReadmeSummary(FrameworkCatalog catalog)
         var run = summary.Metadata;
         return $"""
             {Table(summary)}
-            Cold load on a weak 4G (1.6 Mbps, 150 ms RTT) with a 4x slower CPU, over HTTP/2 behind one proxy, median of the counted rounds. Run {figures.Text(run?.RunId)}, commit {figures.Text(run?.Commit)}.
+            Cold load on a weak 4G ({NetworkProfile.Weak4G.Description}), over HTTP/2 behind one proxy, median of the counted rounds. Run {figures.Text(run?.RunId)}, commit {figures.Text(run?.Commit)}.
             The method, every figure and the raw data are in [benchmarks/REPORT.md](benchmarks/REPORT.md); the fairness rules are in [benchmarks/README.md](benchmarks/README.md).
             """;
     }

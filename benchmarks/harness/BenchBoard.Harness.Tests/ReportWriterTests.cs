@@ -72,6 +72,31 @@ public sealed class ReportWriterTests
     }
 
     [Fact]
+    public void AFrameworkWhoseLoadsAllFailedSaysSoInTheHeadlineAndNeverNoData()
+    {
+        var data = new SampleRun().Data;
+        var rounds = data.Rounds.Select(round => round.Framework != "blazor-server" ? round : round with
+        {
+            Loads = round.Loads.Select(load => load.Route == "/" && load.Cache == "cold" ? load with { Error = "timeout", Bytes = 0, FirstClickMs = null } : load).ToArray(),
+        }).ToArray();
+
+        var section = new ReadmeSummary(_catalog).Section(new RunSummary(data with { Rounds = rounds }));
+
+        Assert.Contains("| Blazor Server | failed (2 of 2) | failed (2 of 2) |", section);
+        Assert.DoesNotContain("no data", section);
+        Assert.Contains("| eQuantic.UI | 96.7 KB | 2,250 ms |", section);
+    }
+
+    [Fact]
+    public void TheNetworkSentencesComeFromTheProfile()
+    {
+        var section = new ReadmeSummary(_catalog).Section(RunSummary.Empty);
+
+        Assert.Contains($"weak 4G ({NetworkProfile.Weak4G.Description})", section);
+        Assert.Equal("1.6 Mbps down, 750 Kbps up, 150 ms RTT and a 4x slower CPU", NetworkProfile.Weak4G.Description);
+    }
+
+    [Fact]
     public void TheWarmUpRoundAndAFailedRoundAreNotCounted()
     {
         var summary = new RunSummary(new SampleRun().Data);

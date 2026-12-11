@@ -31,6 +31,14 @@ public sealed class RunSummary
         Counted(framework).SelectMany(round => round.Loads)
             .Where(load => load.Route == route && load.Cache == cache && load.Profile == NetworkProfile.Weak4G.Name && load.Error is null);
 
+    /// <summary>How many of the counted rounds' loads of a route failed, and how many there were.</summary>
+    public (int Failed, int Total) LoadCounts(string framework, string route, string cache)
+    {
+        var loads = Counted(framework).SelectMany(round => round.Loads)
+            .Where(load => load.Route == route && load.Cache == cache && load.Profile == NetworkProfile.Weak4G.Name).ToArray();
+        return (loads.Count(load => load.Error is not null), loads.Length);
+    }
+
     public Distribution Bytes(string framework, string route, string cache) =>
         new(Loads(framework, route, cache).Select(load => (double)load.Bytes));
 
