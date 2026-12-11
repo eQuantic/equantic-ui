@@ -17,8 +17,9 @@ statistics, logic, text and information: `SUM`, `PRODUCT`, `ABS`, `ROUND`, `ROUN
 `CHOOSE`, `ROW`, `COLUMN`, `ROWS`, `COLUMNS`, `OFFSET` and `INDIRECT`. `RAND`, `RANDBETWEEN`, `TODAY`, `NOW`, `OFFSET`
 and `INDIRECT` SHALL be volatile, and no other built-in; a function the catalogue does not hold SHALL be `#NAME?`. An
 app SHALL add a function of its own in C# with a name, its parameters and a delegate from its arguments to a value, and
-the function SHALL compute alike on both targets. Adding a name the catalogue already holds SHALL be refused with an
-`ArgumentException` naming it, and `Without(name)` SHALL answer a catalogue without that function, for an app that
+the function SHALL compute alike on both targets. Adding a name the catalogue already holds, or one no formula could
+call (a name starts with a letter or an underscore and holds letters, digits, underscores and points), SHALL be refused
+with an `ArgumentException` naming it, and `Without(name)` SHALL answer a catalogue without that function, for an app that
 means to replace it. A function's arguments SHALL be read as numbers, text, booleans, values or flattened ranges, and
 the first error an argument holds SHALL be the function's result. An app's function that throws SHALL hold `#VALUE!`,
 and the step SHALL go on.
@@ -96,13 +97,18 @@ and the step SHALL go on.
   written into A1
 - **THEN** A1 and B1 hold `#VALUE!`, and an undo gives back 2 and 20
 
+#### Scenario: A name no formula could call
+
+- **WHEN** an app adds a function named `TAX-2026`, then one named `TAX2026`
+- **THEN** the first is refused with an `ArgumentException` naming it, and `=TAX2026(A1)` calls the second
+
 ### Requirement: A formula is stored in Excel's form and shown in the culture's
 
 A cell SHALL hold a formula in Excel's own form: `.` as the decimal separator, `,` between arguments, `TRUE` and
 `FALSE`, English error codes and function names. The cell editor and the formula bar SHALL show it in the culture's
 form: the culture's decimal separator (`NumberFormatInfo.NumberDecimalSeparator`), with no grouping; the culture's
 list separator (`TextInfo.ListSeparator`) between arguments, or a semicolon where the culture's list separator is its
-decimal separator, as .NET's `en-PT` answers a comma for both; the words for true and false the sheet reads, in
+decimal separator (macOS's data for `en-PT` writes a comma as both); the words for true and false the sheet reads, in
 capitals; and each built-in function's name in the culture's language, read from the package's resources through
 .NET's resource lookup (Portuguese, Spanish, French and German, and English where no resource names it), an app's own
 function keeping its name. References, error codes and the text inside quotes SHALL be shown as they are stored. A
@@ -123,7 +129,8 @@ in them.
 
 #### Scenario: The list separator is the culture's own
 
-- **WHEN** `=SUM(1.5,2)&"a;b,c"` is shown in `de-CH`, `ja-JP` and `en-PT`
+- **WHEN** `=SUM(1.5,2)&"a;b,c"` is shown in `de-CH`, `ja-JP` and a culture whose decimal and list separators are
+  both a comma
 - **THEN** it reads `=SUMME(1.5;2)&"a;b,c"`, `=SUM(1.5,2)&"a;b,c"` and `=SUM(1,5;2)&"a;b,c"`, and each, typed, is
   stored as `=SUM(1.5,2)&"a;b,c"`
 

@@ -69,7 +69,10 @@ text in double quotes with `""` for a quote, `TRUE` and `FALSE`, the seven error
 arguments allowed, parentheses, and the operators in Excel's precedence, highest first: `:`, the intersection (a
 space), unary `-` and `+`, `%`, `^`, `*` and `/`, `+` and `-`, `&`, then `=`, `<>`, `<`, `>`, `<=` and `>=`, each
 left-associative. A column past `XFD` or a row past 1 048 576 SHALL NOT be a reference. Committed, a formula's
-references and names SHALL be upper-cased and a range's ends ordered. A typed formula that does not parse SHALL NOT
+references and names SHALL be upper-cased and a range's ends ordered,
+and its numbers written as Excel writes them: fifteen significant digits, the rest of a typed number cut to zeros as
+Excel keeps it, written out from 1E-20 to below 1E+21 and with an exponent past them, and no plus before a number. A
+name followed directly by `(` SHALL be a function's, even where it is also a cell's, as `LOG10(` is. A typed formula that does not parse SHALL NOT
 be committed: the entry SHALL stay open, marked invalid with the page's words for why, until it is corrected or
 Escape cancels it; written by an app's loading path, it SHALL hold `#NAME?`.
 
@@ -99,14 +102,22 @@ Escape cancels it; written by an app's loading path, it SHALL hold `#NAME?`.
 - **WHEN** `=1+(2` is typed and Enter is pressed
 - **THEN** the entry stays open with `=1+(2`, marked invalid with the page's words, and Escape leaves the cell as it was
 
+#### Scenario: Numbers as Excel writes them
+
+- **WHEN** `=+5`, `=123456789012345678`, `=1E+20` and `=1E+30` are committed
+- **THEN** the cells hold `=5`, `=123456789012345000`, `=100000000000000000000` and `=1E+30`
+
 ### Requirement: Values are computed as Excel computes them
 
 A formula's value SHALL be what Excel computes for it: arithmetic on numbers, a result that is not a finite number
 being `#NUM!` and a division by zero `#DIV/0!`; text the culture's reader reads as a number or a date taken as that
 number in arithmetic, other text `#VALUE!`; `TRUE` as 1 and `FALSE` as 0; an empty cell as 0, or as empty text
-where text is expected; text compared without case, and numbers before text before `FALSE` before `TRUE`; the first
-error an operand or an argument holds as the result; a date plus or minus a number a date, and a date minus a date a
-number. An unknown function or name SHALL be `#NAME?`. A formula's value SHALL be shown as Excel's General format
+where text is expected; text compared without case and by the culture's collation, and numbers before text before `FALSE` before `TRUE`; the first
+error an operand or an argument holds as the result, the left operand's, or its failed reading, before the right's; a date plus or minus a number a date, and a date minus a date a
+number. A negative number raised to the reciprocal of an odd whole number SHALL be that odd root, as Excel computes
+it, and any other fractional power of a negative number `#NUM!`. `INT` and `TRUNC` SHALL take their number at fifteen
+significant digits, as `ROUND` does; a number read as a whole number outside 32 bits SHALL be `#VALUE!`; and `LOWER`
+and `UPPER` SHALL use the culture's casing. An unknown function or name SHALL be `#NAME?`. A formula's value SHALL be shown as Excel's General format
 writes it in the culture.
 
 #### Scenario: Coercion and errors
@@ -140,6 +151,12 @@ writes it in the culture.
 
 - **WHEN** `="1,5"+1` is written into a cell in `pt-BR`, then in `en-US`
 - **THEN** it holds 2.5 in `pt-BR` and `#VALUE!` in `en-US`
+
+#### Scenario: Where Excel's arithmetic is its own
+
+- **WHEN** `=INT(0.29*100)`, `=(-8)^(1/3)`, `="x"+NA()`, `="é"<"f"`, `=MID("abc",1E+300,1)` and `=LOWER("İ")` are written
+  into cells in `en-US`
+- **THEN** they hold 29, -1.9999999999999998, `#VALUE!`, `TRUE`, `#VALUE!` and `i`, as Excel's saved workbook does
 
 ### Requirement: A step recalculates what follows it, once, in order
 
@@ -211,7 +228,8 @@ SHALL be found in any case. `FormulaCatalog.Standard` SHALL hold tier 1, the 42 
 `UPPER`, `LOWER`, `TRIM`, `CONCAT`, `CONCATENATE`, `ISBLANK`, `ISNUMBER`, `ISTEXT`, `ISERROR`, `ISNA` and `NA`, and no
 other, none of them volatile; a function it does not hold SHALL be `#NAME?`. An app SHALL add a function of its own in
 C# with a name, its parameters and a delegate from its arguments to a value, and the function SHALL compute alike on
-both targets. Adding a name the catalogue already holds SHALL be refused with an `ArgumentException` naming it, and
+both targets. Adding a name the catalogue already holds, or one no formula could call (a name starts with a letter or an underscore
+and holds letters, digits, underscores and points), SHALL be refused with an `ArgumentException` naming it, and
 `Without(name)` SHALL answer a catalogue without that function, for an app that means to replace it. A function's
 arguments SHALL be read as numbers, text, booleans, values or flattened ranges, and the first error an argument holds
 SHALL be the function's result. An app's function that throws SHALL hold `#VALUE!`, and the step SHALL go on.
@@ -268,13 +286,18 @@ SHALL be the function's result. An app's function that throws SHALL hold `#VALUE
   written into A1
 - **THEN** A1 and B1 hold `#VALUE!`, and an undo gives back 2 and 20
 
+#### Scenario: A name no formula could call
+
+- **WHEN** an app adds a function named `TAX-2026`, then one named `TAX2026`
+- **THEN** the first is refused with an `ArgumentException` naming it, and `=TAX2026(A1)` calls the second
+
 ### Requirement: A formula is stored in Excel's form and shown in the culture's
 
 A cell SHALL hold a formula in Excel's own form: `.` as the decimal separator, `,` between arguments, `TRUE` and
 `FALSE`, English error codes and function names. The cell editor and the formula bar SHALL show it in the culture's
 punctuation: the culture's decimal separator (`NumberFormatInfo.NumberDecimalSeparator`), with no grouping; the
 culture's list separator (`TextInfo.ListSeparator`) between arguments, or a semicolon where the culture's list
-separator is its decimal separator, as .NET's `en-PT` answers a comma for both; and the words for true and false the
+separator is its decimal separator (macOS's data for `en-PT` writes a comma as both); and the words for true and false the
 sheet reads, in capitals. Function names, references, error codes and the text inside quotes SHALL be shown as they
 are stored, function names in English. A formula typed in that form SHALL be stored in Excel's, and one that cannot be
 read in it SHALL be refused as any formula that does not parse. A sheet SHALL hold the same formulas and compute the
@@ -293,7 +316,8 @@ formulas whose values are written in them.
 
 #### Scenario: The list separator is the culture's own
 
-- **WHEN** `=SUM(1.5,2)&"a;b,c"` is shown in `de-CH`, `ja-JP` and `en-PT`
+- **WHEN** `=SUM(1.5,2)&"a;b,c"` is shown in `de-CH`, `ja-JP` and a culture whose decimal and list separators are
+  both a comma
 - **THEN** it reads `=SUM(1.5;2)&"a;b,c"`, `=SUM(1.5,2)&"a;b,c"` and `=SUM(1,5;2)&"a;b,c"`, and each, typed, is stored
   as `=SUM(1.5,2)&"a;b,c"`
 
