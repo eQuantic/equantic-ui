@@ -508,7 +508,9 @@ jobs:
           package=$(ls src/eQuantic.UI.Server/bin/Release/eQuantic.UI.Server.[0-9]*.nupkg)
           unzip -p "$package" tools/runtime/runtime.js > packed-runtime.js
           cmp packed-runtime.js src/eQuantic.UI.Server/wwwroot/runtime.js
-          grep -q 'function boot' packed-runtime.js
+          # The bundle EXPORTS boot, under its own name whatever the minifier calls the function inside
+          # (`sPe as boot` since #2199 shortened the locals), so the export is what is looked for (#2229).
+          grep -qE 'function boot\(|[{,]boot[,}]| as boot[,}]' packed-runtime.js
           echo "$package ships the served runtime ($(wc -c < packed-runtime.js) bytes)."
 
       - name: Collect All NuGet Packages
@@ -1320,7 +1322,8 @@ jobs:
           fi
           test -s served-runtime.js
           cmp served-runtime.js "$FIRST"/publish/wwwroot/_equantic/runtime.js
-          grep -q 'function boot' served-runtime.js
+          # boot is looked for as the bundle exports it, as in build-packages (#2229).
+          grep -qE 'function boot\(|[{,]boot[,}]| as boot[,}]' served-runtime.js
 
           if [ "$RUNNER_OS" = "macOS" ]; then
             NATIVE_SHELLS="$(shells equantic-native)"
