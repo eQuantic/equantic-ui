@@ -20,7 +20,8 @@ import { SortPlacement$tiltMax } from '../shared/components/SortPlacement$tiltMa
 import { SortWords$fill } from '../shared/components/SortWords$fill';
 import { AppThemeExtensions, SortableTheme } from '../shared/theme-slots';
 import { num, tokenValue } from '../shared/css-values';
-import { keepDimmed, resetSortableController } from './sortable';
+import { keepDimmed } from './carry';
+import { resetSortableController } from './sortable';
 
 setPhotonTheme(photonTheme);
 

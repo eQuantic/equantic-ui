@@ -1,0 +1,82 @@
+#nullable enable
+static eQuantic.UI.Sheet.Formulas.FormulaCatalog.Empty.get -> eQuantic.UI.Sheet.Formulas.FormulaCatalog!
+eQuantic.UI.Sheet.Formulas.FormulaCatalog.Functions.get -> System.Collections.Generic.IReadOnlyCollection<eQuantic.UI.Sheet.Formulas.FormulaFunction!>!
+eQuantic.UI.Sheet.Formulas.FormulaCatalog.Find(string! name) -> eQuantic.UI.Sheet.Formulas.FormulaFunction?
+eQuantic.UI.Sheet.Formulas.FormulaCatalog.With(eQuantic.UI.Sheet.Formulas.FormulaFunction! function) -> eQuantic.UI.Sheet.Formulas.FormulaCatalog!
+eQuantic.UI.Sheet.Formulas.FormulaCatalog.Without(string! name) -> eQuantic.UI.Sheet.Formulas.FormulaCatalog!
+eQuantic.UI.Sheet.Formulas.FormulaCatalog
+eQuantic.UI.Sheet.Formulas.FormulaFunction
+eQuantic.UI.Sheet.Formulas.FormulaFunction.<Clone>$() -> eQuantic.UI.Sheet.Formulas.FormulaFunction!
+eQuantic.UI.Sheet.Formulas.FormulaFunction.Equals(eQuantic.UI.Sheet.Formulas.FormulaFunction? other) -> bool
+override eQuantic.UI.Sheet.Formulas.FormulaFunction.Equals(object? obj) -> bool
+override eQuantic.UI.Sheet.Formulas.FormulaFunction.GetHashCode() -> int
+override eQuantic.UI.Sheet.Formulas.FormulaFunction.ToString() -> string!
+static eQuantic.UI.Sheet.Formulas.FormulaFunction.operator !=(eQuantic.UI.Sheet.Formulas.FormulaFunction? left, eQuantic.UI.Sheet.Formulas.FormulaFunction? right) -> bool
+static eQuantic.UI.Sheet.Formulas.FormulaFunction.operator ==(eQuantic.UI.Sheet.Formulas.FormulaFunction? left, eQuantic.UI.Sheet.Formulas.FormulaFunction? right) -> bool
+eQuantic.UI.Sheet.Formulas.FormulaFunction.Name.get -> string!
+eQuantic.UI.Sheet.Formulas.FormulaFunction.Name.init -> void
+eQuantic.UI.Sheet.Formulas.FormulaFunction.Parameters.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.Formulas.FormulaParameter!>!
+eQuantic.UI.Sheet.Formulas.FormulaFunction.Parameters.init -> void
+eQuantic.UI.Sheet.Formulas.FormulaFunction.Evaluate.get -> System.Func<eQuantic.UI.Sheet.Formulas.FormulaArguments!, eQuantic.UI.Sheet.SheetValue>!
+eQuantic.UI.Sheet.Formulas.FormulaFunction.Evaluate.init -> void
+eQuantic.UI.Sheet.Formulas.FormulaParameter
+eQuantic.UI.Sheet.Formulas.FormulaParameter.<Clone>$() -> eQuantic.UI.Sheet.Formulas.FormulaParameter!
+eQuantic.UI.Sheet.Formulas.FormulaParameter.Deconstruct(out string! Name, out bool Optional, out bool Repeating) -> void
+eQuantic.UI.Sheet.Formulas.FormulaParameter.Equals(eQuantic.UI.Sheet.Formulas.FormulaParameter? other) -> bool
+eQuantic.UI.Sheet.Formulas.FormulaParameter.FormulaParameter(string! Name, bool Optional = false, bool Repeating = false) -> void
+override eQuantic.UI.Sheet.Formulas.FormulaParameter.Equals(object? obj) -> bool
+override eQuantic.UI.Sheet.Formulas.FormulaParameter.GetHashCode() -> int
+override eQuantic.UI.Sheet.Formulas.FormulaParameter.ToString() -> string!
+static eQuantic.UI.Sheet.Formulas.FormulaParameter.operator !=(eQuantic.UI.Sheet.Formulas.FormulaParameter? left, eQuantic.UI.Sheet.Formulas.FormulaParameter? right) -> bool
+static eQuantic.UI.Sheet.Formulas.FormulaParameter.operator ==(eQuantic.UI.Sheet.Formulas.FormulaParameter? left, eQuantic.UI.Sheet.Formulas.FormulaParameter? right) -> bool
+eQuantic.UI.Sheet.Formulas.FormulaParameter.Name.get -> string!
+eQuantic.UI.Sheet.Formulas.FormulaParameter.Name.init -> void
+eQuantic.UI.Sheet.Formulas.FormulaParameter.Optional.get -> bool
+eQuantic.UI.Sheet.Formulas.FormulaParameter.Optional.init -> void
+eQuantic.UI.Sheet.Formulas.FormulaParameter.Repeating.get -> bool
+eQuantic.UI.Sheet.Formulas.FormulaParameter.Repeating.init -> void
+eQuantic.UI.Sheet.Formulas.FormulaArguments.Size(int index) -> long
+eQuantic.UI.Sheet.Formulas.FormulaArguments
+eQuantic.UI.Sheet.Formulas.FormulaArguments.Count.get -> int
+eQuantic.UI.Sheet.Formulas.FormulaArguments.Error.get -> eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.Formulas.FormulaArguments.Value(int index) -> eQuantic.UI.Sheet.SheetValue
+eQuantic.UI.Sheet.Formulas.FormulaArguments.Number(int index) -> double
+eQuantic.UI.Sheet.Formulas.FormulaArguments.Text(int index) -> string!
+eQuantic.UI.Sheet.Formulas.FormulaArguments.Boolean(int index) -> bool
+eQuantic.UI.Sheet.Formulas.FormulaArguments.Numbers(int index) -> System.Collections.Generic.List<double>!
+eQuantic.UI.Sheet.Formulas.FormulaArguments.Values(int index) -> System.Collections.Generic.List<eQuantic.UI.Sheet.SheetValue>!
+eQuantic.UI.Sheet.Formulas.FormulaCalculator.Shift(eQuantic.UI.Sheet.SheetShift shift) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetCellInput>!
+eQuantic.UI.Sheet.Formulas.FormulaCalculator.Relocate(string! input, eQuantic.UI.Sheet.CellRef from, eQuantic.UI.Sheet.CellRef to) -> string!
+eQuantic.UI.Sheet.Formulas.FormulaCalculator.Move(eQuantic.UI.Sheet.SheetRange source, eQuantic.UI.Sheet.CellRef to) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetCellInput>!
+eQuantic.UI.Sheet.Formulas.FormulaCalculator
+eQuantic.UI.Sheet.Formulas.FormulaCalculator.FormulaCalculator(eQuantic.UI.Sheet.Formulas.FormulaCatalog? catalog = null) -> void
+eQuantic.UI.Sheet.Formulas.FormulaCalculator.Holder.get -> eQuantic.UI.Sheet.SheetDocument?
+eQuantic.UI.Sheet.Formulas.FormulaCalculator.Holder.set -> void
+eQuantic.UI.Sheet.Formulas.FormulaCalculator.Assist.get -> eQuantic.UI.Sheet.ISheetEntryAssist?
+eQuantic.UI.Sheet.Formulas.FormulaCalculator.Claims(string! input) -> bool
+eQuantic.UI.Sheet.Formulas.FormulaCalculator.Bind(eQuantic.UI.Sheet.CellRef cell, string! input) -> void
+eQuantic.UI.Sheet.Formulas.FormulaCalculator.Evaluate(eQuantic.UI.Sheet.CellRef cell, eQuantic.UI.Sheet.SheetDocument! document) -> eQuantic.UI.Sheet.SheetValue
+eQuantic.UI.Sheet.Formulas.FormulaCalculator.Dependents(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.CellRef>! changed) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.CellRef>!
+eQuantic.UI.Sheet.Formulas.FormulaCalculator.Circular.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.CellRef>!
+eQuantic.UI.Sheet.Formulas.FormulaCalculator.Store(string! typed) -> eQuantic.UI.Sheet.SheetEntryReading
+eQuantic.UI.Sheet.Formulas.FormulaCalculator.Display(string! input) -> string!
+static eQuantic.UI.Sheet.Formulas.FormulaCatalog.Standard.get -> eQuantic.UI.Sheet.Formulas.FormulaCatalog!
+eQuantic.UI.Sheet.Formulas.FormulaFunction.Volatile.get -> bool
+eQuantic.UI.Sheet.Formulas.FormulaFunction.Volatile.init -> void
+eQuantic.UI.Sheet.Formulas.FormulaCategory.Math = 0 -> eQuantic.UI.Sheet.Formulas.FormulaCategory
+eQuantic.UI.Sheet.Formulas.FormulaCategory.Statistics = 1 -> eQuantic.UI.Sheet.Formulas.FormulaCategory
+eQuantic.UI.Sheet.Formulas.FormulaCategory.Logic = 2 -> eQuantic.UI.Sheet.Formulas.FormulaCategory
+eQuantic.UI.Sheet.Formulas.FormulaCategory.Text = 3 -> eQuantic.UI.Sheet.Formulas.FormulaCategory
+eQuantic.UI.Sheet.Formulas.FormulaCategory.Date = 4 -> eQuantic.UI.Sheet.Formulas.FormulaCategory
+eQuantic.UI.Sheet.Formulas.FormulaCategory.Lookup = 5 -> eQuantic.UI.Sheet.Formulas.FormulaCategory
+eQuantic.UI.Sheet.Formulas.FormulaCategory.Information = 6 -> eQuantic.UI.Sheet.Formulas.FormulaCategory
+eQuantic.UI.Sheet.Formulas.FormulaCategory.Custom = 7 -> eQuantic.UI.Sheet.Formulas.FormulaCategory
+eQuantic.UI.Sheet.Formulas.FormulaCategory
+eQuantic.UI.Sheet.Formulas.FormulaFunction.Deconstruct(out string! Name, out System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.Formulas.FormulaParameter!>! Parameters, out System.Func<eQuantic.UI.Sheet.Formulas.FormulaArguments!, eQuantic.UI.Sheet.SheetValue>! Evaluate, out eQuantic.UI.Sheet.Formulas.FormulaCategory Category, out bool Volatile) -> void
+eQuantic.UI.Sheet.Formulas.FormulaFunction.FormulaFunction(string! Name, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.Formulas.FormulaParameter!>! Parameters, System.Func<eQuantic.UI.Sheet.Formulas.FormulaArguments!, eQuantic.UI.Sheet.SheetValue>! Evaluate, eQuantic.UI.Sheet.Formulas.FormulaCategory Category = eQuantic.UI.Sheet.Formulas.FormulaCategory.Custom, bool Volatile = false) -> void
+eQuantic.UI.Sheet.Formulas.FormulaFunction.Category.get -> eQuantic.UI.Sheet.Formulas.FormulaCategory
+eQuantic.UI.Sheet.Formulas.FormulaFunction.Category.init -> void
+eQuantic.UI.Sheet.Formulas.FormulaArguments.Booleans(int index) -> System.Collections.Generic.List<bool>!
+eQuantic.UI.Sheet.Formulas.FormulaArguments.Texts(int index) -> System.Collections.Generic.List<string!>!
+eQuantic.UI.Sheet.Formulas.FormulaArguments.IsReference(int index) -> bool
+eQuantic.UI.Sheet.Formulas.FormulaArguments.Integer(int index) -> int

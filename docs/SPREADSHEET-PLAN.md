@@ -132,8 +132,8 @@ both, not merely equal.
 | Number formats (general, number, currency, percent, date, custom codes) | ✓ | ✓ | ✗ | 6 | |
 | Cell styles: bold, italic, underline, colours, alignment, wrap, borders; ⌘B ⌘I ⌘U | ✓ | ✓ | ✗ | 6 | typed tokens, never a CSS string |
 | Rows that grow with wrapped text; format painter | ✓ | ✓ | ✗ | 6 | |
-| Formulas: references, ranges, `$` anchors, operators, a function catalogue | ✓ | ✓ | ✗ | 7 | an opt-in package; functions an app adds in C# |
-| Incremental recalculation, circular references, `#REF!` and its siblings | ✓ | ✓ | ✗ | 7 | |
+| Formulas: references, ranges, `$` anchors, operators, a function catalogue | ✓ | ✓ | ✓ (first tier) | 7 | an opt-in package; functions an app adds in C#; the first tier's 42 functions delivered, 7a and 7b, #2207 and #2208 |
+| Incremental recalculation, circular references, `#REF!` and its siblings | ✓ | ✓ | ✓ | 7 | delivered, 7b, #2208; a deleted reference turning into `#REF!` waits for 7c |
 | References that follow inserts, deletes, fills and copies | ✓ | ✓ | ✗ | 7 | |
 | Formula editing: coloured references on the grid, point mode, F4, function completion and argument hints | ✓ | ✓ | ✗ | 7 | the code editor's completion and signature help |
 | Merged cells, hidden gridlines | ✓ | ✓ | ✗ | 8 | |
@@ -459,6 +459,28 @@ Each slice proposes, implements and archives its change in its own pull request.
   `pt-BR`, `de-DE` and `fr-FR`. Number formats, and the format an input implies (`R$ 10`), stay slice 6's. Found
   on the way and filed: `EdgeInsets.Horizontal` and `Vertical` cross to the browser as `undefined`
   ([#2202](https://github.com/eQuantic/equantic-ui/issues/2202)).
+
+- **7a and 7b, delivered (2026-12-11, [#2207](https://github.com/eQuantic/equantic-ui/issues/2207) and
+  [#2208](https://github.com/eQuantic/equantic-ui/issues/2208), of [#989](https://github.com/eQuantic/equantic-ui/issues/989)).**
+  The first of four pull requests of slice 7. 7a: a package that packs its sources with an `EqSourceLibrary.marker`
+  is compiled by each app's build as a referenced project is, and eqc asks a type's assembly before its namespace
+  whether the runtime provides it, so `eQuantic.UI.Sheet.Formulas` reaches the browser and the served `runtime.js`
+  is the same with and without it. 7b: the package parses Excel's grammar at Excel's precedence, computes the first
+  tier of 42 functions, recalculates once per step only what follows a change (the graph walked in order with no
+  recursion), holds a circular reference at 0 and names it in the status bar, stores a formula in Excel's form and
+  shows it in the culture's, and takes an app's own function in C#. `ISheetCalculator` widened to carry it, and
+  `SheetController` takes the calculator. Measured in the bench: a chain of 100 000 cells recalculates in 62 ms in
+  .NET and 215 ms in the browser under Bun, against budgets of 100 ms and 400 ms that the record is refused above
+  (every run is held to an order of magnitude above the record, since a shared runner is three times slower), and a recursive
+  walk of it overflows the browser's stack. The 392 formulas of the fixture answer the same value and the same text on
+  both targets in `en-US`, `pt-BR`, `de-DE` and `fr-FR`. Excel's own answers are still to come: the workbook it
+  saves for the fixture is handed over by Edgar, and the comparison with it follows. Found on the way and fixed in the
+  same change: four edge cases of #987's typed values
+  ([#2214](https://github.com/eQuantic/equantic-ui/issues/2214)), a bare type as a switch statement's case compiled to
+  an equality ([#2222](https://github.com/eQuantic/equantic-ui/issues/2222)), `string.CompareOrdinal`'s five-argument
+  overload ([#2223](https://github.com/eQuantic/equantic-ui/issues/2223)), and `TextInfo.ListSeparator`, which now
+  crosses to the browser as the culture's own. The references that follow inserts, deletes and fills (7c), the editing
+  experience (7d), the other tiers (7e, 7f) and the names in the culture (7g) are the next pull requests.
 
 ## Fenced, on purpose
 

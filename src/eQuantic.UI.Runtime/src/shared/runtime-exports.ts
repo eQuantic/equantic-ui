@@ -5,6 +5,9 @@
  * would be a self-referential cycle. App-emitted modules keep the package import; the embedded
  * copies are the same pinned bytes with only the import source rewritten (see
  * SharedComponentTranspilationTests).
+ *
+ * The package's entry (index.ts) is `export *` of this module and lists only what a page's own code
+ * reaches beyond it: a name is added to the list HERE, once, and reaches both doors.
  */
 
 // Every vocabulary enum as its string union — what a transpiled component's own enum property is

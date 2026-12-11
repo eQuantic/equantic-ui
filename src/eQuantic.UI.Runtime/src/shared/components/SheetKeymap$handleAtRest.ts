@@ -33,7 +33,7 @@ export function SheetKeymap$handleAtRest(sheet: SheetController, key: string, mo
         } else if (($s === 'PageDown' && ((modifiers & 2) !== 0 && !command))) {
             return sheet.movePageAcross(1, shift);
         } else if ($s === 'F2') {
-            sheet.beginEdit(sheet.document.getCell(sheet.activeCell), 'edit');
+            sheet.beginEdit(sheet.document.entered(sheet.activeCell), 'edit');
             return true;
         } else if ($s === 'ArrowUp') {
             sheet.move(-1, 0, motion, shift);

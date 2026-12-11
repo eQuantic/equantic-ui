@@ -10,7 +10,7 @@ namespace eQuantic.UI.Sheet;
 /// <remarks>
 /// .NET reads <c>7,01</c> as 701 in English and <c>7.01</c> as 701 in Portuguese, where Excel reads both as text, so
 /// a number written with a group separator is read again as the culture writes it: its whole part must split in the
-/// groups <c>N0</c> writes for it. The groups are compared rather than read from the culture's group sizes, which
+/// groups <c>N0</c> writes for a number of its digits. The groups are compared rather than read from the culture's group sizes, which
 /// the browser's twin does not carry. A number misgrouped is text, unless the group separator is also the culture's
 /// date separator, as in German, where <c>1.5</c> is the first of May. A date is tried only for an input whose
 /// marks are the ones a date is written with, so .NET's leniency (<c>7,01</c> as the first of July, <c>1 2</c> as the
@@ -140,12 +140,28 @@ public sealed class SheetValueReader
         }
         var groups = Groups(whole);
         if (groups.Count < 2) return true;
-        if (!double.TryParse(whole, NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out var value)) return false;
-        var written = Groups(value.ToString("N0", CultureInfo.CurrentCulture));
+        // The groups the culture writes for a number of this many digits, read from a probe of the same count and
+        // never from the number itself: a double of 18 digits or more rounds to a power of ten (999,999,999,999,999,999
+        // is 1e18), which N0 writes with one more group.
+        var written = Groups(Math.Pow(10, SignificantDigits(whole) - 1).ToString("N0", CultureInfo.CurrentCulture));
         if (written.Count != groups.Count) return false;
         for (var i = 1; i < groups.Count; i++)
             if (groups[i] != written[i]) return false;
         return true;
+    }
+
+    /// <summary>How many digits <paramref name="whole"/> holds from its first one that is not zero: the length of the
+    /// number it is, one for zero.</summary>
+    private static int SignificantDigits(string whole)
+    {
+        var digits = 0;
+        foreach (var c in whole)
+        {
+            if (c < '0' || c > '9') continue;
+            if (digits == 0 && c == '0') continue;
+            digits++;
+        }
+        return Math.Max(digits, 1);
     }
 
     /// <summary>The lengths of the runs of digits in <paramref name="text"/>, in order.</summary>
@@ -167,17 +183,18 @@ public sealed class SheetValueReader
     }
 
     /// <summary>
-    /// Whether an input is written with a date's marks: with a letter (a month's name, a clock's AM), .NET decides;
+    /// Whether an input is written with a date's marks: with a letter anywhere (a month's name, a clock's AM), .NET decides;
     /// without one, its numbers must be separated by the culture's date or time separator, a slash, a hyphen or a
     /// colon, white space alone separating none.
     /// </summary>
     private static bool WrittenAsADate(string text)
     {
+        foreach (var c in text)
+            if (char.IsLetter(c)) return true;
         var format = DateTimeFormatInfo.CurrentInfo;
         var marked = false;
         foreach (var c in text)
         {
-            if (char.IsLetter(c)) return true;
             if ((c >= '0' && c <= '9') || char.IsWhiteSpace(c)) continue;
             if (c == '/' || c == '-' || c == ':' || format.DateSeparator.IndexOf(c) >= 0 || format.TimeSeparator.IndexOf(c) >= 0)
                 marked = true;

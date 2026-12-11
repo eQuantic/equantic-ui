@@ -105,7 +105,11 @@ export class SheetSeries {
             case SheetSeries.dateLine:
                 {
                     let serial = this._start + this._step * position;
-                    return this._reader.write(SheetValue.fromSerial(this._time ? serial - Math.floor(serial) : serial));
+                    if (this._time) {
+                        serial -= Math.floor(serial);
+                        if (serial >= 1) serial = 0;
+                    }
+                    return this._reader.write(SheetValue.fromSerial(serial));
                 }
             case SheetSeries.nameLine:
                 {

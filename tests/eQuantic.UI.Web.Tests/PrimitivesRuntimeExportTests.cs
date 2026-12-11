@@ -104,7 +104,7 @@ public class PrimitivesRuntimeExportTests
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         var names = assemblies
             .SelectMany(assembly => assembly.GetTypes())
-            .Where(t => RuntimeProvidedTypeScanner.IsVocabularyNamespace(t.Namespace ?? ""))
+            .Where(t => t.IsInAVocabularyNamespace())
             .Where(NeedsExport)
             .Where(t => !compilation.GetTypeByMetadataName(t.FullName!).CrossesAsFunctions())
             .Select(t => t.Name)

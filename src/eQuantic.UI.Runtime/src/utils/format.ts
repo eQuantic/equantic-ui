@@ -27,6 +27,7 @@ import {
   type DatePatternName,
   type DateTimeFormatData,
   type NumberFormatData,
+  type TextInfoData,
 } from './culture';
 
 /**
@@ -588,6 +589,17 @@ export function dateTimeFormatInfo(invariant: boolean): DateTimeFormatData {
   };
   dateTimeFormatsByLocale.set(locale, found);
   return found;
+}
+
+/**
+ * `CultureInfo.CurrentCulture.TextInfo` (`invariant` false) and the invariant culture's (`invariant` true): the
+ * object the culture travels as, read by .NET's own names. A culture whose data did not travel answers the
+ * invariant culture's `,`: the browser holds no list separator of its own to ask, and one guessed from the
+ * decimal separator would be wrong for de-CH, which has a point and lists with `;`.
+ */
+export function textInfo(invariant: boolean): TextInfoData {
+  if (invariant) return INVARIANT_FORMAT.textInfo;
+  return cultureFormat()?.textInfo ?? INVARIANT_FORMAT.textInfo;
 }
 
 /** The sign a rounded number is written with: a zero keeps one only where its type does. */
