@@ -1,0 +1,151 @@
+# Code that is written in two places. One line per pair of files: the first, the second, how many
+# six-line windows of code they share, and why they are not one implementation yet. The same file
+# twice is a file that repeats itself. The list may ONLY SHRINK, and an entry is not a licence for
+# the NEXT copy either: the count is checked, so a listed pair cannot quietly share one window more.
+#
+# What is measured: the runtime's hand-written TypeScript (not the specs, the fixtures, the
+# *.generated.ts files, nor shared/components/, the transpiled twins) and the C# those twins are
+# written from (the roster of SharedComponentTranspilationTests). A window is six consecutive lines
+# of code; blank lines, comments, imports, `using` directives and the `namespace X;` line are not
+# lines of code. The names of locals, parameters and catch bindings are compared by where they first
+# appear in the window; everything else is compared as written. NoRepeatedCodeTests says it all.
+#
+# The reasons, and what each claims:
+#   not looked at yet   MEASURED, not judged: nobody has decided whether the two are one concept
+#
+# Most entries say that, and it is the honest state: a plausible sentence nobody checked would make
+# the list unshrinkable instead. No total is quoted in this header, because regeneration keeps the
+# header verbatim: the sum of the third column answers it from the file itself.
+#
+# Regenerate with EQ_UPDATE_REPEATED_CODE_BASELINE=1 after a REMOVAL. It carries every reason across
+# and REFUSES a pair that is new or has grown: that is a copy to remove, and no sentence excuses it.
+src/eQuantic.UI.Charts/BarChartLayout.cs  src/eQuantic.UI.Charts/BarChartLayout.cs  1  not looked at yet
+src/eQuantic.UI.Code/Diff/CodeDiffLayout.cs  src/eQuantic.UI.Code/Diff/CodeDiffLayout.cs  7  not looked at yet
+src/eQuantic.UI.Code/Diff/CodeDiffer.cs  src/eQuantic.UI.Code/Diff/CodeDiffer.cs  23  not looked at yet
+src/eQuantic.UI.Code/Editing/CodeEditorController.cs  src/eQuantic.UI.Code/Editing/CodeEditorController.cs  7  not looked at yet
+src/eQuantic.UI.Code/Editing/CodeEditorController.cs  src/eQuantic.UI.Sheet/Editing/SheetFormulaBar.cs  1  not looked at yet
+src/eQuantic.UI.Code/Editing/CodeKeymap.cs  src/eQuantic.UI.Code/Editing/CodeKeymap.cs  1  not looked at yet
+src/eQuantic.UI.Code/Editing/CodeRows.cs  src/eQuantic.UI.Code/Editing/CodeRows.cs  2  not looked at yet
+src/eQuantic.UI.Code/Editing/CodeRows.cs  src/eQuantic.UI.Components/CodeBlock.cs  1  not looked at yet
+src/eQuantic.UI.Code/Folding/CodeFolding.cs  src/eQuantic.UI.Code/Folding/CodeFolding.cs  1  not looked at yet
+src/eQuantic.UI.Code/Folding/CodeFolding.cs  src/eQuantic.UI.Code/Intelligence/CodeDiagnostics.cs  6  not looked at yet
+src/eQuantic.UI.Code/Folding/CodeFolding.cs  src/eQuantic.UI.Code/Intelligence/CodeHoverSession.cs  8  not looked at yet
+src/eQuantic.UI.Code/Folding/CodeFolding.cs  src/eQuantic.UI.Code/Intelligence/CodeSignatureHelpSession.cs  10  not looked at yet
+src/eQuantic.UI.Code/Intelligence/CodeCompletion.cs  src/eQuantic.UI.Code/Intelligence/CodeDiagnostics.cs  3  not looked at yet
+src/eQuantic.UI.Code/Intelligence/CodeCompletion.cs  src/eQuantic.UI.Code/Intelligence/CodeHoverSession.cs  7  not looked at yet
+src/eQuantic.UI.Code/Intelligence/CodeCompletion.cs  src/eQuantic.UI.Code/Intelligence/CodeSignatureHelpSession.cs  4  not looked at yet
+src/eQuantic.UI.Code/Intelligence/CodeDefinitions.cs  src/eQuantic.UI.Code/Intelligence/CodeReferences.cs  6  not looked at yet
+src/eQuantic.UI.Code/Intelligence/CodeDefinitions.cs  src/eQuantic.UI.Code/Intelligence/CodeSymbols.cs  6  not looked at yet
+src/eQuantic.UI.Code/Intelligence/CodeDefinitions.cs  src/eQuantic.UI.Code/Navigation/CodeGoTo.cs  2  not looked at yet
+src/eQuantic.UI.Code/Intelligence/CodeDiagnostics.cs  src/eQuantic.UI.Code/Intelligence/CodeHoverSession.cs  6  not looked at yet
+src/eQuantic.UI.Code/Intelligence/CodeDiagnostics.cs  src/eQuantic.UI.Code/Intelligence/CodeSignatureHelpSession.cs  11  not looked at yet
+src/eQuantic.UI.Code/Intelligence/CodeDiagnostics.cs  src/eQuantic.UI.Components/CodeEditor.cs  1  not looked at yet
+src/eQuantic.UI.Code/Intelligence/CodeHoverSession.cs  src/eQuantic.UI.Code/Intelligence/CodeSignatureHelpSession.cs  9  not looked at yet
+src/eQuantic.UI.Code/Intelligence/CodeKeywordCompletionProvider.cs  src/eQuantic.UI.Code/Intelligence/CodeSnippetCompletionProvider.cs  2  not looked at yet
+src/eQuantic.UI.Code/Intelligence/CodeReferences.cs  src/eQuantic.UI.Code/Intelligence/CodeSymbols.cs  7  not looked at yet
+src/eQuantic.UI.Code/Languages/CurlyBraceLanguage.cs  src/eQuantic.UI.Code/Languages/CurlyBraceLanguage.cs  5  not looked at yet
+src/eQuantic.UI.Code/Languages/CurlyBraceLanguage.cs  src/eQuantic.UI.Code/Languages/PythonLanguage.cs  9  not looked at yet
+src/eQuantic.UI.Code/Languages/JsonLanguage.cs  src/eQuantic.UI.Code/Languages/PythonLanguage.cs  2  not looked at yet
+src/eQuantic.UI.Code/Languages/JsonLanguage.cs  src/eQuantic.UI.Code/Languages/XmlLanguage.cs  3  not looked at yet
+src/eQuantic.UI.Code/Languages/PythonLanguage.cs  src/eQuantic.UI.Code/Languages/XmlLanguage.cs  3  not looked at yet
+src/eQuantic.UI.Code/Navigation/CodeGoTo.cs  src/eQuantic.UI.Code/Navigation/CodeGoTo.cs  2  not looked at yet
+src/eQuantic.UI.Components/Banner.cs  src/eQuantic.UI.Components/Banner.cs  1  not looked at yet
+src/eQuantic.UI.Components/BottomNavigation.cs  src/eQuantic.UI.Components/NavigationRail.cs  8  not looked at yet
+src/eQuantic.UI.Components/BottomNavigation.cs  src/eQuantic.UI.Components/Tabs.cs  1  not looked at yet
+src/eQuantic.UI.Components/BottomSheet.cs  src/eQuantic.UI.Components/Dialog.cs  6  not looked at yet
+src/eQuantic.UI.Components/Checkbox.cs  src/eQuantic.UI.Components/RadioGroup.cs  1  not looked at yet
+src/eQuantic.UI.Components/CodeCompletionView.cs  src/eQuantic.UI.Components/CodeGoToView.cs  9  not looked at yet
+src/eQuantic.UI.Components/CodeDiff.cs  src/eQuantic.UI.Components/CodeDiff.cs  2  not looked at yet
+src/eQuantic.UI.Components/CodeDiff.cs  src/eQuantic.UI.Components/CodeEditor.cs  11  not looked at yet
+src/eQuantic.UI.Components/CodeEditor.cs  src/eQuantic.UI.Components/CodeEditor.cs  1  not looked at yet
+src/eQuantic.UI.Components/CodeEditor.cs  src/eQuantic.UI.Components/CodeGoToView.cs  2  not looked at yet
+src/eQuantic.UI.Components/ContextMenu.cs  src/eQuantic.UI.Components/Menu.cs  8  not looked at yet
+src/eQuantic.UI.Components/DatePicker.cs  src/eQuantic.UI.Components/DateTimePicker.cs  3  not looked at yet
+src/eQuantic.UI.Components/FormInput.cs  src/eQuantic.UI.Components/TextInput.cs  1  not looked at yet
+src/eQuantic.UI.Components/MarkdownParser.cs  src/eQuantic.UI.Components/MarkdownParser.cs  1  not looked at yet
+src/eQuantic.UI.Components/MoneyInput.cs  src/eQuantic.UI.Components/NumberInput.cs  21  not looked at yet
+src/eQuantic.UI.Components/NavigationRail.cs  src/eQuantic.UI.Components/Tabs.cs  1  not looked at yet
+src/eQuantic.UI.Components/PageIndicator.cs  src/eQuantic.UI.Components/Pagination.cs  2  not looked at yet
+src/eQuantic.UI.Components/PageIndicator.cs  src/eQuantic.UI.Components/Stepper.cs  3  not looked at yet
+src/eQuantic.UI.Components/PageIndicator.cs  src/eQuantic.UI.Components/SwipeableRow.cs  1  not looked at yet
+src/eQuantic.UI.Components/Pagination.cs  src/eQuantic.UI.Components/Pagination.cs  4  not looked at yet
+src/eQuantic.UI.Components/Pagination.cs  src/eQuantic.UI.Components/Stepper.cs  2  not looked at yet
+src/eQuantic.UI.Components/Pagination.cs  src/eQuantic.UI.Components/SwipeableRow.cs  1  not looked at yet
+src/eQuantic.UI.Components/Popover.cs  src/eQuantic.UI.Components/Tooltip.cs  2  not looked at yet
+src/eQuantic.UI.Components/SegmentedControl.cs  src/eQuantic.UI.Components/Stepper.cs  1  not looked at yet
+src/eQuantic.UI.Components/Select.cs  src/eQuantic.UI.Components/TextInput.cs  3  not looked at yet
+src/eQuantic.UI.Components/Select.cs  src/eQuantic.UI.Components/TimePicker.cs  21  not looked at yet
+src/eQuantic.UI.Components/Slider.cs  src/eQuantic.UI.Components/Switch.cs  1  not looked at yet
+src/eQuantic.UI.Components/SparseTableSpans.cs  src/eQuantic.UI.Sheet/Document/SheetSpans.cs  12  not looked at yet
+src/eQuantic.UI.Components/Stepper.cs  src/eQuantic.UI.Components/SwipeableRow.cs  1  not looked at yet
+src/eQuantic.UI.Components/TextInput.cs  src/eQuantic.UI.Components/TimePicker.cs  2  not looked at yet
+src/eQuantic.UI.Components/TreeView.cs  src/eQuantic.UI.Components/TreeView.cs  4  not looked at yet
+src/eQuantic.UI.Masking/MaskEngine.cs  src/eQuantic.UI.Masking/MaskEngine.cs  25  not looked at yet
+src/eQuantic.UI.Primitives/Elements/ComponentElement.cs  src/eQuantic.UI.Primitives/Elements/InheritedElement.cs  10  not looked at yet
+src/eQuantic.UI.Runtime/src/core/component.ts  src/eQuantic.UI.Runtime/src/core/component.ts  13  not looked at yet
+src/eQuantic.UI.Runtime/src/dev/error-overlay.ts  src/eQuantic.UI.Runtime/src/dev/error-overlay.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/dev/stack-remapper.ts  src/eQuantic.UI.Runtime/src/dev/stack-remapper.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/dom/drop-zone.ts  src/eQuantic.UI.Runtime/src/dom/sortable.ts  53  not looked at yet
+src/eQuantic.UI.Runtime/src/dom/reconciler.ts  src/eQuantic.UI.Runtime/src/dom/reconciler.ts  2  not looked at yet
+src/eQuantic.UI.Runtime/src/dom/sortable.ts  src/eQuantic.UI.Runtime/src/dom/sortable.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/index.ts  src/eQuantic.UI.Runtime/src/shared/runtime-exports.ts  64  not looked at yet
+src/eQuantic.UI.Runtime/src/router/navigator.ts  src/eQuantic.UI.Runtime/src/shared/devices/file-saver.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/canvas-surface.ts  src/eQuantic.UI.Runtime/src/shared/in-view.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/code-surface-node.ts  src/eQuantic.UI.Runtime/src/shared/sheet-surface-node.ts  2  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/custom-layouts.ts  src/eQuantic.UI.Runtime/src/shared/layout-builders.ts  3  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/devices/app-lifecycle.ts  src/eQuantic.UI.Runtime/src/shared/devices/network-status.ts  2  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/devices/app-lifecycle.ts  src/eQuantic.UI.Runtime/src/shared/devices/server-events.ts  2  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/devices/location.ts  src/eQuantic.UI.Runtime/src/shared/devices/location.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/devices/network-status.ts  src/eQuantic.UI.Runtime/src/shared/devices/server-events.ts  2  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/element-frame.ts  src/eQuantic.UI.Runtime/src/shared/element-frame.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/frame-channels.ts  src/eQuantic.UI.Runtime/src/shared/in-view.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/frame-channels.ts  src/eQuantic.UI.Runtime/src/shared/scroll-viewports.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/in-view.ts  src/eQuantic.UI.Runtime/src/shared/scroll-viewports.ts  2  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/layout-builder-node.ts  src/eQuantic.UI.Runtime/src/shared/vocabulary.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/listener-node.ts  src/eQuantic.UI.Runtime/src/shared/vocabulary.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/lowering/code-surface.ts  src/eQuantic.UI.Runtime/src/shared/lowering/code-surface.ts  3  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/lowering/code-surface.ts  src/eQuantic.UI.Runtime/src/shared/lowering/sheet-surface.ts  5  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/lowering/code-surface.ts  src/eQuantic.UI.Runtime/src/shared/lowering/text-door.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/lowering/code-surface.ts  src/eQuantic.UI.Runtime/src/shared/lowering/text.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  11  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  4  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/lowering/listener.ts  src/eQuantic.UI.Runtime/src/shared/lowering/raw-gesture-detector.ts  5  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/lowering/sortable.ts  src/eQuantic.UI.Runtime/src/shared/lowering/sortable.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/lowering/sortable.ts  src/eQuantic.UI.Runtime/src/shared/lowering/zones.ts  2  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/lowering/zones.ts  src/eQuantic.UI.Runtime/src/shared/lowering/zones.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/nodes.ts  src/eQuantic.UI.Runtime/src/shared/vocabulary.ts  4  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/primitive-values.ts  src/eQuantic.UI.Runtime/src/shared/primitive-values.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/sortable-nodes.ts  src/eQuantic.UI.Runtime/src/shared/zone-nodes.ts  4  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/style-atomizer.ts  src/eQuantic.UI.Runtime/src/shared/style-atomizer.ts  3  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/theme-slots.ts  src/eQuantic.UI.Runtime/src/shared/theme-slots.ts  3  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/value-types.ts  src/eQuantic.UI.Runtime/src/shared/value-types.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/vocabulary.ts  src/eQuantic.UI.Runtime/src/shared/vocabulary.ts  29  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/class-builder.ts  src/eQuantic.UI.Runtime/src/utils/style-builder.ts  10  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/collections.ts  src/eQuantic.UI.Runtime/src/utils/collections.ts  20  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/convert-encoding.ts  src/eQuantic.UI.Runtime/src/utils/convert-encoding.ts  2  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/date-reading.ts  src/eQuantic.UI.Runtime/src/utils/date-reading.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/datetime.ts  src/eQuantic.UI.Runtime/src/utils/datetime.ts  22  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/dictionary.ts  src/eQuantic.UI.Runtime/src/utils/hash-set.ts  2  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/dictionary.ts  src/eQuantic.UI.Runtime/src/utils/sorted.ts  5  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/dotnet-math.ts  src/eQuantic.UI.Runtime/src/utils/dotnet-math.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/equals.ts  src/eQuantic.UI.Runtime/src/utils/key-equality.ts  2  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/hash-set.ts  src/eQuantic.UI.Runtime/src/utils/sorted.ts  3  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/linq.ts  src/eQuantic.UI.Runtime/src/utils/linq.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/list.ts  src/eQuantic.UI.Runtime/src/utils/list.ts  3  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/number-grammar.ts  src/eQuantic.UI.Runtime/src/utils/number-grammar.ts  3  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/number-picture.ts  src/eQuantic.UI.Runtime/src/utils/number-picture.ts  2  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/query.ts  src/eQuantic.UI.Runtime/src/utils/query.ts  2  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/query.ts  src/eQuantic.UI.Runtime/src/utils/sorted.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/sort.ts  src/eQuantic.UI.Runtime/src/utils/sort.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/string-search.ts  src/eQuantic.UI.Runtime/src/utils/string-search.ts  10  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/string-split.ts  src/eQuantic.UI.Runtime/src/utils/string-split.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/string-statics.ts  src/eQuantic.UI.Runtime/src/utils/string-statics.ts  3  not looked at yet
+src/eQuantic.UI.Sheet/Document/SheetDocument.cs  src/eQuantic.UI.Sheet/Document/SheetDocument.cs  2  not looked at yet
+src/eQuantic.UI.Sheet/Editing/SheetController.cs  src/eQuantic.UI.Sheet/Editing/SheetController.cs  3  not looked at yet
+src/eQuantic.UI.Spreadsheets/FormulaBar.cs  src/eQuantic.UI.Spreadsheets/NameBox.cs  6  not looked at yet
+src/eQuantic.UI.Spreadsheets/FormulaBar.cs  src/eQuantic.UI.Spreadsheets/Spreadsheet.cs  13  not looked at yet
+src/eQuantic.UI.Spreadsheets/FormulaBar.cs  src/eQuantic.UI.Spreadsheets/StatusBar.cs  18  not looked at yet
+src/eQuantic.UI.Spreadsheets/NameBox.cs  src/eQuantic.UI.Spreadsheets/Spreadsheet.cs  1  not looked at yet
+src/eQuantic.UI.Spreadsheets/NameBox.cs  src/eQuantic.UI.Spreadsheets/StatusBar.cs  1  not looked at yet
+src/eQuantic.UI.Spreadsheets/SheetPalette.cs  src/eQuantic.UI.Spreadsheets/SheetPalette.cs  1  not looked at yet
+src/eQuantic.UI.Spreadsheets/Spreadsheet.cs  src/eQuantic.UI.Spreadsheets/StatusBar.cs  13  not looked at yet
