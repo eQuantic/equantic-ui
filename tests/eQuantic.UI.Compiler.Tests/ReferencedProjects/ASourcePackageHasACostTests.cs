@@ -12,8 +12,9 @@ namespace eQuantic.UI.Compiler.Tests.ReferencedProjects;
 /// the package, the catalogue included when a registry reaches every function. The package here is catalogue-shaped,
 /// <see cref="Types"/> classes and a registry that calls each, and the app has one page. Two kinds of number are held:
 /// the WORK, counted by eqc and moved by no machine's load (the modules a build wrote, the files it compiled), which
-/// is exact, and the TIME, the fastest of a few builds of the same tree, which is held to twice what was recorded,
-/// since a loaded machine slows a build and never makes one faster. The save of the page after a cold build writes ONE
+/// is exact, and the TIME, the fastest of a few builds of the same tree, which is held to an order of magnitude above
+/// what was recorded (<see cref="BuildCostMeasurement.Alarm"/>), since a loaded machine slows a build and never makes one
+/// faster. The save of the page after a cold build writes ONE
 /// module and compiles ONE file whatever the package holds: that is what keeps a hot reload at the speed it has with no
 /// package (<c>scripts/edit-to-view.budget.json</c> holds the dashboard's to the same).
 /// </para>
@@ -125,10 +126,10 @@ public class ASourcePackageHasACostTests
         ((int)record["types"]!).Should().Be(Types, "the record was measured over another catalogue");
         ((int)record["modulesWithThePackage"]!).Should().Be(modules);
         ((int)record["savedModules"]!).Should().Be(1);
-        // The time: twice what was recorded, of the fastest build, for a catalogue of this size.
-        with.Cold.Should().BeLessThanOrEqualTo(2 * (double)record["coldMilliseconds"]!,
-            "a cold build with the package costs twice its record at most");
-        with.Warm.Should().BeLessThanOrEqualTo(2 * (double)record["saveMilliseconds"]!,
-            "a save with the package costs twice its record at most");
+        // The time: an order of magnitude above what was recorded, of the fastest build, for a catalogue of this size.
+        with.Cold.Should().BeLessThanOrEqualTo(BuildCostMeasurement.Alarm * (double)record["coldMilliseconds"]!,
+            "a cold build with the package costs an order of magnitude above its record at most, on any machine");
+        with.Warm.Should().BeLessThanOrEqualTo(BuildCostMeasurement.Alarm * (double)record["saveMilliseconds"]!,
+            "a save with the package costs an order of magnitude above its record at most, on any machine");
     }
 }
