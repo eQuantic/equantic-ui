@@ -172,9 +172,11 @@ internal sealed class FormulaGraph
             }
             Drain(ordered, done, followers);
         }
+        // The cells on a cycle this walk did not reach are still on it; those it reached are on one when it found them
+        // again, and are kept once, from what it found.
         var cyclic = new List<FormulaVertex>();
         foreach (var vertex in _cyclic)
-            if (vertex.Cyclic) cyclic.Add(vertex);
+            if (vertex.Cyclic && vertex.Mark != _walk) cyclic.Add(vertex);
         foreach (var vertex in found) cyclic.Add(vertex);
         _cyclic = cyclic;
         return ordered;

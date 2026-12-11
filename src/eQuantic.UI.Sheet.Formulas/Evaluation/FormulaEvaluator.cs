@@ -206,7 +206,17 @@ internal sealed class FormulaEvaluator
         foreach (var argument in call.Arguments) operands.Add(Eval(argument));
         if (!Accepts(function, operands.Count)) return Error(SheetError.Value);
         var arguments = new FormulaArguments(_values, _document, _at, operands);
-        var result = function.Evaluate(arguments);
+        SheetValue result;
+        try
+        {
+            result = function.Evaluate(arguments);
+        }
+        catch (Exception)
+        {
+            // An app's own function that fails answers #VALUE!, as a failing user-defined function does in Excel: an
+            // error is a value of the sheet, and a throw would leave the step, and the edit, half done.
+            return Error(SheetError.Value);
+        }
         if (arguments.Error != SheetError.None) return Error(arguments.Error);
         // A number a function answers is held to what an operator's is: no finite number is #NUM!, and zero has no sign.
         return FormulaOperand.FromValue(result.Kind == SheetValueKind.Number ? Finite(result.Number) : result);

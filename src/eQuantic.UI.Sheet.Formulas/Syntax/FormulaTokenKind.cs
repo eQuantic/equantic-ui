@@ -2,7 +2,7 @@ namespace eQuantic.UI.Sheet.Formulas;
 
 /// <summary>What a piece of a formula's text is (#989). A top-level enum read through a <c>switch</c>, never an
 /// array of it or a cast from a number: the browser's twin of those is a string (#2203).</summary>
-public enum FormulaTokenKind
+internal enum FormulaTokenKind
 {
     /// <summary>A number, <c>1.5</c>, <c>.5</c>, <c>1E3</c>.</summary>
     Number,

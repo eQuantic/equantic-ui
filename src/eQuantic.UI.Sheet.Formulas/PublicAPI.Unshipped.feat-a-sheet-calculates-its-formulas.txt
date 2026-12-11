@@ -45,37 +45,6 @@ eQuantic.UI.Sheet.Formulas.FormulaArguments.Text(int index) -> string!
 eQuantic.UI.Sheet.Formulas.FormulaArguments.Boolean(int index) -> bool
 eQuantic.UI.Sheet.Formulas.FormulaArguments.Numbers(int index) -> System.Collections.Generic.List<double>!
 eQuantic.UI.Sheet.Formulas.FormulaArguments.Values(int index) -> System.Collections.Generic.List<eQuantic.UI.Sheet.SheetValue>!
-eQuantic.UI.Sheet.Formulas.FormulaOperator.Divide = 3 -> eQuantic.UI.Sheet.Formulas.FormulaOperator
-eQuantic.UI.Sheet.Formulas.FormulaOperator.Power = 4 -> eQuantic.UI.Sheet.Formulas.FormulaOperator
-eQuantic.UI.Sheet.Formulas.FormulaOperator.Concat = 5 -> eQuantic.UI.Sheet.Formulas.FormulaOperator
-eQuantic.UI.Sheet.Formulas.FormulaOperator.Equal = 6 -> eQuantic.UI.Sheet.Formulas.FormulaOperator
-eQuantic.UI.Sheet.Formulas.FormulaOperator.NotEqual = 7 -> eQuantic.UI.Sheet.Formulas.FormulaOperator
-eQuantic.UI.Sheet.Formulas.FormulaOperator.Less = 8 -> eQuantic.UI.Sheet.Formulas.FormulaOperator
-eQuantic.UI.Sheet.Formulas.FormulaOperator.Greater = 9 -> eQuantic.UI.Sheet.Formulas.FormulaOperator
-eQuantic.UI.Sheet.Formulas.FormulaOperator.LessOrEqual = 10 -> eQuantic.UI.Sheet.Formulas.FormulaOperator
-eQuantic.UI.Sheet.Formulas.FormulaOperator.GreaterOrEqual = 11 -> eQuantic.UI.Sheet.Formulas.FormulaOperator
-eQuantic.UI.Sheet.Formulas.FormulaOperator.Intersect = 12 -> eQuantic.UI.Sheet.Formulas.FormulaOperator
-eQuantic.UI.Sheet.Formulas.FormulaOperator
-eQuantic.UI.Sheet.Formulas.FormulaOperator.Add = 0 -> eQuantic.UI.Sheet.Formulas.FormulaOperator
-eQuantic.UI.Sheet.Formulas.FormulaOperator.Subtract = 1 -> eQuantic.UI.Sheet.Formulas.FormulaOperator
-eQuantic.UI.Sheet.Formulas.FormulaOperator.Multiply = 2 -> eQuantic.UI.Sheet.Formulas.FormulaOperator
-eQuantic.UI.Sheet.Formulas.FormulaSpan
-eQuantic.UI.Sheet.Formulas.FormulaSpan.Cells = 0 -> eQuantic.UI.Sheet.Formulas.FormulaSpan
-eQuantic.UI.Sheet.Formulas.FormulaSpan.Columns = 1 -> eQuantic.UI.Sheet.Formulas.FormulaSpan
-eQuantic.UI.Sheet.Formulas.FormulaSpan.Rows = 2 -> eQuantic.UI.Sheet.Formulas.FormulaSpan
-eQuantic.UI.Sheet.Formulas.FormulaTokenKind.Text = 1 -> eQuantic.UI.Sheet.Formulas.FormulaTokenKind
-eQuantic.UI.Sheet.Formulas.FormulaTokenKind.Name = 2 -> eQuantic.UI.Sheet.Formulas.FormulaTokenKind
-eQuantic.UI.Sheet.Formulas.FormulaTokenKind.Cell = 3 -> eQuantic.UI.Sheet.Formulas.FormulaTokenKind
-eQuantic.UI.Sheet.Formulas.FormulaTokenKind.Error = 4 -> eQuantic.UI.Sheet.Formulas.FormulaTokenKind
-eQuantic.UI.Sheet.Formulas.FormulaTokenKind.Operator = 5 -> eQuantic.UI.Sheet.Formulas.FormulaTokenKind
-eQuantic.UI.Sheet.Formulas.FormulaTokenKind.Percent = 6 -> eQuantic.UI.Sheet.Formulas.FormulaTokenKind
-eQuantic.UI.Sheet.Formulas.FormulaTokenKind.Colon = 7 -> eQuantic.UI.Sheet.Formulas.FormulaTokenKind
-eQuantic.UI.Sheet.Formulas.FormulaTokenKind.Open = 8 -> eQuantic.UI.Sheet.Formulas.FormulaTokenKind
-eQuantic.UI.Sheet.Formulas.FormulaTokenKind.Close = 9 -> eQuantic.UI.Sheet.Formulas.FormulaTokenKind
-eQuantic.UI.Sheet.Formulas.FormulaTokenKind.Separator = 10 -> eQuantic.UI.Sheet.Formulas.FormulaTokenKind
-eQuantic.UI.Sheet.Formulas.FormulaTokenKind.End = 11 -> eQuantic.UI.Sheet.Formulas.FormulaTokenKind
-eQuantic.UI.Sheet.Formulas.FormulaTokenKind
-eQuantic.UI.Sheet.Formulas.FormulaTokenKind.Number = 0 -> eQuantic.UI.Sheet.Formulas.FormulaTokenKind
 eQuantic.UI.Sheet.Formulas.FormulaCalculator.Shift(eQuantic.UI.Sheet.SheetShift shift) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetCellInput>!
 eQuantic.UI.Sheet.Formulas.FormulaCalculator.Relocate(string! input, eQuantic.UI.Sheet.CellRef from, eQuantic.UI.Sheet.CellRef to) -> string!
 eQuantic.UI.Sheet.Formulas.FormulaCalculator.Move(eQuantic.UI.Sheet.SheetRange source, eQuantic.UI.Sheet.CellRef to) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetCellInput>!

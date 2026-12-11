@@ -520,4 +520,77 @@ public class FormulaCalculatorTests(ITestOutputHelper output)
         sheet.Document.GetCell(At("B5")).Should().Be("=2+2");
         sheet.Document.GetValue(At("B5")).Should().Be(Number(4));
     }
+
+    // ---- what a review of the first pull request found ------------------------------------------------
+
+    [Fact]
+    public void ACycleReachedAgain_IsNamedOnce()
+    {
+        var sheet = new Sheet();
+        sheet.Set("A1", "=B1+1");
+        sheet.Set("B1", "=A1+1");
+
+        // Each of these steps reaches the cycle it already knows: the same two cells, never twice each.
+        sheet.Set("B1", "=A1+2");
+        sheet.Set("A1", "=B1+3");
+        sheet.Set("C1", "=A1");
+
+        sheet.Calculator.Circular.Should().Equal(At("A1"), At("B1"));
+    }
+
+    [Fact]
+    public void AnAppsFunctionThatThrows_AnswersValue_AndTheStepGoesOn()
+    {
+        var catalog = new FormulaTestSupport().Catalog
+            .With(new FormulaFunction("BOOM", [new FormulaParameter("text")], args => SheetValue.FromNumber(int.Parse(args.Text(0)))));
+        var controller = new SheetController(rows: 20, cols: 5, calculator: new FormulaCalculator(catalog));
+        controller.SetCell(At("A1"), "2");
+        controller.SetCell(At("B1"), "=A1*10");
+
+        // An app's function that fails answers #VALUE!, as Excel's own functions and a failing user-defined one do, and
+        // what follows the cell is still computed in the same step.
+        controller.SetCell(At("A1"), "=BOOM(\"a\")");
+
+        controller.Document.GetValue(At("A1")).Should().Be(SheetValue.FromError(SheetError.Value));
+        controller.Document.GetValue(At("B1")).Should().Be(SheetValue.FromError(SheetError.Value));
+        controller.Undo().Should().BeTrue("the edit was recorded, so it can be undone");
+        controller.Document.GetValue(At("A1")).Should().Be(Number(2));
+        controller.Document.GetValue(At("B1")).Should().Be(Number(20));
+    }
+
+    [Fact]
+    public void AFunctionNamedLikeACell_IsCalled_WhenAParenthesisFollowsIt()
+    {
+        var catalog = new FormulaTestSupport().Catalog
+            .With(new FormulaFunction("TAX2026", [new FormulaParameter("amount")], args => SheetValue.FromNumber(args.Number(0) * 0.23)));
+        var document = new SheetDocument(rows: 20, cols: 5) { Calculator = new FormulaCalculator(catalog) };
+        document.SetCell(At("A1"), "100");
+
+        // TAX2026 and LOG10 are cells of Excel's grid too; directly before a parenthesis they are names, as Excel reads them.
+        document.SetCell(At("B1"), "=TAX2026(A1)");
+        document.SetCell(At("C1"), "=LOG10(100)");
+        document.SetCell(At("D1"), "=A1+TAX2026(A1)");
+
+        document.GetValue(At("B1")).Should().Be(Number(23));
+        document.GetValue(At("C1")).Should().Be(SheetValue.FromError(SheetError.Name), "LOG10 is not in tier 1 yet");
+        document.GetValue(At("D1")).Should().Be(Number(123));
+    }
+
+    [Fact]
+    public void TheReadersWordsChanged_RecalculateTheFormulasThatUseThem()
+    {
+        // A sheet seeded before its component built is computed with the default words; the component then hands the
+        // app's, and a formula whose result is written in those words follows them, as Excel's does on a change of locale.
+        var sheet = new Sheet();
+        sheet.Set("A1", "=TRUE&\"\"");
+        sheet.Set("B1", "=AND(\"VERDADEIRO\")");
+        sheet.Set("C1", "=LEN(A1)");
+        sheet["A1"].Should().Be(SheetValue.FromText("TRUE"));
+
+        sheet.Document.Reader = new SheetValueReader("VERDADEIRO", "FALSO");
+
+        sheet["A1"].Should().Be(SheetValue.FromText("VERDADEIRO"));
+        sheet["B1"].Should().Be(SheetValue.FromBoolean(true));
+        sheet["C1"].Should().Be(Number(10));
+    }
 }

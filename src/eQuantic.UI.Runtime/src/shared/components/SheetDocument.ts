@@ -81,6 +81,9 @@ export class SheetDocument {
                 this.version = this.version + 1 | 0;
                 this.touch(cell, false);
             }
+            let words = !$eq.text.equals(before.trueWord, value.trueWord, 'ordinal') || !$eq.text.equals(before.falseWord, value.falseWord, 'ordinal');
+            let calculating: any; 
+            if (words && (calculating = this._calculator) != null) for (const [key, input] of this._cells) if (calculating.claims(input)) this.touch(CellRef.fromKey(key), true);
         } finally {
             if (step && typeof step.dispose === 'function') {
                 step.dispose();

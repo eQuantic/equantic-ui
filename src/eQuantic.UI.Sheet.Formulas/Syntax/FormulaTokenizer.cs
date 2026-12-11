@@ -180,7 +180,8 @@ internal sealed class FormulaTokenizer
         };
     }
 
-    /// <summary>A word of letters, digits, underscores, points and dollars: a cell when it is one, a name otherwise.</summary>
+    /// <summary>A word of letters, digits, underscores, points and dollars: a cell when it is one, a name otherwise, and a
+    /// name always directly before a parenthesis, as Excel reads <c>LOG10(</c>, which is a cell of its grid too.</summary>
     private FormulaToken ReadWord(string gap)
     {
         var start = _at;
@@ -191,7 +192,8 @@ internal sealed class FormulaTokenizer
             else break;
         }
         var word = _text.Substring(start, _at - start);
-        var cell = CellOf(word);
+        var called = _at < _text.Length && _text[_at] == '(';
+        var cell = called ? null : CellOf(word);
         if (cell is not null) return new FormulaToken(FormulaTokenKind.Cell, start, _at - start, gap) { Text = word, Cell = cell };
         return new FormulaToken(FormulaTokenKind.Name, start, _at - start, gap) { Text = word };
     }

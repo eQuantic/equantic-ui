@@ -223,7 +223,8 @@ public sealed class Spreadsheet : StatefulComponent
     /// <summary>
     /// What the grid says now (<see cref="SheetSurface.Announcement"/>, #1081): the active range's address
     /// and size, when it changed and covers more than one cell, or else the active cell's address and what
-    /// it holds, as it moves (<see cref="SheetController.Moved"/>). The same words for the same selection,
+    /// it shows, as it moves (<see cref="SheetController.Moved"/>): a formula's value, as Excel's narrator reads it, and
+    /// never its text, which the formula bar holds. The same words for the same selection,
     /// however often the grid builds, so a reader hears a move once. Nothing while an entry is open: the
     /// grid says nothing of its own over the editing, a move still owed to Photon's quiet window included,
     /// and says the cell the entry closed on once it closes. A circular reference found since the selection
@@ -240,7 +241,7 @@ public sealed class Spreadsheet : StatefulComponent
                 range.TopLeft.ToA1() + ":" + new CellRef(range.BottomRow, range.RightCol).ToA1(),
                 range.RowCount, range.ColCount);
         var cell = Controller.ActiveCell;
-        return SdkStrings.CellAnnouncement(cell.ToA1(), document.Entered(cell));
+        return SdkStrings.CellAnnouncement(cell.ToA1(), document.Shown(cell));
     }
 
     /// <summary>How many digits the last row number the window shows has, at the scroll's offset now.</summary>

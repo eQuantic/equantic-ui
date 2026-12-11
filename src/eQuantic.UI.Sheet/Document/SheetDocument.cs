@@ -72,7 +72,8 @@ public sealed class SheetDocument
     /// What reads an input's value: the culture's words for true and false are the component's to hand. Reading
     /// happens when an input is written; a reader set later reads again only the cells whose input is a word for
     /// true or false to it or to the reader before it, so a sheet loaded before its component built holds the
-    /// booleans of the app's language.
+    /// booleans of the app's language. Other words recalculate every formula too, since a formula writes a boolean as
+    /// text, and reads one from text, in the reader's words, as Excel's does after a change of locale.
     /// </summary>
     public SheetValueReader Reader
     {
@@ -98,6 +99,11 @@ public sealed class SheetDocument
                 Version++;
                 Touch(cell, false);
             }
+            var words = !string.Equals(before.TrueWord, value.TrueWord, StringComparison.Ordinal)
+                || !string.Equals(before.FalseWord, value.FalseWord, StringComparison.Ordinal);
+            if (words && _calculator is { } calculating)
+                foreach (var (key, input) in _cells)
+                    if (calculating.Claims(input)) Touch(CellRef.FromKey(key), true);
         }
     }
 

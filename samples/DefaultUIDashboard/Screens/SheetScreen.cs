@@ -10,8 +10,8 @@ namespace eQuantic.Console;
 /// The write-once spreadsheet, live in the browser: click a cell, type (Excel's replace-and-go
 /// rhythm), Enter commits stepping down, ⌘C/⌘V speak TSV with the real Excel/Sheets, ⌘Z undoes.
 /// The SAME component, controller and keymap run natively on Photon. The sheet CALCULATES: it is given a
-/// <see cref="FormulaCalculator"/>, the opt-in package that makes <c>=SUM(B2:B41)</c> show a number, and the formulas
-/// below are written the way a person types them in the page's culture.
+/// <see cref="FormulaCalculator"/>, the opt-in package that makes <c>=SUM(B2:B41)</c> show a number. The formulas below
+/// load in Excel's own form, the form a cell keeps, and the page shows them in its culture's.
 /// </summary>
 [Page("/sheet", Title = "Spreadsheet — eQuantic Console")]
 public sealed class SheetScreen : StatefulComponent
