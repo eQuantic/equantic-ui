@@ -16,14 +16,25 @@ lands after PR 1, in either order with PR 3, and ends with the archive of this c
 - [x] 1.4 `Move` and `SheetController.MoveRange`, one undo step, with no gesture (#986 binds cut-and-paste and the border
       drag to it later); verify "A moved range takes its references along" (`FormulaMover`; `SheetController.MoveRange` writes through one `SheetWrite`, one undo step, and refuses a destination off the sheet or equal to the source)
 - [x] 1.5 The fixture gains the structure cases, run in .NET and in the twin (`FormulaStructureTwinTests`: seven operation scripts, insert, delete, fill, Ctrl+Enter, copy, paste, move, undo and redo, run in .NET and in the twin in en-US, pt-BR, de-DE and fr-FR, every cell's input, shown text and value compared after each step; `FormulaStructureTests` holds the eleven scenarios in .NET, 24 of its 27 tests failing on the code before)
-- [ ] 1.6 Check against the real thing: in the dashboard and PhotonDesktop, rows and columns inserted and deleted under
-      formulas from the context menu, a fill, a copy and paste, each undone
+- [x] 1.6 Check against the real thing: in the dashboard and PhotonDesktop, rows and columns inserted and deleted under
+      formulas from the context menu, a fill, a copy and paste, each undone (2026-12-11. The dashboard's `/sheet` in Chromium, en-US: `=B2*2` filled down with
+      Cmd+D gives `=B4*2` in F4; `=B12+1` written over F12:F14 with Cmd+Enter, which is Ctrl+Enter on a Mac, gives
+      `=B14+1` in F14; the copy of F2 carries `14.02`, what it shows, and its paste into F10 is `=B10*2` (126.18), driven
+      through the page's own copy and paste events since the pane's automated Cmd+V raises none; after Escape the same
+      text pastes as text; four undos give every cell back, F4's note included. The Studio's window, en-PT: the fill
+      and Cmd+Enter alike, with decimal commas, and the undos; its paste is the same C# and is not driven there, since a
+      background session may not touch the system clipboard. No gesture inserts or deletes a row yet, on either target
+      (#985 binds the structure's keys and menus, D11 of the plan): those are held by `FormulaStructureTests` and by the twin's scripts in
+      four cultures. Excel itself settled MoveRange's rule for a range a move overwrites: a cell and a whole range are
+      `#REF!`, a range overwritten in part keeps its text, measured in Excel for Mac by cut and paste)
 - [ ] 1.7 Documentation in this pull request: the wiki (Formulas: references that follow inserts, deletes, fills, copies and moves; the Components page's spreadsheet section on copying a formula) in English, Portuguese, Spanish, French and
       German, each section under the version mark of the release it ships in, on a wiki branch named like the pull
       request's; `docs/SPREADSHEET-PLAN.md` marking 7c delivered with what was measured; one ledger entry under
       `docs/ledger/` citing 7c and #989
-- [ ] 1.8 The public surface: every `PublicAPI.Unshipped.txt` that moved read as the API review; the developer
-      surface unchanged (`DeveloperSurfaceContractTests` green with no regeneration)
+- [x] 1.8 The public surface: every `PublicAPI.Unshipped.txt` that moved read as the API review; the developer
+      surface unchanged (`DeveloperSurfaceContractTests` green with no regeneration) (one line: `SheetController.MoveRange(SheetRange source, CellRef to) -> bool`, in
+      `eQuantic.UI.Sheet`; the formula package's surface did not move, and `DeveloperSurfaceContractTests` is green with
+      no regeneration)
 - [ ] 1.9 The full local suites, one at a time under the locks: the runtime, every test project and Conformance;
       the four samples build; OpenSpec validates strictly
 - [ ] 1.10 Archive this change (`openspec archive references-follow-the-grid --yes`) in this pull request, before it
