@@ -407,13 +407,13 @@ public sealed class AppBuild
     }
 
     /// <summary>Whether a referenced project's compilation holds its files as they are on disk: every
-    /// tree but its friend declarations is one of its files, with the same text, and no file is
+    /// tree but its declarations is one of its files, with the same text, and no file is
     /// missing. A tree whose file was deleted is not among the files, and must not be passed over.</summary>
     private static bool IsAsWritten(Compilation compilation, ReferencedProject project)
     {
         var files = project.SourceFiles().Where(File.Exists).ToHashSet(StringComparer.Ordinal);
-        var friends = ProjectCompilations.FriendsPath(project);
-        var trees = compilation.SyntaxTrees.Where(tree => tree.FilePath != friends).ToList();
+        var declarations = ProjectCompilations.DeclarationsPath(project);
+        var trees = compilation.SyntaxTrees.Where(tree => tree.FilePath != declarations).ToList();
         return trees.Count == files.Count
             && trees.All(tree => files.Contains(tree.FilePath) && tree.GetText().ToString() == File.ReadAllText(tree.FilePath));
     }

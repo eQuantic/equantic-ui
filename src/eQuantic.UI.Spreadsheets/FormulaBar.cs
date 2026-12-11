@@ -79,7 +79,7 @@ public sealed class FormulaBar : StatefulComponent
         var editing = Controller.Editing;
         var lines = editing
             ? Lines(Controller.Entry.Document)
-            : [.. Controller.Document.GetCell(Controller.ActiveCell).Split('\n')];
+            : [.. Controller.Document.Entered(Controller.ActiveCell).Split('\n')];
         var widest = 0f;
         foreach (var line in lines) widest = Math.Max(widest, measure(line));
         var height = Math.Max(1, lines.Count) * type.LineHeight + padding.Top + padding.Bottom;
@@ -96,19 +96,27 @@ public sealed class FormulaBar : StatefulComponent
             MinWidth = 0,
             Height = SizeValue.Fixed(height),
         }, text);
+        // An entry the calculator refused stays open and is invalid, described by the words drawn under the bar, as the
+        // name box says a Go To that named nothing (#989).
+        var problem = Controller.EntryProblem;
+        var invalid = problem != SheetEntryProblem.None;
+        var words = Words(problem);
         var surface = new CodeSurface(content, bar)
         {
             OnChanged = () => Controller.Refresh(),
             Label = SdkStrings.FormulaBar,
             CaretColor = palette.CellText,
+            Invalid = invalid,
+            Description = invalid ? words : null,
         };
-        return new Box(new BoxStyle
+        var destructive = theme.Colors(Variant.Destructive);
+        var field = new Box(new BoxStyle
         {
             Width = _config.Width,
             Height = SizeValue.Fixed(height + 2),
             Background = palette.CellBackground,
-            BorderColor = palette.Gridline,
-            BorderWidth = 1f,
+            BorderColor = invalid ? destructive.Base : palette.Gridline,
+            BorderWidth = invalid ? 2f : 1f,
             Clip = true,
         }, new ScrollView(surface, ScrollAxis.Horizontal)
         {
@@ -119,6 +127,39 @@ public sealed class FormulaBar : StatefulComponent
                 SetState(() => _viewportWidth = width);
             },
         });
+
+        // The message is an anchored panel open always, holding a live region that holds the balloon while the entry is
+        // invalid and nothing otherwise, as the name box's is (#1332).
+        VisualNode message = invalid
+            ? new Box(new BoxStyle
+            {
+                Background = destructive.Subtle,
+                BorderColor = destructive.Base,
+                BorderWidth = 1f,
+                CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Small)),
+                Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
+                Foreground = destructive.OnSubtle,
+                Content = new ContentStyle { Role = TypeRole.Caption, MaxLines = 1 },
+            }, new Text(words))
+            : new Box();
+        return new Anchored(field, new LiveRegion(message))
+        {
+            Open = true,
+            Placement = AnchorPlacement.BottomStart,
+        };
+    }
+
+    /// <summary>The page's words for why an entry was refused.</summary>
+    private string Words(SheetEntryProblem problem)
+    {
+        switch (problem)
+        {
+            case SheetEntryProblem.Parentheses: return SdkStrings.FormulaProblemParentheses;
+            case SheetEntryProblem.Text: return SdkStrings.FormulaProblemText;
+            case SheetEntryProblem.Size: return SdkStrings.FormulaProblemSize;
+            case SheetEntryProblem.Misplaced: return SdkStrings.FormulaProblemMisplaced;
+            default: return "";
+        }
     }
 
     private static List<string> Lines(CodeDocument document)

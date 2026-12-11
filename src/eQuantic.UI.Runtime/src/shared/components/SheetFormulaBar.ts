@@ -33,7 +33,7 @@ export class SheetFormulaBar {
     }
 
     get reading(): TextReading {
-        return this._sheet.editing ? this._sheet.entry.reading : new TextReading(this._sheet.document.getCell(this._sheet.activeCell), 0, 0);
+        return this._sheet.editing ? this._sheet.entry.reading : new TextReading(this._sheet.document.entered(this._sheet.activeCell), 0, 0);
     }
 
     requestFocus() {
@@ -41,7 +41,7 @@ export class SheetFormulaBar {
     }
 
     take() {
-        if (!this._sheet.editing) this._sheet.beginEdit(this._sheet.document.getCell(this._sheet.activeCell), 'edit');
+        if (!this._sheet.editing) this._sheet.beginEdit(this._sheet.document.entered(this._sheet.activeCell), 'edit');
         this._sheet.enterEditMode();
         this._sheet.holdEntryIn('formulaBar');
     }

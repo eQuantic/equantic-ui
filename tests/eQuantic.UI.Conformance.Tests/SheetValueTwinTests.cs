@@ -29,6 +29,8 @@ public class SheetValueTwinTests
         "Dec 10, 2026", "10 Dec 2026", "March 2026", "10.12.2026", "10 de dezembro de 2026", "Mon", "Item 1",
         "TRUE", "true", "verdadeiro", "FALSO", "wahr", "Faux", "#N/A", "#div/0!", "#name?", "#nope", "=7*6", "", "   ",
         "-", "%", "5%x", "5,", "1,,000", "1,000,", "5.", "3 PM", "10 de dezembro",
+        "1, Jan 2026", "Thu, 1 Jan 2026", "1, 2, x", "999,999,999,999,999,999", "999.999.999.999.999.999",
+        "9,99,99,99,99,99,99,99,999", "999,999,999,999,999,99", "1,000,000,000,000,000,000", "001,000", "0,001",
     ];
 
     /// <summary>The words each culture's strings hand the reader for true and false.</summary>
@@ -39,6 +41,15 @@ public class SheetValueTwinTests
         "fr-FR" => ("VRAI", "FAUX"),
         _ => ("TRUE", "FALSE"),
     };
+
+    /// <summary>A line of the twin's answer with its number written as .NET writes it: JavaScript prints 1e18 in full where
+    /// .NET's round-trip form is <c>1E+18</c>, and what is compared is the number, not its spelling.</summary>
+    private static string InDotNetsNotation(string line)
+    {
+        var parts = line.Split('|');
+        parts[1] = double.Parse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture).ToString("R", CultureInfo.InvariantCulture);
+        return string.Join("|", parts);
+    }
 
     private static readonly string[] Kinds = ["empty", "number", "text", "boolean", "date", "error"];
     private static readonly string[] Errors = ["none", "null", "divideByZero", "value", "reference", "name", "number", "notAvailable"];
@@ -82,7 +93,7 @@ public class SheetValueTwinTests
             """;
 
         var web = JsExecutor.Run(program, timeoutMs: 120_000).Split('\n')
-            .Where(line => line.StartsWith('=')).Select(line => line[1..]).ToList();
+            .Where(line => line.StartsWith('=')).Select(line => line[1..]).Select(InDotNetsNotation).ToList();
         web.Should().HaveCount(Inputs.Length, "every input is read on the web");
         for (var i = 0; i < Inputs.Length; i++)
             web[i].Should().Be(dotnet[i], $"`{Inputs[i]}` means the same in {culture}");

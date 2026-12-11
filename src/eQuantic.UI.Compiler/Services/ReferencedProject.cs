@@ -56,7 +56,8 @@ internal sealed class ReferencedProject
 
     /// <summary>
     /// The projects a <c>--projects</c> file lists, each as two lines: the path of the assembly MSBuild
-    /// resolved for it, then the path of its project file. The SDK writes it from the references
+    /// resolved for it, then the path of its project file, or of its marker where it is a package that carries
+    /// its sources (<see cref="ProjectSources.MarkerName"/>). The SDK writes it from the references
     /// MSBuild resolved, so nothing in it is set by hand. A path is a line whole: the list was one line
     /// a project, <c>assembly|project file</c>, and a bar, which a path may hold on macOS and Linux,
     /// cut it in the wrong place (#836).
@@ -109,7 +110,10 @@ internal sealed class ReferencedProject
             if (!seen.Add(Path.GetFileName(assembly))) continue;
             var fullProjectFile = Path.GetFullPath(projectFile);
             ProjectSources? compiled = null;
-            if (sources is { Count: > 0 } && !sources.TryGetValue(fullProjectFile, out compiled))
+            // A package of write-once C# has no project file for the SDK to ask: its marker, which its pack wrote
+            // from the same question, is what stands for one, and says what its compiler compiled.
+            if (ProjectSources.IsMarker(fullProjectFile)) compiled = ProjectSources.ReadMarker(fullProjectFile);
+            else if (sources is { Count: > 0 } && !sources.TryGetValue(fullProjectFile, out compiled))
                 throw new InvalidDataException($"the list of sources says nothing of the project line {projectNumber} lists: '{fullProjectFile}'");
             projects.Add(new ReferencedProject(assembly, fullProjectFile, compiled));
         }
