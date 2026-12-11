@@ -12,27 +12,28 @@ namespace eQuantic.UI.Web.Tests;
 /// Which module of the runtime's set each embedded twin belongs to, read from the C# the twins come from and from the
 /// text eqc wrote for them (#2196). A twin's ENTRY is its own type, or its engine assembly when its namespace is an
 /// engine's vocabulary namespace (<see cref="RuntimeProvidedTypeScanner.VocabularyNamespaces"/> but the visual
-/// vocabulary's own, whose twins are the core's). A twin is OUT of the barrel when it is of the code editor's engine, or
-/// a component of a library that imports a name that is: the family the core does not carry. A module OWNER that the
-/// barrel does not re-export is out of it too: the lowering of a node whose class the pages that build one load.
+/// vocabulary's own, whose twins are the core's). There is no barrel (#2196): every twin is a module of the set, and which
+/// of them the core carries is what the hand-written modules of the core import, read from the bundler's metafile and
+/// never from a list. A module OWNER of a deferred lowering is an entry too: the lowering of a node whose class the pages
+/// that build one load.
 /// </summary>
 internal sealed class TwinModules
 {
-    /// <summary>The engine whose twins, and the components built on them, leave the barrel first.</summary>
-    private const string CodeEngine = "eQuantic.UI.Code";
-
     private static readonly Regex RuntimeImport = new(@"^import \{ ([^}]*) \} from ""@equantic/runtime"";", RegexOptions.Multiline);
+    private static readonly Regex Extends = new(@"export (?:abstract )?class \w+(?:<[^>]*>)? extends (\w+)", RegexOptions.CultureInvariant);
     private static readonly Regex OwnerPath = new(@"deferredTo\('([^']+)'\)", RegexOptions.CultureInvariant);
     private static readonly Regex ExportedClass = new(@"^export (?:abstract )?class (\w+)", RegexOptions.Multiline);
 
     private TwinModules(
         IReadOnlyDictionary<string, string> entryOf,
-        IReadOnlySet<string> outOfBarrel,
         IReadOnlyList<OwnerModule> owners,
-        IReadOnlySet<string> typeOnly)
+        IReadOnlySet<string> typeOnly,
+        IReadOnlyDictionary<string, string> bases,
+        IReadOnlyList<string> aggregated)
     {
         EntryOf = entryOf;
-        OutOfBarrel = outOfBarrel;
+        _bases = bases;
+        Aggregated = aggregated;
         Owners = owners;
         TypeOnly = typeOnly;
     }
@@ -40,11 +41,26 @@ internal sealed class TwinModules
     /// <summary>Each twin's entry.</summary>
     public IReadOnlyDictionary<string, string> EntryOf { get; }
 
-    /// <summary>The twins the barrel leaves out.</summary>
-    public IReadOnlySet<string> OutOfBarrel { get; }
-
-    /// <summary>The modules that own a deferred node kind's lowering and that the barrel does not re-export.</summary>
+    /// <summary>The modules that own a deferred node kind's lowering.</summary>
     public IReadOnlyList<OwnerModule> Owners { get; }
+
+    private readonly IReadOnlyDictionary<string, string> _bases;
+
+    /// <summary>
+    /// The twins a module reads from the aggregator and not from their file, because that module is the base of their class
+    /// and imports it: a class and the module of its base import each other, and ES modules evaluate a base after what it
+    /// imports, so the base reading the derived class from its file would meet <c>extends</c> an <c>undefined</c> base. The
+    /// aggregator re-exports them (<c>runtime-exports.ts</c>), a lazy binding the base only reads when it runs.
+    /// </summary>
+    public IReadOnlyList<string> Aggregated { get; }
+
+    /// <summary>Whether <paramref name="name"/> is a class that extends <paramref name="self"/>, directly or by a chain.</summary>
+    public bool ExtendsSelf(string name, string self)
+    {
+        for (var current = name; _bases.TryGetValue(current, out var parent); current = parent)
+            if (parent == self) return true;
+        return false;
+    }
 
     /// <summary>The twins that are a type and no value: an interface's.</summary>
     public IReadOnlySet<string> TypeOnly { get; }
@@ -78,23 +94,11 @@ internal sealed class TwinModules
             : null;
 
         var engineOf = new Dictionary<string, string?>(StringComparer.Ordinal);
-        var primitives = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (path, result) in twins)
         {
             var space = Space(path);
             engineOf[result.ComponentName] = engines.FirstOrDefault(engine => space == engine || space?.StartsWith(engine + ".", StringComparison.Ordinal) == true);
-            if (space is not null && (space == "eQuantic.UI.Primitives" || space.StartsWith("eQuantic.UI.Primitives.", StringComparison.Ordinal)))
-                primitives.Add(result.ComponentName);
         }
-
-        var imports = twins.ToDictionary(twin => twin.Result.ComponentName, twin => ImportsOf(twin.Result.TypeScript), StringComparer.Ordinal);
-        var outNames = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var name in engineOf.Where(pair => pair.Value == CodeEngine).Select(pair => pair.Key)) outNames.Add(name);
-        foreach (var export in owners.SelectMany(owner => owner.Exports)) outNames.Add(export);
-        var codeFamily = new HashSet<string>(outNames, StringComparer.Ordinal);
-        foreach (var (name, imported) in imports.OrderBy(pair => pair.Key, StringComparer.Ordinal))
-            if (engineOf[name] is null && !primitives.Contains(name) && imported.Any(codeFamily.Contains))
-                outNames.Add(name);
 
         var returns = ReturnTypes(compilation);
         var entryOf = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -106,8 +110,7 @@ internal sealed class TwinModules
             if (owner is not null) entry = owner.Entry;
             else if (engineOf.GetValueOrDefault(name) is { } engine) entry = engine;
             else if (name.Contains('$') && depth < 3 && returns.TryGetValue(name, out var returned)
-                && returned != name && (twins.Any(twin => twin.Result.ComponentName == returned) || owners.Any(module => module.Exports.Contains(returned)))
-                && (outNames.Contains(returned) || !outNames.Contains(name)))
+                && returned != name && (twins.Any(twin => twin.Result.ComponentName == returned) || owners.Any(module => module.Exports.Contains(returned))))
                 entry = EntryFor(returned, depth + 1);
             else entry = name.Contains('$') ? name[..name.IndexOf('$')] : name;
             return entryOf[name] = entry;
@@ -117,8 +120,16 @@ internal sealed class TwinModules
 
         var typeOnly = twins.Where(twin => twin.Result.IsInterfaceTwin).Select(twin => twin.Result.ComponentName)
             .ToHashSet(StringComparer.Ordinal);
-        var outOfBarrel = outNames.Where(name => twins.Any(twin => twin.Result.ComponentName == name)).ToHashSet(StringComparer.Ordinal);
-        return new TwinModules(entryOf, outOfBarrel, owners, typeOnly);
+        var library = twins.Select(twin => twin.Result.ComponentName).ToHashSet(StringComparer.Ordinal);
+        var bases = twins
+            .Select(twin => (Name: twin.Result.ComponentName, Match: Extends.Match(twin.Result.TypeScript)))
+            .Where(twin => twin.Match.Success && library.Contains(twin.Match.Groups[1].Value))
+            .ToDictionary(twin => twin.Name, twin => twin.Match.Groups[1].Value, StringComparer.Ordinal);
+        var shell = new TwinModules(entryOf, owners, typeOnly, bases, []);
+        var aggregated = twins
+            .SelectMany(twin => ImportsOf(twin.Result.TypeScript).Where(name => library.Contains(name) && shell.ExtendsSelf(name, twin.Result.ComponentName)))
+            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+        return new TwinModules(entryOf, owners, typeOnly, bases, aggregated);
     }
 
     /// <summary>The names a twin takes from the runtime.</summary>
@@ -128,17 +139,13 @@ internal sealed class TwinModules
             .ToArray();
 
     /// <summary>
-    /// The owners of a deferred lowering that no aggregator of the runtime re-exports, and the classes each exports. The
-    /// table declares the owners (<c>deferredTo</c>), the module says what it exports, and the aggregator says whether
-    /// the core reaches it.
+    /// The owners of a deferred lowering, and the classes each exports. The table declares the owners (<c>deferredTo</c>)
+    /// and the module says what it exports.
     /// </summary>
     private static IReadOnlyList<OwnerModule> ReadOwners(string runtimeSource)
     {
         var table = File.ReadAllText(Path.Combine(runtimeSource, "shared", "lowering", "strategies.ts"));
-        var aggregators = File.ReadAllText(Path.Combine(runtimeSource, "shared", "runtime-exports.ts"))
-            + File.ReadAllText(Path.Combine(runtimeSource, "index.ts"));
         return OwnerPath.Matches(table).Select(match => match.Groups[1].Value).Distinct(StringComparer.Ordinal)
-            .Where(module => !aggregators.Contains($"from './{Path.GetFileName(module)}'", StringComparison.Ordinal))
             .Select(module => new OwnerModule(
                 module,
                 Path.GetFileName(module),
@@ -167,15 +174,15 @@ internal sealed class TwinModules
         return answers;
     }
 
-    /// <summary>The file this set is committed in, beside the barrel.</summary>
+    /// <summary>The file this set is committed in, beside the twins.</summary>
     public string ToJson()
     {
         var model = new
         {
             entries = EntryOf.OrderBy(pair => pair.Key, StringComparer.Ordinal)
                 .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
-            outOfBarrel = OutOfBarrel.OrderBy(name => name, StringComparer.Ordinal).ToArray(),
             typeOnly = TypeOnly.OrderBy(name => name, StringComparer.Ordinal).ToArray(),
+            aggregated = Aggregated,
             owners = Owners.Select(owner => new { module = owner.Module, entry = owner.Entry, exports = owner.Exports }).ToArray(),
         };
         return JsonSerializer.Serialize(model, FixtureJson.Options) + "\n";
