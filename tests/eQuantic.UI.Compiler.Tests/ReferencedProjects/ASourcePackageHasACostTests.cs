@@ -23,6 +23,7 @@ namespace eQuantic.UI.Compiler.Tests.ReferencedProjects;
 /// synthetic catalogue. The formula engine's own package is measured the day it exists (tasks.md, 1.5).
 /// </para>
 /// </summary>
+[Collection(BuildCostCollection.Name)]
 public class ASourcePackageHasACostTests
 {
     private readonly ITestOutputHelper _output;

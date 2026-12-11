@@ -25,6 +25,7 @@ namespace eQuantic.UI.Compiler.Tests.ReferencedProjects;
 /// (<c>scripts/edit-to-view.budget.json</c>, 1.5 s) by the measurement of the sample itself, which the tasks record.
 /// </para>
 /// </summary>
+[Collection(BuildCostCollection.Name)]
 public class TheFormulaPackageHasACostTests
 {
     private const string Package = "eQuantic.UI.Sheet.Formulas";
