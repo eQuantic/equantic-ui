@@ -119,10 +119,16 @@ its full suites and the archive of this change.
       German, each section under the version mark of the release it ships in, on a wiki branch named like the pull
       request's; `docs/SPREADSHEET-PLAN.md` marking 7a and 7b delivered with what was measured; one ledger entry under
       `docs/ledger/` citing 7a and 7b and #989
-- [ ] 1.21 The public surface: every `PublicAPI.Unshipped.txt` that moved read as the API review; the developer
-      surface unchanged (`DeveloperSurfaceContractTests` green with no regeneration)
-- [ ] 1.22 The full local suites, one at a time under the locks: the runtime, every test project and Conformance;
-      the four samples build; OpenSpec validates strictly
+- [x] 1.21 The public surface: every `PublicAPI.Unshipped.txt` that moved read as the API review; the developer
+      surface unchanged (`DeveloperSurfaceContractTests` green with no regeneration) (the review found the package's
+      `FormulaTokenKind`, `FormulaOperator` and `FormulaSpan` public with no public member reaching them, and made them
+      internal; `eQuantic.UI.Sheet` replaces the controller's constructor, its one `*REMOVED*` line, with one that takes a
+      calculator)
+- [x] 1.22 The full local suites, one at a time under the locks: the runtime, every test project and Conformance;
+      the four samples build; OpenSpec validates strictly (after the review's fixes and a merge of main: the runtime's 4159, Compiler 3211,
+      Native.Engine 5161, Web 2373, Server 752, Conformance 8908 and the small projects green; the dashboard, SharedLibrary,
+      PhotonDesktop and WalletMobile build; the build cost tests run in a collection of their own, since beside the rest of
+      the compiler suite a cold build read 3136 ms against a record of 964)
 - [ ] 1.23 Archive this change (`openspec archive a-sheet-calculates-its-formulas --yes`) in this pull request, before
       it merges, and verify that `openspec/specs/spreadsheet-formulas` reads PR 1's requirements, that
       `openspec/specs/transpiler-bcl` reads the list separator's, and that `openspec validate --all --strict` passes
