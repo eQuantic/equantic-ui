@@ -646,9 +646,9 @@ MSBuild: CompileEQuanticUI (BeforeTargets="Build")
 2. Detect StatefulComponent/StatelessComponent classes
 3. Generate TypeScript intermediate (.ts files)
 4. Invoke embedded Bun for bundling
-5. CopyEQuanticRuntime: Copy the served runtime.js from $(PkgeQuantic_UI_Server) (or the Server project's own wwwroot/runtime.js beside a source tree)
+5. CopyEQuanticRuntime: Copy the runtime's set (runtime.js, the modules it does not carry, their chunks and runtime.modules.json) from $(PkgeQuantic_UI_Server)/tools/runtime (or the Server project's own wwwroot/runtime/ beside a source tree)
 6. Output: wwwroot/_equantic/
-   ├─ runtime.js (the Server's bundle, byte for byte)
+   ├─ runtime/ (the Server's set, byte for byte; runtime.js is its core)
    └─ *.js (compiled components)
 ```
 
@@ -783,12 +783,17 @@ runtime's is recorded as a base in `tests/eQuantic.UI.Server.Tests/Budgets/serve
 delta per change beside it, which the suite compares, and CI reports the page modules' on every pull
 request):
 
-1. **runtime.js** — virtual DOM, events, state, the server-actions bridge AND the shared component
-   library, whose transpiled modules ship INSIDE it (`[RuntimeProvided]`); eqc routes
-   `using eQuantic.UI.Components` imports there rather than emitting a per-app copy. The page reaches
-   it as the bare module `@equantic/runtime` through the shell's import map, and the Server serves its
-   own embedded copy at that route. That copy is a BUILD OUTPUT: the Server's `BundleRuntime` writes
-   `wwwroot/runtime.js` from `Resources/boot.ts` before every build, and it is never committed — a
+1. **The runtime's set** — `runtime.js` is the CORE: virtual DOM, events, state, the server-actions bridge and the shared
+   component library's transpiled modules (`[RuntimeProvided]`) that the barrel still carries. What the core does not carry
+   (the code editor's engine and the components built on it, so far) are modules of the same set. The Server's
+   `BundleRuntime` runs `eqc runtime-set`: ONE bun build with splitting, whose entries are the core, the dev runtime, one
+   per unit the library's `modules.generated.json` leaves out of the barrel and one per lowering owner; it writes
+   `wwwroot/runtime/` and `runtime.modules.json` (each exported name's module, the core's closure, the set's hash). eqc
+   reads the manifest (`--runtime-modules`): a name the core exports is imported from `@equantic/runtime`, an entry's from
+   `@equantic/runtime/<Entry>`, a type the manifest lacks is EQ0003, so `using eQuantic.UI.Components` imports never emit a
+   per-app copy. The server serves the set under `/_equantic/runtime/<set hash>/` (immutable, one URL per module, whatever
+   the app's build) and the shell's import map names `@equantic/runtime` (the core) and the prefix `@equantic/runtime/`. The set is a BUILD OUTPUT: `BundleRuntime` writes
+   `wwwroot/runtime/` from `Resources/boot.ts` before every build, and it is never committed — a
    committed copy lagged the runtime's source twice without anything noticing (#273). It carries no
    module of the runtime's `src/dev/`: the dev loop (the error overlay, the capture and replay of a
    page's fields around a hot reload) is `runtime.dev.js`, the same boot from `Resources/boot.dev.ts`,

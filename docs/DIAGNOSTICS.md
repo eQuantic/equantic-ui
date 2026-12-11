@@ -24,6 +24,7 @@ The `eqc` process itself, before or around a compilation.
 | `EQ0000` | A compilation error arrived with no code of its own. | Read the message — the code is missing, not the diagnosis. |
 | `EQ0001` | eqc crashed. | A bug in the compiler. The message carries the exception; please report it with the source that triggered it. |
 | `EQ0002` | The MSBuild reference list is empty, so the semantic model would be built from an incomplete compilation and named arguments could be emitted in the wrong order. | Rebuild (`dotnet build`). If it persists, `CompileEQuanticUI` ran without `FindReferenceAssembliesForReferences`. |
+| `EQ0003` | The runtime's set, which the build was handed through its manifest (`runtime.modules.json`), holds no module that exports a type the app names: the twin of a type the runtime transpiles is imported from the module of the set that exports it, and this one is in none. The manifest is written by the Server's build from the bundler's graph, so the build and the SDK that ships the type disagree. | Build against the SDK that ships the type, or `dotnet restore --force` so the Server package and the rest of the SDK agree. |
 
 ## EQ1xxx — no translation exists yet
 
