@@ -1083,12 +1083,15 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
     // Escape closes an open panel — a menu you opened with the keyboard has to be closable with it.
     // Declared through the same channel a Shortcut node uses, so the stacking comes for free: the
     // dispatcher runs the LAST declared match, which is the panel on top. C# twin: the Photon
-    // realizer registers the identical binding while the panel is open.
-    declareShortcut({
-      chord: chordId({ key: 'Escape' }),
-      handler: node.onDismiss,
-      live: liveInEnclosingArms(),
-    });
+    // realizer registers the identical binding while the panel is open. A closed panel with motion
+    // stays mounted for its transition and holds no binding: it would take Escape from an open panel
+    // earlier in the tree, and call its own onDismiss while closed (#2215).
+    if (node.open === true)
+      declareShortcut({
+        chord: chordId({ key: 'Escape' }),
+        handler: node.onDismiss,
+        live: liveInEnclosingArms(),
+      });
 
     // Mega-menu dimming (C# twin): scrimStyle paints the outside-tap scrim as a full Box.
     const scrim = lowerNode(
