@@ -44,7 +44,7 @@ Decision 8. Every group leaves every suite green. A pin moves only where a task 
       had arrived; its control, the same document with its links taken out, sees the page's imports requested after it.
 - [x] 1.4 Docs: the wiki's page on what a page downloads, in every language, and a ledger file citing
       #2196.
-      **Proved:** the wiki branch `feat/the-document-preloads-its-graph` (f95d3b0): BuildFlow and PackageArchitecture (the
+      **Proved:** the wiki branch `feat/the-document-preloads-its-graph` (c6359e7, on the wiki's master after slice 3's): BuildFlow and PackageArchitecture (the
       runtime's set section) and Performance, in all five languages; `CLAUDE.md`'s Bundle Strategy names `modules.graph.json`;
       ledger `docs/ledger/2026-12-11-sdk-components-4-the-document-preloads-its-graph.md`.
 
@@ -55,7 +55,18 @@ Decision 8. Every group leaves every suite green. A pin moves only where a task 
       **Proved:** "Measured after the fourth change" in the first change's design.md: all 32 routes, first load and navigation,
       raw, gzip, Brotli, module count and link count, beside the third change's numbers. The bytes moved by 170 to 275 per
       route, all in the app's own modules (the merges since the third's measurement), and no count moved.
-- [ ] 2.2 Check the issue's "Done when": no page loses a component on first load, navigation,
+- [x] 2.2 Check the issue's "Done when": no page loses a component on first load, navigation,
       hydration or hot reload (the e2e runs of the second change's 1.9, the third's 1.6 and this change's
       1.3), and the budget holds the core (the third change's 1.3). Then `./scripts/check-openspec.sh`
       and the archive of this change.
+      **Proved:** chromium, the dashboard built in Release: `every-route.spec.ts` (every route first and by a link, hydrated
+      with the known differences only, no console error, no failed request), `content-security.spec.ts` and
+      `document-preloads.spec.ts` pass in Production and in Development; `hot-reload-code.spec.ts` passes. The consumer's path:
+      13 packages packed at 1.0.0-dev, a private `NUGET_PACKAGES`, `dotnet new equantic-app` with a `/code` page holding a
+      `CodeEditor`, built in Release and served in Production: `/code` carries 32 links (the core's 7, `CodePage.js?v=…`, then
+      `CodeEditor.js` and its chunks under the package's set 9df08952d8537483), fetches exactly those 32, each once, draws the
+      editor and hydrates with no difference and no error, and `/` preloads its 23 without the editor. The budget holds the
+      core: this change moves the served core by 0 bytes from `main` (the set is the same files), so it records no delta. Suites,
+      `--no-build`, each alone: Compiler 3,231 passed; Conformance with `EQ_REQUIRE_JS=1` 8,911 passed, 1 skipped; Web with
+      `EQ_WIKI_DIR` on the wiki branch 2,389 passed, 1 skipped; Server 767 passed (again after slice 3's squash: 767);
+      `TestRuntime` 4,164 passed. `./scripts/check-openspec.sh`: 142 validated, 0 failed.
