@@ -51,15 +51,20 @@ internal sealed partial class SemanticsVisitor
     /// </para>
     /// <para>A field whose value fails its validation says so as its state (#1967), as the web's
     /// <c>aria-invalid</c> does.</para>
+    /// <para>A password field's value is the dots it draws, one for each code unit of the secret, as the web hands a
+    /// reader a password input's (#2180): the text pattern reads a value by the character and finds text in it, and the
+    /// secret is not the field's to hand out. The dots keep the secret's length, so the caret counts in them.</para>
     /// </summary>
     public bool Visit(TextEntry node, LayoutNode laidOut)
     {
         var listbox = ListboxFieldOf(laidOut);
+        var text = FieldText.Of(laidOut.Element, node);
         // A text entry is a nameable control: the parts that reach it name it over its label, and describe it after its
         // own description (#1916).
         return Announce(new(listbox is null ? SemanticRole.TextField : SemanticRole.EditableComboBox,
             IdOf(laidOut), laidOut.Bounds, NameOf(laidOut, node.Label) ?? node.Placeholder ?? "",
-            FieldText.Of(laidOut.Element, node), node.Disabled, Expanded: listbox?.Open, Invalid: node.Invalid,
+            node.Obscure ? new string('\u2022', text.Length) : text, node.Disabled, Expanded: listbox?.Open,
+            Invalid: node.Invalid,
             Description: DescriptionOf(laidOut, node.Description)));
     }
 
@@ -85,10 +90,15 @@ internal sealed partial class SemanticsVisitor
     /// </summary>
     public bool Visit(CodeSurface node, LayoutNode laidOut)
     {
-        // Invalid, and why, as a text entry's field says them (#1078); every shell reads both off the node.
+        // Invalid, and why, as a text entry's field says them (#1078); every shell reads both off the node. And where
+        // the selection stands in the text it hands a reader, which the model keeps whether or not the surface has the
+        // keyboard (#2180).
+        var reading = node.Model.Reading;
         Announce(new(SemanticRole.CodeField, IdOf(laidOut), laidOut.Bounds,
-            node.Label ?? "", node.Model.Reading.Text, false, Invalid: node.Invalid,
-            Description: node.Description is { Length: > 0 } words ? words : null));
+            node.Label ?? "", reading.Text, false, Invalid: node.Invalid,
+            Description: node.Description is { Length: > 0 } words ? words : null,
+            Selection: new TextSelection(Math.Clamp(reading.Anchor, 0, reading.Text.Length),
+                Math.Clamp(reading.Focus, 0, reading.Text.Length))));
         // What the surface OFFERS at its caret is no part of the code's text: after the field it
         // belongs to, its rows announce as options, the one the keyboard is on selected.
         for (var i = 1; i < laidOut.Children.Count; i++) SemanticsTree.Walk(laidOut.Children[i], this);

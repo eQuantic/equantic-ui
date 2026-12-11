@@ -90,8 +90,12 @@
         emit a direct call, and say at compile time when there is no program or more than one.
     -->
     <ItemGroup Condition="'$(IsEQuanticDevMode)' == 'true'">
+        <!-- A global property the app was published with (`-p:PublishAot=true`, `-r win-x64`) reaches every project
+             of the graph unless an edge strips it, and the analyzer is netstandard2.0: NETSDK1207, ahead-of-time
+             compilation is not supported for the target framework (#2204). The same list the tool edges below strip. -->
         <ProjectReference Include="$(_DevRootDir)eQuantic.UI.Native.Generators\eQuantic.UI.Native.Generators.csproj"
-                          OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+                          OutputItemType="Analyzer" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
+                          GlobalPropertiesToRemove="$(_EqToolGlobalsToRemove)" />
     </ItemGroup>
     <ItemGroup Condition="'$(IsEQuanticDevMode)' != 'true'">
         <PackageReference Include="eQuantic.UI.Native.Generators" Version="$(EQuanticUIVersion)"

@@ -1,0 +1,13 @@
+# The trimming (IL2xxx) and ahead-of-time (IL3xxx) warnings of the Photon desktop app's Native AOT publish on
+# Windows (#2204): samples/PhotonDesktop, `dotnet publish -r win-x64 -p:PublishAot=true`, read from the publish's
+# own log by scripts/check-aot-warnings.cs, which CI runs in the `aot-windows` job.
+#
+# One line a (code, source), `CODE  source  count`: how many distinct warnings the source holds. The source is
+# the file the warning names, relative to the repository and without its line, or the tool that reported it
+# where it names no file. The list may ONLY SHRINK: a warning that is not here, or is above its count, fails the
+# job and names its code and its source; a line that is above what the publish reports fails it too, so the
+# list never keeps room for a warning that comes back. After a removal, the checker writes the shorter list:
+#
+#   EQ_UPDATE_AOT_BASELINE=1 dotnet run scripts/check-aot-warnings.cs -- <the publish's log>
+#
+# and it refuses to write a longer one. This file holds no entry because the publish reports no warning.
