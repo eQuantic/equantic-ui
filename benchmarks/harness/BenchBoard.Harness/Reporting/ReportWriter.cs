@@ -141,7 +141,7 @@ public sealed class ReportWriter(FrameworkCatalog catalog)
         report.AppendLine("## Click latency after load");
         report.AppendLine();
         report.AppendLine("From the action to the paint of its result, inside the page, over the repetitions of every counted round (a few more are thrown away first). "
-            + "Median / p95. The browser's network emulation shapes HTTP and does not shape a WebSocket (measured: Blazor Server's toggle on the weak 4G took about three times its unthrottled time, from the 4x CPU slowdown, and nothing like the 150 ms round trip), "
+            + $"Median / p95. The browser's network emulation shapes HTTP and does not shape a WebSocket (measured: Blazor Server's toggle on the weak 4G took about three times its unthrottled time, from the {NetworkProfile.Weak4G.CpuSlowdown}x CPU slowdown, and nothing like the {NetworkProfile.Weak4G.LatencyMs} ms round trip), "
             + "so the weak 4G column understates what Blazor Server's circuit costs on a real mobile network. It is a limitation of this method, stated here and not corrected for.");
         report.AppendLine();
         foreach (var profile in new[] { NetworkProfile.Weak4G, NetworkProfile.Unthrottled })

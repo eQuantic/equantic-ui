@@ -1,3 +1,4 @@
+using BenchBoard.Harness.Cli;
 using BenchBoard.Harness.Frameworks;
 using BenchBoard.Harness.Reporting;
 using BenchBoard.Harness.Results;
@@ -94,6 +95,17 @@ public sealed class ReportWriterTests
 
         Assert.Contains($"weak 4G ({NetworkProfile.Weak4G.Description})", section);
         Assert.Equal("1.6 Mbps down, 750 Kbps up, 150 ms RTT and a 4x slower CPU", NetworkProfile.Weak4G.Description);
+    }
+
+    [Fact]
+    public void TheLatencyParagraphAndTheEnvironmentTakeTheirNumbersFromTheProfile()
+    {
+        var report = new ReportWriter(_catalog).Render(RunSummary.Empty, []);
+        var data = new SampleRun().Data;
+        var environment = new EnvironmentMarkdown().Render(data.Environment!, data.Metadata);
+
+        Assert.Contains($"from the {NetworkProfile.Weak4G.CpuSlowdown}x CPU slowdown, and nothing like the {NetworkProfile.Weak4G.LatencyMs} ms round trip", report);
+        Assert.Contains($"| Network profile | weak 4G: {NetworkProfile.Weak4G.Description} |", environment);
     }
 
     [Fact]

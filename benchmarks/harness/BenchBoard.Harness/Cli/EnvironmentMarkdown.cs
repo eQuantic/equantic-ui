@@ -1,3 +1,4 @@
+using BenchBoard.Harness.Frameworks;
 using BenchBoard.Harness.Results;
 
 namespace BenchBoard.Harness.Cli;
@@ -28,7 +29,7 @@ public sealed class EnvironmentMarkdown
         | Line counter | {environment.Cloc} |
         | Seed of the data | {run.Seed} |
         | Rounds | {run.Rounds}, the first is the warm-up; {run.DetailRounds} also measure interactions and memory |
-        | Network profile | weak 4G: 1.6 Mbps down, 750 Kbps up, 150 ms RTT, 4x CPU slowdown |
+        | Network profile | weak 4G: {NetworkProfile.Weak4G.Description} |
         | Proxy | one, over TLS and HTTP/2 with a local development certificate, its own compression off |
         """;
 }
