@@ -34,6 +34,8 @@ internal sealed class UiaSettingsPage : StatefulComponent
         page.Add(_saved
             ? new Pressable(new Text("Saved", TypeRole.Label), () => { }) { Label = "Saved", Expanded = false }
             : new Pressable(new Text("Save", TypeRole.Label), () => { }) { Label = "Save" });
+        // A password's field, last so the stops before it keep their order (#2256).
+        page.Add(new TextEntry("1234", _ => { }) { Label = "PIN", Obscure = true });
         return page;
     }
 }

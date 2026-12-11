@@ -116,6 +116,7 @@ public unsafe class UiaClientTests
         Named("Volume").Patterns.Should().Equal(["RangeValue"]);
         Named("More").Patterns.Should().Equal(["ExpandCollapse"], "opening carries the press");
         Named("Save").Patterns.Should().Equal(["Invoke"]);
+        Named("PIN").Patterns.Should().Equal(["Value", "Text"], "a password's field is a field like another");
 
         read.HeadingLevel.Should().Be(80051, "HeadingLevel1");
         read.ToggleBefore.Should().Be(0);
@@ -148,7 +149,10 @@ public unsafe class UiaClientTests
         bool CloneIsTheSame,
         string StartMoved,
         string EndPlaced,
-        string AtAPoint);
+        string AtAPoint,
+        bool NameIsPassword,
+        bool PinIsPassword,
+        string PinText);
 
     /// <summary>
     /// A field's text and its caret, read by a real UI Automation client through every entry point of the text pattern
@@ -221,6 +225,9 @@ public unsafe class UiaClientTests
         read.StartMoved.Should().Be("da", "the start moved one character on");
         read.EndPlaced.Should().Be("d", "the end placed at the selection's start");
         read.AtAPoint.Should().BeEmpty("a point is answered with a range of nothing");
+        read.NameIsPassword.Should().BeFalse();
+        read.PinIsPassword.Should().BeTrue("a password's field says so, as type=password does (#2256)");
+        read.PinText.Should().Be("\u2022\u2022\u2022\u2022", "a reader is handed the dots, never the secret");
     }
 
     private static TextRead ReadTextThroughUiAutomation(string className)
@@ -341,9 +348,15 @@ public unsafe class UiaClientTests
                 (void*)pattern, point, &atPoint), "RangeFromPoint");
             held.Add((IntPtr)atPoint);
 
+            var pin = ours.Single(element => Text(element, 23) == "PIN");
+            var pinPattern = PatternAs(pin, 10014, IUIAutomationTextPattern);
+            held.Add(pinPattern);
+            var pinText = RangeText(Out(pinPattern, 7, "get_DocumentRange", held));
+
             return new TextRead(supported, RangeText(document), visible, caretText, against, moved, character, selected,
                 foundText, byAttribute is null, readOnly.Type, readOnlyValue, fontType, same != 0, childCount,
-                childHr < 0, secondHr < 0, cloneSame != 0, afterStart, afterEnd, RangeText((IntPtr)atPoint));
+                childHr < 0, secondHr < 0, cloneSame != 0, afterStart, afterEnd, RangeText((IntPtr)atPoint),
+                Integer(field, 35) != 0, Integer(pin, 35) != 0, pinText);
         }
         finally
         {

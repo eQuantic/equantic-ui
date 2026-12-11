@@ -53,7 +53,8 @@ internal sealed partial class SemanticsVisitor
     /// <c>aria-invalid</c> does.</para>
     /// <para>A password field's value is the dots it draws, one for each code unit of the secret, as the web hands a
     /// reader a password input's (#2180): the text pattern reads a value by the character and finds text in it, and the
-    /// secret is not the field's to hand out. The dots keep the secret's length, so the caret counts in them.</para>
+    /// secret is not the field's to hand out. The dots keep the secret's length, so the caret counts in them. And the
+    /// node says it is a password's (#2256), so a reader names it so and does not echo what is typed.</para>
     /// </summary>
     public bool Visit(TextEntry node, LayoutNode laidOut)
     {
@@ -65,7 +66,7 @@ internal sealed partial class SemanticsVisitor
             IdOf(laidOut), laidOut.Bounds, NameOf(laidOut, node.Label) ?? node.Placeholder ?? "",
             node.Obscure ? new string('\u2022', text.Length) : text, node.Disabled, Expanded: listbox?.Open,
             Invalid: node.Invalid,
-            Description: DescriptionOf(laidOut, node.Description)));
+            Description: DescriptionOf(laidOut, node.Description), Obscured: node.Obscure));
     }
 
     /// <summary>The <see cref="Anchored"/> whose listbox this text entry is the field of, or null: the nearest
