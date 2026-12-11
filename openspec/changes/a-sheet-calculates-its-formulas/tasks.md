@@ -109,7 +109,7 @@ land; each says the sub-issues it closes, and ends with its documentation, its s
       runtime, binding 325 and 622 ms, each held to twice its record. The sheet of running totals is recorded at 5 000
       rows, not 100 000: it is quadratic, 100 000 rows being five billion reads. A walk that recurses down the chain
       fails the runtime's tests with `RangeError: Maximum call stack size exceeded.`)
-- [ ] 1.19 Check against the real thing: the dashboard's `/sheet` in Chromium and PhotonDesktop's Spreadsheet section,
+- [x] 1.19 Check against the real thing: the dashboard's `/sheet` in Chromium and PhotonDesktop's Spreadsheet section,
       with the package: formulas typed in `en-US` and `pt-BR`, an error, a cycle in the status bar and read aloud, a
       chain recalculated
 - [ ] 1.20 Documentation in this pull request: the wiki (a new page, Formulas: opting in, the grammar, tier 1, an app's own function, the stored and shown forms; PackageArchitecture: a source library; Upgrading: the seam's break and its migration line) in English, Portuguese, Spanish, French and

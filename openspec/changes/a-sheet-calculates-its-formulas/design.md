@@ -203,8 +203,9 @@ bar SHOW it in the culture's form, and a commit reads what was typed in the cult
 - the argument separator is the culture's list separator, as Excel takes the system's. Measured in .NET 10
   (`dotnet fsi`): `TextInfo.ListSeparator` is `,` in en-US, ja-JP and en-IN, and `;` in pt-BR, pt-PT, es-ES,
   fr-FR, de-DE, it-IT, ru-RU and de-CH. The shortcut "`;` where the decimal separator is `,`" agrees with it in ten
-  of those eleven and is wrong for de-CH (decimal `.`, list `;`), so the parser reads `ListSeparator` itself, if
-  it crosses; whether `CultureInfo.CurrentCulture.TextInfo.ListSeparator` transpiles is NOT measured (task 1.7),
+  of those eleven and is wrong for de-CH (decimal `.`, list `;`), so the parser reads `ListSeparator` itself (it
+  crosses since task 1.7). Where it IS the decimal separator, as .NET's en-PT writes a comma for both (found in the
+  Studio's window), the argument separator is a semicolon, as Excel's is where the two would collide; whether `CultureInfo.CurrentCulture.TextInfo.ListSeparator` transpiles is NOT measured (task 1.7),
   and if it does not, the transpiler gains it (principle 14), never the shortcut;
 - the booleans are the culture's words the component already hands the reader (`SdkStrings`, #987);
 - function names stay English in 7b and are localised in their own sub-issue, 7g (decided with Edgar,
