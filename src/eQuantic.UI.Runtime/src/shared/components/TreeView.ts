@@ -1,4 +1,4 @@
-import { $eq, $NavigableMoveValue, Anchored, Box, BoxStyle, BuildContext, Color, ColorToken, ContextRequest, ContextTarget, CornerRadii, DateTime, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, ListTheme, Navigable, Positioned, Pressable, Row, ScrollRequest, ScrollView, Shortcut, SizeValue, Sortable, SortableItem, SortDrop, Stack, StatefulComponent, StyleDiff, Text, TextEntry, TreePlace, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $NavigableMoveValue, Anchored, Box, BoxStyle, BuildContext, Color, ColorToken, ContextRequest, ContextTarget, CornerRadii, DateTime, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, ListTheme, Navigable, Positioned, Pressable, Row, ScrollRequest, ScrollView, Shortcut, SizeValue, SortDrop, Stack, StatefulComponent, StyleDiff, Text, TextEntry, TreePlace, UiComponent, VisualNode } from "../runtime-exports";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { MenuItem } from "./MenuItem";
 import { MenuPanel$build } from "./MenuPanel$build";
@@ -11,6 +11,8 @@ import { TreeMove } from "./TreeMove";
 import { TreeNode } from "./TreeNode";
 import { TreeRowState } from "./TreeRowState";
 import { TreeViewRow } from "./TreeViewRow";
+import { Sortable } from "../sortable-nodes";
+import { SortableItem } from "../sortable-nodes";
 
 export class TreeView extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TreeView';

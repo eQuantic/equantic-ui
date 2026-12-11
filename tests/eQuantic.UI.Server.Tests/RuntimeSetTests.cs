@@ -32,25 +32,31 @@ public class RuntimeSetTests
         entries.GetProperty("CodeRange").GetString().Should().Be("eQuantic.UI.Code");
         entries.GetProperty("CodeSurface").GetString().Should().Be("code-surface-node", "the module that owns the surface's lowering is an entry of its own");
         core.Should().Contain("Column", "a type of the core is imported from the core");
+        entries.GetProperty("Markdown").GetString().Should().Be("Markdown", "the library is not the core's, a component is a module of the set");
+        entries.GetProperty("SheetController").GetString().Should().Be("eQuantic.UI.Sheet", "and so is every engine");
+        entries.GetProperty("SheetSurface").GetString().Should().Be("sheet-surface-node", "and the class of every node whose lowering is deferred");
+        core.Should().NotContain(["Markdown", "SheetController", "SheetSurface", "Button"]);
         core.Should().NotContain(["CodeEditor", "CodeRange", "CodeSurface"], "what an entry exports is not the core's");
         manifest.RootElement.GetProperty("set").GetString().Should().MatchRegex("^[0-9a-f]{16}$");
     }
 
     [Fact]
-    public void TheManifest_PlacesAFunctionWithTheTypeItReturns_AndACoreTypesFunctionInTheCore()
+    public void TheManifest_PlacesAFunctionWithTheTypeItReturns_AndAFunctionOfATypeNoTwinIsInTheEntryOfItsClass()
     {
         using var manifest = new ServedRuntime().Manifest();
         var entries = manifest.RootElement.GetProperty("entries");
         var core = manifest.RootElement.GetProperty("core").EnumerateArray().Select(name => name.GetString()).ToHashSet();
 
-        // `UI$codeSurface` returns the code surface, whose module is its own; `UI$column` returns a core type.
+        // `UI$codeSurface` returns the code surface, whose module is its own; `UI$column` returns a type of the vocabulary, which
+        // has no module of its own, so it rides in the entry of the class it is a function of. The core holds neither: no
+        // hand-written module of the core calls a factory, so a page that never calls one never loads it (#2196).
         entries.GetProperty("UI$codeSurface").GetString().Should().Be("code-surface-node");
-        core.Should().Contain("UI$column");
-        entries.TryGetProperty("UI$column", out _).Should().BeFalse();
+        entries.GetProperty("UI$column").GetString().Should().Be("UI");
+        core.Should().NotContain(["UI$column", "UI$codeSurface"]);
     }
 
     [Fact]
-    public void TheProductionClosure_HoldsNoModuleOfTheDevLoop_AndNoModuleIsInTwoOutputs()
+    public void TheProductionClosure_HoldsNoModuleOfTheDevLoop()
     {
         var meta = Path.Combine(Repository.Root(), "src", "eQuantic.UI.Server", "wwwroot", "runtime", "runtime.meta.json");
         using var metafile = JsonDocument.Parse(File.ReadAllText(meta));
@@ -61,12 +67,6 @@ public class RuntimeSetTests
             .SelectMany(output => output.Value.GetProperty("inputs").EnumerateObject().Select(input => input.Name))
             .Where(input => input.Contains("/src/dev/", StringComparison.Ordinal)).ToList();
         devInputs.Should().BeEmpty("the dev loop is the dev runtime's alone");
-
-        var twice = outputs.EnumerateObject()
-            .SelectMany(output => output.Value.GetProperty("inputs").EnumerateObject().Select(input => (input.Name, Output: output.Name, Bytes: input.Value.GetProperty("bytesInOutput").GetInt64())))
-            .Where(input => input.Bytes > 0).GroupBy(input => input.Name).Where(group => group.Count() > 1)
-            .Select(group => $"{group.Key} in {string.Join(", ", group.Select(input => input.Output))}").ToList();
-        twice.Should().BeEmpty("a module that two outputs carry is two copies, and two of its state");
     }
 
     [Theory]

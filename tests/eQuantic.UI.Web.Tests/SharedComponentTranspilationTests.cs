@@ -247,36 +247,46 @@ public class SharedComponentTranspilationTests
 
     /// <summary>
     /// A library module imports every other module of the library from that module's own file, and what the runtime
-    /// itself provides through <c>runtime-exports</c> as before (#2196). The set the Server builds splits the library
-    /// into entries, so a twin that took its sibling through the aggregator would pull every module the aggregator
-    /// re-exports, and a sibling the aggregator leaves out would not be there to take. A name a module of the runtime's
-    /// own source owns (the lowering of a deferred node kind, which the aggregator does not re-export) is taken from that
-    /// module. A module that EXTENDS a sibling needs it from its file for one more reason: the aggregator re-exports
-    /// the barrel, and a re-export is defined only once the module it names has finished loading (vitest's module runner
-    /// does it statement by statement), so a class evaluated while the barrel is still loading reads its base off the
-    /// aggregator as <c>undefined</c>. A name a module already imports from its own file is left as it is.
+    /// itself provides through <c>runtime-exports</c> as before (#2196). The aggregator re-exports no twin: the set the
+    /// Server builds splits the library into entries, so a twin that took its sibling through the aggregator would pull
+    /// every module the aggregator re-exports. A name a module of the runtime's own source owns (the lowering of a
+    /// deferred node kind) is taken from that module. A class that EXTENDS the module's own class stays on the aggregator
+    /// (<see cref="TwinModules.Aggregated"/>): the two import each other, and a base that took the derived class from its
+    /// file would be evaluated after it. A name a module already imports from its own file is left as it is.
     /// </summary>
     private static string ImportsFromTheirModules(string typeScript, string self, IReadOnlySet<string> library,
-        IReadOnlyList<TwinModules.OwnerModule> owners, IReadOnlyDictionary<string, string> bases)
+        TwinModules set)
     {
         var import = Regex.Match(typeScript, @"^import \{ ([^}]*) \} from ""\.\./runtime-exports"";", RegexOptions.Multiline);
         if (!import.Success) return typeScript;
         var names = import.Groups[1].Value.Split(", ");
-        // A class a module's own class is the base of stays on the aggregator: that class reads this module's at its own
-        // definition, so a file import in both directions evaluates one before the other has defined its class when the
-        // cycle is entered from the base's side, and the aggregator's binding is read when the body runs.
-        bool ExtendsSelf(string name)
-        {
-            for (var current = name; bases.TryGetValue(current, out var parent); current = parent)
-                if (parent == self) return true;
-            return false;
-        }
-        var siblings = names.Where(name => name != self && library.Contains(name) && !ExtendsSelf(name)).ToList();
+        var siblings = names.Where(name => name != self && library.Contains(name) && !set.ExtendsSelf(name, self)).ToList();
+        var owners = set.Owners;
         var owned = names.Where(name => owners.Any(owner => owner.Exports.Contains(name))).ToList();
         var others = names.Except(siblings).Except(owned).ToList();
         var lines = new List<string>();
         if (others.Count > 0) lines.Add($"import {{ {string.Join(", ", others)} }} from \"../runtime-exports\";");
         lines.AddRange(siblings.Select(name => $"import {{ {name} }} from \"./{name}\";"));
+        lines.AddRange(owned.Select(name => $"import {{ {name} }} from \"../{Path.GetFileName(owners.First(owner => owner.Exports.Contains(name)).Module)}\";"));
+        return typeScript.Remove(import.Index, import.Length).Insert(import.Index, string.Join("\n", lines));
+    }
+
+    /// <summary>
+    /// The import an app-shaped fixture makes of the runtime, split by where the runtime's source keeps each name: a twin of the
+    /// library from its file under <c>components/</c>, the owner of a deferred lowering from its module, and what is left from
+    /// <c>@equantic/runtime</c>.
+    /// </summary>
+    private static string ImportsFromTheirFiles(string typeScript, IReadOnlySet<string> library, IReadOnlyList<TwinModules.OwnerModule> owners)
+    {
+        var import = Regex.Match(typeScript, @"^import \{ ([^}]*) \} from ""@equantic/runtime"";", RegexOptions.Multiline);
+        if (!import.Success) return typeScript;
+        var names = import.Groups[1].Value.Split(", ");
+        var twins = names.Where(library.Contains).ToList();
+        var owned = names.Where(name => owners.Any(owner => owner.Exports.Contains(name))).ToList();
+        var others = names.Except(twins).Except(owned).ToList();
+        var lines = new List<string>();
+        if (others.Count > 0) lines.Add($"import {{ {string.Join(", ", others)} }} from \"@equantic/runtime\";");
+        lines.AddRange(twins.Select(name => $"import {{ {name} }} from \"../components/{name}\";"));
         lines.AddRange(owned.Select(name => $"import {{ {name} }} from \"../{Path.GetFileName(owners.First(owner => owner.Exports.Contains(name)).Module)}\";"));
         return typeScript.Remove(import.Index, import.Length).Insert(import.Index, string.Join("\n", lines));
     }
@@ -670,13 +680,13 @@ public class SharedComponentTranspilationTests
             .ToHashSet();
         var set = TwinModules.Read(RepoRoot(), compilation,
             transpiled.Where(module => embeddedNames.Contains(module.Result.ComponentName)).ToList());
-        var extendsRegex = new Regex(@"export (?:abstract )?class \w+(?:<[^>]*>)? extends (\w+)");
-        var bases = transpiled.Where(module => embeddedNames.Contains(module.Result.ComponentName))
-            .Select(module => (Name: module.Result.ComponentName, Match: extendsRegex.Match(module.Result.TypeScript)))
-            .Where(module => module.Match.Success && embeddedNames.Contains(module.Match.Groups[1].Value))
-            .ToDictionary(module => module.Name, module => module.Match.Groups[1].Value);
+        // A fixture is shaped as an app's module and keeps "@equantic/runtime" for what the core exports. A twin of the library is
+        // a module of the runtime's set, which an app imports from the entry the manifest names, so the fixture takes it from
+        // the file the runtime's source keeps it in, the way the specs resolve a set the browser serves (#2196).
+        string Fixture(string typeScript) =>
+            ImportsFromTheirFiles(typeScript, embeddedNames, set.Owners);
         string Embedded(string name, string typeScript) =>
-            ImportsFromTheirModules(typeScript.Replace("from \"@equantic/runtime\"", "from \"../runtime-exports\""), name, embeddedNames, set.Owners, bases);
+            ImportsFromTheirModules(typeScript.Replace("from \"@equantic/runtime\"", "from \"../runtime-exports\""), name, embeddedNames, set);
         // And every library module's MAP beside it: the Server's build composes the bundle's map with
         // these, so a frame inside the SDK is named by its C# (#1108). A module with no mapping (a
         // record's, which eqc writes on one line) has none.
@@ -684,26 +694,9 @@ public class SharedComponentTranspilationTests
             .Where(module => embeddedNames.Contains(module.Result.ComponentName) && module.Result.SourceMap is not null)
             .ToDictionary(module => module.Result.ComponentName, module => module.Result.SourceMap!);
 
-        // An interface's twin is a type a constraint names (#1878): re-exported as a type, no value of it is reachable
-        // from the runtime's entry, and the bundle drops its module. Re-exported as a value, each twin's
-        // `export const` shipped in the served runtime.
-        var typeOnly = transpiled.Where(module => module.Result.IsInterfaceTwin)
-            .Select(module => module.Result.ComponentName).ToHashSet(StringComparer.Ordinal);
-        // The BARREL: what the library exports is what the library CONTAINS, but for the family the core does not carry
-        // (`TwinModules`: the code editor's engine and the components built on it), which the runtime's set holds in
-        // entries of their own (#2196). Hand-keeping the
-        // roster in runtime-exports.ts had already fallen thirteen components behind — Table,
-        // Select, Toast and friends transpiled, embedded, and could not be imported.
-        var barrel = "// GENERATED by SharedComponentTranspilationTests — the shared library IS its\n"
-            + "// directory, so this file is written from it rather than kept by hand.\n"
-            + string.Concat(embeddedNames.Where(name => !set.OutOfBarrel.Contains(name)).OrderBy(name => name, StringComparer.Ordinal)
-                .Select(name => typeOnly.Contains(name)
-                    ? $"export type {{ {name} }} from './{name}';\n"
-                    : $"export {{ {name} }} from './{name}';\n"));
-        var barrelPath = Path.Combine(embeddedDir, "index.ts");
-        // The set the Server builds from the modules (#2196): each twin's entry, which the barrel leaves out, and the
-        // modules of the runtime's own source that own a lowering the barrel does not re-export. Written beside the
-        // barrel it is read with.
+        // The set the Server builds from the modules (#2196): each twin's entry, and the modules of the runtime's own
+        // source that own a deferred lowering. There is no barrel: what the core carries is what the boot imports. Written
+        // beside the twins it is read with.
         var modulesPath = Path.Combine(embeddedDir, "modules.generated.json");
         var modulesJson = set.ToJson();
 
@@ -716,18 +709,13 @@ public class SharedComponentTranspilationTests
                 if (embeddedNames.Contains(name))
                     File.WriteAllText(Path.Combine(embeddedDir, $"{name}.ts"), Embedded(name, typeScript));
                 else
-                    File.WriteAllText(Path.Combine(fixtureDir, $"{name}.ts"), typeScript);
+                    File.WriteAllText(Path.Combine(fixtureDir, $"{name}.ts"), Fixture(typeScript));
             }
             foreach (var stale in Directory.GetFiles(embeddedDir, "*.ts.map")) File.Delete(stale);
             foreach (var (name, map) in maps) File.WriteAllText(Path.Combine(embeddedDir, $"{name}.ts.map"), map);
-            File.WriteAllText(barrelPath, barrel);
             File.WriteAllText(modulesPath, modulesJson);
             return;
         }
-
-        File.ReadAllText(barrelPath).Should().Be(barrel,
-            "every component the library declares must be importable from the runtime — regenerate "
-            + "with EQ_UPDATE_TRANSPILED=1");
 
         File.ReadAllText(modulesPath).Should().Be(modulesJson,
             "the Server builds the runtime's set from this file, so it must say what the library holds now — regenerate "
@@ -737,7 +725,7 @@ public class SharedComponentTranspilationTests
         {
             var isLibrary = embeddedNames.Contains(name);
             var path = Path.Combine(isLibrary ? embeddedDir : fixtureDir, $"{name}.ts");
-            var expected = isLibrary ? Embedded(name, typeScript) : typeScript;
+            var expected = isLibrary ? Embedded(name, typeScript) : Fixture(typeScript);
 
             File.Exists(path).Should().BeTrue(
                 $"the runtime executes the transpiled {name} in vitest — generate once with EQ_UPDATE_TRANSPILED=1");
@@ -754,13 +742,13 @@ public class SharedComponentTranspilationTests
                 $"the committed map of {name} must be regenerated with its module (EQ_UPDATE_TRANSPILED=1)");
         }
 
-        // Nothing but the barrel and the modules: a file left behind by a component that was renamed
+        // Nothing but the twins and their maps: a file left behind by a component that was renamed
         // or removed would go on being executed by a spec that still imports it, and the comparison
         // above cannot see a file it never looks for.
         var stray = Directory.GetFiles(embeddedDir, "*.ts")
             .Where(path => path.EndsWith(".ts", StringComparison.Ordinal))
             .Select(Path.GetFileNameWithoutExtension)
-            .Where(name => name != "index" && !embeddedNames.Contains(name!))
+            .Where(name => !embeddedNames.Contains(name!))
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToArray();
         string.Join(", ", stray!).Should().BeEmpty(

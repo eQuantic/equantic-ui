@@ -7,7 +7,7 @@ import { PINNED_MARKER } from '../markers';
 import type { EventHandler, HtmlNode } from '../../core/types';
 import { num, tokenValue } from '../css-values';
 import type { ComponentPosition } from '../element-frame';
-import type { Element as Position } from '../runtime-exports';
+import type { Element as Position } from '../components/Element';
 import { noteThreshold } from '../adaptive-window';
 import { beginParts, boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
 import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_SCROLLED, atomicDeclaration, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';

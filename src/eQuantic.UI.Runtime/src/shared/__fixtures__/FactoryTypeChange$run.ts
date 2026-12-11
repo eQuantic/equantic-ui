@@ -1,4 +1,6 @@
-import { $eq, GestureRecognizerFactoryWithHandlers, GestureRouter } from "@equantic/runtime";
+import { $eq } from "@equantic/runtime";
+import { GestureRecognizerFactoryWithHandlers } from "../components/GestureRecognizerFactoryWithHandlers";
+import { GestureRouter } from "../components/GestureRouter";
 import { ArenaProbe } from "./ArenaProbe";
 import { HoldThenDrag } from "./HoldThenDrag";
 

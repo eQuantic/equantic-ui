@@ -75,6 +75,62 @@ arguments), by bytes in the output:
 
 The core is now an entry and three chunks (`runtime.js` and `runtime-<hash>.js`), 1,310,922 bytes raw by the metafile against 1,335,898 before. The barrel still reaches the 219 KB of the code family that the sheet engine and the markdown renderer use, so a page that never builds a code editor still carries them; `/code` and `/diff` load the editor, the diff and the engine's remainder as modules on navigation, and the other pages load none of those entries. The third change takes the rest of the library, and that part, out of the core.
 
+### Measured after the third change (the library leaves the core, Release, Production)
+
+Every route of the dashboard, each cell `before → after the second change → after the third`: the before is
+147d61f9a (`main` before the first change, the table above), the second change is its branch at b6b9f0028, and the
+third is its branch with the second change's fa83c018a merged. `scripts/measure-page-downloads.py --modules`, each
+tree built in Release and served in Production; Brotli is in the JSON and moves as gzip does.
+
+| route | first load raw | gzip | modules | navigation from `/` raw | gzip | modules |
+|---|---:|---:|---:|---:|---:|---:|
+| `/` | 1,362,548 → 1,349,346 → 721,883 | 551,102 → 547,017 → 323,724 | 4 → 6 → 65 | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 |
+| `/404` | 1,335,000 → 1,321,685 → 624,721 | 541,467 → 537,321 → 276,324 | 4 → 6 → 36 | 874 → 874 → 1,004 | 592 → 592 → 671 | 1 → 1 → 1 |
+| `/azulejo` | 1,357,038 → 1,342,456 → 641,374 | 548,063 → 542,924 → 279,305 | 6 → 6 → 30 | 22,912 → 21,645 → 21,844 | 7,188 → 6,195 → 6,287 | 3 → 1 → 1 |
+| `/board` | 1,338,527 → 1,325,262 → 643,899 | 543,009 → 538,883 → 285,432 | 4 → 6 → 35 | 4,401 → 4,451 → 5,333 | 2,134 → 2,154 → 2,693 | 1 → 1 → 2 |
+| `/charts` | 1,337,659 → 1,324,415 → 679,297 | 542,663 → 538,529 → 304,779 | 4 → 6 → 56 | 3,533 → 3,604 → 24,265 | 1,788 → 1,800 → 12,616 | 1 → 1 → 12 |
+| `/clock` | 1,338,509 → 1,325,249 → 624,225 | 543,407 → 539,284 → 275,745 | 5 → 7 → 31 | 4,383 → 4,438 → 4,695 | 2,532 → 2,555 → 2,727 | 2 → 2 → 2 |
+| `/code` | 1,356,450 → 1,407,692 → 947,484 | 549,662 → 573,265 → 402,577 | 4 → 16 → 50 | 22,324 → 86,881 → 327,673 | 8,787 → 36,536 → 129,338 | 1 → 11 → 20 |
+| `/colors` | 1,335,990 → 1,322,712 → 621,554 | 541,977 → 537,851 → 274,221 | 4 → 6 → 30 | 1,864 → 1,901 → 2,024 | 1,102 → 1,122 → 1,203 | 1 → 1 → 1 |
+| `/declarative` | 1,335,065 → 1,321,789 → 624,865 | 541,489 → 537,359 → 276,373 | 4 → 6 → 36 | 939 → 978 → 1,148 | 614 → 630 → 720 | 1 → 1 → 1 |
+| `/desk` | 1,344,977 → 1,331,713 → 630,651 | 544,882 → 540,768 → 277,214 | 5 → 7 → 31 | 10,851 → 10,902 → 11,121 | 4,007 → 4,039 → 4,196 | 2 → 2 → 2 |
+| `/diff` | 1,339,263 → 1,370,729 → 904,795 | 543,022 → 557,562 → 384,625 | 4 → 11 → 47 | 5,137 → 49,918 → 281,578 | 2,147 → 20,833 → 109,263 | 1 → 6 → 13 |
+| `/files` | 1,343,820 → 1,330,586 → 684,472 | 545,160 → 541,058 → 304,954 | 4 → 6 → 45 | 9,694 → 9,775 → 45,906 | 4,285 → 4,329 → 22,215 | 1 → 1 → 12 |
+| `/form` | 1,343,480 → 1,330,265 → 664,200 | 544,605 → 540,484 → 296,047 | 5 → 7 → 52 | 9,354 → 9,454 → 31,516 | 3,730 → 3,755 → 15,363 | 2 → 2 → 13 |
+| `/frames` | 1,336,044 → 1,322,761 → 628,268 | 542,110 → 537,973 → 278,553 | 4 → 6 → 37 | 1,918 → 1,950 → 4,551 | 1,235 → 1,244 → 2,900 | 1 → 1 → 2 |
+| `/frames/inside` | 1,335,799 → 1,322,516 → 625,587 | 542,011 → 537,874 → 276,890 | 4 → 6 → 36 | 1,673 → 1,705 → 1,870 | 1,136 → 1,145 → 1,237 | 1 → 1 → 1 |
+| `/gestures` | 1,338,916 → 1,325,685 → 649,300 | 543,179 → 539,078 → 289,412 | 4 → 6 → 48 | 4,790 → 4,874 → 25,583 | 2,304 → 2,349 → 13,759 | 1 → 1 → 13 |
+| `/header` | 1,336,550 → 1,323,319 → 622,162 | 542,015 → 537,906 → 274,277 | 4 → 6 → 30 | 2,424 → 2,508 → 2,632 | 1,140 → 1,177 → 1,259 | 1 → 1 → 1 |
+| `/i18n` | 1,337,951 → 1,357,844 → 909,665 | 542,705 → 552,466 → 389,575 | 4 → 11 → 59 | 3,825 → 37,033 → 269,727 | 1,830 → 15,737 → 104,686 | 1 → 6 → 17 |
+| `/identity` | 1,335,245 → 1,321,960 → 620,805 | 541,592 → 537,457 → 273,827 | 4 → 6 → 30 | 1,119 → 1,149 → 1,275 | 717 → 728 → 809 | 1 → 1 → 1 |
+| `/layout` | 1,338,649 → 1,325,418 → 626,862 | 542,896 → 538,780 → 276,834 | 4 → 6 → 32 | 4,523 → 4,607 → 7,332 | 2,021 → 2,051 → 3,816 | 1 → 1 → 3 |
+| `/live` | 1,337,854 → 1,324,561 → 623,402 | 542,909 → 538,771 → 275,142 | 4 → 6 → 30 | 3,728 → 3,750 → 3,872 | 2,034 → 2,042 → 2,124 | 1 → 1 → 1 |
+| `/map` | 1,335,920 → 1,322,605 → 621,408 | 541,954 → 537,808 → 274,165 | 4 → 6 → 30 | 1,794 → 1,794 → 1,878 | 1,079 → 1,079 → 1,147 | 1 → 1 → 1 |
+| `/markdown` | 1,338,641 → 1,325,326 → 713,798 | 543,571 → 539,425 → 317,095 | 4 → 6 → 64 | 4,515 → 4,515 → 89,234 | 2,696 → 2,696 → 40,951 | 1 → 1 → 29 |
+| `/passkeys` | 1,339,774 → 1,326,488 → 629,560 | 543,275 → 539,145 → 278,155 | 4 → 6 → 36 | 5,648 → 5,677 → 5,843 | 2,400 → 2,416 → 2,502 | 1 → 1 → 1 |
+| `/recovery-codes` | 1,336,792 → 1,323,506 → 626,584 | 542,351 → 538,222 → 277,232 | 4 → 6 → 36 | 2,666 → 2,695 → 2,867 | 1,476 → 1,493 → 1,579 | 1 → 1 → 1 |
+| `/rows` | 1,335,845 → 1,322,530 → 629,539 | 541,766 → 537,620 → 278,389 | 4 → 6 → 36 | 1,719 → 1,719 → 10,009 | 891 → 891 → 5,371 | 1 → 1 → 7 |
+| `/server-data` | 1,335,729 → 1,322,406 → 621,290 | 542,019 → 537,604 → 273,973 | 5 → 6 → 30 | 1,603 → 1,595 → 1,760 | 1,144 → 875 → 955 | 2 → 1 → 1 |
+| `/sheet` | 1,336,543 → 1,400,270 → 1,041,597 | 542,112 → 561,567 → 434,255 | 4 → 6 → 50 | 2,417 → 79,459 → 422,067 | 1,237 → 24,838 → 161,237 | 1 → 1 → 21 |
+| `/table` | 1,336,071 → 1,322,756 → 920,011 | 541,819 → 537,673 → 388,641 | 4 → 6 → 41 | 1,945 → 1,945 → 300,481 | 944 → 944 → 115,623 | 1 → 1 → 12 |
+| `/ticker` | 1,335,604 → 1,322,330 → 621,307 | 542,044 → 537,910 → 274,371 | 5 → 7 → 31 | 1,478 → 1,519 → 1,777 | 1,169 → 1,181 → 1,353 | 2 → 2 → 2 |
+| `/uploads` | 1,336,020 → 1,322,741 → 633,125 | 541,958 → 537,827 → 280,561 | 4 → 6 → 37 | 1,894 → 1,930 → 7,675 | 1,083 → 1,098 → 3,949 | 1 → 1 → 2 |
+| `/week` | 1,340,074 → 1,326,860 → 651,418 | 543,471 → 539,375 → 288,745 | 4 → 6 → 35 | 5,948 → 6,049 → 15,688 | 2,596 → 2,646 → 7,283 | 1 → 1 → 3 |
+
+The core (`runtime.js` and the chunks it imports statically, read from `runtime.modules.json`'s closure) is 1,324,662
+bytes raw and 371,352 gzip -9 before, 1,311,335 and 365,471 after the second change, and 574,475 and 179,679 after the
+third, in 7 files. Every route's first load is lighter than before and than after the second change: by 41% to 49% gzip,
+and by 20% to 29% on the five pages that build an engine (`/sheet`, `/code`, `/i18n`, `/table`, `/diff`).
+
+Navigation from `/` costs more than before on the pages that reach what `/` does not, because the home page no longer
+downloads the whole library ahead of them. The metafile names what they fetch: `/sheet` 422,067 bytes raw, of which
+198,365 are `eQuantic.UI.Code` (the formula editor's engine, which `eQuantic.UI.Sheet` imports), 76,903 the sheet engine
+and 39,516 the components; `/table` 300,481, the same two engines, since `TableView` takes its spans from the sheet
+engine's entry, which is one module per assembly; `/code` 327,673, 228,172 of them the code engine; `/markdown` 89,234,
+47,838 of components and 32,168 of the code engine's highlighting. A visit that lands on `/` and then goes to any route
+still downloads less in all than the first load of `/` alone before the first change: 323,724 to 484,961 bytes gzip
+against 551,102, `/sheet` the largest. Splitting an engine assembly into finer entries is not this change's.
+
 ### Measured experiments (scratch tree, the embedded bun 1.4.3, the Server's minify arguments)
 
 The scratch tree copied the runtime's source and made four edits. It rewrote each twin's

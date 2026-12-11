@@ -21,7 +21,7 @@
 // directly, tsc meets the engine's modules in another order and reports an inference cycle inside
 // the generated `Element.ts` (TS7023), which nobody may edit by hand. Its classes come through the
 // seam the barrel registers them in (element-engine.ts says why).
-import type { Element } from './runtime-exports';
+import type { Element } from './components/Element';
 import { elementEngine } from './element-engine';
 import type { UiComponent } from '../core/component';
 import type { VisualNode } from './vocabulary';

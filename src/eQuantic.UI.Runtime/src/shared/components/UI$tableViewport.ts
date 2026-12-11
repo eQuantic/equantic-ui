@@ -1,4 +1,6 @@
-import { $eq, $TableRoleValue, Size, SizeValue, TableOffset, TableScrollRequest, TableSpans, TableViewCell, TableViewport, VisualNode } from "../runtime-exports";
+import { $eq, $TableRoleValue, Size, SizeValue, TableOffset, TableScrollRequest, TableSpans, VisualNode } from "../runtime-exports";
+import { TableViewCell } from "../table-nodes";
+import { TableViewport } from "../table-nodes";
 
 export function UI$tableViewport(rows: TableSpans, columns: TableSpans, scroll: any, pinnedRows: number = 0, pinnedColumns: number = 0, width?: SizeValue, height?: SizeValue, request: TableScrollRequest | null = null, onScrolled: ((tableOffset: TableOffset) => void) | null = null, onViewportChanged: ((size: Size) => void) | null = null, label: string | null = null, canRequestFocus: boolean = true, role: $TableRoleValue = 'group', children: VisualNode[] | null = null) {
     let node = new TableViewport(rows, columns, scroll, { pinnedRows: pinnedRows, pinnedColumns: pinnedColumns, width: width, height: height, request: request, onScrolled: onScrolled, onViewportChanged: onViewportChanged, label: label, canRequestFocus: canRequestFocus, role: role });
