@@ -1,0 +1,61 @@
+name: Benchmarks
+
+# BenchBoard in eQuantic.UI, Blazor Server and Blazor WebAssembly, measured (benchmarks/README.md). It is not
+# part of CI: a pull request never runs it and no required check names it, because a run takes a long while
+# and its numbers are read by a person before they are published. It runs by hand, and on each release tag,
+# on a GitHub-hosted runner, which is the machine the report states and anyone can use.
+#
+# It commits nothing. The run's raw JSON, ENVIRONMENT.md and the regenerated REPORT.md and README are an
+# artifact: whoever reads them decides what is committed, and the report is then the harness's output.
+on:
+  workflow_dispatch:
+    inputs:
+      quick:
+        description: "A smoke run (two rounds, never publishable) instead of the main matrix"
+        type: boolean
+        default: false
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmarks-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    # The main run is on a GitHub-hosted runner, not a person's machine (benchmarks/README.md, rule 10).
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The release tag, when that is what triggered the run, names the report's release.
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          # The SDK global.json pins; the benchmark's templates and the harness build with it.
+          global-json-file: global.json
+
+      - name: cloc
+        run: sudo apt-get update && sudo apt-get install --yes cloc
+
+      - name: Build, serve, measure and write the report
+        env:
+          BENCH_PLAYWRIGHT_DEPS: "1"
+        run: ./benchmarks/run.sh ${{ inputs.quick && '--quick' || '' }}
+
+      - name: The run's raw data and report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-${{ github.run_id }}
+          path: |
+            benchmarks/results/
+            benchmarks/.smoke/
+            benchmarks/REPORT.md
+            README.md
+          if-no-files-found: warn

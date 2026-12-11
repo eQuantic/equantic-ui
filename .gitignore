@@ -95,3 +95,8 @@ promotion/wallet-video/tools/winrec
 
 # The state of a delivery in progress, one folder per issue (the pipeline skill, #1493)
 .claude/pipelines/
+
+# The benchmark's published apps and the output of its smoke runs. Only a published run is kept, under
+# benchmarks/results/, by a person who read it.
+benchmarks/.artifacts/
+benchmarks/.smoke/

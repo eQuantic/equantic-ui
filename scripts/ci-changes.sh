@@ -12,7 +12,7 @@
 #   scope=full        anything else, and whenever this cannot tell. It fails OPEN: a path it does
 #                     not know, an empty list (a diff that could not be read) or a mix is `full`.
 #
-# and four switches the jobs read, each "false" only when the job's work cannot be affected, so an
+# and five switches the jobs read, each "false" only when the job's work cannot be affected, so an
 # empty or missing output (this job failed) runs everything:
 #
 #   code          the build, the runtime's tests, conformance, the Mac jobs and the samples
@@ -23,6 +23,10 @@
 #                 build's own files and the job's. Only a pull request's run reads it: the job runs on
 #                 every push to main and in every merge group, which is where a change to a library the
 #                 track only shares is met.
+#   benchmarks    the benchmark harness's tests (benchmarks/harness/BenchBoard.Harness.Tests): "false" for a
+#                 change that touches nothing they read or build, benchmarks/, the root README.md (whose
+#                 benchmark section they hold to the report writer's output), global.json and the job's file.
+#                 benchmarks/ stays a document for `scope`: the repository's build compiles none of it.
 #
 #   scripts/ci-changes.sh < paths       classify
 #   scripts/ci-changes.sh --self-test   prove the classification against its cases
@@ -34,10 +38,13 @@ set -euo pipefail
 #   - docs/ whole (the design handoff's tokens included: the tests that read them run in `docs`);
 #   - openspec/ and promotion/;
 #   - the issue and pull request templates and Copilot's instructions;
-#   - the skills and commands of .claude/ (its hooks and settings are the session-start job's).
+#   - the skills and commands of .claude/ (its hooks and settings are the session-start job's);
+#   - benchmarks/, which has a solution and a workflow of its own: the repository's build compiles
+#     nothing of it, and the `web` and `rest` test groups that still run read what it holds.
 is_doc() {
   case "$1" in
     README.md) return 1 ;;
+    benchmarks/*) return 0 ;;
     src/*|tests/*|samples/*|templates/*|extensions/*) return 1 ;;
     docs/*|openspec/*|promotion/*) return 0 ;;
     .github/ISSUE_TEMPLATE/*|.github/pull_request_template.md) return 0 ;;
@@ -56,6 +63,16 @@ is_aot() {
     Directory.Build.*|Directory.Packages.props|global.json|NuGet.config|nuget.config) return 0 ;;
     scripts/check-aot-*|scripts/aot-warnings.baseline.txt) return 0 ;;
     .github/workflows/ci.yml|.github/actions/*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# What the benchmark harness's tests build or read: the benchmark itself, the root README.md whose
+# `eq:bench-summary` section they compare with the writer's output, the SDK pin and the job's file.
+is_benchmarks() {
+  case "$1" in
+    benchmarks/*|README.md|global.json) return 0 ;;
+    .github/workflows/ci.yml) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -97,8 +114,19 @@ touches_aot() {
   if [ "$total" -eq 0 ]; then echo true; else echo false; fi
 }
 
+# Whether any path is one the benchmark harness's tests build or read. An empty list is "yes", as for aot.
+touches_benchmarks() {
+  local path total=0
+  while IFS= read -r path || [ -n "$path" ]; do
+    [ -z "$path" ] && continue
+    total=$((total + 1))
+    if is_benchmarks "$path"; then echo true; return; fi
+  done
+  if [ "$total" -eq 0 ]; then echo true; else echo false; fi
+}
+
 outputs() {
-  local scope=$1 aot=${2:-true}
+  local scope=$1 aot=${2:-true} benchmarks=${3:-true}
   echo "scope=$scope"
   case "$scope" in
     docs) echo "code=false"; echo "dotnet_tests=true"; echo "extension=false" ;;
@@ -106,6 +134,7 @@ outputs() {
     *) echo "code=true"; echo "dotnet_tests=true"; echo "extension=true" ;;
   esac
   echo "aot=$aot"
+  echo "benchmarks=$benchmarks"
 }
 
 self_test() {
@@ -136,6 +165,7 @@ self_test() {
   check docs .github/pull_request_template.md .github/ISSUE_TEMPLATE/bug_report.yml
   check docs .github/copilot-instructions.md .github/instructions/compiler.instructions.md
   check docs .claude/skills/roadmap/SKILL.md
+  check docs benchmarks/README.md benchmarks/harness/BenchBoard.Harness/Program.cs benchmarks/run.sh
   check docs CLAUDE.md AGENTS.md ROADMAP.md
 
   # The extension.
@@ -168,6 +198,32 @@ self_test() {
   [ "$(outputs docs false | grep '^aot=')" = "aot=false" ] || { echo "FAIL: outputs does not carry the aot switch" >&2; failures=$((failures + 1)); }
   [ "$(outputs full | grep '^aot=')" = "aot=true" ] || { echo "FAIL: an unasked aot switch is not true" >&2; failures=$((failures + 1)); }
   cases=$((cases + 2))
+
+  # The benchmark harness's tests: what they build or read, and nothing else.
+  check_benchmarks() {
+    local expected=$1 actual
+    shift
+    cases=$((cases + 1))
+    actual=$(printf '%s\n' "$@" | touches_benchmarks)
+    if [ "$actual" != "$expected" ]; then
+      echo "FAIL: benchmarks expected $expected, got $actual, for: $*" >&2
+      failures=$((failures + 1))
+    fi
+  }
+  check_benchmarks true README.md
+  check_benchmarks true benchmarks/REPORT.md
+  check_benchmarks true benchmarks/harness/BenchBoard.Harness/Reporting/ReportWriter.cs
+  check_benchmarks true benchmarks/apps/equantic-ui/BenchBoard.csproj docs/PRINCIPLES.md
+  check_benchmarks true global.json
+  check_benchmarks true .github/workflows/ci.yml
+  check_benchmarks false docs/PRINCIPLES.md
+  check_benchmarks false src/eQuantic.UI.Compiler/CodeGen/CSharpToJsConverter.cs
+  check_benchmarks false src/eQuantic.UI.Compiler/README.md extensions/vscode/package.json
+  check_benchmarks true
+  [ "$(printf 'benchmarks/run.sh\n' | classify)" = docs ] || { echo "FAIL: the benchmark is no longer a document for the scope" >&2; failures=$((failures + 1)); }
+  [ "$(outputs docs true false | grep '^benchmarks=')" = "benchmarks=false" ] || { echo "FAIL: outputs does not carry the benchmarks switch" >&2; failures=$((failures + 1)); }
+  [ "$(outputs full | grep '^benchmarks=')" = "benchmarks=true" ] || { echo "FAIL: an unasked benchmarks switch is not true" >&2; failures=$((failures + 1)); }
+  cases=$((cases + 3))
 
   # Code, and everything this cannot vouch for.
   check full README.md
@@ -204,6 +260,6 @@ case "${1:-}" in
   --self-test) self_test ;;
   "")
     paths=$(cat)
-    outputs "$(printf '%s\n' "$paths" | classify)" "$(printf '%s\n' "$paths" | touches_aot)" ;;
+    outputs "$(printf '%s\n' "$paths" | classify)" "$(printf '%s\n' "$paths" | touches_aot)" "$(printf '%s\n' "$paths" | touches_benchmarks)" ;;
   *) echo "usage: scripts/ci-changes.sh [--self-test] < paths" >&2; exit 2 ;;
 esac

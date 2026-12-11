@@ -50,10 +50,11 @@ env:
   EQ_WORKLOAD_SET: 10.0.404
 
 jobs:
-  # What the change can affect (#1421), read once and handed to the jobs below as four switches,
+  # What the change can affect (#1421), read once and handed to the jobs below as five switches,
   # each "false" only when that job's work cannot fail because of the change: `code` (the build, the
   # runtime's tests, conformance, the Mac jobs, the samples), `dotnet_tests` (the .NET test groups at
-  # all), `extension` and `aot` (the Native AOT publish on Windows, #2204). scripts/ci-changes.sh
+  # all), `extension`, `aot` (the Native AOT publish on Windows, #2204) and `benchmarks` (the benchmark
+  # harness's tests, #2241). scripts/ci-changes.sh
   # decides, and fails OPEN: anything it does not know, a push, a tag or a manual run is the whole pipeline.
   # The jobs read the switches as `!= 'false'`, so a failure of this job runs everything rather than nothing.
   #
@@ -68,6 +69,7 @@ jobs:
       dotnet_tests: ${{ steps.scope.outputs.dotnet_tests }}
       extension: ${{ steps.scope.outputs.extension }}
       aot: ${{ steps.scope.outputs.aot }}
+      benchmarks: ${{ steps.scope.outputs.benchmarks }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -1228,6 +1230,29 @@ jobs:
           name: aot-publish-log
           path: aot-publish.log
           if-no-files-found: ignore
+
+  # The benchmark harness's own tests (#2241). benchmarks/ has a solution of its own that the repository's build
+  # compiles none of, and its workflow (benchmarks.yml) measures without testing, so this is the one place they
+  # run. Among them is the guard that holds benchmarks/REPORT.md and the root README's `eq:bench-summary`
+  # section to the report writer's output: a hand edit to either fails here. It runs whenever a change touches
+  # benchmarks/, README.md, global.json or this file (scripts/ci-changes.sh's `benchmarks` switch), and on every
+  # push to main and manual run, where the classifier reads no paths. It is not a required check.
+  benchmark-harness:
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.benchmarks != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Test the benchmark harness
+        shell: bash
+        run: dotnet test benchmarks/harness/BenchBoard.Harness.Tests --configuration Release --blame-hang-timeout 15m --blame-hang-dump-type none
 
   # GitHub Packages is a convenience feed for every main push — a light ubuntu job so the heavy
   # macOS build job never dies on the upload (exit 137).
