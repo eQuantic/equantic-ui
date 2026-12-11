@@ -466,6 +466,16 @@
         <Error
             Text="eQuantic.UI: Standard components not found. Ensure the eQuantic.UI.Components package (version $(EQuanticUIVersion)) is installed."
             Condition="'$(_StandardComponentsDir)' == '' Or !Exists('$(_StandardComponentsDir)')" />
+        <PropertyGroup>
+            <!-- The runtime's set, where the Server package ships it (tools/runtime/), or beside a source tree where the
+                 Server's build wrote it (wwwroot/runtime/): its manifest tells eqc which module of the set each name the
+                 runtime provides is imported from (#2196). -->
+            <_RuntimeSetDir Condition="'$(PkgeQuantic_UI_Server)' != ''">$(PkgeQuantic_UI_Server)/tools/runtime</_RuntimeSetDir>
+            <_RuntimeSetDir
+                Condition="'$(_RuntimeSetDir)' == '' And Exists('$(MSBuildThisFileDirectory)../../eQuantic.UI.Server/wwwroot/runtime/runtime.modules.json')">$(MSBuildThisFileDirectory)../../eQuantic.UI.Server/wwwroot/runtime</_RuntimeSetDir>
+        </PropertyGroup>
+        <Error Condition="'$(_RuntimeSetDir)' == '' Or !Exists('$(_RuntimeSetDir)/runtime.modules.json')"
+            Text="eQuantic.UI: the runtime's set was not found. It ships inside the eQuantic.UI.Server package (version $(EQuanticUIVersion)) at tools/runtime/; try 'dotnet restore --force'." />
 
         <Message Text="eQuantic.UI: Compiling components..." Importance="high" />
         <MakeDir Directories="$(MSBuildProjectDirectory)/$(EQuanticOutputPath)" />
@@ -632,15 +642,7 @@
                  several lines of a project file carries them, and a line of the file is an argument.
                  eqc trims the whitespace around each root. -->
             <_EqcSourceDirsArgument>$(_EqcSourceDirs.Replace('&#13;', '').Replace('&#10;', ''))</_EqcSourceDirsArgument>
-            <!-- The runtime's set, where the Server package ships it (tools/runtime/), or beside a source tree where the
-                 Server's build wrote it (wwwroot/runtime/): its manifest tells eqc which module of the set each name the
-                 runtime provides is imported from (#2196). -->
-            <_RuntimeSetDir Condition="'$(PkgeQuantic_UI_Server)' != ''">$(PkgeQuantic_UI_Server)/tools/runtime</_RuntimeSetDir>
-            <_RuntimeSetDir
-                Condition="'$(_RuntimeSetDir)' == '' And Exists('$(MSBuildThisFileDirectory)../../eQuantic.UI.Server/wwwroot/runtime/runtime.modules.json')">$(MSBuildThisFileDirectory)../../eQuantic.UI.Server/wwwroot/runtime</_RuntimeSetDir>
         </PropertyGroup>
-        <Error Condition="'$(_RuntimeSetDir)' == '' Or !Exists('$(_RuntimeSetDir)/runtime.modules.json')"
-            Text="eQuantic.UI: the runtime's set was not found. It ships inside the eQuantic.UI.Server package (version $(EQuanticUIVersion)) at tools/runtime/; try 'dotnet restore --force'." />
         <WriteLinesToFile File="$(_EqcProjectsFile)"
             Lines="@(_EqcProject->'%(EqAssembly)%0A%(FullPath)')"
             Overwrite="true" WriteOnlyWhenDifferent="true"
@@ -669,8 +671,8 @@
             <!-- What the C# compiler compiled, for the app and each project above (#828). -->
             <_EqcArgument Include="sources-list" Value="--sources" Condition="'$(_EqcSourcesFile)' != ''" />
             <_EqcArgument Include="sources-list-file" Value="$(_EqcSourcesFile)" Condition="'$(_EqcSourcesFile)' != ''" />
-            <_EqcArgument Include="runtime-modules" Value="--runtime-modules" />
-            <_EqcArgument Include="runtime-modules-file" Value="$(_RuntimeSetDir)/runtime.modules.json" />
+            <_EqcArgument Include="runtime-modules" Value="--runtime-modules" Condition="'$(_RuntimeSetDir)' != ''" />
+            <_EqcArgument Include="runtime-modules-file" Value="$(_RuntimeSetDir)/runtime.modules.json" Condition="'$(_RuntimeSetDir)' != ''" />
             <_EqcArgument Include="ref-sources" Value="--ref-sources" Condition="'@(_EqcRefSourceFinal)' != ''" />
             <_EqcArgument Include="ref-sources-file" Value="$(_EqcRefSourcesFile)" Condition="'@(_EqcRefSourceFinal)' != ''" />
             <!-- The generated tree for THIS configuration. eqc cannot infer it: a project built Debug

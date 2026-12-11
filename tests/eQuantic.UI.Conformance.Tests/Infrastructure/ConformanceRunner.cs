@@ -501,14 +501,19 @@ public static class ConformanceRunner
         using var manifest = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "runtime.modules.json")));
         var coreNames = manifest.RootElement.GetProperty("core").EnumerateArray().Select(name => name.GetString()!).ToHashSet();
         var text = new System.Text.StringBuilder($"export * from '{new Uri(core).AbsoluteUri}';\n");
+        // What each entry EXPORTS as a value, from the bundler's own record: the manifest also places a type, which the
+        // entry has no export of, and a module never imports one at run time.
+        using var metafile = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "runtime.meta.json")));
+        var outputs = metafile.RootElement.GetProperty("outputs");
         foreach (var entry in manifest.RootElement.GetProperty("entries").EnumerateObject()
                      .Where(pair => !coreNames.Contains(pair.Name))
                      .GroupBy(pair => pair.Value.GetString()!).OrderBy(group => group.Key, StringComparer.Ordinal))
         {
             var file = Path.Combine(folder, entry.Key + ".js");
-            // An entry with no file exports no value: its names are types, which a module never imports at run time.
-            if (!File.Exists(file)) continue;
-            text.Append($"export {{ {string.Join(", ", entry.Select(pair => pair.Name).Order(StringComparer.Ordinal))} }} from '{new Uri(file).AbsoluteUri}';\n");
+            if (!File.Exists(file) || !outputs.TryGetProperty($"./{entry.Key}.js", out var output)) continue;
+            var exported = output.GetProperty("exports").EnumerateArray().Select(name => name.GetString()!).ToHashSet();
+            var names = entry.Select(pair => pair.Name).Where(exported.Contains).Order(StringComparer.Ordinal).ToList();
+            if (names.Count > 0) text.Append($"export {{ {string.Join(", ", names)} }} from '{new Uri(file).AbsoluteUri}';\n");
         }
         var shim = Path.Combine(Path.GetTempPath(), $"eq-conformance-runtime-{manifest.RootElement.GetProperty("set").GetString()}.js");
         File.WriteAllText(shim, text.ToString());

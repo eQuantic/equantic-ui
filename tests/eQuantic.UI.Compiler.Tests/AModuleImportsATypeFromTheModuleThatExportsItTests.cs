@@ -24,7 +24,10 @@ public class AModuleImportsATypeFromTheModuleThatExportsItTests
             public override VisualNode Build(ComponentContext context)
             {
                 var caret = new CodeRange(new CodePosition(0, 1));
-                return new Column(children: [new CodeEditor("let x = 1;"), Text($"{caret}", TypeRole.BodyM)]);
+                var column = new Column(gap: Space.S3);
+                column.Add(new CodeEditor("let x = 1;"));
+                column.Add(new Text($"{caret}", TypeRole.BodyM));
+                return column;
             }
         }
         """;
@@ -34,24 +37,42 @@ public class AModuleImportsATypeFromTheModuleThatExportsItTests
         $$"""
         {
           "set": "0123456789abcdef",
-          "core": ["$eq", "Column", "Text", "StatelessComponent", "VisualNode", "BuildContext", "UI$text", "UI$column"],
+          "core": ["$eq", "Column", "Text", "StatelessComponent", "VisualNode", "BuildContext", "Space"],
           "entries": { {{(withTheEditor ? "\"CodeEditor\": \"CodeEditor\"," : "")}} "CodeRange": "eQuantic.UI.Code", "CodePosition": "eQuantic.UI.Code" },
           "closure": ["runtime.js"],
           "devClosure": ["runtime.dev.js"]
         }
         """;
 
-    private static Built Build(string? manifest)
+    /// <summary>The app built with <paramref name="manifest"/>, kept on disk while the case reads what the build wrote.</summary>
+    private sealed class Run : IDisposable
     {
-        using var directory = new TempFile(manifest);
-        using var solution = new Solution().App("Console", globalUsings: SharedLibrary.Factories, files: [("Components/Editing.cs", Editing)]);
-        return solution.Build(runtimeModules: directory.Path);
+        private readonly TempFile _manifest;
+        private readonly Solution _solution;
+
+        public Run(string? manifest)
+        {
+            _manifest = new TempFile(manifest);
+            _solution = new Solution().App("Console", globalUsings: SharedLibrary.Factories, files: [("Components/Editing.cs", Editing)]);
+            Built = _solution.Build(runtimeModules: _manifest.Path);
+        }
+
+        public Built Built { get; }
+
+        public string Module => Built.Module("Editing") ?? throw new InvalidOperationException("the build wrote no module: " + Built.Errors);
+
+        public void Dispose()
+        {
+            _solution.Dispose();
+            _manifest.Dispose();
+        }
     }
 
     [Fact]
     public void ATypeTheCoreExports_IsImportedFromTheCore()
     {
-        var module = Build(Manifest()).Module("Editing");
+        using var run = new Run(Manifest());
+        var module = run.Module;
 
         module.Should().MatchRegex(@"import \{[^}]*\bColumn\b[^}]*\} from ""@equantic/runtime"";");
     }
@@ -59,7 +80,8 @@ public class AModuleImportsATypeFromTheModuleThatExportsItTests
     [Fact]
     public void ATypeAnEntryExports_IsImportedFromThatEntry()
     {
-        var module = Build(Manifest()).Module("Editing");
+        using var run = new Run(Manifest());
+        var module = run.Module;
 
         module.Should().MatchRegex(@"import \{ CodeEditor \} from ""@equantic/runtime/CodeEditor"";");
         module.Should().MatchRegex(@"import \{[^}]*\bCodeRange\b[^}]*\} from ""@equantic/runtime/eQuantic\.UI\.Code"";",
@@ -70,15 +92,16 @@ public class AModuleImportsATypeFromTheModuleThatExportsItTests
     [Fact]
     public void ATwinTheManifestLacks_FailsTheBuild_NamingTheType()
     {
-        var built = Build(Manifest(withTheEditor: false));
+        using var run = new Run(Manifest(withTheEditor: false));
 
-        built.Errors.Should().Contain("EQ0003").And.Contain("CodeEditor");
+        run.Built.Errors.Should().Contain("EQ0003").And.Contain("CodeEditor");
     }
 
     [Fact]
     public void ABuildHandedNoManifest_ImportsEveryNameFromTheCore()
     {
-        var module = Build(manifest: null).Module("Editing");
+        using var run = new Run(null);
+        var module = run.Module;
 
         module.Should().MatchRegex(@"import \{[^}]*\bCodeEditor\b[^}]*\} from ""@equantic/runtime"";");
         module.Should().NotContain("@equantic/runtime/");

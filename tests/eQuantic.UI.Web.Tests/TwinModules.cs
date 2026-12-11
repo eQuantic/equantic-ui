@@ -178,6 +178,6 @@ internal sealed class TwinModules
             typeOnly = TypeOnly.OrderBy(name => name, StringComparer.Ordinal).ToArray(),
             owners = Owners.Select(owner => new { module = owner.Module, entry = owner.Entry, exports = owner.Exports }).ToArray(),
         };
-        return JsonSerializer.Serialize(model, new JsonSerializerOptions { WriteIndented = true }) + "\n";
+        return JsonSerializer.Serialize(model, FixtureJson.Options) + "\n";
     }
 }
