@@ -790,7 +790,7 @@ request):
    per unit the library's `modules.generated.json` leaves out of the barrel and one per lowering owner; it writes
    `wwwroot/runtime/` and `runtime.modules.json` (each exported name's module, the core's closure, the set's hash). eqc
    reads the manifest (`--runtime-modules`): a name the core exports is imported from `@equantic/runtime`, an entry's from
-   `@equantic/runtime/<Entry>`, a type the manifest lacks is EQ0003, so `using eQuantic.UI.Components` imports never emit a
+   `@equantic/runtime/<Entry>.js`, a type the manifest lacks is EQ0003, so `using eQuantic.UI.Components` imports never emit a
    per-app copy. The server serves the set under `/_equantic/runtime/<set hash>/` (immutable, one URL per module, whatever
    the app's build) and the shell's import map names `@equantic/runtime` (the core) and the prefix `@equantic/runtime/`. The set is a BUILD OUTPUT: `BundleRuntime` writes
    `wwwroot/runtime/` from `Resources/boot.ts` before every build, and it is never committed — a

@@ -6,7 +6,7 @@ namespace eQuantic.UI.Compiler.Services;
 /// What the runtime's set holds and where, as the build that wrote the set recorded it
 /// (<c>runtime.modules.json</c>, #2196): the names the core exports, and for every other name the entry that does.
 /// eqc reads it where it decides what a module imports of the runtime: a name the core exports comes from
-/// <c>@equantic/runtime</c>, and a name an entry exports comes from <c>@equantic/runtime/&lt;Entry&gt;</c>.
+/// <c>@equantic/runtime</c>, and a name an entry exports comes from <c>@equantic/runtime/&lt;Entry&gt;.js</c>, the file the import map's prefix resolves it to.
 /// <para>
 /// The specifiers are web-only plumbing no developer reads or writes. The manifest is written from the bundler's graph,
 /// never by hand, so it cannot disagree with the files the set serves.
@@ -56,6 +56,6 @@ public sealed class RuntimeModules
     /// </summary>
     public string? SpecifierOf(string name) =>
         _core.Contains(name) ? CoreSpecifier
-        : _entries.TryGetValue(name, out var entry) ? $"{CoreSpecifier}/{entry}"
+        : _entries.TryGetValue(name, out var entry) ? $"{CoreSpecifier}/{entry}.js"
         : null;
 }

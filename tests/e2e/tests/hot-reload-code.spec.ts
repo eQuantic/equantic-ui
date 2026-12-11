@@ -68,7 +68,12 @@ test('a code surface reloads under the same URLs, and hydrates', async ({ page }
 
   writeFileSync(screen, original.replace(hint, edited));
   await expect(page.locator('#app')).toContainText(edited, { timeout: 120_000 });
-  await page.waitForFunction(() => (window as unknown as { __EQ_HYDRATION__?: { hydrated: boolean } }).__EQ_HYDRATION__?.hydrated === true);
+  // A rebuild that changed the page's markup is not in the server's, so the page draws over it rather than hydrating it:
+  // either way the page is routed and drawn, and the record says which.
+  await page.waitForFunction(() => {
+    const record = (window as unknown as { __EQ_HYDRATION__?: { routed: string; hydrated: boolean; drewOver: string[] } }).__EQ_HYDRATION__;
+    return record?.routed === 'CodeScreen' && (record.hydrated || record.drewOver.length > 0);
+  });
   const after = await setModules(page);
 
   expect(after, 'every module of the runtime\'s set has the URL it had before the save').toEqual(before);

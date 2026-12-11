@@ -6,7 +6,7 @@ namespace eQuantic.UI.Compiler.Tests;
 /// <summary>
 /// A module the build writes imports a type the runtime provides from the module of the runtime's set that exports it
 /// (#2196), as the manifest the Server's build wrote says: the core's name from <c>@equantic/runtime</c>, a name an entry
-/// exports from <c>@equantic/runtime/&lt;Entry&gt;</c>. A twin the manifest lacks fails the build, naming the type (EQ0003),
+/// exports from <c>@equantic/runtime/&lt;Entry&gt;.js</c>. A twin the manifest lacks fails the build, naming the type (EQ0003),
 /// where it used to fail the page at load. A build handed no manifest imports every name from the core.
 /// </summary>
 public class AModuleImportsATypeFromTheModuleThatExportsItTests
@@ -44,7 +44,7 @@ public class AModuleImportsATypeFromTheModuleThatExportsItTests
         }
         """;
 
-    /// <summary>The app built with <paramref name="manifest"/>, kept on disk while the case reads what the build wrote.</summary>
+    /// <summary>The app built with a manifest, kept on disk while the case reads what the build wrote.</summary>
     private sealed class Run : IDisposable
     {
         private readonly TempFile _manifest;
@@ -83,8 +83,8 @@ public class AModuleImportsATypeFromTheModuleThatExportsItTests
         using var run = new Run(Manifest());
         var module = run.Module;
 
-        module.Should().MatchRegex(@"import \{ CodeEditor \} from ""@equantic/runtime/CodeEditor"";");
-        module.Should().MatchRegex(@"import \{[^}]*\bCodeRange\b[^}]*\} from ""@equantic/runtime/eQuantic\.UI\.Code"";",
+        module.Should().MatchRegex(@"import \{ CodeEditor \} from ""@equantic/runtime/CodeEditor.js"";");
+        module.Should().MatchRegex(@"import \{[^}]*\bCodeRange\b[^}]*\} from ""@equantic/runtime/eQuantic\.UI\.Code\.js"";",
             "an engine's types come from the engine's entry");
         module.Should().NotMatchRegex(@"import \{[^}]*\bCodeEditor\b[^}]*\} from ""@equantic/runtime"";");
     }

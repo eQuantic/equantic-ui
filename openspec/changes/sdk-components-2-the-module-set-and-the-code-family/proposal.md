@@ -15,7 +15,7 @@ and the code surface's owner module.
   assembly, and one per deferred owner module. It writes `runtime.modules.json`, which maps each
   exported name to its entry and records the set's hash.
 - eqc imports a runtime-provided name from `@equantic/runtime` when the core exports it, and from
-  `@equantic/runtime/<Entry>` when an entry does. A name the manifest lacks is an `EQ` build error.
+  `@equantic/runtime/<Entry>.js` when an entry does. A name the manifest lacks is an `EQ` build error.
 - The server serves the set under `/_equantic/runtime/<set hash>/`, and names it in the import map
   with one prefix. The dev runtime shares the core's chunks.
 - The SDK copies the set beside the app's modules, the Server package ships it, and the VS Code

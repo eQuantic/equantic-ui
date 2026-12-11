@@ -1306,7 +1306,7 @@ export class PreviewPanel {
     // runtime the project's own build produced, and a module of its set (`@equantic/runtime/<Entry>`, the
     // import map's prefix) at the folder that set is in.
     const source = payload.js
-      .replace(/"@equantic\\/runtime\\/([^"]+)"/g, (_whole, entry) => JSON.stringify(payload.runtimeFolder + entry + '.js'))
+      .replace(/"@equantic\\/runtime\\/([^"]+)"/g, (_whole, entry) => JSON.stringify(payload.runtimeFolder + entry))
       .replace(/"@equantic\\/runtime"/g, JSON.stringify(payload.runtime));
     const module = new Blob([source], { type: 'text/javascript' });
 
