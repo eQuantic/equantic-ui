@@ -88,7 +88,6 @@ src/eQuantic.UI.Runtime/src/dev/stack-remapper.ts  src/eQuantic.UI.Runtime/src/d
 src/eQuantic.UI.Runtime/src/dom/drop-zone.ts  src/eQuantic.UI.Runtime/src/dom/sortable.ts  53  not looked at yet
 src/eQuantic.UI.Runtime/src/dom/reconciler.ts  src/eQuantic.UI.Runtime/src/dom/reconciler.ts  2  not looked at yet
 src/eQuantic.UI.Runtime/src/dom/sortable.ts  src/eQuantic.UI.Runtime/src/dom/sortable.ts  1  not looked at yet
-src/eQuantic.UI.Runtime/src/index.ts  src/eQuantic.UI.Runtime/src/shared/runtime-exports.ts  64  not looked at yet
 src/eQuantic.UI.Runtime/src/router/navigator.ts  src/eQuantic.UI.Runtime/src/shared/devices/file-saver.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/canvas-surface.ts  src/eQuantic.UI.Runtime/src/shared/in-view.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/code-surface-node.ts  src/eQuantic.UI.Runtime/src/shared/sheet-surface-node.ts  2  not looked at yet
