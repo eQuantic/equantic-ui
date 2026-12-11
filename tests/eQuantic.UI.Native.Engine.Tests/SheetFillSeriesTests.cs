@@ -236,4 +236,27 @@ public class SheetFillSeriesTests
         sheet.FillToData().Should().BeFalse();
         sheet.Filling.Should().BeFalse();
     }
+
+    [Theory]
+    [InlineData("en-US", "0:03", "0:02", "0:01")]
+    [InlineData("en-US", "0:30", "0:20", "0:10")]
+    [InlineData("pt-BR", "00:07", "00:05", "00:03")]
+    [InlineData("pt-BR", "00:00:03", "00:00:02", "00:00:01")]
+    [InlineData("pt-BR", "00:13", "00:12", "00:11")]
+    [InlineData("pt-BR", "00:59", "00:58", "00:57")]
+    public void ATimesSeriesDownToMidnight_StaysATimeOfDay(string culture, string first, string second, string third)
+    {
+        var sheet = Sheet(culture, ("B2", first), ("B3", second), ("B4", third));
+        InCulture(culture, () => Drag(sheet, "B2:B4", "B20"));
+
+        // Every cell after the three is a time of day, whatever a step of a fraction leaves of the serial: a serial
+        // a hair below midnight is 00:00, never the day before.
+        for (var row = 5; row <= 20; row++)
+        {
+            var cell = Cell("B" + row);
+            var value = sheet.Document.GetValue(cell);
+            value.Kind.Should().Be(SheetValueKind.Date, "B{0} is a time", row);
+            value.Number.Should().BeInRange(0, 1, "B{0} is a time of the same day", row).And.NotBe(1, "B{0} is not a day", row);
+        }
+    }
 }

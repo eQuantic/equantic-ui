@@ -53,7 +53,8 @@ internal sealed class ProjectGraph
     /// <summary>
     /// The graph the assets file at <paramref name="assetsFile"/> holds. Its libraries of the
     /// <c>project</c> type are the projects the app reaches, each named by its project file's path
-    /// from the app's own; each target framework lists, for each library, the libraries it depends
+    /// from the app's own, and those of the <c>package</c> type that carry their sources
+    /// (<see cref="ProjectSources.MarkerName"/>) are nodes too, each named by its marker's path; each target framework lists, for each library, the libraries it depends
     /// on, and a dependency that is a project is a reference. A file that is not there, or does not
     /// hold that shape, throws, and the build stops on it (EQ0001): read as no reference at all, the
     /// graph would build every library without the projects it reads.
@@ -72,9 +73,21 @@ internal sealed class ProjectGraph
 
             // Library keys are "name/version", and a dependency names a library by its name alone.
             var projects = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var folders = root.TryGetProperty("packageFolders", out var packageFolders)
+                ? packageFolders.EnumerateObject().Select(folder => folder.Name).ToList()
+                : [];
             foreach (var library in root.GetProperty("libraries").EnumerateObject())
             {
-                if (!library.Value.TryGetProperty("type", out var type) || type.GetString() != "project") continue;
+                if (!library.Value.TryGetProperty("type", out var type)) continue;
+                if (type.GetString() == "package")
+                {
+                    // A package that carries its sources is a node of its own, named by its marker, which stands for
+                    // the project file it has none of: the libraries it depends on are its references.
+                    if (library.Value.TryGetProperty("path", out var where) && MarkerOf(folders, where.GetString()) is { } marker)
+                        projects[NameOf(library.Name)] = marker;
+                    continue;
+                }
+                if (type.GetString() != "project") continue;
                 var path = library.Value.TryGetProperty("msbuildProject", out var project) ? project : library.Value.GetProperty("path");
                 projects[NameOf(library.Name)] = Path.GetFullPath(Path.Combine(appDirectory, path.GetString()!));
             }
@@ -100,6 +113,12 @@ internal sealed class ProjectGraph
             throw new InvalidDataException(
                 $"the restore graph at '{assetsFile}' does not hold the shape NuGet writes: {exception.Message}", exception);
         }
+
+        // The marker of the package at <path> in whichever of the package folders holds it: where NuGet put it.
+        static string? MarkerOf(IEnumerable<string> folders, string? path) =>
+            path is null ? null
+                : folders.Select(folder => Path.GetFullPath(Path.Combine(folder, path, "tools", "source", ProjectSources.MarkerName)))
+                    .FirstOrDefault(File.Exists);
 
         static string NameOf(string key) => key.LastIndexOf('/') is var slash and > 0 ? key[..slash] : key;
     }

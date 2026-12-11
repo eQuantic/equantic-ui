@@ -212,6 +212,8 @@ export type SheetEditKindValue =
 
 export type SheetEditModeValue = 'enter' | 'edit';
 
+export type SheetEntryProblemValue = 'none' | 'misplaced' | 'parentheses' | 'text' | 'size';
+
 export type SheetEntryViewValue = 'cell' | 'formulaBar';
 
 export type SheetErrorValue =
@@ -340,6 +342,7 @@ export type {
     SheetAxisValue as $SheetAxisValue,
     SheetEditKindValue as $SheetEditKindValue,
     SheetEditModeValue as $SheetEditModeValue,
+    SheetEntryProblemValue as $SheetEntryProblemValue,
     SheetEntryViewValue as $SheetEntryViewValue,
     SheetErrorValue as $SheetErrorValue,
     SheetMotionValue as $SheetMotionValue,

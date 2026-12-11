@@ -89,6 +89,15 @@ export interface DateTimeFormatData {
 }
 
 /**
+ * A culture's `TextInfo`, under .NET's own names: what a person types a list with, which is the
+ * culture's own answer and follows neither its decimal separator nor its group one (de-CH has a decimal
+ * point and lists with `;`).
+ */
+export interface TextInfoData {
+  listSeparator: string;
+}
+
+/**
  * A culture's calendar, as the server measures .NET's own (`CalendarBridge`): the Gregorian months under
  * another count of years (`yearOffset`, 543 for th-TH's Thai Buddhist calendar, 0 for the Gregorian one),
  * or months of its own (`months`, fa-IR's Persian calendar and ar-SA's Um Al Qura one). `utils/calendar.ts`
@@ -140,6 +149,7 @@ export interface CalendarMonths {
 export interface CultureFormat {
   numberFormat: NumberFormatData;
   dateTimeFormat: DateTimeFormatData;
+  textInfo: TextInfoData;
 }
 
 const INVARIANT_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -214,6 +224,7 @@ export const INVARIANT_FORMAT: CultureFormat = Object.freeze({
     pmDesignator: 'PM',
     calendar: Object.freeze({ name: 'System.Globalization.GregorianCalendar', twoDigitYearMax: 2049, yearOffset: 0 }),
   }),
+  textInfo: Object.freeze({ listSeparator: ',' }),
 });
 
 /** The patterns a one-letter standard specifier stands for, by .NET's names for them. */

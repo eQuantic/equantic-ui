@@ -664,7 +664,9 @@ with `RunProgram`, which hands a program a list of arguments with no shell (#841
 value written into a command first, and `Cash$Flow` arrived as `Cash`. A type of one is a
 module of the bundle when a written module imports it, and only then, so a class library shared by a
 solution's apps works in a page and a Domain project costs what the pages use of it
-(`openspec/specs/referenced-projects`, `samples/SharedLibrary`).
+(`openspec/specs/referenced-projects`, `samples/SharedLibrary`). A package that packs its sources with an
+`EqSourceLibrary.marker` (`eQuantic.UI.Sheet.Formulas` is the first) reaches eqc the same way, as a compilation
+of its sources the marker lists, and eqc asks a type's assembly, before its namespace, whether the runtime provides it.
 
 ### Compilation Strategy
 

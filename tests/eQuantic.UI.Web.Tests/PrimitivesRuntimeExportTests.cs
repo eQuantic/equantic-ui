@@ -92,7 +92,7 @@ public class PrimitivesRuntimeExportTests
                 typeof(eQuantic.UI.Sheet.SheetController).Assembly, typeof(eQuantic.UI.Masking.MaskFormatter).Assembly,
             }
             .SelectMany(assembly => assembly.GetTypes())
-            .Where(t => RuntimeProvidedTypeScanner.IsVocabularyNamespace(t.Namespace ?? ""))
+            .Where(t => t.IsInAVocabularyNamespace())
             .Where(NeedsExport)
             .Select(t => t.Name)
             .Distinct()

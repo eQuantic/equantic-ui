@@ -1,0 +1,61 @@
+{
+  "measuredWith": "the fastest of 3 builds of one tree, eqc's own build only, over the package's own sources and a page that gives its sheet a FormulaCalculator and seeds forty rows of formulas",
+  "modulesWithThePackage": 80,
+  "savedModules": 1,
+  "coldMilliseconds": 964,
+  "coldMillisecondsWithoutIt": 21,
+  "saveMilliseconds": 654,
+  "saveMillisecondsWithoutIt": 19,
+  "dashboard": {
+    "measuredWith": "scripts/measure-edit-to-view.cs web, six saves, the first (cold) apart, on a machine at a load average of 7 to 12; the fastest, median and slowest warm save of the whole path, in milliseconds. The page saved is the dashboard's declarative screen, which does not reach the package, and with --screen sheet the spreadsheet's, which does. The same tree without the package is the sample as it stood before it referenced it",
+    "withPackage": {
+      "declarativeSave": {
+        "min": 891,
+        "median": 1015,
+        "max": 13118,
+        "eqcMin": 786
+      },
+      "sheetSave": {
+        "min": 968,
+        "median": 1348,
+        "max": 1928,
+        "eqcMin": 841,
+        "bundledKb": 273
+      }
+    },
+    "withoutPackage": {
+      "declarativeSave": {
+        "min": 270,
+        "median": 296,
+        "max": 761,
+        "eqcMin": 175
+      },
+      "sheetSave": {
+        "min": 285,
+        "median": 313,
+        "max": 387,
+        "eqcMin": 179,
+        "bundledKb": 7
+      }
+    },
+    "coldWholeSampleBuildSeconds": {
+      "withPackage": [
+        145,
+        150,
+        82,
+        71,
+        97,
+        142
+      ],
+      "withoutPackage": [
+        126,
+        67,
+        160,
+        41,
+        114,
+        117
+      ],
+      "note": "a load of 12 to 15 moves a whole build by a factor of three: this cannot resolve what the package adds, which is eqc's cold build above"
+    }
+  }
+}

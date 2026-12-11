@@ -112,4 +112,26 @@ public class SheetAutoCompleteTests
         Model(sheet).HandleText("-");
         sheet.Entry.Document.Text.Should().Be("-", "a number is never offered");
     }
+
+    [Fact]
+    public void AFormulaBeingTyped_IsNeverCompleted_FromTheFormulasAbove()
+    {
+        // The column holds formulas whose values are text; a formula being typed is offered none of their texts, as
+        // Excel turns AutoComplete off for an entry that starts with =, and no formula's text is offered to a word either.
+        var sheet = new SheetController(100, 10, new eQuantic.UI.Sheet.Formulas.FormulaCalculator());
+        sheet.Document.SetCell(new CellRef(1, 1), "=IF(A2=1,\"Chase\",\"Ok\")");
+        sheet.Document.SetCell(new CellRef(2, 1), "Ordered");
+        sheet.Document.SetCell(new CellRef(3, 1), "Shipped");
+        sheet.Selection = new SheetRange(new CellRef(4, 1));
+
+        foreach (var c in "=IF(") Model(sheet).HandleText(c.ToString());
+
+        sheet.Entry.Document.Text.Should().Be("=IF(");
+        Selected(sheet).Should().BeEmpty();
+
+        Model(sheet).HandleKey("Escape", KeyModifiers.None, KeyboardConvention.Standard, null);
+        Model(sheet).HandleText("O");
+        sheet.Entry.Document.Text.Should().Be("Ordered", "a word is still completed from the texts the column holds");
+        Selected(sheet).Should().Be("rdered");
+    }
 }

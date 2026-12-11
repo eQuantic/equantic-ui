@@ -27,9 +27,15 @@ public sealed class SheetController : ISheetSurfaceModel
     /// in add mode, set aside as they add a range. Empty when one range is selected.</summary>
     private readonly List<SheetRange> _others = new();
 
-    public SheetController(int rows = 1000, int cols = 26)
+    /// <summary>
+    /// A controller over a sheet of <paramref name="rows"/> by <paramref name="cols"/>. A <paramref name="calculator"/>
+    /// computes the inputs it claims, <c>=1+1</c> a formula engine's, and recalculates once per command; without one,
+    /// every input is read as typed (#989).
+    /// </summary>
+    public SheetController(int rows = 1000, int cols = 26, ISheetCalculator? calculator = null)
     {
         Document = new SheetDocument(rows, cols);
+        Document.Calculator = calculator;
         Entry = new CodeEditorController("", new SheetEntryLanguage());
         // A cell's entry draws every line it holds (EntryLines), so nothing in it folds (#1119).
         Entry.Folding.Enabled = false;
@@ -65,6 +71,11 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         if (_selection != _refreshedSelection && !_selection.IsSingleCell) Moved = SheetMove.ActiveRange;
         else if (_active != _refreshedActive) Moved = SheetMove.ActiveCell;
+        var circular = Circular;
+        if (circular is null) CircularNoticed = false;
+        else if (circular != _refreshedCircular) CircularNoticed = true;
+        else if (_active != _refreshedActive || _selection != _refreshedSelection) CircularNoticed = false;
+        _refreshedCircular = circular;
         _refreshedActive = _active;
         _refreshedSelection = _selection;
         Refreshed?.Invoke();
@@ -78,6 +89,29 @@ public sealed class SheetController : ISheetSurfaceModel
     /// </summary>
     public SheetMove Moved { get; private set; }
 
+    /// <summary>
+    /// A cell of the circular reference the sheet holds, the first of its cells in reading order, or null when no cell
+    /// reads itself, directly or through others (#989). What the status bar writes, with the page's words. The cells of a
+    /// circular reference hold 0, as Excel shows them, until it is broken.
+    /// </summary>
+    public CellRef? Circular
+    {
+        get
+        {
+            if (Document.Calculator is not { } calculator) return null;
+            var cells = calculator.Circular;
+            return cells.Count == 0 ? null : cells[0];
+        }
+    }
+
+    /// <summary>
+    /// Whether the circular reference was found since the selection last moved, which is when a view that announces the
+    /// grid says it, once (#989): the words are the same until the selection moves or the cycle changes, however often
+    /// the view builds, so a reader hears them once.
+    /// </summary>
+    public bool CircularNoticed { get; private set; }
+
+    private CellRef? _refreshedCircular;
     private CellRef _refreshedActive = new(0, 0);
     private SheetRange _refreshedSelection = new(new CellRef(0, 0));
 
@@ -697,7 +731,7 @@ public sealed class SheetController : ISheetSurfaceModel
     public bool GoTo(string reference)
     {
         if (!SheetReference.TryParse(reference, Document.Rows, Document.Cols, out var range)) return false;
-        if (Editing) CommitEdit();
+        if (!CloseEntry()) return false;
         _others.Clear();
         _selection = range;
         _active = range.TopLeft;
@@ -716,13 +750,55 @@ public sealed class SheetController : ISheetSurfaceModel
         if (Editing) EditMode = EditMode == SheetEditMode.Enter ? SheetEditMode.Edit : SheetEditMode.Enter;
     }
 
-    /// <summary>The entry becomes the cell's value (one undo step). Answers whether it changed.</summary>
+    /// <summary>
+    /// The entry becomes the cell's value (one undo step), in the form the calculator stores it. An entry the calculator
+    /// claims and cannot read is not committed: the entry stays open, marked (<see cref="EntryProblem"/>), until it is
+    /// corrected or cancelled. Answers whether the cell changed.
+    /// </summary>
     public bool CommitEdit()
     {
         if (!Editing) return false;
-        var changed = SetCell(ActiveCell, Entry.Document.Text);
+        if (!Accept(Entry.Document.Text, out var input)) return false;
+        var changed = SetCell(ActiveCell, input);
         EndEdit();
         return changed;
+    }
+
+    /// <summary>Commits the entry when one is open, and answers whether none is open now: false when the calculator
+    /// refused it, in which case whatever asked for the entry to close (a press elsewhere, a key that moves) waits.</summary>
+    private bool CloseEntry()
+    {
+        if (Editing) CommitEdit();
+        return !Editing;
+    }
+
+    private string _refused = "";
+    private SheetEntryProblem _refusal;
+
+    /// <summary>
+    /// Why the entry being typed cannot be committed, after a commit was refused, and until the text changes: the
+    /// problem the calculator named, which the component says in the page's words and marks the entry invalid for.
+    /// <see cref="SheetEntryProblem.None"/> otherwise.
+    /// </summary>
+    public SheetEntryProblem EntryProblem =>
+        Editing && _refusal != SheetEntryProblem.None && _refused == Entry.Document.Text ? _refusal : SheetEntryProblem.None;
+
+    /// <summary>What an entry the person typed is stored as, asking the calculator of an entry it claims; false, with
+    /// the refusal kept, when it cannot be read.</summary>
+    private bool Accept(string typed, out string input)
+    {
+        input = typed;
+        _refusal = SheetEntryProblem.None;
+        if (Document.Calculator is not { } calculator || !calculator.Claims(typed)) return true;
+        var reading = calculator.Store(typed);
+        if (reading.Problem == SheetEntryProblem.None)
+        {
+            input = reading.Input;
+            return true;
+        }
+        _refused = typed;
+        _refusal = reading.Problem;
+        return false;
     }
 
     /// <summary>Excel's Escape: the entry is discarded and the cell keeps what it had.</summary>
@@ -738,7 +814,7 @@ public sealed class SheetController : ISheetSurfaceModel
     public bool FillSelectionWithEntry()
     {
         if (!Editing) return false;
-        var value = Entry.Document.Text;
+        if (!Accept(Entry.Document.Text, out var value)) return false;
         EndEdit();
         return FillSelection(value);
     }
@@ -746,6 +822,7 @@ public sealed class SheetController : ISheetSurfaceModel
     private void EndEdit()
     {
         Editing = false;
+        _refusal = SheetEntryProblem.None;
         EntryView = SheetEntryView.Cell;
         Entry.Document = CodeDocument.FromText("");
     }
@@ -780,7 +857,10 @@ public sealed class SheetController : ISheetSurfaceModel
         var old = Document.Snapshot(cell);
         if (old.Input == value) return false;
         var selected = Selected();
-        Document.SetCell(cell, value);
+        using (Document.BeginStep())
+        {
+            Document.SetCell(cell, value);
+        }
         var edit = new SheetEdit
         {
             Kind = SheetEditKind.SetCells,
@@ -810,24 +890,36 @@ public sealed class SheetController : ISheetSurfaceModel
             SelectionBefore = selected,
             SelectionAfter = selected,
         };
-        foreach (var range in Ranges)
+        var written = new List<CellRef>();
+        using (Document.BeginStep())
         {
-            for (var row = range.TopRow; row <= range.BottomRow; row++)
+            foreach (var range in Ranges)
             {
-                for (var col = range.LeftCol; col <= range.RightCol; col++)
+                for (var row = range.TopRow; row <= range.BottomRow; row++)
                 {
-                    var cell = new CellRef(row, col);
-                    var old = Document.Snapshot(cell);
-                    if (old.Input == value) continue;
-                    Document.SetCell(cell, value);
-                    edit.Before.Add(old);
-                    edit.After.Add(Document.Snapshot(cell));
+                    for (var col = range.LeftCol; col <= range.RightCol; col++)
+                    {
+                        var cell = new CellRef(row, col);
+                        var old = Document.Snapshot(cell);
+                        if (old.Input == value) continue;
+                        Document.SetCell(cell, value);
+                        edit.Before.Add(old);
+                        written.Add(cell);
+                    }
                 }
             }
         }
         if (edit.Before.Count == 0) return false;
+        SnapshotAfter(edit, written);
         Commit(edit);
         return true;
+    }
+
+    /// <summary>What the cells <paramref name="written"/> hold now, which includes the values their step computed, as
+    /// the edit's second half: redo puts back what was computed, not what was written.</summary>
+    private void SnapshotAfter(SheetEdit edit, List<CellRef> written)
+    {
+        foreach (var cell in written) edit.After.Add(Document.Snapshot(cell));
     }
 
     // ---- structure -------------------------------------------------------------------------------
@@ -836,8 +928,11 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         if (count < 1) return;
         var selectionBefore = Selected();
-        if (axis == SheetAxis.Rows) Document.ShiftRows(at, count);
-        else Document.ShiftCols(at, count);
+        using (Document.BeginStep())
+        {
+            if (axis == SheetAxis.Rows) Document.ShiftRows(at, count);
+            else Document.ShiftCols(at, count);
+        }
         Commit(new SheetEdit
         {
             Kind = axis == SheetAxis.Rows ? SheetEditKind.InsertRows : SheetEditKind.InsertCols,
@@ -852,7 +947,11 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         if (count < 1) return;
         var selectionBefore = Selected();
-        var removed = axis == SheetAxis.Rows ? Document.ShiftRows(at, -count) : Document.ShiftCols(at, -count);
+        List<SheetCellSnapshot> removed;
+        using (Document.BeginStep())
+        {
+            removed = axis == SheetAxis.Rows ? Document.ShiftRows(at, -count) : Document.ShiftCols(at, -count);
+        }
         // Re-clamped into the smaller grid, every range.
         for (var i = 0; i < _others.Count; i++)
             _others[i] = new SheetRange(Document.Clamp(_others[i].Anchor), Document.Clamp(_others[i].Focus));
@@ -938,20 +1037,25 @@ public sealed class SheetController : ISheetSurfaceModel
             Kind = SheetEditKind.SetCells,
             SelectionBefore = Selected(),
         };
-        for (var r = 0; r < grid.Count; r++)
+        var written = new List<CellRef>();
+        using (Document.BeginStep())
         {
-            var line = grid[r];
-            for (var c = 0; c < line.Count; c++)
+            for (var r = 0; r < grid.Count; r++)
             {
-                var cell = new CellRef(origin.Row + r, origin.Col + c);
-                if (!InBounds(cell)) continue;
-                var old = Document.Snapshot(cell);
-                if (old.Input == line[c]) continue;
-                Document.SetCell(cell, line[c]);
-                edit.Before.Add(old);
-                edit.After.Add(Document.Snapshot(cell));
+                var line = grid[r];
+                for (var c = 0; c < line.Count; c++)
+                {
+                    var cell = new CellRef(origin.Row + r, origin.Col + c);
+                    if (!InBounds(cell)) continue;
+                    var old = Document.Snapshot(cell);
+                    if (old.Input == line[c]) continue;
+                    Document.SetCell(cell, line[c]);
+                    edit.Before.Add(old);
+                    written.Add(cell);
+                }
             }
         }
+        SnapshotAfter(edit, written);
         _others.Clear();
         _selection = new SheetRange(origin,
             Document.Clamp(new CellRef(origin.Row + grid.Count - 1, origin.Col + maxCols - 1)));
@@ -1060,18 +1164,23 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         var selected = Selected();
         var edit = new SheetEdit { Kind = SheetEditKind.SetCells, SelectionBefore = selected };
-        for (var row = gone.TopRow; row <= gone.BottomRow; row++)
+        var written = new List<CellRef>();
+        using (Document.BeginStep())
         {
-            for (var col = gone.LeftCol; col <= gone.RightCol; col++)
+            for (var row = gone.TopRow; row <= gone.BottomRow; row++)
             {
-                var cell = new CellRef(row, col);
-                var old = Document.Snapshot(cell);
-                if (old.Input.Length == 0) continue;
-                Document.SetCell(cell, "");
-                edit.Before.Add(old);
-                edit.After.Add(Document.Snapshot(cell));
+                for (var col = gone.LeftCol; col <= gone.RightCol; col++)
+                {
+                    var cell = new CellRef(row, col);
+                    var old = Document.Snapshot(cell);
+                    if (old.Input.Length == 0) continue;
+                    Document.SetCell(cell, "");
+                    edit.Before.Add(old);
+                    written.Add(cell);
+                }
             }
         }
+        SnapshotAfter(edit, written);
         _others.Clear();
         _selection = gone.TopRow > source.TopRow
             ? new SheetRange(source.TopLeft, new CellRef(gone.TopRow - 1, source.RightCol))
@@ -1135,38 +1244,43 @@ public sealed class SheetController : ISheetSurfaceModel
         };
         var sourceRows = source.BottomRow - source.TopRow + 1;
         var sourceCols = source.RightCol - source.LeftCol + 1;
-        for (var row = target.TopRow; row <= target.BottomRow; row++)
+        var written = new List<CellRef>();
+        using (Document.BeginStep())
         {
-            for (var col = target.LeftCol; col <= target.RightCol; col++)
+            for (var row = target.TopRow; row <= target.BottomRow; row++)
             {
-                var cell = new CellRef(row, col);
-                if (!InBounds(cell) || source.Contains(cell)) continue;
-                string value;
-                if (series)
+                for (var col = target.LeftCol; col <= target.RightCol; col++)
                 {
-                    var line = down ? col : row;
-                    if (!lines.TryGetValue(line, out var run))
+                    var cell = new CellRef(row, col);
+                    if (!InBounds(cell) || source.Contains(cell)) continue;
+                    string value;
+                    if (series)
                     {
-                        run = Line(source, line, down, swapped);
-                        lines[line] = run;
+                        var line = down ? col : row;
+                        if (!lines.TryGetValue(line, out var run))
+                        {
+                            run = Line(source, line, down, swapped);
+                            lines[line] = run;
+                        }
+                        value = run.At(down ? row - source.TopRow : col - source.LeftCol);
                     }
-                    value = run.At(down ? row - source.TopRow : col - source.LeftCol);
+                    else
+                    {
+                        var from = new CellRef(
+                            source.TopRow + Mod(row - source.TopRow, sourceRows),
+                            source.LeftCol + Mod(col - source.LeftCol, sourceCols));
+                        value = Document.GetCell(from);
+                    }
+                    var old = Document.Snapshot(cell);
+                    if (old.Input == value) continue;
+                    Document.SetCell(cell, value);
+                    edit.Before.Add(old);
+                    written.Add(cell);
                 }
-                else
-                {
-                    var from = new CellRef(
-                        source.TopRow + Mod(row - source.TopRow, sourceRows),
-                        source.LeftCol + Mod(col - source.LeftCol, sourceCols));
-                    value = Document.GetCell(from);
-                }
-                var old = Document.Snapshot(cell);
-                if (old.Input == value) continue;
-                Document.SetCell(cell, value);
-                edit.Before.Add(old);
-                edit.After.Add(Document.Snapshot(cell));
             }
         }
         if (edit.Before.Count == 0) return false;
+        SnapshotAfter(edit, written);
         edit.SelectionAfter = Selected();
         Commit(edit);
         Reveal();
@@ -1183,11 +1297,22 @@ public sealed class SheetController : ISheetSurfaceModel
         var values = new List<SheetValue>();
         var first = down ? source.TopRow : source.LeftCol;
         var last = down ? source.BottomRow : source.RightCol;
+        var claimed = false;
         for (var at = first; at <= last; at++)
         {
             var cell = down ? new CellRef(at, line) : new CellRef(line, at);
-            inputs.Add(Document.GetCell(cell));
+            var input = Document.GetCell(cell);
+            inputs.Add(input);
             values.Add(Document.GetValue(cell));
+            if (Document.Calculator is { } calculator && input.Length > 0 && calculator.Claims(input)) claimed = true;
+        }
+        if (claimed)
+        {
+            // A line holding a formula is copied as it is written, never continued as a series of its results: Excel
+            // copies a formula, and moving its references along with it is the calculator's Relocate (slice 7c).
+            var texts = new List<SheetValue>();
+            foreach (var input in inputs) texts.Add(SheetValue.FromText(input));
+            return new SheetSeries(inputs, texts, Document.Reader, series: false);
         }
         return new SheetSeries(inputs, values, Document.Reader, !swapped);
     }
@@ -1501,6 +1626,8 @@ public sealed class SheetController : ISheetSurfaceModel
         if (document.LineCount != 1 || Entry.Selection != new CodeRange(end, end)) return;
         var typed = document.Text;
         if (typed.Trim().Length == 0 || Document.Reader.Read(typed).IsNumeric) return;
+        // A formula being typed is never completed, as Excel turns AutoComplete off for an entry that starts with =.
+        if (Document.Calculator is { } calculator && calculator.Claims(typed)) return;
         string? found = null;
         foreach (var candidate in ColumnTexts(ActiveCell))
         {
@@ -1523,16 +1650,22 @@ public sealed class SheetController : ISheetSurfaceModel
         {
             var at = new CellRef(row, cell.Col);
             if (!Document.HasValue(at)) break;
-            if (Document.GetValue(at).Kind == SheetValueKind.Text) texts.Add(Document.GetCell(at));
+            if (IsWord(at)) texts.Add(Document.GetCell(at));
         }
         for (var row = cell.Row + 1; row < Document.Rows && row - cell.Row <= CompletionReach; row++)
         {
             var at = new CellRef(row, cell.Col);
             if (!Document.HasValue(at)) break;
-            if (Document.GetValue(at).Kind == SheetValueKind.Text) texts.Add(Document.GetCell(at));
+            if (IsWord(at)) texts.Add(Document.GetCell(at));
         }
         return texts;
     }
+
+    /// <summary>Whether <paramref name="at"/> holds a word AutoComplete may offer: a text, and never a formula's, whose
+    /// value is text while its input is the formula.</summary>
+    private bool IsWord(CellRef at) =>
+        Document.GetValue(at).Kind == SheetValueKind.Text
+        && !(Document.Calculator is { } calculator && calculator.Claims(Document.GetCell(at)));
 
     /// <inheritdoc />
     public bool SetComposition(string text)
@@ -1686,7 +1819,7 @@ public sealed class SheetController : ISheetSurfaceModel
                 }
                 if (onHeader)
                 {
-                    if (Editing) CommitEdit();
+                    if (!CloseEntry()) return true;
                     PressHeader(header.Axis, header.Index, header.Corner, modifiers);
                     _selecting = !header.Corner;
                     _headerDrag = header.Axis;
@@ -1703,7 +1836,7 @@ public sealed class SheetController : ISheetSurfaceModel
                     Entry.HandlePointer(PointerPhase.Down, position, modifiers, clicks);
                     return true;
                 }
-                if (Editing) CommitEdit();
+                if (!CloseEntry()) return true;
                 if (OnFillHandle(position))
                 {
                     if (clicks >= 2)
@@ -1754,7 +1887,7 @@ public sealed class SheetController : ISheetSurfaceModel
                 if (_tappedHeader is { } tappedHeader)
                 {
                     _tappedHeader = null;
-                    if (Editing) CommitEdit();
+                    if (!CloseEntry()) return true;
                     PressHeader(tappedHeader.Axis, tappedHeader.Index, tappedHeader.Corner, modifiers);
                     return true;
                 }
@@ -1769,7 +1902,7 @@ public sealed class SheetController : ISheetSurfaceModel
                         Entry.Selection = new CodeRange(Entry.PositionAt(position));
                         return true;
                     }
-                    if (Editing) CommitEdit();
+                    if (!CloseEntry()) return true;
                     Press(tapped, position, modifiers, clicks);
                     return true;
                 }
@@ -1818,7 +1951,7 @@ public sealed class SheetController : ISheetSurfaceModel
         else if (Adds(modifiers)) AddRange(new SheetRange(cell));
         else Select(new SheetRange(cell));
         if (clicks < 2) return;
-        BeginEdit(Document.GetCell(cell), SheetEditMode.Edit);
+        BeginEdit(Document.Entered(cell), SheetEditMode.Edit);
         UseCellView();
         Entry.Selection = new CodeRange(Entry.PositionAt(position));
     }
@@ -1945,7 +2078,10 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         var edit = History.PopUndo();
         if (edit is null) return false;
-        Apply(edit, forward: false);
+        using (Document.BeginStep())
+        {
+            Apply(edit, forward: false);
+        }
         Restore(edit.SelectionBefore);
         Reveal();
         Changed?.Invoke(edit);
@@ -1956,7 +2092,10 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         var edit = History.PopRedo();
         if (edit is null) return false;
-        Apply(edit, forward: true);
+        using (Document.BeginStep())
+        {
+            Apply(edit, forward: true);
+        }
         Restore(edit.SelectionAfter);
         Reveal();
         Changed?.Invoke(edit);

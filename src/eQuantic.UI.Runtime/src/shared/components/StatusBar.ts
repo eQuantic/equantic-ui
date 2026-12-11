@@ -30,6 +30,8 @@ export class StatusBar extends StatefulComponent {
         let type = theme.type(StatusBar.barType);
         let padding = StatusBar.padding;
         let line = new Row(16);
+        let circular: any; 
+        if ((circular = this.controller.circular) != null) line.add(StatusBar.words(SdkStrings.circularReference(circular.toA1()), palette));
         if (this.controller.addingRanges) line.add(StatusBar.words(SdkStrings.addToSelection, palette));
         line.add(new Spacer());
         let summary = this.controller.summary;
