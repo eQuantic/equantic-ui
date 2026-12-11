@@ -136,7 +136,9 @@ ceiling in a test that fails.
 | `void Bind(CellRef cell, string input)` | — | NEW: the input the document now holds at `cell`, claimed or not, `""` when it holds nothing. The calculator parses a claimed one once, records what it reads, and forgets what it held there before |
 | `SheetValue Evaluate(CellRef cell, SheetDocument document)` | took the input | MODIFIED: evaluates the formula BOUND at `cell`, never parsing |
 | `IReadOnlyList<CellRef> Dependents(IReadOnlyList<CellRef> changed)` | one cell | MODIFIED: every claimed cell whose value follows any of `changed`, once each, in one order; a cell on a cycle is left out and named by `Circular` |
-| `IReadOnlyList<CellRef> Circular { get; }` | — | NEW: the cells the last `Dependents` or `Evaluate` found on a cycle, empty when none |
+| `IReadOnlyList<CellRef> Circular { get; }` | — | NEW: the cells on a cycle, sorted, kept until a change breaks the cycle (found iteratively, by Tarjan's walk), empty when none. The document holds them at 0 BEFORE it evaluates what follows, so a cell after a cycle computes from that 0 |
+| `SheetEntryReading Store(string typed)` | — | NEW (found while building the parser): how an entry the person typed is stored, Excel's form, and the problem that refuses it, if any |
+| `string Display(string input)` | — | NEW (moved here from `ISheetEntryAssist`, since `Assist` is null until 7d): the stored input as the culture shows it |
 | `IReadOnlyList<SheetCellInput> Shift(SheetShift shift)` | — | NEW: the calculator moves its formulas with an insert or a delete and answers every formula whose TEXT changed, at its new place |
 | `string Relocate(string input, CellRef from, CellRef to)` | — | NEW: `input` as it reads when copied from `from` to `to` (a fill, a copy, Ctrl+Enter): relative references shift, anchored ones hold |
 | `IReadOnlyList<SheetCellInput> Move(SheetRange source, CellRef to)` | — | NEW: the formulas elsewhere that read into `source` follow it to `to`, answered as their new texts |
@@ -277,8 +279,9 @@ evaluating it:
 | the same, number keys | — | 40–42 ms | — |
 | node objects holding their dependents, the key read once at bind | — | order and evaluate 9–15 ms (bind 27–46 ms, once) | — |
 
-So the calculator keeps one `Dictionary<long, FormulaNode>` it reads when a formula is bound and when a step names a
-changed cell, and walks node objects (`FormulaNode.Dependents`, a pending counter) in Kahn's order, iteratively, with
+So the calculator keeps one `Dictionary<long, FormulaVertex>` it reads when a formula is bound and when a step names a
+changed cell, and walks vertex objects (`FormulaVertex`, a pending counter; `FormulaNode` is the syntax tree's base) in
+Kahn's order, iteratively, with
 no recursion. Measured: a recursive function one frame per cell of a chain throws `RangeError` at a depth of 10 000
 in Node 24 (V8, Chromium's engine) and at 50 000 in Bun, where it still passes 10 000; so evaluating a precedent
 before its dependent by recursion would fail in a browser long before 100 000. A key computed as a
@@ -317,7 +320,7 @@ recorded at its first measurement with a ceiling at twice that, in the same file
   where an operand may start (after `=`, an operator, `(` or a separator), which decides POINT mode;
 - `(string Text, int Caret) CycleAnchor(string text, int offset)`: F4 on the reference at or before the caret,
   `A1` → `$A$1` → `A$1` → `$A1` → `A1`, a range's two ends together;
-- `Display(string input)` and `Store(string typed)`: decision 3's two directions.
+- (`Display` and `Store`, decision 3's two directions, are the calculator's own: see decision 2.)
 
 The engine decides; the hosts report (`SPREADSHEET-PLAN.md` §1). `SheetEditMode` gains `Point` (appended, the enum is
 ABI-pinned): in Enter mode with the caret at a reference slot, an arrow moves a point cursor and writes its
@@ -361,7 +364,8 @@ one expression where a class is a file, and the built-ins are a table of the sam
 *Rejected: typed delegates per arity (`Add("DOUBLE", (double x) => …)`).* One method per arity is an overload set,
 refused by the transpiler, or a family of names (`Add1`, `Add2`).
 
-**Tier 1, exact (43), in the engine's first pull request:**
+**Tier 1, exact (42, as the list below counts them), in the engine's first pull request.** A function's
+`FormulaCategory` is one of the seven above, or `Custom`, the default for an app's own:
 
 - Math: `SUM`, `PRODUCT`, `ABS`, `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `INT`, `TRUNC`, `MOD`, `POWER`, `SQRT`, `SIGN`, `PI`
 - Statistics: `AVERAGE`, `COUNT`, `COUNTA`, `COUNTBLANK`, `MIN`, `MAX`
