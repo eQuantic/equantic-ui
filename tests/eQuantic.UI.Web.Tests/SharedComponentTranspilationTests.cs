@@ -506,7 +506,7 @@ public class SharedComponentTranspilationTests
         compiler.SetProjectCompilation(BindingCompilation(HelperCentresSource, path));
 
         var helper = compiler.CompileSource(HelperCentresSource, path)
-            .Single(result => result.ComponentName == "Helpers").TypeScript;
+            .Single(result => result.ComponentName == "Helpers$boxed").TypeScript;
 
         helper.Should().Contain("VisualNodeExtensions.centered(", "the extension goes home");
         helper.Should().MatchRegex(@"import \{[^}]*\bVisualNodeExtensions\b[^}]*\} from ""@equantic/runtime""",
@@ -598,7 +598,7 @@ public class SharedComponentTranspilationTests
         compiler.SetProjectCompilation(BindingCompilation(CurveSource, path));
 
         var result = compiler.CompileSource(CurveSource, path)
-            .Single(result => result.ComponentName == "Curves");
+            .Single(result => result.ComponentName == "Curves$at");
 
         result.Errors.Should().Contain(error => error.Code == "EQ2010" && error.Message.Contains("CurveEvaluator.Ease"),
             "the call names a home the runtime keeps no twin of, and the build is where to say so");
@@ -770,9 +770,9 @@ public class SharedComponentTranspilationTests
         // button's own ladder, then the theme's Controls, then Sizing, at the context's density. The
         // instance's own style comes ahead of the theme's slot (#1606).
         button.Should().Contain("let slot = ButtonTheme.merge(theme.button, this.style)");
-        button.Should().Contain("let height = ControlMetrics.height(context, this.size, ladder)");
-        button.Should().Contain("let labelSize = ControlMetrics.labelSize(context, this.size, ladder)");
-        button.Should().Contain("let gap = ControlMetrics.gap(context, this.size, ladder)");
+        button.Should().Contain("let height = ControlMetrics$height(context, this.size, ladder)");
+        button.Should().Contain("let labelSize = ControlMetrics$labelSize(context, this.size, ladder)");
+        button.Should().Contain("let gap = ControlMetrics$gap(context, this.size, ladder)");
         button.Should().NotContain("ButtonStyles", "the tuple view is gone, and the ladder is the surface");
         // Shape is theme-driven (Material overrides the ladder) — resolved from the enum member string,
         // as the default a slot's radius stands in front of.
