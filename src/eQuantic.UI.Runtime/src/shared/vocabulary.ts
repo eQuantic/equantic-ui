@@ -8,7 +8,20 @@
  * `render()` like on any other component; the reconciler never learns about abstract nodes).
  */
 
-import type { AnchorPlacementValue, ITextInputFormatter, NavigableMoveValue } from './nodes';
+import type {
+  AnchorPlacementValue,
+  AnchoredNode,
+  DraggableNode,
+  ITextInputFormatter,
+  NavigableMoveValue,
+  NavigableNode,
+  PositionedNode,
+  PressableNode,
+  StyleDiffValue,
+  TextEntryNode,
+  VectorGradientValue,
+  VisualNodeValue,
+} from './nodes';
 import type { NodeKind } from './node-kinds.generated';
 import type {
   BoxAreaValue,
@@ -137,32 +150,21 @@ export type VisualChild = VisualNode;
 /** Mirror of the C# `StyleDiff` record (spec S5): a partial style applied over the base while
  * an interaction state is active — only the set members override. */
 export class StyleDiff {
-  background?: ColorTokenValue | null;
+  background?: StyleDiffValue['background'];
   /** The foreground while active (C# `StyleDiff.Foreground`, #614). */
-  foreground?: ColorTokenValue | null;
-  borderColor?: ColorTokenValue | null;
-  borderWidth?: number | null;
-  elevation?: number | null;
-  opacity?: number | null;
-  gradient?: LinearGradient | null;
-  backdropBlur?: number | null;
+  foreground?: StyleDiffValue['foreground'];
+  borderColor?: StyleDiffValue['borderColor'];
+  borderWidth?: StyleDiffValue['borderWidth'];
+  elevation?: StyleDiffValue['elevation'];
+  opacity?: StyleDiffValue['opacity'];
+  gradient?: StyleDiffValue['gradient'];
+  backdropBlur?: StyleDiffValue['backdropBlur'];
   /** The transform while active, replacing the base's (C# `StyleDiff.Transform`). */
-  transform?: unknown;
+  transform?: StyleDiffValue['transform'];
   /** The custom shadows while active, replacing the base's (C# `StyleDiff.Shadows`). */
-  shadows?: ShadowSpec[] | null;
+  shadows?: StyleDiffValue['shadows'];
 
-  constructor(config?: {
-    background?: ColorTokenValue | null;
-    foreground?: ColorTokenValue | null;
-    borderColor?: ColorTokenValue | null;
-    borderWidth?: number | null;
-    elevation?: number | null;
-    opacity?: number | null;
-    gradient?: LinearGradient | null;
-    backdropBlur?: number | null;
-    transform?: unknown;
-    shadows?: ShadowSpec[] | null;
-  }) {
+  constructor(config?: StyleDiffValue) {
     if (config) Object.assign(this, config);
   }
 }
@@ -228,6 +230,15 @@ export interface VisualNodeConfig {
 interface SingleChildNodeConfig extends VisualNodeConfig {
   child?: VisualChild;
 }
+
+/**
+ * A node's trailing config, written where its wire shape is (`nodes.ts`): every member of the shape, each one optional,
+ * less what every node has (`VisualNodeConfig` holds those) and what the constructor or the config says in the class's
+ * own types (`Taken`). A member is declared ONCE, so the shape and the class that builds it cannot disagree on it.
+ */
+type ConfigOf<Wire extends VisualNodeValue, Taken extends keyof Wire = never> = Partial<
+  Omit<Wire, keyof VisualNodeValue | Taken>
+>;
 
 interface BoxStyleConfig {
   width?: SizeValue | number;
@@ -440,23 +451,12 @@ export class Anchored extends VisualNode {
   constructor(
     anchor: VisualChild,
     panel: VisualChild,
-    config?: VisualNodeConfig & {
-      // Also constructor parameters: an initializer that sets one reaches the config (#1823).
-      anchor?: VisualChild;
-      panel?: VisualChild;
-      placement?: AnchorPlacementValue | string;
-      at?: Point | null;
-      gap?: number;
-      open?: boolean;
-      onDismiss?: (() => void) | null;
-      matchAnchorWidth?: boolean;
-      openOnHover?: boolean;
-      describesAnchor?: boolean;
-      panelRole?: string;
-      activeIndex?: number;
-      scrimStyle?: BoxStyleValue | null;
-      motion?: TransitionSpec | null;
-    },
+    config?: VisualNodeConfig &
+      ConfigOf<AnchoredNode, 'anchor' | 'panel'> & {
+        // Also constructor parameters: an initializer that sets one reaches the config (#1823).
+        anchor?: VisualChild;
+        panel?: VisualChild;
+      },
   ) {
     super();
     this.anchor = anchor;
@@ -483,18 +483,9 @@ export class Draggable extends VisualNode {
   constructor(
     readonly child: VisualChild,
     onReleased: ((offset: number) => void) | null = null,
-    config?: SingleChildNodeConfig & {
-      axis?: string;
-      min?: number;
-      max?: number;
-      restOffset?: number;
-      normalized?: boolean;
-      follows?: boolean;
-      onMoved?: ((offset: number) => void) | null;
-      // Also a constructor parameter — C# lets an initializer set it instead, and the transpiled
-      // call then carries it in the config object.
-      onReleased?: ((offset: number) => void) | null;
-    },
+    // `onReleased` is also a constructor parameter: C# lets an initializer set it instead, and the transpiled
+    // call then carries it in the config object.
+    config?: SingleChildNodeConfig & ConfigOf<DraggableNode, 'child'>,
   ) {
     super();
     this.onReleased = onReleased;
@@ -859,26 +850,8 @@ export class Text extends VisualNode {
   }
 }
 
-interface PressableConfig extends SingleChildNodeConfig {
-  /** Also a constructor parameter: an initializer that sets it reaches the config (#1823). */
-  onPressed?: (() => void) | null;
-  disabled?: boolean;
-  label?: string | null;
-  /** Selection for a toggling/picking button — lowers to aria-pressed. */
-  selected?: boolean | null;
-  /** Partly selected — checkbox role only; wins over selected. */
-  mixed?: boolean;
-  /** Controls a disclosure, and whether it is open — lowers to aria-expanded. */
-  expanded?: boolean | null;
-  /** §10 initial focus — the trap prefers this pressable when it opens. */
-  initialFocus?: boolean;
-  /** False: a press leaves the keyboard where it is (Flutter's canRequestFocus). */
-  canRequestFocus?: boolean;
-  /** Composite-item role — the C# initializer `{ Role = PressableRole.Radio }` lands here. */
-  role?: string;
-  /** Where a tree item stands — level, position in its set, the set's size (C# `TreePlace`). */
-  treePlace?: TreePlace | null;
-}
+// `onPressed` is also a constructor parameter: an initializer that sets it reaches the config (#1823).
+type PressableConfig = SingleChildNodeConfig & ConfigOf<PressableNode, 'child'>;
 
 export class Pressable extends VisualNode {
   readonly nodeKind = 'pressable';
@@ -1172,33 +1145,9 @@ export class DragDismiss extends VisualNode {
   }
 }
 
-interface TextEntryConfig extends VisualNodeConfig {
-  /** Also constructor parameters: an initializer that sets one reaches the config (#1823). */
-  value?: string;
-  onChanged?: ((value: string) => void) | null;
-  placeholder?: string | null;
-  /** The accessible name (aria-label) — the C# initializer `{ Label = … }` lands here. */
-  label?: string | null;
-  /** The accessible description (helper/error caption) — `{ Description = … }` lands here. */
-  description?: string | null;
-  /** The value fails validation — `{ Invalid = … }` lands here. */
-  invalid?: boolean;
-  onSubmit?: (() => void) | null;
-  onFocusChanged?: ((focused: boolean) => void) | null;
-  disabled?: boolean;
-  obscure?: boolean;
-  /** What the field takes (C# `Kind`). */
-  kind?: TextEntryKindValue;
-  /** The rule every edit passes through (C# `Formatter`). */
-  formatter?: ITextInputFormatter | null;
-  role?: string;
-  /** Takes focus on mount (the command-palette contract). */
-  autofocus?: boolean;
-  /** Selects all of the text whenever the entry takes the keyboard (C# `SelectOnFocus`). */
-  selectOnFocus?: boolean;
-  /** Line count: 1 (default) is single-line; more makes it a textarea that tall. */
-  lines?: number;
-}
+// `value`, `onChanged` and the rest of the constructor's parameters are also here: an initializer that sets one reaches
+// the config (#1823).
+type TextEntryConfig = VisualNodeConfig & ConfigOf<TextEntryNode>;
 
 /** Mirror of the C# `TextEntry` (spec B9/B10): the browser owns caret/IME; >1 line is a textarea. */
 export class TextEntry extends VisualNode {
@@ -2219,17 +2168,8 @@ export class Navigable extends VisualNode {
   constructor(
     onMove: (move: NavigableMoveValue) => void,
     rows: VisualNode[],
-    config?: VisualNodeConfig & {
-      // Also constructor parameters: an initializer that sets one reaches the config (#1823).
-      rows?: VisualNode[];
-      onMove?: (move: NavigableMoveValue) => void;
-      onTextSearch?: ((text: string) => void) | null;
-      label?: string;
-      role?: 'grid' | 'tree';
-      hasHeaderRow?: boolean;
-      activeCell?: readonly number[] | null;
-      focusVersion?: number;
-    },
+    // `rows` and `onMove` are also constructor parameters: an initializer that sets one reaches the config (#1823).
+    config?: VisualNodeConfig & ConfigOf<NavigableNode, 'rows'> & { rows?: VisualNode[] },
   ) {
     super();
     this.onMove = onMove;
@@ -2336,27 +2276,6 @@ export class Vector extends VisualNode {
   }
 }
 
-/** Mirror of the C# `VectorStop` — where a colour sits along a gradient's run. */
-export interface VectorStopValue {
-  offset: number;
-  color: ColorValue;
-}
-
-/**
- * Mirror of the C# `VectorGradient`, kept in the SVG's own terms: `userSpace` false (the default)
- * means the coordinates are FRACTIONS of the shape's box, true means they are on the viewBox grid.
- * A linear run goes (x1,y1) → (x2,y2); a radial one is centred at (x1,y1) with `radius`.
- */
-export interface VectorGradientValue {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-  radius: number;
-  userSpace: boolean;
-  stops: VectorStopValue[];
-}
-
 /**
  * Mirror of the C# `VectorStop` — CLASS and not only a shape, because a compiled page writes
  * `new VectorStop(...)`: the artwork catalog an app generates from its own `.svg` files is C# the
@@ -2375,12 +2294,12 @@ export class VectorStop {
 
 /** Mirror of the C# `VectorGradient`, in the SVG's own terms — see `VectorGradientValue`. */
 export class VectorGradient {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-  radius: number;
-  userSpace: boolean;
+  x1: VectorGradientValue['x1'];
+  y1: VectorGradientValue['y1'];
+  x2: VectorGradientValue['x2'];
+  y2: VectorGradientValue['y2'];
+  radius: VectorGradientValue['radius'];
+  userSpace: VectorGradientValue['userSpace'];
   stops: VectorStop[];
 
   constructor(
@@ -2634,19 +2553,7 @@ export class Positioned extends VisualNode {
     end: number | null = null,
     bottom: number | null = null,
     start: number | null = null,
-    config?: SingleChildNodeConfig & {
-      top?: number | null;
-      end?: number | null;
-      bottom?: number | null;
-      start?: number | null;
-      topFraction?: number | null;
-      endFraction?: number | null;
-      bottomFraction?: number | null;
-      startFraction?: number | null;
-      shiftX?: number;
-      shiftY?: number;
-      layer?: number;
-    },
+    config?: SingleChildNodeConfig & ConfigOf<PositionedNode, 'child'>,
   ) {
     super();
     this.child = child;

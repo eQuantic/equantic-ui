@@ -118,13 +118,12 @@ src/eQuantic.UI.Runtime/src/shared/lowering/sortable.ts  src/eQuantic.UI.Runtime
 src/eQuantic.UI.Runtime/src/shared/lowering/text-door.ts  src/eQuantic.UI.Runtime/src/shared/nodes.ts  2  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/zones.ts  src/eQuantic.UI.Runtime/src/shared/lowering/zones.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/nodes.ts  src/eQuantic.UI.Runtime/src/shared/value-types.ts  4  not looked at yet
-src/eQuantic.UI.Runtime/src/shared/nodes.ts  src/eQuantic.UI.Runtime/src/shared/vocabulary.ts  33  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/primitive-values.ts  src/eQuantic.UI.Runtime/src/shared/primitive-values.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/sortable-nodes.ts  src/eQuantic.UI.Runtime/src/shared/zone-nodes.ts  4  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/style-atomizer.ts  src/eQuantic.UI.Runtime/src/shared/style-atomizer.ts  3  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/theme-slots.ts  src/eQuantic.UI.Runtime/src/shared/theme-slots.ts  14  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/value-types.ts  src/eQuantic.UI.Runtime/src/shared/value-types.ts  3  not looked at yet
-src/eQuantic.UI.Runtime/src/shared/vocabulary.ts  src/eQuantic.UI.Runtime/src/shared/vocabulary.ts  33  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/vocabulary.ts  src/eQuantic.UI.Runtime/src/shared/vocabulary.ts  27  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/class-builder.ts  src/eQuantic.UI.Runtime/src/utils/style-builder.ts  10  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/collections.ts  src/eQuantic.UI.Runtime/src/utils/collections.ts  20  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/convert-encoding.ts  src/eQuantic.UI.Runtime/src/utils/convert-encoding.ts  2  not looked at yet
