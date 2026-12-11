@@ -109,7 +109,9 @@ its full suites and the archive of this change.
       and its binding (twice its first measurement), the running-total sheet recorded; a test fails above each
       (`FormulaBudgetTests` in .NET and `FormulaBudgetConformanceTests` under Bun, against `tests/Fixtures/formulas.budget.json`,
       written by `EQ_UPDATE_FORMULA_BUDGET=1`: recalculation 62 ms against 100 in .NET and 215 ms against 400 in the
-      runtime, binding 325 and 622 ms, each held to twice its record. The sheet of running totals is recorded at 5 000
+      runtime, binding 325 and 622 ms. The budgets are held when the record is written; on every run each time is held
+      to an order of magnitude above its record, as the perf harness holds its times, since the first CI run measured
+      the runtime's recalculation at 621 ms and its binding at 2113 ms on shared runners. The sheet of running totals is recorded at 5 000
       rows, not 100 000: it is quadratic, 100 000 rows being five billion reads. A walk that recurses down the chain
       fails the runtime's tests with `RangeError: Maximum call stack size exceeded.`)
 - [x] 1.19 Check against the real thing: the dashboard's `/sheet` in Chromium and PhotonDesktop's Spreadsheet section,

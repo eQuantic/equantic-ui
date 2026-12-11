@@ -151,7 +151,8 @@ volatile function (one whose `FormulaFunction` says `Volatile`) SHALL be recalcu
 it. A fill over a line that holds a formula SHALL copy the line's formulas and never continue their results as a
 series. Recalculation SHALL NOT depend on the depth of the dependency chain. A chain of 100 000 cells whose head
 changes SHALL be recalculated within 100 ms in .NET and within 400 ms in the runtime under Bun, measured in the
-spreadsheet bench, and a test SHALL fail above either.
+spreadsheet bench when its record is written, which a test SHALL refuse above either; on every run, on any machine, a
+test SHALL fail when a recalculation or a load of the chain costs more than an order of magnitude above its record.
 
 #### Scenario: Only what follows
 

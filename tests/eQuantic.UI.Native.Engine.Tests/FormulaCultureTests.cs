@@ -96,7 +96,6 @@ public class FormulaCultureTests
     [InlineData("fr-FR", "=SUM(1,5;2)&\"a;b,c\"")]
     [InlineData("de-CH", "=SUM(1.5;2)&\"a;b,c\"")]
     [InlineData("ja-JP", "=SUM(1.5,2)&\"a;b,c\"")]
-    [InlineData("en-PT", "=SUM(1,5;2)&\"a;b,c\"")]   // .NET's list separator is the decimal comma there: Excel's semicolon
     public void TheCulturesForm_IsStoredAsExcels_AndReadBackAsTyped(string culture, string typed)
     {
         In(culture, () =>
@@ -108,6 +107,33 @@ public class FormulaCultureTests
             reading.Input.Should().Be("=SUM(1.5,2)&\"a;b,c\"", "the text inside quotes is the text, in every culture");
             calculator.Display(reading.Input).Should().Be(typed);
         });
+    }
+
+    [Fact]
+    public void ACultureWhoseListSeparatorIsItsDecimalSeparator_SeparatesArgumentsWithASemicolon()
+    {
+        // .NET's en-PT on macOS writes a comma as both (the Studio's window found it), and Windows' tables for en-PT do
+        // not, so the collision is built here rather than taken from one platform's data.
+        var colliding = (CultureInfo)CultureInfo.GetCultureInfo("en-US").Clone();
+        colliding.NumberFormat.NumberDecimalSeparator = ",";
+        colliding.NumberFormat.NumberGroupSeparator = ".";
+        colliding.TextInfo.ListSeparator = ",";
+        var before = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = colliding;
+            var calculator = new FormulaCalculator(Catalog);
+
+            var reading = calculator.Store("=SUM(1,5;2)&\"a;b,c\"");
+
+            reading.Problem.Should().Be(SheetEntryProblem.None);
+            reading.Input.Should().Be("=SUM(1.5,2)&\"a;b,c\"", "a comma is the decimal mark there, so a semicolon separates");
+            calculator.Display(reading.Input).Should().Be("=SUM(1,5;2)&\"a;b,c\"");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
     }
 
     [Theory]

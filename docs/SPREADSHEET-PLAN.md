@@ -470,7 +470,8 @@ Each slice proposes, implements and archives its change in its own pull request.
   recursion), holds a circular reference at 0 and names it in the status bar, stores a formula in Excel's form and
   shows it in the culture's, and takes an app's own function in C#. `ISheetCalculator` widened to carry it, and
   `SheetController` takes the calculator. Measured in the bench: a chain of 100 000 cells recalculates in 62 ms in
-  .NET and 215 ms in the browser under Bun, against budgets of 100 ms and 400 ms that fail a test, and a recursive
+  .NET and 215 ms in the browser under Bun, against budgets of 100 ms and 400 ms that the record is refused above
+  (every run is held to an order of magnitude above the record, since a shared runner is three times slower), and a recursive
   walk of it overflows the browser's stack. The 392 formulas of the fixture answer the same value and the same text on
   both targets in `en-US`, `pt-BR`, `de-DE` and `fr-FR`. Excel's own answers are still to come: the workbook it
   saves for the fixture is handed over by Edgar, and the comparison with it follows. Found on the way and fixed in the

@@ -7,7 +7,8 @@
       "rows": 5000,
       "bindingMilliseconds": 1557,
       "recalculationMilliseconds": 778
-    }
+    },
+    "recalculationMilliseconds": 59
   },
   "runtime": {
     "runningTotals": {
@@ -15,6 +16,7 @@
       "bindingMilliseconds": 2205,
       "recalculationMilliseconds": 1686
     },
-    "bindingMilliseconds": 622
+    "bindingMilliseconds": 622,
+    "recalculationMilliseconds": 227
   }
 }

@@ -471,6 +471,10 @@ internal sealed class Solution : IDisposable
 
     public void Dispose()
     {
-        try { Directory.Delete(_temporary, recursive: true); } catch (IOException) { /* best effort */ }
+        // Best effort: on Windows a compiled assembly the build still holds open is refused as access denied, and a
+        // temporary folder left behind costs nothing a test reads.
+        try { Directory.Delete(_temporary, recursive: true); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 }
