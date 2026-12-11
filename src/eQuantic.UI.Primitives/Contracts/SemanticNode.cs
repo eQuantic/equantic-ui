@@ -337,6 +337,13 @@ public enum SemanticCheck : byte
 /// <para>Windows reads it through UI Automation's text pattern, the range its selection answers. Appended, as every
 /// parameter before it.</para>
 /// </param>
+/// <param name="Obscured">
+/// Whether the field is a password's, whose <paramref name="Value"/> is the dots it draws (#2256): Flutter's
+/// <c>isObscured</c>, the web's <c>type="password"</c>. A reader says the field is a password, and does not echo the
+/// characters typed into it.
+/// <para>Windows says it as UI Automation's <c>IsPassword</c> and Android as the node's password state. Appended, as
+/// every parameter before it.</para>
+/// </param>
 [ServerOnly]
 public readonly record struct SemanticNode(
     SemanticRole Role,
@@ -357,4 +364,5 @@ public readonly record struct SemanticNode(
     TreePlace? TreePlace = null,
     bool Invalid = false,
     string? Description = null,
-    TextSelection? Selection = null);
+    TextSelection? Selection = null,
+    bool Obscured = false);
