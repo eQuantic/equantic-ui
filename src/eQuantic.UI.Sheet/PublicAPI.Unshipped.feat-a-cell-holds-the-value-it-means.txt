@@ -18,8 +18,6 @@ eQuantic.UI.Sheet.SheetDocument.SetCell(eQuantic.UI.Sheet.CellRef cell, string! 
 eQuantic.UI.Sheet.SheetDocument.SetValue(eQuantic.UI.Sheet.CellRef cell, string! input, eQuantic.UI.Sheet.SheetValue value) -> void
 eQuantic.UI.Sheet.SheetDocument.Snapshot(eQuantic.UI.Sheet.CellRef cell) -> eQuantic.UI.Sheet.SheetCellSnapshot
 eQuantic.UI.Sheet.ISheetCalculator.Claims(string! input) -> bool
-eQuantic.UI.Sheet.ISheetCalculator.Evaluate(eQuantic.UI.Sheet.CellRef cell, string! input, eQuantic.UI.Sheet.SheetDocument! document) -> eQuantic.UI.Sheet.SheetValue
-eQuantic.UI.Sheet.ISheetCalculator.Dependents(eQuantic.UI.Sheet.CellRef cell) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.CellRef>!
 eQuantic.UI.Sheet.ISheetCalculator
 eQuantic.UI.Sheet.SheetError.DivideByZero = 2 -> eQuantic.UI.Sheet.SheetError
 eQuantic.UI.Sheet.SheetError.Value = 3 -> eQuantic.UI.Sheet.SheetError

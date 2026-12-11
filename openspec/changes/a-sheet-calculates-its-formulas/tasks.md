@@ -21,7 +21,7 @@ land; each says the sub-issues it closes, and ends with its documentation, its s
       source root (source-tree mode); eqc reads the package's sources from the marker's list; verify with the
       referenced-projects test harness (`tests/eQuantic.UI.Compiler.Tests/ReferencedProjects`) over a solution with a
       third-party package, the spec's "A package written by someone else"
-- [ ] 1.4 The project `eQuantic.UI.Sheet.Formulas` (surface class `contract`, `PublicAPI.Shipped.txt` empty and
+- [x] 1.4 The project `eQuantic.UI.Sheet.Formulas` (surface class `contract`, `PublicAPI.Shipped.txt` empty and
       `Unshipped.txt`), referencing `eQuantic.UI.Sheet`, packed with its marker, listed where the release's packages are
       listed (`scripts/check-package-surface.cs` reads it)
 - [ ] 1.5 Measure a cold build and a hot-reload rebuild of the dashboard sample with and without the package, record
@@ -32,11 +32,14 @@ land; each says the sub-issues it closes, and ends with its documentation, its s
 
 ### 7b, the engine computes
 
-- [ ] 1.7 Measure before writing: in .NET (`dotnet fsi`) and through the transpiler, whether
+- [x] 1.7 Measure before writing: in .NET (`dotnet fsi`) and through the transpiler, whether
       `CultureInfo.CurrentCulture.TextInfo.ListSeparator`, `double.ToString("G15", CultureInfo.InvariantCulture)`,
       `Math.Round(x, n, MidpointRounding.AwayFromZero)` and `string.Compare(a, b, StringComparison.OrdinalIgnoreCase)`
       cross and answer as .NET does; a gap is filed and fixed in the transpiler first (principle 14)
-- [ ] 1.8 The seam (`eQuantic.UI.Sheet`): `ISheetCalculator` as design decision 2 states it, `SheetCellInput`,
+      (measured: `ToString("G15")`, `Math.Round(…, AwayFromZero)` and `string.Compare(…, OrdinalIgnoreCase)` cross and answer
+      as .NET does in `en-US`, `pt-BR`, `de-DE` and `fr-FR` (`FormulaPrimitivesConformanceTests`); `TextInfo.ListSeparator`
+      is refused, EQ2004, so the gap is the transpiler's and the culture data's to close before task 1.13)
+- [x] 1.8 The seam (`eQuantic.UI.Sheet`): `ISheetCalculator` as design decision 2 states it, `SheetCellInput`,
       `SheetShift`, `ISheetEntryAssist` declared; `SheetDocument` binds every write, binds and computes what it holds
       when a calculator is set, refuses a calculator a second document holds, and recalculates once per `SheetStep`;
       `SheetController(rows, cols, calculator)`; every controller command in one step; the `PublicAPI` lines and the

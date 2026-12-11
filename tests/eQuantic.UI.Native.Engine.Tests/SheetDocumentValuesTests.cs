@@ -101,7 +101,7 @@ public class SheetDocumentValuesTests
     [Fact]
     public void ACalculator_AnswersTheInputsItClaims_AndTheirDependentsFollow()
     {
-        var calculator = new Doubler();
+        var calculator = new SummingCalculator();
         var document = new SheetDocument { Calculator = calculator };
         document.SetCell(B2, "21");
         document.SetCell(C2, "=B2*2");
@@ -116,19 +116,5 @@ public class SheetDocumentValuesTests
 
         document.SetCell(B2, "texto");
         document.GetValue(C2).Should().Be(SheetValue.FromError(SheetError.Value));
-    }
-
-    /// <summary>Claims <c>=B2*2</c> and nothing else, the value of B2 doubled, and names C2 as B2's dependent.</summary>
-    private sealed class Doubler : ISheetCalculator
-    {
-        public bool Claims(string input) => input == "=B2*2";
-
-        public SheetValue Evaluate(CellRef cell, string input, SheetDocument document)
-        {
-            var value = document.GetValue(B2);
-            return value.Kind == SheetValueKind.Number ? SheetValue.FromNumber(value.Number * 2) : SheetValue.FromError(SheetError.Value);
-        }
-
-        public IReadOnlyList<CellRef> Dependents(CellRef cell) => cell == B2 ? [C2] : [];
     }
 }

@@ -185,6 +185,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HydrationSite", "tests\Hydr
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "eQuantic.UI.Masking", "src\eQuantic.UI.Masking\eQuantic.UI.Masking.csproj", "{88A8D3EB-1FE4-4D4D-BB54-E604BC971942}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "eQuantic.UI.Sheet.Formulas", "src\eQuantic.UI.Sheet.Formulas\eQuantic.UI.Sheet.Formulas.csproj", "{B433BA6D-ACBF-4C87-AB25-AB4137C1BA4A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -1119,6 +1121,18 @@ Global
 		{88A8D3EB-1FE4-4D4D-BB54-E604BC971942}.Release|x64.Build.0 = Release|Any CPU
 		{88A8D3EB-1FE4-4D4D-BB54-E604BC971942}.Release|x86.ActiveCfg = Release|Any CPU
 		{88A8D3EB-1FE4-4D4D-BB54-E604BC971942}.Release|x86.Build.0 = Release|Any CPU
+		{B433BA6D-ACBF-4C87-AB25-AB4137C1BA4A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B433BA6D-ACBF-4C87-AB25-AB4137C1BA4A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B433BA6D-ACBF-4C87-AB25-AB4137C1BA4A}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{B433BA6D-ACBF-4C87-AB25-AB4137C1BA4A}.Debug|x64.Build.0 = Debug|Any CPU
+		{B433BA6D-ACBF-4C87-AB25-AB4137C1BA4A}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{B433BA6D-ACBF-4C87-AB25-AB4137C1BA4A}.Debug|x86.Build.0 = Debug|Any CPU
+		{B433BA6D-ACBF-4C87-AB25-AB4137C1BA4A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B433BA6D-ACBF-4C87-AB25-AB4137C1BA4A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B433BA6D-ACBF-4C87-AB25-AB4137C1BA4A}.Release|x64.ActiveCfg = Release|Any CPU
+		{B433BA6D-ACBF-4C87-AB25-AB4137C1BA4A}.Release|x64.Build.0 = Release|Any CPU
+		{B433BA6D-ACBF-4C87-AB25-AB4137C1BA4A}.Release|x86.ActiveCfg = Release|Any CPU
+		{B433BA6D-ACBF-4C87-AB25-AB4137C1BA4A}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -1208,5 +1222,6 @@ Global
 		{C33B5D2A-80F3-494A-87B1-666127A9E8DA} = {1EBDA820-0C68-4246-AB87-F1D9814EC64D}
 		{5C4513EF-D592-4EA9-BAA5-42C0EC681E3E} = {1EBDA820-0C68-4246-AB87-F1D9814EC64D}
 		{88A8D3EB-1FE4-4D4D-BB54-E604BC971942} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{B433BA6D-ACBF-4C87-AB25-AB4137C1BA4A} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

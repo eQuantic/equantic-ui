@@ -27,9 +27,15 @@ public sealed class SheetController : ISheetSurfaceModel
     /// in add mode, set aside as they add a range. Empty when one range is selected.</summary>
     private readonly List<SheetRange> _others = new();
 
-    public SheetController(int rows = 1000, int cols = 26)
+    /// <summary>
+    /// A controller over a sheet of <paramref name="rows"/> by <paramref name="cols"/>. A <paramref name="calculator"/>
+    /// computes the inputs it claims, <c>=1+1</c> a formula engine's, and recalculates once per command; without one,
+    /// every input is read as typed (#989).
+    /// </summary>
+    public SheetController(int rows = 1000, int cols = 26, ISheetCalculator? calculator = null)
     {
         Document = new SheetDocument(rows, cols);
+        Document.Calculator = calculator;
         Entry = new CodeEditorController("", new SheetEntryLanguage());
         // A cell's entry draws every line it holds (EntryLines), so nothing in it folds (#1119).
         Entry.Folding.Enabled = false;
@@ -780,7 +786,10 @@ public sealed class SheetController : ISheetSurfaceModel
         var old = Document.Snapshot(cell);
         if (old.Input == value) return false;
         var selected = Selected();
-        Document.SetCell(cell, value);
+        using (Document.BeginStep())
+        {
+            Document.SetCell(cell, value);
+        }
         var edit = new SheetEdit
         {
             Kind = SheetEditKind.SetCells,
@@ -810,24 +819,36 @@ public sealed class SheetController : ISheetSurfaceModel
             SelectionBefore = selected,
             SelectionAfter = selected,
         };
-        foreach (var range in Ranges)
+        var written = new List<CellRef>();
+        using (Document.BeginStep())
         {
-            for (var row = range.TopRow; row <= range.BottomRow; row++)
+            foreach (var range in Ranges)
             {
-                for (var col = range.LeftCol; col <= range.RightCol; col++)
+                for (var row = range.TopRow; row <= range.BottomRow; row++)
                 {
-                    var cell = new CellRef(row, col);
-                    var old = Document.Snapshot(cell);
-                    if (old.Input == value) continue;
-                    Document.SetCell(cell, value);
-                    edit.Before.Add(old);
-                    edit.After.Add(Document.Snapshot(cell));
+                    for (var col = range.LeftCol; col <= range.RightCol; col++)
+                    {
+                        var cell = new CellRef(row, col);
+                        var old = Document.Snapshot(cell);
+                        if (old.Input == value) continue;
+                        Document.SetCell(cell, value);
+                        edit.Before.Add(old);
+                        written.Add(cell);
+                    }
                 }
             }
         }
         if (edit.Before.Count == 0) return false;
+        SnapshotAfter(edit, written);
         Commit(edit);
         return true;
+    }
+
+    /// <summary>What the cells <paramref name="written"/> hold now, which includes the values their step computed, as
+    /// the edit's second half: redo puts back what was computed, not what was written.</summary>
+    private void SnapshotAfter(SheetEdit edit, List<CellRef> written)
+    {
+        foreach (var cell in written) edit.After.Add(Document.Snapshot(cell));
     }
 
     // ---- structure -------------------------------------------------------------------------------
@@ -836,8 +857,11 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         if (count < 1) return;
         var selectionBefore = Selected();
-        if (axis == SheetAxis.Rows) Document.ShiftRows(at, count);
-        else Document.ShiftCols(at, count);
+        using (Document.BeginStep())
+        {
+            if (axis == SheetAxis.Rows) Document.ShiftRows(at, count);
+            else Document.ShiftCols(at, count);
+        }
         Commit(new SheetEdit
         {
             Kind = axis == SheetAxis.Rows ? SheetEditKind.InsertRows : SheetEditKind.InsertCols,
@@ -852,7 +876,11 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         if (count < 1) return;
         var selectionBefore = Selected();
-        var removed = axis == SheetAxis.Rows ? Document.ShiftRows(at, -count) : Document.ShiftCols(at, -count);
+        List<SheetCellSnapshot> removed;
+        using (Document.BeginStep())
+        {
+            removed = axis == SheetAxis.Rows ? Document.ShiftRows(at, -count) : Document.ShiftCols(at, -count);
+        }
         // Re-clamped into the smaller grid, every range.
         for (var i = 0; i < _others.Count; i++)
             _others[i] = new SheetRange(Document.Clamp(_others[i].Anchor), Document.Clamp(_others[i].Focus));
@@ -938,20 +966,25 @@ public sealed class SheetController : ISheetSurfaceModel
             Kind = SheetEditKind.SetCells,
             SelectionBefore = Selected(),
         };
-        for (var r = 0; r < grid.Count; r++)
+        var written = new List<CellRef>();
+        using (Document.BeginStep())
         {
-            var line = grid[r];
-            for (var c = 0; c < line.Count; c++)
+            for (var r = 0; r < grid.Count; r++)
             {
-                var cell = new CellRef(origin.Row + r, origin.Col + c);
-                if (!InBounds(cell)) continue;
-                var old = Document.Snapshot(cell);
-                if (old.Input == line[c]) continue;
-                Document.SetCell(cell, line[c]);
-                edit.Before.Add(old);
-                edit.After.Add(Document.Snapshot(cell));
+                var line = grid[r];
+                for (var c = 0; c < line.Count; c++)
+                {
+                    var cell = new CellRef(origin.Row + r, origin.Col + c);
+                    if (!InBounds(cell)) continue;
+                    var old = Document.Snapshot(cell);
+                    if (old.Input == line[c]) continue;
+                    Document.SetCell(cell, line[c]);
+                    edit.Before.Add(old);
+                    written.Add(cell);
+                }
             }
         }
+        SnapshotAfter(edit, written);
         _others.Clear();
         _selection = new SheetRange(origin,
             Document.Clamp(new CellRef(origin.Row + grid.Count - 1, origin.Col + maxCols - 1)));
@@ -1060,18 +1093,23 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         var selected = Selected();
         var edit = new SheetEdit { Kind = SheetEditKind.SetCells, SelectionBefore = selected };
-        for (var row = gone.TopRow; row <= gone.BottomRow; row++)
+        var written = new List<CellRef>();
+        using (Document.BeginStep())
         {
-            for (var col = gone.LeftCol; col <= gone.RightCol; col++)
+            for (var row = gone.TopRow; row <= gone.BottomRow; row++)
             {
-                var cell = new CellRef(row, col);
-                var old = Document.Snapshot(cell);
-                if (old.Input.Length == 0) continue;
-                Document.SetCell(cell, "");
-                edit.Before.Add(old);
-                edit.After.Add(Document.Snapshot(cell));
+                for (var col = gone.LeftCol; col <= gone.RightCol; col++)
+                {
+                    var cell = new CellRef(row, col);
+                    var old = Document.Snapshot(cell);
+                    if (old.Input.Length == 0) continue;
+                    Document.SetCell(cell, "");
+                    edit.Before.Add(old);
+                    written.Add(cell);
+                }
             }
         }
+        SnapshotAfter(edit, written);
         _others.Clear();
         _selection = gone.TopRow > source.TopRow
             ? new SheetRange(source.TopLeft, new CellRef(gone.TopRow - 1, source.RightCol))
@@ -1135,38 +1173,43 @@ public sealed class SheetController : ISheetSurfaceModel
         };
         var sourceRows = source.BottomRow - source.TopRow + 1;
         var sourceCols = source.RightCol - source.LeftCol + 1;
-        for (var row = target.TopRow; row <= target.BottomRow; row++)
+        var written = new List<CellRef>();
+        using (Document.BeginStep())
         {
-            for (var col = target.LeftCol; col <= target.RightCol; col++)
+            for (var row = target.TopRow; row <= target.BottomRow; row++)
             {
-                var cell = new CellRef(row, col);
-                if (!InBounds(cell) || source.Contains(cell)) continue;
-                string value;
-                if (series)
+                for (var col = target.LeftCol; col <= target.RightCol; col++)
                 {
-                    var line = down ? col : row;
-                    if (!lines.TryGetValue(line, out var run))
+                    var cell = new CellRef(row, col);
+                    if (!InBounds(cell) || source.Contains(cell)) continue;
+                    string value;
+                    if (series)
                     {
-                        run = Line(source, line, down, swapped);
-                        lines[line] = run;
+                        var line = down ? col : row;
+                        if (!lines.TryGetValue(line, out var run))
+                        {
+                            run = Line(source, line, down, swapped);
+                            lines[line] = run;
+                        }
+                        value = run.At(down ? row - source.TopRow : col - source.LeftCol);
                     }
-                    value = run.At(down ? row - source.TopRow : col - source.LeftCol);
+                    else
+                    {
+                        var from = new CellRef(
+                            source.TopRow + Mod(row - source.TopRow, sourceRows),
+                            source.LeftCol + Mod(col - source.LeftCol, sourceCols));
+                        value = Document.GetCell(from);
+                    }
+                    var old = Document.Snapshot(cell);
+                    if (old.Input == value) continue;
+                    Document.SetCell(cell, value);
+                    edit.Before.Add(old);
+                    written.Add(cell);
                 }
-                else
-                {
-                    var from = new CellRef(
-                        source.TopRow + Mod(row - source.TopRow, sourceRows),
-                        source.LeftCol + Mod(col - source.LeftCol, sourceCols));
-                    value = Document.GetCell(from);
-                }
-                var old = Document.Snapshot(cell);
-                if (old.Input == value) continue;
-                Document.SetCell(cell, value);
-                edit.Before.Add(old);
-                edit.After.Add(Document.Snapshot(cell));
             }
         }
         if (edit.Before.Count == 0) return false;
+        SnapshotAfter(edit, written);
         edit.SelectionAfter = Selected();
         Commit(edit);
         Reveal();
@@ -1945,7 +1988,10 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         var edit = History.PopUndo();
         if (edit is null) return false;
-        Apply(edit, forward: false);
+        using (Document.BeginStep())
+        {
+            Apply(edit, forward: false);
+        }
         Restore(edit.SelectionBefore);
         Reveal();
         Changed?.Invoke(edit);
@@ -1956,7 +2002,10 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         var edit = History.PopRedo();
         if (edit is null) return false;
-        Apply(edit, forward: true);
+        using (Document.BeginStep())
+        {
+            Apply(edit, forward: true);
+        }
         Restore(edit.SelectionAfter);
         Reveal();
         Changed?.Invoke(edit);

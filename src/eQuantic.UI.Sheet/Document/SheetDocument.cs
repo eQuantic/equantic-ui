@@ -4,8 +4,9 @@ namespace eQuantic.UI.Sheet;
 /// The sheet's DATA: a sparse map of cells plus per-row/per-column sizes. A cell keeps what was written into it, its
 /// input, and what that input means, its value (#987), read once when the input is written, in the culture the app
 /// runs in then, as Excel keeps it: by the <see cref="Reader"/>, or by the <see cref="Calculator"/> for an input it
-/// claims. Number formats and cell styling are LATER (slice 6). Mutable, owned by the controller; every mutation goes
-/// through it so undo can capture the inverse.
+/// claims. The calculator is told of every write and recalculates once per <see cref="SheetStep"/>. Number formats and
+/// cell styling are LATER (slice 6). Mutable, owned by the controller; every mutation goes through it so undo can
+/// capture the inverse.
 /// </summary>
 public sealed class SheetDocument
 {
@@ -13,6 +14,17 @@ public sealed class SheetDocument
     private readonly Dictionary<long, SheetValue> _values = new();
     private readonly Dictionary<int, float> _rowHeights = new();
     private readonly Dictionary<int, float> _colWidths = new();
+
+    /// <summary>How many steps are open: the outermost one's end recalculates.</summary>
+    private int _depth;
+
+    /// <summary>The cells written in the open step, each once, in the order they were first written.</summary>
+    private List<CellRef> _stepCells = new();
+
+    /// <summary>For each of those cells, whether its input is one the calculator claims and its value is still to be
+    /// computed (written by <see cref="SetCell"/>), as against one that was given its value (<see cref="SetValue"/>), a
+    /// removed one, or one that only moved.</summary>
+    private Dictionary<long, bool> _stepOpen = new();
 
     public SheetDocument(int rows = 1000, int cols = 26)
     {
@@ -75,15 +87,16 @@ public sealed class SheetDocument
                 var text = input.Trim();
                 if (IsWord(text, before) || IsWord(text, value)) changed.Add(CellRef.FromKey(key));
             }
+            using var step = BeginStep();
             foreach (var cell in changed)
             {
                 var input = GetCell(cell);
-                if (Calculator is { } calculator && calculator.Claims(input)) continue;
+                if (_calculator is { } calculator && calculator.Claims(input)) continue;
                 var read = value.Read(input);
                 if (read == GetValue(cell)) continue;
                 _values[cell.Key] = read;
                 Version++;
-                Recalculate(cell);
+                Touch(cell, false);
             }
         }
     }
@@ -94,9 +107,66 @@ public sealed class SheetDocument
         string.Equals(text, reader.TrueWord, StringComparison.OrdinalIgnoreCase)
         || string.Equals(text, reader.FalseWord, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>What computes the inputs it claims, a formula engine (#989); without one every input is read by the
-    /// <see cref="Reader"/>, <c>=7*6</c> as text.</summary>
-    public ISheetCalculator? Calculator { get; set; }
+    /// <summary>
+    /// What computes the inputs it claims, a formula engine (#989); without one every input is read by the
+    /// <see cref="Reader"/>, <c>=7*6</c> as text. Setting one tells it every input the sheet holds, claimed or not, and
+    /// computes the claimed ones, so a sheet loaded before its calculator arrived calculates; setting another, or none,
+    /// lets the first go, and the inputs only it claimed are read by the reader again. A calculator serves one document:
+    /// one another document holds is refused (<see cref="InvalidOperationException"/>).
+    /// </summary>
+    public ISheetCalculator? Calculator
+    {
+        get => _calculator;
+        set
+        {
+            if (ReferenceEquals(_calculator, value)) return;
+            if (value is not null && value.Holder is not null && !ReferenceEquals(value.Holder, this))
+                throw new InvalidOperationException(
+                    "A calculator serves one sheet: its graph is that sheet's, and another document already holds it.");
+            using var step = BeginStep();
+            var former = new List<CellRef>();
+            if (_calculator is { } before)
+            {
+                foreach (var (key, input) in _cells)
+                {
+                    var cell = CellRef.FromKey(key);
+                    if (before.Claims(input)) former.Add(cell);
+                    before.Bind(cell, "");
+                }
+                before.Holder = null;
+            }
+            _calculator = value;
+            if (value is not null)
+            {
+                value.Holder = this;
+                foreach (var (key, input) in _cells) value.Bind(CellRef.FromKey(key), input);
+            }
+            foreach (var cell in former)
+            {
+                var input = GetCell(cell);
+                if (value is not null && value.Claims(input)) continue;
+                _values[cell.Key] = Reader.Read(input);
+                Version++;
+                Touch(cell, false);
+            }
+            if (value is null) return;
+            foreach (var (key, input) in _cells)
+                if (value.Claims(input)) Touch(CellRef.FromKey(key), true);
+        }
+    }
+
+    private ISheetCalculator? _calculator;
+
+    /// <summary>
+    /// Opens a step: the writes made until it is disposed are collected, and the calculator recalculates what follows
+    /// them once, when the outermost step ends (a commit, a paste, a fill, a clear, an insert, a delete, an undo). A
+    /// write outside a step is a step of its own. <c>using var step = document.BeginStep();</c>
+    /// </summary>
+    public SheetStep BeginStep()
+    {
+        _depth++;
+        return new SheetStep(this);
+    }
 
     /// <summary>What was written into <paramref name="cell"/>; empty when nothing was.</summary>
     public string GetCell(CellRef cell) =>
@@ -110,22 +180,28 @@ public sealed class SheetDocument
     /// Writes a cell's input DIRECTLY — the LOADING path (an app filling the sheet from its source, as a user would
     /// type it), which is deliberately not undoable — and reads its value. A user's edit goes through
     /// <see cref="SheetController.SetCell"/>, which records the inverse. An empty input REMOVES the entry — sparse
-    /// means empty is absent.
+    /// means empty is absent. An input the calculator claims holds its value when the step ends.
     /// </summary>
     public void SetCell(CellRef cell, string input)
     {
         if (GetCell(cell) == input) return;
-        Write(cell, input, input.Length == 0 ? SheetValue.Empty : ValueOf(cell, input));
+        using var step = BeginStep();
+        if (_calculator is { } calculator) calculator.Bind(cell, input);
+        var open = input.Length > 0 && _calculator is { } claiming && claiming.Claims(input);
+        Store(cell, input, input.Length == 0 || open ? SheetValue.Empty : Reader.Read(input), open);
     }
 
     /// <summary>
     /// Writes a cell's input and the value it holds, as they are: the loading path of an import that knows its
-    /// values (a workbook's cached results), and how undo puts a cell back as it was read. Not undoable.
+    /// values (a workbook's cached results), and how undo puts a cell back as it was read. Not undoable. The calculator
+    /// does not compute it, and follows it as it follows any cell: what reads it is computed again.
     /// </summary>
     public void SetValue(CellRef cell, string input, SheetValue value)
     {
         if (GetCell(cell) == input && GetValue(cell) == value) return;
-        Write(cell, input, input.Length == 0 ? SheetValue.Empty : value);
+        using var step = BeginStep();
+        if (_calculator is { } calculator) calculator.Bind(cell, input);
+        Store(cell, input, input.Length == 0 ? SheetValue.Empty : value, false);
     }
 
     /// <summary>What <paramref name="cell"/> shows: its input as it was written, or, for an input the calculator
@@ -133,7 +209,7 @@ public sealed class SheetDocument
     public string Shown(CellRef cell)
     {
         var input = GetCell(cell);
-        return input.Length > 0 && Calculator is { } calculator && calculator.Claims(input)
+        return input.Length > 0 && _calculator is { } calculator && calculator.Claims(input)
             ? Reader.Write(GetValue(cell))
             : input;
     }
@@ -144,14 +220,9 @@ public sealed class SheetDocument
     /// <summary>Puts a cell back as a snapshot captured it, its value as it was read then.</summary>
     internal void Restore(SheetCellSnapshot snapshot) => SetValue(snapshot.Cell, snapshot.Input, snapshot.Value);
 
-    /// <summary>What <paramref name="input"/> means written into <paramref name="cell"/>: the calculator's answer
-    /// when it claims the input, the reader's otherwise.</summary>
-    private SheetValue ValueOf(CellRef cell, string input) =>
-        Calculator is { } calculator && calculator.Claims(input)
-            ? calculator.Evaluate(cell, input, this)
-            : Reader.Read(input);
-
-    private void Write(CellRef cell, string input, SheetValue value)
+    /// <summary>Keeps a cell's input and value, and counts the change unless the value is still to be computed: that
+    /// one counts when it is.</summary>
+    private void Store(CellRef cell, string input, SheetValue value, bool open)
     {
         if (input.Length == 0)
         {
@@ -163,24 +234,70 @@ public sealed class SheetDocument
             _cells[cell.Key] = input;
             _values[cell.Key] = value;
         }
-        Version++;
-        Recalculate(cell);
+        if (!open) Version++;
+        Touch(cell, open);
     }
 
-    /// <summary>Evaluates again, in the calculator's order, every claimed cell whose value follows
-    /// <paramref name="cell"/>'s.</summary>
-    private void Recalculate(CellRef cell)
+    /// <summary>Records that the open step wrote <paramref name="cell"/>, <paramref name="open"/> when its value is
+    /// still to be computed. A calculator that is not there has nothing to follow it.</summary>
+    private void Touch(CellRef cell, bool open)
     {
-        if (Calculator is not { } calculator) return;
-        foreach (var dependent in calculator.Dependents(cell))
+        if (_calculator is null) return;
+        if (!_stepOpen.ContainsKey(cell.Key)) _stepCells.Add(cell);
+        _stepOpen[cell.Key] = open;
+    }
+
+    /// <summary>Ends a step; the outermost one recalculates.</summary>
+    internal void EndStep()
+    {
+        _depth--;
+        if (_depth == 0) Recalculate();
+    }
+
+    /// <summary>
+    /// Computes, once, what the step's writes left to compute, in the calculator's order: first the cells it wrote
+    /// that read no other cell the step wrote, then what follows the written cells, each after what it reads, and a
+    /// cell of a cycle takes the value 0. A cell the step wrote with its value given is computed only where it follows
+    /// a written cell.
+    /// </summary>
+    private void Recalculate()
+    {
+        var cells = _stepCells;
+        var open = _stepOpen;
+        _stepCells = new List<CellRef>();
+        _stepOpen = new Dictionary<long, bool>();
+        if (cells.Count == 0 || _calculator is not { } calculator) return;
+
+        var follows = calculator.Dependents(cells);
+        var circular = calculator.Circular;
+        var ordered = new Dictionary<long, bool>();
+        foreach (var cell in follows) ordered[cell.Key] = true;
+        foreach (var cell in circular) ordered[cell.Key] = true;
+
+        // What the step wrote and no written cell reaches reads only cells that are settled already.
+        foreach (var cell in cells)
         {
-            var input = GetCell(dependent);
-            if (input.Length == 0 || !calculator.Claims(input)) continue;
-            var value = calculator.Evaluate(dependent, input, this);
-            if (value == GetValue(dependent)) continue;
-            _values[dependent.Key] = value;
-            Version++;
+            if (!open[cell.Key] || ordered.ContainsKey(cell.Key)) continue;
+            Compute(calculator, cell, true);
         }
+        foreach (var cell in follows) Compute(calculator, cell, open.ContainsKey(cell.Key) && open[cell.Key]);
+        foreach (var cell in circular) Put(cell, SheetValue.FromNumber(0), open.ContainsKey(cell.Key) && open[cell.Key]);
+    }
+
+    /// <summary>Evaluates the formula bound at <paramref name="cell"/> and keeps its value.</summary>
+    private void Compute(ISheetCalculator calculator, CellRef cell, bool open)
+    {
+        if (GetCell(cell).Length == 0) return;
+        Put(cell, calculator.Evaluate(cell, this), open);
+    }
+
+    /// <summary>Keeps a computed value: a value that is the one held changes nothing, unless it is the first the cell
+    /// was written to hold.</summary>
+    private void Put(CellRef cell, SheetValue value, bool open)
+    {
+        if (!open && value == GetValue(cell)) return;
+        _values[cell.Key] = value;
+        Version++;
     }
 
     public float RowHeight(int row) =>
@@ -226,6 +343,7 @@ public sealed class SheetDocument
     /// </summary>
     internal List<SheetCellSnapshot> ShiftRows(int atRow, int delta)
     {
+        using var step = BeginStep();
         var removed = new List<SheetCellSnapshot>();
         var moved = new List<SheetCellSnapshot>();
         foreach (var key in _cells.Keys)
@@ -254,6 +372,7 @@ public sealed class SheetDocument
     /// </summary>
     internal List<SheetCellSnapshot> ShiftCols(int atCol, int delta)
     {
+        using var step = BeginStep();
         var removed = new List<SheetCellSnapshot>();
         var moved = new List<SheetCellSnapshot>();
         foreach (var key in _cells.Keys)
@@ -277,24 +396,31 @@ public sealed class SheetDocument
     }
 
     /// <summary>Takes the removed band's cells out and moves the others by <paramref name="rows"/> and
-    /// <paramref name="cols"/>, their inputs and values together.</summary>
+    /// <paramref name="cols"/>, their inputs and values together. The calculator is told what each place held and holds
+    /// now, and what read any of those places is computed again when the step ends.</summary>
     private void Move(List<SheetCellSnapshot> removed, List<SheetCellSnapshot> moved, int rows, int cols)
     {
         foreach (var snapshot in removed)
         {
             _cells.Remove(snapshot.Cell.Key);
             _values.Remove(snapshot.Cell.Key);
+            if (_calculator is { } calculator) calculator.Bind(snapshot.Cell, "");
+            Touch(snapshot.Cell, false);
         }
         foreach (var snapshot in moved)
         {
             _cells.Remove(snapshot.Cell.Key);
             _values.Remove(snapshot.Cell.Key);
+            if (_calculator is { } calculator) calculator.Bind(snapshot.Cell, "");
+            Touch(snapshot.Cell, false);
         }
         foreach (var snapshot in moved)
         {
-            var key = new CellRef(snapshot.Cell.Row + rows, snapshot.Cell.Col + cols).Key;
-            _cells[key] = snapshot.Input;
-            _values[key] = snapshot.Value;
+            var to = new CellRef(snapshot.Cell.Row + rows, snapshot.Cell.Col + cols);
+            _cells[to.Key] = snapshot.Input;
+            _values[to.Key] = snapshot.Value;
+            if (_calculator is { } calculator) calculator.Bind(to, snapshot.Input);
+            Touch(to, false);
         }
     }
 

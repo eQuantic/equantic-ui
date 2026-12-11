@@ -1,9 +1,16 @@
-import { CellRef, SheetDocument, SheetValue } from "../runtime-exports";
+import { CellRef, SheetCellInput, SheetDocument, SheetRange, SheetShift, SheetValue } from "../runtime-exports";
 
 export interface ISheetCalculator {
+    holder: SheetDocument | null;
     claims(input: string): boolean;
-    evaluate(cell: CellRef, input: string, document: SheetDocument): SheetValue;
-    dependents(cell: CellRef): CellRef[];
+    bind(cell: CellRef, input: string): void;
+    evaluate(cell: CellRef, document: SheetDocument): SheetValue;
+    dependents(changed: CellRef[]): CellRef[];
+    readonly circular: CellRef[];
+    shift(shift: SheetShift): SheetCellInput[];
+    relocate(input: string, from: CellRef, to: CellRef): string;
+    move(source: SheetRange, to: CellRef): SheetCellInput[];
+    readonly assist: any;
 }
 
 export const ISheetCalculator = undefined;
