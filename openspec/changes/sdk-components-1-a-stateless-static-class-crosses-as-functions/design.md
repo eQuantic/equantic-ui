@@ -154,7 +154,7 @@ It says that outcome waits on this issue.
 We do better than Flutter's answer, and without its cost. ES modules already give a static graph, so
 the split falls where the page's code reaches a type. The developer writes no deferred import and no
 `await`. The parity row moves from "until then the runtime's barrel imports them all" to the outcome,
-in the same pull request as Slice 3.
+in the same pull request as the third change.
 
 ## Decisions
 
@@ -245,8 +245,8 @@ the bundle:
 - **`ServedRuntimeCoreTests.NoModuleIsInTwoOutputs`**: no input of the build lands in two output
   files, so a module has one copy and one state.
 - **The served-runtime budget** (`Budgets/served-runtime.json`) measures the core's closure (the
-  entry and its static chunks) rather than one file. It comes down to the core measured when Slice 3
-  lands, about 200 KB gzip at `SmallestSize` against 426,283 today, and it only comes down.
+  entry and its static chunks) rather than one file. It comes down to the core measured when the third
+  change lands, about 200 KB gzip at `SmallestSize` against 426,283 today, and it only comes down.
 
 Rejected: a hand-kept list of core types. It is the same failure as the roster in
 `runtime-exports.ts` that fell thirteen components behind (its own comment says so).
@@ -287,7 +287,7 @@ from the same owner replaces the earlier one". It would hide two copies of a mod
 are two of its state (`ModuleBundler`'s remarks give the same reason for splitting), such as a code
 surface's clipboard or its watched modifiers. The instrument that fails stays.
 
-The test (Slice 1): an end-to-end test hot-reloads the sample's `/code` page. It edits `CodeScreen`'s
+The test (the second change): an end-to-end test hot-reloads the sample's `/code` page. It edits `CodeScreen`'s
 C#, waits for the reload, and asserts four things: the edit is on screen; the page hydrated
 (`__EQ_HYDRATION__.hydrated`); no error was thrown (no "already has a lowering"); and the code
 surface's module was fetched under the same URL before and after (the resource timing entries).
@@ -302,17 +302,21 @@ it is. No shell, no native test and no native sample is touched.
 
 The `UI` twin is one class whose module imports 93 library modules. A page that calls any factory
 reaches all of them. In the sample, 21 page modules and 3 app chunks import `UI`, and one of those
-chunks (`AzulejoScreen-m7vswwtq.js`) is in every page's first load, so all 32 pages reach it. Without
-this decision the split saves the sample almost nothing.
+chunks (`AzulejoScreen-m7vswwtq.js`) is in every page's first load, so all 32 pages reach it. Until
+this decision ships, no page can skip a component, so it ships first (Decision 8).
 
-**Rule (in eqc, decided by the semantic model):** a static class with no static field, no static
-property with a backing store and no static constructor holds no state. Its twin is one module per
-method, each exporting a function named `<Class>$<method>`, as a nested type is named
-`<Owner>$<Nested>`. A call to such a method imports that function from its module. eqc places each
-function in the module set beside the module of the type the method returns. `UI.Button`'s function
-rides in `Button`'s entry, and a factory returning a core type (`Column`, `Text`) rides in the core.
-For an app, the same rule makes `AppUI`'s functions modules of the app's bundle, which bun splits by
-page as it splits any module.
+**Rule (settled, in eqc, decided by the semantic model):** a static class with no static field, no
+static auto-property and no static constructor crosses as one module per method. Each module exports
+a function named `<Class>$<method>`, as a nested type is named `<Owner>$<Nested>`. A call to such a
+method imports that function from its module. The rule reaches every static class the build writes:
+the SDK's (`UI`, `ChartsUI`), a referenced project's, and the app's own, the generated `AppUI`
+included. bun then splits an app's functions by page as it splits any module, and drops what no page
+calls. A static class with any of the three crosses as one class, as before.
+
+Where the function rides: until the module set exists (the second change), the runtime's barrel
+exports the SDK's functions as it exports `UI` today. From the second change on, the module set places
+each function in the entry of the type the method returns. `UI.Button`'s function rides in `Button`'s
+entry, and a factory returning a core type (`Column`, `Text`) rides in the core.
 
 Rejected:
 
@@ -321,6 +325,8 @@ Rejected:
 - **Lowering a factory to the constructor it mirrors.** Nine of the 119 factories are not a bare
   `new`: the containers add `children`, `TableViewport` and `RawGestureDetector` set an init tail,
   `Gap` and `DotBadge` forward. It would also need a marker for which classes are factory surfaces.
+- **Limiting the rule to factory surfaces.** It would need that marker. The same rule serves an app's
+  own helper classes, and the Conformance suite proves the calls either way.
 - **Keeping `UI` whole.** Measured above: 272,693 bytes for every page that writes `Column(…)`.
 
 ### 7. Packaging: the developer writes nothing
@@ -328,66 +334,62 @@ Rejected:
 The Server package ships the set under `tools/runtime/` (the folder, `runtime.js`, `runtime.dev.js`,
 the chunks and `runtime.modules.json`) and embeds the same files for serving. The SDK's
 `CopyEQuanticRuntime` copies the set's folder beside the app's modules, as it copies `runtime.js`
-today, for the tools that load them outside a server. No `PackageReference`, property, setting or
-template parameter is added, so `developer-surface.baseline.txt` does not move. `eqc` takes the
-manifest's path in its response file (`--runtime-modules`), and the SDK writes that argument, not the
-developer.
+today, for the tools that load them outside a server. The VS Code extension's preview
+(`extensions/vscode/src/project.ts` and `extension.ts`) reads `wwwroot/_equantic/runtime.js`, the
+Server's `wwwroot/runtime.js` or its own bundled `runtime/runtime.js`. It follows the import-map
+prefix to the set's folder, and the extension packs the whole set. That is a task of the second change.
+No `PackageReference`, property, setting or template parameter is added, so
+`developer-surface.baseline.txt` does not move. `eqc` takes the manifest's path in its response file
+(`--runtime-modules`), and the SDK writes that argument, not the developer.
 
-### 8. Slices
+### 8. Slices: one OpenSpec change and one pull request each, in this order
 
-| slice | what | points | proof |
-|---|---|---:|---|
-| 1 | The module set, the manifest, the serving, the dev runtime in one build, eqc's routing, and the code family out of the core (`eQuantic.UI.Code`, the components built on it, the code surface's owner module) | 8 | the sample's `/code` and `/diff` first load and navigation in a browser; the hot reload of `/code`; the Conformance suite; the measuring script |
-| 2 | Stateless static classes cross as functions (`UI`, `ChartsUI`, `AppUI`) | 5 | the component pins and the Conformance suite on both sides; every sample page served |
-| 3 | The rest of the library and the other deferred owner modules out of the core; the core guards; the budget lowered; the parity row | 5 | every sample's pages, first load, navigation and hydration (`__EQ_HYDRATION__`); the budget |
-| 4 | The document preloads the page's graph | 3 | the measuring script before and after; a browser's resource timing shows the page's modules fetched in one round; CSP holds |
+| # | change | what | points | proof |
+|---|---|---|---:|---|
+| 1 | `sdk-components-1-a-stateless-static-class-crosses-as-functions` (this one, with this design) | Stateless static classes cross as functions (`UI`, `ChartsUI`, `AppUI`, an app's own) | 5 | the component pins and the Conformance suite on both sides; every sample page served; the app's own chunks measured |
+| 2 | `sdk-components-2-the-module-set-and-the-code-family` | The module set, the manifest, the serving, the dev runtime in one build, eqc's routing, the extension's preview, and the code family out of the core (`eQuantic.UI.Code`, the components built on it, the code surface's owner module) | 8 | the sample's `/code` and `/diff` first load and navigation in a browser; the hot reload of `/code`; the Conformance suite; the measuring script |
+| 3 | `sdk-components-3-the-library-leaves-the-core` | The rest of the library and the other deferred owner modules out of the core; the core guards; the budget lowered; the parity row | 5 | every sample's pages, first load, navigation and hydration (`__EQ_HYDRATION__`); the budget |
+| 4 | `sdk-components-4-the-document-preloads-its-graph` | The document preloads the page's graph; the after table | 3 | the measuring script before and after; a browser's resource timing shows the page's modules fetched in one round; CSP holds |
 
-Slice 1 keeps the barrel for everything but the code family. The core then still reaches the code
-family's modules that the rest reaches (Markdown builds a `CodeBlock`), and bun keeps those in a chunk
-of the core. Measured: 219,938 of the family's 301,270 bytes are still reached by the rest of the library:
-`Markdown` imports `CodeBlock`, and the sheet engine (`SheetController`, `SheetNameBox`) and
-`EntryLines` import `CodeEditorController`. Slice 1 proves the mechanism, and Slice 3 takes the bytes.
-The sheet engine reaching the code editor's controller is also why the `/sheet` page's projection
-carries most of the code engine.
+Each pull request archives its own change before it merges, so `openspec/specs` on `main` matches the
+code on `main` after each one. Once this change is archived, its design lives at
+`openspec/changes/archive/<date>-sdk-components-1-a-stateless-static-class-crosses-as-functions/design.md`,
+and the other three point there.
+
+The second change keeps the barrel for everything but the code family. The core then still reaches
+the code family's modules that the rest of the library reaches, and bun keeps those in a chunk of the
+core. Measured: 219,938 of the family's 301,270 bytes are still reached by the rest of the library,
+because `Markdown` imports `CodeBlock`, and the sheet engine (`SheetController`, `SheetNameBox`) and
+`EntryLines` import `CodeEditorController`. The second change proves the mechanism on pages that no
+longer reach `UI`'s whole library, and the third takes the bytes. The sheet engine reaching the code
+editor's controller is also why the `/sheet` page's projection carries most of the code engine.
 
 ## Risks / Trade-offs
 
 - **More requests.** A first load goes from 4 modules to about 40 to 60 (projection). HTTP/2
-  multiplexes them, and Slice 4 fetches them in one round. The measuring script reports the count, so
-  a regression shows.
+  multiplexes them, and the fourth change fetches them in one round. The measuring script reports the
+  count, so a regression shows.
 - **A twin in two outputs.** If the cut misses a barrel import, a twin can land both in the core and
   in a component chunk, which means two states. `NoModuleIsInTwoOutputs` fails on it.
 - **A runtime-provided name missing from the manifest** fails the app's build. The manifest is written
   from the same metafile as the bundle, so they cannot disagree, and the error names the type.
-- **Tools outside the server.** The VS Code extension's preview (`extensions/vscode/src/project.ts`
-  and `extension.ts`) reads `wwwroot/_equantic/runtime.js`, the copy the SDK writes, or the Server's
-  `wwwroot/runtime.js`, or its own bundled `runtime/runtime.js`. It must resolve `@equantic/runtime/…`
-  through the same prefix to the set's folder. Slice 1 changes it in the same pull request.
+- **Pin churn of the first change.** Every app static class the rule reaches changes its twin's shape.
+  The first change's task 1.1 lists them before any is written.
 - **CSP.** A `modulepreload` link is fetched under `script-src`. The links carry the page's nonce.
-  (Not measured: Slice 4 proves it against the strict policy the sample serves.)
+  (Not measured: the fourth change proves it against the strict policy the sample serves.)
 - **Hot reload with a changed SDK**: a framework developer who edits the runtime gets a new set hash,
   and the next reload gets a new document. A page is never handed two sets.
 
 ## Migration Plan
 
-Each slice is its own pull request, in order. Before Slice 3, an app built against Slice 1's SDK
-works, because the barrel still exports what has not moved. There is no developer migration line: no
-app writes these imports. Rollback is a revert of the slice, since nothing persists.
+Each change is its own pull request, in the order of Decision 8. An app built against any of them
+works, because the barrel exports whatever has not moved yet. There is no developer migration line: no
+app writes these imports or these calls in JavaScript. Rollback is a revert of one change, since
+nothing persists.
 
 ## Open Questions
 
-- **The archive across four pull requests.** The working agreement archives a change in the pull
-  request that makes it true. Recommended: when Slice 1 starts, the engineer splits this change into
-  one change per slice, moving the requirements each slice makes true, and archives each with its slice. Slice 1 makes
-  true `served-runtime`'s "served under one URL per module" and "dev runtime shares the core",
-  `module-imports`' first requirement and `hot-reload`'s. Slice 2 makes true `module-imports`' second.
-  Slice 3 makes true "the served runtime is the core" and "a module of its own". Slice 4 makes true
-  "the document preloads".
-- **The exact stateless-static-class rule.** Does a `const` field, which C# bakes in, count as state?
-  (It should not.) And does the rule reach a static class of the app that is not a factory surface?
-  The recommendation is yes, by the same rule, proved by the Conformance suite, since bun then drops
-  what a page does not call. The engineer measures the pin churn on the samples before choosing to
-  restrict it.
-- **The extension's bundled runtime** (`extensions/vscode/runtime/runtime.js`): whether the extension
-  packs the whole set or reads the app's copy alone. The engineer decides this when packing the
-  extension. Either way it must hold the set's folder, not one file.
+- **A `const` in a static class.** Roslyn models a constant as a static field (`IFieldSymbol.IsConst`),
+  and C# bakes its value into every reader, so it holds no state. The settled rule says "no static
+  field". The first change's task 1.1 counts the static classes a constant alone keeps whole, and the
+  engineer records in Decision 6 whether a constant counts.
