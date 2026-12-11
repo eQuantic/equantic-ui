@@ -285,6 +285,8 @@ public sealed class AppBuild
         _built = built;
         Compilation = compilation;
         _compiler.SetProjectCompilation(compilation);
+        // Where each name the runtime provides is imported from, when the SDK handed the runtime's manifest.
+        _compiler.RuntimeModules = _options.RuntimeModulesFile is { Length: > 0 } manifest ? RuntimeModules.Read(manifest) : null;
         // What the app registered in its container, written in its own files or a referenced
         // project's: a component that takes one of those services through its constructor has
         // the browser build the same class (#1335). Read from every compilation a build adopts, the
@@ -427,7 +429,7 @@ public sealed class AppBuild
         var files = new List<string?>
         {
             _options.ReferencesFile, _options.ProjectsFile, _options.ReferenceSourcesFile, _options.ProjectAssetsFile,
-            _options.SourcesFile,
+            _options.SourcesFile, _options.RuntimeModulesFile,
         };
         if (!string.IsNullOrEmpty(_options.ReferencesFile) && File.Exists(_options.ReferencesFile))
             files.AddRange(File.ReadAllLines(_options.ReferencesFile).Select(line => line.Trim()).Where(line => line.Length > 0));

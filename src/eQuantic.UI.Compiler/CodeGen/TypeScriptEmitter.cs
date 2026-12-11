@@ -394,6 +394,22 @@ public class TypeScriptEmitter
         set => _converter.SymbolsAreAuthoritative = value;
     }
 
+    /// <summary>The runtime's manifest (<c>runtime.modules.json</c>), when the build was handed one: each name the
+    /// runtime provides is imported from the module of its set that exports it (#2196). Null imports every such name
+    /// from <c>@equantic/runtime</c>.</summary>
+    internal Services.RuntimeModules? RuntimeModules { get; set; }
+
+    private RuntimeImports? _runtimeImports;
+
+    /// <summary>
+    /// The imports of <paramref name="names"/> from the runtime, each from the module that exports it. A name of a
+    /// transpiled twin the manifest lacks is refused at <paramref name="at"/>, which is where the page would have
+    /// failed to load.
+    /// </summary>
+    internal IReadOnlyList<JsImport> RuntimeImportsOf(IEnumerable<string> names, SyntaxNode? at) =>
+        (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => ProjectCompilation)).Of(names,
+            name => { if (at is not null) _converter.Report(at, ConversionSeverity.Error, "EQ0003", RecordTypeEmitter.RuntimeSetRefusal(name)); });
+
     /// <summary>Forwarded to the converter — see <see cref="CSharpToJsConverter.ProjectCompilation"/>.</summary>
     internal Compilation? ProjectCompilation
     {
@@ -1268,7 +1284,8 @@ public class TypeScriptEmitter
 
         // Create a temporary builder for imports only
         var imports = new List<JsImport>();
-        imports.Add(new JsImport(coreImports.Where(referenced.Contains).ToList(), "@equantic/runtime"));
+        imports.AddRange(RuntimeImportsOf(coreImports.Where(referenced.Contains).ToList(),
+            component.ClassSyntax ?? (SyntaxNode?)component.SyntaxTree?.GetRoot()));
 
         // Import user types that we actually emit as their own module: UI components AND data records
         // (each gets a generated .ts file). The set is discovered by scanning the project — no fixed
@@ -3035,7 +3052,7 @@ public class TypeScriptEmitter
         runtimeProvided.RemoveWhere(referenced => !NamedIn(emitted, referenced));
         core.UnionWith(runtimeProvided);
         var imports = new List<JsImport>();
-        if (core.Count > 0) imports.Add(new JsImport(core.ToList(), "@equantic/runtime"));
+        if (core.Count > 0) imports.AddRange(RuntimeImportsOf(core.ToList(), member));
         foreach (var t in CollectComponentTypesFromNode(member, asComponent: false, new HashSet<string> { name })
                      .Concat(_converter.UsedAppTypes).Distinct().OrderBy(x => x, StringComparer.Ordinal))
         {
@@ -3105,7 +3122,7 @@ public class TypeScriptEmitter
         runtimeProvided.RemoveWhere(referenced => !NamedIn(emitted, referenced));
         var imports = new List<JsImport>();
         if (runtimeProvided.Count > 0)
-            imports.Add(new JsImport(runtimeProvided.OrderBy(n => n, StringComparer.Ordinal).ToList(), "@equantic/runtime"));
+            imports.AddRange(RuntimeImportsOf(runtimeProvided.OrderBy(n => n, StringComparer.Ordinal).ToList(), face));
         foreach (var t in CollectComponentTypesFromNode(face, asComponent: false, new HashSet<string> { name })
                      .Concat(_converter.UsedAppTypes).Distinct().OrderBy(x => x, StringComparer.Ordinal))
         {
@@ -3247,7 +3264,7 @@ public class TypeScriptEmitter
         runtimeProvided.Add(Eq.Import);
         runtimeProvided.RemoveWhere(referenced => !NamedIn(emitted, referenced));
         core.UnionWith(runtimeProvided);
-        if (core.Count > 0) imports.Add(new JsImport(core.ToList(), "@equantic/runtime"));
+        if (core.Count > 0) imports.AddRange(RuntimeImportsOf(core.ToList(), cls));
         // The base class is imported whether or not the syntax scanner noticed it: `extends` is the
         // one reference that must resolve before this module's first statement runs.
         if (baseName is not null && !baseThroughTheRuntime) imports.Add(new JsImport([baseName], $"./{baseName}"));

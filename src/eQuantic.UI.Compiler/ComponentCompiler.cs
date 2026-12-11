@@ -58,6 +58,14 @@ public class ComponentCompiler
     /// shows <c>Screens/FormScreen.cs</c> rather than the intermediate folder the map sat in.</summary>
     public string? SourceMapDirectory { get; set; }
 
+    /// <summary>
+    /// The runtime's manifest, when the build was handed one (<c>--runtime-modules</c>, #2196): each name the runtime
+    /// provides is imported from the module of the runtime's set that exports it, and a twin the manifest lacks is a
+    /// build error (EQ0003). Null imports every such name from <c>@equantic/runtime</c>, which is how the SDK's own
+    /// library is written, since it is what the manifest is built from.
+    /// </summary>
+    public RuntimeModules? RuntimeModules { get; set; }
+
     private string MapSourceRoot() =>
         SourceRoot is { Length: > 0 } root && SourceMapDirectory is { Length: > 0 } maps
             ? Path.GetRelativePath(maps, root).Replace('\\', '/').TrimEnd('/') + "/"
@@ -696,6 +704,7 @@ public class ComponentCompiler
                 authoritative = false;
             }
             _tsEmitter.SymbolsAreAuthoritative = authoritative;
+            _tsEmitter.RuntimeModules = RuntimeModules;
             // Whether the module rule read each class's chain off its symbol, which is what makes an
             // exception class a module: asked of the provider itself, never of the regime above, which a
             // host may demote while it holds the compilation. The compilation itself is the view a
@@ -770,7 +779,7 @@ public class ComponentCompiler
                     ?? (recordModel is null ? null : ComponentDependencyResolver.From(recordModel.Compilation));
                 // TypeAnnotations flows here too: a record emitted as TypeScript is a parse error
                 // for a consumer that runs the module directly, and nothing upstream would notice.
-                result.TypeScript = new RecordTypeEmitter(recordConverter, modules) { Referenced = referenced }
+                result.TypeScript = new RecordTypeEmitter(recordConverter, modules) { Referenced = referenced, RuntimeModules = RuntimeModules }
                     .EmitModule(component.ValueTypeSyntax, TypeAnnotations);
                 result.Written = recordConverter.WrittenTwins;
                 CollectResourceUses(recordConverter.ResourceUses, result);
