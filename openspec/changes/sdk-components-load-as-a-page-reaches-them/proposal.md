@@ -28,7 +28,8 @@ reaches it.
   and the manifest says which module. A name the manifest does not hold is a build error.
 - **A factory call imports only the factory it calls.** Today the `UI` factory class is one twin that
   imports 93 modules and 272,693 bytes of the library. Every page that writes `Column(…)` reaches
-  all of them, which is 24 of the sample's 32 pages. eqc writes a static class that holds no state as a
+  all of them. In the sample, 21 pages and the app chunk every page loads import `UI`, so all 32
+  pages reach it. eqc writes a static class that holds no state as a
   set of functions, one per method. A call imports the function it calls, so a page that calls
   `Button(…)` reaches `Button` and nothing more. The same rule applies to the generated `AppUI`.
 - **The server serves the module set and names it.** The module set is served under

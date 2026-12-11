@@ -301,8 +301,9 @@ it is. No shell, no native test and no native sample is touched.
 ### 6. A static class that holds no state crosses as functions, and a call imports the one it calls
 
 The `UI` twin is one class whose module imports 93 library modules. A page that calls any factory
-reaches all of them, and 24 of the sample's 32 pages call one. Without this decision the split saves
-those pages almost nothing.
+reaches all of them. In the sample, 21 page modules and 3 app chunks import `UI`, and one of those
+chunks (`AzulejoScreen-m7vswwtq.js`) is in every page's first load, so all 32 pages reach it. Without
+this decision the split saves the sample almost nothing.
 
 **Rule (in eqc, decided by the semantic model):** a static class with no static field, no static
 property with a backing store and no static constructor holds no state. Its twin is one module per
