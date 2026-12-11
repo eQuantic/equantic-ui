@@ -118,7 +118,9 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
     const onFocusChanged = node.onFocusChanged;
     if (onFocusChanged || selectOnFocus) {
       // A press inside the entry puts the caret where it pressed, as every platform's field does: only the
-      // keyboard arriving (Tab, a script's focus) selects it all.
+      // keyboard arriving (Tab, a script's focus) selects it all. A press made while the entry already holds
+      // the focus is followed by no `focus`, so the focus LEAVING ends it, or Tab's return would keep the caret
+      // (#2219): the blur is heard whenever the entry selects on focus, and tells the page only if it asked.
       let pressed = false;
       if (selectOnFocus) input.events['pointerdown'] = (() => (pressed = true)) as EventHandler;
       input.events['focus'] = ((event: FocusEvent) => {
@@ -126,7 +128,10 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
         pressed = false;
         onFocusChanged?.(true);
       }) as unknown as EventHandler;
-      if (onFocusChanged) input.events['blur'] = (() => onFocusChanged(false)) as EventHandler;
+      input.events['blur'] = (() => {
+        pressed = false;
+        onFocusChanged?.(false);
+      }) as EventHandler;
     }
   }
   if (node.invalid === true) input.attributes['aria-invalid'] = 'true';
