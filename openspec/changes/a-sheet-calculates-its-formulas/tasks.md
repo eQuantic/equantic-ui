@@ -1,8 +1,11 @@
 # Tasks
 
 Seven sub-issues of #989 stand on the board (7a 8, 7b 13, 7c 8, 7d 13, 7e 8, 7f 8, 7g 5 points), delivered in four
-pull requests, decided with Edgar on 2026-12-10 (design decision 9). One group per pull request, in the order they
-land; each says the sub-issues it closes, and ends with its documentation, its surface and its full suites.
+pull requests, decided with Edgar on 2026-12-10 (design decision 9). This change is PR 1's, and closes 7a and 7b; each
+later pull request carries the change of what it delivers and archives it before it merges:
+`references-follow-the-grid` (PR 2, 7c), `a-formula-is-written-with-help` (PR 3, 7d) and
+`the-catalogue-grows-and-speaks-the-culture` (PR 4, 7e, 7f and 7g). The group ends with its documentation, its surface,
+its full suites and the archive of this change.
 
 ## 1. PR 1: the route and the engine (closes 7a and 7b)
 
@@ -120,92 +123,7 @@ land; each says the sub-issues it closes, and ends with its documentation, its s
       surface unchanged (`DeveloperSurfaceContractTests` green with no regeneration)
 - [ ] 1.22 The full local suites, one at a time under the locks: the runtime, every test project and Conformance;
       the four samples build; OpenSpec validates strictly
-
-## 2. PR 2: references follow the grid (closes 7c)
-
-- [ ] 2.1 `Shift`: references moved by inserts and deletes, ranges widened and shrunk, `#REF!` written into the text;
-      `ShiftRows`/`ShiftCols` follow only for the user's step, and the `SheetEdit` records the rewritten formulas'
-      snapshots, which undo and redo restore after a shift that does not follow; verify every scenario of "References
-      follow inserted and deleted rows and columns", the undo ones failing when undo re-derives from `#REF!`
-- [ ] 2.2 `Relocate`: the fill (copy, handle and the chords), Ctrl+Enter and off-the-grid `#REF!`; a claimed line never a
-      series; verify "Filled down and across", "Ctrl+Enter" and "Off the grid"
-- [ ] 2.3 The copy remembered and the internal paste relocating; the clipboard carrying what cells show; verify "Copied
-      and pasted inside the sheet, and from elsewhere", and that a sheet with no calculator copies what it copied before
-- [ ] 2.4 `Move` and `SheetController.MoveRange`, one undo step, with no gesture (#986 binds cut-and-paste and the border
-      drag to it later); verify "A moved range takes its references along"
-- [ ] 2.5 The fixture gains the structure cases, run in .NET and in the twin
-- [ ] 2.6 Check against the real thing: in the dashboard and PhotonDesktop, rows and columns inserted and deleted under
-      formulas from the context menu, a fill, a copy and paste, each undone
-- [ ] 2.7 Documentation in this pull request: the wiki (Formulas: references that follow inserts, deletes, fills, copies and moves; the Components page's spreadsheet section on copying a formula) in English, Portuguese, Spanish, French and
-      German, each section under the version mark of the release it ships in, on a wiki branch named like the pull
-      request's; `docs/SPREADSHEET-PLAN.md` marking 7c delivered with what was measured; one ledger entry under
-      `docs/ledger/` citing 7c and #989
-- [ ] 2.8 The public surface: every `PublicAPI.Unshipped.txt` that moved read as the API review; the developer
-      surface unchanged (`DeveloperSurfaceContractTests` green with no regeneration)
-- [ ] 2.9 The full local suites, one at a time under the locks: the runtime, every test project and Conformance;
-      the four samples build; OpenSpec validates strictly
-
-## 3. PR 3: the editing experience (closes 7d)
-
-- [ ] 3.1 `ISheetEntryAssist` implemented by the package: the formula language's tokens, `References`, `ReferenceSlot`,
-      `CycleAnchor`, the completion and signature providers over the catalogue; `SheetEntryLanguage` taking the
-      assist's language for a claimed entry; engine tests for each
-- [ ] 3.2 `SheetTheme.References` (default `DataPalette.Series`) in the vocabulary and its TypeScript twin; `EntryLines`
-      drawing each reference's span in its tint; `Spreadsheet` outlining each range in the overlay layer; verify "Three
-      references" and "A theme's colours" on both targets
-- [ ] 3.3 `SheetEditMode.Point` (appended; `EnumValueAbiTests`), arrows, Shift, a press and a drag writing references,
-      F2 switching; verify "Arrows and Shift" and "A press after an operator" through the web's door and Photon's host
-- [ ] 3.4 F4 (⌘T on a Mac) through the keymap as a command; verify "The cycle"
-- [ ] 3.5 The completion list and the argument hint drawn over the grid and under the formula bar from the entry's
-      sessions (the design's open question settled first); verify "Completion" and "The argument hint"
-- [ ] 3.6 Goldens: a formula with three references being edited, the cell editor, the formula bar and the grid's
-      outlines, on Photon's reference renderer and in Chromium; a golden changes only with a reviewed picture
-- [ ] 3.7 Check against the real thing: in Chromium and a PhotonDesktop window, a formula built by Point mode with the
-      arrows and the mouse, F4, a completion accepted with Tab, the hint following the caret, an input method's
-      composition inside a formula
-- [ ] 3.8 Documentation in this pull request: the wiki (Formulas: editing, Point mode, F4, completion and hints; the Components page's spreadsheet section) in English, Portuguese, Spanish, French and
-      German, each section under the version mark of the release it ships in, on a wiki branch named like the pull
-      request's; `docs/SPREADSHEET-PLAN.md` marking 7d delivered with what was measured; one ledger entry under
-      `docs/ledger/` citing 7d and #989
-- [ ] 3.9 The public surface: every `PublicAPI.Unshipped.txt` that moved read as the API review; the developer
-      surface unchanged (`DeveloperSurfaceContractTests` green with no regeneration)
-- [ ] 3.10 The full local suites, one at a time under the locks: the runtime, every test project and Conformance;
-      the four samples build; OpenSpec validates strictly
-
-## 4. PR 4: the rest of the catalogue and the names in the culture (closes 7e, 7f and 7g)
-
-### The fixture for PR 4
-
-- [ ] 4.1 The fixture's source regenerated with the rows of tiers 2 to 4 and handed to Edgar again for Excel for the
-      web, as task 1.15, before any tier is written against it; the saved file committed as it came back
-
-### 7e, tier 2: statistics, logic and text
-
-- [ ] 4.2 The tier's functions, each measured in .NET where .NET decides it, with their fixture rows saved in Excel;
-      conformance on both sides; the known differences recorded per row (collation)
-- [ ] 4.3 Check against the real thing: a sheet using `SUMIFS`, `COUNTIF` and `TEXTJOIN` in the dashboard and Photon
-
-### 7f, tiers 3 and 4: dates, lookup and reference
-
-- [ ] 4.4 The date functions over Excel's serials (`EDATE` to the month's last day, `WEEKDAY`'s types); `TODAY` and
-      `NOW` volatile through the controller's clock (`SheetController.Now`), so tests pin them
-- [ ] 4.5 The lookup functions; `OFFSET` and `INDIRECT` volatile, `INDIRECT` reading its text with the parser
-- [ ] 4.6 Fixture rows saved in Excel; conformance on both sides; the budget unchanged with a volatile cell in the chain
-- [ ] 4.7 Check against the real thing: a `VLOOKUP` table and a date column in the dashboard and Photon
-
-### 7g, function names in the culture
-
-- [ ] 4.8 A resx of the catalogue's names per culture the wiki speaks (pt-BR, es, fr, de), read through the typed
-      accessor and reaching the browser as a referenced project's catalogue does; `Display` and `Store` translate
-      names; completion offers the culture's names
-- [ ] 4.9 Conformance per culture: a formula typed `=SOMA(1,5;2)` in pt-BR stored as `=SUM(1.5,2)` on both sides
-- [ ] 4.10 Documentation in this pull request: the wiki (Formulas: the catalogue by tier and the names in each culture) in English, Portuguese, Spanish, French and
-      German, each section under the version mark of the release it ships in, on a wiki branch named like the pull
-      request's; `docs/SPREADSHEET-PLAN.md` marking 7e, 7f and 7g delivered with what was measured; one ledger entry under
-      `docs/ledger/` citing 7e, 7f and 7g and #989
-- [ ] 4.11 The public surface: every `PublicAPI.Unshipped.txt` that moved read as the API review; the developer
-      surface unchanged (`DeveloperSurfaceContractTests` green with no regeneration)
-- [ ] 4.12 The full local suites, one at a time under the locks: the runtime, every test project and Conformance;
-      the four samples build; OpenSpec validates strictly
-- [ ] 4.13 Archive the change (`openspec archive a-sheet-calculates-its-formulas --yes`) before this last pull request
-      merges, and verify `openspec/specs/spreadsheet-formulas` reads the requirements
+- [ ] 1.23 Archive this change (`openspec archive a-sheet-calculates-its-formulas --yes`) in this pull request, before
+      it merges, and verify that `openspec/specs/spreadsheet-formulas` reads PR 1's requirements, that
+      `openspec/specs/transpiler-bcl` reads the list separator's, and that `openspec validate --all --strict` passes
+      with the three later changes still open

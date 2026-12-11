@@ -433,9 +433,16 @@ The seven sub-issues stand on the board with these points (63 in all), and are d
 | PR 3 | 7d: the editing experience | 13 |
 | PR 4 | 7e, 7f and 7g: tiers 2 to 4 and the names in the culture | 21 |
 
-PR 1 first; PR 2 and PR 3 after it in either order; PR 4 after PR 1. This change is written whole and travels with
-PR 1; each later pull request takes the requirements it delivers into `openspec/specs` when it archives, the
-last one archiving the change (task 4.13).
+PR 1 first; PR 2 and PR 3 after it in either order; PR 4 after PR 1. Each pull request carries the OpenSpec change
+of what it delivers and archives it before it merges, so `openspec/specs` on `main` always matches the code on `main`
+(CLAUDE.md, Workflow > OpenSpec): PR 1 carries this change, `a-sheet-calculates-its-formulas`, whose requirements are
+the route's and the engine's, and its archive keeps this design whole as the record of all of #989; PR 2 carries
+`references-follow-the-grid`, PR 3 `a-formula-is-written-with-help`, and PR 4
+`the-catalogue-grows-and-speaks-the-culture`, which modifies the catalogue's requirement and the shown form's that
+this change archives. The three later changes have no design of their own: they point here, by this change's name and
+its decisions' headings. Between PR 1 and PR 2, an insert or a delete moves a formula with its cell and leaves its
+text as written, and a fill or Ctrl+Enter writes a formula's text unchanged; `FormulaCalculator`'s `Shift`,
+`Relocate` and `Move` are declared with the seam and answered by PR 2.
 
 ## Risks / Trade-offs
 

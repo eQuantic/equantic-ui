@@ -1,3 +1,11 @@
+# Spec Delta
+
+## Purpose
+
+The opt-in formula engine of the spreadsheet, `eQuantic.UI.Sheet.Formulas`: how an app opts in and how the package's
+write-once C# reaches the browser, the formula's grammar, values computed as Excel computes them, recalculation and
+cycles, the catalogue of functions, the stored and the shown form, and the agreement with Excel's own results.
+
 ## ADDED Requirements
 
 ### Requirement: An app opts into formulas with a package and a calculator
@@ -124,18 +132,26 @@ writes it in the culture.
 
 #### Scenario: Dates
 
-- **WHEN** `=DATE(2024,1,31)`, `=DATE(2024,1,31)+1` and `=DATE(2024,3,1)-DATE(2024,1,31)` are written into cells
-- **THEN** they hold the date serial 45322, the date of 1 February 2024 and the number 30
+- **WHEN** in `en-US`, A1 holds `1/31/2024` and A2 holds `3/1/2024`, and `=A1+30`, `=A2-A1` and `=A1<A2` are written
+  into B1, B2 and B3
+- **THEN** B1 holds the date of 1 March 2024, B2 the number 30 and B3 the boolean true
+
+#### Scenario: Text read as a number in the culture
+
+- **WHEN** `="1,5"+1` is written into a cell in `pt-BR`, then in `en-US`
+- **THEN** it holds 2.5 in `pt-BR` and `#VALUE!` in `en-US`
 
 ### Requirement: A step recalculates what follows it, once, in order
 
 The engine SHALL recalculate, after each step (a commit, a paste, a fill, a clear, Ctrl+Enter, an insert, a delete,
 an undo, a redo, an app's write), every claimed cell whose value follows a cell the step changed, each once, after
 everything it reads, and no other cell. A formula written by an app's loading path with the value it is given (a
-workbook's cached result) SHALL be followed by later changes as one that was computed. Recalculation SHALL NOT
-depend on the depth of the dependency chain. A chain of 100 000 cells whose head changes SHALL be recalculated
-within 100 ms in .NET and within 400 ms in the runtime under Bun, measured in the spreadsheet bench, and a test SHALL
-fail above either.
+workbook's cached result) SHALL be followed by later changes as one that was computed. A cell whose formula calls a
+volatile function (one whose `FormulaFunction` says `Volatile`) SHALL be recalculated in every step, with what follows
+it. A fill over a line that holds a formula SHALL copy the line's formulas and never continue their results as a
+series. Recalculation SHALL NOT depend on the depth of the dependency chain. A chain of 100 000 cells whose head
+changes SHALL be recalculated within 100 ms in .NET and within 400 ms in the runtime under Bun, measured in the
+spreadsheet bench, and a test SHALL fail above either.
 
 #### Scenario: Only what follows
 
@@ -157,6 +173,17 @@ fail above either.
 - **WHEN** A1 holds 1, each A(n) from A2 to A100000 holds `=A(n-1)+1`, and 2 is written into A1
 - **THEN** A100000 holds 100001, with no stack overflow, within the budget on both targets
 
+#### Scenario: A volatile function
+
+- **WHEN** the calculator's catalogue holds an app's function `TICK` declared `Volatile`, B1 holds `=TICK()`, C1 holds
+  `=B1*100`, D1 holds a formula that reads neither, and a step writes `unrelated` into Z9
+- **THEN** B1 and C1 are evaluated again in that step, and D1 is not
+
+#### Scenario: A fill over formulas
+
+- **WHEN** B2 holds `=1+1` and B3 holds `=2+2`, and the fill handle drags B2:B3 down to B5
+- **THEN** B4 holds `=1+1` and B5 holds `=2+2` and the value 4, never a series continuing 2 and 4
+
 ### Requirement: A circular reference is reported as Excel reports it
 
 A cell that reads itself, directly or through others, SHALL hold 0, as Excel shows it, and the cells of the cycle SHALL
@@ -174,93 +201,19 @@ reader. Breaking the cycle SHALL recalculate its cells and clear the report.
 - **WHEN** B1 is then given `5`
 - **THEN** A1 holds 6 and the status bar no longer reports a circular reference
 
-### Requirement: References follow inserted and deleted rows and columns
-
-An insert of rows or columns SHALL move every reference past the inserted band by its size, anchored or not, and SHALL
-widen a range the band falls inside; a band inserted at a range's first row or column SHALL move the range, and one
-inserted just after its last SHALL leave it. A delete SHALL move every reference past the deleted band back, SHALL
-shrink a range that crosses the band, and SHALL turn a reference wholly inside the band into `#REF!` in the formula's
-text, its value then being `#REF!`. Every formula SHALL be recalculated where its text or what it reads changed. An
-undo SHALL give back each formula's text and value exactly as before the step.
-
-#### Scenario: An insert moves references
-
-- **WHEN** B1 holds `=A5`, C1 holds `=$A$5`, D1 holds `=SUM(A2:A10)`, and two rows are inserted at row 3
-- **THEN** B1 holds `=A7`, C1 holds `=$A$7` and D1 holds `=SUM(A2:A12)`
-
-#### Scenario: Inserted at a range's edges
-
-- **WHEN** D1 holds `=SUM(A2:A10)` and a row is inserted at row 2, then the step is undone and a row is inserted at
-  row 11
-- **THEN** D1 holds `=SUM(A3:A11)` after the first and `=SUM(A2:A10)` after the second
-
-#### Scenario: A deleted cell is #REF!
-
-- **WHEN** B1 holds `=A5+1` and row 5 is deleted
-- **THEN** B1 holds `=#REF!+1` and the value `#REF!`
-
-#### Scenario: A range across a delete
-
-- **WHEN** D1 holds `=SUM(A2:A10)` and rows 4 and 5 are deleted, and E1 holds `=SUM(B2:B3)` and rows 2 to 3 are then
-  deleted
-- **THEN** D1 holds `=SUM(A2:A8)` after the first delete, and E1 holds `=SUM(#REF!)` and `#REF!` after the second
-
-#### Scenario: A formula that moves with its row
-
-- **WHEN** C5 holds `=A5*2` and a row is inserted at row 3
-- **THEN** C6 holds `=A6*2`
-
-#### Scenario: The delete undone
-
-- **WHEN** B1 holds `=A5+1`, A5 holds 4, row 5 is deleted and the step is undone
-- **THEN** A5 holds 4 and B1 holds `=A5+1` and 5
-
-### Requirement: References follow fills, copies and moves
-
-A fill (the handle, ⌘D, ⌘R), Ctrl+Enter over a selection and a paste of what the sheet itself copied SHALL write each
-formula with its relative references shifted by the distance from its source and its anchored row or column held. A
-relative reference shifted before the first row or column SHALL become `#REF!`. The fill handle SHALL copy a formula
-in this way and never count it as a series. A paste of text that came from elsewhere SHALL be written as typed. A
-copy SHALL put on the clipboard what the copied cells show. Moving a range SHALL leave the moved formulas' text as it
-was and SHALL make every reference into the moved range follow it, as one undo step.
-
-#### Scenario: Filled down and across
-
-- **WHEN** B1 holds `=A1*2` and is filled down to B3, and C1 holds `=$A$1*A1+A$1+$A1` and is filled right to D1
-- **THEN** B2 holds `=A2*2`, B3 holds `=A3*2`, and D1 holds `=$A$1*B1+B$1+$A1`
-
-#### Scenario: Ctrl+Enter
-
-- **WHEN** B1:B3 is selected, `=A1` is typed and Ctrl+Enter is pressed
-- **THEN** B1, B2 and B3 hold `=A1`, `=A2` and `=A3`
-
-#### Scenario: Off the grid
-
-- **WHEN** B2 holds `=A1` and is copied and pasted into A1
-- **THEN** A1 holds `=#REF!`
-
-#### Scenario: Copied and pasted inside the sheet, and from elsewhere
-
-- **WHEN** C1 holds `=A1` with A1 holding 7, C1 is copied and pasted into C5, and then the text `=A1` from another
-  application is pasted into C6
-- **THEN** C5 holds `=A5`, C6 holds `=A1`, and the clipboard held `7` after the copy
-
-#### Scenario: A moved range takes its references along
-
-- **WHEN** A1 holds 5, B1 holds `=A1`, C1 holds `=A1*2`, and the range A1 is moved to D4, then C1 is moved to C5
-- **THEN** B1 holds `=D4` and 5, and C5 holds `=D4*2` and 10
-
 ### Requirement: The function catalogue is a registry an app adds to in C#
 
-The calculator SHALL take its functions from a catalogue, `FormulaCatalog.Standard` holding the built-ins of the tiers
-delivered. An app SHALL add a function of its own in C# with a name, its parameters and a delegate from its
-arguments to a value, and the function SHALL compute alike on both targets. Adding a name the catalogue already holds
-SHALL be refused with an exception naming it. A function's arguments SHALL be read as numbers, text, booleans, values
-or flattened ranges, and the first error an argument holds SHALL be the function's result. Tier 1 SHALL hold `SUM`,
-`PRODUCT`, `ABS`, `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `INT`, `TRUNC`, `MOD`, `POWER`, `SQRT`, `SIGN`, `PI`, `AVERAGE`,
-`COUNT`, `COUNTA`, `COUNTBLANK`, `MIN`, `MAX`, `IF`, `AND`, `OR`, `NOT`, `IFERROR`, `IFNA`, `TRUE`, `FALSE`, `LEN`,
-`LEFT`, `RIGHT`, `MID`, `UPPER`, `LOWER`, `TRIM`, `CONCAT`, `CONCATENATE`, `ISBLANK`, `ISNUMBER`, `ISTEXT`, `ISERROR`,
-`ISNA` and `NA`.
+The calculator SHALL take its functions from a catalogue, `FormulaCatalog.Standard` when it is given none, and a name
+SHALL be found in any case. `FormulaCatalog.Standard` SHALL hold tier 1, the 42 functions `SUM`, `PRODUCT`, `ABS`,
+`ROUND`, `ROUNDUP`, `ROUNDDOWN`, `INT`, `TRUNC`, `MOD`, `POWER`, `SQRT`, `SIGN`, `PI`, `AVERAGE`, `COUNT`, `COUNTA`,
+`COUNTBLANK`, `MIN`, `MAX`, `IF`, `AND`, `OR`, `NOT`, `IFERROR`, `IFNA`, `TRUE`, `FALSE`, `LEN`, `LEFT`, `RIGHT`, `MID`,
+`UPPER`, `LOWER`, `TRIM`, `CONCAT`, `CONCATENATE`, `ISBLANK`, `ISNUMBER`, `ISTEXT`, `ISERROR`, `ISNA` and `NA`, and no
+other, none of them volatile; a function it does not hold SHALL be `#NAME?`. An app SHALL add a function of its own in
+C# with a name, its parameters and a delegate from its arguments to a value, and the function SHALL compute alike on
+both targets. Adding a name the catalogue already holds SHALL be refused with an `ArgumentException` naming it, and
+`Without(name)` SHALL answer a catalogue without that function, for an app that means to replace it. A function's
+arguments SHALL be read as numbers, text, booleans, values or flattened ranges, and the first error an argument holds
+SHALL be the function's result. An app's function that throws SHALL hold `#VALUE!`, and the step SHALL go on.
 
 #### Scenario: Math as Excel rounds
 
@@ -292,13 +245,40 @@ or flattened ranges, and the first error an argument holds SHALL be the function
 - **WHEN** an app adds a function named `SUM` to `FormulaCatalog.Standard`
 - **THEN** the call throws an `ArgumentException` naming `SUM`
 
+#### Scenario: A name replaced on purpose
+
+- **WHEN** an app builds `FormulaCatalog.Standard.Without("Sum").With(new FormulaFunction("SUM", …))`
+- **THEN** the catalogue holds the app's `SUM`, and `FormulaCatalog.Standard` still holds its own
+
+#### Scenario: The standard catalogue
+
+- **WHEN** an app reads `FormulaCatalog.Standard.Functions`, and `=LOG10(100)` and `=DATE(2024,1,31)` are written into
+  cells of a sheet whose calculator was given no catalogue
+- **THEN** it lists the 42 functions of tier 1, each named in capitals and none volatile, and both cells hold `#NAME?`
+
+#### Scenario: A function the catalogue does not hold
+
+- **WHEN** `=FILTER(A1:A3,B1:B3>1)` and `=foo(1)` are written into cells
+- **THEN** both hold `#NAME?`
+
+#### Scenario: An app's function that throws
+
+- **WHEN** an app's function `BOOM` throws for the argument `"a"`, A1 holds 2, B1 holds `=A1*10`, and `=BOOM("a")` is
+  written into A1
+- **THEN** A1 and B1 hold `#VALUE!`, and an undo gives back 2 and 20
+
 ### Requirement: A formula is stored in Excel's form and shown in the culture's
 
 A cell SHALL hold a formula in Excel's own form: `.` as the decimal separator, `,` between arguments, `TRUE` and
-`FALSE`, English error codes and function names. The cell editor and the formula bar SHALL show it with the culture's
-decimal separator, the culture's list separator between arguments and the culture's words for true and false, and a
-formula typed in that form SHALL be stored in Excel's. A sheet SHALL hold the same formulas and compute the same
-values whatever culture reads it.
+`FALSE`, English error codes and function names. The cell editor and the formula bar SHALL show it in the culture's
+punctuation: the culture's decimal separator (`NumberFormatInfo.NumberDecimalSeparator`), with no grouping; the
+culture's list separator (`TextInfo.ListSeparator`) between arguments, or a semicolon where the culture's list
+separator is its decimal separator, as .NET's `en-PT` answers a comma for both; and the words for true and false the
+sheet reads, in capitals. Function names, references, error codes and the text inside quotes SHALL be shown as they
+are stored, function names in English. A formula typed in that form SHALL be stored in Excel's, and one that cannot be
+read in it SHALL be refused as any formula that does not parse. A sheet SHALL hold the same formulas and compute the
+same values whatever culture reads it, and a change of the sheet's words for true and false SHALL recalculate the
+formulas whose values are written in them.
 
 #### Scenario: Typed in Portuguese
 
@@ -309,6 +289,17 @@ values whatever culture reads it.
 
 - **WHEN** A1 holds `=IF(TRUE,1.5,0)` and the page's culture is `en-US`, then `de-DE`
 - **THEN** the formula bar shows `=IF(TRUE,1.5,0)`, then `=IF(WAHR;1,5;0)`, and A1 holds 1.5 in both
+
+#### Scenario: The list separator is the culture's own
+
+- **WHEN** `=SUM(1.5,2)&"a;b,c"` is shown in `de-CH`, `ja-JP` and `en-PT`
+- **THEN** it reads `=SUM(1.5;2)&"a;b,c"`, `=SUM(1.5,2)&"a;b,c"` and `=SUM(1,5;2)&"a;b,c"`, and each, typed, is stored
+  as `=SUM(1.5,2)&"a;b,c"`
+
+#### Scenario: The words for true and false changed
+
+- **WHEN** A1 holds `=TRUE&""` and the sheet's words become `VERDADEIRO` and `FALSO`
+- **THEN** A1 holds the text `VERDADEIRO`
 
 #### Scenario: The same on both targets
 
@@ -325,66 +316,3 @@ that SHALL only shrink.
 
 - **WHEN** the test reads each formula and Excel's cached value from `formulas.xlsx` and evaluates the formula
 - **THEN** every value equals Excel's, in .NET and in the twin, or the row is in the known differences with its reason
-
-### Requirement: Each reference is coloured in the entry and outlined on the grid
-
-While a claimed input is edited, each reference in the cell editor and in the formula bar SHALL be drawn in a colour
-of the theme's sheet slot, the same reference in the same colour, distinct references in the slot's colours in order
-of first appearance, and the range each names SHALL be outlined on the grid in the same colour, on both targets. The
-slot's colours SHALL default to the theme's data series.
-
-#### Scenario: Three references
-
-- **WHEN** `=A1+B2:C3+A1` is being typed into D5
-- **THEN** both `A1` are drawn in the first reference colour and `B2:C3` in the second, A1 is outlined in the first and
-  B2:C3 in the second, in the cell editor, in the formula bar and on the grid, on the web and on Photon
-
-#### Scenario: A theme's colours
-
-- **WHEN** the app's theme names its sheet slot's reference colours
-- **THEN** the references and their outlines are drawn in those colours
-
-### Requirement: Point mode writes a reference from the grid
-
-While a claimed input is edited in Enter mode with the caret where an operand may start (after `=`, an operator, `(`
-or the argument separator), an arrow SHALL write the reference of the cell it moves a point cursor to, Shift with an
-arrow SHALL extend it to a range, a press on a cell SHALL write that cell's reference and a drag the range it covers,
-and the next character typed SHALL leave the reference written and Point mode. F2 SHALL switch between Point mode and
-Edit mode.
-
-#### Scenario: Arrows and Shift
-
-- **WHEN** B1 is active, `=` is typed, ↓ is pressed, then Shift+↓
-- **THEN** the entry reads `=B2`, then `=B2:B3`
-
-#### Scenario: A press after an operator
-
-- **WHEN** the entry reads `=B2:B3+` and D4 is pressed
-- **THEN** the entry reads `=B2:B3+D4`, and Enter commits it
-
-### Requirement: F4 cycles a reference's anchors
-
-F4 (⌘T on a Mac, as Excel's) SHALL change the reference at or before the caret from relative to absolute, to an
-anchored row, to an anchored column, and back to relative, a range's two ends together.
-
-#### Scenario: The cycle
-
-- **WHEN** the entry reads `=A1` with the caret after it and F4 is pressed four times
-- **THEN** it reads `=$A$1`, `=A$1`, `=$A1` and `=A1` in turn
-
-### Requirement: Function names complete and their arguments are hinted
-
-While a claimed input is edited, a name being typed SHALL be completed from the catalogue's names, the app's own
-included, and accepting one SHALL write the name and `(`. Inside a call, a hint SHALL show the function's parameters
-with the culture's argument separator and the parameter the caret is in marked.
-
-#### Scenario: Completion
-
-- **WHEN** `=sum` is typed
-- **THEN** the list offers the catalogue's names that start with `SUM` in alphabetical order, `SUM` first and selected,
-  and Tab writes `=SUM(`
-
-#### Scenario: The argument hint
-
-- **WHEN** `=SUM(1,` is typed in `en-US`
-- **THEN** the hint shows `SUM(number1, [number2], …)` with `[number2]` marked
