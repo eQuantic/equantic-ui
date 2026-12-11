@@ -103,14 +103,36 @@ public sealed class FormulaCalculator : ISheetCalculator
     private SheetValueReader Words() => _holder is { } holder ? holder.Reader : SheetValueReader.Default;
 
     /// <inheritdoc />
-    public IReadOnlyList<SheetCellInput> Shift(SheetShift shift) =>
-        throw new NotImplementedException("References that follow an insert or a delete are slice 7c.");
+    public IReadOnlyList<SheetCellInput> Shift(SheetShift shift) => Rewritten(new FormulaShifter(shift));
 
     /// <inheritdoc />
-    public string Relocate(string input, CellRef from, CellRef to) =>
-        throw new NotImplementedException("References that follow a fill or a copy are slice 7c.");
+    public string Relocate(string input, CellRef from, CellRef to)
+    {
+        var read = new FormulaParser(input, FormulaDialect.Excel).Parse();
+        if (read.Root is not { } root) return input;
+        var writer = new FormulaWriter(FormulaDialect.Excel, new FormulaRelocator(from, to));
+        var text = writer.Write(root);
+        return writer.Rewrote ? text : input;
+    }
 
     /// <inheritdoc />
-    public IReadOnlyList<SheetCellInput> Move(SheetRange source, CellRef to) =>
-        throw new NotImplementedException("References that follow a moved range are slice 7c.");
+    public IReadOnlyList<SheetCellInput> Move(SheetRange source, CellRef to) => Rewritten(new FormulaMover(source, to));
+
+    /// <summary>
+    /// Every formula whose text <paramref name="rewriter"/> changes, written again from the tree the formula was bound
+    /// with, never parsed, at the cell it lands on, in the order the sheet reads. A formula that is gone is not answered.
+    /// </summary>
+    private List<SheetCellInput> Rewritten(FormulaStructureRewriter rewriter)
+    {
+        var answers = new List<SheetCellInput>();
+        foreach (var vertex in _graph.Formulas())
+        {
+            if (rewriter.Landing(vertex.Cell) is not { } landing) continue;
+            var writer = new FormulaWriter(FormulaDialect.Excel, rewriter);
+            var text = writer.Write(vertex.Formula!);
+            if (writer.Rewrote) answers.Add(new SheetCellInput(landing, text));
+        }
+        answers.Sort((a, b) => a.Cell.Row != b.Cell.Row ? a.Cell.Row - b.Cell.Row : a.Cell.Col - b.Cell.Col);
+        return answers;
+    }
 }

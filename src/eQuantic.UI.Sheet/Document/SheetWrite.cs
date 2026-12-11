@@ -11,7 +11,6 @@ namespace eQuantic.UI.Sheet;
 internal sealed class SheetWrite
 {
     private readonly SheetDocument _document;
-    private readonly List<CellRef> _written = new();
 
     public SheetWrite(SheetDocument document, SheetSelection selectionBefore)
     {
@@ -36,21 +35,20 @@ internal sealed class SheetWrite
         if (old.Input == input) return;
         _document.SetCell(cell, input);
         Edit.Before.Add(old);
-        _written.Add(cell);
     }
 
-    /// <summary>Writes <paramref name="input"/> into every cell of <paramref name="range"/>.</summary>
-    public void PutRange(SheetRange range, string input)
+    /// <summary>Writes <paramref name="input"/> into every cell of <paramref name="range"/>; when it is given the cell
+    /// <paramref name="from"/> it was written in, each cell gets it as it reads there (<see cref="SheetDocument.Relocated"/>),
+    /// which is how Excel's Ctrl+Enter writes a formula.</summary>
+    public void PutRange(SheetRange range, string input, CellRef? from = null)
     {
-        for (var row = range.TopRow; row <= range.BottomRow; row++)
+        for (var index = 0; index < range.CellCount; index++)
         {
-            for (var col = range.LeftCol; col <= range.RightCol; col++) Put(new CellRef(row, col), input);
+            var cell = range.CellAt(index);
+            Put(cell, from is { } source ? _document.Relocated(input, source, cell) : input);
         }
     }
 
     /// <summary>What the cells written hold now, once the step that wrote them has ended: the edit's second half.</summary>
-    public void Settle()
-    {
-        foreach (var cell in _written) Edit.After.Add(_document.Snapshot(cell));
-    }
+    public void Settle() => _document.Settle(Edit);
 }

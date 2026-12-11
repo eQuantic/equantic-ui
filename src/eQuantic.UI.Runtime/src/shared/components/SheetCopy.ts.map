@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SheetCopy.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Sheet/Editing/SheetCopy.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;;IAQA;QAE6B;QACH;QAgBtB;QAGA;QAfI;QACA;QACA;QACA;YAEI;YACA,0EAA8D;YAC9D;;;;IAZiB;IACH;IAgBtB;IAGA;;IAIA;QAAsC;;;IAItC;QACI;;;IAIJ;QAEI;QACA;QACA,+CAA0C;QAC1C;;;IAxCR"
+}

@@ -44,16 +44,27 @@ public interface ISheetCalculator
     /// gives each the value 0, as Excel shows a circular reference, before it evaluates what follows them.</summary>
     IReadOnlyList<CellRef> Circular { get; }
 
-    /// <summary>The calculator moves its formulas with an insert or a delete, and answers every formula whose TEXT
-    /// changed, at its new place.</summary>
+    /// <summary>
+    /// An insert or a delete is about to move the cells (<paramref name="shift"/>), and the calculator answers every
+    /// formula whose TEXT it changes, at the cell it lands on: a reference past the band moves, a range the band falls
+    /// inside widens or shrinks, and a reference wholly inside a deleted band becomes <c>#REF!</c>. It is asked before the
+    /// document moves anything, and a formula in a deleted band is not answered. Only the user's step asks: an undo
+    /// and a redo put back the texts the step recorded.
+    /// </summary>
     IReadOnlyList<SheetCellInput> Shift(SheetShift shift);
 
-    /// <summary><paramref name="input"/> as it reads when copied from <paramref name="from"/> to <paramref name="to"/>
-    /// (a fill, a copy, Ctrl+Enter): relative references shift and anchored ones hold.</summary>
+    /// <summary><paramref name="input"/>, a claimed input, as it reads when copied from <paramref name="from"/> to
+    /// <paramref name="to"/> (a fill, a copy, Ctrl+Enter): relative references shift by the distance between the
+    /// cells, anchored ones hold, and one shifted off the grid is <c>#REF!</c>.</summary>
     string Relocate(string input, CellRef from, CellRef to);
 
-    /// <summary>The formulas elsewhere that read into <paramref name="source"/> follow it to <paramref name="to"/>,
-    /// answered as their new texts.</summary>
+    /// <summary>
+    /// The range <paramref name="source"/> is about to move so that its top-left is at <paramref name="to"/>, and the
+    /// calculator answers every formula whose TEXT that changes, at the cell it lands on: the references to cells of
+    /// the range, and to ranges wholly inside it, follow the cells. A formula of the range moves with its text as it was
+    /// but for what it reads of the range, and one the range lands on is overwritten and not answered. Asked before the
+    /// document moves anything.
+    /// </summary>
     IReadOnlyList<SheetCellInput> Move(SheetRange source, CellRef to);
 
     /// <summary>

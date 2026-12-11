@@ -1,6 +1,6 @@
 {
   "measuredWith": "the fastest of 3 builds of one tree, eqc's own build only, over the package's own sources and a page that gives its sheet a FormulaCalculator and seeds forty rows of formulas",
-  "modulesWithThePackage": 80,
+  "modulesWithThePackage": 85,
   "savedModules": 1,
   "coldMilliseconds": 964,
   "coldMillisecondsWithoutIt": 21,

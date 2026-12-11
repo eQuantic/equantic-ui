@@ -878,7 +878,9 @@ public sealed class SheetController : ISheetSurfaceModel
     public bool ClearSelection() => FillRanges("");
 
     /// <summary>Every cell of every range gets <paramref name="value"/>, as one undo step: Excel's Ctrl+Enter
-    /// over several ranges.</summary>
+    /// over several ranges. A formula is written as if it had been typed into the active cell and copied to each
+    /// cell, its relative references moved by the distance from it (<c>=A1</c> over B1:B3 is <c>=A1</c>,
+    /// <c>=A2</c>, <c>=A3</c>).</summary>
     public bool FillSelection(string value) => FillRanges(value);
 
     private bool FillRanges(string value)
@@ -887,7 +889,7 @@ public sealed class SheetController : ISheetSurfaceModel
         var write = new SheetWrite(Document, selected);
         using (Document.BeginStep())
         {
-            foreach (var range in Ranges) write.PutRange(range, value);
+            foreach (var range in Ranges) write.PutRange(range, value, _active);
         }
         if (write.IsEmpty) return false;
         write.Settle();
@@ -901,43 +903,46 @@ public sealed class SheetController : ISheetSurfaceModel
     public void Insert(SheetAxis axis, int at, int count = 1)
     {
         if (count < 1) return;
-        var selectionBefore = Selected();
-        using (Document.BeginStep())
-        {
-            Document.Shift(axis, at, count);
-        }
-        Commit(new SheetEdit
-        {
-            Kind = axis == SheetAxis.Rows ? SheetEditKind.InsertRows : SheetEditKind.InsertCols,
-            At = at,
-            Count = count,
-            SelectionBefore = selectionBefore,
-            SelectionAfter = Selected(),
-        });
+        Restructure(axis, at, count);
     }
 
     public void Delete(SheetAxis axis, int at, int count = 1)
     {
         if (count < 1) return;
-        var selectionBefore = Selected();
-        List<SheetCellSnapshot> removed;
+        Restructure(axis, at, -count);
+    }
+
+    /// <summary>
+    /// Inserts (<paramref name="delta"/> above zero) or deletes lines as one undo step. The references of the formulas
+    /// follow, as Excel's do (#989): the document asks the calculator, and the edit records the formulas it rewrote
+    /// as they were and are, which is what undo and redo put back.
+    /// </summary>
+    private void Restructure(SheetAxis axis, int at, int delta)
+    {
+        var inserting = delta > 0;
+        var edit = new SheetEdit
+        {
+            Kind = axis == SheetAxis.Rows
+                ? inserting ? SheetEditKind.InsertRows : SheetEditKind.DeleteRows
+                : inserting ? SheetEditKind.InsertCols : SheetEditKind.DeleteCols,
+            At = at,
+            Count = Math.Abs(delta),
+            SelectionBefore = Selected(),
+        };
         using (Document.BeginStep())
         {
-            removed = Document.Shift(axis, at, -count);
+            Document.Shift(axis, at, delta, edit);
         }
-        // Re-clamped into the smaller grid, every range.
-        for (var i = 0; i < _others.Count; i++)
-            _others[i] = new SheetRange(Document.Clamp(_others[i].Anchor), Document.Clamp(_others[i].Focus));
-        SetActiveRange(_selection);
-        Commit(new SheetEdit
+        Document.Settle(edit);
+        if (!inserting)
         {
-            Kind = axis == SheetAxis.Rows ? SheetEditKind.DeleteRows : SheetEditKind.DeleteCols,
-            At = at,
-            Count = count,
-            Removed = removed,
-            SelectionBefore = selectionBefore,
-            SelectionAfter = Selected(),
-        });
+            // Re-clamped into the smaller grid, every range.
+            for (var i = 0; i < _others.Count; i++)
+                _others[i] = new SheetRange(Document.Clamp(_others[i].Anchor), Document.Clamp(_others[i].Focus));
+            SetActiveRange(_selection);
+        }
+        edit.SelectionAfter = Selected();
+        Commit(edit);
     }
 
     public void Resize(SheetAxis axis, int index, float size)
@@ -962,15 +967,26 @@ public sealed class SheetController : ISheetSurfaceModel
 
     /// <summary>The selection as TSV — hand it to the platform clipboard and Excel pastes it. While a cell
     /// is being edited, the entry's selected text, and nothing when nothing is selected in it.</summary>
-    public string CopyText() =>
-        Editing ? Entry.Document.TextIn(Entry.Selection) : TsvCodec.Serialize(Document, _selection);
+    public string CopyText() => Editing ? Entry.Document.TextIn(Entry.Selection) : Copy(false);
+
+    /// <summary>The selection's text for the clipboard, what its cells SHOW, and, for a sheet that calculates, what the
+    /// sheet remembers of it: the inputs and where they stood, so that a paste of this text is the sheet's own and keeps
+    /// the formulas (<see cref="SheetCopy"/>). A cut remembers its formulas as they are, which a paste does not move.</summary>
+    private string Copy(bool cut)
+    {
+        var text = TsvCodec.Serialize(Document, _selection);
+        _copy = Document.Calculator is null ? null : new SheetCopy(Document, _selection, text, cut);
+        return text;
+    }
+
+    private SheetCopy? _copy;
 
     /// <summary>A copy that also empties what it took, as one undo step. Answers the text for the
     /// clipboard.</summary>
     public string Cut()
     {
         if (Editing) return Entry.Selection.IsEmpty ? "" : Entry.Cut();
-        var text = CopyText();
+        var text = Copy(true);
         ClearSelection();
         return text;
     }
@@ -989,14 +1005,18 @@ public sealed class SheetController : ISheetSurfaceModel
 
     /// <summary>
     /// Pastes a TSV grid with its top-left at the selection's top-left (growing the sheet if it
-    /// must), selects the pasted rectangle, and records ONE undo step.
+    /// must), selects the pasted rectangle, and records ONE undo step. The text this sheet copied pastes as the cells
+    /// it copied, a formula with its relative references moved by the distance it travelled; any other text is
+    /// written as it was typed.
     /// </summary>
     public bool Paste(string text)
     {
         // While editing, the clipboard's text is TEXT: it goes in at the caret, tabs and line breaks as
         // they are, as one step of the entry's undo.
         if (Editing) return Entry.Paste(text);
-        var grid = TsvCodec.Parse(text);
+        // The text this sheet copied is its own: what it remembers is written, its formulas moved to where they land.
+        var copy = _copy is not null && _copy.Matches(text) ? _copy : null;
+        var grid = copy is null ? TsvCodec.Parse(text) : copy.Inputs;
         if (grid.Count == 0) return false;
         var origin = _selection.TopLeft;
 
@@ -1014,22 +1034,62 @@ public sealed class SheetController : ISheetSurfaceModel
                 for (var c = 0; c < line.Count; c++)
                 {
                     var cell = new CellRef(origin.Row + r, origin.Col + c);
-                    if (InBounds(cell)) write.Put(cell, line[c]);
+                    if (InBounds(cell)) write.Put(cell, copy is null ? line[c] : copy.Written(Document, r, c, cell));
                 }
             }
         }
-        write.Settle();
-        _others.Clear();
-        _selection = new SheetRange(origin,
-            Document.Clamp(new CellRef(origin.Row + grid.Count - 1, origin.Col + maxCols - 1)));
         // The active cell is where the paste landed, as in Excel: one left elsewhere in the old range could
         // fall outside the pasted one, and a redo brings back the active cell the edit recorded.
-        _active = origin;
+        return Landed(write, new SheetRange(origin,
+            Document.Clamp(new CellRef(origin.Row + grid.Count - 1, origin.Col + maxCols - 1))), origin);
+    }
+
+    /// <summary>
+    /// Ends a command that wrote cells and leaves the selection on what it wrote, the active cell at
+    /// <paramref name="active"/>: a paste, a move. Records the write as one undo step, unless it changed nothing.
+    /// </summary>
+    private bool Landed(SheetWrite write, SheetRange selection, CellRef active)
+    {
+        write.Settle();
+        _others.Clear();
+        _selection = selection;
+        _active = active;
         Reveal();
         if (write.IsEmpty) return false;
         write.Edit.SelectionAfter = Selected();
         Commit(write.Edit);
         return true;
+    }
+
+    /// <summary>
+    /// Moves the cells of <paramref name="source"/> so that its top-left is at <paramref name="to"/>, as one undo step,
+    /// and selects where they landed (#989, 7c). The inputs and values move as they are, a formula keeping its text, and
+    /// every reference to the moved cells follows them, as Excel's cut and paste moves them; what the range lands on is
+    /// overwritten. A move whose range would leave the sheet, or that goes nowhere, changes nothing and answers false.
+    /// No gesture calls it yet: cut and paste, and the drag of the selection's border, are bound to it by a later slice.
+    /// </summary>
+    public bool MoveRange(SheetRange source, CellRef to)
+    {
+        var target = new SheetRange(to, new CellRef(to.Row + source.RowCount - 1, to.Col + source.ColCount - 1));
+        if (to == source.TopLeft || !InBounds(to) || !InBounds(target.Focus)) return false;
+
+        // What each cell the move writes holds afterwards: the cells it leaves are empty, then the moved inputs land,
+        // then the formulas the calculator rewrote (the moved ones among them, at their new place).
+        var inputs = new Dictionary<long, string>();
+        for (var index = 0; index < source.CellCount; index++) inputs[source.CellAt(index).Key] = "";
+        for (var index = 0; index < source.CellCount; index++)
+            inputs[target.CellAt(index).Key] = Document.GetCell(source.CellAt(index));
+        if (Document.Calculator is { } calculator)
+        {
+            foreach (var formula in calculator.Move(source, to)) inputs[formula.Cell.Key] = formula.Input;
+        }
+
+        var write = new SheetWrite(Document, Selected());
+        using (Document.BeginStep())
+        {
+            foreach (var (key, input) in inputs) write.Put(CellRef.FromKey(key), input);
+        }
+        return Landed(write, target, to);
     }
 
     // ---- the fill handle (Excel's little square) ---------------------------------------------
@@ -1183,38 +1243,29 @@ public sealed class SheetController : ISheetSurfaceModel
         bool swapped = false)
     {
         var down = target.TopRow > source.BottomRow || target.BottomRow < source.TopRow;
-        var lines = new Dictionary<int, SheetSeries>();
+        var lines = new Dictionary<int, SheetSeries?>();
         var write = new SheetWrite(Document, selectionBefore ?? Selected());
         var sourceRows = source.BottomRow - source.TopRow + 1;
         var sourceCols = source.RightCol - source.LeftCol + 1;
         using (Document.BeginStep())
         {
-            for (var row = target.TopRow; row <= target.BottomRow; row++)
+            for (var index = 0; index < target.CellCount; index++)
             {
-                for (var col = target.LeftCol; col <= target.RightCol; col++)
+                var cell = target.CellAt(index);
+                if (!InBounds(cell) || source.Contains(cell)) continue;
+                var line = down ? cell.Col : cell.Row;
+                if (series && !lines.ContainsKey(line)) lines[line] = Line(source, line, down, swapped);
+                var run = series ? lines[line] : null;
+                if (run is not null)
                 {
-                    var cell = new CellRef(row, col);
-                    if (!InBounds(cell) || source.Contains(cell)) continue;
-                    string value;
-                    if (series)
-                    {
-                        var line = down ? col : row;
-                        if (!lines.TryGetValue(line, out var run))
-                        {
-                            run = Line(source, line, down, swapped);
-                            lines[line] = run;
-                        }
-                        value = run.At(down ? row - source.TopRow : col - source.LeftCol);
-                    }
-                    else
-                    {
-                        var from = new CellRef(
-                            source.TopRow + Mod(row - source.TopRow, sourceRows),
-                            source.LeftCol + Mod(col - source.LeftCol, sourceCols));
-                        value = Document.GetCell(from);
-                    }
-                    write.Put(cell, value);
+                    write.Put(cell, run.At(down ? cell.Row - source.TopRow : cell.Col - source.LeftCol));
+                    continue;
                 }
+                // A copy, which is what a line of formulas always is: each formula as it reads at the cell it lands on.
+                var from = new CellRef(
+                    source.TopRow + Mod(cell.Row - source.TopRow, sourceRows),
+                    source.LeftCol + Mod(cell.Col - source.LeftCol, sourceCols));
+                write.Put(cell, Document.Relocated(Document.GetCell(from), from, cell));
             }
         }
         if (write.IsEmpty) return false;
@@ -1228,29 +1279,21 @@ public sealed class SheetController : ISheetSurfaceModel
     private static int Mod(int value, int size) => ((value % size) + size) % size;
 
     /// <summary>One line of <paramref name="source"/> along the fill — a column filled down or up, a row filled
-    /// across — as the series it continues.</summary>
-    private SheetSeries Line(SheetRange source, int line, bool down, bool swapped)
+    /// across — as the series it continues. Null for a line that holds a formula, which is copied and never continued as
+    /// a series of its results: Excel copies a formula, with its relative references moved to the cell it lands on.</summary>
+    private SheetSeries? Line(SheetRange source, int line, bool down, bool swapped)
     {
         var inputs = new List<string>();
         var values = new List<SheetValue>();
         var first = down ? source.TopRow : source.LeftCol;
         var last = down ? source.BottomRow : source.RightCol;
-        var claimed = false;
         for (var at = first; at <= last; at++)
         {
             var cell = down ? new CellRef(at, line) : new CellRef(line, at);
             var input = Document.GetCell(cell);
+            if (Document.Claims(input)) return null;
             inputs.Add(input);
             values.Add(Document.GetValue(cell));
-            if (Document.Calculator is { } calculator && input.Length > 0 && calculator.Claims(input)) claimed = true;
-        }
-        if (claimed)
-        {
-            // A line holding a formula is copied as it is written, never continued as a series of its results: Excel
-            // copies a formula, and moving its references along with it is the calculator's Relocate (slice 7c).
-            var texts = new List<SheetValue>();
-            foreach (var input in inputs) texts.Add(SheetValue.FromText(input));
-            return new SheetSeries(inputs, texts, Document.Reader, series: false);
         }
         return new SheetSeries(inputs, values, Document.Reader, !swapped);
     }
@@ -2049,28 +2092,12 @@ public sealed class SheetController : ISheetSurfaceModel
                 foreach (var snapshot in cells) Document.Restore(snapshot);
                 break;
             case SheetEditKind.InsertRows:
-                if (forward) Document.Shift(SheetAxis.Rows, edit.At, edit.Count);
-                else Document.Shift(SheetAxis.Rows, edit.At, -edit.Count);
-                break;
             case SheetEditKind.DeleteRows:
-                if (forward) Document.Shift(SheetAxis.Rows, edit.At, -edit.Count);
-                else
-                {
-                    Document.Shift(SheetAxis.Rows, edit.At, edit.Count);
-                    foreach (var snapshot in edit.Removed) Document.Restore(snapshot);
-                }
+                Restructured(edit, SheetAxis.Rows, forward);
                 break;
             case SheetEditKind.InsertCols:
-                if (forward) Document.Shift(SheetAxis.Cols, edit.At, edit.Count);
-                else Document.Shift(SheetAxis.Cols, edit.At, -edit.Count);
-                break;
             case SheetEditKind.DeleteCols:
-                if (forward) Document.Shift(SheetAxis.Cols, edit.At, -edit.Count);
-                else
-                {
-                    Document.Shift(SheetAxis.Cols, edit.At, edit.Count);
-                    foreach (var snapshot in edit.Removed) Document.Restore(snapshot);
-                }
+                Restructured(edit, SheetAxis.Cols, forward);
                 break;
             case SheetEditKind.ResizeRow:
                 Document.SetRowHeight(edit.At, forward ? edit.NewSize : edit.OldSize);
@@ -2078,6 +2105,31 @@ public sealed class SheetController : ISheetSurfaceModel
             case SheetEditKind.ResizeCol:
                 Document.SetColWidth(edit.At, forward ? edit.NewSize : edit.OldSize);
                 break;
+        }
+    }
+
+    /// <summary>
+    /// An insert or a delete done again or undone. The lines move WITHOUT the references following (they followed once,
+    /// when the user asked), and the formulas the step rewrote are put back as the edit recorded them: after the lines
+    /// have moved on redo, and before they move back on undo, since the snapshots stand where the cells stood after
+    /// the step. The cells a delete removed are restored where they stood.
+    /// </summary>
+    private void Restructured(SheetEdit edit, SheetAxis axis, bool forward)
+    {
+        var deleting = edit.Kind == SheetEditKind.DeleteRows || edit.Kind == SheetEditKind.DeleteCols;
+        var grows = deleting != forward;
+        if (!forward)
+        {
+            foreach (var snapshot in edit.Before) Document.Restore(snapshot);
+        }
+        Document.Shift(axis, edit.At, grows ? edit.Count : -edit.Count, null);
+        if (forward)
+        {
+            foreach (var snapshot in edit.After) Document.Restore(snapshot);
+        }
+        else if (deleting)
+        {
+            foreach (var snapshot in edit.Removed) Document.Restore(snapshot);
         }
     }
 

@@ -1,0 +1,204 @@
+using FluentAssertions;
+using Xunit;
+
+namespace eQuantic.UI.Conformance.Tests;
+
+/// <summary>
+/// References follow the grid in the browser's twin as they do in .NET (#989, 7c): the scenarios of the
+/// <c>spreadsheet-formulas</c> requirements, written as operation scripts, run over a <c>SheetController</c> with the
+/// formula calculator in .NET and in the twin, in four cultures, and every cell's input, what it shows and its value are
+/// compared after each step and after each undo and redo. The twin is built as an app's build builds it
+/// (<see cref="FormulaTwin"/>): the package's sources through eqc, the engine from the runtime. Not rows of
+/// <c>formulas.fixture.tsv</c>, whose workbook Excel saved and whose every row it must save again.
+/// <para>
+/// And agreement is not correctness (PROVING 9): a few of the answers both sides share are pinned to what the requirements
+/// say, so a probe that read both sides wrong in the same way still fails.
+/// </para>
+/// </summary>
+public class FormulaStructureTwinTests
+{
+    private static readonly string[] Cultures = ["en-US", "pt-BR", "de-DE", "fr-FR"];
+
+    private const string Reach = "StructureProbe.Run().Count.ToString()";
+
+    /// <summary>
+    /// The scripts, one per scenario, each an operation and its arguments. Cells are A1 addresses; <c>insert</c> and
+    /// <c>delete</c> take the axis, the 0-based line and the count; <c>fill</c> drags the handle from the selection to a
+    /// cell; <c>copy</c> and <c>cut</c> keep the clipboard's text for <c>paste</c>, and <c>pastetext</c> pastes other text.
+    /// </summary>
+    private const string Probe =
+        """
+        using System.Collections.Generic;
+        using System.Globalization;
+        using eQuantic.UI.Sheet;
+        using eQuantic.UI.Sheet.Formulas;
+
+        namespace Probe;
+
+        public sealed class StructureScript
+        {
+            private readonly SheetController _sheet = new SheetController(40, 12, new FormulaCalculator());
+            private string _clipboard = "";
+
+            private static CellRef Cell(string a1) => CellRef.ParseA1(a1)!.Value;
+
+            private static SheetRange Range(string text)
+            {
+                var ends = text.Split(':');
+                return ends.Length == 1 ? new SheetRange(Cell(ends[0])) : new SheetRange(Cell(ends[0]), Cell(ends[1]));
+            }
+
+            private static SheetAxis Axis(string text) => text == "rows" ? SheetAxis.Rows : SheetAxis.Cols;
+
+            /// <summary>What one operation did, as the answer it gave.</summary>
+            private string Do(string[] step)
+            {
+                var verb = step[0];
+                if (verb == "set") return _sheet.SetCell(Cell(step[1]), step[2]).ToString();
+                if (verb == "insert") { _sheet.Insert(Axis(step[1]), int.Parse(step[2]), int.Parse(step[3])); return "ok"; }
+                if (verb == "delete") { _sheet.Delete(Axis(step[1]), int.Parse(step[2]), int.Parse(step[3])); return "ok"; }
+                if (verb == "fill")
+                {
+                    _sheet.Selection = Range(step[1]);
+                    _sheet.BeginFill();
+                    _sheet.UpdateFill(Cell(step[2]));
+                    return _sheet.CommitFill().ToString();
+                }
+                if (verb == "filldown") { _sheet.Selection = Range(step[1]); return _sheet.FillDown().ToString(); }
+                if (verb == "fillright") { _sheet.Selection = Range(step[1]); return _sheet.FillRight().ToString(); }
+                if (verb == "ctrlenter")
+                {
+                    _sheet.Selection = Range(step[1]);
+                    _sheet.BeginEdit(step[2], SheetEditMode.Enter);
+                    return _sheet.FillSelectionWithEntry().ToString();
+                }
+                if (verb == "copy") { _sheet.Selection = Range(step[1]); _clipboard = _sheet.CopyText(); return _clipboard; }
+                if (verb == "cut") { _sheet.Selection = Range(step[1]); _clipboard = _sheet.Cut(); return _clipboard; }
+                if (verb == "paste") { _sheet.Selection = Range(step[1]); return _sheet.Paste(_clipboard).ToString(); }
+                if (verb == "pastetext") { _sheet.Selection = Range(step[1]); return _sheet.Paste(step[2]).ToString(); }
+                if (verb == "move") return _sheet.MoveRange(Range(step[1]), Cell(step[2])).ToString();
+                if (verb == "undo") return _sheet.Undo().ToString();
+                return _sheet.Redo().ToString();
+            }
+
+            /// <summary>Every cell of the corner of the sheet the scripts use that holds something: what it holds, what it
+            /// shows and what it means.</summary>
+            private string Cells()
+            {
+                var cells = "";
+                for (var row = 0; row < 16; row++)
+                {
+                    for (var col = 0; col < 8; col++)
+                    {
+                        var cell = new CellRef(row, col);
+                        var input = _sheet.Document.GetCell(cell);
+                        if (input.Length == 0) continue;
+                        var value = _sheet.Document.GetValue(cell);
+                        cells += cell.ToA1() + "{" + input + "|" + _sheet.Document.Shown(cell) + "|" + value.Kind + "|"
+                            + value.Number.ToString("G17", CultureInfo.InvariantCulture) + "|" + value.Error + "} ";
+                    }
+                }
+                return cells;
+            }
+
+            /// <summary>The script's answers: for each step, what it said and what the sheet held after it.</summary>
+            public void Run(string[][] script, List<string> answers)
+            {
+                for (var i = 0; i < script.Length; i++)
+                    answers.Add(script[i][0] + " " + Do(script[i]) + " :: " + Cells());
+            }
+        }
+
+        public static class StructureProbe
+        {
+            private static readonly string[][][] Scripts =
+            [
+                // An insert moves references; a band at a range's first row moves it, one after its last leaves it.
+                [["set", "A5", "4"], ["set", "B1", "=A5"], ["set", "C1", "=$A$5"], ["set", "D1", "=SUM(A2:A10)"],
+                    ["insert", "rows", "2", "2"], ["undo"], ["insert", "rows", "1", "1"], ["undo"], ["insert", "rows", "10", "1"], ["undo"], ["redo"]],
+                // A deleted cell is #REF!, a range shrinks, one wholly deleted is #REF!, and an undo gives back the text.
+                [["set", "A5", "4"], ["set", "B1", "=A5+1"], ["set", "D1", "=SUM(A2:A10)"], ["set", "E1", "=SUM(B2:B3)"],
+                    ["delete", "rows", "4", "1"], ["undo"], ["redo"], ["undo"], ["delete", "rows", "3", "2"], ["delete", "rows", "1", "2"],
+                    ["undo"], ["undo"], ["redo"], ["redo"], ["undo"]],
+                // A formula moves with its row, and columns follow too.
+                [["set", "A5", "4"], ["set", "C5", "=A5*2"], ["set", "A1", "=C2"], ["set", "A2", "=SUM(B:C)"], ["set", "A3", "=SUM(2:3)"],
+                    ["insert", "rows", "2", "1"], ["insert", "cols", "1", "1"], ["delete", "cols", "3", "1"], ["undo"], ["undo"], ["undo"], ["redo"]],
+                // A fill down and across keeps anchors and shifts what is relative; the chords do the same.
+                [["set", "A1", "3"], ["set", "B1", "=A1*2"], ["set", "C1", "=$A$1*A1+A$1+$A1"],
+                    ["fill", "B1", "B3"], ["fill", "C1", "D1"], ["undo"], ["filldown", "B1:B5"], ["fillright", "B1:E1"], ["undo"], ["redo"]],
+                // Ctrl+Enter writes the formula as if copied to each cell, and a formula filled off the grid is #REF!.
+                [["set", "A1", "1"], ["ctrlenter", "B1:B3", "=A1"], ["undo"], ["redo"], ["set", "B2", "=A1"], ["copy", "B2"], ["paste", "A1"], ["undo"]],
+                // A copy puts on the clipboard what the cells show; the sheet's own paste relocates, any other text is typed.
+                [["set", "A1", "7"], ["set", "C1", "=A1"], ["set", "D1", "=\"a\"&A1"], ["copy", "C1"], ["paste", "C5"], ["pastetext", "C6", "=A1"],
+                    ["copy", "C1:D1"], ["paste", "F3"], ["undo"], ["undo"], ["redo"]],
+                // A cut and its paste keep the formula, and a moved range takes its references along, in one step.
+                [["set", "A1", "5"], ["set", "B1", "=A1"], ["set", "C1", "=A1*2"], ["move", "A1", "D4"], ["move", "C1", "C5"], ["undo"], ["undo"], ["redo"],
+                    ["cut", "B1"], ["paste", "B7"], ["move", "D4:D5", "F6"], ["undo"]],
+            ];
+
+            public static List<string> Run()
+            {
+                var answers = new List<string>();
+                for (var i = 0; i < Scripts.Length; i++)
+                {
+                    answers.Add("script " + i);
+                    new StructureScript().Run(Scripts[i], answers);
+                }
+                return answers;
+            }
+        }
+        """;
+
+    private static FormulaTwin Twin() => new(Reach, ("StructureProbe.cs", Probe));
+
+    [SkippableFact]
+    public void TheScenarios_HoldTheSameInTheTwin_AsInDotNet_AfterEveryStepAndEveryUndo()
+    {
+        using var twin = Twin();
+        var inDotNet = twin.DotNetAnswers("StructureProbe", Cultures);
+        var inTwin = twin.TwinAnswers("StructureProbe", Cultures);
+
+        foreach (var culture in Cultures)
+        {
+            inDotNet[culture].Length.Should().BeGreaterThan(60, $".NET answered every step in {culture}");
+            inTwin[culture].Should().HaveCount(inDotNet[culture].Length, $"the twin answered every step in {culture}");
+            var diverging = inDotNet[culture]
+                .Select((expected, index) => (Index: index, Expected: expected, Actual: inTwin[culture][index]))
+                .Where(step => step.Expected != step.Actual)
+                .Select(step => $"{culture} #{step.Index}\n  .NET: {step.Expected}\n  twin: {step.Actual}")
+                .ToList();
+            string.Join("\n", diverging).Should().BeEmpty($"every step leaves the sheet as .NET leaves it, in {culture}");
+        }
+    }
+
+    /// <summary>Agreement is not correctness: what both sides hold after a step is what the requirements say.</summary>
+    [SkippableTheory]
+    [InlineData(0, 4, "B1{=A7|4|Number|4|None}")]
+    [InlineData(0, 4, "C1{=$A$7|")]
+    [InlineData(0, 4, "D1{=SUM(A2:A12)|")]
+    [InlineData(0, 6, "D1{=SUM(A3:A11)|")]
+    [InlineData(0, 8, "D1{=SUM(A2:A10)|")]
+    [InlineData(1, 4, "B1{=#REF!+1|#REF!|Error|0|Reference}")]
+    [InlineData(1, 5, "B1{=A5+1|5|Number|5|None}")]
+    [InlineData(1, 8, "D1{=SUM(A2:A8)|")]
+    [InlineData(1, 9, "E1{=SUM(#REF!)|#REF!|Error|0|Reference}")]
+    [InlineData(2, 5, "C6{=A6*2|8|Number|8|None}")]
+    [InlineData(3, 3, "B3{=A3*2|")]
+    [InlineData(3, 4, "D1{=$A$1*B1+B$1+$A1|")]
+    [InlineData(4, 1, "B3{=A3|")]
+    [InlineData(4, 6, "A1{=#REF!|#REF!|Error|0|Reference}")]
+    [InlineData(5, 3, "copy 7 :: ")]
+    [InlineData(5, 4, "C5{=A5|")]
+    [InlineData(5, 5, "C6{=A1|7|Number|7|None}")]
+    [InlineData(6, 3, "B1{=D4|5|Number|5|None}")]
+    [InlineData(6, 4, "C5{=D4*2|10|Number|10|None}")]
+    public void TheAnswersTheTwoSidesShare_AreWhatTheRequirementsSay(int script, int step, string fragment)
+    {
+        using var twin = Twin();
+        var answers = twin.DotNetAnswers("StructureProbe", ["en-US"])["en-US"];
+
+        var at = Array.IndexOf(answers, "script " + script) + 1 + step;
+
+        answers[at].Should().Contain(fragment, $"script {script}, step {step}");
+    }
+}

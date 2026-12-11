@@ -184,7 +184,7 @@ public sealed class SheetDocument
     public string Entered(CellRef cell)
     {
         var input = GetCell(cell);
-        return input.Length > 0 && _calculator is { } calculator && calculator.Claims(input) ? calculator.Display(input) : input;
+        return Claims(input) ? _calculator!.Display(input) : input;
     }
 
     /// <summary>What <paramref name="cell"/>'s input means; <see cref="SheetValue.Empty"/> when it holds nothing.</summary>
@@ -202,7 +202,7 @@ public sealed class SheetDocument
         if (GetCell(cell) == input) return;
         using var step = BeginStep();
         if (_calculator is { } calculator) calculator.Bind(cell, input);
-        var open = input.Length > 0 && _calculator is { } claiming && claiming.Claims(input);
+        var open = Claims(input);
         Store(cell, input, input.Length == 0 || open ? SheetValue.Empty : Reader.Read(input), open);
     }
 
@@ -226,13 +226,28 @@ public sealed class SheetDocument
     public string Shown(CellRef cell)
     {
         var input = GetCell(cell);
-        return input.Length > 0 && _calculator is { } calculator && calculator.Claims(input)
-            ? Reader.Write(GetValue(cell))
-            : input;
+        return Claims(input) ? Reader.Write(GetValue(cell)) : input;
     }
+
+    /// <summary>Whether the calculator claims <paramref name="input"/>: a sheet without one claims none.</summary>
+    internal bool Claims(string input) => input.Length > 0 && _calculator is { } calculator && calculator.Claims(input);
+
+    /// <summary><paramref name="input"/> as it reads written into <paramref name="to"/> when it was held at
+    /// <paramref name="from"/>: a claimed input has its relative references moved by the distance between the cells (a
+    /// fill, a copy, Ctrl+Enter), any other is the same.</summary>
+    internal string Relocated(string input, CellRef from, CellRef to) =>
+        Claims(input) ? _calculator!.Relocate(input, from, to) : input;
 
     /// <summary>A cell's input and value, captured for undo.</summary>
     public SheetCellSnapshot Snapshot(CellRef cell) => new(cell, GetCell(cell), GetValue(cell));
+
+    /// <summary>What the cells <paramref name="edit"/> recorded as they were hold now, once the step that wrote them has
+    /// ended: the edit's second half, which includes the values the step computed, so a redo puts back what was
+    /// computed and not what was written.</summary>
+    internal void Settle(SheetEdit edit)
+    {
+        foreach (var snapshot in edit.Before) edit.After.Add(Snapshot(snapshot.Cell));
+    }
 
     /// <summary>Puts a cell back as a snapshot captured it, its value as it was read then.</summary>
     internal void Restore(SheetCellSnapshot snapshot) => SetValue(snapshot.Cell, snapshot.Input, snapshot.Value);
@@ -357,12 +372,18 @@ public sealed class SheetDocument
     /// <summary>
     /// Shifts every populated cell and size of <paramref name="axis"/> to make room for (or close over) inserted or
     /// deleted lines at <paramref name="at"/>, a row or a column: positive <paramref name="delta"/> inserts, negative
-    /// deletes. The REMOVED band's cells are returned so the edit can restore them on undo.
+    /// deletes. When <paramref name="followed"/> is given the references follow, which is the user's step: the
+    /// calculator rewrites the formulas that read what moved, the edit records the removed band's cells and what each
+    /// rewritten formula held before (<see cref="Settle"/> records what it holds after). An undo and a redo pass none:
+    /// they move the cells and put the recorded formulas back, never deriving a text from what the step wrote, so an
+    /// undone delete gives back <c>=A5</c> and not <c>=#REF!</c>.
     /// </summary>
-    internal List<SheetCellSnapshot> Shift(SheetAxis axis, int at, int delta)
+    internal void Shift(SheetAxis axis, int at, int delta, SheetEdit? followed)
     {
         var rows = axis == SheetAxis.Rows;
         using var step = BeginStep();
+        IReadOnlyList<SheetCellInput> rewritten = new List<SheetCellInput>();
+        if (followed is not null && _calculator is { } calculator) rewritten = calculator.Shift(new SheetShift(axis, at, delta));
         var removed = new List<SheetCellSnapshot>();
         var moved = new List<SheetCellSnapshot>();
         foreach (var key in _cells.Keys)
@@ -391,7 +412,13 @@ public sealed class SheetDocument
         }
         SizeVersion++;
         Version++;
-        return removed;
+        if (followed is null) return;
+        followed.Removed.AddRange(removed);
+        foreach (var formula in rewritten)
+        {
+            followed.Before.Add(Snapshot(formula.Cell));
+            SetCell(formula.Cell, formula.Input);
+        }
     }
 
     /// <summary>Takes the removed band's cells out and moves the others by <paramref name="rows"/> and

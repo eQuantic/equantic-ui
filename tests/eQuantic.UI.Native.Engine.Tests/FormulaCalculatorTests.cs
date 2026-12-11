@@ -506,8 +506,9 @@ public class FormulaCalculatorTests(ITestOutputHelper output)
     [Fact]
     public void TheFillHandleOverFormulas_CopiesThem_NeverASeriesOfTheirResults()
     {
-        // Until references follow a fill (7c), a formula is copied as it is written: continuing the line's results,
-        // 2 and 4, as a series would replace the formulas with 6 and 8.
+        // A formula is copied, never continued as a series: continuing the line's results, 2 and 4, as a series would
+        // replace the formulas with 6 and 8. These read no cell, so the copy is the same text (FormulaStructureTests
+        // holds the ones whose references move).
         var sheet = new SheetController(100, 10, new FormulaCalculator(new FormulaTestSupport().Catalog));
         sheet.Document.SetCell(At("B2"), "=1+1");
         sheet.Document.SetCell(At("B3"), "=2+2");

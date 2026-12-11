@@ -1,7 +1,5 @@
 using System.Globalization;
-using System.Runtime.Loader;
 using System.Text;
-using System.Text.Json;
 using eQuantic.UI.Native.Engine.Tests;
 using FluentAssertions;
 using Xunit;
@@ -32,8 +30,8 @@ public class FormulaTwinConformanceTests
     {
         var table = FormulaFixtureTable.Load();
         using var twin = new FormulaTwin(Reach, ("FormulaProbe.cs", ProbeOf(table)));
-        var inTwin = TwinAnswers(twin);
-        var inDotNet = DotNetAnswers(twin);
+        var inTwin = twin.TwinAnswers("FormulaProbe", Cultures);
+        var inDotNet = twin.DotNetAnswers("FormulaProbe", Cultures);
 
         foreach (var culture in Cultures)
         {
@@ -61,7 +59,7 @@ public class FormulaTwinConformanceTests
         using var twin = new FormulaTwin(Reach, ("FormulaProbe.cs", ProbeOf(table)));
         var index = table.Cases.ToList().FindIndex(fixture => fixture.Id == id);
 
-        var answers = TwinAnswers(twin);
+        var answers = twin.TwinAnswers("FormulaProbe", Cultures);
 
         foreach (var culture in Cultures)
             answers[culture][index].Should().StartWith(startsWith, $"{id} in {culture}");
@@ -127,35 +125,4 @@ public class FormulaTwinConformanceTests
         text.Append("\n");
         return text.ToString();
     }
-
-    /// <summary>The probe run in .NET, in each culture: the assembly the solution made of the same sources.</summary>
-    private static Dictionary<string, string[]> DotNetAnswers(FormulaTwin twin)
-    {
-        var context = new AssemblyLoadContext("FormulaProbe", isCollectible: true);
-        var package = twin.Solution.AssemblyOf(FormulaTwin.Package);
-        context.Resolving += (_, name) => name.Name == FormulaTwin.Package ? context.LoadFromAssemblyPath(package) : null;
-        var before = CultureInfo.CurrentCulture;
-        try
-        {
-            var probe = context.LoadFromAssemblyPath(twin.Solution.AssemblyOf("Probe")).GetType("Probe.FormulaProbe")!;
-            var answers = new Dictionary<string, string[]>();
-            foreach (var culture in Cultures)
-            {
-                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
-                answers[culture] = ((List<string>)probe.GetMethod("Run")!.Invoke(null, null)!).ToArray();
-            }
-            return answers;
-        }
-        finally
-        {
-            CultureInfo.CurrentCulture = before;
-            context.Unload();
-        }
-    }
-
-    /// <summary>The probe run under Bun, in each culture, over the modules the app's build wrote.</summary>
-    private static Dictionary<string, string[]> TwinAnswers(FormulaTwin twin) =>
-        Cultures.ToDictionary(culture => culture, culture => JsonSerializer.Deserialize<string[]>(
-            twin.Run("run-" + culture, "import { FormulaProbe } from './out/FormulaProbe.js';\n",
-                "console.log(JSON.stringify(FormulaProbe.run()));\n", culture))!);
 }

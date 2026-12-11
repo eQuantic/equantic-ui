@@ -3,7 +3,6 @@ import { $eq, CellRef, SheetDocument, SheetEdit, SheetRange, SheetSelection } fr
 export class SheetWrite {
     constructor(document: SheetDocument, selectionBefore: SheetSelection) {
         this._document = null!;
-        this._written = [];
         this.edit = null!;
         this._document = document;
         let $n0: SheetEdit; 
@@ -11,7 +10,6 @@ export class SheetWrite {
     }
 
     _document!: SheetDocument;
-    _written!: CellRef[];
     edit!: SheetEdit;
 
     get isEmpty(): boolean {
@@ -23,17 +21,18 @@ export class SheetWrite {
         if (old.input === input) return;
         this._document.setCell(cell, input);
         $eq.collections.listAdd(this.edit.before, old);
-        $eq.collections.listAdd(this._written, cell);
     }
 
-    putRange(range: SheetRange, input: string) {
-        for (let row = range.topRow; row <= range.bottomRow; row = row + 1 | 0) {
-            for (let col = range.leftCol; col <= range.rightCol; col = col + 1 | 0) this.put(new CellRef(row, col), input);
+    putRange(range: SheetRange, input: string, from: CellRef | null = null) {
+        for (let index = 0; index < range.cellCount; index = index + 1 | 0) {
+            let cell = range.cellAt(index);
+            let source: any; 
+            this.put(cell, (source = from) != null ? this._document.relocated(input, source, cell) : input);
         }
     }
 
     settle() {
-        for (const cell of $eq.collections.listWalk(this._written)) $eq.collections.listAdd(this.edit.after, this._document.snapshot(cell));
+        return this._document.settle(this.edit);
     }
 
     toString(): string {

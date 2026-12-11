@@ -231,6 +231,7 @@ export { ServerValidationException } from './ServerValidationException';
 export { SheetCellInput } from './SheetCellInput';
 export { SheetCellSnapshot } from './SheetCellSnapshot';
 export { SheetController } from './SheetController';
+export { SheetCopy } from './SheetCopy';
 export { SheetDocument } from './SheetDocument';
 export { SheetEdit } from './SheetEdit';
 export { SheetEntryLanguage } from './SheetEntryLanguage';

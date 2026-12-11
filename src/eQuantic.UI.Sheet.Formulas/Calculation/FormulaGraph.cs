@@ -100,6 +100,15 @@ internal sealed class FormulaGraph
         if (vertex.Idle) _vertices.Remove(vertex.Key);
     }
 
+    /// <summary>The cells that hold a formula that was read, in no order.</summary>
+    public List<FormulaVertex> Formulas()
+    {
+        var found = new List<FormulaVertex>();
+        foreach (var vertex in _vertices.Values)
+            if (vertex.Formula is not null) found.Add(vertex);
+        return found;
+    }
+
     /// <summary>The cells on a cycle as the walks so far found them, in no order.</summary>
     public List<FormulaVertex> Cyclic()
     {

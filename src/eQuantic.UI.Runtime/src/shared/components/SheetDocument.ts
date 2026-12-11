@@ -1,4 +1,4 @@
-import { $eq, $SheetAxisValue, CellRef, SheetCellSnapshot, SheetSpans, SheetStep, SheetValue, SheetValueReader } from "../runtime-exports";
+import { $eq, $SheetAxisValue, CellRef, SheetCellInput, SheetCellSnapshot, SheetEdit, SheetShift, SheetSpans, SheetStep, SheetValue, SheetValueReader } from "../runtime-exports";
 
 export class SheetDocument {
     constructor(rows: number = 1000, cols: number = 26) {
@@ -147,8 +147,7 @@ export class SheetDocument {
 
     entered(cell: CellRef) {
         let input = this.getCell(cell);
-        let calculator: any; 
-        return input.length > 0 && (calculator = this._calculator) != null && calculator.claims(input) ? calculator.display(input) : input;
+        return this.claims(input) ? (this._calculator!).display(input) : input;
     }
 
     getValue(cell: CellRef) {
@@ -162,8 +161,7 @@ export class SheetDocument {
         try {
             let calculator: any; 
             if ((calculator = this._calculator) != null) calculator.bind(cell, input);
-            let claiming: any; 
-            let open = input.length > 0 && (claiming = this._calculator) != null && claiming.claims(input);
+            let open = this.claims(input);
             this.store(cell, input, input.length === 0 || open ? SheetValue.empty : this.reader.read(input), open);
         } finally {
             if (step && typeof step.dispose === 'function') {
@@ -189,12 +187,24 @@ export class SheetDocument {
 
     shown(cell: CellRef) {
         let input = this.getCell(cell);
+        return this.claims(input) ? this.reader.write(this.getValue(cell)) : input;
+    }
+
+    claims(input: string) {
         let calculator: any; 
-        return input.length > 0 && (calculator = this._calculator) != null && calculator.claims(input) ? this.reader.write(this.getValue(cell)) : input;
+        return input.length > 0 && (calculator = this._calculator) != null && calculator.claims(input);
+    }
+
+    relocated(input: string, from: CellRef, to: CellRef) {
+        return this.claims(input) ? (this._calculator!).relocate(input, from, to) : input;
     }
 
     snapshot(cell: CellRef) {
         return new SheetCellSnapshot(cell, this.getCell(cell), this.getValue(cell));
+    }
+
+    settle(edit: SheetEdit) {
+        for (const snapshot of $eq.collections.listWalk(edit.before)) $eq.collections.listAdd(edit.after, this.snapshot(snapshot.cell));
     }
 
     restore(snapshot: SheetCellSnapshot) {
@@ -283,10 +293,13 @@ export class SheetDocument {
         return this._cells.has(cell.key);
     }
 
-    shift(axis: $SheetAxisValue, at: number, delta: number) {
+    shift(axis: $SheetAxisValue, at: number, delta: number, followed: SheetEdit | null) {
         let rows = axis === 'rows';
         const step = this.beginStep();
         try {
+            let rewritten: SheetCellInput[] = [];
+            let calculator: any; 
+            if (!(followed == null) && (calculator = this._calculator) != null) rewritten = calculator.shift(new SheetShift(axis, at, delta));
             let removed: SheetCellSnapshot[] = [];
             let moved: SheetCellSnapshot[] = [];
             for (const key of this._cells.keys()) {
@@ -309,7 +322,12 @@ export class SheetDocument {
             }
             this.sizeVersion = this.sizeVersion + 1 | 0;
             this.version = this.version + 1 | 0;
-            return removed;
+            if (followed == null) return;
+            $eq.collections.addRange(followed.removed, removed);
+            for (const formula of $eq.collections.sequenceWalk(rewritten)) {
+                $eq.collections.listAdd(followed.before, this.snapshot(formula.cell));
+                this.setCell(formula.cell, formula.input);
+            }
         } finally {
             if (step && typeof step.dispose === 'function') {
                 step.dispose();
