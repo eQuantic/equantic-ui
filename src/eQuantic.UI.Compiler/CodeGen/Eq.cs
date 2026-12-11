@@ -594,6 +594,9 @@ public static class Eq
     /// <summary>A culture's <c>DateTimeFormatInfo</c>, the page's or (handed true) the invariant one's: the object the
     /// culture travels as, whose separators are read by .NET's names (#1969).</summary>
     public const string DateTimeFormat = "$eq.text.dateTimeFormat";
+    /// <summary>A culture's <c>TextInfo</c>, the page's or (handed true) the invariant one's: the object the culture
+    /// travels as, whose list separator is read by .NET's name.</summary>
+    public const string TextInfo = "$eq.text.textInfo";
     /// <summary><c>List&lt;T&gt;.RemoveAt</c> and <c>IList&lt;T&gt;.RemoveAt</c>: the index checked as .NET checks it (#1160).</summary>
     public const string ListRemoveAt = "$eq.collections.listRemoveAt";
     /// <summary><c>List&lt;T&gt;.RemoveRange</c>: the range checked as .NET checks it (#1160).</summary>

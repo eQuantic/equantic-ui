@@ -8,12 +8,13 @@ namespace eQuantic.UI.Conformance.Tests;
 /// gap (#2208, 7b of #989): a double written with fifteen significant digits (Excel's precision, and what its
 /// <c>ROUND</c> and its General format read), rounding away from zero, and a comparison of two texts that ignores
 /// case cross to the browser and answer what .NET answers, in the invariant culture and in the cultures the
-/// formula engine is pinned in. The fourth, the culture's list separator (what <c>=SUM(1,5;2)</c> is typed with in
-/// pt-BR), does NOT cross yet: the build refuses it (<see cref="TheListSeparator_IsRefusedByTheBuildUntilTheCultureDataCarriesIt"/>).
+/// formula engine is pinned in, de-CH among them. The fourth, the culture's list separator (what <c>=SUM(1,5;2)</c>
+/// is typed with in pt-BR), crosses as the culture's own answer, never derived from its decimal separator: de-CH
+/// writes a decimal point and lists with <c>;</c>.
 /// </summary>
 public class FormulaPrimitivesConformanceTests
 {
-    public static readonly string?[] Cultures = [null, "en-US", "pt-BR", "de-DE", "fr-FR"];
+    public static readonly string?[] Cultures = [null, "en-US", "pt-BR", "de-DE", "de-CH", "fr-FR"];
 
     private static readonly string[] Cases =
     [
@@ -98,6 +99,21 @@ public class FormulaPrimitivesConformanceTests
         words.Sort((a, b) => string.Compare(a, b, StringComparison.OrdinalIgnoreCase));
         return string.Join(",", words.Select(word => word.ToLowerInvariant()));
         """,
+
+        // The culture's list separator, read as .NET answers it: the page's, and the invariant culture's on any page.
+        // de-CH is where it does not follow the decimal separator (a point, and `;`).
+        """
+        return System.Globalization.CultureInfo.CurrentCulture.TextInfo.ListSeparator;
+        """,
+        """
+        return System.Globalization.CultureInfo.InvariantCulture.TextInfo.ListSeparator;
+        """,
+        // Beside the separators it must not be taken for, and held in a variable.
+        """
+        var text = System.Globalization.CultureInfo.CurrentCulture.TextInfo;
+        var number = System.Globalization.CultureInfo.CurrentCulture.NumberFormat;
+        return text.ListSeparator + "|" + number.NumberDecimalSeparator + "|" + number.NumberGroupSeparator;
+        """,
     ];
 
     public static IEnumerable<object?[]> CasesInEveryCulture() =>
@@ -110,19 +126,4 @@ public class FormulaPrimitivesConformanceTests
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertStatementsSameAsDotNet(statements, culture: culture);
     }
-
-    /// <summary>
-    /// <c>CultureInfo.CurrentCulture.TextInfo.ListSeparator</c> has no translation (EQ2004): the member is not one the
-    /// browser reads by its own name (<c>PlatformMemberRead</c>), and the culture data a page boots with
-    /// (<c>CultureFormatBridge</c>, <c>utils/culture.ts</c>) carries no <c>TextInfo</c>. The formula engine needs it
-    /// to show and read the culture's argument separator, so the gap is the transpiler's to close, never the
-    /// engine's to work around (a separator guessed from the decimal one is wrong for a culture that differs). When
-    /// the translation lands this test fails: move these statements into <see cref="Cases"/>, which then prove
-    /// the browser answers as .NET does in every culture.
-    /// </summary>
-    [Theory]
-    [InlineData("return System.Globalization.CultureInfo.CurrentCulture.TextInfo.ListSeparator;")]
-    [InlineData("return System.Globalization.CultureInfo.InvariantCulture.TextInfo.ListSeparator;")]
-    public void TheListSeparator_IsRefusedByTheBuildUntilTheCultureDataCarriesIt(string statements) =>
-        ConformanceRunner.AssertStatementsRefusedByTheBuild(statements, "EQ2004");
 }

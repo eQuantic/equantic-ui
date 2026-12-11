@@ -1,0 +1,7 @@
+#nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.TextInfo = "$eq.text.textInfo" -> string!
+eQuantic.UI.Compiler.CodeGen.Strategies.Primitives.TextInfoStrategy
+eQuantic.UI.Compiler.CodeGen.Strategies.Primitives.TextInfoStrategy.CanConvert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> bool
+eQuantic.UI.Compiler.CodeGen.Strategies.Primitives.TextInfoStrategy.ConvertIr(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
+eQuantic.UI.Compiler.CodeGen.Strategies.Primitives.TextInfoStrategy.Priority.get -> int
+eQuantic.UI.Compiler.CodeGen.Strategies.Primitives.TextInfoStrategy.TextInfoStrategy() -> void
