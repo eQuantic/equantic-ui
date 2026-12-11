@@ -1297,11 +1297,22 @@ public sealed class SheetController : ISheetSurfaceModel
         var values = new List<SheetValue>();
         var first = down ? source.TopRow : source.LeftCol;
         var last = down ? source.BottomRow : source.RightCol;
+        var claimed = false;
         for (var at = first; at <= last; at++)
         {
             var cell = down ? new CellRef(at, line) : new CellRef(line, at);
-            inputs.Add(Document.GetCell(cell));
+            var input = Document.GetCell(cell);
+            inputs.Add(input);
             values.Add(Document.GetValue(cell));
+            if (Document.Calculator is { } calculator && input.Length > 0 && calculator.Claims(input)) claimed = true;
+        }
+        if (claimed)
+        {
+            // A line holding a formula is copied as it is written, never continued as a series of its results: Excel
+            // copies a formula, and moving its references along with it is the calculator's Relocate (slice 7c).
+            var texts = new List<SheetValue>();
+            foreach (var input in inputs) texts.Add(SheetValue.FromText(input));
+            return new SheetSeries(inputs, texts, Document.Reader, series: false);
         }
         return new SheetSeries(inputs, values, Document.Reader, !swapped);
     }

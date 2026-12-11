@@ -1014,10 +1014,19 @@ export class SheetController {
         let values: SheetValue[] = [];
         let first = down ? source.topRow : source.leftCol;
         let last = down ? source.bottomRow : source.rightCol;
+        let claimed = false;
         for (let at = first; at <= last; at = at + 1 | 0) {
             let cell = down ? new CellRef(at, line) : new CellRef(line, at);
-            $eq.collections.listAdd(inputs, this.document.getCell(cell));
+            let input = this.document.getCell(cell);
+            $eq.collections.listAdd(inputs, input);
             $eq.collections.listAdd(values, this.document.getValue(cell));
+            let calculator: any; 
+            if ((calculator = this.document.calculator) != null && input.length > 0 && calculator.claims(input)) claimed = true;
+        }
+        if (claimed) {
+            let texts: SheetValue[] = [];
+            for (const input of $eq.collections.listWalk(inputs)) $eq.collections.listAdd(texts, SheetValue.fromText(input));
+            return new SheetSeries(inputs, texts, this.document.reader, false);
         }
         return new SheetSeries(inputs, values, this.document.reader, !swapped);
     }

@@ -502,4 +502,22 @@ public class FormulaCalculatorTests(ITestOutputHelper output)
 
         document.GetValue(At("A1")).Should().Be(Number(2));
     }
+
+    [Fact]
+    public void TheFillHandleOverFormulas_CopiesThem_NeverASeriesOfTheirResults()
+    {
+        // Until references follow a fill (7c), a formula is copied as it is written: continuing the line's results,
+        // 2 and 4, as a series would replace the formulas with 6 and 8.
+        var sheet = new SheetController(100, 10, new FormulaCalculator(new FormulaTestSupport().Catalog));
+        sheet.Document.SetCell(At("B2"), "=1+1");
+        sheet.Document.SetCell(At("B3"), "=2+2");
+        sheet.Selection = new SheetRange(At("B2"), At("B3"));
+        sheet.BeginFill();
+        sheet.UpdateFill(At("B5"));
+        sheet.CommitFill().Should().BeTrue();
+
+        sheet.Document.GetCell(At("B4")).Should().Be("=1+1");
+        sheet.Document.GetCell(At("B5")).Should().Be("=2+2");
+        sheet.Document.GetValue(At("B5")).Should().Be(Number(4));
+    }
 }
