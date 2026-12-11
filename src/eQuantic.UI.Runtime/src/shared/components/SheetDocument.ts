@@ -1,4 +1,4 @@
-import { $eq, CellRef, SheetCellSnapshot, SheetSpans, SheetStep, SheetValue, SheetValueReader } from "../runtime-exports";
+import { $eq, $SheetAxisValue, CellRef, SheetCellSnapshot, SheetSpans, SheetStep, SheetValue, SheetValueReader } from "../runtime-exports";
 
 export class SheetDocument {
     constructor(rows: number = 1000, cols: number = 26) {
@@ -283,50 +283,30 @@ export class SheetDocument {
         return this._cells.has(cell.key);
     }
 
-    shiftRows(atRow: number, delta: number) {
+    shift(axis: $SheetAxisValue, at: number, delta: number) {
+        let rows = axis === 'rows';
         const step = this.beginStep();
         try {
             let removed: SheetCellSnapshot[] = [];
             let moved: SheetCellSnapshot[] = [];
             for (const key of this._cells.keys()) {
                 let cell = CellRef.fromKey(key);
-                if (cell.row < atRow) continue;
-                if (delta < 0 && cell.row < (atRow - delta | 0)) {
+                let line = rows ? cell.row : cell.col;
+                if (line < at) continue;
+                if (delta < 0 && line < (at - delta | 0)) {
                     $eq.collections.listAdd(removed, this.snapshot(cell));
                     continue;
                 }
                 $eq.collections.listAdd(moved, this.snapshot(cell));
             }
-            this.move(removed, moved, delta, 0);
-            SheetDocument.shiftSizes(this._rowHeights, atRow, delta);
-            this.rows = Math.max(1, this.rows + delta | 0);
-            this.sizeVersion = this.sizeVersion + 1 | 0;
-            this.version = this.version + 1 | 0;
-            return removed;
-        } finally {
-            if (step && typeof step.dispose === 'function') {
-                step.dispose();
+            this.move(removed, moved, rows ? delta : 0, rows ? 0 : delta);
+            if (rows) {
+                SheetDocument.shiftSizes(this._rowHeights, at, delta);
+                this.rows = Math.max(1, this.rows + delta | 0);
+            } else {
+                SheetDocument.shiftSizes(this._colWidths, at, delta);
+                this.cols = Math.max(1, Math.min(this.cols + delta | 0, 16384));
             }
-        }
-    }
-
-    shiftCols(atCol: number, delta: number) {
-        const step = this.beginStep();
-        try {
-            let removed: SheetCellSnapshot[] = [];
-            let moved: SheetCellSnapshot[] = [];
-            for (const key of this._cells.keys()) {
-                let cell = CellRef.fromKey(key);
-                if (cell.col < atCol) continue;
-                if (delta < 0 && cell.col < (atCol - delta | 0)) {
-                    $eq.collections.listAdd(removed, this.snapshot(cell));
-                    continue;
-                }
-                $eq.collections.listAdd(moved, this.snapshot(cell));
-            }
-            this.move(removed, moved, 0, delta);
-            SheetDocument.shiftSizes(this._colWidths, atCol, delta);
-            this.cols = Math.max(1, Math.min(this.cols + delta | 0, 16384));
             this.sizeVersion = this.sizeVersion + 1 | 0;
             this.version = this.version + 1 | 0;
             return removed;
@@ -338,20 +318,8 @@ export class SheetDocument {
     }
 
     move(removed: SheetCellSnapshot[], moved: SheetCellSnapshot[], rows: number, cols: number) {
-        for (const snapshot of $eq.collections.listWalk(removed)) {
-            this._cells.delete(snapshot.cell.key);
-            this._values.delete(snapshot.cell.key);
-            let calculator: any; 
-            if ((calculator = this._calculator) != null) calculator.bind(snapshot.cell, '');
-            this.touch(snapshot.cell, false);
-        }
-        for (const snapshot of $eq.collections.listWalk(moved)) {
-            this._cells.delete(snapshot.cell.key);
-            this._values.delete(snapshot.cell.key);
-            let calculator: any; 
-            if ((calculator = this._calculator) != null) calculator.bind(snapshot.cell, '');
-            this.touch(snapshot.cell, false);
-        }
+        for (const snapshot of $eq.collections.listWalk(removed)) this.vacate(snapshot.cell);
+        for (const snapshot of $eq.collections.listWalk(moved)) this.vacate(snapshot.cell);
         for (const snapshot of $eq.collections.listWalk(moved)) {
             let to = new CellRef(snapshot.cell.row + rows | 0, snapshot.cell.col + cols | 0);
             $eq.mapSet(this._cells, to.key, snapshot.input);
@@ -360,6 +328,14 @@ export class SheetDocument {
             if ((calculator = this._calculator) != null) calculator.bind(to, snapshot.input);
             this.touch(to, false);
         }
+    }
+
+    vacate(cell: CellRef) {
+        this._cells.delete(cell.key);
+        this._values.delete(cell.key);
+        let calculator: any; 
+        if ((calculator = this._calculator) != null) calculator.bind(cell, '');
+        this.touch(cell, false);
     }
 
     static shiftSizes(sizes: any, at: number, delta: number) {

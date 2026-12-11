@@ -26,20 +26,22 @@ public sealed class NameBox : StatefulComponent
 
     private NameBox _config;
 
-    /// <summary>The controller this box is placed on and listens to while it is mounted, or null.</summary>
-    private SheetController? _counted;
-
     /// <summary>What a refresh of the controller does here: build again, as one delegate.</summary>
     private readonly Action _rebuild;
 
-    /// <summary>How wide the box's viewport turned out to be, handed back by its scroll view.</summary>
-    private float _viewportWidth;
+    /// <summary>Listens to the controller and counts this box on it, so its Go To keys come here.</summary>
+    private readonly SheetSubscription _subscription;
+
+    /// <summary>Draws the field the box stands in.</summary>
+    private readonly EntryDecorator _decorator;
 
     public NameBox(SheetController controller)
     {
         Controller = controller;
         _config = this;
         _rebuild = () => SetState(() => { });
+        _subscription = new SheetSubscription(_rebuild, Place, Leave);
+        _decorator = new EntryDecorator(_rebuild);
     }
 
     public SheetController Controller { get; private set; }
@@ -50,30 +52,18 @@ public sealed class NameBox : StatefulComponent
     public override void AdoptConfig(UiComponent next)
     {
         if (next is not NameBox fresh) return;
-        if (_counted is not null) Place(fresh.Controller);
+        _subscription.Follow(fresh.Controller);
         Controller = fresh.Controller;
         _config = fresh;
     }
 
-    protected override void OnMount() => Place(Controller);
+    protected override void OnMount() => _subscription.Listen(Controller);
 
-    protected override void OnUnmount() => Place(null);
+    protected override void OnUnmount() => _subscription.Listen(null);
 
-    /// <summary>Counts this box on <paramref name="controller"/>, so its Go To keys come here, and listens to
-    /// its refreshes: a press in the grid changes the address the box shows.</summary>
-    private void Place(SheetController? controller)
-    {
-        if (ReferenceEquals(_counted, controller)) return;
-        if (_counted is not null)
-        {
-            _counted.NameBox.Removed();
-            _counted.Refreshed -= _rebuild;
-        }
-        _counted = controller;
-        if (controller is null) return;
-        controller.NameBox.Placed();
-        controller.Refreshed += _rebuild;
-    }
+    private static void Place(SheetController controller) => controller.NameBox.Placed();
+
+    private static void Leave(SheetController controller) => controller.NameBox.Removed();
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -91,64 +81,9 @@ public sealed class NameBox : StatefulComponent
             : new Box(new BoxStyle { Padding = padding },
                 new Text(shown, BoxType, palette.CellText, maxLines: 1));
         var height = type.LineHeight + padding.Top + padding.Bottom;
-        var surface = new CodeSurface(new Box(new BoxStyle
-        {
-            // As wide as the text and the caret past it, so a reference wider than the box scrolls and the
-            // caret is kept in view, and never narrower than the box, so a press anywhere in it lands.
-            Width = SizeValue.Fixed(MathF.Max(_viewportWidth,
-                MathF.Ceiling(measure(shown)) + padding.Start + padding.End + CodeEditorController.CaretWidth)),
-            Height = SizeValue.Fixed(height),
-        }, text), box)
-        {
-            OnChanged = () => Controller.Refresh(),
-            Label = SdkStrings.NameBox,
-            CaretColor = palette.CellText,
-            // A Go To that named nothing: the box is invalid, and described by the words drawn under it (#1078).
-            Invalid = box.Invalid,
-            Description = box.Invalid ? SdkStrings.InvalidReference : null,
-        };
-        var field = new Box(new BoxStyle
-        {
-            Width = _config.Width,
-            Height = SizeValue.Fixed(height + 2),
-            Background = palette.CellBackground,
-            BorderColor = box.Invalid ? theme.Colors(Variant.Destructive).Base : palette.Gridline,
-            BorderWidth = box.Invalid ? 2f : 1f,
-            Clip = true,
-        }, new ScrollView(surface, ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fill,
-            OnViewportChanged = width =>
-            {
-                if (MathF.Abs(width - _viewportWidth) < 1) return;
-                SetState(() => _viewportWidth = width);
-            },
-        });
-
-        // THE MESSAGE, under the box and over the grid below it: the box stands in a row the grid paints after, so
-        // the words are an anchored panel, which every target draws above the page. The panel is open always and
-        // holds a polite live region, which holds the balloon while the box is invalid and nothing otherwise: a
-        // region added to the page already holding its words is announced by some readers and not by others, so it
-        // is there before them, as a text input's message line is (#1332). It is no dialog, so nothing in it names
-        // the box: the box's own description carries the same words.
-        var invalid = theme.Colors(Variant.Destructive);
-        VisualNode message = box.Invalid
-            ? new Box(new BoxStyle
-            {
-                Background = invalid.Subtle,
-                BorderColor = invalid.Base,
-                BorderWidth = 1f,
-                CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Small)),
-                Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
-                Foreground = invalid.OnSubtle,
-                Content = new ContentStyle { Role = TypeRole.Caption, MaxLines = 1 },
-            }, new Text(SdkStrings.InvalidReference))
-            : new Box();
-        return new Anchored(field, new LiveRegion(message))
-        {
-            Open = true,
-            Placement = AnchorPlacement.BottomStart,
-        };
+        // A Go To that named nothing: the box is invalid, and described by the words drawn under it (#1078).
+        return _decorator.Decorate(theme, Controller, box, text, measure(shown), height, padding, _config.Width,
+            SdkStrings.NameBox, box.Invalid ? SdkStrings.InvalidReference : null);
     }
 
     /// <summary>What the box shows at rest: the size of the range a drag is drawing, or the active cell.</summary>

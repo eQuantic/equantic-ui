@@ -884,42 +884,16 @@ public sealed class SheetController : ISheetSurfaceModel
     private bool FillRanges(string value)
     {
         var selected = Selected();
-        var edit = new SheetEdit
-        {
-            Kind = SheetEditKind.SetCells,
-            SelectionBefore = selected,
-            SelectionAfter = selected,
-        };
-        var written = new List<CellRef>();
+        var write = new SheetWrite(Document, selected);
         using (Document.BeginStep())
         {
-            foreach (var range in Ranges)
-            {
-                for (var row = range.TopRow; row <= range.BottomRow; row++)
-                {
-                    for (var col = range.LeftCol; col <= range.RightCol; col++)
-                    {
-                        var cell = new CellRef(row, col);
-                        var old = Document.Snapshot(cell);
-                        if (old.Input == value) continue;
-                        Document.SetCell(cell, value);
-                        edit.Before.Add(old);
-                        written.Add(cell);
-                    }
-                }
-            }
+            foreach (var range in Ranges) write.PutRange(range, value);
         }
-        if (edit.Before.Count == 0) return false;
-        SnapshotAfter(edit, written);
-        Commit(edit);
+        if (write.IsEmpty) return false;
+        write.Settle();
+        write.Edit.SelectionAfter = selected;
+        Commit(write.Edit);
         return true;
-    }
-
-    /// <summary>What the cells <paramref name="written"/> hold now, which includes the values their step computed, as
-    /// the edit's second half: redo puts back what was computed, not what was written.</summary>
-    private void SnapshotAfter(SheetEdit edit, List<CellRef> written)
-    {
-        foreach (var cell in written) edit.After.Add(Document.Snapshot(cell));
     }
 
     // ---- structure -------------------------------------------------------------------------------
@@ -930,8 +904,7 @@ public sealed class SheetController : ISheetSurfaceModel
         var selectionBefore = Selected();
         using (Document.BeginStep())
         {
-            if (axis == SheetAxis.Rows) Document.ShiftRows(at, count);
-            else Document.ShiftCols(at, count);
+            Document.Shift(axis, at, count);
         }
         Commit(new SheetEdit
         {
@@ -950,7 +923,7 @@ public sealed class SheetController : ISheetSurfaceModel
         List<SheetCellSnapshot> removed;
         using (Document.BeginStep())
         {
-            removed = axis == SheetAxis.Rows ? Document.ShiftRows(at, -count) : Document.ShiftCols(at, -count);
+            removed = Document.Shift(axis, at, -count);
         }
         // Re-clamped into the smaller grid, every range.
         for (var i = 0; i < _others.Count; i++)
@@ -1032,12 +1005,7 @@ public sealed class SheetController : ISheetSurfaceModel
         if (origin.Row + grid.Count > Document.Rows) Document.Rows = origin.Row + grid.Count;
         if (origin.Col + maxCols > Document.Cols) Document.Cols = Math.Min(origin.Col + maxCols, CellRef.MaxCols);
 
-        var edit = new SheetEdit
-        {
-            Kind = SheetEditKind.SetCells,
-            SelectionBefore = Selected(),
-        };
-        var written = new List<CellRef>();
+        var write = new SheetWrite(Document, Selected());
         using (Document.BeginStep())
         {
             for (var r = 0; r < grid.Count; r++)
@@ -1046,16 +1014,11 @@ public sealed class SheetController : ISheetSurfaceModel
                 for (var c = 0; c < line.Count; c++)
                 {
                     var cell = new CellRef(origin.Row + r, origin.Col + c);
-                    if (!InBounds(cell)) continue;
-                    var old = Document.Snapshot(cell);
-                    if (old.Input == line[c]) continue;
-                    Document.SetCell(cell, line[c]);
-                    edit.Before.Add(old);
-                    written.Add(cell);
+                    if (InBounds(cell)) write.Put(cell, line[c]);
                 }
             }
         }
-        SnapshotAfter(edit, written);
+        write.Settle();
         _others.Clear();
         _selection = new SheetRange(origin,
             Document.Clamp(new CellRef(origin.Row + grid.Count - 1, origin.Col + maxCols - 1)));
@@ -1063,9 +1026,9 @@ public sealed class SheetController : ISheetSurfaceModel
         // fall outside the pasted one, and a redo brings back the active cell the edit recorded.
         _active = origin;
         Reveal();
-        if (edit.Before.Count == 0) return false;
-        edit.SelectionAfter = Selected();
-        Commit(edit);
+        if (write.IsEmpty) return false;
+        write.Edit.SelectionAfter = Selected();
+        Commit(write.Edit);
         return true;
     }
 
@@ -1162,38 +1125,22 @@ public sealed class SheetController : ISheetSurfaceModel
     /// the selection is what is left of it.</summary>
     private bool ClearBack(SheetRange source, SheetRange gone)
     {
-        var selected = Selected();
-        var edit = new SheetEdit { Kind = SheetEditKind.SetCells, SelectionBefore = selected };
-        var written = new List<CellRef>();
-        using (Document.BeginStep())
-        {
-            for (var row = gone.TopRow; row <= gone.BottomRow; row++)
-            {
-                for (var col = gone.LeftCol; col <= gone.RightCol; col++)
-                {
-                    var cell = new CellRef(row, col);
-                    var old = Document.Snapshot(cell);
-                    if (old.Input.Length == 0) continue;
-                    Document.SetCell(cell, "");
-                    edit.Before.Add(old);
-                    written.Add(cell);
-                }
-            }
-        }
-        SnapshotAfter(edit, written);
+        var write = new SheetWrite(Document, Selected());
+        using (Document.BeginStep()) write.PutRange(gone, "");
+        write.Settle();
         _others.Clear();
         _selection = gone.TopRow > source.TopRow
             ? new SheetRange(source.TopLeft, new CellRef(gone.TopRow - 1, source.RightCol))
             : new SheetRange(source.TopLeft, new CellRef(source.BottomRow, gone.LeftCol - 1));
         _active = source.TopLeft;
         Reveal();
-        if (edit.Before.Count == 0)
+        if (write.IsEmpty)
         {
             Refresh();
             return false;
         }
-        edit.SelectionAfter = Selected();
-        Commit(edit);
+        write.Edit.SelectionAfter = Selected();
+        Commit(write.Edit);
         return true;
     }
 
@@ -1237,14 +1184,9 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         var down = target.TopRow > source.BottomRow || target.BottomRow < source.TopRow;
         var lines = new Dictionary<int, SheetSeries>();
-        var edit = new SheetEdit
-        {
-            Kind = SheetEditKind.SetCells,
-            SelectionBefore = selectionBefore ?? Selected(),
-        };
+        var write = new SheetWrite(Document, selectionBefore ?? Selected());
         var sourceRows = source.BottomRow - source.TopRow + 1;
         var sourceCols = source.RightCol - source.LeftCol + 1;
-        var written = new List<CellRef>();
         using (Document.BeginStep())
         {
             for (var row = target.TopRow; row <= target.BottomRow; row++)
@@ -1271,18 +1213,14 @@ public sealed class SheetController : ISheetSurfaceModel
                             source.LeftCol + Mod(col - source.LeftCol, sourceCols));
                         value = Document.GetCell(from);
                     }
-                    var old = Document.Snapshot(cell);
-                    if (old.Input == value) continue;
-                    Document.SetCell(cell, value);
-                    edit.Before.Add(old);
-                    written.Add(cell);
+                    write.Put(cell, value);
                 }
             }
         }
-        if (edit.Before.Count == 0) return false;
-        SnapshotAfter(edit, written);
-        edit.SelectionAfter = Selected();
-        Commit(edit);
+        if (write.IsEmpty) return false;
+        write.Settle();
+        write.Edit.SelectionAfter = Selected();
+        Commit(write.Edit);
         Reveal();
         return true;
     }
@@ -2111,26 +2049,26 @@ public sealed class SheetController : ISheetSurfaceModel
                 foreach (var snapshot in cells) Document.Restore(snapshot);
                 break;
             case SheetEditKind.InsertRows:
-                if (forward) Document.ShiftRows(edit.At, edit.Count);
-                else Document.ShiftRows(edit.At, -edit.Count);
+                if (forward) Document.Shift(SheetAxis.Rows, edit.At, edit.Count);
+                else Document.Shift(SheetAxis.Rows, edit.At, -edit.Count);
                 break;
             case SheetEditKind.DeleteRows:
-                if (forward) Document.ShiftRows(edit.At, -edit.Count);
+                if (forward) Document.Shift(SheetAxis.Rows, edit.At, -edit.Count);
                 else
                 {
-                    Document.ShiftRows(edit.At, edit.Count);
+                    Document.Shift(SheetAxis.Rows, edit.At, edit.Count);
                     foreach (var snapshot in edit.Removed) Document.Restore(snapshot);
                 }
                 break;
             case SheetEditKind.InsertCols:
-                if (forward) Document.ShiftCols(edit.At, edit.Count);
-                else Document.ShiftCols(edit.At, -edit.Count);
+                if (forward) Document.Shift(SheetAxis.Cols, edit.At, edit.Count);
+                else Document.Shift(SheetAxis.Cols, edit.At, -edit.Count);
                 break;
             case SheetEditKind.DeleteCols:
-                if (forward) Document.ShiftCols(edit.At, -edit.Count);
+                if (forward) Document.Shift(SheetAxis.Cols, edit.At, -edit.Count);
                 else
                 {
-                    Document.ShiftCols(edit.At, edit.Count);
+                    Document.Shift(SheetAxis.Cols, edit.At, edit.Count);
                     foreach (var snapshot in edit.Removed) Document.Restore(snapshot);
                 }
                 break;

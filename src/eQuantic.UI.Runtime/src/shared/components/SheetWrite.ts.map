@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SheetWrite.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Sheet/Document/SheetWrite.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;;IAUA;QAEmC;QACA;QAa/B;QATI;QACA;QAAA;;;IAN2B;IACA;IAa/B;;IAGA;QAAuB;;;IAGvB;QAEI;QACA,yBAAwB;QACxB;QACA;QACA;;;IAIJ;QAEI;YAEI,wEAA4D;;;;IAKpE;QAEI,4DAA+B;;;IA3CvC"
+}

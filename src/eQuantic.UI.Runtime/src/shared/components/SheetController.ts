@@ -1,4 +1,4 @@
-import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryProblemValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, CellRef, CodeDocument, CodeEditorController, CodeGrid, CodeKeymap, CodePosition, CodeRange, DateTime, Point, Rect, SheetDocument, SheetEdit, SheetEntryLanguage, SheetFormulaBar, SheetGrid, SheetHistory, SheetKeymap, SheetNameBox, SheetRange, SheetReference, SheetSelection, SheetSeries, SheetSummary, SheetValue, Size, TsvCodec } from "../runtime-exports";
+import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryProblemValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, CellRef, CodeDocument, CodeEditorController, CodeGrid, CodeKeymap, CodePosition, CodeRange, DateTime, Point, Rect, SheetDocument, SheetEdit, SheetEntryLanguage, SheetFormulaBar, SheetGrid, SheetHistory, SheetKeymap, SheetNameBox, SheetRange, SheetReference, SheetSelection, SheetSeries, SheetSummary, SheetValue, SheetWrite, Size, TsvCodec } from "../runtime-exports";
 
 export class SheetController {
     constructor(rows: number = 1000, cols: number = 26, calculator: any = null) {
@@ -717,38 +717,22 @@ export class SheetController {
 
     fillRanges(value: string) {
         let selected = this.selected();
-        let $n2: SheetEdit; 
-        let edit = ($n2 = new SheetEdit(), $n2.kind = 'setCells', $n2.selectionBefore = selected, $n2.selectionAfter = selected, $n2);
-        let written: CellRef[] = [];
+        let write = new SheetWrite(this.document, selected);
         {
             const $disposable = this.document.beginStep();
             try {
-                for (const range of $eq.collections.sequenceWalk(this.ranges)) {
-                    for (let row = range.topRow; row <= range.bottomRow; row = row + 1 | 0) {
-                        for (let col = range.leftCol; col <= range.rightCol; col = col + 1 | 0) {
-                            let cell = new CellRef(row, col);
-                            let old = this.document.snapshot(cell);
-                            if (old.input === value) continue;
-                            this.document.setCell(cell, value);
-                            $eq.collections.listAdd(edit.before, old);
-                            $eq.collections.listAdd(written, cell);
-                        }
-                    }
-                }
+                for (const range of $eq.collections.sequenceWalk(this.ranges)) write.putRange(range, value);
             } finally {
                 if ($disposable && typeof $disposable.dispose === 'function') {
                     $disposable.dispose();
                 }
             }
         }
-        if (edit.before.length === 0) return false;
-        this.snapshotAfter(edit, written);
-        this.commit(edit);
+        if (write.isEmpty) return false;
+        write.settle();
+        write.edit.selectionAfter = selected;
+        this.commit(write.edit);
         return true;
-    }
-
-    snapshotAfter(edit: SheetEdit, written: CellRef[]) {
-        for (const cell of $eq.collections.listWalk(written)) $eq.collections.listAdd(edit.after, this.document.snapshot(cell));
     }
 
     insert(axis: $SheetAxisValue, at: number, count: number = 1) {
@@ -757,15 +741,15 @@ export class SheetController {
         {
             const $disposable = this.document.beginStep();
             try {
-                if (axis === 'rows') this.document.shiftRows(at, count); else this.document.shiftCols(at, count);
+                this.document.shift(axis, at, count);
             } finally {
                 if ($disposable && typeof $disposable.dispose === 'function') {
                     $disposable.dispose();
                 }
             }
         }
-        let $n3: SheetEdit; 
-        this.commit(($n3 = new SheetEdit(), $n3.kind = axis === 'rows' ? 'insertRows' : 'insertCols', $n3.at = at, $n3.count = count, $n3.selectionBefore = selectionBefore, $n3.selectionAfter = this.selected(), $n3));
+        let $n2: SheetEdit; 
+        this.commit(($n2 = new SheetEdit(), $n2.kind = axis === 'rows' ? 'insertRows' : 'insertCols', $n2.at = at, $n2.count = count, $n2.selectionBefore = selectionBefore, $n2.selectionAfter = this.selected(), $n2));
     }
 
     delete(axis: $SheetAxisValue, at: number, count: number = 1) {
@@ -775,7 +759,7 @@ export class SheetController {
         {
             const $disposable = this.document.beginStep();
             try {
-                removed = axis === 'rows' ? this.document.shiftRows(at, -count | 0) : this.document.shiftCols(at, -count | 0);
+                removed = this.document.shift(axis, at, -count | 0);
             } finally {
                 if ($disposable && typeof $disposable.dispose === 'function') {
                     $disposable.dispose();
@@ -784,8 +768,8 @@ export class SheetController {
         }
         for (let i = 0; i < this._others.length; i = i + 1 | 0) $eq.collections.listSet(this._others, i, new SheetRange(this.document.clamp(this._others[i].anchor), this.document.clamp(this._others[i].focus)));
         this.setActiveRange(this._selection);
-        let $n4: SheetEdit; 
-        this.commit(($n4 = new SheetEdit(), $n4.kind = axis === 'rows' ? 'deleteRows' : 'deleteCols', $n4.at = at, $n4.count = count, $n4.removed = removed, $n4.selectionBefore = selectionBefore, $n4.selectionAfter = this.selected(), $n4));
+        let $n3: SheetEdit; 
+        this.commit(($n3 = new SheetEdit(), $n3.kind = axis === 'rows' ? 'deleteRows' : 'deleteCols', $n3.at = at, $n3.count = count, $n3.removed = removed, $n3.selectionBefore = selectionBefore, $n3.selectionAfter = this.selected(), $n3));
     }
 
     resize(axis: $SheetAxisValue, index: number, size: number) {
@@ -793,8 +777,8 @@ export class SheetController {
         if (Math.abs(Math.fround(old - size)) < Math.fround(0.01)) return;
         if (axis === 'rows') this.document.setRowHeight(index, size); else this.document.setColWidth(index, size);
         let selected = this.selected();
-        let $n5: SheetEdit; 
-        this.commit(($n5 = new SheetEdit(), $n5.kind = axis === 'rows' ? 'resizeRow' : 'resizeCol', $n5.at = index, $n5.oldSize = old, $n5.newSize = axis === 'rows' ? this.document.rowHeight(index) : this.document.colWidth(index), $n5.selectionBefore = selected, $n5.selectionAfter = selected, $n5));
+        let $n4: SheetEdit; 
+        this.commit(($n4 = new SheetEdit(), $n4.kind = axis === 'rows' ? 'resizeRow' : 'resizeCol', $n4.at = index, $n4.oldSize = old, $n4.newSize = axis === 'rows' ? this.document.rowHeight(index) : this.document.colWidth(index), $n4.selectionBefore = selected, $n4.selectionAfter = selected, $n4));
     }
 
     copyText() {
@@ -824,9 +808,7 @@ export class SheetController {
         for (const line of $eq.collections.listWalk(grid)) maxCols = Math.max(maxCols, line.length);
         if ((origin.row + grid.length | 0) > this.document.rows) this.document.rows = origin.row + grid.length | 0;
         if ((origin.col + maxCols | 0) > this.document.cols) this.document.cols = Math.min(origin.col + maxCols | 0, 16384);
-        let $n6: SheetEdit; 
-        let edit = ($n6 = new SheetEdit(), $n6.kind = 'setCells', $n6.selectionBefore = this.selected(), $n6);
-        let written: CellRef[] = [];
+        let write = new SheetWrite(this.document, this.selected());
         {
             const $disposable = this.document.beginStep();
             try {
@@ -834,12 +816,7 @@ export class SheetController {
                     let line = grid[r];
                     for (let c = 0; c < line.length; c = c + 1 | 0) {
                         let cell = new CellRef(origin.row + r | 0, origin.col + c | 0);
-                        if (!this.inBounds(cell)) continue;
-                        let old = this.document.snapshot(cell);
-                        if (old.input === line[c]) continue;
-                        this.document.setCell(cell, line[c]);
-                        $eq.collections.listAdd(edit.before, old);
-                        $eq.collections.listAdd(written, cell);
+                        if (this.inBounds(cell)) write.put(cell, line[c]);
                     }
                 }
             } finally {
@@ -848,14 +825,14 @@ export class SheetController {
                 }
             }
         }
-        this.snapshotAfter(edit, written);
+        write.settle();
         $eq.collections.listClear(this._others);
         this._selection = new SheetRange(origin, this.document.clamp(new CellRef((origin.row + grid.length | 0) - 1 | 0, (origin.col + maxCols | 0) - 1 | 0)));
         this._active = origin;
         this.reveal();
-        if (edit.before.length === 0) return false;
-        edit.selectionAfter = this.selected();
-        this.commit(edit);
+        if (write.isEmpty) return false;
+        write.edit.selectionAfter = this.selected();
+        this.commit(write.edit);
         return true;
     }
 
@@ -900,40 +877,28 @@ export class SheetController {
     }
 
     clearBack(source: SheetRange, gone: SheetRange) {
-        let selected = this.selected();
-        let $n7: SheetEdit; 
-        let edit = ($n7 = new SheetEdit(), $n7.kind = 'setCells', $n7.selectionBefore = selected, $n7);
-        let written: CellRef[] = [];
+        let write = new SheetWrite(this.document, this.selected());
         {
             const $disposable = this.document.beginStep();
             try {
-                for (let row = gone.topRow; row <= gone.bottomRow; row = row + 1 | 0) {
-                    for (let col = gone.leftCol; col <= gone.rightCol; col = col + 1 | 0) {
-                        let cell = new CellRef(row, col);
-                        let old = this.document.snapshot(cell);
-                        if (old.input.length === 0) continue;
-                        this.document.setCell(cell, '');
-                        $eq.collections.listAdd(edit.before, old);
-                        $eq.collections.listAdd(written, cell);
-                    }
-                }
+                write.putRange(gone, '');
             } finally {
                 if ($disposable && typeof $disposable.dispose === 'function') {
                     $disposable.dispose();
                 }
             }
         }
-        this.snapshotAfter(edit, written);
+        write.settle();
         $eq.collections.listClear(this._others);
         this._selection = gone.topRow > source.topRow ? new SheetRange(source.topLeft, new CellRef(gone.topRow - 1 | 0, source.rightCol)) : new SheetRange(source.topLeft, new CellRef(source.bottomRow, gone.leftCol - 1 | 0));
         this._active = source.topLeft;
         this.reveal();
-        if (edit.before.length === 0) {
+        if (write.isEmpty) {
             this.refresh();
             return false;
         }
-        edit.selectionAfter = this.selected();
-        this.commit(edit);
+        write.edit.selectionAfter = this.selected();
+        this.commit(write.edit);
         return true;
     }
 
@@ -959,11 +924,9 @@ export class SheetController {
     fill(source: SheetRange, target: SheetRange, selectionBefore: SheetSelection | null = null, series: boolean = false, swapped: boolean = false) {
         let down = target.topRow > source.bottomRow || target.bottomRow < source.topRow;
         let lines: any = $eq.collections.dictionary<number, SheetSeries>();
-        let $n8: SheetEdit; 
-        let edit = ($n8 = new SheetEdit(), $n8.kind = 'setCells', $n8.selectionBefore = selectionBefore ?? this.selected(), $n8);
+        let write = new SheetWrite(this.document, selectionBefore ?? this.selected());
         let sourceRows = (source.bottomRow - source.topRow | 0) + 1 | 0;
         let sourceCols = (source.rightCol - source.leftCol | 0) + 1 | 0;
-        let written: CellRef[] = [];
         {
             const $disposable = this.document.beginStep();
             try {
@@ -984,11 +947,7 @@ export class SheetController {
                             let from = new CellRef(source.topRow + SheetController.mod(row - source.topRow | 0, sourceRows) | 0, source.leftCol + SheetController.mod(col - source.leftCol | 0, sourceCols) | 0);
                             value = this.document.getCell(from);
                         }
-                        let old = this.document.snapshot(cell);
-                        if (old.input === value) continue;
-                        this.document.setCell(cell, value);
-                        $eq.collections.listAdd(edit.before, old);
-                        $eq.collections.listAdd(written, cell);
+                        write.put(cell, value);
                     }
                 }
             } finally {
@@ -997,10 +956,10 @@ export class SheetController {
                 }
             }
         }
-        if (edit.before.length === 0) return false;
-        this.snapshotAfter(edit, written);
-        edit.selectionAfter = this.selected();
-        this.commit(edit);
+        if (write.isEmpty) return false;
+        write.settle();
+        write.edit.selectionAfter = this.selected();
+        this.commit(write.edit);
         this.reveal();
         return true;
     }
@@ -1466,20 +1425,20 @@ export class SheetController {
                 for (const snapshot of $eq.collections.listWalk(cells)) this.document.restore(snapshot);
                 break;
             case 'insertRows':
-                if (forward) this.document.shiftRows(edit.at, edit.count); else this.document.shiftRows(edit.at, -edit.count | 0);
+                if (forward) this.document.shift('rows', edit.at, edit.count); else this.document.shift('rows', edit.at, -edit.count | 0);
                 break;
             case 'deleteRows':
-                if (forward) this.document.shiftRows(edit.at, -edit.count | 0); else {
-                    this.document.shiftRows(edit.at, edit.count);
+                if (forward) this.document.shift('rows', edit.at, -edit.count | 0); else {
+                    this.document.shift('rows', edit.at, edit.count);
                     for (const snapshot of $eq.collections.listWalk(edit.removed)) this.document.restore(snapshot);
                 }
                 break;
             case 'insertCols':
-                if (forward) this.document.shiftCols(edit.at, edit.count); else this.document.shiftCols(edit.at, -edit.count | 0);
+                if (forward) this.document.shift('cols', edit.at, edit.count); else this.document.shift('cols', edit.at, -edit.count | 0);
                 break;
             case 'deleteCols':
-                if (forward) this.document.shiftCols(edit.at, -edit.count | 0); else {
-                    this.document.shiftCols(edit.at, edit.count);
+                if (forward) this.document.shift('cols', edit.at, -edit.count | 0); else {
+                    this.document.shift('cols', edit.at, edit.count);
                     for (const snapshot of $eq.collections.listWalk(edit.removed)) this.document.restore(snapshot);
                 }
                 break;
