@@ -400,6 +400,14 @@ HTTP/2 proxy, in a browser, by anyone: `./benchmarks/run.sh`. The fairness rules
 where Blazor wins, it is in the table.
 
 <!-- eq:bench-summary -->
+|  | Total bytes to interactive on `/` (cold) | Time to the first working click on `/` |
+|---|---|---|
+| eQuantic.UI | ‹pending› | ‹pending› |
+| Blazor Server | ‹pending› | ‹pending› |
+| Blazor WebAssembly | ‹pending› | ‹pending› |
+
+Cold load on a weak 4G (1.6 Mbps, 150 ms RTT) with a 4x slower CPU, over HTTP/2 behind one proxy, median of the counted rounds. Run ‹pending›, commit ‹pending›.
+The method, every figure and the raw data are in [benchmarks/REPORT.md](benchmarks/REPORT.md); the fairness rules are in [benchmarks/README.md](benchmarks/README.md).
 <!-- /eq:bench-summary -->
 
 ## Project Structure

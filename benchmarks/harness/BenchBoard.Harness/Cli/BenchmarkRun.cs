@@ -49,7 +49,7 @@ public sealed class BenchmarkRun(RunOptions options)
 
             proxy = await ProxyProcess.StartAsync(Path.Combine(options.Artifacts, "proxy"), options.ProxyPort, frameworks,
                 Path.Combine(folder.Logs, "proxy.log"));
-            browser = await BenchBrowser.LaunchAsync();
+            browser = await BenchBrowser.LaunchAsync(proxy.PublicKeyHash);
             var scripts = new PageScripts();
 
             var environment = new EnvironmentCollector(options.Repository, options.Artifacts).Collect(browser.Version);

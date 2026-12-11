@@ -10,6 +10,7 @@ public class ChildProcess : IAsyncDisposable
 {
     private readonly Process _process;
     private readonly StreamWriter _log;
+    private readonly System.Collections.Concurrent.ConcurrentQueue<string> _lines = new();
 
     protected ChildProcess(string fileName, IReadOnlyList<string> arguments, string workingDirectory,
         IReadOnlyDictionary<string, string> environment, string logPath)
@@ -38,9 +39,25 @@ public class ChildProcess : IAsyncDisposable
 
     public bool HasExited => _process.HasExited;
 
+    /// <summary>Waits for the program to print a line that starts with a prefix, and returns the rest of it.</summary>
+    public async Task<string> WaitForLineAsync(string prefix, TimeSpan timeout)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (DateTime.UtcNow < deadline)
+        {
+            var line = _lines.FirstOrDefault(candidate => candidate.StartsWith(prefix, StringComparison.Ordinal));
+            if (line is not null) return line[prefix.Length..];
+            if (_process.HasExited) break;
+            await Task.Delay(50);
+        }
+
+        throw new TimeoutException($"The program did not print '{prefix}'.");
+    }
+
     private void Write(string? line)
     {
         if (line is null) return;
+        _lines.Enqueue(line);
         try { _log.WriteLine(line); }
         catch (ObjectDisposedException) { /* the run ended while the program was still talking */ }
     }

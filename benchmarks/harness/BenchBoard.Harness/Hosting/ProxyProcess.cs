@@ -23,6 +23,9 @@ public sealed class ProxyProcess : ChildProcess
         return arguments;
     }
 
+    /// <summary>The hash of the proxy's certificate key, which the browser is told to accept.</summary>
+    public string PublicKeyHash { get; private set; } = "";
+
     public static async Task<ProxyProcess> StartAsync(string publishFolder, int port, IReadOnlyList<Framework> frameworks, string logPath)
     {
         var proxy = new ProxyProcess(publishFolder, port, frameworks, logPath);
@@ -35,6 +38,7 @@ public sealed class ProxyProcess : ChildProcess
                 {
                     using var client = new TcpClient();
                     await client.ConnectAsync("127.0.0.1", port);
+                    proxy.PublicKeyHash = await proxy.WaitForLineAsync("spki-sha256-base64=", TimeSpan.FromSeconds(10));
                     return proxy;
                 }
                 catch (SocketException)

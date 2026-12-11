@@ -76,7 +76,7 @@
       finished = true;
       observer.disconnect();
       clearTimeout(timer);
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve(performance.now() - started)));
+      requestAnimationFrame(() => setTimeout(() => resolve(performance.now() - started), 0));
     };
 
     observer.observe(document, { subtree: true, childList: true, characterData: true, attributes: true });

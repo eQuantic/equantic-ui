@@ -46,7 +46,7 @@ the byte count.
 ## 6. Latencies run inside the page
 
 A gesture is a name that answers an action and a test; the time is from just before the action to the paint after the
-DOM first satisfies the test (two animation frames), measured by `performance.now()` in the page, so no protocol round
+DOM first satisfies the test (the next frame's paint), measured by `performance.now()` in the page, so no protocol round
 trip is in the number. The CDP's network emulation shapes HTTP; whether it shapes a WebSocket is checked in the run, and
 the report states what it measured, never what it assumed.
 
