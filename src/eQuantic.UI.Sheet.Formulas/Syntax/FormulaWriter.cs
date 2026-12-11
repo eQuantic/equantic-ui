@@ -7,13 +7,22 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// Writes a formula's tree as text in a dialect (#989), the white space typed kept. In Excel's own form it is the
 /// normalisation of a commit: names and references upper-cased, a range's ends ordered, numbers as Excel writes them,
 /// and the dialect's punctuation written as Excel's. A chain of operators of one precedence is written down its spine
-/// in a loop, so a formula of thousands of terms costs no stack.
+/// in a loop, so a formula of thousands of terms costs no stack. A <see cref="FormulaRewriter"/> writes each cell and range
+/// it names as it answers (#989, 7c: the grid moved under the formula), and the writer says whether any changed.
 /// </summary>
 internal sealed class FormulaWriter
 {
     private readonly FormulaDialect _dialect;
+    private readonly FormulaRewriter? _rewriter;
 
-    public FormulaWriter(FormulaDialect dialect) => _dialect = dialect;
+    public FormulaWriter(FormulaDialect dialect, FormulaRewriter? rewriter = null)
+    {
+        _dialect = dialect;
+        _rewriter = rewriter;
+    }
+
+    /// <summary>Whether the rewriter answered a reference with another, in what was written so far.</summary>
+    public bool Rewrote { get; private set; }
 
     /// <summary>The formula, with its leading <c>=</c>.</summary>
     public string Write(FormulaNode root)
@@ -26,7 +35,13 @@ internal sealed class FormulaWriter
     private void Emit(FormulaNode node, StringBuilder into)
     {
         into.Append(node.Lead);
-        switch (node)
+        var written = node;
+        if (_rewriter is not null && (node is FormulaCell || node is FormulaRange))
+        {
+            written = _rewriter.Rewrite(node);
+            if (!ReferenceEquals(written, node)) Rewrote = true;
+        }
+        switch (written)
         {
             case FormulaNumber number:
                 into.Append(Number(number.Value));

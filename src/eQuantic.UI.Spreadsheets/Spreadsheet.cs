@@ -41,18 +41,14 @@ public sealed class Spreadsheet : StatefulComponent
     /// its init-only settings are read from it.</summary>
     private Spreadsheet _config;
 
-    /// <summary>What a refresh of the controller does here: build again. Kept as one delegate, so the
-    /// component unsubscribes exactly what it subscribed.</summary>
-    private readonly Action _rebuild;
-
-    /// <summary>The controller this component listens to while it is mounted, or null.</summary>
-    private SheetController? _listening;
+    /// <summary>Listens to the controller while the grid is mounted, and builds again at every refresh.</summary>
+    private readonly SheetSubscription _subscription;
 
     public Spreadsheet(SheetController controller)
     {
         Controller = controller;
         _config = this;
-        _rebuild = () => SetState(() => { });
+        _subscription = new SheetSubscription(() => SetState(() => { }));
     }
 
     public SheetController Controller { get; private set; }
@@ -94,23 +90,14 @@ public sealed class Spreadsheet : StatefulComponent
     public override void AdoptConfig(UiComponent next)
     {
         if (next is not Spreadsheet fresh) return;
-        if (_listening is not null) Listen(fresh.Controller);
+        _subscription.Follow(fresh.Controller);
         Controller = fresh.Controller;
         _config = fresh;
     }
 
-    protected override void OnMount() => Listen(Controller);
+    protected override void OnMount() => _subscription.Listen(Controller);
 
-    protected override void OnUnmount() => Listen(null);
-
-    /// <summary>Listens to <paramref name="controller"/>'s refreshes, and to no other.</summary>
-    private void Listen(SheetController? controller)
-    {
-        if (ReferenceEquals(_listening, controller)) return;
-        if (_listening is not null) _listening.Refreshed -= _rebuild;
-        _listening = controller;
-        if (controller is not null) controller.Refreshed += _rebuild;
-    }
+    protected override void OnUnmount() => _subscription.Listen(null);
 
     public override VisualNode Build(ComponentContext context)
     {

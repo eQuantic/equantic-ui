@@ -184,7 +184,7 @@ public sealed class SheetDocument
     public string Entered(CellRef cell)
     {
         var input = GetCell(cell);
-        return input.Length > 0 && _calculator is { } calculator && calculator.Claims(input) ? calculator.Display(input) : input;
+        return Claims(input) ? _calculator!.Display(input) : input;
     }
 
     /// <summary>What <paramref name="cell"/>'s input means; <see cref="SheetValue.Empty"/> when it holds nothing.</summary>
@@ -202,7 +202,7 @@ public sealed class SheetDocument
         if (GetCell(cell) == input) return;
         using var step = BeginStep();
         if (_calculator is { } calculator) calculator.Bind(cell, input);
-        var open = input.Length > 0 && _calculator is { } claiming && claiming.Claims(input);
+        var open = Claims(input);
         Store(cell, input, input.Length == 0 || open ? SheetValue.Empty : Reader.Read(input), open);
     }
 
@@ -226,13 +226,50 @@ public sealed class SheetDocument
     public string Shown(CellRef cell)
     {
         var input = GetCell(cell);
-        return input.Length > 0 && _calculator is { } calculator && calculator.Claims(input)
-            ? Reader.Write(GetValue(cell))
-            : input;
+        return Claims(input) ? Reader.Write(GetValue(cell)) : input;
     }
+
+    /// <summary>
+    /// The cells of <paramref name="range"/> that hold an input, in reading order. It walks whichever is fewer, the range's
+    /// cells or the cells the document holds, so clearing a selection costs what is there to clear.
+    /// </summary>
+    internal List<CellRef> HeldIn(SheetRange range)
+    {
+        var held = new List<CellRef>();
+        if ((double)range.RowCount * range.ColCount <= _cells.Count)
+        {
+            for (var cell = range.TopLeft; range.Contains(cell); cell = range.After(cell))
+                if (_cells.ContainsKey(cell.Key)) held.Add(cell);
+            return held;
+        }
+        foreach (var key in _cells.Keys)
+        {
+            var cell = CellRef.FromKey(key);
+            if (range.Contains(cell)) held.Add(cell);
+        }
+        held.Sort((a, b) => a.CompareTo(b));
+        return held;
+    }
+
+    /// <summary>Whether the calculator claims <paramref name="input"/>: a sheet without one claims none.</summary>
+    internal bool Claims(string input) => input.Length > 0 && _calculator is { } calculator && calculator.Claims(input);
+
+    /// <summary><paramref name="input"/> as it reads written into <paramref name="to"/> when it was held at
+    /// <paramref name="from"/>: a claimed input has its relative references moved by the distance between the cells (a
+    /// fill, a copy, Ctrl+Enter), any other is the same.</summary>
+    internal string Relocated(string input, CellRef from, CellRef to) =>
+        Claims(input) ? _calculator!.Relocate(input, from, to) : input;
 
     /// <summary>A cell's input and value, captured for undo.</summary>
     public SheetCellSnapshot Snapshot(CellRef cell) => new(cell, GetCell(cell), GetValue(cell));
+
+    /// <summary>What the cells <paramref name="edit"/> recorded as they were hold now, once the step that wrote them has
+    /// ended: the edit's second half, which includes the values the step computed, so a redo puts back what was
+    /// computed and not what was written.</summary>
+    internal void Settle(SheetEdit edit)
+    {
+        foreach (var snapshot in edit.Before) edit.After.Add(Snapshot(snapshot.Cell));
+    }
 
     /// <summary>Puts a cell back as a snapshot captured it, its value as it was read then.</summary>
     internal void Restore(SheetCellSnapshot snapshot) => SetValue(snapshot.Cell, snapshot.Input, snapshot.Value);
@@ -355,62 +392,55 @@ public sealed class SheetDocument
     public bool HasValue(CellRef cell) => _cells.ContainsKey(cell.Key);
 
     /// <summary>
-    /// Shifts every populated cell and row size to make room for (or close over) inserted or
-    /// deleted rows at <paramref name="atRow"/>: positive <paramref name="delta"/> inserts,
-    /// negative deletes. The REMOVED band's cells are returned so the edit can restore them on undo.
+    /// Shifts every populated cell and size of <paramref name="axis"/> to make room for (or close over) inserted or
+    /// deleted lines at <paramref name="at"/>, a row or a column: positive <paramref name="delta"/> inserts, negative
+    /// deletes. When <paramref name="followed"/> is given the references follow, which is the user's step: the
+    /// calculator rewrites the formulas that read what moved, the edit records the removed band's cells and what each
+    /// rewritten formula held before (<see cref="Settle"/> records what it holds after). An undo and a redo pass none:
+    /// they move the cells and put the recorded formulas back, never deriving a text from what the step wrote, so an
+    /// undone delete gives back <c>=A5</c> and not <c>=#REF!</c>.
     /// </summary>
-    internal List<SheetCellSnapshot> ShiftRows(int atRow, int delta)
+    internal void Shift(SheetAxis axis, int at, int delta, SheetEdit? followed)
     {
+        var rows = axis == SheetAxis.Rows;
         using var step = BeginStep();
+        IReadOnlyList<SheetCellInput> rewritten = new List<SheetCellInput>();
+        if (followed is not null && _calculator is { } calculator) rewritten = calculator.Shift(new SheetShift(axis, at, delta));
         var removed = new List<SheetCellSnapshot>();
         var moved = new List<SheetCellSnapshot>();
         foreach (var key in _cells.Keys)
         {
             var cell = CellRef.FromKey(key);
-            if (cell.Row < atRow) continue;
-            if (delta < 0 && cell.Row < atRow - delta)
+            var line = rows ? cell.Row : cell.Col;
+            if (line < at) continue;
+            if (delta < 0 && line < at - delta)
             {
                 removed.Add(Snapshot(cell));
                 continue;
             }
             moved.Add(Snapshot(cell));
         }
-        Move(removed, moved, delta, 0);
+        Move(removed, moved, rows ? delta : 0, rows ? 0 : delta);
 
-        ShiftSizes(_rowHeights, atRow, delta);
-        Rows = Math.Max(1, Rows + delta);
-        SizeVersion++;
-        Version++;
-        return removed;
-    }
-
-    /// <summary>
-    /// The same along the other axis: columns at <paramref name="atCol"/>, positive
-    /// <paramref name="delta"/> inserting and negative deleting, the removed band returned for undo.
-    /// </summary>
-    internal List<SheetCellSnapshot> ShiftCols(int atCol, int delta)
-    {
-        using var step = BeginStep();
-        var removed = new List<SheetCellSnapshot>();
-        var moved = new List<SheetCellSnapshot>();
-        foreach (var key in _cells.Keys)
+        if (rows)
         {
-            var cell = CellRef.FromKey(key);
-            if (cell.Col < atCol) continue;
-            if (delta < 0 && cell.Col < atCol - delta)
-            {
-                removed.Add(Snapshot(cell));
-                continue;
-            }
-            moved.Add(Snapshot(cell));
+            ShiftSizes(_rowHeights, at, delta);
+            Rows = Math.Max(1, Rows + delta);
         }
-        Move(removed, moved, 0, delta);
-
-        ShiftSizes(_colWidths, atCol, delta);
-        Cols = Math.Max(1, Math.Min(Cols + delta, CellRef.MaxCols));
+        else
+        {
+            ShiftSizes(_colWidths, at, delta);
+            Cols = Math.Max(1, Math.Min(Cols + delta, CellRef.MaxCols));
+        }
         SizeVersion++;
         Version++;
-        return removed;
+        if (followed is null) return;
+        followed.Removed.AddRange(removed);
+        foreach (var formula in rewritten)
+        {
+            followed.Before.Add(Snapshot(formula.Cell));
+            SetCell(formula.Cell, formula.Input);
+        }
     }
 
     /// <summary>Takes the removed band's cells out and moves the others by <paramref name="rows"/> and
@@ -418,20 +448,8 @@ public sealed class SheetDocument
     /// now, and what read any of those places is computed again when the step ends.</summary>
     private void Move(List<SheetCellSnapshot> removed, List<SheetCellSnapshot> moved, int rows, int cols)
     {
-        foreach (var snapshot in removed)
-        {
-            _cells.Remove(snapshot.Cell.Key);
-            _values.Remove(snapshot.Cell.Key);
-            if (_calculator is { } calculator) calculator.Bind(snapshot.Cell, "");
-            Touch(snapshot.Cell, false);
-        }
-        foreach (var snapshot in moved)
-        {
-            _cells.Remove(snapshot.Cell.Key);
-            _values.Remove(snapshot.Cell.Key);
-            if (_calculator is { } calculator) calculator.Bind(snapshot.Cell, "");
-            Touch(snapshot.Cell, false);
-        }
+        foreach (var snapshot in removed) Vacate(snapshot.Cell);
+        foreach (var snapshot in moved) Vacate(snapshot.Cell);
         foreach (var snapshot in moved)
         {
             var to = new CellRef(snapshot.Cell.Row + rows, snapshot.Cell.Col + cols);
@@ -440,6 +458,15 @@ public sealed class SheetDocument
             if (_calculator is { } calculator) calculator.Bind(to, snapshot.Input);
             Touch(to, false);
         }
+    }
+
+    /// <summary>Takes <paramref name="cell"/>'s input and value out, and tells the calculator the place is empty.</summary>
+    private void Vacate(CellRef cell)
+    {
+        _cells.Remove(cell.Key);
+        _values.Remove(cell.Key);
+        if (_calculator is { } calculator) calculator.Bind(cell, "");
+        Touch(cell, false);
     }
 
     private static void ShiftSizes(Dictionary<int, float> sizes, int at, int delta)

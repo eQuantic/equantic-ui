@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Runtime.Loader;
+using System.Text.Json;
 using eQuantic.UI.Compiler;
 using eQuantic.UI.Compiler.Services;
 using eQuantic.UI.Compiler.Tests.ReferencedProjects;
@@ -94,6 +97,40 @@ internal sealed class FormulaTwin : IDisposable
         code.Should().Be(0, $"the twin runs {name}:\n{stderr}\n{stdout}");
         return stdout.Trim();
     }
+
+    /// <summary>
+    /// A probe's <c>Run()</c>, a static method of <c>Probe.&lt;probe&gt;</c> answering a list of strings, run in .NET in
+    /// each of <paramref name="cultures"/>: the assembly the solution made of the same sources the twin was built from.
+    /// </summary>
+    public Dictionary<string, string[]> DotNetAnswers(string probe, string[] cultures)
+    {
+        var context = new AssemblyLoadContext(probe, isCollectible: true);
+        var package = Solution.AssemblyOf(Package);
+        context.Resolving += (_, name) => name.Name == Package ? context.LoadFromAssemblyPath(package) : null;
+        var before = CultureInfo.CurrentCulture;
+        try
+        {
+            var type = context.LoadFromAssemblyPath(Solution.AssemblyOf("Probe")).GetType("Probe." + probe)!;
+            var answers = new Dictionary<string, string[]>();
+            foreach (var culture in cultures)
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+                answers[culture] = ((List<string>)type.GetMethod("Run")!.Invoke(null, null)!).ToArray();
+            }
+            return answers;
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+            context.Unload();
+        }
+    }
+
+    /// <summary>The same probe run under Bun, in each of <paramref name="cultures"/>, over the modules the app's build wrote.</summary>
+    public Dictionary<string, string[]> TwinAnswers(string probe, string[] cultures) =>
+        cultures.ToDictionary(culture => culture, culture => JsonSerializer.Deserialize<string[]>(
+            Run($"run-{probe}-{culture}", $"import {{ {probe} }} from './out/{probe}.js';\n",
+                $"console.log(JSON.stringify({probe}.run()));\n", culture))!);
 
     public void Dispose()
     {

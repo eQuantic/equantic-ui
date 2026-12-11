@@ -8,6 +8,7 @@ import { SheetDocument } from "./SheetDocument";
 import { SheetGrid } from "./SheetGrid";
 import { SheetPalette } from "./SheetPalette";
 import { SheetRange } from "./SheetRange";
+import { SheetSubscription } from "./SheetSubscription";
 import { SheetValueReader } from "./SheetValueReader";
 import { TableScroll } from "./TableScroll";
 import { TableView } from "./TableView";
@@ -23,8 +24,7 @@ export class Spreadsheet extends StatefulComponent {
     _document: any = null;
     _digits: number = 1;
     _config: Spreadsheet;
-    _rebuild: () => void;
-    _listening: any = null;
+    _subscription: SheetSubscription;
     static headerWidth: number = 44;
     static headerHeight: number = 26;
     static numberPadding: number = 8;
@@ -59,7 +59,7 @@ export class Spreadsheet extends StatefulComponent {
         if (this.overscan === undefined) this.overscan = 3;
         this.controller = controller;
         this._config = this;
-        this._rebuild = () => this.setState(() => {});
+        this._subscription = new SheetSubscription(() => this.setState(() => {}));
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -97,24 +97,17 @@ export class Spreadsheet extends StatefulComponent {
     adoptConfig(next: UiComponent) {
         let fresh: any; 
         if (!((next instanceof Spreadsheet && (fresh = next, true)))) return;
-        if (!(this._listening == null)) this.listen(fresh.controller);
+        this._subscription.follow(fresh.controller);
         this.controller = fresh.controller;
         this._config = fresh;
     }
 
     onMount() {
-        return this.listen(this.controller);
+        return this._subscription.listen(this.controller);
     }
 
     onUnmount() {
-        return this.listen(null);
-    }
-
-    listen(controller: any) {
-        if ((this._listening === controller)) return;
-        if (!(this._listening == null)) this._listening.refreshed = $eq.delegates.remove(this._listening.refreshed, this._rebuild);
-        this._listening = controller;
-        if (!(controller == null)) controller.refreshed = $eq.delegates.combine(controller.refreshed, this._rebuild);
+        return this._subscription.listen(null);
     }
 
     static cellRoleAt(row: number, column: number) {

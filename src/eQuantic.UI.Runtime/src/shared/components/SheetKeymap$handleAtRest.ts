@@ -77,6 +77,7 @@ export function SheetKeymap$handleAtRest(sheet: SheetController, key: string, mo
                 sheet.addingRanges = false;
                 return true;
             }
+            sheet.endCopy();
             sheet.tabReleased = true;
             return false;
         } else if (($s === 'F8' && (modifiers === 1))) {

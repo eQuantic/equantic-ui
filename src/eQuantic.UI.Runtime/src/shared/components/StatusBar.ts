@@ -2,13 +2,13 @@ import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, Decimal, EdgeInsets, 
 import { SdkStrings } from "./SdkStrings";
 import { SheetController } from "./SheetController";
 import { SheetPalette } from "./SheetPalette";
+import { SheetSubscription } from "./SheetSubscription";
 
 export class StatusBar extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Spreadsheets.StatusBar';
     static barType: $TypeRoleValue = 'caption';
     _config: StatusBar;
-    _rebuild: () => void;
-    _listening: any = null;
+    _subscription: SheetSubscription;
 
     static get padding() {
         return EdgeInsets.symmetric(8, 4);
@@ -23,7 +23,7 @@ export class StatusBar extends StatefulComponent {
         if (this.width === undefined) this.width = SizeValue.fill;
         this.controller = controller;
         this._config = this;
-        this._rebuild = () => this.setState(() => {});
+        this._subscription = new SheetSubscription(() => this.setState(() => {}));
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -51,24 +51,17 @@ export class StatusBar extends StatefulComponent {
     adoptConfig(next: UiComponent) {
         let fresh: any; 
         if (!((next instanceof StatusBar && (fresh = next, true)))) return;
-        if (!(this._listening == null)) this.listen(fresh.controller);
+        this._subscription.follow(fresh.controller);
         this.controller = fresh.controller;
         this._config = fresh;
     }
 
     onMount() {
-        return this.listen(this.controller);
+        return this._subscription.listen(this.controller);
     }
 
     onUnmount() {
-        return this.listen(null);
-    }
-
-    listen(controller: any) {
-        if ((this._listening === controller)) return;
-        if (!(this._listening == null)) this._listening.refreshed = $eq.delegates.remove(this._listening.refreshed, this._rebuild);
-        this._listening = controller;
-        if (!(controller == null)) controller.refreshed = $eq.delegates.combine(controller.refreshed, this._rebuild);
+        return this._subscription.listen(null);
     }
 
     static general(value: Decimal) {

@@ -132,9 +132,9 @@ both, not merely equal.
 | Number formats (general, number, currency, percent, date, custom codes) | ✓ | ✓ | ✗ | 6 | |
 | Cell styles: bold, italic, underline, colours, alignment, wrap, borders; ⌘B ⌘I ⌘U | ✓ | ✓ | ✗ | 6 | typed tokens, never a CSS string |
 | Rows that grow with wrapped text; format painter | ✓ | ✓ | ✗ | 6 | |
-| Formulas: references, ranges, `$` anchors, operators, a function catalogue | ✓ | ✓ | ✓ (first tier) | 7 | an opt-in package; functions an app adds in C#; the first tier's 42 functions delivered, 7a and 7b, #2207 and #2208 |
-| Incremental recalculation, circular references, `#REF!` and its siblings | ✓ | ✓ | ✓ | 7 | delivered, 7b, #2208; a deleted reference turning into `#REF!` waits for 7c |
-| References that follow inserts, deletes, fills and copies | ✓ | ✓ | ✗ | 7 | |
+| Formulas: references, ranges, `$` anchors, operators, a function catalogue | ✓ | ✓ | ✓ (first tier) | 7 | an opt-in package; functions an app adds in C#; the first tier's 42 functions delivered, 7a and 7b, #2207 and #2208; references that follow the grid, 7c, #2209 |
+| Incremental recalculation, circular references, `#REF!` and its siblings | ✓ | ✓ | ✓ | 7 | delivered, 7b, #2208; a deleted reference turning into `#REF!`, 7c, #2209 |
+| References that follow inserts, deletes, fills and copies | ✓ | ✓ | ✓ | 7 | delivered, 7c, #2209; a moved range takes its references along, and #986 binds the gestures |
 | Formula editing: coloured references on the grid, point mode, F4, function completion and argument hints | ✓ | ✓ | ✗ | 7 | the code editor's completion and signature help |
 | Merged cells, hidden gridlines | ✓ | ✓ | ✗ | 8 | |
 | Sort, filter from the header, find and replace | ✓ | ✓ | ✗ | 9 | |
@@ -479,8 +479,24 @@ Each slice proposes, implements and archives its change in its own pull request.
   ([#2214](https://github.com/eQuantic/equantic-ui/issues/2214)), a bare type as a switch statement's case compiled to
   an equality ([#2222](https://github.com/eQuantic/equantic-ui/issues/2222)), `string.CompareOrdinal`'s five-argument
   overload ([#2223](https://github.com/eQuantic/equantic-ui/issues/2223)), and `TextInfo.ListSeparator`, which now
-  crosses to the browser as the culture's own. The references that follow inserts, deletes and fills (7c), the editing
-  experience (7d), the other tiers (7e, 7f) and the names in the culture (7g) are the next pull requests.
+  crosses to the browser as the culture's own. The editing experience (7d), the other tiers (7e, 7f) and the names in the culture (7g) are the next pull requests.
+
+- **7c, delivered (2026-12-11, [#2209](https://github.com/eQuantic/equantic-ui/issues/2209), of
+  [#989](https://github.com/eQuantic/equantic-ui/issues/989)).** The second of four pull requests of slice 7. A
+  formula's references follow what happens to the cells they name: an insert or a delete moves every reference past the
+  band, widens or shrinks a range and writes `#REF!` into the text of a reference wholly inside a deleted band, the shift
+  rewriting the bound formula and never parsing it; an undo gives each formula's text and value back exactly, from the
+  snapshots the edit records and never from the `#REF!` the shift wrote. A fill (the handle, Ctrl+D, Ctrl+R),
+  Ctrl+Enter and a paste of what the sheet itself copied write each formula with its relative references moved by the
+  distance from its source, anchored ones held and `#REF!` off the grid, and a line of formulas is never a series; a
+  paste of text from elsewhere is written as typed, and a copy puts on the clipboard what the cells show.
+  `SheetController.MoveRange` moves a range in one undo step; no gesture calls it yet, and #986 binds cut-and-paste and
+  the border drag to it. Measured: the eleven scenarios of the spec run in .NET (`FormulaStructureTests`, 24 of its 27
+  tests failing on the code before the change), and seven operation scripts (insert, delete, fill, Ctrl+Enter, copy,
+  paste, move, undo and redo) run in .NET and in the browser's twin in `en-US`, `pt-BR`, `de-DE` and `fr-FR`, every
+  cell's input, shown text and value compared after each step (`FormulaStructureTwinTests`). The same pull request
+  folds the sheet's repeated code ([#2239](https://github.com/eQuantic/equantic-ui/issues/2239)). Still to come: the
+  editing experience (7d), the other tiers (7e, 7f) and the names in the culture (7g).
 
 ## Fenced, on purpose
 

@@ -47,8 +47,14 @@ A fill (the handle, ⌘D, ⌘R), Ctrl+Enter over a selection and a paste of what
 formula with its relative references shifted by the distance from its source and its anchored row or column held. A
 relative reference shifted before the first row or column SHALL become `#REF!`. The fill handle SHALL copy a formula
 in this way and never count it as a series. A paste of text that came from elsewhere SHALL be written as typed. A
-copy SHALL put on the clipboard what the copied cells show. Moving a range SHALL leave the moved formulas' text as it
-was and SHALL make every reference into the moved range follow it, as one undo step.
+copy SHALL put on the clipboard what the copied cells show, and SHALL end as Excel's copy mode does: Escape, any edit of
+the sheet's cells (an entry committed or cancelled, a clear, a fill, Ctrl+Enter, a paste of other text, an insert, a delete or a
+move), an undo, a redo or a new copy, while two pastes of a live copy SHALL both relocate it; a cut SHALL end at its first
+paste, and a paste of its text after that SHALL do nothing, as Excel empties its clipboard; a resize of a row or a
+column SHALL NOT end a copy. After a copy ends a paste SHALL be text. Moving a range
+SHALL leave the moved formulas' text as it was and SHALL make every reference into the moved range follow it, as one
+undo step. A reference to a single cell the move overwrites SHALL become `#REF!`, and so SHALL a range every cell of
+which is overwritten; a range overwritten in part SHALL keep its text, as Excel's move does.
 
 #### Scenario: Filled down and across
 
@@ -70,6 +76,17 @@ was and SHALL make every reference into the moved range follow it, as one undo s
 - **WHEN** C1 holds `=A1` with A1 holding 7, C1 is copied and pasted into C5, and then the text `=A1` from another
   application is pasted into C6
 - **THEN** C5 holds `=A5`, C6 holds `=A1`, and the clipboard held `7` after the copy
+
+#### Scenario: The copy ended
+
+- **WHEN** C1 holds `=A1` and shows 0, C1 is copied, Escape is pressed, and the text `0` is pasted into C5
+- **THEN** C5 holds `0`
+
+#### Scenario: A move overwrites what it lands on
+
+- **WHEN** D3:D5, G3:G5 and J3:J5 hold 1, 2 and 3, E1 holds `=SUM(D3:D5)`, F1 `=D4`, H1 `=SUM(G3:G5)` and K1
+  `=SUM(J3:J5)`, and A1 is moved to D4, A2 to G3 and A5:A7 to J3
+- **THEN** F1 holds `=#REF!`, E1 keeps `=SUM(D3:D5)`, H1 keeps `=SUM(G3:G5)`, and K1 holds `=SUM(#REF!)`, as Excel's do
 
 #### Scenario: A moved range takes its references along
 

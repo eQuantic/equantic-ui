@@ -183,6 +183,7 @@ public static class SheetKeymap
                     sheet.AddingRanges = false;
                     return true;
                 }
+                sheet.EndCopy();
                 sheet.TabReleased = true;
                 return false;
             case "F8" when modifiers == KeyModifiers.Shift:
