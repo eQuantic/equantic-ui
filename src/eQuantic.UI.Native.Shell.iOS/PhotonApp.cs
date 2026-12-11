@@ -1,3 +1,4 @@
+using eQuantic.UI.Native.Shell.Apple;
 using eQuantic.UI.Primitives;
 using Foundation;
 using UIKit;
@@ -127,6 +128,9 @@ public static class PhotonApp
             // connected after another left in the background resumes the clock that one paused.
             if (scene.ActivationState == UISceneActivationState.Background) screen.Pause();
             else screen.Resume();
+
+            // The state the scene connects in: the callbacks below say every change after it, but never this one.
+            IosAppLifecycle.Scenes.Connected(scene, (AppleSceneActivation)(long)scene.ActivationState);
         }
 
         public override void DidDisconnect(UIScene scene)
@@ -134,6 +138,7 @@ public static class PhotonApp
             // The window goes with the scene; the screen does not (see Screen()).
             if (Window is not null) Window.RootViewController = null;
             Window = null;
+            IosAppLifecycle.Scenes.Disconnected(scene);
         }
 
         /// <summary>A link opened while the scene is connected.</summary>
@@ -159,8 +164,20 @@ public static class PhotonApp
             if (starting) relay.StartedWith(null);
         }
 
-        public override void DidEnterBackground(UIScene scene) => _screen?.Pause();
+        public override void DidEnterBackground(UIScene scene)
+        {
+            _screen?.Pause();
+            IosAppLifecycle.Scenes.EnteredBackground(scene);
+        }
 
-        public override void WillEnterForeground(UIScene scene) => _screen?.Resume();
+        public override void WillEnterForeground(UIScene scene)
+        {
+            _screen?.Resume();
+            IosAppLifecycle.Scenes.WillEnterForeground(scene);
+        }
+
+        public override void DidBecomeActive(UIScene scene) => IosAppLifecycle.Scenes.BecameActive(scene);
+
+        public override void WillResignActive(UIScene scene) => IosAppLifecycle.Scenes.WillResignActive(scene);
     }
 }

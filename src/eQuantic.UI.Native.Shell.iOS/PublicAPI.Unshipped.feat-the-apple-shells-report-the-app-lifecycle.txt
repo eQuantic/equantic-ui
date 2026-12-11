@@ -1,0 +1,3 @@
+#nullable enable
+[EQX0001]override eQuantic.UI.Native.Shell.iOS.PhotonApp.PhotonSceneDelegate.DidBecomeActive(UIKit.UIScene! scene) -> void
+[EQX0001]override eQuantic.UI.Native.Shell.iOS.PhotonApp.PhotonSceneDelegate.WillResignActive(UIKit.UIScene! scene) -> void
