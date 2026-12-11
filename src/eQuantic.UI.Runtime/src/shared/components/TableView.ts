@@ -1,5 +1,7 @@
-import { $eq, $TableRoleValue, Box, BuildContext, Size, SizeValue, StatefulComponent, TableOffset, TableSpans, TableViewCell, TableViewport, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $TableRoleValue, Box, BuildContext, Size, SizeValue, StatefulComponent, TableOffset, TableSpans, UiComponent, VisualNode } from "../runtime-exports";
 import { TableScroll } from "./TableScroll";
+import { TableViewCell } from "../table-nodes";
+import { TableViewport } from "../table-nodes";
 
 export class TableView extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TableView';

@@ -783,11 +783,12 @@ runtime's is recorded as a base in `tests/eQuantic.UI.Server.Tests/Budgets/serve
 delta per change beside it, which the suite compares, and CI reports the page modules' on every pull
 request):
 
-1. **The runtime's set** — `runtime.js` is the CORE: virtual DOM, events, state, the server-actions bridge and the shared
-   component library's transpiled modules (`[RuntimeProvided]`) that the barrel still carries. What the core does not carry
-   (the code editor's engine and the components built on it, so far) are modules of the same set. The Server's
+1. **The runtime's set** — `runtime.js` is the CORE: what `boot.ts` reaches by static import (virtual DOM, events, state, the
+   server-actions bridge, the lowering of the core's nodes, and the few transpiled twins a hand-written module of the core
+   imports from their files, such as the element engine). The shared component library is not in it, and there is no barrel:
+   every other twin of `[RuntimeProvided]` is a module of the same set that a page imports where it reaches it. The Server's
    `BundleRuntime` runs `eqc runtime-set`: ONE bun build with splitting, whose entries are the core, the dev runtime, one
-   per unit the library's `modules.generated.json` leaves out of the barrel and one per lowering owner; it writes
+   per unit the library's `modules.generated.json` names (a component type, or an engine assembly) and one per lowering owner; it writes
    `wwwroot/runtime/` and `runtime.modules.json` (each exported name's module, the core's closure, the set's hash). eqc
    reads the manifest (`--runtime-modules`): a name the core exports is imported from `@equantic/runtime`, an entry's from
    `@equantic/runtime/<Entry>.js`, a type the manifest lacks is EQ0003, so `using eQuantic.UI.Components` imports never emit a

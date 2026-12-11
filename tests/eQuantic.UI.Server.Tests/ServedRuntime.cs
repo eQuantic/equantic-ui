@@ -35,6 +35,15 @@ internal sealed class ServedRuntime
         return manifest.RootElement.GetProperty(dev ? "devClosure" : "closure").EnumerateArray().Select(file => file.GetString()!).ToList();
     }
 
+    /// <summary>Every module of the set the Server embeds: the core's closure, the entries and the chunks they share.</summary>
+    public IReadOnlyList<string> Modules()
+    {
+        const string prefix = "eQuantic.UI.Server.runtime/";
+        return Server.GetManifestResourceNames()
+            .Where(name => name.StartsWith(prefix, StringComparison.Ordinal) && name.EndsWith(".js", StringComparison.Ordinal))
+            .Select(name => name[prefix.Length..]).Order(StringComparer.Ordinal).ToList();
+    }
+
     /// <summary>The bytes of an embedded file of the set.</summary>
     public byte[] Bytes(string file)
     {

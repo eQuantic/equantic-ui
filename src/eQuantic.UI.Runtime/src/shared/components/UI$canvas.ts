@@ -1,4 +1,5 @@
-import { Canvas, CanvasPointer, SizeValue } from "../runtime-exports";
+import { CanvasPointer, SizeValue } from "../runtime-exports";
+import { Canvas } from "../canvas-node";
 
 export function UI$canvas(draw: (iCanvasPainter: any) => void, width?: SizeValue, height?: SizeValue, onPointerDown: ((canvasPointer: CanvasPointer) => void) | null = null, onPointerMove: ((canvasPointer: CanvasPointer) => void) | null = null, onPointerUp: ((canvasPointer: CanvasPointer) => void) | null = null, onPointerLeave: (() => void) | null = null, label: string | null = null) {
     return new Canvas(draw, width, height, { onPointerDown: onPointerDown, onPointerMove: onPointerMove, onPointerUp: onPointerUp, onPointerLeave: onPointerLeave, label: label });

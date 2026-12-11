@@ -26,6 +26,8 @@ let original = '';
 test.describe.configure({ mode: 'serial', timeout: 480_000 });
 
 test.beforeAll(async () => {
+  // A hook has the default timeout whatever the describe says, and `dotnet run` builds the sample first when it is stale.
+  test.setTimeout(240_000);
   original = readFileSync(screen, 'utf8');
   server = spawn(
     'dotnet',
