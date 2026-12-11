@@ -193,6 +193,22 @@ export class SdkStrings {
         return $eq.str('SdkResources', 'InvalidReference');
     }
 
+    static get formulaProblemMisplaced(): string {
+        return $eq.str('SdkResources', 'FormulaProblemMisplaced');
+    }
+
+    static get formulaProblemParentheses(): string {
+        return $eq.str('SdkResources', 'FormulaProblemParentheses');
+    }
+
+    static get formulaProblemText(): string {
+        return $eq.str('SdkResources', 'FormulaProblemText');
+    }
+
+    static get formulaProblemSize(): string {
+        return $eq.str('SdkResources', 'FormulaProblemSize');
+    }
+
     static get sheetTrue(): string {
         return $eq.str('SdkResources', 'SheetTrue');
     }

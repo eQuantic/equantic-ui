@@ -703,7 +703,7 @@ public sealed class SheetController : ISheetSurfaceModel
     public bool GoTo(string reference)
     {
         if (!SheetReference.TryParse(reference, Document.Rows, Document.Cols, out var range)) return false;
-        if (Editing) CommitEdit();
+        if (!CloseEntry()) return false;
         _others.Clear();
         _selection = range;
         _active = range.TopLeft;
@@ -722,13 +722,55 @@ public sealed class SheetController : ISheetSurfaceModel
         if (Editing) EditMode = EditMode == SheetEditMode.Enter ? SheetEditMode.Edit : SheetEditMode.Enter;
     }
 
-    /// <summary>The entry becomes the cell's value (one undo step). Answers whether it changed.</summary>
+    /// <summary>
+    /// The entry becomes the cell's value (one undo step), in the form the calculator stores it. An entry the calculator
+    /// claims and cannot read is not committed: the entry stays open, marked (<see cref="EntryProblem"/>), until it is
+    /// corrected or cancelled. Answers whether the cell changed.
+    /// </summary>
     public bool CommitEdit()
     {
         if (!Editing) return false;
-        var changed = SetCell(ActiveCell, Entry.Document.Text);
+        if (!Accept(Entry.Document.Text, out var input)) return false;
+        var changed = SetCell(ActiveCell, input);
         EndEdit();
         return changed;
+    }
+
+    /// <summary>Commits the entry when one is open, and answers whether none is open now: false when the calculator
+    /// refused it, in which case whatever asked for the entry to close (a press elsewhere, a key that moves) waits.</summary>
+    private bool CloseEntry()
+    {
+        if (Editing) CommitEdit();
+        return !Editing;
+    }
+
+    private string _refused = "";
+    private SheetEntryProblem _refusal;
+
+    /// <summary>
+    /// Why the entry being typed cannot be committed, after a commit was refused, and until the text changes: the
+    /// problem the calculator named, which the component says in the page's words and marks the entry invalid for.
+    /// <see cref="SheetEntryProblem.None"/> otherwise.
+    /// </summary>
+    public SheetEntryProblem EntryProblem =>
+        Editing && _refusal != SheetEntryProblem.None && _refused == Entry.Document.Text ? _refusal : SheetEntryProblem.None;
+
+    /// <summary>What an entry the person typed is stored as, asking the calculator of an entry it claims; false, with
+    /// the refusal kept, when it cannot be read.</summary>
+    private bool Accept(string typed, out string input)
+    {
+        input = typed;
+        _refusal = SheetEntryProblem.None;
+        if (Document.Calculator is not { } calculator || !calculator.Claims(typed)) return true;
+        var reading = calculator.Store(typed);
+        if (reading.Problem == SheetEntryProblem.None)
+        {
+            input = reading.Input;
+            return true;
+        }
+        _refused = typed;
+        _refusal = reading.Problem;
+        return false;
     }
 
     /// <summary>Excel's Escape: the entry is discarded and the cell keeps what it had.</summary>
@@ -744,7 +786,7 @@ public sealed class SheetController : ISheetSurfaceModel
     public bool FillSelectionWithEntry()
     {
         if (!Editing) return false;
-        var value = Entry.Document.Text;
+        if (!Accept(Entry.Document.Text, out var value)) return false;
         EndEdit();
         return FillSelection(value);
     }
@@ -752,6 +794,7 @@ public sealed class SheetController : ISheetSurfaceModel
     private void EndEdit()
     {
         Editing = false;
+        _refusal = SheetEntryProblem.None;
         EntryView = SheetEntryView.Cell;
         Entry.Document = CodeDocument.FromText("");
     }
@@ -1729,7 +1772,7 @@ public sealed class SheetController : ISheetSurfaceModel
                 }
                 if (onHeader)
                 {
-                    if (Editing) CommitEdit();
+                    if (!CloseEntry()) return true;
                     PressHeader(header.Axis, header.Index, header.Corner, modifiers);
                     _selecting = !header.Corner;
                     _headerDrag = header.Axis;
@@ -1746,7 +1789,7 @@ public sealed class SheetController : ISheetSurfaceModel
                     Entry.HandlePointer(PointerPhase.Down, position, modifiers, clicks);
                     return true;
                 }
-                if (Editing) CommitEdit();
+                if (!CloseEntry()) return true;
                 if (OnFillHandle(position))
                 {
                     if (clicks >= 2)
@@ -1797,7 +1840,7 @@ public sealed class SheetController : ISheetSurfaceModel
                 if (_tappedHeader is { } tappedHeader)
                 {
                     _tappedHeader = null;
-                    if (Editing) CommitEdit();
+                    if (!CloseEntry()) return true;
                     PressHeader(tappedHeader.Axis, tappedHeader.Index, tappedHeader.Corner, modifiers);
                     return true;
                 }
@@ -1812,7 +1855,7 @@ public sealed class SheetController : ISheetSurfaceModel
                         Entry.Selection = new CodeRange(Entry.PositionAt(position));
                         return true;
                     }
-                    if (Editing) CommitEdit();
+                    if (!CloseEntry()) return true;
                     Press(tapped, position, modifiers, clicks);
                     return true;
                 }

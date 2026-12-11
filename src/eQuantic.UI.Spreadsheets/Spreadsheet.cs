@@ -168,7 +168,7 @@ public sealed class Spreadsheet : StatefulComponent
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Scroll = _scroll,
-            Marks = Marks(palette),
+            Marks = Marks(palette, theme),
             Request = new TableScrollRequest(Controller.RevealVersion) { Reveal = new TableRange(revealed.Row + 1, revealed.Col + 1) },
             OnScrolled = Scrolled,
             OnViewportChanged = ViewportChanged,
@@ -582,7 +582,7 @@ public sealed class Spreadsheet : StatefulComponent
     /// fill's preview, the active cell's ring, and the fill handle on the active range's bottom-right corner;
     /// in the dimmed colours while the sheet does not hold the keyboard.
     /// </summary>
-    private List<TableViewCell> Marks(SheetPalette palette)
+    private List<TableViewCell> Marks(SheetPalette palette, IAppTheme theme)
     {
         var marks = new List<TableViewCell>();
         var selection = Controller.Selection;
@@ -633,7 +633,7 @@ public sealed class Spreadsheet : StatefulComponent
         }
         if (Controller.Editing)
         {
-            marks.Add(Mark(Controller.EditorRange, Editor(palette)));
+            marks.Add(Mark(Controller.EditorRange, Editor(palette, theme)));
             return marks;
         }
         // The cell cursor GLIDES to where a key or a press moves it, over the theme's base motion, and jumps
@@ -669,7 +669,7 @@ public sealed class Spreadsheet : StatefulComponent
     /// with its selection and its composition while the editor holds the caret. It clips, so a line slid
     /// to keep the caret in view shows its part that fits.
     /// </summary>
-    private Box Editor(SheetPalette palette)
+    private Box Editor(SheetPalette palette, IAppTheme theme)
     {
         var grid = Controller.CellEditorGrid;
         var bounds = Controller.EditorBounds;
@@ -678,7 +678,9 @@ public sealed class Spreadsheet : StatefulComponent
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Background = palette.CellBackground,
-            BorderColor = palette.ActiveOutline,
+            // An entry the calculator refused is outlined as the name box outlines a Go To that named nothing; its words
+            // are the formula bar's.
+            BorderColor = Controller.EntryProblem == SheetEntryProblem.None ? palette.ActiveOutline : theme.Colors(Variant.Destructive).Base,
             BorderWidth = 2f,
             Clip = true,
         }, new EntryLines(Controller.Entry, grid, new Point(bounds.X, bounds.Y), CellType, palette,

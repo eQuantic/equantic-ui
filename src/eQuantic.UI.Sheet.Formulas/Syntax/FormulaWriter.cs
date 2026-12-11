@@ -1,0 +1,151 @@
+using System.Globalization;
+using System.Text;
+
+namespace eQuantic.UI.Sheet.Formulas;
+
+/// <summary>
+/// Writes a formula's tree as text in a dialect (#989), the white space typed kept. In Excel's own form it is the
+/// normalisation of a commit: names and references upper-cased, a range's ends ordered, numbers as Excel writes them,
+/// and the dialect's punctuation written as Excel's. A chain of operators of one precedence is written down its spine
+/// in a loop, so a formula of thousands of terms costs no stack.
+/// </summary>
+internal sealed class FormulaWriter
+{
+    private readonly FormulaDialect _dialect;
+
+    public FormulaWriter(FormulaDialect dialect) => _dialect = dialect;
+
+    /// <summary>The formula, with its leading <c>=</c>.</summary>
+    public string Write(FormulaNode root)
+    {
+        var into = new StringBuilder("=");
+        Emit(root, into);
+        return into.ToString();
+    }
+
+    private void Emit(FormulaNode node, StringBuilder into)
+    {
+        into.Append(node.Lead);
+        switch (node)
+        {
+            case FormulaNumber number:
+                into.Append(Number(number.Value));
+                break;
+            case FormulaText text:
+                into.Append('"').Append(text.Value.Replace("\"", "\"\"")).Append('"');
+                break;
+            case FormulaBoolean boolean:
+                into.Append(boolean.Value ? _dialect.TrueWord : _dialect.FalseWord);
+                break;
+            case FormulaError error:
+                into.Append(SheetValue.CodeOf(error.Error));
+                break;
+            case FormulaName name:
+                into.Append(name.Name);
+                break;
+            case FormulaCell cell:
+                into.Append(cell.ToA1());
+                break;
+            case FormulaRange range:
+                Range(range, into);
+                break;
+            case FormulaUnary unary:
+                into.Append(Symbol(unary.Sign));
+                Emit(unary.Operand, into);
+                break;
+            case FormulaPercent percent:
+                Emit(percent.Operand, into);
+                into.Append(percent.OperatorLead).Append('%');
+                break;
+            case FormulaGroup group:
+                into.Append('(');
+                Emit(group.Inner, into);
+                into.Append(group.CloseLead).Append(')');
+                break;
+            case FormulaCall call:
+                Call(call, into);
+                break;
+            case FormulaBinary binary:
+                Binary(binary, into);
+                break;
+        }
+    }
+
+    private void Binary(FormulaBinary binary, StringBuilder into)
+    {
+        var spine = new List<FormulaBinary>();
+        FormulaNode current = binary;
+        while (current is FormulaBinary link)
+        {
+            spine.Add(link);
+            current = link.Left;
+        }
+        Emit(current, into);
+        for (var i = spine.Count - 1; i >= 0; i--)
+        {
+            var link = spine[i];
+            into.Append(link.OperatorLead).Append(Symbol(link.Operator));
+            Emit(link.Right, into);
+        }
+    }
+
+    private void Call(FormulaCall call, StringBuilder into)
+    {
+        into.Append(call.Name).Append('(');
+        if (call.Arguments.Count == 0) into.Append(call.CloseLead);
+        for (var i = 0; i < call.Arguments.Count; i++)
+        {
+            Emit(call.Arguments[i], into);
+            into.Append(call.Gaps[i]);
+            if (i < call.Arguments.Count - 1) into.Append(_dialect.ListSeparator);
+        }
+        into.Append(')');
+    }
+
+    private static void Range(FormulaRange range, StringBuilder into)
+    {
+        var first = range.First;
+        var last = range.Last;
+        switch (range.Span)
+        {
+            case FormulaSpan.Columns:
+                into.Append(first.ColAnchored ? "$" : "").Append(CellRef.ColumnName(first.Col)).Append(':')
+                    .Append(last.ColAnchored ? "$" : "").Append(CellRef.ColumnName(last.Col));
+                break;
+            case FormulaSpan.Rows:
+                into.Append(first.RowAnchored ? "$" : "").Append(first.Row + 1).Append(':')
+                    .Append(last.RowAnchored ? "$" : "").Append(last.Row + 1);
+                break;
+            default:
+                into.Append(first.ToA1()).Append(':').Append(last.ToA1());
+                break;
+        }
+    }
+
+    /// <summary>A number as Excel writes it, fifteen significant digits, with the dialect's decimal separator.</summary>
+    private string Number(double value)
+    {
+        var written = value.ToString("G15", CultureInfo.InvariantCulture);
+        return _dialect.DecimalSeparator == "." ? written : written.Replace(".", _dialect.DecimalSeparator);
+    }
+
+    private static string Symbol(FormulaOperator op)
+    {
+        switch (op)
+        {
+            case FormulaOperator.Add: return "+";
+            case FormulaOperator.Subtract: return "-";
+            case FormulaOperator.Multiply: return "*";
+            case FormulaOperator.Divide: return "/";
+            case FormulaOperator.Power: return "^";
+            case FormulaOperator.Concat: return "&";
+            case FormulaOperator.Equal: return "=";
+            case FormulaOperator.NotEqual: return "<>";
+            case FormulaOperator.Less: return "<";
+            case FormulaOperator.Greater: return ">";
+            case FormulaOperator.LessOrEqual: return "<=";
+            case FormulaOperator.GreaterOrEqual: return ">=";
+            default: return "";
+        }
+    }
+}

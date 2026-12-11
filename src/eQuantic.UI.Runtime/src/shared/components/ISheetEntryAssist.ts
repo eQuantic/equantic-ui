@@ -8,7 +8,6 @@ export interface ISheetEntryAssist {
     referenceSlot(text: string, offset: number): CodeRange | null;
     cycleAnchor(text: string, offset: number): [string, number];
     display(input: string): string;
-    store(typed: string): string;
 }
 
 export const ISheetEntryAssist = undefined;

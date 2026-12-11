@@ -1,4 +1,4 @@
-import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, CellRef, CodeDocument, CodeEditorController, CodeGrid, CodeKeymap, CodePosition, CodeRange, DateTime, Point, Rect, SheetDocument, SheetEdit, SheetEntryLanguage, SheetFormulaBar, SheetGrid, SheetHistory, SheetKeymap, SheetNameBox, SheetRange, SheetReference, SheetSelection, SheetSeries, SheetSummary, SheetValue, Size, TsvCodec } from "../runtime-exports";
+import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryProblemValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, CellRef, CodeDocument, CodeEditorController, CodeGrid, CodeKeymap, CodePosition, CodeRange, DateTime, Point, Rect, SheetDocument, SheetEdit, SheetEntryLanguage, SheetFormulaBar, SheetGrid, SheetHistory, SheetKeymap, SheetNameBox, SheetRange, SheetReference, SheetSelection, SheetSeries, SheetSummary, SheetValue, Size, TsvCodec } from "../runtime-exports";
 
 export class SheetController {
     constructor(rows: number = 1000, cols: number = 26, calculator: any = null) {
@@ -27,6 +27,8 @@ export class SheetController {
         this.entry = null!;
         this.editMode = 'enter';
         this.entryView = 'cell';
+        this._refused = '';
+        this._refusal = 'none';
         this.now = () => $eq.time.dateTime.now();
         this.fillSource = null;
         this.fillTarget = null;
@@ -80,6 +82,8 @@ export class SheetController {
     entry!: CodeEditorController;
     editMode!: $SheetEditModeValue;
     entryView!: $SheetEntryViewValue;
+    _refused!: string;
+    _refusal!: $SheetEntryProblemValue;
     now!: () => DateTime;
     fillSource!: SheetRange | null;
     fillTarget!: SheetRange | null;
@@ -170,6 +174,10 @@ export class SheetController {
 
     get selecting(): boolean {
         return this._selecting && !this._selection.isSingleCell;
+    }
+
+    get entryProblem(): $SheetEntryProblemValue {
+        return this.editing && this._refusal !== 'none' && this._refused === this.entry.document.text ? this._refusal : 'none';
     }
 
     get filling(): boolean {
@@ -590,7 +598,7 @@ export class SheetController {
     goTo(reference: string) {
         let range!: SheetRange; 
         if (!($o => (range = $o.range, $o.$))(SheetReference.tryParse(reference, this.document.rows, this.document.cols))) return false;
-        if (this.editing) this.commitEdit();
+        if (!this.closeEntry()) return false;
         $eq.collections.listClear(this._others);
         this._selection = range;
         this._active = range.topLeft;
@@ -605,9 +613,35 @@ export class SheetController {
 
     commitEdit() {
         if (!this.editing) return false;
-        let changed = this.setCell(this.activeCell, this.entry.document.text);
+        let input: any; 
+        if (!($o => (input = $o.input, $o.$))(this.accept(this.entry.document.text))) return false;
+        let changed = this.setCell(this.activeCell, input);
         this.endEdit();
         return changed;
+    }
+
+    closeEntry() {
+        if (this.editing) this.commitEdit();
+        return !this.editing;
+    }
+
+    accept(typed: string) {
+        let input: any;
+        const $r = (() => {
+            input = typed;
+            this._refusal = 'none';
+            let calculator: any; 
+            if (!((calculator = this.document.calculator) != null) || !calculator.claims(typed)) return true;
+            let reading = calculator.store(typed);
+            if (reading.problem === 'none') {
+                input = reading.input;
+                return true;
+            }
+            this._refused = typed;
+            this._refusal = reading.problem;
+            return false;
+        })();
+        return { $: $r, input };
     }
 
     cancelEdit() {
@@ -616,13 +650,15 @@ export class SheetController {
 
     fillSelectionWithEntry() {
         if (!this.editing) return false;
-        let value = this.entry.document.text;
+        let value: any; 
+        if (!($o => (value = $o.input, $o.$))(this.accept(this.entry.document.text))) return false;
         this.endEdit();
         return this.fillSelection(value);
     }
 
     endEdit() {
         this.editing = false;
+        this._refusal = 'none';
         this.entryView = 'cell';
         this.entry.document = CodeDocument.fromText('');
     }
@@ -1170,7 +1206,7 @@ export class SheetController {
                         return false;
                     }
                     if (onHeader) {
-                        if (this.editing) this.commitEdit();
+                        if (!this.closeEntry()) return true;
                         this.pressHeader(header[0], header[1], header[2], modifiers);
                         this._selecting = !header[2];
                         this._headerDrag = header[0];
@@ -1184,7 +1220,7 @@ export class SheetController {
                         this.entry.handlePointer('down', position, modifiers, clicks);
                         return true;
                     }
-                    if (this.editing) this.commitEdit();
+                    if (!this.closeEntry()) return true;
                     if (this.onFillHandle(position)) {
                         if (clicks >= 2) {
                             this.fillToData();
@@ -1225,7 +1261,7 @@ export class SheetController {
                     let tappedHeader: any; 
                     if ((tappedHeader = this._tappedHeader) != null) {
                         this._tappedHeader = null;
-                        if (this.editing) this.commitEdit();
+                        if (!this.closeEntry()) return true;
                         this.pressHeader(tappedHeader[0], tappedHeader[1], tappedHeader[2], modifiers);
                         return true;
                     }
@@ -1238,7 +1274,7 @@ export class SheetController {
                             this.entry.selection = new CodeRange(this.entry.positionAt(position));
                             return true;
                         }
-                        if (this.editing) this.commitEdit();
+                        if (!this.closeEntry()) return true;
                         this.press(tapped, position, modifiers, clicks);
                         return true;
                     }

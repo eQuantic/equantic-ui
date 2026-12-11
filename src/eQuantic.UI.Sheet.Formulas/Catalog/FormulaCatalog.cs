@@ -1,0 +1,43 @@
+namespace eQuantic.UI.Sheet.Formulas;
+
+/// <summary>
+/// The functions a calculator knows (#989), an immutable registry an app adds to: <see cref="With"/> answers a catalog
+/// with one function more and refuses a name already there, so an app never replaces <c>SUM</c> by accident, and
+/// <see cref="Without"/> is for the one that means to. A name is found in any case.
+/// </summary>
+public sealed class FormulaCatalog
+{
+    private readonly Dictionary<string, FormulaFunction> _functions;
+
+    private FormulaCatalog(Dictionary<string, FormulaFunction> functions) => _functions = functions;
+
+    /// <summary>A catalog that holds no function.</summary>
+    public static FormulaCatalog Empty { get; } = new(new Dictionary<string, FormulaFunction>());
+
+    /// <summary>The functions, in the order they were added.</summary>
+    public IReadOnlyCollection<FormulaFunction> Functions => _functions.Values;
+
+    /// <summary>The function called <paramref name="name"/>, in any case; null when the catalog holds none.</summary>
+    public FormulaFunction? Find(string name) =>
+        _functions.TryGetValue(name.ToUpperInvariant(), out var function) ? function : null;
+
+    /// <summary>This catalog and <paramref name="function"/>. A name the catalog already holds is refused with an
+    /// <see cref="ArgumentException"/> that names it.</summary>
+    public FormulaCatalog With(FormulaFunction function)
+    {
+        var key = function.Name.ToUpperInvariant();
+        if (_functions.ContainsKey(key))
+            throw new ArgumentException("The catalog already holds a function named " + key + ".");
+        var functions = new Dictionary<string, FormulaFunction>(_functions);
+        functions[key] = function;
+        return new FormulaCatalog(functions);
+    }
+
+    /// <summary>This catalog without the function called <paramref name="name"/>.</summary>
+    public FormulaCatalog Without(string name)
+    {
+        var functions = new Dictionary<string, FormulaFunction>(_functions);
+        functions.Remove(name.ToUpperInvariant());
+        return new FormulaCatalog(functions);
+    }
+}

@@ -33,6 +33,11 @@ internal sealed class SummingCalculator : ISheetCalculator
 
     public ISheetEntryAssist? Assist => null;
 
+    /// <summary>What an entry typed into a cell is stored as: as it was typed, until a test hands it a reading.</summary>
+    public Func<string, SheetEntryReading> Reading { get; set; } = typed => new(typed, SheetEntryProblem.None);
+
+    public SheetEntryReading Store(string typed) => Reading(typed);
+
     public bool Claims(string input) => input.StartsWith('=');
 
     public void Bind(CellRef cell, string input)

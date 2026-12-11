@@ -7,7 +7,8 @@ namespace eQuantic.UI.Sheet;
 /// <see cref="ISheetCalculator.Assist"/>: the language the entry's text is drawn in, the completion of the names
 /// the calculator knows and the hint of the argument being typed, the references the text holds for the entry to
 /// colour and the grid to outline, where a reference pointed on the grid may go, the cycle of a reference's anchors,
-/// and the two directions between the form the cell stores and the form the person types.
+/// and what the cell stores shown in the form the person types (what the person typed becomes what the cell stores
+/// through <see cref="ISheetCalculator.Store"/>).
 /// </summary>
 public interface ISheetEntryAssist
 {
@@ -33,7 +34,4 @@ public interface ISheetEntryAssist
 
     /// <summary>What the cell stores, <paramref name="input"/>, as the person reads it in the culture.</summary>
     string Display(string input);
-
-    /// <summary>What the cell stores for what the person <paramref name="typed"/> in the culture.</summary>
-    string Store(string typed);
 }

@@ -54,6 +54,14 @@ public interface ISheetCalculator
     /// answered as their new texts.</summary>
     IReadOnlyList<SheetCellInput> Move(SheetRange source, CellRef to);
 
+    /// <summary>
+    /// What the cell stores for an entry the person <paramref name="typed"/> in the culture, a claimed one: the input in
+    /// the form the calculator stores (a formula's references and names normalised, the culture's punctuation written
+    /// as Excel's), or the problem that keeps the entry open when it cannot be read. Only a typed entry passes
+    /// through it: an app's own write (<see cref="SheetDocument.SetCell"/>) stores what it is given.
+    /// </summary>
+    SheetEntryReading Store(string typed);
+
     /// <summary>What the entry needs to edit a claimed input, or null for a calculator that offers none.</summary>
     ISheetEntryAssist? Assist { get; }
 }

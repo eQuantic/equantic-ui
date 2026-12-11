@@ -44,7 +44,8 @@ land; each says the sub-issues it closes, and ends with its documentation, its s
       cross and answer as .NET does; a gap is filed and fixed in the transpiler first (principle 14)
       (measured: `ToString("G15")`, `Math.Round(…, AwayFromZero)` and `string.Compare(…, OrdinalIgnoreCase)` cross and answer
       as .NET does in `en-US`, `pt-BR`, `de-DE` and `fr-FR` (`FormulaPrimitivesConformanceTests`); `TextInfo.ListSeparator`
-      is refused, EQ2004, so the gap is the transpiler's and the culture data's to close before task 1.13)
+      was refused, EQ2004, and now crosses as the culture's own value (`CultureFormatBridge`'s `textInfo`, `utils/culture.ts`,
+      `TextInfoStrategy`), read in `en-US`, `pt-BR`, `de-DE`, `de-CH`, `fr-FR` and the invariant culture on both sides)
 - [x] 1.8 The seam (`eQuantic.UI.Sheet`): `ISheetCalculator` as design decision 2 states it, `SheetCellInput`,
       `SheetShift`, `ISheetEntryAssist` declared; `SheetDocument` binds every write, binds and computes what it holds
       when a calculator is set, refuses a calculator a second document holds, and recalculates once per `SheetStep`;
@@ -52,10 +53,10 @@ land; each says the sub-issues it closes, and ends with its documentation, its s
       `*REMOVED*` lines of the two members that change; the transpiled twins regenerated; verify engine tests for "Only
       what follows", "One step, one recalculation" and "A loaded value is followed" with a test calculator, each failing
       against #2206's seam
-- [ ] 1.9 The parser: tokenizer and recursive descent, the formula nodes, normalisation on commit, the invalid entry
+- [x] 1.9 The parser: tokenizer and recursive descent, the formula nodes, normalisation on commit, the invalid entry
       refused with the code surface's `Invalid` and `Description` and the page's words (`SdkStrings`); verify the
       grammar requirement's scenarios, and a table of every operator pair pinned for precedence and associativity
-- [ ] 1.10 The evaluator and `FormulaArguments`: coercion, comparison across kinds, error propagation without
+- [x] 1.10 The evaluator and `FormulaArguments`: coercion, comparison across kinds, error propagation without
       exceptions, dates; verify the "Values are computed as Excel computes them" scenarios
 - [ ] 1.11 The graph: `Dictionary<long, FormulaNode>` read at bind and per changed cell, node objects walked in Kahn's
       order with no recursion, the area index for ranges, volatile cells, cycles holding 0 with `Circular`; the status

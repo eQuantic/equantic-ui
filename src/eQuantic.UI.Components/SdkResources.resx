@@ -84,6 +84,18 @@
   <data name="InvalidReference" xml:space="preserve">
     <value>Reference isn't valid</value>
   </data>
+  <data name="FormulaProblemMisplaced" xml:space="preserve">
+    <value>This formula has something missing or out of place</value>
+  </data>
+  <data name="FormulaProblemParentheses" xml:space="preserve">
+    <value>The parentheses in this formula do not match</value>
+  </data>
+  <data name="FormulaProblemText" xml:space="preserve">
+    <value>A text in this formula is not closed</value>
+  </data>
+  <data name="FormulaProblemSize" xml:space="preserve">
+    <value>This formula is too long or too deeply nested</value>
+  </data>
   <data name="SheetTrue" xml:space="preserve">
     <value>TRUE</value>
   </data>

@@ -112,12 +112,20 @@ export class SheetValueReader {
         }
         let groups = SheetValueReader.groups(whole);
         if (groups.length < 2) return true;
-        let value: any; 
-        if (!((value = $eq.num.realTryParse(whole, 'double', 64)) !== undefined || ((value = 0), false))) return false;
-        let written = SheetValueReader.groups($eq.text.format(value, 'N0', undefined, undefined, 'double'));
+        let written = SheetValueReader.groups($eq.text.format(Math.pow(10, SheetValueReader.significantDigits(whole) - 1 | 0), 'N0', undefined, undefined, 'double'));
         if (written.length !== groups.length) return false;
         for (let i = 1; i < groups.length; i = i + 1 | 0) if (groups[i] !== written[i]) return false;
         return true;
+    }
+
+    static significantDigits(whole: string) {
+        let digits = 0;
+        for (const c of whole.split('')) {
+            if (c < '0' || c > '9') continue;
+            if (digits === 0 && c === '0') continue;
+            digits = digits + 1 | 0;
+        }
+        return Math.max(digits, 1);
     }
 
     static groups(text: string) {
@@ -134,10 +142,10 @@ export class SheetValueReader {
     }
 
     static writtenAsADate(text: string) {
+        for (const c of text.split('')) if ((/^\p{L}$/u.test(c))) return true;
         let format = $eq.text.dateTimeFormat(false);
         let marked = false;
         for (const c of text.split('')) {
-            if ((/^\p{L}$/u.test(c))) return true;
             if (c >= '0' && c <= '9' || $eq.text.isWhiteSpace(c)) continue;
             if (c === '/' || c === '-' || c === ':' || format.dateSeparator.indexOf(c) >= 0 || format.timeSeparator.indexOf(c) >= 0) marked = true; else return false;
         }

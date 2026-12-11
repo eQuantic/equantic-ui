@@ -1,0 +1,5 @@
+#nullable enable
+static eQuantic.UI.Components.SdkStrings.FormulaProblemMisplaced.get -> string!
+static eQuantic.UI.Components.SdkStrings.FormulaProblemParentheses.get -> string!
+static eQuantic.UI.Components.SdkStrings.FormulaProblemText.get -> string!
+static eQuantic.UI.Components.SdkStrings.FormulaProblemSize.get -> string!

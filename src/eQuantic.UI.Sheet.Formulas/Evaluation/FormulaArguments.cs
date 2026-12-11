@@ -1,0 +1,102 @@
+namespace eQuantic.UI.Sheet.Formulas;
+
+/// <summary>
+/// The arguments a function is called with (#989), read as the function needs them: a number, a text, a boolean, a value
+/// or the numbers of every cell of a range. An argument that cannot be read as asked, or that is an error, is
+/// <em>recorded</em>: the read answers a neutral value (0, empty text, false), the first such error is kept in
+/// <see cref="Error"/>, and it is the function's result whatever the function answers. Nothing throws: a column of
+/// <c>#N/A</c> lookups costs no exception each. A function that must see an error as a value, as <c>IFERROR</c> does,
+/// reads it through <see cref="Value"/>, which records nothing.
+/// </summary>
+public sealed class FormulaArguments
+{
+    private readonly FormulaCoercion _values;
+    private readonly SheetDocument _document;
+    private readonly CellRef _at;
+    private readonly IReadOnlyList<FormulaOperand> _operands;
+
+    internal FormulaArguments(FormulaCoercion values, SheetDocument document, CellRef at, IReadOnlyList<FormulaOperand> operands)
+    {
+        _values = values;
+        _document = document;
+        _at = at;
+        _operands = operands;
+    }
+
+    /// <summary>How many arguments the call has, the ones left out included.</summary>
+    public int Count => _operands.Count;
+
+    /// <summary>The first error a read met, <see cref="SheetError.None"/> while there is none.</summary>
+    public SheetError Error { get; private set; }
+
+    private void Record(SheetError error)
+    {
+        if (Error == SheetError.None) Error = error;
+    }
+
+    /// <summary>The argument as a value, as it is: an error is returned, not recorded, and a cell that holds nothing is
+    /// <see cref="SheetValue.Empty"/>. A range is the value of the cell the formula's own row or column meets, or
+    /// <c>#VALUE!</c>. An argument that is not there, or was left out, is empty.</summary>
+    public SheetValue Value(int index) =>
+        index < 0 || index >= _operands.Count ? SheetValue.Empty : _operands[index].Scalar(_document, _at);
+
+    /// <summary>The argument as a number, as arithmetic reads it; 0, with the error recorded, when it is none.</summary>
+    public double Number(int index)
+    {
+        var error = _values.ToNumber(Value(index), out var number);
+        if (error == SheetError.None) return number;
+        Record(error);
+        return 0;
+    }
+
+    /// <summary>The argument as a text, a number written as the culture writes it; empty, with the error recorded, when it is one.</summary>
+    public string Text(int index)
+    {
+        var error = _values.ToText(Value(index), out var text);
+        if (error == SheetError.None) return text;
+        Record(error);
+        return "";
+    }
+
+    /// <summary>The argument as a boolean; false, with the error recorded, when it is none.</summary>
+    public bool Boolean(int index)
+    {
+        var error = _values.ToBoolean(Value(index), out var truth);
+        if (error == SheetError.None) return truth;
+        Record(error);
+        return false;
+    }
+
+    /// <summary>
+    /// The numbers the argument stands for, a range's cells row by row: only the numbers and dates of a range, its texts,
+    /// booleans and empty cells skipped, and the first error it holds recorded; a value written in the call itself is
+    /// read as a number as arithmetic reads it, <c>SUM(1,"2",TRUE)</c> being 4.
+    /// </summary>
+    public List<double> Numbers(int index)
+    {
+        var numbers = new List<double>();
+        if (index < 0 || index >= _operands.Count) return numbers;
+        var operand = _operands[index];
+        if (!operand.IsArea)
+        {
+            var error = _values.ToNumber(operand.Scalar(_document, _at), out var number);
+            if (error == SheetError.None) numbers.Add(number);
+            else Record(error);
+            return numbers;
+        }
+        foreach (var value in operand.Held(_document))
+        {
+            if (value.Kind == SheetValueKind.Error) Record(value.Error);
+            else if (value.Kind == SheetValueKind.Number || value.Kind == SheetValueKind.Date) numbers.Add(value.Number);
+        }
+        return numbers;
+    }
+
+    /// <summary>The values of the cells the argument stands for, a range's held cells row by row: the cells that hold
+    /// nothing are not in it (<see cref="Size"/> counts them). Errors are values here and are not recorded.</summary>
+    public List<SheetValue> Values(int index) =>
+        index < 0 || index >= _operands.Count ? new List<SheetValue>() : _operands[index].Held(_document);
+
+    /// <summary>How many cells the argument covers, the empty ones too: one for a value.</summary>
+    public long Size(int index) => index < 0 || index >= _operands.Count ? 0 : _operands[index].Size;
+}

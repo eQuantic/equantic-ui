@@ -16,4 +16,9 @@
     <ProjectReference Include="..\eQuantic.UI.Sheet\eQuantic.UI.Sheet.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The parser, the writer and the evaluator are the package's own: a test reads them where an app never does. -->
+    <InternalsVisibleTo Include="eQuantic.UI.Native.Engine.Tests" />
+  </ItemGroup>
+
 </Project>

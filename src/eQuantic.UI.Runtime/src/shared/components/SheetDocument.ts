@@ -164,12 +164,13 @@ export class SheetDocument {
     }
 
     setValue(cell: CellRef, input: string, value: SheetValue) {
+        if (input.length === 0) value = SheetValue.empty;
         if (this.getCell(cell) === input && $eq.equals(this.getValue(cell), value)) return;
         const step = this.beginStep();
         try {
             let calculator: any; 
             if ((calculator = this._calculator) != null) calculator.bind(cell, input);
-            this.store(cell, input, input.length === 0 ? SheetValue.empty : value, false);
+            this.store(cell, input, value, false);
         } finally {
             if (step && typeof step.dispose === 'function') {
                 step.dispose();

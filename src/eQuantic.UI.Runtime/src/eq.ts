@@ -149,6 +149,7 @@ import {
   format,
   numberFormatInfo,
   dateTimeFormatInfo,
+  textInfo,
   recordText,
   recordTextGroup,
   stringFormat,
@@ -577,6 +578,8 @@ export const $eq = {
     numberFormat: numberFormatInfo,
     /** `DateTimeFormatInfo`: the page's culture's, or the invariant one's, read by .NET's names (#1969). */
     dateTimeFormat: dateTimeFormatInfo,
+    /** `TextInfo`: the page's culture's, or the invariant one's, whose list separator is read by .NET's name. */
+    textInfo,
   },
   /** A dictionary's indexer read, which fails on a missing key the way .NET does, and its write,
    * which answers the value written as C#'s assignment does. */

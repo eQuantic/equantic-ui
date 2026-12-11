@@ -22,7 +22,6 @@ eQuantic.UI.Sheet.ISheetEntryAssist.References(string! text, eQuantic.UI.Sheet.C
 eQuantic.UI.Sheet.ISheetEntryAssist.ReferenceSlot(string! text, int offset) -> eQuantic.UI.Code.CodeRange?
 eQuantic.UI.Sheet.ISheetEntryAssist.CycleAnchor(string! text, int offset) -> (string! Text, int Caret)
 eQuantic.UI.Sheet.ISheetEntryAssist.Display(string! input) -> string!
-eQuantic.UI.Sheet.ISheetEntryAssist.Store(string! typed) -> string!
 eQuantic.UI.Sheet.SheetCellInput
 eQuantic.UI.Sheet.SheetCellInput.Deconstruct(out eQuantic.UI.Sheet.CellRef Cell, out string! Input) -> void
 eQuantic.UI.Sheet.SheetCellInput.Equals(eQuantic.UI.Sheet.SheetCellInput other) -> bool
@@ -69,3 +68,25 @@ eQuantic.UI.Sheet.SheetShift.At.get -> int
 eQuantic.UI.Sheet.SheetShift.At.init -> void
 eQuantic.UI.Sheet.SheetShift.Delta.get -> int
 eQuantic.UI.Sheet.SheetShift.Delta.init -> void
+eQuantic.UI.Sheet.SheetController.EntryProblem.get -> eQuantic.UI.Sheet.SheetEntryProblem
+eQuantic.UI.Sheet.ISheetCalculator.Store(string! typed) -> eQuantic.UI.Sheet.SheetEntryReading
+eQuantic.UI.Sheet.SheetEntryProblem.None = 0 -> eQuantic.UI.Sheet.SheetEntryProblem
+eQuantic.UI.Sheet.SheetEntryProblem.Misplaced = 1 -> eQuantic.UI.Sheet.SheetEntryProblem
+eQuantic.UI.Sheet.SheetEntryProblem.Parentheses = 2 -> eQuantic.UI.Sheet.SheetEntryProblem
+eQuantic.UI.Sheet.SheetEntryProblem.Text = 3 -> eQuantic.UI.Sheet.SheetEntryProblem
+eQuantic.UI.Sheet.SheetEntryProblem.Size = 4 -> eQuantic.UI.Sheet.SheetEntryProblem
+eQuantic.UI.Sheet.SheetEntryProblem
+eQuantic.UI.Sheet.SheetEntryReading
+eQuantic.UI.Sheet.SheetEntryReading.Deconstruct(out string! Input, out eQuantic.UI.Sheet.SheetEntryProblem Problem) -> void
+eQuantic.UI.Sheet.SheetEntryReading.Equals(eQuantic.UI.Sheet.SheetEntryReading other) -> bool
+eQuantic.UI.Sheet.SheetEntryReading.SheetEntryReading() -> void
+eQuantic.UI.Sheet.SheetEntryReading.SheetEntryReading(string! Input, eQuantic.UI.Sheet.SheetEntryProblem Problem) -> void
+override eQuantic.UI.Sheet.SheetEntryReading.GetHashCode() -> int
+static eQuantic.UI.Sheet.SheetEntryReading.operator !=(eQuantic.UI.Sheet.SheetEntryReading left, eQuantic.UI.Sheet.SheetEntryReading right) -> bool
+static eQuantic.UI.Sheet.SheetEntryReading.operator ==(eQuantic.UI.Sheet.SheetEntryReading left, eQuantic.UI.Sheet.SheetEntryReading right) -> bool
+~override eQuantic.UI.Sheet.SheetEntryReading.Equals(object obj) -> bool
+~override eQuantic.UI.Sheet.SheetEntryReading.ToString() -> string
+eQuantic.UI.Sheet.SheetEntryReading.Input.get -> string!
+eQuantic.UI.Sheet.SheetEntryReading.Input.init -> void
+eQuantic.UI.Sheet.SheetEntryReading.Problem.get -> eQuantic.UI.Sheet.SheetEntryProblem
+eQuantic.UI.Sheet.SheetEntryReading.Problem.init -> void

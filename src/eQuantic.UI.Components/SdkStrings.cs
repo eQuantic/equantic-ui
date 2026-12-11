@@ -284,6 +284,19 @@ public static class SdkStrings
     /// (#1078).</summary>
     public static string InvalidReference => SdkResources.InvalidReference;
 
+    /// <summary>What a cell's entry says when its formula has something missing or out of place: the entry stays open
+    /// and is marked invalid with these words (#989).</summary>
+    public static string FormulaProblemMisplaced => SdkResources.FormulaProblemMisplaced;
+
+    /// <summary>What a cell's entry says when the parentheses of its formula do not match.</summary>
+    public static string FormulaProblemParentheses => SdkResources.FormulaProblemParentheses;
+
+    /// <summary>What a cell's entry says when a text in its formula is never closed.</summary>
+    public static string FormulaProblemText => SdkResources.FormulaProblemText;
+
+    /// <summary>What a cell's entry says when its formula is longer or nested deeper than Excel allows.</summary>
+    public static string FormulaProblemSize => SdkResources.FormulaProblemSize;
+
     /// <summary>The word a spreadsheet cell reads as true and shows for it, Excel's in the app's language ("TRUE",
     /// "VERDADEIRO") (#987).</summary>
     public static string SheetTrue => SdkResources.SheetTrue;

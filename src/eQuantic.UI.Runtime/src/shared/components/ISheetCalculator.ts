@@ -1,4 +1,4 @@
-import { CellRef, SheetCellInput, SheetDocument, SheetRange, SheetShift, SheetValue } from "../runtime-exports";
+import { CellRef, SheetCellInput, SheetDocument, SheetEntryReading, SheetRange, SheetShift, SheetValue } from "../runtime-exports";
 
 export interface ISheetCalculator {
     holder: SheetDocument | null;
@@ -10,6 +10,7 @@ export interface ISheetCalculator {
     shift(shift: SheetShift): SheetCellInput[];
     relocate(input: string, from: CellRef, to: CellRef): string;
     move(source: SheetRange, to: CellRef): SheetCellInput[];
+    store(typed: string): SheetEntryReading;
     readonly assist: any;
 }
 

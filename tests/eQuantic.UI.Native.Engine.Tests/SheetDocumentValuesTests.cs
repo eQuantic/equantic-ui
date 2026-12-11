@@ -117,4 +117,22 @@ public class SheetDocumentValuesTests
         document.SetCell(B2, "texto");
         document.GetValue(C2).Should().Be(SheetValue.FromError(SheetError.Value));
     }
+
+    [Fact]
+    public void AnEmptyWriteOverAnEmptyCell_ChangesNothing()
+    {
+        var calculator = new SummingCalculator();
+        var document = new SheetDocument { Calculator = calculator };
+        document.SetCell(C2, "=B2*2");
+        var version = document.Version;
+        var evaluated = calculator.Evaluated.Count;
+        var bound = calculator.Bound.Count;
+
+        document.SetValue(B2, "", SheetValue.FromNumber(1));
+
+        document.Version.Should().Be(version, "nothing was written, so nothing changed");
+        calculator.Evaluated.Should().HaveCount(evaluated, "what reads B2 is not computed again");
+        calculator.Bound.Should().HaveCount(bound);
+        document.Values.Should().HaveCount(1);
+    }
 }

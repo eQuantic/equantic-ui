@@ -45,11 +45,11 @@ export class SheetKeymap {
                 return true;
             } else if (($s === 'Enter' && (plain))) {
                 sheet.commitEdit();
-                sheet.step(shift ? -1 : 1, 0);
+                if (!sheet.editing) sheet.step(shift ? -1 : 1, 0);
                 return true;
             } else if (($s === 'Tab' && (plain))) {
                 sheet.commitEdit();
-                sheet.step(0, shift ? -1 : 1);
+                if (!sheet.editing) sheet.step(0, shift ? -1 : 1);
                 return true;
             } else if ($s === 'Escape') {
                 sheet.cancelEdit();
@@ -62,7 +62,7 @@ export class SheetKeymap {
         let [dRow, dCol] = SheetKeymap.arrow(key);
         if (sheet.editMode === 'enter' && plain && (dRow !== 0 || dCol !== 0)) {
             sheet.commitEdit();
-            sheet.move(dRow, dCol, 'cell', shift);
+            if (!sheet.editing) sheet.move(dRow, dCol, 'cell', shift);
             return true;
         }
         let claimed = sheet.entryKey(key, modifiers, convention);

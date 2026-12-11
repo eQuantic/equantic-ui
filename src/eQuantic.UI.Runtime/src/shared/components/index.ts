@@ -233,6 +233,7 @@ export { SheetController } from './SheetController';
 export { SheetDocument } from './SheetDocument';
 export { SheetEdit } from './SheetEdit';
 export { SheetEntryLanguage } from './SheetEntryLanguage';
+export { SheetEntryReading } from './SheetEntryReading';
 export { SheetFormulaBar } from './SheetFormulaBar';
 export { SheetGrid } from './SheetGrid';
 export { SheetHistory } from './SheetHistory';

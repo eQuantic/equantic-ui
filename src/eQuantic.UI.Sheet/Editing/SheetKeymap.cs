@@ -88,13 +88,14 @@ public static class SheetKeymap
             case "Enter" when modifiers == KeyModifiers.Command:
                 sheet.FillSelectionWithEntry();
                 return true;
+            // A commit the calculator refuses leaves the entry open, and the key moves nowhere.
             case "Enter" when plain:
                 sheet.CommitEdit();
-                sheet.Step(shift ? -1 : 1, 0);
+                if (!sheet.Editing) sheet.Step(shift ? -1 : 1, 0);
                 return true;
             case "Tab" when plain:
                 sheet.CommitEdit();
-                sheet.Step(0, shift ? -1 : 1);
+                if (!sheet.Editing) sheet.Step(0, shift ? -1 : 1);
                 return true;
             case "Escape":
                 sheet.CancelEdit();
@@ -108,7 +109,7 @@ public static class SheetKeymap
         if (sheet.EditMode == SheetEditMode.Enter && plain && (dRow != 0 || dCol != 0))
         {
             sheet.CommitEdit();
-            sheet.Move(dRow, dCol, SheetMotion.Cell, shift);
+            if (!sheet.Editing) sheet.Move(dRow, dCol, SheetMotion.Cell, shift);
             return true;
         }
 

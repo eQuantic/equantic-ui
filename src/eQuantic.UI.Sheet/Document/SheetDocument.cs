@@ -198,10 +198,12 @@ public sealed class SheetDocument
     /// </summary>
     public void SetValue(CellRef cell, string input, SheetValue value)
     {
+        // An empty input holds no value, whatever value comes with it: compared as it will be kept.
+        if (input.Length == 0) value = SheetValue.Empty;
         if (GetCell(cell) == input && GetValue(cell) == value) return;
         using var step = BeginStep();
         if (_calculator is { } calculator) calculator.Bind(cell, input);
-        Store(cell, input, input.Length == 0 ? SheetValue.Empty : value, false);
+        Store(cell, input, value, false);
     }
 
     /// <summary>What <paramref name="cell"/> shows: its input as it was written, or, for an input the calculator

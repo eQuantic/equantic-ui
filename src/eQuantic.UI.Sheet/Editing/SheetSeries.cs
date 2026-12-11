@@ -129,8 +129,14 @@ public sealed class SheetSeries
             case DateLine:
             {
                 var serial = _start + _step * position;
-                // A whole day stays a date and a time stays a time, whatever a step of a fraction leaves.
-                return _reader.Write(SheetValue.FromSerial(_time ? serial - Math.Floor(serial) : serial));
+                // A whole day stays a date and a time stays a time, whatever a step of a fraction leaves. A serial a hair
+                // below a whole day wraps to 1.0, which is the day after: the time of day it means is midnight.
+                if (_time)
+                {
+                    serial -= Math.Floor(serial);
+                    if (serial >= 1) serial = 0;
+                }
+                return _reader.Write(SheetValue.FromSerial(serial));
             }
             case NameLine:
             {
