@@ -142,6 +142,12 @@ export class SheetDocument {
         return (($0, $1) => ($0.has($1) ? ((input = $0.get($1)), true) : ((input = null!), false)))(this._cells, cell.key) ? input : '';
     }
 
+    entered(cell: CellRef) {
+        let input = this.getCell(cell);
+        let calculator: any; 
+        return input.length > 0 && (calculator = this._calculator) != null && calculator.claims(input) ? calculator.display(input) : input;
+    }
+
     getValue(cell: CellRef) {
         let value!: SheetValue; 
         return (($0, $1) => ($0.has($1) ? ((value = $0.get($1)), true) : ((value = SheetValue.$zero()), false)))(this._values, cell.key) ? value : SheetValue.empty;
@@ -227,12 +233,12 @@ export class SheetDocument {
         let ordered: any = $eq.collections.dictionary<bigint, boolean>();
         for (const cell of $eq.collections.sequenceWalk(follows)) $eq.mapSet(ordered, cell.key, true);
         for (const cell of $eq.collections.sequenceWalk(circular)) $eq.mapSet(ordered, cell.key, true);
+        for (const cell of $eq.collections.sequenceWalk(circular)) this.put(cell, SheetValue.fromNumber(0), open.has(cell.key) && $eq.mapGet(open, cell.key));
         for (const cell of $eq.collections.listWalk(cells)) {
             if (!$eq.mapGet(open, cell.key) || ordered.has(cell.key)) continue;
             this.compute(calculator, cell, true);
         }
         for (const cell of $eq.collections.sequenceWalk(follows)) this.compute(calculator, cell, open.has(cell.key) && $eq.mapGet(open, cell.key));
-        for (const cell of $eq.collections.sequenceWalk(circular)) this.put(cell, SheetValue.fromNumber(0), open.has(cell.key) && $eq.mapGet(open, cell.key));
     }
 
     compute(calculator: any, cell: CellRef, open: boolean) {

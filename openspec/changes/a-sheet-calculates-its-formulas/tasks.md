@@ -58,14 +58,14 @@ land; each says the sub-issues it closes, and ends with its documentation, its s
       grammar requirement's scenarios, and a table of every operator pair pinned for precedence and associativity
 - [x] 1.10 The evaluator and `FormulaArguments`: coercion, comparison across kinds, error propagation without
       exceptions, dates; verify the "Values are computed as Excel computes them" scenarios
-- [ ] 1.11 The graph: `Dictionary<long, FormulaNode>` read at bind and per changed cell, node objects walked in Kahn's
+- [x] 1.11 The graph: `Dictionary<long, FormulaNode>` read at bind and per changed cell, node objects walked in Kahn's
       order with no recursion, the area index for ranges, volatile cells, cycles holding 0 with `Circular`; the status
       bar's words and the surface's announcement; verify "A chain of 100 000 cells", "Two cells that read each other"
       and "The cycle broken"; the most plausible wrong fix (a recursive evaluation) fails the chain in the runtime
 - [ ] 1.12 The catalogue: `FormulaCatalog`, `FormulaFunction`, `FormulaParameter`, `FormulaCategory`, tier 1 exactly as
       the spec lists it, `With` refusing a taken name, `Without`; verify the catalogue requirement's scenarios on both
       targets, the app's own function included
-- [ ] 1.13 Excel's form stored, the culture's shown: `Display` and `Store` with the culture's decimal and list
+- [x] 1.13 Excel's form stored, the culture's shown: `Display` and `Store` with the culture's decimal and list
       separators and boolean words; verify "Typed in Portuguese" and "The same sheet in two cultures"
 - [ ] 1.14 The fixture's source: `formulas.fixture.tsv` written with every tier-1 function, operator and coercion case
       and each scenario's formula, and a generator in the test project (`System.IO.Compression` and `XmlWriter`)

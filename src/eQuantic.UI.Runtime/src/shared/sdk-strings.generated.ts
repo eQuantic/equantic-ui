@@ -104,6 +104,7 @@ export const sdkNeutralStrings: Record<string, string> = {
   'SortRefused': "{0} cannot go there.",
   'Spreadsheet': "Spreadsheet",
   'StatusAverage': "Average: {0}",
+  'StatusCircular': "Circular reference: {0}",
   'StatusCount': "Count: {0}",
   'StatusSum': "Sum: {0}",
   'SymbolsCount': "Symbols ({0})",

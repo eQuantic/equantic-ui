@@ -45,7 +45,7 @@ public class SheetStepTwinTests
             }
             return order;
           }
-          shift() { return []; } relocate(input) { return input; } move() { return []; }
+          shift() { return []; } relocate(input) { return input; } move() { return []; } display(input) { return input; }
         }
         const table = {
           '=A1*2': { reads: [[0, 0, 0, 0]], compute: n => n[0] * 2 },

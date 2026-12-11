@@ -21,7 +21,6 @@ eQuantic.UI.Sheet.ISheetEntryAssist.Signatures.get -> eQuantic.UI.Code.ICodeSign
 eQuantic.UI.Sheet.ISheetEntryAssist.References(string! text, eQuantic.UI.Sheet.CellRef cell) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetReferenceMark>!
 eQuantic.UI.Sheet.ISheetEntryAssist.ReferenceSlot(string! text, int offset) -> eQuantic.UI.Code.CodeRange?
 eQuantic.UI.Sheet.ISheetEntryAssist.CycleAnchor(string! text, int offset) -> (string! Text, int Caret)
-eQuantic.UI.Sheet.ISheetEntryAssist.Display(string! input) -> string!
 eQuantic.UI.Sheet.SheetCellInput
 eQuantic.UI.Sheet.SheetCellInput.Deconstruct(out eQuantic.UI.Sheet.CellRef Cell, out string! Input) -> void
 eQuantic.UI.Sheet.SheetCellInput.Equals(eQuantic.UI.Sheet.SheetCellInput other) -> bool
@@ -90,3 +89,7 @@ eQuantic.UI.Sheet.SheetEntryReading.Input.get -> string!
 eQuantic.UI.Sheet.SheetEntryReading.Input.init -> void
 eQuantic.UI.Sheet.SheetEntryReading.Problem.get -> eQuantic.UI.Sheet.SheetEntryProblem
 eQuantic.UI.Sheet.SheetEntryReading.Problem.init -> void
+eQuantic.UI.Sheet.SheetDocument.Entered(eQuantic.UI.Sheet.CellRef cell) -> string!
+eQuantic.UI.Sheet.SheetController.CircularNoticed.get -> bool
+eQuantic.UI.Sheet.SheetController.Circular.get -> eQuantic.UI.Sheet.CellRef?
+eQuantic.UI.Sheet.ISheetCalculator.Display(string! input) -> string!

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace eQuantic.UI.Sheet.Formulas;
 
 /// <summary>
@@ -18,6 +20,13 @@ internal sealed class FormulaDialect
 
     /// <summary>Excel's own form, the one a cell stores and OOXML writes: <c>.</c>, <c>,</c>, TRUE and FALSE.</summary>
     public static FormulaDialect Excel { get; } = new(".", ",", "TRUE", "FALSE");
+
+    /// <summary>The form the person types in and reads: the page's culture's decimal separator and list separator, read
+    /// now, and the words for true and false the sheet's <paramref name="words"/> read, written in capitals as Excel writes
+    /// them.</summary>
+    public static FormulaDialect OfTheCulture(SheetValueReader words) =>
+        new(CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator, CultureInfo.CurrentCulture.TextInfo.ListSeparator,
+            words.TrueWord.ToUpperInvariant(), words.FalseWord.ToUpperInvariant());
 
     public string DecimalSeparator { get; }
 

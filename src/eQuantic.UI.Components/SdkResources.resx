@@ -135,6 +135,9 @@
   <data name="StatusCount" xml:space="preserve">
     <value>Count: {0}</value>
   </data>
+  <data name="StatusCircular" xml:space="preserve">
+    <value>Circular reference: {0}</value>
+  </data>
   <data name="AddToSelection" xml:space="preserve">
     <value>Add to Selection</value>
   </data>

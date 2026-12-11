@@ -38,8 +38,10 @@ public interface ISheetCalculator
     /// </summary>
     IReadOnlyList<CellRef> Dependents(IReadOnlyList<CellRef> changed);
 
-    /// <summary>The cells the last <see cref="Dependents"/> found on a cycle, none when it found none. The document
-    /// gives each the value 0, as Excel shows a circular reference.</summary>
+    /// <summary>The cells that are on a cycle as the walks so far found them, in the order the sheet reads (the top
+    /// left first), none when there is none. A cell leaves the list when a walk that reaches it finds it on none or when
+    /// it is bound to something else, so the report stays while the cycle does and goes when it is broken. The document
+    /// gives each the value 0, as Excel shows a circular reference, before it evaluates what follows them.</summary>
     IReadOnlyList<CellRef> Circular { get; }
 
     /// <summary>The calculator moves its formulas with an insert or a delete, and answers every formula whose TEXT
@@ -61,6 +63,13 @@ public interface ISheetCalculator
     /// through it: an app's own write (<see cref="SheetDocument.SetCell"/>) stores what it is given.
     /// </summary>
     SheetEntryReading Store(string typed);
+
+    /// <summary>
+    /// What the cell stores, <paramref name="input"/>, as the person reads it in the culture: a claimed input with the
+    /// culture's decimal separator, list separator and words for true and false, and any other input as it is. What
+    /// <see cref="Store"/> reads back.
+    /// </summary>
+    string Display(string input);
 
     /// <summary>What the entry needs to edit a claimed input, or null for a calculator that offers none.</summary>
     ISheetEntryAssist? Assist { get; }

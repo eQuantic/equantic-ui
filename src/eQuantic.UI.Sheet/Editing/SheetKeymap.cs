@@ -154,7 +154,7 @@ public static class SheetKeymap
                 return sheet.MovePageAcross(-1, shift);
             case "PageDown" when (modifiers & KeyModifiers.Alt) != 0 && !command:
                 return sheet.MovePageAcross(1, shift);
-            case "F2": sheet.BeginEdit(sheet.Document.GetCell(sheet.ActiveCell), SheetEditMode.Edit); return true;
+            case "F2": sheet.BeginEdit(sheet.Document.Entered(sheet.ActiveCell), SheetEditMode.Edit); return true;
             case "ArrowUp": sheet.Move(-1, 0, motion, shift); return true;
             case "ArrowDown": sheet.Move(1, 0, motion, shift); return true;
             case "ArrowLeft": sheet.Move(0, -1, motion, shift); return true;

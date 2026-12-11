@@ -467,6 +467,10 @@ export class SdkStrings {
         return $eq.text.stringFormat($eq.str('SdkResources', 'StatusCount'), $eq.text.asNumber(count, 'int32'));
     }
 
+    static circularReference(address: string) {
+        return $eq.text.stringFormat($eq.str('SdkResources', 'StatusCircular'), address);
+    }
+
     static uploadAccepts(formats: string, size: string) {
         return $eq.text.stringFormat($eq.str('SdkResources', 'UploadAccepts'), formats, size);
     }

@@ -7,7 +7,6 @@ export interface ISheetEntryAssist {
     references(text: string, cell: CellRef): SheetReferenceMark[];
     referenceSlot(text: string, offset: number): CodeRange | null;
     cycleAnchor(text: string, offset: number): [string, number];
-    display(input: string): string;
 }
 
 export const ISheetEntryAssist = undefined;

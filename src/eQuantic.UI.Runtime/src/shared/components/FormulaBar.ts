@@ -34,7 +34,7 @@ export class FormulaBar extends StatefulComponent {
         let bar = this.controller.formulaBar;
         bar.grid = new CodeGrid(new Point(padding.start, padding.top), new Size(Math.max(measure(' '), 4), type.lineHeight), undefined, measure);
         let editing = this.controller.editing;
-        let lines = editing ? FormulaBar.lines(this.controller.entry.document) : [...$eq.text.split(this.controller.document.getCell(this.controller.activeCell), '\n')];
+        let lines = editing ? FormulaBar.lines(this.controller.entry.document) : [...$eq.text.split(this.controller.document.entered(this.controller.activeCell), '\n')];
         let widest = 0;
         for (const line of $eq.collections.listWalk(lines)) widest = Math.max(widest, measure(line));
         let height = Math.fround(Math.fround(Math.fround(Math.fround(Math.max(1, lines.length)) * type.lineHeight) + padding.top) + padding.bottom);

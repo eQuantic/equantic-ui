@@ -226,18 +226,21 @@ public sealed class Spreadsheet : StatefulComponent
     /// it holds, as it moves (<see cref="SheetController.Moved"/>). The same words for the same selection,
     /// however often the grid builds, so a reader hears a move once. Nothing while an entry is open: the
     /// grid says nothing of its own over the editing, a move still owed to Photon's quiet window included,
-    /// and says the cell the entry closed on once it closes.
+    /// and says the cell the entry closed on once it closes. A circular reference found since the selection
+    /// last moved is said instead, once (<see cref="SheetController.CircularNoticed"/>).
     /// </summary>
     private string Announcement(SheetDocument document)
     {
         if (Controller.Editing) return "";
+        if (Controller.CircularNoticed && Controller.Circular is { } circular)
+            return SdkStrings.CircularReference(circular.ToA1());
         var range = Controller.Selection;
         if (Controller.Moved == SheetMove.ActiveRange && !range.IsSingleCell)
             return SdkStrings.RangeAnnouncement(
                 range.TopLeft.ToA1() + ":" + new CellRef(range.BottomRow, range.RightCol).ToA1(),
                 range.RowCount, range.ColCount);
         var cell = Controller.ActiveCell;
-        return SdkStrings.CellAnnouncement(cell.ToA1(), document.GetCell(cell));
+        return SdkStrings.CellAnnouncement(cell.ToA1(), document.Entered(cell));
     }
 
     /// <summary>How many digits the last row number the window shows has, at the scroll's offset now.</summary>

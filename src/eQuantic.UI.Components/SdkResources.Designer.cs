@@ -262,6 +262,11 @@ namespace eQuantic.UI.Components
             get { return ResourceManager.GetString("StatusCount", Culture)!; }
         }
 
+        internal static string StatusCircular
+        {
+            get { return ResourceManager.GetString("StatusCircular", Culture)!; }
+        }
+
         internal static string AddToSelection
         {
             get { return ResourceManager.GetString("AddToSelection", Culture)!; }

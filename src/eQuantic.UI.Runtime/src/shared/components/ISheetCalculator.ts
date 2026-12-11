@@ -11,6 +11,7 @@ export interface ISheetCalculator {
     relocate(input: string, from: CellRef, to: CellRef): string;
     move(source: SheetRange, to: CellRef): SheetCellInput[];
     store(typed: string): SheetEntryReading;
+    display(input: string): string;
     readonly assist: any;
 }
 

@@ -71,6 +71,11 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         if (_selection != _refreshedSelection && !_selection.IsSingleCell) Moved = SheetMove.ActiveRange;
         else if (_active != _refreshedActive) Moved = SheetMove.ActiveCell;
+        var circular = Circular;
+        if (circular is null) CircularNoticed = false;
+        else if (circular != _refreshedCircular) CircularNoticed = true;
+        else if (_active != _refreshedActive || _selection != _refreshedSelection) CircularNoticed = false;
+        _refreshedCircular = circular;
         _refreshedActive = _active;
         _refreshedSelection = _selection;
         Refreshed?.Invoke();
@@ -84,6 +89,29 @@ public sealed class SheetController : ISheetSurfaceModel
     /// </summary>
     public SheetMove Moved { get; private set; }
 
+    /// <summary>
+    /// A cell of the circular reference the sheet holds, the first of its cells in reading order, or null when no cell
+    /// reads itself, directly or through others (#989). What the status bar writes, with the page's words. The cells of a
+    /// circular reference hold 0, as Excel shows them, until it is broken.
+    /// </summary>
+    public CellRef? Circular
+    {
+        get
+        {
+            if (Document.Calculator is not { } calculator) return null;
+            var cells = calculator.Circular;
+            return cells.Count == 0 ? null : cells[0];
+        }
+    }
+
+    /// <summary>
+    /// Whether the circular reference was found since the selection last moved, which is when a view that announces the
+    /// grid says it, once (#989): the words are the same until the selection moves or the cycle changes, however often
+    /// the view builds, so a reader hears them once.
+    /// </summary>
+    public bool CircularNoticed { get; private set; }
+
+    private CellRef? _refreshedCircular;
     private CellRef _refreshedActive = new(0, 0);
     private SheetRange _refreshedSelection = new(new CellRef(0, 0));
 
@@ -1904,7 +1932,7 @@ public sealed class SheetController : ISheetSurfaceModel
         else if (Adds(modifiers)) AddRange(new SheetRange(cell));
         else Select(new SheetRange(cell));
         if (clicks < 2) return;
-        BeginEdit(Document.GetCell(cell), SheetEditMode.Edit);
+        BeginEdit(Document.Entered(cell), SheetEditMode.Edit);
         UseCellView();
         Entry.Selection = new CodeRange(Entry.PositionAt(position));
     }

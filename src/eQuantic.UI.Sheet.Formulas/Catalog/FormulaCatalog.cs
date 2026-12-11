@@ -14,6 +14,10 @@ public sealed class FormulaCatalog
     /// <summary>A catalog that holds no function.</summary>
     public static FormulaCatalog Empty { get; } = new(new Dictionary<string, FormulaFunction>());
 
+    /// <summary>The functions of the tiers the package delivers, which a calculator takes when it is given no catalog of
+    /// its own. An app adds one with <see cref="With"/>, which answers a catalog and leaves this one as it is.</summary>
+    public static FormulaCatalog Standard { get; } = new(new Dictionary<string, FormulaFunction>());
+
     /// <summary>The functions, in the order they were added.</summary>
     public IReadOnlyCollection<FormulaFunction> Functions => _functions.Values;
 

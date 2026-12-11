@@ -172,6 +172,15 @@ public sealed class SheetDocument
     public string GetCell(CellRef cell) =>
         _cells.TryGetValue(cell.Key, out var input) ? input : "";
 
+    /// <summary>What an entry opened on <paramref name="cell"/> shows, and the formula bar at rest: its input, and for one
+    /// the calculator claims, that input in the form the person types in the culture (the culture's decimal separator,
+    /// list separator and words for true and false), which <see cref="ISheetCalculator.Store"/> reads back.</summary>
+    public string Entered(CellRef cell)
+    {
+        var input = GetCell(cell);
+        return input.Length > 0 && _calculator is { } calculator && calculator.Claims(input) ? calculator.Display(input) : input;
+    }
+
     /// <summary>What <paramref name="cell"/>'s input means; <see cref="SheetValue.Empty"/> when it holds nothing.</summary>
     public SheetValue GetValue(CellRef cell) =>
         _values.TryGetValue(cell.Key, out var value) ? value : SheetValue.Empty;
@@ -257,10 +266,10 @@ public sealed class SheetDocument
     }
 
     /// <summary>
-    /// Computes, once, what the step's writes left to compute, in the calculator's order: first the cells it wrote
-    /// that read no other cell the step wrote, then what follows the written cells, each after what it reads, and a
-    /// cell of a cycle takes the value 0. A cell the step wrote with its value given is computed only where it follows
-    /// a written cell.
+    /// Computes, once, what the step's writes left to compute, in the calculator's order: first the cells on a cycle,
+    /// which take the value 0 before anything reads them, then the cells it wrote that read no other cell the step wrote,
+    /// then what follows the written cells, each after what it reads. A cell the step wrote with its value given is
+    /// computed only where it follows a written cell.
     /// </summary>
     private void Recalculate()
     {
@@ -276,6 +285,8 @@ public sealed class SheetDocument
         foreach (var cell in follows) ordered[cell.Key] = true;
         foreach (var cell in circular) ordered[cell.Key] = true;
 
+        // A cell on a cycle holds 0 before anything is computed, so what follows it reads that 0, as Excel's does.
+        foreach (var cell in circular) Put(cell, SheetValue.FromNumber(0), open.ContainsKey(cell.Key) && open[cell.Key]);
         // What the step wrote and no written cell reaches reads only cells that are settled already.
         foreach (var cell in cells)
         {
@@ -283,7 +294,6 @@ public sealed class SheetDocument
             Compute(calculator, cell, true);
         }
         foreach (var cell in follows) Compute(calculator, cell, open.ContainsKey(cell.Key) && open[cell.Key]);
-        foreach (var cell in circular) Put(cell, SheetValue.FromNumber(0), open.ContainsKey(cell.Key) && open[cell.Key]);
     }
 
     /// <summary>Evaluates the formula bound at <paramref name="cell"/> and keeps its value.</summary>

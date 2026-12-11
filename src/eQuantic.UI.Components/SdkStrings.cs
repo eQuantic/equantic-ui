@@ -335,6 +335,11 @@ public static class SdkStrings
     /// <summary>The status bar's count of the cells in use selected.</summary>
     public static string Count(int count) => string.Format(CultureInfo.CurrentCulture, SdkResources.StatusCount, count);
 
+    /// <summary>What the status bar says, and the sheet announces once, when a cell is on a circular reference: the
+    /// address of one cell of the cycle.</summary>
+    public static string CircularReference(string address) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.StatusCircular, address);
+
     /// <summary>What the status bar says while Excel's add mode (Shift+F8) is on.</summary>
     public static string AddToSelection => SdkResources.AddToSelection;
 

@@ -114,10 +114,12 @@ export class Spreadsheet extends StatefulComponent {
 
     announcement(document: SheetDocument) {
         if (this.controller.editing) return '';
+        let circular: any; 
+        if (this.controller.circularNoticed && (circular = this.controller.circular) != null) return SdkStrings.circularReference(circular.toA1());
         let range = this.controller.selection;
         if (this.controller.moved === 'activeRange' && !range.isSingleCell) return SdkStrings.rangeAnnouncement(range.topLeft.toA1() + ':' + new CellRef(range.bottomRow, range.rightCol).toA1(), range.rowCount, range.colCount);
         let cell = this.controller.activeCell;
-        return SdkStrings.cellAnnouncement(cell.toA1(), document.getCell(cell));
+        return SdkStrings.cellAnnouncement(cell.toA1(), document.entered(cell));
     }
 
     digitsShown(document: SheetDocument) {

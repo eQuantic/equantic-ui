@@ -12,6 +12,8 @@ export class SheetController {
         this.changed = null;
         this.refreshed = null;
         this.moved = 'activeCell';
+        this.circularNoticed = false;
+        this._refreshedCircular = null;
         this._refreshedActive = new CellRef(0, 0);
         this._refreshedSelection = new SheetRange(new CellRef(0, 0));
         this.addingRanges = false;
@@ -67,6 +69,8 @@ export class SheetController {
     changed!: ((sheetEdit: SheetEdit) => void) | null;
     refreshed!: (() => void) | null;
     moved!: $SheetMoveValue;
+    circularNoticed!: boolean;
+    _refreshedCircular!: CellRef | null;
     _refreshedActive!: CellRef;
     _refreshedSelection!: SheetRange;
     addingRanges!: boolean;
@@ -106,6 +110,13 @@ export class SheetController {
     _entryKeysFor!: $KeyboardConventionValue | null;
     static fillHandleGrab: number = 8;
     static completionReach: number = 10000;
+
+    get circular(): CellRef | null {
+        let calculator: any; 
+        if (!((calculator = this.document.calculator) != null)) return null;
+        let cells = calculator.circular;
+        return $eq.collections.count(cells) === 0 ? null : $eq.collections.item(cells, 0);
+    }
 
     get selection(): SheetRange {
         return this._selection;
@@ -263,6 +274,9 @@ export class SheetController {
 
     refresh() {
         if (!$eq.equals(this._selection, this._refreshedSelection) && !this._selection.isSingleCell) this.moved = 'activeRange'; else if (!$eq.equals(this._active, this._refreshedActive)) this.moved = 'activeCell';
+        let circular = this.circular;
+        if (circular == null) this.circularNoticed = false; else if (!$eq.equals(circular, this._refreshedCircular)) this.circularNoticed = true; else if (!$eq.equals(this._active, this._refreshedActive) || !$eq.equals(this._selection, this._refreshedSelection)) this.circularNoticed = false;
+        this._refreshedCircular = circular;
         this._refreshedActive = this._active;
         this._refreshedSelection = this._selection;
         this.refreshed?.();
@@ -1309,7 +1323,7 @@ export class SheetController {
     press(cell: CellRef, position: Point, modifiers: number, clicks: number) {
         if ((modifiers & 1) !== 0) this.selectTo(cell); else if (this.adds(modifiers)) this.addRange(new SheetRange(cell)); else this.select(new SheetRange(cell));
         if (clicks < 2) return;
-        this.beginEdit(this.document.getCell(cell), 'edit');
+        this.beginEdit(this.document.entered(cell), 'edit');
         this.useCellView();
         this.entry.selection = new CodeRange(this.entry.positionAt(position));
     }

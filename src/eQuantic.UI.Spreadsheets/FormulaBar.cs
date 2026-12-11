@@ -79,7 +79,7 @@ public sealed class FormulaBar : StatefulComponent
         var editing = Controller.Editing;
         var lines = editing
             ? Lines(Controller.Entry.Document)
-            : [.. Controller.Document.GetCell(Controller.ActiveCell).Split('\n')];
+            : [.. Controller.Document.Entered(Controller.ActiveCell).Split('\n')];
         var widest = 0f;
         foreach (var line in lines) widest = Math.Max(widest, measure(line));
         var height = Math.Max(1, lines.Count) * type.LineHeight + padding.Top + padding.Bottom;

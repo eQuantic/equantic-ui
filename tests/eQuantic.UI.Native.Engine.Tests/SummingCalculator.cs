@@ -38,6 +38,8 @@ internal sealed class SummingCalculator : ISheetCalculator
 
     public SheetEntryReading Store(string typed) => Reading(typed);
 
+    public string Display(string input) => input;
+
     public bool Claims(string input) => input.StartsWith('=');
 
     public void Bind(CellRef cell, string input)
