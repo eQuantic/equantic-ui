@@ -62,8 +62,8 @@ public class ResponseCompressionTests
         var (app, client, _) = await StartAppAsync();
         await using var _1 = app;
 
-        var plain = await (await Get(client, "/_equantic/runtime.js", null)).Content.ReadAsByteArrayAsync();
-        var response = await Get(client, "/_equantic/runtime.js", encoding);
+        var plain = await (await Get(client, new ServedRuntime().Url(), null)).Content.ReadAsByteArrayAsync();
+        var response = await Get(client, new ServedRuntime().Url(), encoding);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Content.Headers.ContentEncoding.Should().Equal(encoding);

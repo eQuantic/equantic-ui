@@ -20,11 +20,12 @@ public class HeadRequestTests
     [InlineData("/pt-BR/same-named/admin")] // its language-prefixed twin
     [InlineData("/same-named/mapped")] // a MapPage<T> route
     [InlineData("/pt-BR/same-named/mapped")] // its language-prefixed twin
-    [InlineData("/_equantic/runtime.js")] // the runtime
     [InlineData("/_equantic/Probe.js")] // an app's module
     [InlineData("/_equantic/Probe.js.map")] // its source map
+    [InlineData("")] // the runtime's core, whose URL carries the set's hash
     public async Task AHead_AnswersAsTheGetDoes_WithNoBody(string route)
     {
+        if (route.Length == 0) route = new ServedRuntime().Url();
         await using var app = await StartAsync();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
 

@@ -507,7 +507,10 @@ jobs:
           set -euo pipefail
           package=$(ls src/eQuantic.UI.Server/bin/Release/eQuantic.UI.Server.[0-9]*.nupkg)
           unzip -p "$package" tools/runtime/runtime.js > packed-runtime.js
-          cmp packed-runtime.js src/eQuantic.UI.Server/wwwroot/runtime.js
+          cmp packed-runtime.js src/eQuantic.UI.Server/wwwroot/runtime/runtime.js
+          # The package ships the whole set, not one file: the manifest eqc imports by, and the modules a page imports by name.
+          unzip -p "$package" tools/runtime/runtime.modules.json | grep -q '"CodeEditor"'
+          unzip -l "$package" | grep -q 'tools/runtime/CodeEditor.js'
           # The bundle EXPORTS boot, under its own name whatever the minifier calls the function inside
           # (`sPe as boot` since #2199 shortened the locals), so the export is what is looked for (#2229).
           grep -qE 'function boot\(|[{,]boot[,}]| as boot[,}]' packed-runtime.js
@@ -931,14 +934,14 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
-          copies=$(find samples -name obj -prune -o -name bin -prune -o -path "*/wwwroot/_equantic/runtime.js" -print | sort)
+          copies=$(find samples -name obj -prune -o -name bin -prune -o -path "*/wwwroot/_equantic/runtime/runtime.js" -print | sort)
           if [ -z "$copies" ]; then
-            echo "::error::no sample wrote wwwroot/_equantic/runtime.js"
+            echo "::error::no sample wrote wwwroot/_equantic/runtime/runtime.js"
             exit 1
           fi
           status=0
           for copy in $copies; do
-            if cmp -s "$copy" src/eQuantic.UI.Server/wwwroot/runtime.js; then
+            if cmp -s "$copy" src/eQuantic.UI.Server/wwwroot/runtime/runtime.js; then
               echo "$copy is the served runtime."
             else
               echo "::error::$copy is not the runtime the Server serves"
@@ -1012,7 +1015,7 @@ jobs:
         run: |
           set -uo pipefail
           dir=published/wwwroot/_equantic
-          modules=$(find "$dir" -name '*.js' ! -name runtime.js | sort)
+          modules=$(find "$dir" -name '*.js' ! -path "$dir/runtime/*" | sort)
           if [ -z "$modules" ]; then
             echo "::error::the publish holds no page module, so there is nothing to report"
             exit 1
@@ -1321,7 +1324,7 @@ jobs:
             7z e -so "$server_package" tools/runtime/runtime.js > served-runtime.js
           fi
           test -s served-runtime.js
-          cmp served-runtime.js "$FIRST"/publish/wwwroot/_equantic/runtime.js
+          cmp served-runtime.js "$FIRST"/publish/wwwroot/_equantic/runtime/runtime.js
           # boot is looked for as the bundle exports it, as in build-packages (#2229).
           grep -qE 'function boot\(|[{,]boot[,}]| as boot[,}]' served-runtime.js
 

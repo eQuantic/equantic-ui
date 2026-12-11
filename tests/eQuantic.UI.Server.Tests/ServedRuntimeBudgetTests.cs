@@ -7,8 +7,8 @@ namespace eQuantic.UI.Server.Tests;
 /// The served runtime's size is a BUDGET: recorded in the tree, compared on every build, and moved
 /// only by a change that says why (#290).
 /// <para>
-/// What is measured is what the Server embeds and answers at <c>/_equantic/runtime.js</c>, which
-/// since #335 is the only runtime there is. Every app downloads these bytes, and the shared
+/// What is measured is what a page downloads of the runtime, the core's closure: the entry the Server answers at
+/// <c>/_equantic/runtime/&lt;set hash&gt;/runtime.js</c> and the chunks it imports (#2196). Every app downloads these bytes, and the shared
 /// component library ships inside them, so a component added to the SDK is a cost every page pays
 /// before its own module loads. The number is gzip at the smallest-size level, the unit a bundle
 /// budget is quoted in. The raw size is printed and not recorded: a number in the tree that nothing
@@ -183,22 +183,27 @@ public class ServedRuntimeBudgetTests
     /// <summary>The margin the budget keeps for measurement noise, in bytes.</summary>
     private static long Noise(RuntimeBudget budget) => (long)Math.Floor(budget.Bytes * Growth);
 
-    /// <summary>The bytes the Server answers with, from the resource <c>UIExtensions</c> serves.</summary>
-    private static byte[] Served()
+    /// <summary>The bytes the Server answers with for the core: its entry and the chunks it imports, each a file the
+    /// browser downloads, from the embedded set (#2196).</summary>
+    private static IReadOnlyList<byte[]> Served()
     {
-        using var stream = typeof(UIExtensions).Assembly.GetManifestResourceStream("eQuantic.UI.Server.runtime.js");
-        stream.Should().NotBeNull("the Server embeds the bundle under the name UIExtensions serves it by");
-        using var copy = new MemoryStream();
-        stream!.CopyTo(copy);
-        copy.Length.Should().BeGreaterThan(0, "an empty runtime would sit inside any budget");
-        return copy.ToArray();
+        var served = new ServedRuntime();
+        var files = served.Closure(dev: false).Select(served.Bytes).ToList();
+        files.Sum(file => file.Length).Should().BeGreaterThan(0, "an empty runtime would sit inside any budget");
+        return files;
     }
 
-    private static long Gzip(byte[] bytes)
+    /// <summary>Each file gzipped by itself, as the server answers it, and summed.</summary>
+    private static long Gzip(IEnumerable<byte[]> files)
     {
-        using var compressed = new MemoryStream();
-        using (var gzip = new GZipStream(compressed, CompressionLevel.SmallestSize, leaveOpen: true))
-            gzip.Write(bytes);
-        return compressed.Length;
+        long total = 0;
+        foreach (var bytes in files)
+        {
+            using var compressed = new MemoryStream();
+            using (var gzip = new GZipStream(compressed, CompressionLevel.SmallestSize, leaveOpen: true))
+                gzip.Write(bytes);
+            total += compressed.Length;
+        }
+        return total;
     }
 }

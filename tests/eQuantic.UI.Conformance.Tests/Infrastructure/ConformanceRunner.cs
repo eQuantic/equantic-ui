@@ -485,13 +485,33 @@ public static class ConformanceRunner
         return JsExecutor.Run($"import {{ $eq }} from '{url}';\nconsole.log(typeof $eq);").Trim();
     }
 
-    /// <summary>The bundle the Server serves, which this project's build-order edge to the Server has
-    /// just written from the current runtime source — never a committed copy (#273).</summary>
-    internal static string? RuntimeJsUrl()
+    /// <summary>The runtime the Server serves, as ONE module: the core and every name an entry of its set exports, which
+    /// is what the harness imports helpers and the code editor's twins from (#2196). A page imports each name from the module
+    /// of the set that exports it, as the manifest says; the harness has no import map, so a module of its own re-exports them
+    /// all, written from the manifest of the set this tree's Server build just wrote, never a committed copy (#273).</summary>
+    internal static string? RuntimeJsUrl() => AllOfTheRuntime.Value;
+
+    private static readonly Lazy<string?> AllOfTheRuntime = new(() =>
     {
         var root = RepoRoot.Find();
         if (root == null) return null;
-        var path = Path.Combine(root, "src", "eQuantic.UI.Server", "wwwroot", "runtime.js");
-        return File.Exists(path) ? new Uri(path).AbsoluteUri : null;
-    }
+        var folder = Path.Combine(root, "src", "eQuantic.UI.Server", "wwwroot", "runtime");
+        var core = Path.Combine(folder, "runtime.js");
+        if (!File.Exists(core)) return null;
+        using var manifest = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "runtime.modules.json")));
+        var coreNames = manifest.RootElement.GetProperty("core").EnumerateArray().Select(name => name.GetString()!).ToHashSet();
+        var text = new System.Text.StringBuilder($"export * from '{new Uri(core).AbsoluteUri}';\n");
+        foreach (var entry in manifest.RootElement.GetProperty("entries").EnumerateObject()
+                     .Where(pair => !coreNames.Contains(pair.Name))
+                     .GroupBy(pair => pair.Value.GetString()!).OrderBy(group => group.Key, StringComparer.Ordinal))
+        {
+            var file = Path.Combine(folder, entry.Key + ".js");
+            // An entry with no file exports no value: its names are types, which a module never imports at run time.
+            if (!File.Exists(file)) continue;
+            text.Append($"export {{ {string.Join(", ", entry.Select(pair => pair.Name).Order(StringComparer.Ordinal))} }} from '{new Uri(file).AbsoluteUri}';\n");
+        }
+        var shim = Path.Combine(Path.GetTempPath(), $"eq-conformance-runtime-{manifest.RootElement.GetProperty("set").GetString()}.js");
+        File.WriteAllText(shim, text.ToString());
+        return new Uri(shim).AbsoluteUri;
+    });
 }
