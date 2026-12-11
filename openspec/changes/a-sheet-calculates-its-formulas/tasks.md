@@ -115,10 +115,12 @@ its full suites and the archive of this change.
 - [x] 1.19 Check against the real thing: the dashboard's `/sheet` in Chromium and PhotonDesktop's Spreadsheet section,
       with the package: formulas typed in `en-US` and `pt-BR`, an error, a cycle in the status bar and read aloud, a
       chain recalculated
-- [ ] 1.20 Documentation in this pull request: the wiki (a new page, Formulas: opting in, the grammar, tier 1, an app's own function, the stored and shown forms; PackageArchitecture: a source library; Upgrading: the seam's break and its migration line) in English, Portuguese, Spanish, French and
+- [x] 1.20 Documentation in this pull request: the wiki (a new page, Formulas: opting in, the grammar, tier 1, an app's own function, the stored and shown forms; PackageArchitecture: a source library; Upgrading: the seam's break and its migration line) in English, Portuguese, Spanish, French and
       German, each section under the version mark of the release it ships in, on a wiki branch named like the pull
       request's; `docs/SPREADSHEET-PLAN.md` marking 7a and 7b delivered with what was measured; one ledger entry under
-      `docs/ledger/` citing 7a and 7b and #989
+      `docs/ledger/` citing 7a and 7b and #989 (the wiki's branch: Formulas in five languages, then what
+      the review's fixes changed, a failing function's `#VALUE!`, a name shaped like a cell, the semicolon where a
+      culture's separators collide and the value a screen reader hears; its guards green against it)
 - [x] 1.21 The public surface: every `PublicAPI.Unshipped.txt` that moved read as the API review; the developer
       surface unchanged (`DeveloperSurfaceContractTests` green with no regeneration) (the review found the package's
       `FormulaTokenKind`, `FormulaOperator` and `FormulaSpan` public with no public member reaching them, and made them
