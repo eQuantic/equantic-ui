@@ -1,7 +1,9 @@
 # served-runtime Specification
 
 ## Purpose
-TBD - created by archiving change sdk-components-2-the-module-set-and-the-code-family. Update Purpose after archive.
+How the server hands the browser the runtime: the core, the dev runtime and the modules the core does not carry are one
+set, each file under one URL named by the hash of the set's files, so a module is evaluated once per document whatever
+the app's build does, and a page that needs none of a module never downloads it.
 
 ## Requirements
 
