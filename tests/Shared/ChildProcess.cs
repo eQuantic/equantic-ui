@@ -273,8 +273,11 @@ internal static class ChildProcess
     /// stopped; nothing when the stream did not end in a few seconds or said nothing.</summary>
     private static string Said(string stream, Task<string> text)
     {
-        if (!text.Wait(TimeSpan.FromSeconds(5)) || text.Result.Length == 0) return "";
-        var lines = text.Result.Split('\n');
+        // A read that failed (a pipe broken by the kill) says nothing rather than taking the timeout's place.
+        try { if (!text.Wait(TimeSpan.FromSeconds(5))) return ""; }
+        catch (AggregateException) { return ""; }
+        if (text.Result.Length == 0) return "";
+        var lines = text.Result.TrimEnd('\n').Split('\n');
         return $"\nIts {stream}, last {Math.Min(lines.Length, 40)} lines:\n" + string.Join('\n', lines.TakeLast(40));
     }
 
