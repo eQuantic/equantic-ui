@@ -165,7 +165,7 @@ public class ContentSecurityPolicyTests
     {
         await using var app = await StartAsync(ui => ui.UseContentSecurityPolicy());
 
-        var response = await app.GetTestClient().GetAsync("/_equantic/runtime.js");
+        var response = await app.GetTestClient().GetAsync(new ServedRuntime().Url());
 
         response.Headers.GetValues("X-Content-Type-Options").Should().Equal(
             new[] { "nosniff" }, "a script is read only as the type it was sent as");

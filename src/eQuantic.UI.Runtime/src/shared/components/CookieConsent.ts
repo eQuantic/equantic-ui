@@ -1,4 +1,6 @@
-import { $eq, Box, BoxStyle, BuildContext, Button, Column, ContentStyle, CornerRadii, EdgeInsets, Link, NoticeTheme, Row, SdkStrings, SizeValue, Spacer, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Link, NoticeTheme, Row, SizeValue, Spacer, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { Button } from "./Button";
+import { SdkStrings } from "./SdkStrings";
 
 export class CookieConsent extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CookieConsent';

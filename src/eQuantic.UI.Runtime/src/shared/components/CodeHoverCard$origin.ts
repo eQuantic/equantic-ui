@@ -1,4 +1,4 @@
-import { CodeDiagnostic } from "../runtime-exports";
+import { CodeDiagnostic } from "./CodeDiagnostic";
 
 export function CodeHoverCard$origin(problem: CodeDiagnostic) {
     let rule: any; 

@@ -1,4 +1,9 @@
-import { $eq, Anchored, BuildContext, ContextRequest, ContextTarget, MenuItem, MenuPanel$build, MenuPanel$firstEnabled, MenuPanel$step, MenuPanel$withKeys, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, Anchored, BuildContext, ContextRequest, ContextTarget, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { MenuItem } from "./MenuItem";
+import { MenuPanel$build } from "./MenuPanel$build";
+import { MenuPanel$firstEnabled } from "./MenuPanel$firstEnabled";
+import { MenuPanel$step } from "./MenuPanel$step";
+import { MenuPanel$withKeys } from "./MenuPanel$withKeys";
 
 export class ContextMenu extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.ContextMenu';

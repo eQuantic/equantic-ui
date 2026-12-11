@@ -1,4 +1,5 @@
-import { $VariantValue, Badge } from "../runtime-exports";
+import { $VariantValue } from "../runtime-exports";
+import { Badge } from "./Badge";
 
 export function UI$dotBadge(variant: $VariantValue = 'destructive') {
     return Badge.asDot(variant);

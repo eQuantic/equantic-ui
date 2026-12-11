@@ -15,19 +15,23 @@ namespace eQuantic.UI.Server.Tests;
 /// </summary>
 public class ServedRuntimeIsABuildOutputTests
 {
-    private const string Bundle = "src/eQuantic.UI.Server/wwwroot/runtime.js";
+    private const string Bundle = "src/eQuantic.UI.Server/wwwroot/runtime/runtime.js";
+    private const string Folder = "src/eQuantic.UI.Server/wwwroot/runtime";
 
     [Fact]
     public void The_served_runtime_is_embedded_from_the_bundle_this_build_wrote()
     {
-        using var stream = typeof(UIExtensions).Assembly.GetManifestResourceStream("eQuantic.UI.Server.runtime.js");
-        stream.Should().NotBeNull("the Server embeds the bundle under the name UIExtensions serves it by");
-        using var copy = new MemoryStream();
-        stream!.CopyTo(copy);
+        var served = new ServedRuntime();
+        var copy = served.Bytes("runtime.js");
 
         copy.Length.Should().BeGreaterThan(0);
-        File.ReadAllBytes(Path.Combine(Repository.Root(), Bundle)).Should().Equal(copy.ToArray(),
+        File.ReadAllBytes(Path.Combine(Repository.Root(), Bundle)).Should().Equal(copy,
             "the embedded runtime is the file BundleRuntime wrote in this build, not one written by some earlier one");
+        // And every file of the set, the manifest the set's hash is read from included.
+        var folder = Path.Combine(Repository.Root(), Folder);
+        foreach (var file in Directory.GetFiles(folder, "*.js", SearchOption.AllDirectories))
+            served.Bytes(Path.GetRelativePath(folder, file).Replace('\\', '/')).Should().Equal(File.ReadAllBytes(file),
+                $"{file} is embedded as this build wrote it");
     }
 
     [Fact]
@@ -37,6 +41,7 @@ public class ServedRuntimeIsABuildOutputTests
 
         Git(root, "ls-files", "--", Bundle).Should().BeEmpty(
             "the bundle is rebuilt on every Server build, and a committed copy is exactly what lagged the runtime's source (#273)");
+        Git(root, "ls-files", "--", Folder).Should().BeEmpty("no file of the set is committed either");
         Git(root, "check-ignore", "--", Bundle).Trim().Should().Be(Bundle,
             ".gitignore keeps the build's output out of a `git add .`");
     }

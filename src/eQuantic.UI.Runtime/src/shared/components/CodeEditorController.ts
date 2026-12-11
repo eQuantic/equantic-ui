@@ -1,4 +1,37 @@
-import { $CodeCommandValue, $CodeDirectionValue, $CodeMotionValue, $eq, $KeyboardConventionValue, $PointerPhaseValue, CodeCaret, CodeChange, CodeCompletion, CodeDefinitions, CodeDiagnostics, CodeDocument, CodeEdit, CodeFolding, CodeGoTo, CodeGrid, CodeHighlighter, CodeHistory, CodeHoverSession, CodeJumpList, CodeKeyBinding, CodeKeymap, CodeLanguageRules, CodeLanguages, CodeLineAdvances, CodeLineCells, CodeLocation, CodePosition, CodeRange, CodeReferences, CodeRows, CodeSignatureHelpSession, CodeSnippet, CodeSnippetExpansion, CodeSnippetPlace, CodeSnippetSession, CodeSnippetStop, CodeStep, CodeSymbols, KeyChord, Point, Rect, ScrollRequest, TextReading } from "../runtime-exports";
+import { $CodeCommandValue, $CodeDirectionValue, $CodeMotionValue, $eq, $KeyboardConventionValue, $PointerPhaseValue, KeyChord, Point, Rect, ScrollRequest, TextReading } from "../runtime-exports";
+import { CodeCaret } from "./CodeCaret";
+import { CodeChange } from "./CodeChange";
+import { CodeCompletion } from "./CodeCompletion";
+import { CodeDefinitions } from "./CodeDefinitions";
+import { CodeDiagnostics } from "./CodeDiagnostics";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEdit } from "./CodeEdit";
+import { CodeFolding } from "./CodeFolding";
+import { CodeGoTo } from "./CodeGoTo";
+import { CodeGrid } from "./CodeGrid";
+import { CodeHighlighter } from "./CodeHighlighter";
+import { CodeHistory } from "./CodeHistory";
+import { CodeHoverSession } from "./CodeHoverSession";
+import { CodeJumpList } from "./CodeJumpList";
+import { CodeKeyBinding } from "./CodeKeyBinding";
+import { CodeKeymap } from "./CodeKeymap";
+import { CodeLanguageRules } from "./CodeLanguageRules";
+import { CodeLanguages } from "./CodeLanguages";
+import { CodeLineAdvances } from "./CodeLineAdvances";
+import { CodeLineCells } from "./CodeLineCells";
+import { CodeLocation } from "./CodeLocation";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
+import { CodeReferences } from "./CodeReferences";
+import { CodeRows } from "./CodeRows";
+import { CodeSignatureHelpSession } from "./CodeSignatureHelpSession";
+import { CodeSnippet } from "./CodeSnippet";
+import { CodeSnippetExpansion } from "./CodeSnippetExpansion";
+import { CodeSnippetPlace } from "./CodeSnippetPlace";
+import { CodeSnippetSession } from "./CodeSnippetSession";
+import { CodeSnippetStop } from "./CodeSnippetStop";
+import { CodeStep } from "./CodeStep";
+import { CodeSymbols } from "./CodeSymbols";
 
 export class CodeEditorController {
     constructor(text: string = '', language: any = null) {

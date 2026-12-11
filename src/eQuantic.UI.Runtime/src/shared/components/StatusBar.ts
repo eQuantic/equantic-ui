@@ -1,4 +1,7 @@
-import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, Decimal, EdgeInsets, Row, SdkStrings, SheetController, SheetPalette, SizeValue, Spacer, StatefulComponent, Text, UiComponent } from "../runtime-exports";
+import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, Decimal, EdgeInsets, Row, SizeValue, Spacer, StatefulComponent, Text, UiComponent } from "../runtime-exports";
+import { SdkStrings } from "./SdkStrings";
+import { SheetController } from "./SheetController";
+import { SheetPalette } from "./SheetPalette";
 
 export class StatusBar extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Spreadsheets.StatusBar';

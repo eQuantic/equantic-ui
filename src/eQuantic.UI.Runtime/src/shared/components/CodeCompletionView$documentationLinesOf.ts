@@ -1,4 +1,9 @@
-import { $eq, BuildContext, CodeBlock$CodeMetrics, CodeCompletionView$border, CodeCompletionView$documentationLines, CodeCompletionView$documentationStyle, CodeCompletionView$shown } from "../runtime-exports";
+import { $eq, BuildContext } from "../runtime-exports";
+import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
+import { CodeCompletionView$border } from "./CodeCompletionView$border";
+import { CodeCompletionView$documentationLines } from "./CodeCompletionView$documentationLines";
+import { CodeCompletionView$documentationStyle } from "./CodeCompletionView$documentationStyle";
+import { CodeCompletionView$shown } from "./CodeCompletionView$shown";
 
 export function CodeCompletionView$documentationLinesOf(context: BuildContext, metrics: CodeBlock$CodeMetrics, documentation: string, width: number) {
     let room = Math.max(1, Math.fround(width - Math.fround(2 * Math.fround(CodeCompletionView$border + 8))));

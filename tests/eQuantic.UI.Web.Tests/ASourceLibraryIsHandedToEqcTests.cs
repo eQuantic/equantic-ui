@@ -30,6 +30,8 @@ public class ASourceLibraryIsHandedToEqcTests
             new XElement("ProjectAssetsFile", "$(MSBuildProjectDirectory)/obj/project.assets.json"),
             // The standard components, where a package puts them: the target stops where they are not.
             new XElement("PkgeQuantic_UI_Components", "$(MSBuildProjectDirectory)/components"),
+            // And the runtime's set, which the target hands eqc the manifest of (#2196).
+            new XElement("PkgeQuantic_UI_Server", "$(MSBuildProjectDirectory)/server"),
             devMode ? new XElement("IsEQuanticDevMode", "true") : null,
             devMode ? new XElement("_DevRootDir", sdkRoot) : null),
         new XElement("ItemGroup", references),
@@ -66,6 +68,8 @@ public class ASourceLibraryIsHandedToEqcTests
             // A package with no marker, and a framework's reference assembly: neither is a source library.
             Touch(Path.Combine(plain, "lib", "net10.0", "Plain.dll"));
             Directory.CreateDirectory(Path.Combine(directory, "components", "tools", "source"));
+            Directory.CreateDirectory(Path.Combine(directory, "server", "tools", "runtime"));
+            File.WriteAllText(Path.Combine(directory, "server", "tools", "runtime", "runtime.modules.json"), "{}");
 
             var probe = Path.Combine(directory, "probe.proj");
             File.WriteAllText(probe, Project(devMode: false, sdkRoot: "", [
@@ -112,6 +116,8 @@ public class ASourceLibraryIsHandedToEqcTests
             Touch(Path.Combine(sdk, "eQuantic.UI.Sheet.Formulas", Marker));
             Touch(Path.Combine(sdk, "eQuantic.UI.Lucide", "EQuanticIconPack.marker"));
             Directory.CreateDirectory(Path.Combine(directory, "components", "tools", "source"));
+            Directory.CreateDirectory(Path.Combine(directory, "server", "tools", "runtime"));
+            File.WriteAllText(Path.Combine(directory, "server", "tools", "runtime", "runtime.modules.json"), "{}");
 
             string Dll(string project) => Path.Combine(Path.GetDirectoryName(project)!, "bin", Path.GetFileNameWithoutExtension(project) + ".dll");
             var probe = Path.Combine(directory, "probe.proj");

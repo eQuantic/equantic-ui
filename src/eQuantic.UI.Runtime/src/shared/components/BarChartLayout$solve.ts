@@ -1,4 +1,13 @@
-import { $eq, BarChartGeometry, BarChartLayout$gap, BarChartLayout$maxThickness, BarChartLayout$offset, BarChartLayout$rect, BarChartLayout$ticks, BarRect, ChartSeries, ValueAxis } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { BarChartGeometry } from "./BarChartGeometry";
+import { BarChartLayout$gap } from "./BarChartLayout$gap";
+import { BarChartLayout$maxThickness } from "./BarChartLayout$maxThickness";
+import { BarChartLayout$offset } from "./BarChartLayout$offset";
+import { BarChartLayout$rect } from "./BarChartLayout$rect";
+import { BarChartLayout$ticks } from "./BarChartLayout$ticks";
+import { BarRect } from "./BarRect";
+import { ChartSeries } from "./ChartSeries";
+import { ValueAxis } from "./ValueAxis";
 
 export function BarChartLayout$solve(series: ChartSeries[], visible: boolean[], categoryCount: number, layout: string, orientation: string, axis: ValueAxis, width: number, height: number) {
     let ticks = BarChartLayout$ticks(series, visible, categoryCount, layout, axis);

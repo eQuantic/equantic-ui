@@ -1,4 +1,9 @@
-import { $eq, $SizeVariantValue, Box, BuildContext, Button, CultureOption, Menu, MenuItem, SegmentedControl, StatelessComponent, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, Box, BuildContext, StatelessComponent, VisualNode } from "../runtime-exports";
+import { Button } from "./Button";
+import { CultureOption } from "./CultureOption";
+import { Menu } from "./Menu";
+import { MenuItem } from "./MenuItem";
+import { SegmentedControl } from "./SegmentedControl";
 
 export class CultureSwitcher extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.CultureSwitcher';

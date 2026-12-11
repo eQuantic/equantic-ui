@@ -1,4 +1,5 @@
-import { Box, BoxStyle, BuildContext, ContentStyle, ControlMetrics$atDensity, CornerRadii, Icon, IconGlyph, LabelPart, Pressable, Row, SelectionControlsTheme, Sizing, StatelessComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, Icon, IconGlyph, LabelPart, Pressable, Row, SelectionControlsTheme, Sizing, StatelessComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { ControlMetrics$atDensity } from "./ControlMetrics$atDensity";
 
 export class Checkbox extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Checkbox';

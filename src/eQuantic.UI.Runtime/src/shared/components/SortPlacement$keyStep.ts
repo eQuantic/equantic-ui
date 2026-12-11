@@ -1,4 +1,4 @@
-import { SortPlacement$step } from "../runtime-exports";
+import { SortPlacement$step } from "./SortPlacement$step";
 
 export function SortPlacement$keyStep(index: number, into: number, step: number, others: number, nests: boolean): [number, number] {
     if (!nests) return [SortPlacement$step(index, step, others + 1 | 0), -1];

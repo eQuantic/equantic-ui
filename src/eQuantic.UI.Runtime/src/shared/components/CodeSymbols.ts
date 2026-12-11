@@ -1,4 +1,8 @@
-import { $eq, CancellationToken, CodeDocument, CodeEditorController, CodeSymbol, UiThread$run } from "../runtime-exports";
+import { $eq, CancellationToken } from "../runtime-exports";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeSymbol } from "./CodeSymbol";
+import { UiThread$run } from "./UiThread$run";
 
 export class CodeSymbols {
     constructor(editor: CodeEditorController) {

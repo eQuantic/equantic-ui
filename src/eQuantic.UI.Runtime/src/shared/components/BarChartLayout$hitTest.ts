@@ -1,4 +1,6 @@
-import { $eq, BarChartGeometry, BarChartLayout$hitSlack } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { BarChartGeometry } from "./BarChartGeometry";
+import { BarChartLayout$hitSlack } from "./BarChartLayout$hitSlack";
 
 export function BarChartLayout$hitTest(geometry: BarChartGeometry, x: number, y: number) {
     let bars = geometry.bars;

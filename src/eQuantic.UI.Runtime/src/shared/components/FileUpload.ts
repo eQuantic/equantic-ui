@@ -1,4 +1,7 @@
-import { $eq, $TypeRoleValue, $UploadStateValue, Box, BoxStyle, BuildContext, Button, ColorToken, Column, ContentStyle, CornerRadii, DropTarget, EdgeInsets, Flexible, InputTheme, LiveRegion, PickedFile, ProgressBar, Row, SdkStrings, SizeValue, StatefulComponent, Text, UiComponent, Upload, UploadedFile, UploadPolicy, VisualNode } from "../runtime-exports";
+import { $eq, $TypeRoleValue, $UploadStateValue, Box, BoxStyle, BuildContext, ColorToken, Column, ContentStyle, CornerRadii, DropTarget, EdgeInsets, Flexible, InputTheme, LiveRegion, PickedFile, Row, SizeValue, StatefulComponent, Text, UiComponent, Upload, UploadedFile, UploadPolicy, VisualNode } from "../runtime-exports";
+import { Button } from "./Button";
+import { ProgressBar } from "./ProgressBar";
+import { SdkStrings } from "./SdkStrings";
 
 export class FileUpload extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.FileUpload';

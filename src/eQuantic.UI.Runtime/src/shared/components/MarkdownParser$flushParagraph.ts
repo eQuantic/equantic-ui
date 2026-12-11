@@ -1,4 +1,6 @@
-import { $eq, MarkdownBlock, MarkdownParser$inline } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { MarkdownBlock } from "./MarkdownBlock";
+import { MarkdownParser$inline } from "./MarkdownParser$inline";
 
 export function MarkdownParser$flushParagraph(paragraph: string, blocks: MarkdownBlock[]) {
     let joined = $eq.text.trim(paragraph);

@@ -1,4 +1,5 @@
-import { CodeGoToNotFound, SdkStrings } from "../runtime-exports";
+import { CodeGoToNotFound } from "./CodeGoToNotFound";
+import { SdkStrings } from "./SdkStrings";
 
 export function CodeGoToView$notFoundText(nothing: CodeGoToNotFound) {
     let word = nothing.word;

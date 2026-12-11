@@ -1,4 +1,7 @@
-import { $eq, CodeEditorController, CodeGoToView$lists, SdkStrings } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeGoToView$lists } from "./CodeGoToView$lists";
+import { SdkStrings } from "./SdkStrings";
 
 export function CodeGoToView$saying(editor: CodeEditorController) {
     let goTo = editor.goTo;

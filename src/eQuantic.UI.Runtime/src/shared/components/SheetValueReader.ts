@@ -1,4 +1,5 @@
-import { $eq, $SheetErrorValue, SheetValue, TimeOnly } from "../runtime-exports";
+import { $eq, $SheetErrorValue, TimeOnly } from "../runtime-exports";
+import { SheetValue } from "./SheetValue";
 
 export class SheetValueReader {
     constructor(trueWord: string = 'TRUE', falseWord: string = 'FALSE') {

@@ -1,4 +1,10 @@
-import { $eq, BuildContext, CodeBlock$CodeMetrics, CodeNoteBuilder, CodeSignatureCard$described, CodeSignatureCard$marked, CodeSignatureCard$said, CodeSignatureHelpSession, Flexible, Row, SizeValue, Text, VisualNode } from "../runtime-exports";
+import { $eq, BuildContext, Flexible, Row, SizeValue, Text, VisualNode } from "../runtime-exports";
+import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
+import { CodeNoteBuilder } from "./CodeNoteBuilder";
+import { CodeSignatureCard$described } from "./CodeSignatureCard$described";
+import { CodeSignatureCard$marked } from "./CodeSignatureCard$marked";
+import { CodeSignatureCard$said } from "./CodeSignatureCard$said";
+import { CodeSignatureHelpSession } from "./CodeSignatureHelpSession";
 
 export function CodeSignatureCard$build(context: BuildContext, session: CodeSignatureHelpSession, metrics: CodeBlock$CodeMetrics, viewWidth: number): [VisualNode, number, number] {
     let theme = context.theme;

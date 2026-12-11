@@ -1,4 +1,4 @@
-import { SheetReference$letters } from "../runtime-exports";
+import { SheetReference$letters } from "./SheetReference$letters";
 
 export function SheetReference$readColumn(text: string) {
     let col: any;

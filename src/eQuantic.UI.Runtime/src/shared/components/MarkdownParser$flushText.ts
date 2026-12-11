@@ -1,4 +1,5 @@
-import { $eq, MarkdownRun } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { MarkdownRun } from "./MarkdownRun";
 
 export function MarkdownParser$flushText(runs: MarkdownRun[], buffer: string) {
     if (buffer.length > 0) {

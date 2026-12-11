@@ -33,7 +33,7 @@
          reaches, and handed to every app the module graph compiles. -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Masking\eQuantic.UI.Masking.csproj" />
     <!-- The harness imports the runtime helpers from the bundle the Server serves
-         (src/eQuantic.UI.Server/wwwroot/runtime.js), and that bundle is a build output of the Server
+         (src/eQuantic.UI.Server/wwwroot/runtime/, the core and the modules of its set), and that bundle is a build output of the Server
          now (#273). Building the Server first means every conformance case runs against the runtime of
          THIS tree — it used to read whichever copy was committed, which could lag the source it
          claimed to test. And the Server itself renders the pages whose payload HydrationCrossingTests

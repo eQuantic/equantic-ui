@@ -14,8 +14,10 @@
  * text can see through a wildcard.
  */
 
+/// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
 import * as runtimeExports from './runtime-exports';
+import modules from './components/modules.generated.json';
 import primitivesTypes from './primitives-types.fixture.json';
 import pinnedValues from './primitive-values.fixture.json';
 import {
@@ -91,11 +93,28 @@ const NO_TWIN_OWED = new Set([
   'DeepLinkRelay',
 ]);
 
+/**
+ * What the modules that own a lowering export, where the aggregator does not re-export them (#2196): the runtime's set
+ * serves each as an entry of its own, so a page that builds such a node imports the class from it.
+ */
+const ownerLoaders = import.meta.glob(['./*.ts', '!./*.spec.ts']) as Record<string, () => Promise<Record<string, unknown>>>;
+
+async function ownedExports(): Promise<Set<string>> {
+  // And the library's twins the aggregator leaves out, which an entry of the set exports.
+  const names = new Set<string>(modules.outOfBarrel);
+  for (const owner of modules.owners) {
+    const load = ownerLoaders[`./${owner.module.slice('shared/'.length)}.ts`];
+    for (const name of Object.keys(await load())) names.add(name);
+  }
+  return names;
+}
+
 describe('Primitives ⇄ runtime export parity', () => {
-  it('every pinned Primitives type is exported, or listed with a reason', () => {
+  it('every pinned Primitives type is exported, or listed with a reason', async () => {
+    const owned = await ownedExports();
     const missing = (primitivesTypes as string[])
       .filter((name) => !NO_TWIN_OWED.has(name))
-      .filter((name) => !(name in runtimeExports));
+      .filter((name) => !(name in runtimeExports) && !owned.has(name));
 
     expect(missing).toEqual([]);
   });

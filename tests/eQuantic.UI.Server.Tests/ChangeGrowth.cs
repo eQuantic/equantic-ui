@@ -32,8 +32,13 @@ internal static class ChangeGrowth
         return Commit(root, "HEAD^1");
     }
 
-    /// <summary>The bundle of <paramref name="commit"/>'s runtime, built as the Server's BundleRuntime builds it.</summary>
-    public static byte[] BundleAt(string root, string commit)
+    /// <summary>
+    /// The files a page downloads of <paramref name="commit"/>'s runtime, built as the Server's BundleRuntime builds it: its one
+    /// <c>runtime.js</c> where the commit bundles the runtime whole, and the core's closure, the entry and the chunks it imports,
+    /// where the commit holds the runtime's set (#2196). The set is built by THIS checkout's eqc over the commit's sources, so what
+    /// the two sides differ by is the sources and nothing else.
+    /// </summary>
+    public static IReadOnlyList<byte[]> BundleAt(string root, string commit)
     {
         var work = Directory.CreateTempSubdirectory("eq-runtime-base-").FullName;
         try
@@ -52,15 +57,37 @@ internal static class ChangeGrowth
             var bun = EmbeddedBun.Program(work);
             bun.Should().NotBeNull($"{commit} carries this machine's bun");
             var server = Path.Combine(work, Path.GetDirectoryName(Server)!);
+            if (File.Exists(Path.Combine(work, Runtime, "src", "shared", "components", "modules.generated.json")))
+                return SetClosureAt(root, work, bun!, commit);
             var (code, output, error) = ChildProcess.Run(bun!, BundleArguments(Path.Combine(work, Server)),
                 TimeSpan.FromMinutes(5), workingDirectory: server);
             code.Should().Be(0, $"bun bundles {commit}'s runtime: {output}{error}");
-            return File.ReadAllBytes(Path.Combine(server, "wwwroot", "runtime.js"));
+            return [File.ReadAllBytes(Path.Combine(server, "wwwroot", "runtime.js"))];
         }
         finally
         {
             Directory.Delete(work, recursive: true);
         }
+    }
+
+    /// <summary>The core's closure of the set this checkout's eqc builds from the sources extracted into <paramref name="work"/>.</summary>
+    private static IReadOnlyList<byte[]> SetClosureAt(string root, string work, string bun, string commit)
+    {
+        var eqc = new[] { "Debug", "Release" }
+            .Select(configuration => Path.Combine(root, "src", "eQuantic.Build", "bin", configuration, "net10.0", "eqc.dll"))
+            .Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+        eqc.Should().NotBeNull("the Server's build built eqc, which builds the runtime's set");
+        var output = Path.Combine(work, "set");
+        var source = Path.Combine(work, Runtime, "src");
+        var (code, said, error) = ChildProcess.Run("dotnet",
+            [eqc!, "runtime-set", "--bun", bun, "--runtime-source", source, "--boot", Path.Combine(work, Resources, "boot.ts"),
+                "--boot-dev", Path.Combine(work, Resources, "boot.dev.ts"), "--modules", Path.Combine(source, "shared", "components", "modules.generated.json"),
+                "--output", output, "--scratch", Path.Combine(work, Runtime, "obj", "runtime-set"), "--names-from", Path.Combine(work, "src")],
+            TimeSpan.FromMinutes(5));
+        code.Should().Be(0, $"eqc builds {commit}'s runtime set: {said}{error}");
+        using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(output, "runtime.modules.json")));
+        return manifest.RootElement.GetProperty("closure").EnumerateArray()
+            .Select(file => File.ReadAllBytes(Path.Combine(output, file.GetString()!))).ToList();
     }
 
     /// <summary>

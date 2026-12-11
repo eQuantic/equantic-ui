@@ -1,4 +1,9 @@
-import { Box, BoxStyle, BuildContext, CodeBlock$CodeMetrics, CodeCompletionView$documentationHeightOf, CodeCompletionView$documentationLineOf, CodeCompletionView$documentationStyle, CodeCompletionView$shown, Column, EdgeInsets, SizeValue, Text } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, Column, EdgeInsets, SizeValue, Text } from "../runtime-exports";
+import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
+import { CodeCompletionView$documentationHeightOf } from "./CodeCompletionView$documentationHeightOf";
+import { CodeCompletionView$documentationLineOf } from "./CodeCompletionView$documentationLineOf";
+import { CodeCompletionView$documentationStyle } from "./CodeCompletionView$documentationStyle";
+import { CodeCompletionView$shown } from "./CodeCompletionView$shown";
 
 export function CodeCompletionView$documentation(context: BuildContext, metrics: CodeBlock$CodeMetrics, documentation: string | null, lines: number, above: boolean) {
     let text: any; 

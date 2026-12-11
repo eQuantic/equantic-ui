@@ -1,4 +1,12 @@
-import { $eq, Anchored, Box, BoxStyle, BuildContext, CodeBlock$CodeMetrics, CodeEditorController, CodeGoToView$list, CodeGoToView$lists, CodeGoToView$said, CodeGoToView$saying, CodeGoToView$title, CornerRadii, EdgeInsets, SdkStrings, SizeValue, TextEntry } from "../runtime-exports";
+import { $eq, Anchored, Box, BoxStyle, BuildContext, CornerRadii, EdgeInsets, SizeValue, TextEntry } from "../runtime-exports";
+import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeGoToView$list } from "./CodeGoToView$list";
+import { CodeGoToView$lists } from "./CodeGoToView$lists";
+import { CodeGoToView$said } from "./CodeGoToView$said";
+import { CodeGoToView$saying } from "./CodeGoToView$saying";
+import { CodeGoToView$title } from "./CodeGoToView$title";
+import { SdkStrings } from "./SdkStrings";
 
 export function CodeGoToView$build(context: BuildContext, editor: CodeEditorController, metrics: CodeBlock$CodeMetrics, width: number, top: number, typed: (string: string) => void, accept: () => void, dismiss: () => void, pick: (int: number) => void) {
     let goTo = editor.goTo;

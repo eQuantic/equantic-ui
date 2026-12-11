@@ -245,15 +245,20 @@ public sealed class ModuleBundler : IDisposable
         }
     }
 
+    /// <summary>The folder of <c>_equantic</c> the SDK copies the runtime's set into (#2196).</summary>
+    internal const string RuntimeSetFolder = "runtime";
+
     /// <summary>
     /// Every module, chunk and map under <paramref name="outputDir"/>: what bun writes, and the runtime
-    /// aside, which the SDK copies there and is not the bundle's.
+    /// aside, which the SDK copies there and is not the bundle's: the runtime's set in its folder, and the
+    /// flat <c>runtime.js</c> an earlier SDK copied.
     /// </summary>
     private static IEnumerable<string> Outputs(string outputDir) =>
         Directory.Exists(outputDir)
             ? Directory.GetFiles(outputDir, "*.js", SearchOption.AllDirectories)
                 .Concat(Directory.GetFiles(outputDir, "*.js.map", SearchOption.AllDirectories))
                 .Where(file => !Path.GetFileName(file).StartsWith("runtime.js", StringComparison.Ordinal))
+                .Where(file => !Path.GetRelativePath(outputDir, file).StartsWith(RuntimeSetFolder + Path.DirectorySeparatorChar, StringComparison.Ordinal))
             : [];
 
     /// <summary>The worker's JavaScript, which eqc carries as a resource and hands bun on its command line,

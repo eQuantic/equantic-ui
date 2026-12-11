@@ -1,4 +1,6 @@
-import { $eq, CodeSurface, NodeSlots } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { NodeSlots } from "./NodeSlots";
+import { CodeSurface } from "../code-surface-node";
 
 export function ChildSlots$codeSurfaceSlots(node: CodeSurface) {
     let options: any; 

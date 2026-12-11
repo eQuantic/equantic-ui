@@ -1,4 +1,15 @@
-import { $eq, CancellationToken, CancellationTokenSource, CodeChange, CodeCollapse, CodeDocument, CodeEditorController, CodeFold, CodePosition, CodeRange, CodeRows, IndentationFoldProvider, ProviderRequest$cancel, TimeSpan, UiThread$run } from "../runtime-exports";
+import { $eq, CancellationToken, CancellationTokenSource, TimeSpan } from "../runtime-exports";
+import { CodeChange } from "./CodeChange";
+import { CodeCollapse } from "./CodeCollapse";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeFold } from "./CodeFold";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
+import { CodeRows } from "./CodeRows";
+import { IndentationFoldProvider } from "./IndentationFoldProvider";
+import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
+import { UiThread$run } from "./UiThread$run";
 
 export class CodeFolding {
     constructor(editor: CodeEditorController) {

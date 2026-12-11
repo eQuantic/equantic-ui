@@ -40,7 +40,8 @@ async function bundle(request) {
     ...(request.sourcemap === "none" ? {} : { sourcemap: request.sourcemap }),
     minify: { syntax: true, whitespace: true },
     target: "browser",
-    external: ["@equantic/runtime"],
+    // The runtime and the modules of its set (`@equantic/runtime/<Entry>`), which the page's import map resolves.
+    external: ["@equantic/runtime", "@equantic/runtime/*"],
     // The names `bun build` gives: an entry by its path under the root, a chunk by one of its modules.
     naming: { entry: "[dir]/[name].[ext]", chunk: "[name]-[hash].[ext]", asset: "[name]-[hash].[ext]" },
   });

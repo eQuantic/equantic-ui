@@ -1,4 +1,13 @@
-import { $eq, CancellationToken, CancellationTokenSource, CodeChange, CodeDocument, CodeEditorController, CodePosition, CodeSignature, CodeSignatureContext, CodeSignatureHelp, ProviderRequest$cancel, TimeSpan, UiThread$run } from "../runtime-exports";
+import { $eq, CancellationToken, CancellationTokenSource, TimeSpan } from "../runtime-exports";
+import { CodeChange } from "./CodeChange";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodePosition } from "./CodePosition";
+import { CodeSignature } from "./CodeSignature";
+import { CodeSignatureContext } from "./CodeSignatureContext";
+import { CodeSignatureHelp } from "./CodeSignatureHelp";
+import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
+import { UiThread$run } from "./UiThread$run";
 
 export class CodeSignatureHelpSession {
     constructor(editor: CodeEditorController) {

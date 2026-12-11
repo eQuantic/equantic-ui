@@ -1,4 +1,10 @@
-import { $eq, CodeDiffer$diff, CodeDiffer$idsOf, CodeDiffer$span, CodeDiffer$tokenize, CodeInnerChange, CodePosition } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeDiffer$diff } from "./CodeDiffer$diff";
+import { CodeDiffer$idsOf } from "./CodeDiffer$idsOf";
+import { CodeDiffer$span } from "./CodeDiffer$span";
+import { CodeDiffer$tokenize } from "./CodeDiffer$tokenize";
+import { CodeInnerChange } from "./CodeInnerChange";
+import { CodePosition } from "./CodePosition";
 
 export function CodeDiffer$innerChanges(original: string[], originalStart: number, originalCount: number, modified: string[], modifiedStart: number, modifiedCount: number) {
     if (originalCount === 0 || modifiedCount === 0) return [];

@@ -6,8 +6,9 @@
     <Nullable>enable</Nullable>
     <PackageId>eQuantic.UI.Server</PackageId>
     <Description>ASP.NET Core integration for eQuantic.UI - Server Actions and hosting.</Description>
-    <!-- The runtime this package SERVES is also the one it SHIPS as a file (tools/runtime/runtime.js),
-         which the SDK copies beside an app's modules for the tools that load them outside a server.
+    <!-- The runtime this package SERVES is also the one it SHIPS as files (tools/runtime/: runtime.js, runtime.dev.js,
+         the modules of its set and runtime.modules.json), which the SDK copies beside an app's modules for the tools
+         that load them outside a server, and whose manifest eqc imports by (#2196).
          Collected by a target, after BundleRuntime has written it: a static item with an Exists
          condition is answered at evaluation, before the bundle exists on a clean build. -->
     <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);CollectServedRuntime</TargetsForTfmSpecificContentInPackage>
@@ -37,7 +38,7 @@
          order it before this project. Nothing links against it, nothing copies it here, and it is not a
          dependency of the package: the Server ships the map, never the tool. It is a HOST tool, built as
          the one instance the solution builds: a framework, a runtime or a publish mode this build was
-         handed would build it again under bin/<config>/net10.0/<rid>/, where ComposeRuntimeMap does not
+         handed would build it again under bin/<config>/net10.0/<rid>/, where BundleRuntime does not
          look (the same edge Sdk.props declares for an app). -->
     <ProjectReference Include="..\eQuantic.Build\eQuantic.Build.csproj"
       ReferenceOutputAssembly="false" Private="false" PrivateAssets="All" SkipGetTargetFrameworkProperties="true"
@@ -45,34 +46,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- wwwroot/runtime.js is a BUILD OUTPUT, never a committed file: BundleRuntime below writes it
-         from ../eQuantic.UI.Sdk/Resources/boot.ts before every build, and it is embedded from there.
-         It used to be committed too, and a runtime change that did not happen to rebuild this project
-         shipped a Server serving the previous runtime (#273). An explicit Include is an item whether or
-         not the file exists at evaluation, so a clean clone builds; the compiler reads it after the
-         bundle is written. -->
-    <None Remove="wwwroot/runtime.js" />
-    <EmbeddedResource Include="wwwroot/runtime.js">
-      <LogicalName>eQuantic.UI.Server.runtime.js</LogicalName>
-    </EmbeddedResource>
-    <!-- The runtime's map, written beside it by the same target and composed by eqc down to the SDK's C#
-         where eqc transpiled a module of it (#1108). Answered in Development alone, for the error
-         overlay to name a frame inside the SDK. -->
-    <None Remove="wwwroot/runtime.js.map" />
-    <EmbeddedResource Include="wwwroot/runtime.js.map">
-      <LogicalName>eQuantic.UI.Server.runtime.js.map</LogicalName>
-    </EmbeddedResource>
-    <!-- The same runtime with the dev loop, the error overlay and the capture of a page's fields around a
-         hot reload, which the server serves in Development and under hot reload and runtime.js carries
-         none of (#1359). Its map is answered beside it, for the overlay. -->
-    <None Remove="wwwroot/runtime.dev.js" />
-    <EmbeddedResource Include="wwwroot/runtime.dev.js">
-      <LogicalName>eQuantic.UI.Server.runtime.dev.js</LogicalName>
-    </EmbeddedResource>
-    <None Remove="wwwroot/runtime.dev.js.map" />
-    <EmbeddedResource Include="wwwroot/runtime.dev.js.map">
-      <LogicalName>eQuantic.UI.Server.runtime.dev.js.map</LogicalName>
-    </EmbeddedResource>
+    <!-- wwwroot/runtime/ is a BUILD OUTPUT, never a committed folder: BundleRuntime below writes the runtime's set into it
+         before every build (the core, the dev runtime, the modules the core does not carry, their chunks, their maps and
+         runtime.modules.json), and it is embedded from there. The files exist only after that target ran, so the target
+         adds the embedded resources itself: a glob here is answered at evaluation, before the set exists on a clean
+         build (#273, #2196). -->
+    <None Remove="wwwroot/runtime/**" />
     <EmbeddedResource Include="Templates\app-shell.html">
       <LogicalName>eQuantic.UI.Server.Templates.app-shell.html</LogicalName>
     </EmbeddedResource>
@@ -84,79 +63,52 @@
   <!-- No Inputs/Outputs on purpose: the bundle's inputs are the whole runtime source tree, which a
        list here would drift from. It runs on every build and costs about a second. -->
   <!-- Collects what the BUILD wrote, and never bundles again: a pack with no build would otherwise
-       write a second bundle after the compiler had embedded the first. -->
+       write a second bundle after the compiler had embedded the first. The set's maps and the bundler's metafile stay
+       out of the package: a map is answered from the assembly in Development alone, and the metafile is for the tests. -->
   <Target Name="CollectServedRuntime">
     <ItemGroup>
-      <TfmSpecificPackageFile Include="wwwroot/runtime.js" PackagePath="tools/runtime/runtime.js" />
+      <TfmSpecificPackageFile Include="wwwroot/runtime/**/*" Exclude="wwwroot/runtime/**/*.map;wwwroot/runtime/runtime.meta.json"
+        PackagePath="tools/runtime/%(RecursiveDir)%(Filename)%(Extension)" />
     </ItemGroup>
-    <Error Condition="!Exists('wwwroot/runtime.js')"
-      Text="eQuantic.UI.Server: wwwroot/runtime.js was not produced, and the package would ship no runtime." />
+    <Error Condition="!Exists('wwwroot/runtime/runtime.js') Or !Exists('wwwroot/runtime/runtime.modules.json')"
+      Text="eQuantic.UI.Server: the runtime's set was not produced, and the package would ship no runtime." />
   </Target>
 
-  <!-- The bundle and its map. bun writes an external map only into an output folder, so the entry is
-       named there. The map leads to the runtime's TypeScript; ComposeRuntimeMap leads it on to the C#.
-       Every local is renamed short, and every class and function keeps its name (keep-names): a
-       component's identity and the hydration registry read `name`, and a stack trace a developer reads
-       names the runtime's functions. It took 14.5% off the gzipped runtime and 13.1% off brotli, with no
-       source changed (#2195). -->
-  <Target Name="BundleRuntime" BeforeTargets="BeforeBuild" DependsOnTargets="ResolveEmbeddedBun">
+  <!-- The runtime's set (#2196): the core, the dev runtime and the modules the core does not carry (the code editor's
+       family so far), built by eqc in ONE bun build with splitting, so what two of them share is a chunk of its own and a
+       module has one copy and one state. eqc writes the set into wwwroot/runtime/, composes every map down to the C# the
+       SDK's twins come from, and writes runtime.modules.json from what the bundler exported: the manifest the SDK hands
+       eqc to import by, and the hash the server serves the set under. Every local is renamed short, and every class and
+       function keeps its name (keep-names): a component's identity and the hydration registry read `name`, and a stack
+       trace a developer reads names the runtime's functions (#2195). After the references are built, since eqc is one of
+       them; an IDE's design-time build builds none, embeds nothing and writes no set. -->
+  <Target Name="BundleRuntime" BeforeTargets="BeforeBuild" DependsOnTargets="ResolveEmbeddedBun" Condition="'$(DesignTimeBuild)' != 'true'">
     <Message Text="Bundling eQuantic UI Runtime..." Importance="high" />
-    <MakeDir Directories="wwwroot" />
-    <ItemGroup>
-      <_EqBundleArgument Include="command" Value="build" />
-      <_EqBundleArgument Include="entry" Value="../eQuantic.UI.Sdk/Resources/boot.ts" />
-      <_EqBundleArgument Include="output" Option="--outdir" Value="wwwroot" />
-      <_EqBundleArgument Include="naming" Option="--entry-naming" Value="runtime.[ext]" />
-      <_EqBundleArgument Include="map" Value="--sourcemap=external" />
-      <_EqBundleArgument Include="syntax" Value="--minify-syntax" />
-      <_EqBundleArgument Include="whitespace" Value="--minify-whitespace" />
-      <_EqBundleArgument Include="identifiers" Value="--minify-identifiers" />
-      <_EqBundleArgument Include="names" Value="--keep-names" />
-    </ItemGroup>
-    <RunProgram Program="$(_BunPath)" Arguments="@(_EqBundleArgument)" />
-    <!-- The dev runtime: the same boot with the dev loop installed, bundled whole rather than as a chunk
-         of runtime.js, since the loop reads the runtime's own classes (instanceof) and a second copy of
-         them in a chunk would answer false. A page loads one runtime or the other, never both (#1359). -->
-    <ItemGroup>
-      <_EqDevBundleArgument Include="command" Value="build" />
-      <_EqDevBundleArgument Include="entry" Value="../eQuantic.UI.Sdk/Resources/boot.dev.ts" />
-      <_EqDevBundleArgument Include="output" Option="--outdir" Value="wwwroot" />
-      <_EqDevBundleArgument Include="naming" Option="--entry-naming" Value="runtime.dev.[ext]" />
-      <_EqDevBundleArgument Include="map" Value="--sourcemap=external" />
-      <_EqDevBundleArgument Include="syntax" Value="--minify-syntax" />
-      <_EqDevBundleArgument Include="whitespace" Value="--minify-whitespace" />
-      <_EqDevBundleArgument Include="identifiers" Value="--minify-identifiers" />
-      <_EqDevBundleArgument Include="names" Value="--keep-names" />
-    </ItemGroup>
-    <RunProgram Program="$(_BunPath)" Arguments="@(_EqDevBundleArgument)" />
-  </Target>
-
-  <!-- eqc leads each module it transpiled from the SDK's C# on to that C#, through the map committed beside
-       the module, and names every source from src/ with no text (#1108). After the references are built,
-       since eqc is one of them, and before the resources are, since the map is embedded. An IDE's
-       design-time build builds no reference and embeds nothing, so it composes nothing either. -->
-  <Target Name="ComposeRuntimeMap" BeforeTargets="PrepareResources" DependsOnTargets="BundleRuntime;ResolveProjectReferences"
-    Condition="'$(DesignTimeBuild)' != 'true'">
     <PropertyGroup>
-      <_EqcForRuntimeMap>$(MSBuildThisFileDirectory)../eQuantic.Build/bin/$(Configuration)/net10.0/eqc.dll</_EqcForRuntimeMap>
+      <_EqcForRuntimeSet>$(MSBuildThisFileDirectory)../eQuantic.Build/bin/$(Configuration)/net10.0/eqc.dll</_EqcForRuntimeSet>
     </PropertyGroup>
-    <Error Condition="!Exists('$(_EqcForRuntimeMap)')"
-      Text="eQuantic.UI.Server: eqc was not built at '$(_EqcForRuntimeMap)', and the runtime's map cannot be composed. The ProjectReference to eQuantic.Build orders it; a build that skipped it is a broken graph." />
-    <!-- Through RunProgram, a list of arguments and no shell, as every program the SDK starts (#841): a
-         shell read each path first, and a folder named like `Cash$Flow` arrived as `Cash`. One run per
-         runtime's map, the dev runtime's included (#1359). -->
+    <Error Condition="!Exists('$(_EqcForRuntimeSet)')"
+      Text="eQuantic.UI.Server: eqc was not built at '$(_EqcForRuntimeSet)', and the runtime's set cannot be built. The ProjectReference to eQuantic.Build orders it; a build that skipped it is a broken graph." />
+    <!-- Through RunProgram, a list of arguments and no shell, as every program the SDK starts (#841). -->
     <ItemGroup>
-      <_EqComposeRuntimeMap Include="tool" Value="$(_EqcForRuntimeMap)" />
-      <_EqComposeRuntimeMap Include="command" Value="compose-map" />
-      <_EqComposeRuntimeMap Include="map" Value="wwwroot/runtime.js.map" />
-      <_EqComposeRuntimeMap Include="names" Option="--names-from" Value="$(MSBuildThisFileDirectory).." />
-      <_EqComposeDevRuntimeMap Include="tool" Value="$(_EqcForRuntimeMap)" />
-      <_EqComposeDevRuntimeMap Include="command" Value="compose-map" />
-      <_EqComposeDevRuntimeMap Include="map" Value="wwwroot/runtime.dev.js.map" />
-      <_EqComposeDevRuntimeMap Include="names" Option="--names-from" Value="$(MSBuildThisFileDirectory).." />
+      <_EqRuntimeSetArgument Include="tool" Value="$(_EqcForRuntimeSet)" />
+      <_EqRuntimeSetArgument Include="command" Value="runtime-set" />
+      <_EqRuntimeSetArgument Include="bun" Option="--bun" Value="$(_BunPath)" />
+      <_EqRuntimeSetArgument Include="source" Option="--runtime-source" Value="$(MSBuildProjectDirectory)/../eQuantic.UI.Runtime/src" />
+      <_EqRuntimeSetArgument Include="boot" Option="--boot" Value="$(MSBuildProjectDirectory)/../eQuantic.UI.Sdk/Resources/boot.ts" />
+      <_EqRuntimeSetArgument Include="bootdev" Option="--boot-dev" Value="$(MSBuildProjectDirectory)/../eQuantic.UI.Sdk/Resources/boot.dev.ts" />
+      <_EqRuntimeSetArgument Include="modules" Option="--modules" Value="$(MSBuildProjectDirectory)/../eQuantic.UI.Runtime/src/shared/components/modules.generated.json" />
+      <_EqRuntimeSetArgument Include="output" Option="--output" Value="$(MSBuildProjectDirectory)/wwwroot/runtime" />
+      <!-- The entries are written beside the runtime's source, whatever the configuration is: bun names a chunk by a hash of its modules' paths from the folder it runs in, and a scratch folder that moves with the configuration or the checkout names every chunk otherwise, which the budget's measurement of a commit built elsewhere would read as growth. -->
+      <_EqRuntimeSetArgument Include="scratch" Option="--scratch" Value="$(MSBuildProjectDirectory)/../eQuantic.UI.Runtime/obj/runtime-set" />
+      <_EqRuntimeSetArgument Include="names" Option="--names-from" Value="$(MSBuildThisFileDirectory).." />
     </ItemGroup>
-    <RunProgram Program="dotnet" Arguments="@(_EqComposeRuntimeMap)" WorkingDirectory="$(MSBuildProjectDirectory)" />
-    <RunProgram Program="dotnet" Arguments="@(_EqComposeDevRuntimeMap)" WorkingDirectory="$(MSBuildProjectDirectory)" />
+    <RunProgram Program="dotnet" Arguments="@(_EqRuntimeSetArgument)" WorkingDirectory="$(MSBuildProjectDirectory)" />
+    <ItemGroup>
+      <_EqRuntimeSetResource Include="wwwroot/runtime/**/*" Exclude="wwwroot/runtime/runtime.meta.json" />
+      <EmbeddedResource Include="@(_EqRuntimeSetResource)"
+        LogicalName="eQuantic.UI.Server.runtime/$([System.String]::new('%(_EqRuntimeSetResource.RecursiveDir)').Replace('\','/'))%(_EqRuntimeSetResource.Filename)%(_EqRuntimeSetResource.Extension)" />
+    </ItemGroup>
   </Target>
 
   <ItemGroup>

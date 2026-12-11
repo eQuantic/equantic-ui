@@ -1,4 +1,10 @@
-import { $eq, CodeDiffer$compare, CodeDiffer$innerChanges, CodeDiffGap, CodeDocument, CodeLineChange, CodePatchFile } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeDiffer$compare } from "./CodeDiffer$compare";
+import { CodeDiffer$innerChanges } from "./CodeDiffer$innerChanges";
+import { CodeDiffGap } from "./CodeDiffGap";
+import { CodeDocument } from "./CodeDocument";
+import { CodeLineChange } from "./CodeLineChange";
+import { CodePatchFile } from "./CodePatchFile";
 
 export class CodeDiffSource {
     constructor(original: CodeDocument, originalLineCount: number, modified: CodeDocument, modifiedLineCount: number, changes: CodeLineChange[], originalNumbers: number[] | null, modifiedNumbers: number[] | null, gaps: CodeDiffGap[]) {

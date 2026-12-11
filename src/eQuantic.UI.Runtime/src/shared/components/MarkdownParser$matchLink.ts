@@ -1,4 +1,5 @@
-import { $eq, MarkdownLinkMatch } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { MarkdownLinkMatch } from "./MarkdownLinkMatch";
 
 export function MarkdownParser$matchLink(text: string, open: number) {
     let close = $eq.text.indexOfChar(text, ']', open + 1 | 0);

@@ -1,4 +1,4 @@
-import { ValueTicks } from "../runtime-exports";
+import { ValueTicks } from "./ValueTicks";
 
 export function ValueScale$fixed(min: number, max: number, ticks: number) {
     if (ticks < 2) ticks = 2;

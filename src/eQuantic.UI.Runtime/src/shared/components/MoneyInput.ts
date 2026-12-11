@@ -1,4 +1,8 @@
-import { $eq, $SizeVariantValue, BuildContext, Currency, NumberEntry, SdkStrings, StatefulComponent, TextInput, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, BuildContext, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { Currency } from "./Currency";
+import { NumberEntry } from "./NumberEntry";
+import { SdkStrings } from "./SdkStrings";
+import { TextInput } from "./TextInput";
 
 export class MoneyInput extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.MoneyInput';

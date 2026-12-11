@@ -1,4 +1,10 @@
-import { CellRef, SheetCellInput, SheetDocument, SheetEntryReading, SheetRange, SheetShift, SheetValue } from "../runtime-exports";
+import { CellRef } from "./CellRef";
+import { SheetCellInput } from "./SheetCellInput";
+import { SheetDocument } from "./SheetDocument";
+import { SheetEntryReading } from "./SheetEntryReading";
+import { SheetRange } from "./SheetRange";
+import { SheetShift } from "./SheetShift";
+import { SheetValue } from "./SheetValue";
 
 export interface ISheetCalculator {
     holder: SheetDocument | null;

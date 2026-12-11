@@ -1,4 +1,6 @@
-import { $eq, $SizeVariantValue, $TextEntryKindValue, Box, BoxStyle, BuildContext, Column, ContentStyle, ControlMetrics$height, CornerRadii, DescriptionPart, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, LabelPart, LiveRegion, Row, SdkStrings, SizeValue, StatefulComponent, Text, TextEntry, UiComponent } from "../runtime-exports";
+import { $eq, $SizeVariantValue, $TextEntryKindValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DescriptionPart, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, LabelPart, LiveRegion, Row, SizeValue, StatefulComponent, Text, TextEntry, UiComponent } from "../runtime-exports";
+import { ControlMetrics$height } from "./ControlMetrics$height";
+import { SdkStrings } from "./SdkStrings";
 
 export class TextInput extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TextInput';

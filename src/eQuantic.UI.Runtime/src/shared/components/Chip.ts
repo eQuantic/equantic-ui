@@ -1,4 +1,6 @@
-import { $VariantValue, Box, BoxStyle, BuildContext, ChipTheme, ContentStyle, ControlMetrics$height, CornerRadii, EdgeInsets, Icon, IconGlyph, Pressable, Row, SdkStrings, SizeValue, StatelessComponent, StyleDiff, TypeStyle, VisualNode } from "../runtime-exports";
+import { $VariantValue, Box, BoxStyle, BuildContext, ChipTheme, ContentStyle, CornerRadii, EdgeInsets, Icon, IconGlyph, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, TypeStyle, VisualNode } from "../runtime-exports";
+import { ControlMetrics$height } from "./ControlMetrics$height";
+import { SdkStrings } from "./SdkStrings";
 
 export class Chip extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Chip';

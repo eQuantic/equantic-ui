@@ -1,4 +1,6 @@
-import { $SizeVariantValue, $VariantValue, BuildContext, Button, FormController, StatelessComponent, VisualNode } from "../runtime-exports";
+import { $SizeVariantValue, $VariantValue, BuildContext, StatelessComponent, VisualNode } from "../runtime-exports";
+import { Button } from "./Button";
+import { FormController } from "./FormController";
 
 export class FormSubmit extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.FormSubmit';

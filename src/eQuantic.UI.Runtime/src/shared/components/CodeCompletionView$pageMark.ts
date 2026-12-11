@@ -1,4 +1,6 @@
-import { Box, BoxStyle, CodeBlock$CodeMetrics, CodeCompletionView$pageMarkWidth, Column, CornerRadii, SizeValue, Spacer } from "../runtime-exports";
+import { Box, BoxStyle, Column, CornerRadii, SizeValue, Spacer } from "../runtime-exports";
+import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
+import { CodeCompletionView$pageMarkWidth } from "./CodeCompletionView$pageMarkWidth";
 
 export function CodeCompletionView$pageMark(theme: any, metrics: CodeBlock$CodeMetrics, top: number, rows: number, count: number) {
     let track = Math.fround(Math.fround(rows) * metrics.lineHeight);

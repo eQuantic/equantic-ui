@@ -1,4 +1,6 @@
-import { CodeCompletionItem, CodeCompletionView$cellsOf, CodeCompletionView$maxColumns } from "../runtime-exports";
+import { CodeCompletionItem } from "./CodeCompletionItem";
+import { CodeCompletionView$cellsOf } from "./CodeCompletionView$cellsOf";
+import { CodeCompletionView$maxColumns } from "./CodeCompletionView$maxColumns";
 
 export function CodeCompletionView$entryColumns(item: CodeCompletionItem) {
     let detail: any; 

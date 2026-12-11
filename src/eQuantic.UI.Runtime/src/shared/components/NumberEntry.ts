@@ -1,4 +1,5 @@
-import { $eq, SdkStrings } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { SdkStrings } from "./SdkStrings";
 
 export class NumberEntry {
     constructor(read: (value: string) => bigint | null, write: (value: bigint) => string, expected: () => string, name: (value: bigint) => string) {

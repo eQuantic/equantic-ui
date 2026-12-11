@@ -1,4 +1,4 @@
-import { SheetReference$maxRows } from "../runtime-exports";
+import { SheetReference$maxRows } from "./SheetReference$maxRows";
 
 export function SheetReference$digits(text: string, at: number) {
     let row: any;

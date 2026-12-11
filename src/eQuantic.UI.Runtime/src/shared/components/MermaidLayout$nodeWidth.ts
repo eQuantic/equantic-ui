@@ -1,4 +1,7 @@
-import { MermaidLayout$circleSide, MermaidLayout$diamondSide, MermaidLayout$labelWidth, MermaidNode } from "../runtime-exports";
+import { MermaidLayout$circleSide } from "./MermaidLayout$circleSide";
+import { MermaidLayout$diamondSide } from "./MermaidLayout$diamondSide";
+import { MermaidLayout$labelWidth } from "./MermaidLayout$labelWidth";
+import { MermaidNode } from "./MermaidNode";
 
 export function MermaidLayout$nodeWidth(node: MermaidNode) {
     if (node.shape === 'circle') return MermaidLayout$circleSide(node);

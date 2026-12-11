@@ -1,4 +1,10 @@
-import { $eq, MermaidCurve, MermaidLayout$curvePad, MermaidLayout$max4, MermaidLayout$min4, MermaidLayout$whole, MermaidScene } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { MermaidCurve } from "./MermaidCurve";
+import { MermaidLayout$curvePad } from "./MermaidLayout$curvePad";
+import { MermaidLayout$max4 } from "./MermaidLayout$max4";
+import { MermaidLayout$min4 } from "./MermaidLayout$min4";
+import { MermaidLayout$whole } from "./MermaidLayout$whole";
+import { MermaidScene } from "./MermaidScene";
 
 export function MermaidLayout$addCurve(scene: MermaidScene, x0: number, y0: number, c1x: number, c1y: number, c2x: number, c2y: number, x1: number, y1: number) {
     let sx = MermaidLayout$whole(x0);

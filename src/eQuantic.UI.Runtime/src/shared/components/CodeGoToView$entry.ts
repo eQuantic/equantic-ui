@@ -1,4 +1,11 @@
-import { Box, BoxStyle, CodeBlock$CodeMetrics, CodeCompletionView$fit, CodeCompletionView$glyph, CodeCompletionView$marked, CodeGoToEntry, CodeGoToView$kindOf, CodeLineCells, EdgeInsets, Pressable, Row, SizeValue, StyleDiff, Text } from "../runtime-exports";
+import { Box, BoxStyle, EdgeInsets, Pressable, Row, SizeValue, StyleDiff, Text } from "../runtime-exports";
+import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
+import { CodeCompletionView$fit } from "./CodeCompletionView$fit";
+import { CodeCompletionView$glyph } from "./CodeCompletionView$glyph";
+import { CodeCompletionView$marked } from "./CodeCompletionView$marked";
+import { CodeGoToEntry } from "./CodeGoToEntry";
+import { CodeGoToView$kindOf } from "./CodeGoToView$kindOf";
+import { CodeLineCells } from "./CodeLineCells";
 
 export function CodeGoToView$entry(theme: any, metrics: CodeBlock$CodeMetrics, entry: CodeGoToEntry, selected: boolean, columns: number, pressed: () => void) {
     let ink = entry.deprecated ? theme.textMuted : selected ? theme.colors('primary').onSubtle : theme.textPrimary;
