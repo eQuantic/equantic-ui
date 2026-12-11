@@ -6,40 +6,18 @@ using eQuantic.UI.Sheet.Formulas;
 namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
-/// What the formula tests share: a formula read and evaluated in a culture over a sheet's values, a catalog of the few
-/// functions the grammar's scenarios call (the engine's own tiers arrive with its catalogue), and a tree written out in
-/// full parentheses, which shows how a formula was read.
+/// What the formula tests share: a formula read and evaluated in a culture over a sheet's values, the engine's own
+/// catalogue, and a tree written out in full parentheses, which shows how a formula was read.
 /// </summary>
 internal sealed class FormulaTestSupport
 {
     public SheetDocument Document { get; } = new(rows: 200, cols: 26);
 
-    /// <summary>The few functions the scenarios call, written in C# as an app writes its own.</summary>
-    public FormulaCatalog Catalog { get; } = FormulaCatalog.Empty
-        .With(new FormulaFunction("SUM", [new FormulaParameter("number1"), new FormulaParameter("number2", Optional: true, Repeating: true)],
-            args =>
-            {
-                var total = 0.0;
-                for (var i = 0; i < args.Count; i++)
-                    foreach (var number in args.Numbers(i)) total += number;
-                return SheetValue.FromNumber(total);
-            }))
-        .With(new FormulaFunction("SQRT", [new FormulaParameter("number")],
-            args => args.Number(0) < 0 ? SheetValue.FromError(SheetError.Number) : SheetValue.FromNumber(Math.Sqrt(args.Number(0)))))
-        .With(new FormulaFunction("NA", [], _ => SheetValue.FromError(SheetError.NotAvailable)))
+    /// <summary>The catalogue an app gets, and <c>DATE</c>, which is the dates' tier (7f) and not written yet: the value
+    /// scenarios need a date to add to, and this one is the .NET constructor, as the serial 45322 shows.</summary>
+    public FormulaCatalog Catalog { get; } = FormulaCatalog.Standard
         .With(new FormulaFunction("DATE", [new FormulaParameter("year"), new FormulaParameter("month"), new FormulaParameter("day")],
-            args => SheetValue.FromDate(new DateTime((int)args.Number(0), (int)args.Number(1), (int)args.Number(2)))))
-        .With(new FormulaFunction("IFERROR", [new FormulaParameter("value"), new FormulaParameter("value_if_error")],
-            args => args.Value(0).Kind == SheetValueKind.Error ? args.Value(1) : args.Value(0)))
-        .With(new FormulaFunction("COUNT", [new FormulaParameter("value1"), new FormulaParameter("value2", Optional: true, Repeating: true)],
-            args =>
-            {
-                var count = 0;
-                for (var i = 0; i < args.Count; i++)
-                    foreach (var value in args.Values(i))
-                        if (value.Kind == SheetValueKind.Number || value.Kind == SheetValueKind.Date) count++;
-                return SheetValue.FromNumber(count);
-            }));
+            args => SheetValue.FromDate(new DateTime((int)args.Number(0), (int)args.Number(1), (int)args.Number(2)))));
 
     public static FormulaNode Parse(string text, FormulaDialect? dialect = null)
     {

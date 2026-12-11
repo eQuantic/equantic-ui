@@ -92,6 +92,66 @@ public sealed class FormulaArguments
         return numbers;
     }
 
+    /// <summary>
+    /// The truths the argument stands for, a range's cells row by row: only the booleans, numbers and dates of a range
+    /// (a number being true unless it is 0), its texts and empty cells skipped, and the first error it holds recorded; a
+    /// value written in the call itself is read as a boolean as <see cref="Boolean"/> reads it.
+    /// </summary>
+    public List<bool> Booleans(int index)
+    {
+        var truths = new List<bool>();
+        if (index < 0 || index >= _operands.Count) return truths;
+        var operand = _operands[index];
+        if (!operand.IsArea)
+        {
+            var error = _values.ToBoolean(operand.Scalar(_document, _at), out var truth);
+            if (error == SheetError.None) truths.Add(truth);
+            else Record(error);
+            return truths;
+        }
+        foreach (var value in operand.Held(_document))
+        {
+            if (value.Kind == SheetValueKind.Error) Record(value.Error);
+            else if (value.Kind == SheetValueKind.Boolean || value.Kind == SheetValueKind.Number || value.Kind == SheetValueKind.Date)
+                truths.Add(value.Number != 0);
+        }
+        return truths;
+    }
+
+    /// <summary>
+    /// The texts the argument stands for, a range's held cells row by row, each as <see cref="Text"/> reads it (a number
+    /// as the culture writes it), and the first error it holds recorded; the cells that hold nothing are not in it. A
+    /// value written in the call is its own text.
+    /// </summary>
+    public List<string> Texts(int index)
+    {
+        var texts = new List<string>();
+        if (index < 0 || index >= _operands.Count) return texts;
+        var operand = _operands[index];
+        if (!operand.IsArea)
+        {
+            var error = _values.ToText(operand.Scalar(_document, _at), out var text);
+            if (error == SheetError.None) texts.Add(text);
+            else Record(error);
+            return texts;
+        }
+        foreach (var value in operand.Held(_document))
+        {
+            var error = _values.ToText(value, out var text);
+            if (error == SheetError.None) texts.Add(text);
+            else Record(error);
+        }
+        return texts;
+    }
+
+    /// <summary>Whether the argument is a reference to cells, a single one or a range, rather than a value written in
+    /// the call or the result of another function. A function reads the two differently where Excel does: a text in a
+    /// range is skipped, and the same text written in the call is a number or an error.</summary>
+    public bool IsReference(int index) => index >= 0 && index < _operands.Count && _operands[index].IsArea;
+
+    /// <summary>Whether <see cref="Number"/> would read the argument without an error, which records nothing.</summary>
+    internal bool ReadsAsNumber(int index) => _values.ToNumber(Value(index), out _) == SheetError.None;
+
     /// <summary>The values of the cells the argument stands for, a range's held cells row by row: the cells that hold
     /// nothing are not in it (<see cref="Size"/> counts them). Errors are values here and are not recorded.</summary>
     public List<SheetValue> Values(int index) =>

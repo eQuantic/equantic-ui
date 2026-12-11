@@ -176,9 +176,9 @@ internal sealed class FormulaEvaluator
             case FormulaOperator.Divide:
                 return y == 0 ? SheetValue.FromError(SheetError.DivideByZero) : Finite(x / y);
             case FormulaOperator.Power:
-                if (x == 0 && y == 0) return SheetValue.FromError(SheetError.Number);
-                if (x == 0 && y < 0) return SheetValue.FromError(SheetError.DivideByZero);
-                return Finite(Math.Pow(x, y));
+                // POWER owns the rule, so the operator and the function cannot differ.
+                var power = PowerFunction.Of(x, y);
+                return power.Kind == SheetValueKind.Number ? Finite(power.Number) : power;
             default:
                 return SheetValue.FromError(SheetError.Value);
         }
@@ -207,7 +207,9 @@ internal sealed class FormulaEvaluator
         if (!Accepts(function, operands.Count)) return Error(SheetError.Value);
         var arguments = new FormulaArguments(_values, _document, _at, operands);
         var result = function.Evaluate(arguments);
-        return arguments.Error != SheetError.None ? Error(arguments.Error) : FormulaOperand.FromValue(result);
+        if (arguments.Error != SheetError.None) return Error(arguments.Error);
+        // A number a function answers is held to what an operator's is: no finite number is #NUM!, and zero has no sign.
+        return FormulaOperand.FromValue(result.Kind == SheetValueKind.Number ? Finite(result.Number) : result);
     }
 
     /// <summary>Whether a call of <paramref name="count"/> arguments has what the function asks: every parameter that is
