@@ -146,6 +146,8 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
             info.Text = value;
             info.HintText = named;
         }
+        // A password's field (#2256): TalkBack names it so, and speaks what is typed only where the user's settings say.
+        if (node.Obscured) info.Password = true;
         else
         {
             info.ContentDescription = named;
