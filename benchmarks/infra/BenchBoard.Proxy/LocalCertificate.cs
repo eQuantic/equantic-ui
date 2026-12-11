@@ -26,8 +26,4 @@ public static class LocalCertificate
         // PFX gives it one that it can.
         return X509CertificateLoader.LoadPkcs12(certificate.Export(X509ContentType.Pfx), null);
     }
-
-    /// <summary>The SHA-256 of the certificate's public key, base64: the form Chromium's SPKI list takes.</summary>
-    public static string PublicKeyHash(X509Certificate2 certificate) =>
-        Convert.ToBase64String(SHA256.HashData(certificate.PublicKey.ExportSubjectPublicKeyInfo()));
 }

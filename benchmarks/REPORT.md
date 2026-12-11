@@ -46,6 +46,8 @@ The total page, always: every response the browser downloaded (headers included,
 | Blazor Server | ‹pending› | ‹pending› | ‹pending› | ‹pending› | ‹pending› | ‹pending› |
 | Blazor WebAssembly | ‹pending› | ‹pending› | ‹pending› | ‹pending› | ‹pending› | ‹pending› |
 
+Warm is a second load in the same browser. Chromium stores nothing it loaded over a certificate it was told to ignore, and the proxy's is a local one, so in this setup a warm load downloads what a cold one did: the column is kept, and a reader must not take it for a cache hit.
+
 KB is 1,024 bytes. What each server said in `Content-Encoding`, as the number of responses of a cold load of each route:
 
 | Framework | `/` | `/grid` | `/form` | Protocol |
@@ -72,7 +74,7 @@ From the start of the navigation, on a cold load under a weak 4G (1.6 Mbps down,
 
 ## Click latency after load
 
-From the action to the paint of its result, inside the page, over the repetitions of every counted round (a few more are thrown away first). Median / p95. Blazor Server pays the network's round trip on every gesture: the weak 4G column shows it, the unthrottled one shows the machine alone.
+From the action to the paint of its result, inside the page, over the repetitions of every counted round (a few more are thrown away first). Median / p95. The browser's network emulation shapes HTTP and does not shape a WebSocket (measured: Blazor Server's toggle on the weak 4G took about three times its unthrottled time, from the 4x CPU slowdown, and nothing like the 150 ms round trip), so the weak 4G column understates what Blazor Server's circuit costs on a real mobile network. It is a limitation of this method, stated here and not corrected for.
 
 Profile `weak-4g`:
 
@@ -107,7 +109,7 @@ The browser's JS heap after a garbage collection. A WebAssembly app keeps its ow
 | after loading `/form` | ‹pending› | ‹pending› | ‹pending› |
 | after navigating the routes | ‹pending› | ‹pending› | ‹pending› |
 
-The server process's resident memory per connected session: what it grew by with that many browsers connected, divided by their number. All three are measured, not only the one that keeps its components on the server.
+The server process's resident memory per connected session: what it grew by with that many browsers connected, divided by their number. All three are measured, not only the one that keeps its components on the server. It is resident memory, which includes what the garbage collector has freed and not yet returned, so a small count can read as nothing or even as a negative growth.
 
 | Sessions | eQuantic.UI | Blazor Server | Blazor WebAssembly |
 |---|---|---|---|

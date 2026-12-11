@@ -25,8 +25,9 @@ public sealed class MeasuredPage : IAsyncDisposable
 
     public WireRecorder Wire { get; }
 
+    /// <param name="probeIntervalMs">How often the probe clicks. The parity check slows it so that a slow answer never gets a second click, which would change the state it then compares.</param>
     /// <param name="probe">The route whose first working click is tried from the first moment of the page, or null.</param>
-    public static async Task<MeasuredPage> OpenAsync(IBrowserContext context, NetworkProfile profile, PageScripts scripts, Route? probe)
+    public static async Task<MeasuredPage> OpenAsync(IBrowserContext context, NetworkProfile profile, PageScripts scripts, Route? probe, int probeIntervalMs = 25)
     {
         var page = await context.NewPageAsync();
         var session = await context.NewCDPSessionAsync(page);
@@ -50,7 +51,7 @@ public sealed class MeasuredPage : IAsyncDisposable
         }
 
         await page.AddInitScriptAsync(scripts.Gestures);
-        if (probe is not null) await page.AddInitScriptAsync(scripts.Probe(probe, 25));
+        if (probe is not null) await page.AddInitScriptAsync(scripts.Probe(probe, probeIntervalMs));
         var measured = new MeasuredPage(page, session, wire);
         page.PageError += (_, message) => measured.PageErrors.Add(message);
         return measured;

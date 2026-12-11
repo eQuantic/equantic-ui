@@ -57,7 +57,9 @@ No implementation uses a third-party component library. All three use the system
     - Chromium only;
     - an emulated network;
     - WebAssembly memory measured with its caveats stated;
-    - no PWA or offline mode in the main run.
+    - no PWA or offline mode in the main run;
+    - Chrome DevTools' network emulation does not shape a WebSocket, so Blazor Server's circuit is not slowed by the emulated network (its click latencies understate a real mobile network, and the report says so);
+    - a warm load is not a cache hit: Chromium does not cache over a certificate it was told to ignore, so the proxy's local certificate makes warm equal cold until the certificate is trusted by the machine.
 
 ## Run it
 

@@ -100,6 +100,9 @@ public sealed class ReportWriter(FrameworkCatalog catalog)
         }
 
         report.AppendLine(table.ToString());
+        report.AppendLine("Warm is a second load in the same browser. Chromium stores nothing it loaded over a certificate it was told to ignore, "
+            + "and the proxy's is a local one, so in this setup a warm load downloads what a cold one did: the column is kept, and a reader must not take it for a cache hit.");
+        report.AppendLine();
         report.AppendLine("KB is 1,024 bytes. What each server said in `Content-Encoding`, as the number of responses of a cold load of each route:");
         report.AppendLine();
         var encodings = new MarkdownTable("Framework", "`/`", "`/grid`", "`/form`", "Protocol");
@@ -138,7 +141,8 @@ public sealed class ReportWriter(FrameworkCatalog catalog)
         report.AppendLine("## Click latency after load");
         report.AppendLine();
         report.AppendLine("From the action to the paint of its result, inside the page, over the repetitions of every counted round (a few more are thrown away first). "
-            + "Median / p95. Blazor Server pays the network's round trip on every gesture: the weak 4G column shows it, the unthrottled one shows the machine alone.");
+            + "Median / p95. The browser's network emulation shapes HTTP and does not shape a WebSocket (measured: Blazor Server's toggle on the weak 4G took about three times its unthrottled time, from the 4x CPU slowdown, and nothing like the 150 ms round trip), "
+            + "so the weak 4G column understates what Blazor Server's circuit costs on a real mobile network. It is a limitation of this method, stated here and not corrected for.");
         report.AppendLine();
         foreach (var profile in new[] { NetworkProfile.Weak4G, NetworkProfile.Unthrottled })
         {
@@ -176,7 +180,7 @@ public sealed class ReportWriter(FrameworkCatalog catalog)
 
         report.AppendLine(heap.ToString());
         report.AppendLine("The server process's resident memory per connected session: what it grew by with that many browsers connected, divided by their number. "
-            + "All three are measured, not only the one that keeps its components on the server.");
+            + "All three are measured, not only the one that keeps its components on the server. It is resident memory, which includes what the garbage collector has freed and not yet returned, so a small count can read as nothing or even as a negative growth.");
         report.AppendLine();
         var counts = summary.IsEmpty ? [1, 10, 50] : summary.SessionCounts;
         var sessions = new MarkdownTable(["Sessions", .. catalog.All.Select(framework => framework.Name)]);

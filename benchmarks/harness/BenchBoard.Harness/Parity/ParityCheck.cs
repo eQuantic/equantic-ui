@@ -42,7 +42,7 @@ public sealed class ParityCheck(BenchBrowser browser, PageScripts scripts, int p
     private async Task Drive(Framework framework, ParitySegment segment, List<ParityStepResult> steps, List<IReadOnlyList<string>> full, List<string> pageErrors)
     {
         await using var context = await browser.NewContextAsync();
-        await using var measured = await MeasuredPage.OpenAsync(context, NetworkProfile.Unthrottled, scripts, segment.Route);
+        await using var measured = await MeasuredPage.OpenAsync(context, NetworkProfile.Unthrottled, scripts, segment.Route, probeIntervalMs: 600);
         await measured.NavigateAsync(framework.Url(proxyPort, segment.Route.Path));
         try
         {

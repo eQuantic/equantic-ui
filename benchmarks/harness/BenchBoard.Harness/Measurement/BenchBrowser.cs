@@ -20,25 +20,18 @@ public sealed class BenchBrowser : IAsyncDisposable
 
     public string Version => Browser.Version;
 
-    /// <param name="proxyKeyHash">
-    /// The hash of the proxy's certificate key. The browser is told to expect that one key instead of ignoring
-    /// certificate errors: a browser that ignores them does not cache, and a warm load would be cold.
-    /// </param>
-    public static async Task<BenchBrowser> LaunchAsync(string proxyKeyHash)
+    public static async Task<BenchBrowser> LaunchAsync()
     {
         var playwright = await Playwright.CreateAsync();
-        var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
-        {
-            Headless = true,
-            Args = [$"--ignore-certificate-errors-spki-list={proxyKeyHash}"],
-        });
+        var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
         return new BenchBrowser(playwright, browser);
     }
 
-    /// <summary>A browser profile with nothing cached.</summary>
+    /// <summary>A browser profile with nothing cached. The proxy's certificate is a local one, which it accepts.</summary>
     public Task<IBrowserContext> NewContextAsync() =>
         Browser.NewContextAsync(new BrowserNewContextOptions
         {
+            IgnoreHTTPSErrors = true,
             ViewportSize = new ViewportSize { Width = 1280, Height = 720 },
             ServiceWorkers = ServiceWorkerPolicy.Block,
         });
