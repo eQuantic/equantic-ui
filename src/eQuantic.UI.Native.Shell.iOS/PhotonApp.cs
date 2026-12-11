@@ -101,6 +101,10 @@ public static class PhotonApp
     /// the background is not drawn — the system takes the GPU away from it — so its clock stops
     /// there and starts again, with a fresh frame, when the scene returns.
     /// <para>
+    /// Every callback that says where the scene is goes to the app's lifecycle as well (#1566):
+    /// <c>IosAppLifecycle</c> relays it to whoever subscribed to <c>IAppLifecycle</c>.
+    /// </para>
+    /// <para>
     /// The URLs a scene is opened WITH arrive here too, in the connection options and in
     /// <c>scene:openURLContexts:</c>, and nowhere else under this life cycle: that is where the
     /// phones' deep links (#777) read them.
