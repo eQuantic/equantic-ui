@@ -9,10 +9,10 @@
 
     <!-- No explicit package references needed - SDK includes all core packages -->
 
-    <!-- Icon packs are OPT-IN: reference the sets you use. The spreadsheet's formula engine is too, and /sheet waits for
-         #2224 to reference it again: until a save reuses a referenced package's compile, every save of any page
-         compiles the package's sources, which crossed this sample's edit-to-view budget. The Studio calculates. -->
+    <!-- Icon packs are OPT-IN: reference the sets you use. So is the formula engine of the spreadsheet: /sheet gives its
+         controller a FormulaCalculator, and an app that does not reference the package pays nothing for it. -->
     <ItemGroup>
+        <ProjectReference Include="../../src/eQuantic.UI.Sheet.Formulas/eQuantic.UI.Sheet.Formulas.csproj" />
         <ProjectReference Include="../../src/eQuantic.UI.Lucide/eQuantic.UI.Lucide.csproj" />
         <ProjectReference Include="../../src/eQuantic.UI.Gtm/eQuantic.UI.Gtm.csproj" />
     </ItemGroup>
