@@ -46,15 +46,15 @@ Decision 8. Every group leaves every suite green. A pin moves only where a task 
       `EQ` error naming the type. Check: a compiler test per case (core name, entry name, missing
       name), each failing without the change; the component pins move only by their import lines
       (`EQ_UPDATE_TRANSPILED=1`, read the diff).
-- [x] 1.7 `CopyEQuanticRuntime` copies the set's folder beside the app's modules. The Server package
+- [ ] 1.7 `CopyEQuanticRuntime` copies the set's folder beside the app's modules. The Server package
       packs it under `tools/runtime/`. `scripts/check-package-surface.cs` and the package tests find it.
       Check: a packed local feed restores, and an app built from it serves `/code`.
-- [x] 1.8 The VS Code extension's preview follows the import-map prefix: it maps `@equantic/runtime/`
+- [ ] 1.8 The VS Code extension's preview follows the import-map prefix: it maps `@equantic/runtime/`
       to the set's folder, whichever runtime it reads (`extensions/vscode/src/project.ts`, the app's
       `wwwroot/_equantic/` copy; `extension.ts`, the Server's `wwwroot/` and its own bundled
       `runtime/`), and the extension packs the whole set, not one file. Check: the extension's own
       tests, and its preview of `samples/DefaultUIDashboard`'s `CodeScreen` draws the code editor.
-- [x] 1.9 The hot-reload test (the first change's design.md, Decision 4). An e2e test runs the sample under hot reload,
+- [ ] 1.9 The hot-reload test (the first change's design.md, Decision 4). An e2e test runs the sample under hot reload,
       opens `/code`, edits `CodeScreen`'s C#, and waits for the reload. It asserts that the edit is
       shown, that `__EQ_HYDRATION__.hydrated` is true, that no page error was thrown, and that the code
       surface's owner module has one URL in the resource timing before and after. Check: it fails when
