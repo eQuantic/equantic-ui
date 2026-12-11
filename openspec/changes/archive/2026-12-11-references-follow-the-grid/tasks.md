@@ -35,7 +35,9 @@ lands after PR 1, in either order with PR 3, and ends with the archive of this c
       surface unchanged (`DeveloperSurfaceContractTests` green with no regeneration) (one line: `SheetController.MoveRange(SheetRange source, CellRef to) -> bool`, in
       `eQuantic.UI.Sheet`; the formula package's surface did not move, and `DeveloperSurfaceContractTests` is green with
       no regeneration)
-- [ ] 1.9 The full local suites, one at a time under the locks: the runtime, every test project and Conformance;
-      the four samples build; OpenSpec validates strictly
-- [ ] 1.10 Archive this change (`openspec archive references-follow-the-grid --yes`) in this pull request, before it
+- [x] 1.9 The full local suites, one at a time under the locks: the runtime, every test project and Conformance;
+      the four samples build; OpenSpec validates strictly (after a merge of main: the runtime's 4159, Compiler 3227, Native.Engine 5300, Web 2389,
+      Server 752, Conformance 8941 and the small projects green; the two `MacRealWindowLifecycleTests` that timed out
+      once while the machine slept pass alone; the four samples build; OpenSpec 140 strictly)
+- [x] 1.10 Archive this change (`openspec archive references-follow-the-grid --yes`) in this pull request, before it
       merges, and verify that `openspec/specs/spreadsheet-formulas` reads its two requirements beside PR 1's
