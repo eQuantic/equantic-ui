@@ -2,7 +2,7 @@ using eQuantic.UI.Sheet;
 
 namespace eQuantic.UI.Sheet.Formulas;
 
-/// <summary><c>LEFT</c>: the first characters of a text, one when the count is left out; a negative count is <c>#VALUE!</c>.</summary>
+/// <summary><c>LEFT</c>: the first characters of a text, one when the count is left out; a negative count, or one too large to hold (<see cref="FormulaArguments.Integer"/>), is <c>#VALUE!</c>.</summary>
 internal static class LeftFunction
 {
     public static FormulaFunction Create() =>
@@ -11,9 +11,9 @@ internal static class LeftFunction
     private static SheetValue Evaluate(FormulaArguments args)
     {
         var text = args.Text(0);
-        var count = args.Count > 1 ? args.Number(1) : 1;
+        var count = args.Count > 1 ? args.Integer(1) : 1;
         if (count < 0) return SheetValue.FromError(SheetError.Value);
-        var length = (int)Math.Min(Math.Floor(count), text.Length);
+        var length = Math.Min(count, text.Length);
         return SheetValue.FromText(text.Substring(0, length));
     }
 }

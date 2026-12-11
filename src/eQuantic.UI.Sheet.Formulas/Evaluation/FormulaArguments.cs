@@ -49,6 +49,17 @@ public sealed class FormulaArguments
         return 0;
     }
 
+    /// <summary>The argument as a whole number, the number it is read as rounded down (toward minus infinity, so a count of
+    /// -0.5 is still below zero); 0, with <c>#VALUE!</c> recorded, when it is no number or does not fit in 32 bits, as
+    /// <c>1E+300</c> does not: Excel answers <c>#VALUE!</c> to a position or a count it cannot hold.</summary>
+    public int Integer(int index)
+    {
+        var number = Math.Floor(Number(index));
+        if (number >= -2147483648d && number <= 2147483647d) return (int)number;
+        Record(SheetError.Value);
+        return 0;
+    }
+
     /// <summary>The argument as a text, a number written as the culture writes it; empty, with the error recorded, when it is one.</summary>
     public string Text(int index)
     {

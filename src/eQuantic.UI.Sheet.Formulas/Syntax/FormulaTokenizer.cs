@@ -10,6 +10,9 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// </summary>
 internal sealed class FormulaTokenizer
 {
+    /// <summary>How many significant digits of a number Excel keeps when a formula writes it.</summary>
+    private const int SignificantDigits = 15;
+
     private readonly string _text;
     private readonly FormulaDialect _dialect;
     private int _at;
@@ -136,14 +139,17 @@ internal sealed class FormulaTokenizer
     }
 
     /// <summary>A number: digits, the dialect's decimal separator and more digits, and an exponent. Read into
-    /// Excel's own form, a point, so one parse reads it whatever the dialect.</summary>
+    /// Excel's own form, a point, so one parse reads it whatever the dialect. Excel keeps fifteen significant digits of
+    /// a number a formula writes and turns the rest into zeros, cutting them and not rounding: <c>2.9999999999999996</c>
+    /// is <c>2.99999999999999</c>, and <c>123456789012345678</c> is <c>123456789012345000</c>.</summary>
     private FormulaToken? ReadNumber(string gap)
     {
         var start = _at;
         var number = new StringBuilder();
+        var significant = 0;
         while (DigitAt(_at))
         {
-            number.Append(_text[_at]);
+            significant = Keep(number, _text[_at], significant);
             _at++;
         }
         if (Matches(_dialect.DecimalSeparator))
@@ -152,7 +158,7 @@ internal sealed class FormulaTokenizer
             number.Append('.');
             while (DigitAt(_at))
             {
-                number.Append(_text[_at]);
+                significant = Keep(number, _text[_at], significant);
                 _at++;
             }
         }
@@ -178,6 +184,19 @@ internal sealed class FormulaTokenizer
             Text = _text.Substring(start, _at - start),
             Number = value,
         };
+    }
+
+    /// <summary>Appends a digit of a number's mantissa, a zero where fifteen significant digits are already kept, and
+    /// answers how many significant digits there are now: the zeros a number starts with are not significant.</summary>
+    private static int Keep(StringBuilder number, char digit, int significant)
+    {
+        if (significant == 0 && digit == '0')
+        {
+            number.Append(digit);
+            return 0;
+        }
+        number.Append(significant < SignificantDigits ? digit : '0');
+        return significant + 1;
     }
 
     /// <summary>A word of letters, digits, underscores, points and dollars: a cell when it is one, a name otherwise, and a

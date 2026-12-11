@@ -99,7 +99,7 @@ internal sealed class FormulaCoercion
 
     /// <summary>
     /// Orders two values as Excel compares them: numbers (dates among them) before texts before <c>FALSE</c> before
-    /// <c>TRUE</c>, texts without regard to case, numbers as equal when they are the same in fifteen significant digits,
+    /// <c>TRUE</c>, texts without regard to case and by the culture's collation (<c>"é"</c> before <c>"f"</c>), numbers as equal when they are the same in fifteen significant digits,
     /// and an empty cell as the zero, the empty text or the <c>FALSE</c> of what it is compared with. Answers a negative
     /// number, 0 or a positive one. Neither value is an error: the caller propagates those first.
     /// </summary>
@@ -110,7 +110,7 @@ internal sealed class FormulaCoercion
         var rankLeft = Rank(left);
         var rankRight = Rank(right);
         if (rankLeft != rankRight) return rankLeft < rankRight ? -1 : 1;
-        if (rankLeft == 1) return Math.Sign(string.Compare(left.Text, right.Text, StringComparison.OrdinalIgnoreCase));
+        if (rankLeft == 1) return Math.Sign(string.Compare(left.Text, right.Text, StringComparison.CurrentCultureIgnoreCase));
         if (rankLeft == 2) return left.Number.CompareTo(right.Number);
         return CompareNumbers(left.Number, right.Number);
     }

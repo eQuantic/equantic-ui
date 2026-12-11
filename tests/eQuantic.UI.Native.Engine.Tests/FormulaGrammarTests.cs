@@ -96,6 +96,32 @@ public class FormulaGrammarTests
     }
 
     [Theory]
+    [InlineData("=123456789012345678", 123456789012345000d)]
+    [InlineData("=2.9999999999999996", 2.99999999999999d)]
+    [InlineData("=0.1234567890123456789", 0.123456789012345d)]
+    [InlineData("=0.000123456789012345678", 0.000123456789012345d)]
+    [InlineData("=1234567890123456E-3", 1234567890123.45d)]
+    [InlineData("=1.999999999999999999E+3", 1999.99999999999d)]
+    [InlineData("=123456789012345", 123456789012345d)]
+    [InlineData("=0.1", 0.1d)]
+    [InlineData("=100000000000000000", 100000000000000000d)]
+    public void ANumberALiteralWrites_KeepsFifteenSignificantDigits_TheRestCutToZeros(string formula, double expected) =>
+        FormulaTestSupport.Parse(formula).Should().BeOfType<FormulaNumber>().Which.Value.Should().Be(expected);
+
+    [Fact]
+    public void ACutLiteral_IsWrittenBack_AsTheFifteenDigitsItKept()
+    {
+        FormulaTestSupport.Normalised("=123456789012345678").Should().Be("=1.23456789012345E+17");
+        FormulaTestSupport.Normalised("=2.9999999999999996").Should().Be("=2.99999999999999");
+        FormulaTestSupport.Normalised("=2.99999999999999").Should().Be("=2.99999999999999");
+
+        var portuguese = new FormulaDialect(",", ";", "VERDADEIRO", "FALSO");
+        var stored = new FormulaEntry(portuguese).Store("=2,9999999999999996");
+        stored.Should().Be(new SheetEntryReading("=2.99999999999999", SheetEntryProblem.None));
+        FormulaTestSupport.Normalised(stored.Input).Should().Be(stored.Input, "what is stored reads back as itself");
+    }
+
+    [Theory]
     [InlineData("=sum(b2:a1)", "=SUM(A1:B2)")]
     [InlineData("=SUM(B2:A1)", "=SUM(A1:B2)")]
     [InlineData("=sum($b$2:a1)", "=SUM(A1:$B$2)")]

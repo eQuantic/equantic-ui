@@ -2,7 +2,7 @@ using eQuantic.UI.Sheet;
 
 namespace eQuantic.UI.Sheet.Formulas;
 
-/// <summary><c>MID</c>: a count of characters of a text from a place, the first being 1. A place before 1 or a negative count is <c>#VALUE!</c>; a place past the end is an empty text.</summary>
+/// <summary><c>MID</c>: a count of characters of a text from a place, the first being 1. A place before 1, a negative count or a number too large to hold (<see cref="FormulaArguments.Integer"/>) is <c>#VALUE!</c>; a place past the end is an empty text.</summary>
 internal static class MidFunction
 {
     public static FormulaFunction Create() =>
@@ -11,13 +11,12 @@ internal static class MidFunction
     private static SheetValue Evaluate(FormulaArguments args)
     {
         var text = args.Text(0);
-        var start = args.Number(1);
-        var count = args.Number(2);
+        var start = args.Integer(1);
+        var count = args.Integer(2);
         if (start < 1 || count < 0) return SheetValue.FromError(SheetError.Value);
-        var place = Math.Floor(start) - 1;
-        if (place >= text.Length) return SheetValue.FromText("");
-        var from = (int)place;
-        var length = (int)Math.Min(Math.Floor(count), text.Length - from);
+        var from = start - 1;
+        if (from >= text.Length) return SheetValue.FromText("");
+        var length = Math.Min(count, text.Length - from);
         return SheetValue.FromText(text.Substring(from, length));
     }
 }

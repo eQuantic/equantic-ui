@@ -2,7 +2,7 @@ using eQuantic.UI.Sheet;
 
 namespace eQuantic.UI.Sheet.Formulas;
 
-/// <summary><c>LOWER</c>: a text in small letters, by the invariant casing.</summary>
+/// <summary><c>LOWER</c>: a text in small letters, by the current culture's casing, as Excel's is: the dotted capital <c>İ</c> is <c>i</c>, which the invariant casing leaves as it is.</summary>
 internal static class LowerFunction
 {
     public static FormulaFunction Create() =>
@@ -10,6 +10,6 @@ internal static class LowerFunction
 
     private static SheetValue Evaluate(FormulaArguments args)
     {
-        return SheetValue.FromText(args.Text(0).ToLowerInvariant());
+        return SheetValue.FromText(args.Text(0).ToLower());
     }
 }

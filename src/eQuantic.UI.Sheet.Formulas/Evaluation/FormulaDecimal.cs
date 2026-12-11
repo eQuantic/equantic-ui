@@ -7,7 +7,8 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// as. <c>2.675</c> is kept as 2.67499999999999982236431605997495353221893310546875 and rounding that gives 2.67; Excel
 /// rounds the text <c>2.675</c> and gives 2.68, and 1.01 for 1.005. So the number is written with
 /// <c>ToString("G15")</c>, read as a <see cref="decimal"/>, rounded there, and read back as a double. A number outside
-/// what a decimal holds (below 1e-27, or from 1e28 up) is rounded as the double it is.
+/// what a decimal holds (below 1e-27, or from 1e28 up) is rounded as the double it is. <c>INT</c> takes the number as it
+/// shows too: <c>0.29*100</c> is 28.999999999999996 as a double and 29 as Excel shows it, so its <c>INT</c> is 29.
 /// </summary>
 internal sealed class FormulaDecimal
 {
@@ -25,6 +26,16 @@ internal sealed class FormulaDecimal
 
     /// <summary>Rounded to <paramref name="digits"/> places, toward zero whatever follows: <c>ROUNDDOWN</c>.</summary>
     public double RoundDown(double digits) => Apply(digits, MidpointRounding.ToZero);
+
+    /// <summary>Rounded down to a whole number, toward minus infinity whatever follows: <c>INT</c>.</summary>
+    public double Floor() => Math.Floor(Shown());
+
+    /// <summary>The number as its fifteen significant digits show it.</summary>
+    private double Shown()
+    {
+        if (double.IsNaN(_number) || double.IsInfinity(_number)) return _number;
+        return double.Parse(_number.ToString("G15", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
+    }
 
     private double Apply(double digits, MidpointRounding mode)
     {

@@ -79,3 +79,4 @@ eQuantic.UI.Sheet.Formulas.FormulaFunction.Category.init -> void
 eQuantic.UI.Sheet.Formulas.FormulaArguments.Booleans(int index) -> System.Collections.Generic.List<bool>!
 eQuantic.UI.Sheet.Formulas.FormulaArguments.Texts(int index) -> System.Collections.Generic.List<string!>!
 eQuantic.UI.Sheet.Formulas.FormulaArguments.IsReference(int index) -> bool
+eQuantic.UI.Sheet.Formulas.FormulaArguments.Integer(int index) -> int

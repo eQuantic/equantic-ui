@@ -130,6 +130,9 @@ internal sealed class FormulaEvaluator
     private SheetValue Apply(FormulaOperator op, SheetValue left, SheetValue right)
     {
         if (left.Kind == SheetValueKind.Error) return left;
+        // The left operand is read first: an arithmetic operator reads it as a number before it looks at the right one,
+        // so "x"+NA() is #VALUE!, where a comparison or a join has no reading that can fail and the right error is its answer.
+        if (IsArithmetic(op)) return Arithmetic(op, left, right);
         if (right.Kind == SheetValueKind.Error) return right;
         switch (op)
         {
@@ -154,10 +157,16 @@ internal sealed class FormulaEvaluator
             case FormulaOperator.GreaterOrEqual:
                 return SheetValue.FromBoolean(_values.Compare(left, right) >= 0);
             default:
-                return Arithmetic(op, left, right);
+                return SheetValue.FromError(SheetError.Value);
         }
     }
 
+    private static bool IsArithmetic(FormulaOperator op) =>
+        op == FormulaOperator.Add || op == FormulaOperator.Subtract || op == FormulaOperator.Multiply
+        || op == FormulaOperator.Divide || op == FormulaOperator.Power;
+
+    /// <summary>An arithmetic operator's answer: its left operand's error, or its failed reading as a number, before the right
+    /// operand's own, which is Excel's order (<c>"x"+NA()</c> is <c>#VALUE!</c>, <c>NA()+"x"</c> is <c>#N/A</c>).</summary>
     private SheetValue Arithmetic(FormulaOperator op, SheetValue left, SheetValue right)
     {
         var error = _values.ToNumber(left, out var x);

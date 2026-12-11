@@ -45,29 +45,67 @@ public class FormulaValuesTests
     }
 
     [Theory]
-    [InlineData("=(-8)^(1/3)")]
+    [InlineData("=(-8)^(2/3)")]
+    [InlineData("=(-8)^0.5")]
+    [InlineData("=(-8)^(1/4)")]
+    [InlineData("=(-8)^0.33")]
     [InlineData("=0^0")]
     [InlineData("=10^400")]
     [InlineData("=10^200*10^200")]
     public void AResultThatIsNoFiniteNumber_IsNum(string formula) =>
         new FormulaTestSupport().Evaluate(formula).Should().Be(Error(SheetError.Number));
 
+    [Theory]
+    [InlineData("=(-8)^(1/3)", -1.9999999999999998d)]
+    [InlineData("=POWER(-8,1/3)", -1.9999999999999998d)]
+    public void ANegativeNumber_RaisedToTheReciprocalOfAnOddNumber_IsItsRealRoot(string formula, double expected) =>
+        new FormulaTestSupport().Evaluate(formula).Should().Be(Number(expected));
+
+    [Theory]
+    [InlineData("=(-27)^(1/3)", -3d)]
+    [InlineData("=(-32)^(1/5)", -2d)]
+    [InlineData("=(-1/8)^(1/3)", -0.5d)]
+    [InlineData("=(-27)^(-1/3)", -1d / 3)]
+    [InlineData("=(-128)^(1/7)", -2d)]
+    public void TheRealRoot_IsNegative_AndAsExactAsTheRootIs(string formula, double expected) =>
+        new FormulaTestSupport().Evaluate(formula).Number.Should().BeApproximately(expected, 1e-14);
+
     [Fact]
     public void ZeroToANegativePower_IsADivision_ByZero() =>
         new FormulaTestSupport().Evaluate("=0^-1").Should().Be(Error(SheetError.DivideByZero));
 
     [Fact]
-    public void TheFirstErrorWins_LeftBeforeRight_AndAnOperandsErrorBeforeACoercionFailure()
+    public void TheFirstErrorWins_LeftBeforeRight_AndTheLeftOperandsCoercionFailureBeforeTheRightOperandsError()
     {
         var sheet = new FormulaTestSupport();
 
         sheet.Evaluate("=#N/A+#DIV/0!").Should().Be(Error(SheetError.NotAvailable));
         sheet.Evaluate("=1/0+NA()").Should().Be(Error(SheetError.DivideByZero));
-        sheet.Evaluate("=\"x\"+NA()").Should().Be(Error(SheetError.NotAvailable));
+        sheet.Evaluate("=\"x\"+NA()").Should().Be(Error(SheetError.Value), "the left operand's failed reading comes before the right one's error");
+        sheet.Evaluate("=NA()+\"x\"").Should().Be(Error(SheetError.NotAvailable));
         sheet.Evaluate("=-#REF!").Should().Be(Error(SheetError.Reference));
         sheet.Evaluate("=#NAME?&\"a\"").Should().Be(Error(SheetError.Name));
         sheet.Evaluate("=#NUM!=1").Should().Be(Error(SheetError.Number));
     }
+
+    [Theory]
+    [InlineData("=\"x\"+NA()")]
+    [InlineData("=\"x\"-NA()")]
+    [InlineData("=\"x\"*NA()")]
+    [InlineData("=\"x\"/NA()")]
+    [InlineData("=\"x\"^NA()")]
+    public void EveryArithmeticOperator_ReadsItsLeftOperandBeforeLookingAtTheRightOnesError(string formula) =>
+        new FormulaTestSupport().Evaluate(formula).Should().Be(Error(SheetError.Value));
+
+    [Theory]
+    [InlineData("=\"x\"&NA()")]
+    [InlineData("=\"x\"=NA()")]
+    [InlineData("=\"x\"<NA()")]
+    [InlineData("=1+NA()")]
+    [InlineData("=\"1\"+NA()")]
+    [InlineData("=TRUE*NA()")]
+    public void AnOperatorThatReadsItsLeftOperandWithoutFailing_AnswersTheRightOnesError(string formula) =>
+        new FormulaTestSupport().Evaluate(formula).Should().Be(Error(SheetError.NotAvailable));
 
     [Fact]
     public void NegativeZero_IsZero() =>
@@ -86,6 +124,11 @@ public class FormulaValuesTests
     [InlineData("=2>=2")]
     [InlineData("=2<=2")]
     [InlineData("=\"\"<\"a\"")]
+    [InlineData("=\"é\"<\"f\"")]
+    [InlineData("=\"É\"<\"f\"")]
+    [InlineData("=\"f\">\"é\"")]
+    [InlineData("=\"é\">=\"e\"")]
+    [InlineData("=\"é\"<>\"e\"")]
     public void Comparison_AcrossKinds_IsExcels(string formula) =>
         new FormulaTestSupport().Evaluate(formula).Should().Be(SheetValue.FromBoolean(true));
 
@@ -95,6 +138,8 @@ public class FormulaValuesTests
     [InlineData("=TRUE<\"a\"")]
     [InlineData("=TRUE<1")]
     [InlineData("=1.0000000000001=1")]
+    [InlineData("=\"f\"<\"é\"")]
+    [InlineData("=\"é\"=\"e\"")]
     public void Comparison_ThatIsFalse(string formula) =>
         new FormulaTestSupport().Evaluate(formula).Should().Be(SheetValue.FromBoolean(false));
 
