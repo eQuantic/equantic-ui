@@ -47,8 +47,14 @@ and `Detached` when it is unloaded. Server rendering SHALL answer `Resumed` and 
 report, once shown, `Hidden` while minimized or hidden, `Resumed` while activated and `Inactive` otherwise, and
 `Detached` when destroyed. An Android activity SHALL report `Inactive` when started or paused, `Resumed` when
 resumed, `Paused` when stopped, and `Detached` when destroyed, before its tree is unmounted, and only the
-activity in front SHALL report: an activity a newer one has replaced says nothing. A shell that does not
-report SHALL register no `IAppLifecycle`.
+activity in front SHALL report: an activity a newer one has replaced says nothing. A macOS window SHALL report
+`Hidden` while its window is miniaturized, its application hidden or its window occluded, `Resumed` while its
+application is active and its window in view, `Inactive` otherwise, reading all four facts together at every
+change, and `Detached` when its window closes or its application terminates, after which it says nothing. An iOS
+scene SHALL report the state it connects in, `Resumed` when it becomes active, `Inactive` when it is about to
+resign and when it is about to enter the foreground, `Paused` when it enters the background, and `Detached` when it
+disconnects, and only the scene that connected last SHALL report: a scene a newer one has replaced says nothing. A
+shell that does not report SHALL register no `IAppLifecycle`.
 
 #### Scenario: A background tab
 
@@ -75,3 +81,37 @@ report SHALL register no `IAppLifecycle`.
 
 - **WHEN** a page is rendered on the server
 - **THEN** `Current` is `Resumed` and a listener hears nothing
+
+#### Scenario: A real Mac window miniaturized, its application hidden and another application in front
+
+- **WHEN** a Photon window on macOS is miniaturized and restored, its application hidden and shown, and another
+  application is brought to the front, with the system's own calls, and then the window is closed
+- **THEN** it is heard `Hidden` after each of the first two and in view again after it, `Inactive` when the other
+  application has the front, and it ends `Hidden`, `Paused`, `Detached`; and the window and the process outlive the
+  miniaturizing and the hiding
+
+#### Scenario: A Mac application that quits
+
+- **WHEN** the application of a Photon window on macOS terminates, as Command-Q does
+- **THEN** it is heard `Hidden`, `Paused`, `Detached` before the process ends
+
+#### Scenario: A Mac window that has not appeared
+
+- **WHEN** a Photon window on macOS is ordered front and AppKit has not yet found it in view
+- **THEN** nobody hears anything, and the first reading that finds the window in view is the state the app enters
+
+#### Scenario: A late notification after a Mac window closed
+
+- **WHEN** a Mac window has closed and its application then resigns as it quits
+- **THEN** nobody hears anything: the app does not walk back up from `Detached`
+
+#### Scenario: An iOS app sent home and brought back
+
+- **WHEN** the app in front is sent home and then opened again
+- **THEN** it is heard `Inactive`, `Hidden`, `Paused`; then `Hidden`, `Inactive`, `Resumed`
+
+#### Scenario: An iOS scene replaced in the background
+
+- **WHEN** the system connects a new scene after the old one entered the background, and disconnects the old one
+  only after the new one is active
+- **THEN** it is heard `Inactive`, then `Resumed`, and the old scene's disconnect is heard by nobody
