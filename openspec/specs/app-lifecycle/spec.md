@@ -86,9 +86,9 @@ shell that does not report SHALL register no `IAppLifecycle`.
 
 - **WHEN** a Photon window on macOS is miniaturized and restored, its application hidden and shown, and another
   application is brought to the front, with the system's own calls, and then the window is closed
-- **THEN** it is heard `Hidden` after each of the first two and in view again after it, `Inactive` when the other
-  application has the front, and it ends `Hidden`, `Paused`, `Detached`; and the window and the process outlive the
-  miniaturizing and the hiding
+- **THEN** it is heard `Hidden` while miniaturized and again while hidden, in view again after each, `Inactive`
+  when the other application has the front, and it ends `Hidden`, `Paused`, `Detached`; and the window and the
+  process outlive the miniaturizing and the hiding
 
 #### Scenario: A Mac application that quits
 
@@ -114,4 +114,4 @@ shell that does not report SHALL register no `IAppLifecycle`.
 
 - **WHEN** the system connects a new scene after the old one entered the background, and disconnects the old one
   only after the new one is active
-- **THEN** it is heard `Inactive`, then `Resumed`, and the old scene's disconnect is heard by nobody
+- **THEN** it is heard `Hidden`, `Inactive`, `Resumed`, and the old scene's disconnect is heard by nobody
