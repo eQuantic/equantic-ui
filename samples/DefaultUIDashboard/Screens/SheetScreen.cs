@@ -2,13 +2,16 @@ using System.Globalization;
 using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Sheet;
+using eQuantic.UI.Sheet.Formulas;
 
 namespace eQuantic.Console;
 
 /// <summary>
 /// The write-once spreadsheet, live in the browser: click a cell, type (Excel's replace-and-go
 /// rhythm), Enter commits stepping down, ⌘C/⌘V speak TSV with the real Excel/Sheets, ⌘Z undoes.
-/// The SAME component, controller and keymap run natively on Photon.
+/// The SAME component, controller and keymap run natively on Photon. The sheet CALCULATES: it is given a
+/// <see cref="FormulaCalculator"/>, the opt-in package that makes <c>=SUM(B2:B41)</c> show a number, and the formulas
+/// below are written the way a person types them in the page's culture.
 /// </summary>
 [Page("/sheet", Title = "Spreadsheet — eQuantic Console")]
 public sealed class SheetScreen : StatefulComponent
@@ -17,13 +20,19 @@ public sealed class SheetScreen : StatefulComponent
 
     private static SheetController Seed()
     {
-        var sheet = new SheetController(rows: 200, cols: 8);
+        var calculator = new FormulaCalculator();
+        var sheet = new SheetController(rows: 200, cols: 8, calculator: calculator);
         sheet.Document.SetCell(new CellRef(0, 0), "Ledger");
         sheet.Document.SetCell(new CellRef(0, 1), "Amount");
         sheet.Document.SetCell(new CellRef(0, 2), "Status");
         sheet.Document.SetCell(new CellRef(0, 3), "Due");
         sheet.Document.SetCell(new CellRef(0, 4), "Paid");
         sheet.Document.SetCell(new CellRef(0, 5), "Notes");
+        sheet.Document.SetCell(new CellRef(0, 6), "Follow up");
+        sheet.Document.SetCell(new CellRef(0, 7), "Running total");
+        // A formula is typed in the culture's form (its list separator, its decimal mark) and the calculator stores it
+        // in Excel's, so the sheet holds the same formulas whatever language the page is read in.
+        var separator = CultureInfo.CurrentCulture.TextInfo.ListSeparator;
         for (var r = 1; r <= 40; r++)
         {
             // Written as a person in the page's culture types them, and read as the values they mean: the amounts and
@@ -33,11 +42,22 @@ public sealed class SheetScreen : StatefulComponent
             sheet.Document.SetCell(new CellRef(r, 2), r % 3 == 0 ? "pending" : "settled");
             sheet.Document.SetCell(new CellRef(r, 3), new DateTime(2026, 1, 1).AddDays(r * 3).ToString("d", CultureInfo.CurrentCulture));
             sheet.Document.SetCell(new CellRef(r, 4), r % 3 == 0 ? SdkStrings.SheetFalse : SdkStrings.SheetTrue);
+            // What each entry asks of the person, and what the amounts add up to so far.
+            sheet.Document.SetCell(new CellRef(r, 6), Stored(calculator, $"=IF(C{r + 1}=\"pending\"{separator}\"Chase\"{separator}\"Ok\")"));
+            sheet.Document.SetCell(new CellRef(r, 7), Stored(calculator, $"=SUM($B$2:B{r + 1})"));
         }
+        // The totals under the amounts.
+        sheet.Document.SetCell(new CellRef(41, 0), "Total");
+        sheet.Document.SetCell(new CellRef(41, 1), Stored(calculator, "=SUM(B2:B41)"));
+        sheet.Document.SetCell(new CellRef(42, 0), "Average");
+        sheet.Document.SetCell(new CellRef(42, 1), Stored(calculator, "=AVERAGE(B2:B41)"));
         // A note longer than its column runs over the empty cells after it.
         sheet.Document.SetCell(new CellRef(3, 5), "Reconciled against the bank statement of December, two entries pending");
         return sheet;
     }
+
+    /// <summary>A formula as the calculator keeps it, which is the form a person typed it in, read back in Excel's.</summary>
+    private static string Stored(FormulaCalculator calculator, string typed) => calculator.Store(typed).Input;
 
     public override VisualNode Build(ComponentContext context)
     {

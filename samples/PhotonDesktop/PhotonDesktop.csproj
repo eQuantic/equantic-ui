@@ -16,6 +16,11 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <!-- The spreadsheet section calculates: its controller is given a FormulaCalculator, the opt-in package. -->
+        <ProjectReference Include="../../src/eQuantic.UI.Sheet.Formulas/eQuantic.UI.Sheet.Formulas.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
         <!-- Cura's azulejo (#1938), written once: the dashboard transpiles this file for its /azulejo page and this
              app compiles the same file, so both targets draw one tree. MSBuild's own way to compile a file twice. -->
         <Compile Include="../DefaultUIDashboard/Screens/Azulejo.cs" Link="Studio/Azulejo.cs" />

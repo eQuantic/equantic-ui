@@ -32,9 +32,6 @@ public class ASourcePackageHasACostTests
     /// <summary>The functions of the catalogue, each a class of its own as the engine's catalogue declares them.</summary>
     private const int Types = 300;
 
-    /// <summary>How many builds of one tree the time is the fastest of.</summary>
-    private const int Samples = 3;
-
     private const string Home =
         """
         using eQuantic.UI.Primitives;
@@ -78,38 +75,10 @@ public class ASourcePackageHasACostTests
             files: [("Screens/Home.cs", Page(withPackage, "one"))]);
     }
 
-    /// <summary>What a tree cost: the fastest of <see cref="Samples"/> cold builds and of as many saves of the page, in
-    /// milliseconds, and the work of the last of each, read while the solution is still on disk.</summary>
-    private sealed record Cost(double Cold, double Warm, int Modules, int ModulesWrittenCold, int ModulesWrittenSaved,
-        IReadOnlyList<string> CompiledSaved);
-
-    private Cost Measure(bool withPackage)
+    private static BuildCostMeasurement.Cost Measure(bool withPackage)
     {
         using var solution = App(withPackage);
-        Built? coldBuilt = null, warmBuilt = null;
-        var cold = new List<double>();
-        var warm = new List<double>();
-        // A first build to take the JIT's cost out of the ones that are measured.
-        solution.Build().Failed.Should().BeFalse();
-        for (var sample = 0; sample < Samples; sample++)
-        {
-            solution.RemoveWhatWasWritten();
-            coldBuilt = solution.Build();
-            coldBuilt.Failed.Should().BeFalse(coldBuilt.Errors);
-            cold.Add(coldBuilt.Elapsed.TotalMilliseconds);
-        }
-        var previous = coldBuilt!;
-        for (var sample = 0; sample < Samples; sample++)
-        {
-            solution.Write("App", "Screens/Home.cs", Page(withPackage, "saved " + sample));
-            (warmBuilt, var wasWarm) = solution.Rebuild(previous);
-            wasWarm.Should().BeTrue("only the text of a file changed");
-            warmBuilt.Failed.Should().BeFalse(warmBuilt.Errors);
-            warm.Add(warmBuilt.Elapsed.TotalMilliseconds);
-            previous = warmBuilt;
-        }
-        return new Cost(cold.Min(), warm.Min(), coldBuilt!.Modules.Count(), coldBuilt.AppBuild.ModulesWritten,
-            warmBuilt!.AppBuild.ModulesWritten, [.. warmBuilt.AppBuild.CompiledFiles]);
+        return BuildCostMeasurement.Measure(solution, "App", "Screens/Home.cs", sample => Page(withPackage, "saved " + sample));
     }
 
     private static string RecordPath([System.Runtime.CompilerServices.CallerFilePath] string source = "") =>
@@ -136,7 +105,7 @@ public class ASourcePackageHasACostTests
         var measured = new JsonObject
         {
             ["types"] = Types,
-            ["measuredWith"] = $"the fastest of {Samples} builds of one tree, eqc's own build only, over a synthetic catalogue of {Types} classes and a registry that reaches them",
+            ["measuredWith"] = $"the fastest of {BuildCostMeasurement.Samples} builds of one tree, eqc's own build only, over a synthetic catalogue of {Types} classes and a registry that reaches them",
             ["modulesWithThePackage"] = modules,
             ["savedModules"] = 1,
             ["coldMilliseconds"] = Math.Round(with.Cold),

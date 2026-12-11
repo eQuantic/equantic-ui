@@ -24,17 +24,28 @@ land; each says the sub-issues it closes, and ends with its documentation, its s
 - [x] 1.4 The project `eQuantic.UI.Sheet.Formulas` (surface class `contract`, `PublicAPI.Shipped.txt` empty and
       `Unshipped.txt`), referencing `eQuantic.UI.Sheet`, packed with its marker, listed where the release's packages are
       listed (`scripts/check-package-surface.cs` reads it)
-- [ ] 1.5 Measure a cold build and a hot-reload rebuild of the dashboard sample with and without the package, record
+- [x] 1.5 Measure a cold build and a hot-reload rebuild of the dashboard sample with and without the package, record
       the numbers in the bench's file and a ceiling at twice them in a test that fails
-      (mechanism done over a synthetic 300-class catalogue, `ASourcePackageHasACostTests` and
-      `source-library-cost.json`: exact work counts and a 2x time ceiling; still to run over the real package and
-      the dashboard once `eQuantic.UI.Sheet.Formulas` exists, and it found that a save re-transpiles every
-      referenced module the page reaches, 885 ms for 300)
-- [ ] 1.6 Check against the real thing: pack the SDK and the package to a local feed (the wiki's BuildFlow recipe), build
+      (mechanism over a synthetic 300-class catalogue, `ASourcePackageHasACostTests` and `source-library-cost.json`; over
+      the real package, `TheFormulaPackageHasACostTests` and `formulas-package-cost.json`: eqc's own build of the package's
+      sources and a page that seeds the dashboard's formulas, 80 modules, cold 964 ms against 21 ms without the package,
+      a save of the page 654 ms against 19 ms, each held to twice its record and the work exact. On the dashboard itself
+      (`scripts/measure-edit-to-view.cs web`, and `--screen sheet` for the spreadsheet's page, the one that reaches the
+      package), the fastest warm save of the whole path: the sheet's 968 ms with the package against 285 ms without it,
+      median 1348 against 313, slowest 1928 against 387, and a save of a page that does NOT reach the package 891 ms
+      against 270 (eqc 786 against 175), which the work counters cannot see (1 file compiled, 1 module written in both).
+      Inside the 1.5 s budget by its fastest and its median, not by its slowest, on a machine at a load of 7 to 12. A
+      whole cold build of the sample moved from 41 to 160 s with the load alone and resolves nothing: eqc's cold build is
+      the number. The 4x of a save that does not reach the package is open, see the report)
+- [x] 1.6 Check against the real thing: pack the SDK and the package to a local feed (the wiki's BuildFlow recipe), build
       an app that references the package from it, and see its bundle hold the package's modules and its served
       `runtime.js` equal to an app's without it; the spec's "The consumer's path" and "An app that does not calculate"
-      (done with a marked test package declared in `eQuantic.UI.Sheet.Formulas`: the bundle held its modules and
-      `runtime.js` was byte for byte the one of the app without it; still to repeat with the real package)
+      (done with the real package: the SDK set and `eQuantic.UI.Sheet.Formulas` packed at 1.0.0-dev into a feed of its
+      own, a private `NUGET_PACKAGES`, two apps on `<Project Sdk="eQuantic.UI.Sdk">`, one with a `PackageReference` to the
+      package and a page that gives its sheet a `FormulaCalculator`, one without. The first's `HomePage.js` holds 80
+      classes, 38 of them `Formula*`, 73 793 bytes against 623, and `eQuantic.UI.Sheet.Formulas` is in its
+      `equantic.projects.txt` by the marker; `wwwroot/_equantic/runtime.js` is `9e133ab9…b83dbe57` in both, and is the
+      Server package's `tools/runtime/runtime.js` byte for byte)
 
 ### 7b, the engine computes
 
