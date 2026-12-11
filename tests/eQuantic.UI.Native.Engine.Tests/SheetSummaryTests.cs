@@ -140,8 +140,14 @@ public class SheetSummaryTests
     public void AWholeSheetSelected_CostsWhatItHolds_AndAKeyThatMovesNothingReadsNothing()
     {
         var sheet = new SheetController(1_048_576, 100);
-        for (var row = 0; row < 100_000; row++)
-            sheet.Document.SetCell(new CellRef(row, 0), "1,5");
+        // Written in Portuguese, where 1,5 is a number: a value is read when it is written (#987), so the culture the
+        // test host runs in, invariant on CI, must not decide it.
+        InCulture("pt-BR", () =>
+        {
+            for (var row = 0; row < 100_000; row++)
+                sheet.Document.SetCell(new CellRef(row, 0), "1,5");
+            return 0;
+        });
         sheet.SelectAll();
 
         var clock = Stopwatch.StartNew();
