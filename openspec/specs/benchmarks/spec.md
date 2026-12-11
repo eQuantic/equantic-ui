@@ -1,7 +1,7 @@
 # benchmarks Specification
 
 ## Purpose
-TBD - created by archiving change a-benchmark-anyone-can-rerun. Update Purpose after archive.
+The benchmark of eQuantic.UI against Blazor's two interactive modes: the harness refuses to measure apps that behave differently or a proxy that is not HTTP/2, counts the total page on the wire, keeps every round's raw data, and is the only author of a published number. It lives in `benchmarks/`, outside the main build.
 
 ## Requirements
 
