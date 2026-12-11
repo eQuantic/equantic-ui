@@ -38,10 +38,25 @@ public static class MacLifecycleWindowHost
         return IntPtr.Zero;
     }
 
+    /// <summary>
+    /// Sends <paramref name="selector"/> to <paramref name="target"/> on the main thread after
+    /// <paramref name="seconds"/>, from another thread, so the window's loop takes turns before it: a restore made in
+    /// the very notification that told of the miniaturizing finds the window as it was, and never lets the loop see it
+    /// out of sight. A timer on the run loop is not that: the loop's timers wait while a window is out of sight.
+    /// </summary>
+    private static void After(double seconds, IntPtr target, string selector) =>
+        Task.Run(async () =>
+        {
+            await Task.Delay(TimeSpan.FromSeconds(seconds));
+            Send(target, Sel("performSelector:onThread:withObject:waitUntilDone:"),
+                Sel(selector), Send(objc_getClass("NSThread"), Sel("mainThread")), IntPtr.Zero, IntPtr.Zero);
+        });
+
     [SupportedOSPlatform("macos")]
     public static int Main(string[] args)
     {
-        if (args is not [Flag, var title]) return 0;
+        if (args is not [Flag, var title, var ending]) return 0;
+        var terminate = ending == "terminate";
 
         var relay = new AppLifecycleRelay();
         var step = 0;
@@ -65,14 +80,14 @@ public static class MacLifecycleWindowHost
                 // Out of view: restore it.
                 case 1 when state == Hidden:
                     step = 2;
-                    Do("deminiaturize", () => SendVoid(WindowTitled(title), Sel("deminiaturize:"), IntPtr.Zero));
+                    Do("deminiaturize", () => After(0.7, WindowTitled(title), "deminiaturize:"));
                     break;
                 // Back in view: hide the application, as Command-H does.
                 case 2 when inView:
                     step = 3;
                     Do("hide", () => SendVoid(Application(), Sel("hide:"), IntPtr.Zero));
                     break;
-                // Out of view again: show it, and ask for the front.
+                // Out of view again: show it, and take the front.
                 case 3 when state == Hidden:
                     step = 4;
                     Do("unhide", () =>
@@ -86,10 +101,14 @@ public static class MacLifecycleWindowHost
                     step = 5;
                     Do("activate Finder", () => ChildProcess.Run("/usr/bin/open", ["-b", "com.apple.finder"], TimeSpan.FromSeconds(30)));
                     break;
-                // Behind it, the window is in view without the focus: close it.
+                // Behind it, the window is in view without the focus: end the app, by closing the window or as Command-Q
+                // does, which exits the process from inside the run and returns to nobody.
                 case 5 when state == Inactive:
                     step = 6;
-                    Do("close", () => SendVoid(WindowTitled(title), Sel("close")));
+                    // Asked from outside the listener, as Command-Q is: a quit made inside the walk that tells this state
+                    // exits before the walk can tell the next.
+                    if (terminate) Do("terminate", () => After(0.2, Application(), "terminate:"));
+                    else Do("close", () => SendVoid(WindowTitled(title), Sel("close")));
                     break;
             }
         }

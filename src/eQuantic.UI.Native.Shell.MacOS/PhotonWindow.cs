@@ -383,9 +383,10 @@ public sealed class PhotonWindow
             }
 
             // The window is gone: closed, and not merely out of sight. A window is not VISIBLE while its application is
-            // hidden (Command-H), and the loop ended there, taking the process with it, until the lifecycle's real
-            // window was driven through a hide and came back to find nobody (#1566). A miniaturized window stays visible.
-            if (!SendBool(window, Sel("isVisible")) && !SendBool(app, Sel("isHidden"))) break;
+            // hidden (Command-H) or while it is miniaturized to the Dock, and the loop ended there, taking the process
+            // with it, until a real window was driven through each for the lifecycle (#1566).
+            if (!SendBool(window, Sel("isVisible")) && !SendBool(app, Sel("isHidden"))
+                && !SendBool(window, Sel("isMiniaturized"))) break;
 
             // W5 resize: poll the content size each cycle (no ObjC delegate class needed) — on a
             // change, resize the drawable and the HOST (state survives; layout adopts next frame).

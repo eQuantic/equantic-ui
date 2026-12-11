@@ -21,27 +21,50 @@ namespace eQuantic.UI.Native.Engine.Tests;
 [SupportedOSPlatform("macos")]
 public class MacRealWindowLifecycleTests
 {
-    [MacFact]
-    public void ARealWindow_Miniaturized_AppHidden_AndAnotherAppInFront_IsHeardInEachState_ThenDetachedWhenItCloses()
+    /// <summary>The program's lines: what it asked of the system, and each state the app was told.</summary>
+    private static (string[] Steps, AppLifecycleState[] Heard, int ExitCode, string Said, string Output) Drive(string ending)
     {
         var title = "eQuantic lifecycle test " + Guid.NewGuid().ToString("N");
 
         var (exitCode, output, error) = ChildProcess.Run("dotnet",
-            [typeof(MacLifecycleWindowHost).Assembly.Location, MacLifecycleWindowHost.Flag, title],
-            TimeSpan.FromMinutes(2));
+            [typeof(MacLifecycleWindowHost).Assembly.Location, MacLifecycleWindowHost.Flag, title, ending],
+            TimeSpan.FromSeconds(60));
 
         var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var steps = lines.Where(line => line.StartsWith("step: ")).Select(line => line["step: ".Length..]).ToArray();
         var heard = lines.Where(line => line.StartsWith("heard: "))
             .Select(line => Enum.Parse<AppLifecycleState>(line["heard: ".Length..])).ToArray();
-        var said = $"heard {string.Join(", ", heard)}; stderr: {error}";
+        return (
+            [.. lines.Where(line => line.StartsWith("step: ")).Select(line => line["step: ".Length..])],
+            heard,
+            exitCode,
+            $"heard {string.Join(", ", heard)}; stderr: {error}",
+            output);
+    }
+
+    [MacFact]
+    public void ARealWindow_Miniaturized_AppHidden_AndAnotherAppInFront_IsHeardInEachState_ThenDetachedWhenItCloses()
+    {
+        var (steps, heard, exitCode, said, output) = Drive("close");
 
         steps.Should().Equal(["miniaturize", "deminiaturize", "hide", "unhide", "activate Finder", "close"],
             $"the window was driven through every step; {said}");
         exitCode.Should().Be(0, said);
+        output.Should().Contain("done: 6");
         heard[0].Should().BeOneOf(AppLifecycleState.Inactive, AppLifecycleState.Resumed);
         heard.Count(state => state == AppLifecycleState.Hidden).Should().BeGreaterThanOrEqualTo(3,
             "miniaturized, hidden and closed each took the app out of view");
         heard.TakeLast(3).Should().Equal(AppLifecycleState.Hidden, AppLifecycleState.Paused, AppLifecycleState.Detached);
+    }
+
+    /// <summary>Command-Q exits the process from inside the run, so the app's end must be told before it.</summary>
+    [MacFact]
+    public void ARealApplication_ThatTerminates_IsHeardDetached_BeforeTheProcessEnds()
+    {
+        var (steps, heard, exitCode, said, output) = Drive("terminate");
+
+        steps.Should().EndWith(["activate Finder", "terminate"], said);
+        output.Should().NotContain("done:", "terminate exits the process from inside the run, which never returns");
+        heard.TakeLast(3).Should().Equal([AppLifecycleState.Hidden, AppLifecycleState.Paused, AppLifecycleState.Detached], said);
+        exitCode.Should().Be(0, said);
     }
 }

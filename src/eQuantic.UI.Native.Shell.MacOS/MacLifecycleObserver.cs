@@ -7,8 +7,8 @@ namespace eQuantic.UI.Native.Shell.MacOS;
 /// <summary>
 /// The notifications of an application and its window that add up to the app's lifecycle (#1566), observed on
 /// the default notification center and read into a <see cref="MacWindowLifecycle"/>. It holds no state of its
-/// own: every notification that is about a fact re-reads the four of them from AppKit, and the two that end the
-/// app (the window will close, the application will terminate) close the lifecycle.
+/// own: every notification that is about a fact re-reads the four of them from AppKit, and the application's
+/// termination closes the lifecycle.
 /// <para>
 /// The observers are BLOCKS (<see cref="ObjCBlock"/>), the form the notification center offers beside a target
 /// and a selector, and the names are AppKit's own exported strings (<see cref="AppKitNotifications.Symbol"/>): a
@@ -47,8 +47,9 @@ internal sealed unsafe class MacLifecycleObserver : IDisposable
         })
             Observe(name, window, Read);
 
-        // The two that end it.
-        Observe("NSWindowWillCloseNotification", window, _lifecycle.Closed);
+        // The one that ends it where the run does not return: Command-Q exits the process from inside the run. A
+        // window's close needs none, its loop ends and the run's end closes the lifecycle (Dispose): NSWindowWillClose
+        // was observed too, and measured on a real window it told nothing sooner.
         Observe("NSApplicationWillTerminateNotification", app, _lifecycle.Closed);
 
         Read();

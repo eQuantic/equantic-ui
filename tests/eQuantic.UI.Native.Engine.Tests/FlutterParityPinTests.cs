@@ -482,7 +482,7 @@ public class FlutterParityPinTests
                 "NSApplicationDidBecomeActiveNotification", "NSApplicationDidResignActiveNotification",
                 "NSApplicationDidHideNotification", "NSApplicationDidUnhideNotification",
                 "NSWindowDidMiniaturizeNotification", "NSWindowDidDeminiaturizeNotification",
-                "NSWindowDidChangeOcclusionStateNotification", "NSWindowWillCloseNotification",
+                "NSWindowDidChangeOcclusionStateNotification",
                 "NSApplicationWillTerminateNotification",
             }.All(name => MacShellCode.Value.Contains("\"" + name + "\"", StringComparison.Ordinal)),
         // One host, no contract between it and the shells, none of Flutter's per-concern bindings.
