@@ -24,7 +24,7 @@ public class ReferencedProjectConformanceTests
 {
     /// <summary>The cases, in the app's ROOT, which makes the file an entry point of the bundle once a
     /// component reaches it: a static class no component names is server code (#1779), so a page shows
-    /// one of them.</summary>
+    /// one of them, and a function no component calls is no module (#2196), so the page calls each case.</summary>
     private const string Cases =
         """
         using Common;
@@ -67,7 +67,9 @@ public class ReferencedProjectConformanceTests
 
         public sealed class CasesShown : StatelessComponent
         {
-            public override VisualNode Build(ComponentContext context) => new Text(Cases.StaticMemberRead(), TypeRole.BodyM);
+            public override VisualNode Build(ComponentContext context) => new Text(
+                Cases.RecordBuiltAndCompared() + Cases.StaticMemberRead() + Cases.RecordOfTheSecondProject() + Cases.RecordHoldingARecord(),
+                TypeRole.BodyM);
         }
         """;
 
@@ -134,13 +136,19 @@ public class ReferencedProjectConformanceTests
         File.WriteAllText(Path.Combine(shim, "package.json"), """{ "name": "@equantic/runtime", "type": "module", "main": "index.js" }""");
         File.WriteAllText(Path.Combine(shim, "index.js"), $"export * from '{ConformanceRunner.RuntimeJsUrl()}';\n");
 
-        var bundle = Path.Combine(built.OutputDirectory, "Cases.js");
-        File.Exists(bundle).Should().BeTrue($"the cases are an entry point of the bundle. Written: {string.Join(", ", Directory.GetFiles(built.OutputDirectory).Select(Path.GetFileName))}");
+        // Each case is a function of its own module, an entry point of the bundle (#2196).
+        var functions = Names.Select(name => $"Cases${char.ToLowerInvariant(name[0])}{name[1..]}").ToList();
+        var imports = string.Concat(functions.Select(function =>
+        {
+            var bundle = Path.Combine(built.OutputDirectory, function + ".js");
+            File.Exists(bundle).Should().BeTrue($"the cases are entry points of the bundle. Written: {string.Join(", ", Directory.GetFiles(built.OutputDirectory).Select(Path.GetFileName))}");
+            return $"import {{ {function} }} from '{new Uri(bundle).AbsoluteUri}';\n";
+        }));
         var driver = Path.Combine(solution.Root, "run.mjs");
         File.WriteAllText(driver,
-            $"import {{ Cases }} from '{new Uri(bundle).AbsoluteUri}';\n"
+            imports
             + "const answer = (read) => { try { return String(read()); } catch (e) { return 'threw: ' + e; } };\n"
-            + $"console.log(JSON.stringify([{string.Join(", ", Names.Select(name => $"answer(() => Cases.{char.ToLowerInvariant(name[0])}{name[1..]}())"))}]));\n");
+            + $"console.log(JSON.stringify([{string.Join(", ", functions.Select(function => $"answer(() => {function}())"))}]));\n");
         var (code, stdout, stderr) = JsExecutor.RunProcess(bun, ["run", driver], 30000);
         code.Should().Be(0, $"the bundle loads and runs:\n{stderr}\n{stdout}");
         return JsonSerializer.Deserialize<string[]>(stdout.Trim())!;
