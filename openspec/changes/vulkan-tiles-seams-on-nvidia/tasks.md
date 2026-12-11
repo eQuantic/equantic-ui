@@ -8,7 +8,7 @@
 ## 2. The fix
 
 - [x] 2.1 `tileIndex` takes the remainder of a non-negative index only, and the outputs are regenerated. Verify: the 30 Vulkan parity scenes, the goldens and the generated-shader guards pass on that GPU (138 passed)
-- [ ] 2.2 `Sdf.metallib` regenerated on a Mac with the Xcode Metal toolchain. Verify: the macOS job's Metal parity passes
+- [x] 2.2 `Sdf.metallib` regenerated on a Mac with the Xcode Metal toolchain. Verify: the macOS job's Metal parity passes
 
 ## 3. Documentation
 
