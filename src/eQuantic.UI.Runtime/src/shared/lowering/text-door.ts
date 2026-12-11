@@ -215,6 +215,11 @@ export function openTextDoor(
  * method composes: moving the selection under it would cancel the composition.
  * </p>
  * <p>
+ * Only the latest render's reading reaches the door: a render within the 48 ms of the one before it (the
+ * next keystroke, a held arrow) makes the earlier render's frames and timeout skip themselves, by a count
+ * kept per model and door.
+ * </p>
+ * <p>
  * Not under a finger: a phone's keyboard reads the text around its caret and composes, corrects and
  * replaces words in it, and the door hands the model what is typed, never which range a correction meant
  * to replace, so a door holding the text would have the keyboard rewrite words it had already written
@@ -223,25 +228,37 @@ export function openTextDoor(
  */
 export function readAfterRender(attribute: string, id: string, model: object, reading: TextReadingLike): void {
   if (typeof document === 'undefined') return;
+  // Counted by the door as well as the model: an adaptive layout mounts every arm, and two doors of one model
+  // each hold the latest render's reading of their own.
+  const door = `${attribute}=${id}`;
+  const generations = readings.get(model) ?? readings.set(model, new Map()).get(model)!;
+  const generation = (generations.get(door) ?? 0) + 1;
+  generations.set(door, generation);
   const read = () => {
+    // A later render of this model has its own reading on the way: this one is stale, and writing it
+    // would put the text and the caret back for a reader to hear (#2216).
+    if (generations.get(door) !== generation) return;
     if (typeof document === 'undefined') return;
-    const door = document.querySelector<HTMLTextAreaElement>(`[${attribute}="${id}"] textarea.eq-code-input`);
-    if (!door || compositionOf(model).open) return;
+    const textarea = document.querySelector<HTMLTextAreaElement>(`[${attribute}="${id}"] textarea.eq-code-input`);
+    if (!textarea || compositionOf(model).open) return;
     if (underAFinger()) {
-      if (door.value !== '') door.value = '';
+      if (textarea.value !== '') textarea.value = '';
       return;
     }
-    if (door.value !== reading.text) door.value = reading.text;
+    if (textarea.value !== reading.text) textarea.value = reading.text;
     const start = Math.min(reading.anchor, reading.focus);
     const end = Math.max(reading.anchor, reading.focus);
     const direction = reading.focus < reading.anchor ? 'backward' : 'forward';
-    if (door.selectionStart !== start || door.selectionEnd !== end || door.selectionDirection !== direction) {
-      door.setSelectionRange(start, end, direction);
+    if (textarea.selectionStart !== start || textarea.selectionEnd !== end || textarea.selectionDirection !== direction) {
+      textarea.setSelectionRange(start, end, direction);
     }
   };
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(read));
   if (typeof setTimeout === 'function') setTimeout(read, 48);
 }
+
+/** The latest render's number of each text door of a MODEL, which only that render's reading may write (see readAfterRender). */
+const readings = new WeakMap<object, Map<string, number>>();
 
 /** Whether the page's primary pointer is a finger, whose keyboard composes in the text around its caret. */
 function underAFinger(): boolean {

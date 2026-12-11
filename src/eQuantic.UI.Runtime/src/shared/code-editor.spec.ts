@@ -2632,6 +2632,46 @@ describe('a reader hears the field and its text as one thing', () => {
     }
   });
 
+  // Two renders within the 48 ms a read waits (consecutive keystrokes, a held arrow) must not let the
+  // older render's frames or timeout write its text and caret over the newer one's (#2216): of the two
+  // renders, only the second's reading ever reaches the door.
+  it('hands the door only the latest render’s reading when two renders come within 48 ms', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'requestAnimationFrame'] });
+    const parent = document.createElement('div');
+    try {
+      const editor = new CodeEditorController('one', CodeLanguages.for('csharp'));
+      editor.selection = new CodeRange(new CodePosition(0, 3));
+      document.body.append(parent);
+      const reconciler = new Reconciler();
+      const first = lower(editor);
+      reconciler.reconcile(parent, null, first);
+      vi.advanceTimersByTime(100);
+      const door = parent.querySelector('textarea')!;
+      expect([door.value, door.selectionStart]).toEqual(['one', 3]);
+
+      // A render reads 'one!' with the caret at 4; 20 ms later, a frame on, the next reads 'one! two' with the caret at 8.
+      editor.insert('!');
+      const second = lower(editor);
+      reconciler.reconcile(parent, first, second, 0);
+      vi.advanceTimersByTime(20);
+      editor.insert(' two');
+      const third = lower(editor);
+      reconciler.reconcile(parent, second, third, 0);
+
+      // Every millisecond of every frame and timer of both renders: the door never holds the older reading.
+      const held: Array<[string, number | null]> = [];
+      for (let ms = 0; ms < 100; ms++) {
+        vi.advanceTimersByTime(1);
+        held.push([door.value, door.selectionStart]);
+      }
+      expect(held.filter(([value]) => value === 'one!')).toEqual([]);
+      expect([door.value, door.selectionStart, door.selectionEnd]).toEqual(['one! two', 8, 8]);
+    } finally {
+      vi.useRealTimers();
+      parent.remove();
+    }
+  });
+
   // A phone's keyboard composes and corrects in the text around its caret, and the door never tells the
   // model which range a correction replaces: under a finger the door holds nothing, as it always did.
   it('holds nothing under a finger', () => {
