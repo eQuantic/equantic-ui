@@ -1146,6 +1146,8 @@ export class SheetController {
         if (document.lineCount !== 1 || !$eq.equals(this.entry.selection, new CodeRange(end, end))) return;
         let typed = document.text;
         if ($eq.text.trim(typed).length === 0 || this.document.reader.read(typed).isNumeric) return;
+        let calculator: any; 
+        if ((calculator = this.document.calculator) != null && calculator.claims(typed)) return;
         let found: string | null = null;
         for (const candidate of $eq.collections.listWalk(this.columnTexts(this.activeCell))) {
             if (candidate.length <= typed.length || !$eq.text.startsWith(candidate, typed, 'ordinalIgnoreCase')) continue;
@@ -1161,14 +1163,19 @@ export class SheetController {
         for (let row = cell.row - 1 | 0; row >= 0 && (cell.row - row | 0) <= SheetController.completionReach; row = row - 1 | 0) {
             let at = new CellRef(row, cell.col);
             if (!this.document.hasValue(at)) break;
-            if (this.document.getValue(at).kind === 'text') $eq.collections.listAdd(texts, this.document.getCell(at));
+            if (this.isWord(at)) $eq.collections.listAdd(texts, this.document.getCell(at));
         }
         for (let row = cell.row + 1 | 0; row < this.document.rows && (row - cell.row | 0) <= SheetController.completionReach; row = row + 1 | 0) {
             let at = new CellRef(row, cell.col);
             if (!this.document.hasValue(at)) break;
-            if (this.document.getValue(at).kind === 'text') $eq.collections.listAdd(texts, this.document.getCell(at));
+            if (this.isWord(at)) $eq.collections.listAdd(texts, this.document.getCell(at));
         }
         return texts;
+    }
+
+    isWord(at: CellRef) {
+        let calculator: any; 
+        return this.document.getValue(at).kind === 'text' && !((calculator = this.document.calculator) != null && calculator.claims(this.document.getCell(at)));
     }
 
     setComposition(text: string) {

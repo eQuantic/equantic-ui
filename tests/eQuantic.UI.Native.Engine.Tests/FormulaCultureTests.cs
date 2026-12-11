@@ -185,7 +185,8 @@ public class FormulaCultureTests
         {
             var calculator = new FormulaCalculator(Catalog);
 
-            calculator.Display("=1234567.5+0.001+1E+15").Should().Be("=1234567,5+0,001+1E+15");
+            calculator.Display("=1234567.5+0.001+1E+15").Should().Be("=1234567,5+0,001+1000000000000000",
+                "Excel writes a number out up to 1E+20");
         });
     }
 }

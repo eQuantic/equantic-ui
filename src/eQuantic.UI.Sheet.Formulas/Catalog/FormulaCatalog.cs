@@ -39,12 +39,25 @@ public sealed class FormulaCatalog
     /// <see cref="ArgumentException"/> that names it.</summary>
     public FormulaCatalog With(FormulaFunction function)
     {
+        if (!Callable(function.Name))
+            throw new ArgumentException("A formula cannot call a function named '" + function.Name
+                + "': a name starts with a letter or an underscore and holds letters, digits, underscores and points.");
         var key = function.Name.ToUpperInvariant();
         if (_functions.ContainsKey(key))
             throw new ArgumentException("The catalog already holds a function named " + key + ".");
         var functions = new Dictionary<string, FormulaFunction>(_functions);
         functions[key] = function;
         return new FormulaCatalog(functions);
+    }
+
+    /// <summary>Whether the grammar reads <paramref name="name"/> as a name it can call: a letter or an underscore, then
+    /// letters, digits, underscores and points (<c>FormulaTokenizer</c>), so no function registers that no formula reaches.</summary>
+    private static bool Callable(string name)
+    {
+        if (name.Length == 0 || !(char.IsLetter(name[0]) || name[0] == '_')) return false;
+        foreach (var c in name)
+            if (!(char.IsLetterOrDigit(c) || c == '_' || c == '.')) return false;
+        return true;
     }
 
     /// <summary>This catalog without the function called <paramref name="name"/>.</summary>

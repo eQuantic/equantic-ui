@@ -157,4 +157,29 @@ public class FormulaCatalogTests
 
         results.Should().OnlyContain(result => result == 6);
     }
+
+    [Theory]
+    [InlineData("TAX-2026")]
+    [InlineData("2X")]
+    [InlineData("VAT RATE")]
+    [InlineData("")]
+    public void ANameTheGrammarCannotCall_IsRefused(string name)
+    {
+        // A name is read from letters, digits, underscores and points, starting with a letter or an underscore, and called
+        // when a parenthesis follows it: any other name would register and never be reached.
+        var add = () => FormulaCatalog.Empty.With(new FormulaFunction(name, [], _ => SheetValue.FromNumber(1)));
+
+        add.Should().Throw<ArgumentException>().WithMessage("*" + name + "*");
+    }
+
+    [Theory]
+    [InlineData("TAX2026")]
+    [InlineData("VAT.RATE")]
+    [InlineData("_RATE")]
+    public void ANameTheGrammarCalls_IsTaken(string name)
+    {
+        var catalog = FormulaCatalog.Empty.With(new FormulaFunction(name, [], _ => SheetValue.FromNumber(1)));
+
+        catalog.Find(name).Should().NotBeNull();
+    }
 }

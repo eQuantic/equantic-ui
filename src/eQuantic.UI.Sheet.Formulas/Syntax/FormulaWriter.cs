@@ -50,7 +50,8 @@ internal sealed class FormulaWriter
                 Range(range, into);
                 break;
             case FormulaUnary unary:
-                into.Append(Symbol(unary.Sign));
+                // A plus before a number is dropped, as Excel writes =+5 back as =5; before anything else it is kept.
+                if (!(unary.Sign == FormulaOperator.Add && unary.Operand is FormulaNumber)) into.Append(Symbol(unary.Sign));
                 Emit(unary.Operand, into);
                 break;
             case FormulaPercent percent:
@@ -122,11 +123,46 @@ internal sealed class FormulaWriter
         }
     }
 
-    /// <summary>A number as Excel writes it, fifteen significant digits, with the dialect's decimal separator.</summary>
+    /// <summary>A number as Excel writes it in a formula, fifteen significant digits, with the dialect's decimal separator:
+    /// written out from 1E-20 to below 1E+21, and with an exponent past them. The workbook Excel saved for the fixture
+    /// writes <c>1E+20</c> as <c>100000000000000000000</c>, <c>123456789012345678</c> as <c>123456789012345000</c> and
+    /// <c>0.0000000000001</c> written out, and keeps <c>1E+30</c> and <c>1E+300</c>; the small bound mirrors the large.</summary>
     private string Number(double value)
     {
         var written = value.ToString("G15", CultureInfo.InvariantCulture);
+        var e = written.IndexOf('E');
+        if (e >= 0)
+        {
+            var exponent = int.Parse(written.Substring(e + 1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+            if (exponent >= -20 && exponent <= 20) written = WrittenOut(written.Substring(0, e), exponent);
+        }
         return _dialect.DecimalSeparator == "." ? written : written.Replace(".", _dialect.DecimalSeparator);
+    }
+
+    /// <summary>The mantissa G15 writes (<c>-1.5</c>, <c>1</c>) times ten to <paramref name="exponent"/>, with no exponent.</summary>
+    private static string WrittenOut(string mantissa, int exponent)
+    {
+        var negative = mantissa.StartsWith('-');
+        var digits = (negative ? mantissa.Substring(1) : mantissa).Replace(".", "");
+        var point = 1 + exponent;
+        var text = new StringBuilder();
+        if (negative) text.Append('-');
+        if (point <= 0)
+        {
+            text.Append("0.");
+            for (var i = 0; i < -point; i++) text.Append('0');
+            text.Append(digits);
+        }
+        else if (point >= digits.Length)
+        {
+            text.Append(digits);
+            for (var i = digits.Length; i < point; i++) text.Append('0');
+        }
+        else
+        {
+            text.Append(digits.Substring(0, point)).Append('.').Append(digits.Substring(point));
+        }
+        return text.ToString();
     }
 
     private static string Symbol(FormulaOperator op)

@@ -111,7 +111,12 @@ public class FormulaGrammarTests
     [Fact]
     public void ACutLiteral_IsWrittenBack_AsTheFifteenDigitsItKept()
     {
-        FormulaTestSupport.Normalised("=123456789012345678").Should().Be("=1.23456789012345E+17");
+        FormulaTestSupport.Normalised("=123456789012345678").Should().Be("=123456789012345000", "Excel writes it so");
+        FormulaTestSupport.Normalised("=1E+20").Should().Be("=100000000000000000000", "Excel writes it so");
+        FormulaTestSupport.Normalised("=1E+30").Should().Be("=1E+30", "Excel keeps the exponent past 1E+20");
+        FormulaTestSupport.Normalised("=-0.0000000000001").Should().Be("=-0.0000000000001", "Excel writes it out");
+        FormulaTestSupport.Normalised("=+5").Should().Be("=5", "Excel drops a plus before a number");
+        FormulaTestSupport.Normalised("=+A1").Should().Be("=+A1", "and keeps one before a reference");
         FormulaTestSupport.Normalised("=2.9999999999999996").Should().Be("=2.99999999999999");
         FormulaTestSupport.Normalised("=2.99999999999999").Should().Be("=2.99999999999999");
 

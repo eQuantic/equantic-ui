@@ -1626,6 +1626,8 @@ public sealed class SheetController : ISheetSurfaceModel
         if (document.LineCount != 1 || Entry.Selection != new CodeRange(end, end)) return;
         var typed = document.Text;
         if (typed.Trim().Length == 0 || Document.Reader.Read(typed).IsNumeric) return;
+        // A formula being typed is never completed, as Excel turns AutoComplete off for an entry that starts with =.
+        if (Document.Calculator is { } calculator && calculator.Claims(typed)) return;
         string? found = null;
         foreach (var candidate in ColumnTexts(ActiveCell))
         {
@@ -1648,16 +1650,22 @@ public sealed class SheetController : ISheetSurfaceModel
         {
             var at = new CellRef(row, cell.Col);
             if (!Document.HasValue(at)) break;
-            if (Document.GetValue(at).Kind == SheetValueKind.Text) texts.Add(Document.GetCell(at));
+            if (IsWord(at)) texts.Add(Document.GetCell(at));
         }
         for (var row = cell.Row + 1; row < Document.Rows && row - cell.Row <= CompletionReach; row++)
         {
             var at = new CellRef(row, cell.Col);
             if (!Document.HasValue(at)) break;
-            if (Document.GetValue(at).Kind == SheetValueKind.Text) texts.Add(Document.GetCell(at));
+            if (IsWord(at)) texts.Add(Document.GetCell(at));
         }
         return texts;
     }
+
+    /// <summary>Whether <paramref name="at"/> holds a word AutoComplete may offer: a text, and never a formula's, whose
+    /// value is text while its input is the formula.</summary>
+    private bool IsWord(CellRef at) =>
+        Document.GetValue(at).Kind == SheetValueKind.Text
+        && !(Document.Calculator is { } calculator && calculator.Claims(Document.GetCell(at)));
 
     /// <inheritdoc />
     public bool SetComposition(string text)

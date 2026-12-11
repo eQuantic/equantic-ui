@@ -42,6 +42,36 @@ public class FormulaExcelAgreementTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void EveryFormula_IsStoredAsExcelStoredIt()
+    {
+        // The workbook keeps each formula as Excel wrote it back: its own form of every number, a unary plus dropped. What
+        // our calculator stores for the case's formula is that text, so a case edited in the table without Excel saving the
+        // workbook again fails here, before its answer is compared with one Excel computed for another formula.
+        var table = FormulaFixtureTable.Load();
+        var workbook = FormulaExcelWorkbook.Load();
+        var before = CultureInfo.CurrentCulture;
+        var otherwise = new List<string>();
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+            var calculator = new FormulaCalculator();
+            foreach (var fixture in table.Cases)
+            {
+                var stored = calculator.Store(fixture.WrittenFormula).Input;
+                // A function newer than Excel 2007 carries _xlfn. in the file (=_xlfn.IFNA), which no one types or sees.
+                var excels = "=" + workbook.Rows[fixture.Row].Formula.Replace("_xlfn.", "");
+                if (stored != excels) otherwise.Add($"{fixture.Id}: ours {stored}, Excel's {excels}");
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
+
+        otherwise.Should().BeEmpty("the calculator stores a formula as Excel stores it; a case changed in the table is saved by Excel again");
+    }
+
+    [Fact]
     public void EveryCase_HoldsWhatExcelComputed_ButTheKnownDifferences()
     {
         var table = FormulaFixtureTable.Load();
