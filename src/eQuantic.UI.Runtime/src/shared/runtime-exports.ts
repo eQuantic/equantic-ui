@@ -2,8 +2,8 @@
  * Internal aggregator of every symbol eqc-transpiled modules import from "@equantic/runtime".
  * The transpiled shared-library components built with this runtime, as modules of its set
  * (shared/components/*.ts), import from HERE instead of "@equantic/runtime" — importing the package
- * name from inside its own build would be a self-referential cycle. App-emitted modules keep the package import; the embedded
- * copies are the same pinned bytes with only the import source rewritten (see
+ * name from inside its own build would be a self-referential cycle. App-emitted modules keep the package import; the
+ * library's twins are the same pinned bytes with only the import source rewritten (see
  * SharedComponentTranspilationTests).
  *
  * The package's entry (index.ts) is `export *` of this module and lists only what a page's own code
@@ -257,9 +257,11 @@ export { IAppTheme, ICodeCompletionProvider, ICodeLanguage, ICodeSignatureProvid
 // modules.generated.json, held by runtime-set.spec.ts): the classes that extend `Element`, which `Element` itself reads. A
 // base and its derived classes import each other, and a base that took them from their files would be evaluated after them,
 // meeting `extends` on a base that is not defined yet. The base takes them from here instead, a binding it reads only when
-// it runs. The element engine is imported first, in the order the cycle needs: the owner of the elements, then what it builds.
-// The element engine the lowering builds through, handed to it once the modules it is built from have loaded:
-// element-engine.ts says why the lowering cannot import it. Each is imported from its file.
+// it runs.
+//
+// The element engine the lowering builds through is imported from its files, in the order the cycle needs (the owner of the
+// elements, then what it builds), and handed to the lowering once those modules have loaded: element-engine.ts says why the
+// lowering cannot import it.
 import { BuildOwner } from './components/BuildOwner';
 import { ComponentElement } from './components/ComponentElement';
 import { ElementIds } from './components/ElementIds';

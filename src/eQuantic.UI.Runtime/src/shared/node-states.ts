@@ -19,9 +19,9 @@
  * so (`static $interfaces = DISPOSABLE`), as the twins the compiler writes do.
  */
 
-// TYPES only: the lowering imports this module, and a value read through the barrel the engine's
-// modules are reached by would load every generated module while the lowering's own imports are
-// still being evaluated, so a component class would extend a base not yet defined.
+// TYPES only: the lowering imports this module, and a value import of the engine's twins would
+// evaluate them, and the aggregator they import, while the lowering's own imports are still being
+// evaluated, so a twin would extend a class of the vocabulary not yet defined.
 import type { Element } from './components/Element';
 import type { NodeElement } from './components/NodeElement';
 import type { ElementFrame } from './element-frame';
