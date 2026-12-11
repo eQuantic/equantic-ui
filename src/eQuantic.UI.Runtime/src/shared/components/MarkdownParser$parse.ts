@@ -1,4 +1,16 @@
-import { $eq, MarkdownBlock, MarkdownCell, MarkdownListItem, MarkdownParser$bulletOf, MarkdownParser$flushParagraph, MarkdownParser$inline, MarkdownParser$isAlignmentRow, MarkdownParser$slug, MarkdownParser$splitRow, MarkdownParser$strip, MarkdownParser$stripComments, MarkdownRow } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { MarkdownBlock } from "./MarkdownBlock";
+import { MarkdownCell } from "./MarkdownCell";
+import { MarkdownListItem } from "./MarkdownListItem";
+import { MarkdownParser$bulletOf } from "./MarkdownParser$bulletOf";
+import { MarkdownParser$flushParagraph } from "./MarkdownParser$flushParagraph";
+import { MarkdownParser$inline } from "./MarkdownParser$inline";
+import { MarkdownParser$isAlignmentRow } from "./MarkdownParser$isAlignmentRow";
+import { MarkdownParser$slug } from "./MarkdownParser$slug";
+import { MarkdownParser$splitRow } from "./MarkdownParser$splitRow";
+import { MarkdownParser$strip } from "./MarkdownParser$strip";
+import { MarkdownParser$stripComments } from "./MarkdownParser$stripComments";
+import { MarkdownRow } from "./MarkdownRow";
 
 export function MarkdownParser$parse(source: string) {
     let blocks: MarkdownBlock[] = [];

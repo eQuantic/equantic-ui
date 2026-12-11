@@ -1,4 +1,17 @@
-import { $eq, BarChartLayout$hitTest, BarChartLayout$solve, BarChartLayout$tickOffset, BarChartLayout$ticks, Box, BoxStyle, BuildContext, Button, Canvas, CanvasPointer, CategoryAxis, ChartSeries, Column, CornerRadii, DataColumn, DataRow, DataTable, EdgeInsets, Flexible, GridTrack, Point, Positioned, Pressable, Rect, Row, SdkStrings, SizeValue, Stack, StatefulComponent, Text, UiComponent, ValueAxis, ValueTicks, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Canvas, CanvasPointer, Column, CornerRadii, EdgeInsets, Flexible, GridTrack, Point, Positioned, Pressable, Rect, Row, SizeValue, Stack, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { BarChartLayout$hitTest } from "./BarChartLayout$hitTest";
+import { BarChartLayout$solve } from "./BarChartLayout$solve";
+import { BarChartLayout$tickOffset } from "./BarChartLayout$tickOffset";
+import { BarChartLayout$ticks } from "./BarChartLayout$ticks";
+import { Button } from "./Button";
+import { CategoryAxis } from "./CategoryAxis";
+import { ChartSeries } from "./ChartSeries";
+import { DataColumn } from "./DataColumn";
+import { DataRow } from "./DataRow";
+import { DataTable } from "./DataTable";
+import { SdkStrings } from "./SdkStrings";
+import { ValueAxis } from "./ValueAxis";
+import { ValueTicks } from "./ValueTicks";
 
 export class BarChart extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Charts.BarChart';

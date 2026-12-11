@@ -1,4 +1,5 @@
-import { $eq, CodeSignatureParameter, TextRun } from "../runtime-exports";
+import { $eq, TextRun } from "../runtime-exports";
+import { CodeSignatureParameter } from "./CodeSignatureParameter";
 
 export function CodeSignatureCard$described(theme: any, parameter: CodeSignatureParameter) {
     let runs = [new TextRun(parameter.label, theme.textPrimary)];

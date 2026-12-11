@@ -1,4 +1,12 @@
-import { $eq, Box, BoxStyle, CodeBlock$CodeMetrics, CodeGoTo, CodeGoToView$entry, CodeGoToView$lists, CodeGoToView$pageRows, CodeGoToView$panel, CodeGoToView$title, Column, EdgeInsets, SdkStrings, SizeValue, Text } from "../runtime-exports";
+import { $eq, Box, BoxStyle, Column, EdgeInsets, SizeValue, Text } from "../runtime-exports";
+import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
+import { CodeGoTo } from "./CodeGoTo";
+import { CodeGoToView$entry } from "./CodeGoToView$entry";
+import { CodeGoToView$lists } from "./CodeGoToView$lists";
+import { CodeGoToView$pageRows } from "./CodeGoToView$pageRows";
+import { CodeGoToView$panel } from "./CodeGoToView$panel";
+import { CodeGoToView$title } from "./CodeGoToView$title";
+import { SdkStrings } from "./SdkStrings";
 
 export function CodeGoToView$list(theme: any, metrics: CodeBlock$CodeMetrics, goTo: CodeGoTo, width: number, top: number, pick: (int: number) => void) {
     let entries = goTo.entries;

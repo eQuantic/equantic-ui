@@ -1,4 +1,10 @@
-import { $eq, CellRef, SheetCellSnapshot, SheetSpans, SheetStep, SheetValue, SheetValueReader } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CellRef } from "./CellRef";
+import { SheetCellSnapshot } from "./SheetCellSnapshot";
+import { SheetSpans } from "./SheetSpans";
+import { SheetStep } from "./SheetStep";
+import { SheetValue } from "./SheetValue";
+import { SheetValueReader } from "./SheetValueReader";
 
 export class SheetDocument {
     constructor(rows: number = 1000, cols: number = 26) {

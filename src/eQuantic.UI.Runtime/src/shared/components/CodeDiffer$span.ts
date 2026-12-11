@@ -1,4 +1,5 @@
-import { CodePosition, CodeRange } from "../runtime-exports";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
 
 export function CodeDiffer$span(texts: string[], lines: number[], columns: number[], from: number, to: number, end: CodePosition) {
     let start = from < texts.length ? new CodePosition(lines[from], columns[from]) : end;

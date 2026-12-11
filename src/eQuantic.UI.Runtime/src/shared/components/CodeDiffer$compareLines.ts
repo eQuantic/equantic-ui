@@ -1,4 +1,8 @@
-import { $eq, CodeDiffer$diff, CodeDiffer$idsOf, CodeDiffer$innerChanges, CodeLineChange } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeDiffer$diff } from "./CodeDiffer$diff";
+import { CodeDiffer$idsOf } from "./CodeDiffer$idsOf";
+import { CodeDiffer$innerChanges } from "./CodeDiffer$innerChanges";
+import { CodeLineChange } from "./CodeLineChange";
 
 export function CodeDiffer$compareLines(original: string[], modified: string[]) {
     let ids: any = $eq.collections.dictionary<string, number>();

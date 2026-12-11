@@ -1,4 +1,5 @@
-import { $eq, MermaidGraph } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { MermaidGraph } from "./MermaidGraph";
 
 export function MermaidLayout$sortByNeighbors(rankOrder: number[], graph: MermaidGraph, index: any, position: number[], byPredecessors: boolean) {
     let sums = new Array(rankOrder.length).fill(0);

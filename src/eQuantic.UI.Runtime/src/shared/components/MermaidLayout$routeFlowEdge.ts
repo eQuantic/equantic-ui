@@ -1,4 +1,10 @@
-import { $eq, MermaidArrowhead, MermaidEdge, MermaidLabel, MermaidLayout$addCurve, MermaidPlacedNode, MermaidScene } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { MermaidArrowhead } from "./MermaidArrowhead";
+import { MermaidEdge } from "./MermaidEdge";
+import { MermaidLabel } from "./MermaidLabel";
+import { MermaidLayout$addCurve } from "./MermaidLayout$addCurve";
+import { MermaidPlacedNode } from "./MermaidPlacedNode";
+import { MermaidScene } from "./MermaidScene";
 
 export function MermaidLayout$routeFlowEdge(scene: MermaidScene, vertical: boolean, from: MermaidPlacedNode, to: MermaidPlacedNode, edge: MermaidEdge) {
     let x0 = null;

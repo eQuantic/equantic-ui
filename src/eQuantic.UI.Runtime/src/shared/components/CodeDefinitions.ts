@@ -1,4 +1,11 @@
-import { $CodeDefinitionKindValue, $eq, CancellationToken, CancellationTokenSource, CodeDocument, CodeEditorController, CodeLocation, CodePosition, CodeRange, ProviderRequest$cancel, UiThread$run } from "../runtime-exports";
+import { $CodeDefinitionKindValue, $eq, CancellationToken, CancellationTokenSource } from "../runtime-exports";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeLocation } from "./CodeLocation";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
+import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
+import { UiThread$run } from "./UiThread$run";
 
 export class CodeDefinitions {
     constructor(editor: CodeEditorController) {

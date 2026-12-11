@@ -1,4 +1,5 @@
-import { $DensityValue, Box, BoxStyle, BuildContext, ControlMetrics$atDensity, CornerRadii, Draggable, Positioned, Pressable, SelectionControlsTheme, Sizing, Stack, StatelessComponent } from "../runtime-exports";
+import { $DensityValue, Box, BoxStyle, BuildContext, CornerRadii, Draggable, Positioned, Pressable, SelectionControlsTheme, Sizing, Stack, StatelessComponent } from "../runtime-exports";
+import { ControlMetrics$atDensity } from "./ControlMetrics$atDensity";
 
 export class Switch extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Switch';

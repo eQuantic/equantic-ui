@@ -1,4 +1,5 @@
-import { $eq, MarkdownBulletMatch } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { MarkdownBulletMatch } from "./MarkdownBulletMatch";
 
 export function MarkdownParser$bulletOf(line: string) {
     let t = $eq.text.trimStart(line);

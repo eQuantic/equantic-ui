@@ -1,4 +1,5 @@
-import { $eq, MarkdownParser$strip } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { MarkdownParser$strip } from "./MarkdownParser$strip";
 
 export function MarkdownParser$slug(text: string) {
     let plain = $eq.text.toLower(MarkdownParser$strip(text), true);

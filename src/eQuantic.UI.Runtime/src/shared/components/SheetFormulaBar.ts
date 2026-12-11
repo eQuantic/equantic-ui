@@ -1,4 +1,8 @@
-import { $KeyboardConventionValue, $PointerPhaseValue, CodeGrid, Point, Rect, SheetController, SheetKeymap$handle, SheetKeymap$isModifierKey, TextReading } from "../runtime-exports";
+import { $KeyboardConventionValue, $PointerPhaseValue, Point, Rect, TextReading } from "../runtime-exports";
+import { CodeGrid } from "./CodeGrid";
+import { SheetController } from "./SheetController";
+import { SheetKeymap$handle } from "./SheetKeymap$handle";
+import { SheetKeymap$isModifierKey } from "./SheetKeymap$isModifierKey";
 
 export class SheetFormulaBar {
     constructor(sheet: SheetController) {

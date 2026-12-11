@@ -1,4 +1,17 @@
-import { $CodeDefinitionKindValue, $CodeGoToModeValue, $eq, CancellationToken, CancellationTokenSource, CodeChange, CodeDocument, CodeEditorController, CodeFuzzyMatch, CodeGoToEntry, CodeGoToLine, CodeGoToNotFound, CodeLocation, CodePosition, CodeRange, CodeSymbol, ProviderRequest$cancel, Rect, UiThread$run } from "../runtime-exports";
+import { $CodeDefinitionKindValue, $CodeGoToModeValue, $eq, CancellationToken, CancellationTokenSource, Rect } from "../runtime-exports";
+import { CodeChange } from "./CodeChange";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeFuzzyMatch } from "./CodeFuzzyMatch";
+import { CodeGoToEntry } from "./CodeGoToEntry";
+import { CodeGoToLine } from "./CodeGoToLine";
+import { CodeGoToNotFound } from "./CodeGoToNotFound";
+import { CodeLocation } from "./CodeLocation";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
+import { CodeSymbol } from "./CodeSymbol";
+import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
+import { UiThread$run } from "./UiThread$run";
 
 export class CodeGoTo {
     constructor(editor: CodeEditorController) {

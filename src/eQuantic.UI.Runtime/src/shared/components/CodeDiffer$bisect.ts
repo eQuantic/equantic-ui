@@ -1,4 +1,5 @@
-import { CodeDiffer$diff, CodeDiffer$maxRounds } from "../runtime-exports";
+import { CodeDiffer$diff } from "./CodeDiffer$diff";
+import { CodeDiffer$maxRounds } from "./CodeDiffer$maxRounds";
 
 export function CodeDiffer$bisect(a: number[], aLo: number, aHi: number, b: number[], bLo: number, bHi: number, removed: boolean[], added: boolean[]) {
     let n = aHi - aLo | 0;

@@ -1,4 +1,5 @@
-import { $eq, FieldRule } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { FieldRule } from "./FieldRule";
 
 export function Rules$range(min: number, max: number, message: string | null = null) {
     return new FieldRule(message ?? `Enter a number between ${$eq.text.format(min, null)} and ${$eq.text.format(max, null)}.`, (value: string) => {

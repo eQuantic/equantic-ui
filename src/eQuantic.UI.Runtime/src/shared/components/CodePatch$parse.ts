@@ -1,4 +1,10 @@
-import { $eq, CodePatch$gitHeaderPaths, CodePatch$header, CodePatch$pathOf, CodePatch$readHunk, CodePatchFile, CodePatchHunk } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodePatch$gitHeaderPaths } from "./CodePatch$gitHeaderPaths";
+import { CodePatch$header } from "./CodePatch$header";
+import { CodePatch$pathOf } from "./CodePatch$pathOf";
+import { CodePatch$readHunk } from "./CodePatch$readHunk";
+import { CodePatchFile } from "./CodePatchFile";
+import { CodePatchHunk } from "./CodePatchHunk";
 
 export function CodePatch$parse(text: string) {
     const close = () => {

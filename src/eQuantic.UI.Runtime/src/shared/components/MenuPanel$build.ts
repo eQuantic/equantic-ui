@@ -1,4 +1,6 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, ControlMetrics$height, CornerRadii, EdgeInsets, Icon, IconGlyph, MenuItem, MenuTheme, Pressable, Row, SizeValue, StyleDiff, Text, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, MenuTheme, Pressable, Row, SizeValue, StyleDiff, Text, VisualNode } from "../runtime-exports";
+import { ControlMetrics$height } from "./ControlMetrics$height";
+import { MenuItem } from "./MenuItem";
 
 export function MenuPanel$build(context: BuildContext, items: MenuItem[], open: boolean, highlight: number, choose: (int: number) => void, style: MenuTheme | null, itemBuilder: ((value: number) => VisualNode) | null) {
     let theme = context.theme;

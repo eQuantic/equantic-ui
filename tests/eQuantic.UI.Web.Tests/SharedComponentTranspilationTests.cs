@@ -246,32 +246,39 @@ public class SharedComponentTranspilationTests
     }
 
     /// <summary>
-    /// A library module whose class EXTENDS another module of the library imports that base from the
-    /// base's own module, and everything else through <c>runtime-exports</c> as before. The aggregator
-    /// re-exports the barrel, and a re-export is defined only once the module it names has finished
-    /// loading (vitest's module runner does it statement by statement), so a class evaluated while the
-    /// barrel is still loading reads its base off the aggregator as <c>undefined</c>. The code editor's
-    /// languages never met it, because eqc imports a type of their own engine from its module
-    /// (<c>CSharpLanguage</c> from <c>./CurlyBraceLanguage</c>); the element engine's types live in the
-    /// vocabulary's namespace, which eqc routes to the runtime, so <c>ComponentElement</c> and
-    /// <c>NodeElement</c> read <c>Element</c> through the aggregator, and every spec that entered through
-    /// the barrel failed to load. A base already imported from its module is left as it is. A generic class's header
-    /// names its type parameters before <c>extends</c> (#1845), and <c>GestureRecognizerFactoryWithHandlers&lt;T&gt;</c>
-    /// read its base off the barrel until the match took them (#1563).
+    /// A library module imports every other module of the library from that module's own file, and what the runtime
+    /// itself provides through <c>runtime-exports</c> as before (#2196). The set the Server builds splits the library
+    /// into entries, so a twin that took its sibling through the aggregator would pull every module the aggregator
+    /// re-exports, and a sibling the aggregator leaves out would not be there to take. A name a module of the runtime's
+    /// own source owns (the lowering of a deferred node kind, which the aggregator does not re-export) is taken from that
+    /// module. A module that EXTENDS a sibling needs it from its file for one more reason: the aggregator re-exports
+    /// the barrel, and a re-export is defined only once the module it names has finished loading (vitest's module runner
+    /// does it statement by statement), so a class evaluated while the barrel is still loading reads its base off the
+    /// aggregator as <c>undefined</c>. A name a module already imports from its own file is left as it is.
     /// </summary>
-    private static string BaseFromItsModule(string typeScript, IReadOnlySet<string> library)
+    private static string ImportsFromTheirModules(string typeScript, string self, IReadOnlySet<string> library,
+        IReadOnlyList<TwinModules.OwnerModule> owners, IReadOnlyDictionary<string, string> bases)
     {
-        var extends = Regex.Match(typeScript, @"export (?:abstract )?class \w+(?:<[^>]*>)? extends (\w+)");
-        if (!extends.Success || !library.Contains(extends.Groups[1].Value)) return typeScript;
-        var baseName = extends.Groups[1].Value;
         var import = Regex.Match(typeScript, @"^import \{ ([^}]*) \} from ""\.\./runtime-exports"";", RegexOptions.Multiline);
         if (!import.Success) return typeScript;
         var names = import.Groups[1].Value.Split(", ");
-        if (!names.Contains(baseName)) return typeScript;
-        var others = names.Where(name => name != baseName).ToList();
-        var rewritten = (others.Count > 0 ? $"import {{ {string.Join(", ", others)} }} from \"../runtime-exports\";\n" : "")
-            + $"import {{ {baseName} }} from \"./{baseName}\";";
-        return typeScript.Remove(import.Index, import.Length).Insert(import.Index, rewritten);
+        // A class a module's own class is the base of stays on the aggregator: that class reads this module's at its own
+        // definition, so a file import in both directions evaluates one before the other has defined its class when the
+        // cycle is entered from the base's side, and the aggregator's binding is read when the body runs.
+        bool ExtendsSelf(string name)
+        {
+            for (var current = name; bases.TryGetValue(current, out var parent); current = parent)
+                if (parent == self) return true;
+            return false;
+        }
+        var siblings = names.Where(name => name != self && library.Contains(name) && !ExtendsSelf(name)).ToList();
+        var owned = names.Where(name => owners.Any(owner => owner.Exports.Contains(name))).ToList();
+        var others = names.Except(siblings).Except(owned).ToList();
+        var lines = new List<string>();
+        if (others.Count > 0) lines.Add($"import {{ {string.Join(", ", others)} }} from \"../runtime-exports\";");
+        lines.AddRange(siblings.Select(name => $"import {{ {name} }} from \"./{name}\";"));
+        lines.AddRange(owned.Select(name => $"import {{ {name} }} from \"../{Path.GetFileName(owners.First(owner => owner.Exports.Contains(name)).Module)}\";"));
+        return typeScript.Remove(import.Index, import.Length).Insert(import.Index, string.Join("\n", lines));
     }
 
     /// <summary>Where the library's modules are committed, embedded in the runtime, each with its map.</summary>
@@ -280,7 +287,11 @@ public class SharedComponentTranspilationTests
 
     /// <summary>Every shared module the pipeline writes, with the C# file it came from: what a test
     /// that reads a module's map needs beside its text (LambdaStatementMapTests).</summary>
-    internal static IReadOnlyList<(string SourcePath, CompilationResult Result)> TranspiledSharedComponents()
+    internal static IReadOnlyList<(string SourcePath, CompilationResult Result)> TranspiledSharedComponents() =>
+        Transpile().Modules;
+
+    /// <summary>The same modules with the compilation they were written from, which the set's entries are read from.</summary>
+    private static (Compilation Compilation, IReadOnlyList<(string SourcePath, CompilationResult Result)> Modules) Transpile()
     {
         var root = RepoRoot();
         var sourcePaths = SharedModelSources()
@@ -357,7 +368,7 @@ public class SharedComponentTranspilationTests
                 modules.Add((path, result));
             }
         }
-        return modules;
+        return (compilation, modules);
     }
 
     /// <summary>
@@ -626,7 +637,7 @@ public class SharedComponentTranspilationTests
     [Fact]
     public void SharedComponents_TranspiledFixtures_MatchCommittedModules()
     {
-        var transpiled = TranspiledSharedComponents();
+        var (compilation, transpiled) = Transpile();
         var modules = transpiled.ToDictionary(module => module.Result.ComponentName, module => module.Result.TypeScript);
 
         // ONE committed copy per module, and which one it is follows from what the module IS.
@@ -657,8 +668,15 @@ public class SharedComponentTranspilationTests
             .Where(module => library.Contains(Path.GetFullPath(module.SourcePath)))
             .Select(module => module.Result.ComponentName)
             .ToHashSet();
-        string Embedded(string typeScript) =>
-            BaseFromItsModule(typeScript.Replace("from \"@equantic/runtime\"", "from \"../runtime-exports\""), embeddedNames);
+        var set = TwinModules.Read(RepoRoot(), compilation,
+            transpiled.Where(module => embeddedNames.Contains(module.Result.ComponentName)).ToList());
+        var extendsRegex = new Regex(@"export (?:abstract )?class \w+(?:<[^>]*>)? extends (\w+)");
+        var bases = transpiled.Where(module => embeddedNames.Contains(module.Result.ComponentName))
+            .Select(module => (Name: module.Result.ComponentName, Match: extendsRegex.Match(module.Result.TypeScript)))
+            .Where(module => module.Match.Success && embeddedNames.Contains(module.Match.Groups[1].Value))
+            .ToDictionary(module => module.Name, module => module.Match.Groups[1].Value);
+        string Embedded(string name, string typeScript) =>
+            ImportsFromTheirModules(typeScript.Replace("from \"@equantic/runtime\"", "from \"../runtime-exports\""), name, embeddedNames, set.Owners, bases);
         // And every library module's MAP beside it: the Server's build composes the bundle's map with
         // these, so a frame inside the SDK is named by its C# (#1108). A module with no mapping (a
         // record's, which eqc writes on one line) has none.
@@ -671,16 +689,23 @@ public class SharedComponentTranspilationTests
         // `export const` shipped in the served runtime.
         var typeOnly = transpiled.Where(module => module.Result.IsInterfaceTwin)
             .Select(module => module.Result.ComponentName).ToHashSet(StringComparer.Ordinal);
-        // The BARREL: what the library exports is what the library CONTAINS. Hand-keeping the
+        // The BARREL: what the library exports is what the library CONTAINS, but for the family the core does not carry
+        // (`TwinModules`: the code editor's engine and the components built on it), which the runtime's set holds in
+        // entries of their own (#2196). Hand-keeping the
         // roster in runtime-exports.ts had already fallen thirteen components behind — Table,
         // Select, Toast and friends transpiled, embedded, and could not be imported.
         var barrel = "// GENERATED by SharedComponentTranspilationTests — the shared library IS its\n"
             + "// directory, so this file is written from it rather than kept by hand.\n"
-            + string.Concat(embeddedNames.OrderBy(name => name, StringComparer.Ordinal)
+            + string.Concat(embeddedNames.Where(name => !set.OutOfBarrel.Contains(name)).OrderBy(name => name, StringComparer.Ordinal)
                 .Select(name => typeOnly.Contains(name)
                     ? $"export type {{ {name} }} from './{name}';\n"
                     : $"export {{ {name} }} from './{name}';\n"));
         var barrelPath = Path.Combine(embeddedDir, "index.ts");
+        // The set the Server builds from the modules (#2196): each twin's entry, which the barrel leaves out, and the
+        // modules of the runtime's own source that own a lowering the barrel does not re-export. Written beside the
+        // barrel it is read with.
+        var modulesPath = Path.Combine(embeddedDir, "modules.generated.json");
+        var modulesJson = set.ToJson();
 
         if (Environment.GetEnvironmentVariable("EQ_UPDATE_TRANSPILED") == "1")
         {
@@ -689,13 +714,14 @@ public class SharedComponentTranspilationTests
             foreach (var (name, typeScript) in modules)
             {
                 if (embeddedNames.Contains(name))
-                    File.WriteAllText(Path.Combine(embeddedDir, $"{name}.ts"), Embedded(typeScript));
+                    File.WriteAllText(Path.Combine(embeddedDir, $"{name}.ts"), Embedded(name, typeScript));
                 else
                     File.WriteAllText(Path.Combine(fixtureDir, $"{name}.ts"), typeScript);
             }
             foreach (var stale in Directory.GetFiles(embeddedDir, "*.ts.map")) File.Delete(stale);
             foreach (var (name, map) in maps) File.WriteAllText(Path.Combine(embeddedDir, $"{name}.ts.map"), map);
             File.WriteAllText(barrelPath, barrel);
+            File.WriteAllText(modulesPath, modulesJson);
             return;
         }
 
@@ -703,11 +729,15 @@ public class SharedComponentTranspilationTests
             "every component the library declares must be importable from the runtime — regenerate "
             + "with EQ_UPDATE_TRANSPILED=1");
 
+        File.ReadAllText(modulesPath).Should().Be(modulesJson,
+            "the Server builds the runtime's set from this file, so it must say what the library holds now — regenerate "
+            + "with EQ_UPDATE_TRANSPILED=1");
+
         foreach (var (name, typeScript) in modules)
         {
             var isLibrary = embeddedNames.Contains(name);
             var path = Path.Combine(isLibrary ? embeddedDir : fixtureDir, $"{name}.ts");
-            var expected = isLibrary ? Embedded(typeScript) : typeScript;
+            var expected = isLibrary ? Embedded(name, typeScript) : typeScript;
 
             File.Exists(path).Should().BeTrue(
                 $"the runtime executes the transpiled {name} in vitest — generate once with EQ_UPDATE_TRANSPILED=1");

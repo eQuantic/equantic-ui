@@ -1,4 +1,8 @@
-import { $eq, ChartSeries, ValueAxis, ValueScale$fixed, ValueScale$nice } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { ChartSeries } from "./ChartSeries";
+import { ValueAxis } from "./ValueAxis";
+import { ValueScale$fixed } from "./ValueScale$fixed";
+import { ValueScale$nice } from "./ValueScale$nice";
 
 export function BarChartLayout$ticks(series: ChartSeries[], visible: boolean[], categoryCount: number, layout: string, axis: ValueAxis) {
     if ((axis.min != null) && (axis.max != null)) return ValueScale$fixed($eq.nullable.value(axis.min), $eq.nullable.value(axis.max), axis.ticks);

@@ -1,4 +1,5 @@
-import { $eq, SortPlacement$depthRange } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { SortPlacement$depthRange } from "./SortPlacement$depthRange";
 
 export function SortPlacement$depths(wants: number, above: number | null, below: number | null) {
     let [shallowest, deepest] = SortPlacement$depthRange(above, below);

@@ -1,4 +1,8 @@
-import { $eq, CellRef, SheetDocument, SheetRange, TsvCodec$escape } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CellRef } from "./CellRef";
+import { SheetDocument } from "./SheetDocument";
+import { SheetRange } from "./SheetRange";
+import { TsvCodec$escape } from "./TsvCodec$escape";
 
 export function TsvCodec$serialize(document: SheetDocument, range: SheetRange) {
     let rows: string[] = [];

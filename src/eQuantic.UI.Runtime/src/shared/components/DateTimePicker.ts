@@ -1,4 +1,6 @@
-import { $eq, BuildContext, DateOnly, DatePicker, DateTime, DevelopmentNotices, Flexible, Row, SizeValue, StatefulComponent, TimeOnly, TimePicker, UiComponent } from "../runtime-exports";
+import { $eq, BuildContext, DateOnly, DateTime, DevelopmentNotices, Flexible, Row, SizeValue, StatefulComponent, TimeOnly, UiComponent } from "../runtime-exports";
+import { DatePicker } from "./DatePicker";
+import { TimePicker } from "./TimePicker";
 
 export class DateTimePicker extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.DateTimePicker';

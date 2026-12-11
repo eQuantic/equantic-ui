@@ -1,4 +1,7 @@
-import { $eq, MermaidLayout$lineThickness, MermaidScene, MermaidSegment } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { MermaidLayout$lineThickness } from "./MermaidLayout$lineThickness";
+import { MermaidScene } from "./MermaidScene";
+import { MermaidSegment } from "./MermaidSegment";
 
 export function MermaidLayout$addSegment(scene: MermaidScene, x0: number, y0: number, x1: number, y1: number) {
     if (x0 === x1 && y0 === y1) return;

@@ -91,7 +91,8 @@ export {
 } from './vocabulary';
 export { CameraPreview } from './camera-preview-node';
 export { Canvas } from './canvas-node';
-export { CodeSurface } from './code-surface-node';
+// The code surface's node class is not here: its module owns the surface's lowering, and a page that builds no code
+// editor never loads either (#2196). Its twins import it from its file, and a page's module from the set's entry of it.
 export { CustomMultiChildLayout, CustomSingleChildLayout } from './custom-layout-nodes';
 export { LayoutBuilder } from './layout-builder-node';
 export { Listener } from './listener-node';

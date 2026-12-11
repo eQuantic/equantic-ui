@@ -1,4 +1,6 @@
-import { $GestureDispositionValue, GestureArena, GestureArenaPointer } from "../runtime-exports";
+import { $GestureDispositionValue } from "../runtime-exports";
+import { GestureArena } from "./GestureArena";
+import { GestureArenaPointer } from "./GestureArenaPointer";
 
 export class GestureArenaEntry {
     constructor(arena: GestureArena, pointer: GestureArenaPointer, member: any) {

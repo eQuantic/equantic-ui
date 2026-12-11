@@ -1,4 +1,8 @@
-import { $eq, MarkdownParser$addLinkRuns, MarkdownParser$flushText, MarkdownParser$matchLink, MarkdownRun } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { MarkdownParser$addLinkRuns } from "./MarkdownParser$addLinkRuns";
+import { MarkdownParser$flushText } from "./MarkdownParser$flushText";
+import { MarkdownParser$matchLink } from "./MarkdownParser$matchLink";
+import { MarkdownRun } from "./MarkdownRun";
 
 export function MarkdownParser$inline(text: string): MarkdownRun[] {
     let runs: MarkdownRun[] = [];

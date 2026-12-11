@@ -1,4 +1,4 @@
-import { SortPlacement$tiltPerSpeed } from "../runtime-exports";
+import { SortPlacement$tiltPerSpeed } from "./SortPlacement$tiltPerSpeed";
 
 export function SortPlacement$tilt(across: number, milliseconds: number, most: number) {
     if (milliseconds <= 0) return null;

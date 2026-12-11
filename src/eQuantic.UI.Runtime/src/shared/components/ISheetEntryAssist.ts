@@ -1,4 +1,6 @@
-import { CellRef, CodeRange, SheetReferenceMark } from "../runtime-exports";
+import { CellRef } from "./CellRef";
+import { CodeRange } from "./CodeRange";
+import { SheetReferenceMark } from "./SheetReferenceMark";
 
 export interface ISheetEntryAssist {
     readonly language: any;

@@ -1,4 +1,4 @@
-import { ValueTicks } from "../runtime-exports";
+import { ValueTicks } from "./ValueTicks";
 
 export function ValueScale$nice(low: number, high: number, target: number) {
     if (target < 2) target = 2;

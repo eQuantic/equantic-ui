@@ -1,4 +1,16 @@
-import { $eq, MermaidArrowhead, MermaidGraph, MermaidLabel, MermaidLayout$addSegment, MermaidLayout$labelWidth, MermaidLayout$lifelineTop, MermaidLayout$margin, MermaidLayout$messageGap, MermaidLayout$nodeHeight, MermaidLayout$participantGap, MermaidPlacedNode, MermaidScene } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { MermaidArrowhead } from "./MermaidArrowhead";
+import { MermaidGraph } from "./MermaidGraph";
+import { MermaidLabel } from "./MermaidLabel";
+import { MermaidLayout$addSegment } from "./MermaidLayout$addSegment";
+import { MermaidLayout$labelWidth } from "./MermaidLayout$labelWidth";
+import { MermaidLayout$lifelineTop } from "./MermaidLayout$lifelineTop";
+import { MermaidLayout$margin } from "./MermaidLayout$margin";
+import { MermaidLayout$messageGap } from "./MermaidLayout$messageGap";
+import { MermaidLayout$nodeHeight } from "./MermaidLayout$nodeHeight";
+import { MermaidLayout$participantGap } from "./MermaidLayout$participantGap";
+import { MermaidPlacedNode } from "./MermaidPlacedNode";
+import { MermaidScene } from "./MermaidScene";
 
 export function MermaidLayout$solveSequence(graph: MermaidGraph) {
     let scene = new MermaidScene();

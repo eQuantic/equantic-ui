@@ -1,4 +1,6 @@
-import { $eq, $SizeVariantValue, BuildContext, SdkStrings, StatefulComponent, TextInput, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, BuildContext, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { SdkStrings } from "./SdkStrings";
+import { TextInput } from "./TextInput";
 
 export class NumberInput extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.NumberInput';

@@ -1,4 +1,10 @@
-import { $eq, Box, BoxStyle, BuildContext, CodeBlock$CodeMetrics, CodeHoverCard$mark, CodeHoverCard$problem, CodeHoverCard$said, CodeHoverSession, CodeNoteBuilder, SizeValue, Text, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, SizeValue, Text, VisualNode } from "../runtime-exports";
+import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
+import { CodeHoverCard$mark } from "./CodeHoverCard$mark";
+import { CodeHoverCard$problem } from "./CodeHoverCard$problem";
+import { CodeHoverCard$said } from "./CodeHoverCard$said";
+import { CodeHoverSession } from "./CodeHoverSession";
+import { CodeNoteBuilder } from "./CodeNoteBuilder";
 
 export function CodeHoverCard$build(context: BuildContext, hover: CodeHoverSession, metrics: CodeBlock$CodeMetrics, viewWidth: number): [VisualNode, number, number] {
     let theme = context.theme;

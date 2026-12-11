@@ -1,4 +1,17 @@
-import { $eq, MermaidGraph, MermaidLayout$labelChipWidth, MermaidLayout$margin, MermaidLayout$markBackEdges, MermaidLayout$nodeHeightOf, MermaidLayout$nodeWidth, MermaidLayout$rankGap, MermaidLayout$reposition, MermaidLayout$routeFlowEdge, MermaidLayout$siblingGap, MermaidLayout$sortByNeighbors, MermaidPlacedNode, MermaidScene } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { MermaidGraph } from "./MermaidGraph";
+import { MermaidLayout$labelChipWidth } from "./MermaidLayout$labelChipWidth";
+import { MermaidLayout$margin } from "./MermaidLayout$margin";
+import { MermaidLayout$markBackEdges } from "./MermaidLayout$markBackEdges";
+import { MermaidLayout$nodeHeightOf } from "./MermaidLayout$nodeHeightOf";
+import { MermaidLayout$nodeWidth } from "./MermaidLayout$nodeWidth";
+import { MermaidLayout$rankGap } from "./MermaidLayout$rankGap";
+import { MermaidLayout$reposition } from "./MermaidLayout$reposition";
+import { MermaidLayout$routeFlowEdge } from "./MermaidLayout$routeFlowEdge";
+import { MermaidLayout$siblingGap } from "./MermaidLayout$siblingGap";
+import { MermaidLayout$sortByNeighbors } from "./MermaidLayout$sortByNeighbors";
+import { MermaidPlacedNode } from "./MermaidPlacedNode";
+import { MermaidScene } from "./MermaidScene";
 
 export function MermaidLayout$solveFlowchart(graph: MermaidGraph) {
     let count = graph.nodes.length;

@@ -1,4 +1,4 @@
-import { GestureRecognizer } from "../runtime-exports";
+import { GestureRecognizer } from "./GestureRecognizer";
 import { GestureRecognizerFactory } from "./GestureRecognizerFactory";
 
 export class GestureRecognizerFactoryWithHandlers<T extends GestureRecognizer> extends GestureRecognizerFactory {

@@ -1,4 +1,6 @@
-import { $eq, $MainAlignValue, Badge, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, NavigationTheme, NavItem, Pressable, SizeValue, StatelessComponent, StyleDiff, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $MainAlignValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, NavigationTheme, Pressable, SizeValue, StatelessComponent, StyleDiff, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { Badge } from "./Badge";
+import { NavItem } from "./NavItem";
 
 export class NavigationRail extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.NavigationRail';
