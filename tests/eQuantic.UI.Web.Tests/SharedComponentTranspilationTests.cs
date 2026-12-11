@@ -27,7 +27,7 @@ public class SharedComponentTranspilationTests
     /// never reach runtime.js, and fail only in the browser with "does not provide an export named
     /// X" — so the set is discovered, and adding a component to the library is the whole ceremony.
     /// </summary>
-    private static string[] SharedSources() =>
+    internal static string[] SharedSources() =>
         Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Components"), "*.cs")
             // The chart library is the second shared library, runtime-provided the same way
             // (docs/CHARTS-PLAN.md): its directory IS its roster too.
@@ -44,7 +44,7 @@ public class SharedComponentTranspilationTests
     /// reconciler, is exactly the thing this framework exists not to do, so it transpiles with
     /// everything else and the same emission runs on both targets.
     /// </summary>
-    private static string[] SharedModelSources() =>
+    internal static string[] SharedModelSources() =>
         EngineSources(RepoRoot())
             .Concat(TranspiledPrimitivesFolders.SelectMany(folder =>
                 Directory.GetFiles(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Primitives", folder), "*.cs")))

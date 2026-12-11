@@ -2,8 +2,9 @@
  * The web half of the C# `DropZone` and `DragItem` (#2117): an item carried over an area and dropped wherever in it
  * the person lets go, a scheduler's event moved to another time and another day.
  *
- * The pointer's lifecycle is the gesture core's (`pointer-gesture.ts`), and the copy, its look, the edge scroll and the
- * one live region are the sortable controller's (`sortable.ts`): this module only says what a carry over a zone MEANS.
+ * The pointer's lifecycle is the gesture core's (`pointer-gesture.ts`), and the carry itself, the copy, its look, the
+ * edge scroll, the keys and the one live region, is the sortable list's too (`carry.ts`): this module only says what a
+ * carry over a zone MEANS.
  * A mouse picks an item up past a few pixels, so a press that does not travel still presses it; a finger after holding
  * it still, so a swipe still scrolls. A copy of the item follows the pointer and the item is dimmed in place. Over a
  * zone of the same group the place is the item's top-start corner where the pointer carries it, measured from the
@@ -24,48 +25,40 @@
  * event on the zone's element, which the lowering turns into the C# callback. The controller never applies a drop: the
  * place is the app's, and the next build shows where the item went.
  */
-import { SortPlacement } from '../shared/components/SortPlacement';
 import { SortWords } from '../shared/components/SortWords';
 import { ZonePlacement } from '../shared/components/ZonePlacement';
 import { Point, Rect, Size, ZoneAnnouncements, ZoneDrop } from '../shared/value-types';
-import { followPointer, pointerDownDelegate } from './pointer-gesture';
-import { readsRightToLeft } from './reading-direction';
-import { holdShortcuts } from './shortcuts';
 import {
   announce,
+  carryByPointer,
+  CarryController,
   FIELD,
-  holdSpaceRelease,
+  followItem,
+  Instructions,
   keepDimmed,
-  lift,
-  lookOf,
-  prefersReducedMotion,
-  scrollerOf,
-} from './sortable';
+  KeyboardCarry,
+} from './carry';
+import { readsRightToLeft } from './reading-direction';
+import { lookOf } from './sortable';
 
-const delegate = pointerDownDelegate(onPointerDown);
-let keyboardInstalled = false;
+const controller = new CarryController({
+  onPointerDown,
+  onKeyDown,
+  describe,
+  release: () => instructions.remove(),
+});
+const instructions = new Instructions('eq-zone-instructions');
 
 /** The marks a copy of an item drops, so nothing in it is a zone or an item of its own. */
 const MARKS = ['data-eq-zone', 'data-eq-zone-item'] as const;
 const LIFTED = 'data-eq-zone-lifted';
 
 export function installDropZoneController(): void {
-  delegate.install();
-  if (keyboardInstalled || typeof document === 'undefined') return;
-  keyboardInstalled = true;
-  document.addEventListener('keydown', onKeyDown);
-  document.addEventListener('focusin', describe);
+  controller.install();
 }
 
 export function resetDropZoneController(): void {
-  delegate.reset();
-  if (typeof document === 'undefined') return;
-  keyboardInstalled = false;
-  document.removeEventListener('keydown', onKeyDown);
-  document.removeEventListener('focusin', describe);
-  carrying?.cancel();
-  instructions?.remove();
-  instructions = null;
+  controller.reset();
 }
 
 /** The zone an item belongs to: the nearest one ABOVE it. */
@@ -155,140 +148,39 @@ function onPointerDown(down: PointerEvent): void {
   const group = source.getAttribute('data-eq-zone') ?? '';
   const id = item.getAttribute('data-eq-zone-item') ?? '';
   const from = source.getAttribute('data-eq-zone-id') ?? '';
-  const host = document;
   // Where the press took hold of the item, which its corner keeps from the pointer however far it is carried.
   const box = item.getBoundingClientRect();
   const size = new Size(box.width, box.height);
   const grab = { x: down.clientX - box.left, y: down.clientY - box.top };
-  let copy: HTMLElement | null = null;
-  let landing: { zone: HTMLElement; drop: ZoneDrop } | null = null;
-  let pointer = { x: down.clientX, y: down.clientY };
-  let frame = 0;
-  let movedAt = performance.now();
-  const leans = !prefersReducedMotion();
-  // One carry, one look: the theme's, the look a sortable's carried item has.
-  const look = lookOf(source);
 
   // The guard is asked once per place, not once per move: a place is its zone and its snapped corner.
   let asked: { zone: HTMLElement; drop: ZoneDrop; accepted: boolean } | null = null;
-  const scrollers = new Map<HTMLElement, HTMLElement | null>();
 
-  /** Where the item would land under the pointer, offered to the zone's guard, and reported when it moves. */
-  const place = (): void => {
-    const zone = zoneUnder(pointer.x, pointer.y, group, source, item);
-    let next: { zone: HTMLElement; drop: ZoneDrop } | null = null;
-    if (zone) {
-      const drop = dropIn(
-        zone,
-        id,
-        from,
-        size,
-        pointer.x - grab.x,
-        pointer.y - grab.y,
-        pointer.x,
-        pointer.y,
-      );
-      if (!(asked && asked.zone === zone && same(asked.drop, drop)))
-        asked = { zone, drop, accepted: accepts(zone, drop) };
-      // The pointer moves within a place without asking again, and the place carries where it is now.
-      next = asked.accepted ? { zone, drop } : null;
-    }
-    if (landing && (!next || next.zone !== landing.zone)) report(landing.zone, null);
-    if (next && (!landing || landing.zone !== next.zone || !same(landing.drop, next.drop)))
-      report(next.zone, next.drop);
-    landing = next;
-  };
-
-  // The scroller under the pointer scrolls near its edge, and the place follows what it brings in.
-  const scroll = (): void => {
-    frame = requestAnimationFrame(scroll);
-    // A pointer that stopped lets the copy stand up again.
-    if (copy && leans && performance.now() - movedAt > SortPlacement.tiltRestMs)
-      copy.style.setProperty('rotate', '0deg');
-    const over = landing ? landing.zone : source;
-    if (!scrollers.has(over)) scrollers.set(over, scrollerOf(over));
-    const scroller = scrollers.get(over) ?? null;
-    if (!scroller) return;
-    const edges = scroller.getBoundingClientRect();
-    const downward = SortPlacement.edgeScroll(pointer.y, edges.top, edges.bottom);
-    const across = SortPlacement.edgeScroll(pointer.x, edges.left, edges.right);
-    if (downward === 0 && across === 0) return;
-    scroller.scrollBy(across, downward);
-    place();
-  };
-
-  const escape = (ev: KeyboardEvent): void => {
-    if (ev.key !== 'Escape') return;
-    // The carry's alone: a dialog's Escape around the zone must not answer it too.
-    ev.preventDefault();
-    ev.stopImmediatePropagation();
-    gesture.cancel();
-  };
-
-  // The keys are the carry's while the item is carried: an app's chord sits them out.
-  let releaseShortcuts = (): void => undefined;
-  let undim = (): void => undefined;
-
-  const end = (): void => {
-    cancelAnimationFrame(frame);
-    host.removeEventListener('keydown', escape, true);
-    releaseShortcuts();
-    copy?.remove();
-    copy = null;
-    undim();
-    undim = () => undefined;
-    if (landing) report(landing.zone, null);
-  };
-
-  const gesture = followPointer(
+  carryByPointer<ZoneDrop>(
     down,
+    item,
     {
-      element: item,
-      arms:
-        down.pointerType === 'touch'
-          ? undefined
-          : (ev) =>
-              Math.hypot(ev.clientX - down.clientX, ev.clientY - down.clientY) >
-              SortPlacement.pickUpTravel,
-      holdMs: down.pointerType === 'touch' ? SortPlacement.holdMs : undefined,
-      armed: () => {
-        copy = lift(item, look, MARKS);
-        undim = keepDimmed(item, 'data-eq-zone-item', LIFTED, look);
-        releaseShortcuts = holdShortcuts();
-        host.addEventListener('keydown', escape, true);
-        frame = requestAnimationFrame(scroll);
-        place();
+      source,
+      itemMark: 'data-eq-zone-item',
+      liftedMark: LIFTED,
+      marks: MARKS,
+      // One carry, one look: the theme's, the look a sortable's carried item has.
+      look: lookOf(source),
+      /** Where the item would land under the pointer, offered to the zone's guard. */
+      place: (pointer) => {
+        const zone = zoneUnder(pointer.x, pointer.y, group, source, item);
+        if (!zone) return null;
+        const drop = dropIn(zone, id, from, size, pointer.x - grab.x, pointer.y - grab.y, pointer.x, pointer.y);
+        if (!(asked && asked.zone === zone && same(asked.drop, drop)))
+          asked = { zone, drop, accepted: accepts(zone, drop) };
+        // The pointer moves within a place without asking again, and the place carries where it is now.
+        return asked.accepted ? { holder: zone, drop } : null;
       },
-      move: (ev) => {
-        const now = performance.now();
-        if (copy) {
-          copy.style.transform = `translate(${ev.clientX - down.clientX}px, ${ev.clientY - down.clientY}px)`;
-          if (leans) {
-            const angle = SortPlacement.tilt(
-              ev.clientX - pointer.x,
-              now - movedAt,
-              look.maxLean ?? SortPlacement.tiltMax,
-            );
-            if (angle !== null) copy.style.setProperty('rotate', `${angle}deg`);
-          }
-        }
-        pointer = { x: ev.clientX, y: ev.clientY };
-        movedAt = now;
-        place();
-      },
-      release: () => {
-        const landed = landing;
-        end();
-        landing = null;
-        if (landed)
-          landed.zone.dispatchEvent(new CustomEvent('eq-zone-dropped', { detail: landed.drop }));
-      },
-      cancel: () => {
-        end();
-        landing = null;
-      },
+      same,
+      hover: report,
+      dropped: (zone, drop) => zone.dispatchEvent(new CustomEvent('eq-zone-dropped', { detail: drop })),
     },
-    delegate.guards,
+    controller.guards,
   );
 }
 
@@ -310,8 +202,6 @@ function wordsOf(zone: HTMLElement | null): ZoneAnnouncements | null {
   );
 }
 
-let instructions: HTMLElement | null = null;
-
 /** The focused item says how to carry it: its description names the keys, in its zone's words. */
 function describe(ev: FocusEvent): void {
   const focused = ev.target as HTMLElement | null;
@@ -321,17 +211,7 @@ function describe(ev: FocusEvent): void {
   const source = zoneOf(item);
   if (!source || source.hasAttribute('data-eq-zone-off')) return;
   const said = wordsOf(source)?.instructions ?? '';
-  if (said === '') return;
-  if (!instructions || !instructions.isConnected) {
-    instructions = document.createElement('div');
-    instructions.id = 'eq-zone-instructions';
-    instructions.hidden = true;
-    document.body.appendChild(instructions);
-  }
-  instructions.textContent = said;
-  const described = (focused.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
-  if (!described.includes(instructions.id))
-    focused.setAttribute('aria-describedby', [...described, instructions.id].join(' '));
+  if (said !== '') instructions.describe(focused, said);
 }
 
 /** What a reader hears an item called: the name it was given for the steps, its own accessible name, or its words. */
@@ -362,13 +242,9 @@ function zonesFor(group: string, source: HTMLElement, carried: HTMLElement): HTM
   );
 }
 
-/** An item carried by the keyboard, and the way to put it back. */
-let carrying: { cancel(): void } | null = null;
-
 function onKeyDown(ev: KeyboardEvent): void {
-  if (carrying || ev.key !== ' ' || ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;
+  if (controller.refuses(ev)) return;
   const target = ev.target as Element | null;
-  if (target?.closest?.(FIELD)) return;
   const item = target?.closest?.('[data-eq-zone-item]') as HTMLElement | null;
   if (!item || item.hasAttribute('data-eq-zone-item-off')) return;
   const source = zoneOf(item);
@@ -383,7 +259,6 @@ function onKeyDown(ev: KeyboardEvent): void {
 const MOST_REFUSED = 500;
 
 function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
-  const host = document;
   const id = item.getAttribute('data-eq-zone-item') ?? '';
   const from = source.getAttribute('data-eq-zone-id') ?? '';
   const group = source.getAttribute('data-eq-zone') ?? '';
@@ -481,87 +356,44 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
     else announce(say(words?.moved, placeWords(zone, drop)));
   };
 
-  // The release of the Space that picked the item up, or dropped it, presses nothing.
-  const space = holdSpaceRelease(host);
-
-  // The keys are the carry's while the item is carried: an app's chord sits them out.
-  const releaseShortcuts = holdShortcuts();
-
-  const end = (): void => {
-    releaseShortcuts();
-    space.end();
-    host.removeEventListener('keydown', key, true);
-    host.removeEventListener('pointerdown', cancel, true);
-    undim();
-    report(zone, null);
-    carrying = null;
-  };
-
-  function cancel(): void {
-    end();
-    announce(say(words?.putBack, ''));
-  }
-
-  const land = (): void => {
-    const landed = drop;
-    const at = zone;
-    const said = say(words?.dropped, placeWords(at, landed));
-    end();
-    at.dispatchEvent(new CustomEvent('eq-zone-dropped', { detail: landed }));
-    announce(said);
-    // The app builds the item where it went, perhaps as a new element: the keyboard follows it there.
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        const moved = Array.from(
-          document.querySelectorAll<HTMLElement>('[data-eq-zone-item]'),
-        ).find((element) => element.getAttribute('data-eq-zone-item') === id);
-        const focusable = moved?.matches('[tabindex], button, a, input, select, textarea')
-          ? moved
-          : moved?.querySelector<HTMLElement>('[tabindex], button, a, input, select, textarea');
-        focusable?.focus({ preventScroll: false });
-      }),
-    );
-  };
-
-  function key(ev: KeyboardEvent): void {
+  /** The arrows, across and down, which swap where the zone reads right to left. */
+  const step = (ev: KeyboardEvent): boolean => {
     // The horizontal arrows are toward the reading end and toward its start, so they swap where the zone reads right
     // to left.
-    const [toEnd, toStart] = readsRightToLeft(zone)
-      ? ['ArrowLeft', 'ArrowRight']
-      : ['ArrowRight', 'ArrowLeft'];
+    const [toEnd, toStart] = readsRightToLeft(zone) ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
     switch (ev.key) {
       case 'ArrowDown':
         move(0, 1);
-        break;
+        return true;
       case 'ArrowUp':
         move(0, -1);
-        break;
+        return true;
       case toEnd:
         move(1, 0);
-        break;
+        return true;
       case toStart:
         move(-1, 0);
-        break;
-      case ' ':
-      case 'Enter':
-        if (ev.key === ' ') space.pressed();
-        land();
-        break;
-      case 'Escape':
-        cancel();
-        break;
-      case 'Tab':
-        // The focus is leaving: the item goes back, and Tab goes on.
-        cancel();
-        return;
+        return true;
       default:
-        return;
+        return false;
     }
-    ev.preventDefault();
-    ev.stopImmediatePropagation();
-  }
+  };
 
-  carrying = { cancel };
-  host.addEventListener('keydown', key, true);
-  host.addEventListener('pointerdown', cancel, true);
+  const land = (carry: KeyboardCarry): void => {
+    const landed = drop;
+    const at = zone;
+    const said = say(words?.dropped, placeWords(at, landed));
+    carry.end();
+    at.dispatchEvent(new CustomEvent('eq-zone-dropped', { detail: landed }));
+    announce(said);
+    followItem('data-eq-zone-item', id);
+  };
+
+  new KeyboardCarry(controller, {
+    undim,
+    leave: () => report(zone, null),
+    step,
+    drop: land,
+    putBack: () => say(words?.putBack, ''),
+  });
 }
