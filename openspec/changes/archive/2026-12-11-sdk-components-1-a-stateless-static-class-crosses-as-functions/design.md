@@ -60,6 +60,21 @@ arguments), by bytes in the output:
 | `shared/lowering` | 89,954 | 6.8% |
 | `dom`, `core`, `router`, `boot.ts`, `eq.ts` | 94,491 | 7.2% |
 
+
+### Measured after the second change (the module set, this tree, Release, Production)
+
+| route | first load raw | gzip | br | modules | navigation from `/` raw | gzip | br | modules |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `/` (PaymentsPage) | 1,373,909 → 1,348,751 | 553,141 → 546,717 | 455,423 → 449,426 | 3 → 6 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
+| `/code` | 1,367,698 → 1,407,097 | 551,640 → 572,967 | 453,925 → 471,731 | 3 → 16 | 22,324 → 86,881 | 8,787 → 36,538 | 8,025 → 31,828 | 1 → 11 |
+| `/diff` | 1,350,517 → 1,370,134 | 545,000 → 557,265 | 447,778 → 457,718 | 3 → 11 | 5,143 → 49,918 | 2,147 → 20,836 | 1,878 → 17,815 | 1 → 6 |
+| `/sheet` | 1,424,833 → 1,399,675 | 567,691 → 561,267 | 469,071 → 463,074 | 3 → 6 | 79,459 → 79,459 | 24,838 → 24,838 | 23,171 → 23,171 | 1 → 1 |
+| `/markdown` | 1,349,889 → 1,324,731 | 545,549 → 539,125 | 448,122 → 442,125 | 3 → 6 | 4,515 → 4,515 | 2,696 → 2,696 | 2,222 → 2,222 | 1 → 1 |
+| `/declarative` | 1,346,352 → 1,321,194 | 543,483 → 537,059 | 446,470 → 440,473 | 3 → 6 | 978 → 978 | 630 → 630 | 570 → 570 | 1 → 1 |
+| `/azulejo` | 1,367,019 → 1,341,861 | 549,048 → 542,624 | 451,482 → 445,485 | 3 → 6 | 21,645 → 21,645 | 6,195 → 6,195 | 5,582 → 5,582 | 1 → 1 |
+
+The core is now an entry and three chunks (`runtime.js` and `runtime-<hash>.js`), 1,310,922 bytes raw by the metafile against 1,335,898 before. The barrel still reaches the 219 KB of the code family that the sheet engine and the markdown renderer use, so a page that never builds a code editor still carries them; `/code` and `/diff` load the editor, the diff and the engine's remainder as modules on navigation, and the other pages load none of those entries. The third change takes the rest of the library, and that part, out of the core.
+
 ### Measured experiments (scratch tree, the embedded bun 1.4.3, the Server's minify arguments)
 
 The scratch tree copied the runtime's source and made four edits. It rewrote each twin's

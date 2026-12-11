@@ -1,4 +1,7 @@
-import { $eq, CodeCompletionView$cellsOf, CodeCompletionView$labelTabSize, CodeLineCells } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeCompletionView$cellsOf } from "./CodeCompletionView$cellsOf";
+import { CodeCompletionView$labelTabSize } from "./CodeCompletionView$labelTabSize";
+import { CodeLineCells } from "./CodeLineCells";
 
 export function CodeCompletionView$fit(text: string, columns: number) {
     if (CodeCompletionView$cellsOf(text) <= columns) return text;

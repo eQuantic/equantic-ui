@@ -1,4 +1,36 @@
-import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, CodeBlock, CodeCompletion, CodeCompletionView$build, CodeCompletionView$columnsOf, CodeCompletionView$documentationLineOf, CodeCompletionView$documentationLinesOf, CodeCompletionView$entryColumns, CodeCompletionView$place, CodeCompletionView$widthOf, CodeDecoration, CodeDiagnostic, CodeEditorController, CodeFold, CodeGoToView$build, CodeGoToView$lists, CodeGoToView$notFoundText, CodeGrid, CodeGutterMarker, CodeHoverCard$build, CodeHoverCard$message, CodeHoverCard$severityColor, CodeKeyBinding, CodeKeywordCompletionProvider, CodeLanguages, CodeLocation, CodeNoteBuilder, CodeRange, CodeSignatureCard$build, CodeSurface, CodeWordCompletionProvider, CornerRadii, Directionality, EdgeInsets, Flexible, Icon, IconButton, IconGlyph, KeyChord, Point, Positioned, Rect, Row, ScrollView, SdkStrings, Shortcut, Size, SizeValue, Stack, StatefulComponent, Text, TextEntry, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, CornerRadii, Directionality, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, Point, Positioned, Rect, Row, ScrollView, Shortcut, Size, SizeValue, Stack, StatefulComponent, Text, TextEntry, UiComponent, VisualNode } from "../runtime-exports";
+import { CodeBlock } from "./CodeBlock";
+import { CodeCompletion } from "./CodeCompletion";
+import { CodeCompletionView$build } from "./CodeCompletionView$build";
+import { CodeCompletionView$columnsOf } from "./CodeCompletionView$columnsOf";
+import { CodeCompletionView$documentationLineOf } from "./CodeCompletionView$documentationLineOf";
+import { CodeCompletionView$documentationLinesOf } from "./CodeCompletionView$documentationLinesOf";
+import { CodeCompletionView$entryColumns } from "./CodeCompletionView$entryColumns";
+import { CodeCompletionView$place } from "./CodeCompletionView$place";
+import { CodeCompletionView$widthOf } from "./CodeCompletionView$widthOf";
+import { CodeDecoration } from "./CodeDecoration";
+import { CodeDiagnostic } from "./CodeDiagnostic";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeFold } from "./CodeFold";
+import { CodeGoToView$build } from "./CodeGoToView$build";
+import { CodeGoToView$lists } from "./CodeGoToView$lists";
+import { CodeGoToView$notFoundText } from "./CodeGoToView$notFoundText";
+import { CodeGrid } from "./CodeGrid";
+import { CodeGutterMarker } from "./CodeGutterMarker";
+import { CodeHoverCard$build } from "./CodeHoverCard$build";
+import { CodeHoverCard$message } from "./CodeHoverCard$message";
+import { CodeHoverCard$severityColor } from "./CodeHoverCard$severityColor";
+import { CodeKeyBinding } from "./CodeKeyBinding";
+import { CodeKeywordCompletionProvider } from "./CodeKeywordCompletionProvider";
+import { CodeLanguages } from "./CodeLanguages";
+import { CodeLocation } from "./CodeLocation";
+import { CodeNoteBuilder } from "./CodeNoteBuilder";
+import { CodeRange } from "./CodeRange";
+import { CodeSignatureCard$build } from "./CodeSignatureCard$build";
+import { CodeWordCompletionProvider } from "./CodeWordCompletionProvider";
+import { IconButton } from "./IconButton";
+import { SdkStrings } from "./SdkStrings";
+import { CodeSurface } from "../code-surface-node";
 
 export class CodeEditor extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CodeEditor';

@@ -1,4 +1,10 @@
-import { $eq, Box, BoxStyle, BuildContext, CodeBlock, ColorToken, CornerRadii, Directionality, EdgeInsets, IconGlyph, MermaidArrowhead, MermaidLayout$labelChipWidth, MermaidLayout$solve, MermaidParser, MermaidPlacedNode, Positioned, ScrollView, SizeValue, Stack, StatelessComponent, Text, Vector, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, ColorToken, CornerRadii, Directionality, EdgeInsets, IconGlyph, Positioned, ScrollView, SizeValue, Stack, StatelessComponent, Text, Vector, VisualNodeExtensions } from "../runtime-exports";
+import { CodeBlock } from "./CodeBlock";
+import { MermaidArrowhead } from "./MermaidArrowhead";
+import { MermaidLayout$labelChipWidth } from "./MermaidLayout$labelChipWidth";
+import { MermaidLayout$solve } from "./MermaidLayout$solve";
+import { MermaidParser } from "./MermaidParser";
+import { MermaidPlacedNode } from "./MermaidPlacedNode";
 
 export class Mermaid extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Mermaid';

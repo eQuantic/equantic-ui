@@ -1,4 +1,4 @@
-import { SheetReference$digits } from "../runtime-exports";
+import { SheetReference$digits } from "./SheetReference$digits";
 
 export function SheetReference$readRow(text: string) {
     let row: any;

@@ -1,4 +1,5 @@
-import { $eq, SheetController } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { SheetController } from "./SheetController";
 
 export class SheetSubscription {
     constructor(rebuild: () => void, joined: ((sheetController: SheetController) => void) | null = null, left: ((sheetController: SheetController) => void) | null = null) {

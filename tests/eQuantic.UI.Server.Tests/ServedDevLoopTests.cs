@@ -24,18 +24,12 @@ public class ServedDevLoopTests
     }
 
     /// <summary>The sources a served runtime's map names, read from the resource the Server embeds.</summary>
-    private static List<string> SourcesOf(string runtime)
-    {
-        using var stream = typeof(UIExtensions).Assembly.GetManifestResourceStream($"eQuantic.UI.Server.{runtime}.map");
-        stream.Should().NotBeNull($"the Server embeds {runtime}'s map beside it");
-        using var map = JsonDocument.Parse(stream!);
-        return map.RootElement.GetProperty("sources").EnumerateArray().Select(source => source.GetString()!).ToList();
-    }
+    private static List<string> SourcesOf(bool dev) => new ServedRuntime().SourcesOf(new ServedRuntime().Closure(dev));
 
     [Fact]
     public void TheRuntimeEveryPageLoads_CarriesNoModuleOfTheDevLoop()
     {
-        var sources = SourcesOf("runtime.js");
+        var sources = SourcesOf(dev: false);
 
         sources.Should().HaveCountGreaterThan(100, "the map names every module the bundle holds");
         sources.Where(source => source.Contains("/src/dev/", StringComparison.Ordinal)).Should().BeEmpty(
@@ -45,7 +39,7 @@ public class ServedDevLoopTests
     [Fact]
     public void TheDevRuntime_CarriesTheLoop()
     {
-        var sources = SourcesOf("runtime.dev.js");
+        var sources = SourcesOf(dev: true);
 
         sources.Should().Contain(source => source.EndsWith("/src/dev/error-overlay.ts", StringComparison.Ordinal));
         sources.Should().Contain(source => source.EndsWith("/src/dev/hot-reload-state.ts", StringComparison.Ordinal));
@@ -73,10 +67,13 @@ public class ServedDevLoopTests
         {
             var client = app.GetTestClient();
             var document = await client.GetStringAsync("/dev-loop");
-            using var dev = await client.GetAsync("/_equantic/runtime.dev.js");
+            var served = new ServedRuntime();
+            using var dev = await client.GetAsync(served.Url("runtime.dev.js"));
 
-            document.Should().Contain($"\"@equantic/runtime\": \"/_equantic/{runtime}?v=",
+            document.Should().Contain($"\"@equantic/runtime\": \"{served.Url(runtime)}\"",
                 "the import map names the runtime the server decided on");
+            document.Should().Contain($"\"@equantic/runtime/\": \"{served.Folder}\"",
+                "and the folder the rest of the runtime's set is imported from");
             dev.StatusCode.Should().Be(runtime == "runtime.dev.js" ? HttpStatusCode.OK : HttpStatusCode.NotFound,
                 "the dev runtime is answered only where the dev loop is served");
         }

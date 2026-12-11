@@ -1,4 +1,4 @@
-import { CodeDiffer$bisect } from "../runtime-exports";
+import { CodeDiffer$bisect } from "./CodeDiffer$bisect";
 
 export function CodeDiffer$diff(a: number[], aLo: number, aHi: number, b: number[], bLo: number, bHi: number, removed: boolean[], added: boolean[]) {
     while (aLo < aHi && bLo < bHi && a[aLo] === b[bLo]) {

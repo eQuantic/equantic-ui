@@ -1,4 +1,5 @@
-import { $eq, MarkdownParser$inline } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { MarkdownParser$inline } from "./MarkdownParser$inline";
 
 export function MarkdownParser$strip(text: string) {
     let flat = '';

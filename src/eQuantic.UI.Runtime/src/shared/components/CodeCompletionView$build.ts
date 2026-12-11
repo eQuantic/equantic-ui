@@ -1,4 +1,11 @@
-import { $eq, Box, BoxStyle, BuildContext, CodeBlock$CodeMetrics, CodeCompletion, CodeCompletionView$border, CodeCompletionView$documentation, CodeCompletionView$option, CodeCompletionView$pageMark, CodeCompletionView$widthOf, Column, CornerRadii, EdgeInsets, Flexible, Row, SizeValue } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Flexible, Row, SizeValue } from "../runtime-exports";
+import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
+import { CodeCompletion } from "./CodeCompletion";
+import { CodeCompletionView$border } from "./CodeCompletionView$border";
+import { CodeCompletionView$documentation } from "./CodeCompletionView$documentation";
+import { CodeCompletionView$option } from "./CodeCompletionView$option";
+import { CodeCompletionView$pageMark } from "./CodeCompletionView$pageMark";
+import { CodeCompletionView$widthOf } from "./CodeCompletionView$widthOf";
 
 export function CodeCompletionView$build(context: BuildContext, completion: CodeCompletion, metrics: CodeBlock$CodeMetrics, top: number, rows: number, width: number, above: boolean, documentation: string | null, documentationLines: number, pick: (int: number) => void) {
     let theme = context.theme;

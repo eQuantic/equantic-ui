@@ -1,4 +1,5 @@
-import { $eq, CodePatch$pathOf } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodePatch$pathOf } from "./CodePatch$pathOf";
 
 export function CodePatch$gitHeaderPaths(text: string): [string | null, string | null] {
     let split = $eq.text.lastIndexOf(text, ' b/', 'ordinal');

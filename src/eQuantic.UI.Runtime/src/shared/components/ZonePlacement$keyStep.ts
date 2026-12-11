@@ -1,4 +1,5 @@
-import { $eq, ZonePlacement$furthest } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { ZonePlacement$furthest } from "./ZonePlacement$furthest";
 
 export function ZonePlacement$keyStep(at: number, direction: number, extent: number, size: number, step: number) {
     if (step <= 0) return null;

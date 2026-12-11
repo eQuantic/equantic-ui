@@ -1,4 +1,17 @@
-import { $CodeDecorationKindValue, $CodeGutterKindValue, $CodeTokenKindValue, $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, CodeBlock$CodeMetrics, CodeDecoration, CodeDocument, CodeFold, CodeGutterMarker, CodeHighlighter, CodeLanguages, CodeLineCells, CodeRange, CodeRow, ColorToken, Column, ControlMetrics$labelSize, CornerRadii, Directionality, Drawing, EdgeInsets, Flexible, Icon, IconButton, IconGlyph, Positioned, Pressable, Rect, Row, ScrollView, SdkStrings, SizeValue, Spacer, Stack, StatelessComponent, Text, TypeStyle, VectorDrawing, VectorPaint, VectorShape, VisualNode } from "../runtime-exports";
+import { $CodeDecorationKindValue, $CodeGutterKindValue, $CodeTokenKindValue, $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Directionality, Drawing, EdgeInsets, Flexible, Icon, IconGlyph, Positioned, Pressable, Rect, Row, ScrollView, SizeValue, Spacer, Stack, StatelessComponent, Text, TypeStyle, VectorDrawing, VectorPaint, VectorShape, VisualNode } from "../runtime-exports";
+import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
+import { CodeDecoration } from "./CodeDecoration";
+import { CodeDocument } from "./CodeDocument";
+import { CodeFold } from "./CodeFold";
+import { CodeGutterMarker } from "./CodeGutterMarker";
+import { CodeHighlighter } from "./CodeHighlighter";
+import { CodeLanguages } from "./CodeLanguages";
+import { CodeLineCells } from "./CodeLineCells";
+import { CodeRange } from "./CodeRange";
+import { CodeRow } from "./CodeRow";
+import { ControlMetrics$labelSize } from "./ControlMetrics$labelSize";
+import { IconButton } from "./IconButton";
+import { SdkStrings } from "./SdkStrings";
 
 export class CodeBlock extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.CodeBlock';

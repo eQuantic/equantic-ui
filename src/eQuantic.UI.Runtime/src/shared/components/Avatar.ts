@@ -1,4 +1,5 @@
-import { $eq, $SizeVariantValue, $VariantValue, BadgeTheme, Box, BoxStyle, BuildContext, ContentStyle, ControlMetrics$atSize, CornerRadii, Icon, IconGlyph, Image, Positioned, Sizing, Stack, StatelessComponent, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $SizeVariantValue, $VariantValue, BadgeTheme, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, Icon, IconGlyph, Image, Positioned, Sizing, Stack, StatelessComponent, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { ControlMetrics$atSize } from "./ControlMetrics$atSize";
 
 export class Avatar extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Avatar';

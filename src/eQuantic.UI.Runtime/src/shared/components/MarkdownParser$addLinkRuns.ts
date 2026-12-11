@@ -1,4 +1,6 @@
-import { $eq, MarkdownParser$inline, MarkdownRun } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { MarkdownParser$inline } from "./MarkdownParser$inline";
+import { MarkdownRun } from "./MarkdownRun";
 
 export function MarkdownParser$addLinkRuns(runs: MarkdownRun[], label: string, href: string) {
     let inner = MarkdownParser$inline(label);

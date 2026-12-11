@@ -1,4 +1,12 @@
-import { $eq, $SheetEntryProblemValue, $TypeRoleValue, Box, BoxStyle, BuildContext, CodeDocument, CodeGrid, Column, EdgeInsets, EntryDecorator, EntryLines, Point, SdkStrings, SheetController, SheetPalette, SheetSubscription, Size, SizeValue, StatefulComponent, Text, TypeStyle, UiComponent } from "../runtime-exports";
+import { $eq, $SheetEntryProblemValue, $TypeRoleValue, Box, BoxStyle, BuildContext, Column, EdgeInsets, Point, Size, SizeValue, StatefulComponent, Text, TypeStyle, UiComponent } from "../runtime-exports";
+import { CodeDocument } from "./CodeDocument";
+import { CodeGrid } from "./CodeGrid";
+import { EntryDecorator } from "./EntryDecorator";
+import { EntryLines } from "./EntryLines";
+import { SdkStrings } from "./SdkStrings";
+import { SheetController } from "./SheetController";
+import { SheetPalette } from "./SheetPalette";
+import { SheetSubscription } from "./SheetSubscription";
 
 export class FormulaBar extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Spreadsheets.FormulaBar';

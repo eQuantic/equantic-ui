@@ -1,4 +1,9 @@
-import { $eq, CancellationToken, CodeDocument, CodeEditorController, CodeLocation, CodePosition, UiThread$run } from "../runtime-exports";
+import { $eq, CancellationToken } from "../runtime-exports";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeLocation } from "./CodeLocation";
+import { CodePosition } from "./CodePosition";
+import { UiThread$run } from "./UiThread$run";
 
 export class CodeReferences {
     constructor(editor: CodeEditorController) {

@@ -1,4 +1,9 @@
-import { $eq, Box, BoxStyle, CodeDiagnostic, CodeHoverCard$mark, CodeHoverCard$origin, CodeHoverCard$said, CodeHoverCard$severityColor, CornerRadii, EdgeInsets, Flexible, Row, SizeValue, Text, TextRun, TypeStyle } from "../runtime-exports";
+import { $eq, Box, BoxStyle, CornerRadii, EdgeInsets, Flexible, Row, SizeValue, Text, TextRun, TypeStyle } from "../runtime-exports";
+import { CodeDiagnostic } from "./CodeDiagnostic";
+import { CodeHoverCard$mark } from "./CodeHoverCard$mark";
+import { CodeHoverCard$origin } from "./CodeHoverCard$origin";
+import { CodeHoverCard$said } from "./CodeHoverCard$said";
+import { CodeHoverCard$severityColor } from "./CodeHoverCard$severityColor";
 
 export function CodeHoverCard$problem(theme: any, problem: CodeDiagnostic, prose: TypeStyle, proseLine: number, lines: number) {
     let runs = [new TextRun(problem.message, theme.textPrimary)];

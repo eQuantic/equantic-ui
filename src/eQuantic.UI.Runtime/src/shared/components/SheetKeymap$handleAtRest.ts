@@ -1,4 +1,6 @@
-import { $KeyboardConventionValue, $SheetMotionValue, SheetController, SheetKeymap$isGoTo } from "../runtime-exports";
+import { $KeyboardConventionValue, $SheetMotionValue } from "../runtime-exports";
+import { SheetController } from "./SheetController";
+import { SheetKeymap$isGoTo } from "./SheetKeymap$isGoTo";
 
 export function SheetKeymap$handleAtRest(sheet: SheetController, key: string, modifiers: number, convention: $KeyboardConventionValue, command: boolean, shift: boolean) {
     if (SheetKeymap$isGoTo(key, modifiers, convention)) {

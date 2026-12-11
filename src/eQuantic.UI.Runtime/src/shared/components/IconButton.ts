@@ -1,4 +1,6 @@
-import { $SizeVariantValue, Box, BoxStyle, BuildContext, ControlMetrics$atSize, ControlMetrics$height, CornerRadii, Icon, IconButtonTheme, Pressable, StatelessComponent, StyleDiff, VisualNodeExtensions } from "../runtime-exports";
+import { $SizeVariantValue, Box, BoxStyle, BuildContext, CornerRadii, Icon, IconButtonTheme, Pressable, StatelessComponent, StyleDiff, VisualNodeExtensions } from "../runtime-exports";
+import { ControlMetrics$atSize } from "./ControlMetrics$atSize";
+import { ControlMetrics$height } from "./ControlMetrics$height";
 
 export class IconButton extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.IconButton';

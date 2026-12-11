@@ -1,4 +1,6 @@
-import { $eq, AdaptiveNode, ChildSlots$of, NodeSlots, VisualNode } from "../runtime-exports";
+import { $eq, AdaptiveNode, VisualNode } from "../runtime-exports";
+import { ChildSlots$of } from "./ChildSlots$of";
+import { NodeSlots } from "./NodeSlots";
 import { Element } from "./Element";
 
 export class NodeElement extends Element {

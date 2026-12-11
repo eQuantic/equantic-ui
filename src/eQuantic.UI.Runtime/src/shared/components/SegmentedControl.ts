@@ -1,4 +1,8 @@
-import { $eq, $SizeVariantValue, Adjustable, Box, BoxStyle, BuildContext, ControlMetrics$height, ControlMetrics$labelSize, ControlMetrics$paddingX, ControlMetrics$radius, CornerRadii, EdgeInsets, Flexible, Motion, Pressable, Row, SegmentedTheme, SizeValue, StatelessComponent, Text, TransitionSpec, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, Adjustable, Box, BoxStyle, BuildContext, CornerRadii, EdgeInsets, Flexible, Motion, Pressable, Row, SegmentedTheme, SizeValue, StatelessComponent, Text, TransitionSpec, VisualNode } from "../runtime-exports";
+import { ControlMetrics$height } from "./ControlMetrics$height";
+import { ControlMetrics$labelSize } from "./ControlMetrics$labelSize";
+import { ControlMetrics$paddingX } from "./ControlMetrics$paddingX";
+import { ControlMetrics$radius } from "./ControlMetrics$radius";
 
 export class SegmentedControl extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.SegmentedControl';

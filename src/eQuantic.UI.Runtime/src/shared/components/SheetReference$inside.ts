@@ -1,4 +1,4 @@
-import { CellRef } from "../runtime-exports";
+import { CellRef } from "./CellRef";
 
 export function SheetReference$inside(cell: CellRef, rows: number, cols: number) {
     return cell.row < rows && cell.col < cols;

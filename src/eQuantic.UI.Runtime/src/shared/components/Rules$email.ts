@@ -1,4 +1,4 @@
-import { FieldRule } from "../runtime-exports";
+import { FieldRule } from "./FieldRule";
 
 export function Rules$email(message: string = 'Enter a valid email address.') {
     return new FieldRule(message, (value: string) => {

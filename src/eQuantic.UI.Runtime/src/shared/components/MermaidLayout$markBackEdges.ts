@@ -1,4 +1,5 @@
-import { $eq, MermaidGraph } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { MermaidGraph } from "./MermaidGraph";
 
 export function MermaidLayout$markBackEdges(graph: MermaidGraph, index: any, count: number) {
     let back = new Array(graph.edges.length).fill(false);

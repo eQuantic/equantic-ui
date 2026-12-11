@@ -1,4 +1,7 @@
-import { $eq, CellRef, SheetDocument, SheetRange } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CellRef } from "./CellRef";
+import { SheetDocument } from "./SheetDocument";
+import { SheetRange } from "./SheetRange";
 
 export class SheetCopy {
     constructor(document: SheetDocument, source: SheetRange, text: string, cut: boolean) {

@@ -1,4 +1,21 @@
-import { $CodeCompletionTriggerValue, $eq, CancellationToken, CancellationTokenSource, CodeChange, CodeChoiceProvider, CodeCompletionAnswer, CodeCompletionContext, CodeCompletionItem, CodeCompletionList, CodeCompletionMatch, CodeCompletionOffer, CodeCompletionRequest, CodeDocument, CodeEdit, CodeEditorController, CodeFuzzyMatch, CodePosition, CodeRange, ProviderRequest$cancel, UiThread$run } from "../runtime-exports";
+import { $CodeCompletionTriggerValue, $eq, CancellationToken, CancellationTokenSource } from "../runtime-exports";
+import { CodeChange } from "./CodeChange";
+import { CodeChoiceProvider } from "./CodeChoiceProvider";
+import { CodeCompletionAnswer } from "./CodeCompletionAnswer";
+import { CodeCompletionContext } from "./CodeCompletionContext";
+import { CodeCompletionItem } from "./CodeCompletionItem";
+import { CodeCompletionList } from "./CodeCompletionList";
+import { CodeCompletionMatch } from "./CodeCompletionMatch";
+import { CodeCompletionOffer } from "./CodeCompletionOffer";
+import { CodeCompletionRequest } from "./CodeCompletionRequest";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEdit } from "./CodeEdit";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeFuzzyMatch } from "./CodeFuzzyMatch";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
+import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
+import { UiThread$run } from "./UiThread$run";
 
 export class CodeCompletion {
     constructor(editor: CodeEditorController) {

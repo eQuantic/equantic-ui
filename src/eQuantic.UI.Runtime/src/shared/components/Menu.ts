@@ -1,4 +1,9 @@
-import { $AnchorPlacementValue, $eq, Anchored, BuildContext, MenuItem, MenuPanel$build, MenuPanel$firstEnabled, MenuPanel$step, MenuPanel$withKeys, Pressable, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { $AnchorPlacementValue, $eq, Anchored, BuildContext, Pressable, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { MenuItem } from "./MenuItem";
+import { MenuPanel$build } from "./MenuPanel$build";
+import { MenuPanel$firstEnabled } from "./MenuPanel$firstEnabled";
+import { MenuPanel$step } from "./MenuPanel$step";
+import { MenuPanel$withKeys } from "./MenuPanel$withKeys";
 
 export class Menu extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.Menu';

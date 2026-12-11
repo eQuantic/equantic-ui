@@ -1,4 +1,6 @@
-import { MermaidEdge, MermaidMessage, MermaidNode } from "../runtime-exports";
+import { MermaidEdge } from "./MermaidEdge";
+import { MermaidMessage } from "./MermaidMessage";
+import { MermaidNode } from "./MermaidNode";
 
 export class MermaidGraph {
     constructor() {

@@ -1,4 +1,6 @@
-import { $eq, CodePatchHunk, CodePatchLine } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodePatchHunk } from "./CodePatchHunk";
+import { CodePatchLine } from "./CodePatchLine";
 
 export function CodePatch$readHunk(lines: string[], at: number, header: [number, number, number, number, string], headerLine: string, hunks: CodePatchHunk[]) {
     let body: CodePatchLine[] = [];

@@ -1,4 +1,10 @@
-import { Box, BoxStyle, CodeBlock$CodeMetrics, CodeCompletionMatch, CodeCompletionView$cellsOf, CodeCompletionView$fit, CodeCompletionView$glyph, CodeCompletionView$marked, EdgeInsets, Flexible, Pressable, Row, SizeValue, Spacer, StyleDiff, Text } from "../runtime-exports";
+import { Box, BoxStyle, EdgeInsets, Flexible, Pressable, Row, SizeValue, Spacer, StyleDiff, Text } from "../runtime-exports";
+import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
+import { CodeCompletionMatch } from "./CodeCompletionMatch";
+import { CodeCompletionView$cellsOf } from "./CodeCompletionView$cellsOf";
+import { CodeCompletionView$fit } from "./CodeCompletionView$fit";
+import { CodeCompletionView$glyph } from "./CodeCompletionView$glyph";
+import { CodeCompletionView$marked } from "./CodeCompletionView$marked";
 
 export function CodeCompletionView$option(theme: any, metrics: CodeBlock$CodeMetrics, match: CodeCompletionMatch, selected: boolean, columns: number, pressed: () => void) {
     let item = match.item;

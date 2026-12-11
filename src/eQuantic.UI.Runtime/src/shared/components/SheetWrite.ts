@@ -1,4 +1,9 @@
-import { $eq, CellRef, SheetDocument, SheetEdit, SheetRange, SheetSelection } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CellRef } from "./CellRef";
+import { SheetDocument } from "./SheetDocument";
+import { SheetEdit } from "./SheetEdit";
+import { SheetRange } from "./SheetRange";
+import { SheetSelection } from "./SheetSelection";
 
 export class SheetWrite {
     constructor(document: SheetDocument, selectionBefore: SheetSelection) {

@@ -1,4 +1,7 @@
-import { $eq, Box, BoxStyle, BuildContext, Button, Column, ContentStyle, CornerRadii, DialogAction, EdgeInsets, KeyChord, LabelPart, ModalTheme, Overlay, Presence, Pressable, Row, SdkStrings, Shortcut, SizeValue, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, KeyChord, LabelPart, ModalTheme, Overlay, Presence, Pressable, Row, Shortcut, SizeValue, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
+import { Button } from "./Button";
+import { DialogAction } from "./DialogAction";
+import { SdkStrings } from "./SdkStrings";
 
 export class Dialog extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Dialog';

@@ -1,4 +1,5 @@
-import { BarRect, Rect } from "../runtime-exports";
+import { Rect } from "../runtime-exports";
+import { BarRect } from "./BarRect";
 
 export function BarChartLayout$rect(vertical: boolean, across: number, category: number, series: number, position: number, thickness: number, low: number, high: number, negative: boolean, dataEnd: boolean) {
     let length = Math.fround(high - low);

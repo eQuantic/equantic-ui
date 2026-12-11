@@ -1,4 +1,6 @@
-import { CellRef, SheetReference$digits, SheetReference$letters } from "../runtime-exports";
+import { CellRef } from "./CellRef";
+import { SheetReference$digits } from "./SheetReference$digits";
+import { SheetReference$letters } from "./SheetReference$letters";
 
 export function SheetReference$readCell(text: string) {
     let cell!: CellRef;

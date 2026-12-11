@@ -1,4 +1,20 @@
-import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, Button, CodeBlock, CodeDecoration, CodeDiffLayout, CodeDiffSource, CodeEditorController, CodeGrid, CodeLanguages, CodeLineChange, CodePatchFile, CodePosition, CodeRange, CodeRow, CodeSurface, ColorToken, Column, CornerRadii, Directionality, Flexible, Icon, IconButton, IconGlyph, KeyChord, Point, Row, ScrollView, SdkStrings, Shortcut, Size, SizeValue, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Directionality, Flexible, Icon, IconGlyph, KeyChord, Point, Row, ScrollView, Shortcut, Size, SizeValue, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { Button } from "./Button";
+import { CodeBlock } from "./CodeBlock";
+import { CodeDecoration } from "./CodeDecoration";
+import { CodeDiffLayout } from "./CodeDiffLayout";
+import { CodeDiffSource } from "./CodeDiffSource";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeGrid } from "./CodeGrid";
+import { CodeLanguages } from "./CodeLanguages";
+import { CodeLineChange } from "./CodeLineChange";
+import { CodePatchFile } from "./CodePatchFile";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
+import { CodeRow } from "./CodeRow";
+import { IconButton } from "./IconButton";
+import { SdkStrings } from "./SdkStrings";
+import { CodeSurface } from "../code-surface-node";
 
 export class CodeDiff extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CodeDiff';

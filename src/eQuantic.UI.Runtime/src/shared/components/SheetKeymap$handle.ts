@@ -1,4 +1,9 @@
-import { $eq, $KeyboardConventionValue, SheetController, SheetKeymap$handleAtRest, SheetKeymap$handleEntry, SheetKeymap$isDateOrTime, SheetKeymap$isModifierKey } from "../runtime-exports";
+import { $eq, $KeyboardConventionValue } from "../runtime-exports";
+import { SheetController } from "./SheetController";
+import { SheetKeymap$handleAtRest } from "./SheetKeymap$handleAtRest";
+import { SheetKeymap$handleEntry } from "./SheetKeymap$handleEntry";
+import { SheetKeymap$isDateOrTime } from "./SheetKeymap$isDateOrTime";
+import { SheetKeymap$isModifierKey } from "./SheetKeymap$isModifierKey";
 
 export function SheetKeymap$handle(sheet: SheetController, key: string, modifiers: number, convention: $KeyboardConventionValue, clipboard: any = null) {
     if (SheetKeymap$isModifierKey(key)) return false;

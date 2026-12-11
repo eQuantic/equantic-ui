@@ -1,4 +1,7 @@
-import { $eq, Anchored, Box, BoxStyle, CodeSurface, ContentStyle, CornerRadii, EdgeInsets, LiveRegion, ScrollView, SheetController, SheetPalette, SizeValue, Text, VisualNode } from "../runtime-exports";
+import { $eq, Anchored, Box, BoxStyle, ContentStyle, CornerRadii, EdgeInsets, LiveRegion, ScrollView, SizeValue, Text, VisualNode } from "../runtime-exports";
+import { SheetController } from "./SheetController";
+import { SheetPalette } from "./SheetPalette";
+import { CodeSurface } from "../code-surface-node";
 
 export class EntryDecorator {
     constructor(rebuild: () => void) {

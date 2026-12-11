@@ -1,4 +1,5 @@
-import { MenuTheme, Popover, VisualNode } from "../runtime-exports";
+import { MenuTheme, VisualNode } from "../runtime-exports";
+import { Popover } from "./Popover";
 
 export function UI$popover(trigger: VisualNode, content: VisualNode, open: boolean, onDismiss: (() => void) | null = null, style: MenuTheme | null = null) {
     return new Popover(trigger, content, open, onDismiss, style);

@@ -1,4 +1,6 @@
-import { $eq, CodeDiffer$innerTokenLimit, CodeDocument } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeDiffer$innerTokenLimit } from "./CodeDiffer$innerTokenLimit";
+import { CodeDocument } from "./CodeDocument";
 
 export function CodeDiffer$tokenize(lines: string[], start: number, count: number, texts: string[], tokenLines: number[], tokenColumns: number[]) {
     for (let line = start; line < (start + count | 0); line = line + 1 | 0) {

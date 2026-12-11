@@ -1,4 +1,5 @@
-import { $eq, SortWords$holeBetween } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { SortWords$holeBetween } from "./SortWords$holeBetween";
 
 export function SortWords$fill(text: string, holes: string[]) {
     let filled = $eq.text.stringBuilder(text.length);

@@ -1,4 +1,5 @@
-import { AdaptiveNode, NodeSlots } from "../runtime-exports";
+import { AdaptiveNode } from "../runtime-exports";
+import { NodeSlots } from "./NodeSlots";
 
 export function ChildSlots$oneArm(node: AdaptiveNode, windowWidth: number) {
     let shown = node.resolveIndex(windowWidth);

@@ -1,4 +1,13 @@
-import { $eq, CancellationToken, CancellationTokenSource, CodeDiagnostic, CodeDiagnostics, CodeDocument, CodeEditorController, CodeHover, CodePosition, CodeRange, ProviderRequest$cancel, TimeSpan, UiThread$run } from "../runtime-exports";
+import { $eq, CancellationToken, CancellationTokenSource, TimeSpan } from "../runtime-exports";
+import { CodeDiagnostic } from "./CodeDiagnostic";
+import { CodeDiagnostics } from "./CodeDiagnostics";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeHover } from "./CodeHover";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
+import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
+import { UiThread$run } from "./UiThread$run";
 
 export class CodeHoverSession {
     constructor(editor: CodeEditorController) {

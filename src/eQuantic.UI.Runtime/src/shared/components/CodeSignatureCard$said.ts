@@ -1,4 +1,4 @@
-import { CodeSignatureParameter } from "../runtime-exports";
+import { CodeSignatureParameter } from "./CodeSignatureParameter";
 
 export function CodeSignatureCard$said(parameter: CodeSignatureParameter) {
     let documentation: any; 

@@ -1,4 +1,7 @@
-import { $KeyboardConventionValue, SheetController, SheetKeymap$arrow, SheetKeymap$isUndoChord } from "../runtime-exports";
+import { $KeyboardConventionValue } from "../runtime-exports";
+import { SheetController } from "./SheetController";
+import { SheetKeymap$arrow } from "./SheetKeymap$arrow";
+import { SheetKeymap$isUndoChord } from "./SheetKeymap$isUndoChord";
 
 export function SheetKeymap$handleEntry(sheet: SheetController, key: string, modifiers: number, convention: $KeyboardConventionValue) {
     let shift = (modifiers & 1) !== 0;

@@ -1,4 +1,8 @@
-import { $eq, CodeCompletionMatch, CodeCompletionView$entryColumns, CodeCompletionView$maxColumns, CodeCompletionView$minColumns } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeCompletionMatch } from "./CodeCompletionMatch";
+import { CodeCompletionView$entryColumns } from "./CodeCompletionView$entryColumns";
+import { CodeCompletionView$maxColumns } from "./CodeCompletionView$maxColumns";
+import { CodeCompletionView$minColumns } from "./CodeCompletionView$minColumns";
 
 export function CodeCompletionView$columnsOf(items: CodeCompletionMatch[]) {
     let widest = CodeCompletionView$minColumns;

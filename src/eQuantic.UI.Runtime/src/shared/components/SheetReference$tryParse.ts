@@ -1,4 +1,11 @@
-import { $eq, CellRef, SheetRange, SheetReference$inside, SheetReference$ordered, SheetReference$readCell, SheetReference$readColumn, SheetReference$readRow } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CellRef } from "./CellRef";
+import { SheetRange } from "./SheetRange";
+import { SheetReference$inside } from "./SheetReference$inside";
+import { SheetReference$ordered } from "./SheetReference$ordered";
+import { SheetReference$readCell } from "./SheetReference$readCell";
+import { SheetReference$readColumn } from "./SheetReference$readColumn";
+import { SheetReference$readRow } from "./SheetReference$readRow";
 
 export function SheetReference$tryParse(text: string, rows: number, cols: number) {
     let range!: SheetRange;

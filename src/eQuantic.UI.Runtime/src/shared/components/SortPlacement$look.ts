@@ -1,4 +1,9 @@
-import { SortableTheme, SortPlacement$copyElevation, SortPlacement$copyOpacity, SortPlacement$liftedOpacity, SortPlacement$opacity, SortPlacement$tiltMax } from "../runtime-exports";
+import { SortableTheme } from "../runtime-exports";
+import { SortPlacement$copyElevation } from "./SortPlacement$copyElevation";
+import { SortPlacement$copyOpacity } from "./SortPlacement$copyOpacity";
+import { SortPlacement$liftedOpacity } from "./SortPlacement$liftedOpacity";
+import { SortPlacement$opacity } from "./SortPlacement$opacity";
+import { SortPlacement$tiltMax } from "./SortPlacement$tiltMax";
 
 export function SortPlacement$look(theme: SortableTheme | null, own: SortableTheme | null) {
     let look = SortableTheme.merge(theme, own);

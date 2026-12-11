@@ -1,4 +1,6 @@
-import { BuildContext, CodeBlock$CodeMetrics, CodeNoteBuilder, Text, VisualNode } from "../runtime-exports";
+import { BuildContext, Text, VisualNode } from "../runtime-exports";
+import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
+import { CodeNoteBuilder } from "./CodeNoteBuilder";
 
 export function CodeHoverCard$message(context: BuildContext, metrics: CodeBlock$CodeMetrics, said: string, viewWidth: number): [VisualNode, number, number] {
     let note = new CodeNoteBuilder(context, metrics, viewWidth);

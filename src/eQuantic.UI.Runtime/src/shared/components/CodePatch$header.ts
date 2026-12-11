@@ -1,4 +1,5 @@
-import { $eq, CodePatch$range } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodePatch$range } from "./CodePatch$range";
 
 export function CodePatch$header(line: string): [number, number, number, number, string] | null {
     let close = $eq.text.indexOf(line, ' @@', 3, 'ordinal');

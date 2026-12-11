@@ -1,0 +1,15 @@
+#nullable enable
+eQuantic.UI.Compiler.ComponentCompiler.RuntimeModules.get -> eQuantic.UI.Compiler.Services.RuntimeModules?
+eQuantic.UI.Compiler.ComponentCompiler.RuntimeModules.set -> void
+eQuantic.UI.Compiler.Services.AppBuildOptions.RuntimeModulesFile.get -> string?
+eQuantic.UI.Compiler.Services.AppBuildOptions.RuntimeModulesFile.init -> void
+eQuantic.UI.Compiler.Services.RuntimeModules
+eQuantic.UI.Compiler.Services.RuntimeModules.RuntimeModules(string! set, System.Collections.Generic.IEnumerable<string!>! core, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! entries) -> void
+eQuantic.UI.Compiler.Services.RuntimeModules.Set.get -> string!
+static eQuantic.UI.Compiler.Services.RuntimeModules.Read(string! path) -> eQuantic.UI.Compiler.Services.RuntimeModules!
+eQuantic.UI.Compiler.Services.RuntimeModules.SpecifierOf(string! name) -> string?
+eQuantic.UI.Compiler.Services.RuntimeSetBuild
+eQuantic.UI.Compiler.Services.RuntimeSetBuild.RuntimeSetBuild(eQuantic.UI.Compiler.Services.RuntimeSetOptions! options, System.IO.TextWriter? log = null) -> void
+eQuantic.UI.Compiler.Services.RuntimeSetBuild.Run() -> eQuantic.UI.Compiler.Services.RuntimeModules!
+static eQuantic.UI.Compiler.Services.RuntimeSetOptions.FromArguments(System.Collections.Generic.IReadOnlyList<string!>! arguments) -> eQuantic.UI.Compiler.Services.RuntimeSetOptions!
+eQuantic.UI.Compiler.Services.RuntimeSetOptions

@@ -1,4 +1,11 @@
-import { $TypeRoleValue, Box, BoxStyle, BuildContext, CodeGrid, EdgeInsets, EntryDecorator, EntryLines, Point, SdkStrings, SheetController, SheetPalette, SheetSubscription, Size, SizeValue, StatefulComponent, Text, UiComponent } from "../runtime-exports";
+import { $TypeRoleValue, Box, BoxStyle, BuildContext, EdgeInsets, Point, Size, SizeValue, StatefulComponent, Text, UiComponent } from "../runtime-exports";
+import { CodeGrid } from "./CodeGrid";
+import { EntryDecorator } from "./EntryDecorator";
+import { EntryLines } from "./EntryLines";
+import { SdkStrings } from "./SdkStrings";
+import { SheetController } from "./SheetController";
+import { SheetPalette } from "./SheetPalette";
+import { SheetSubscription } from "./SheetSubscription";
 
 export class NameBox extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Spreadsheets.NameBox';

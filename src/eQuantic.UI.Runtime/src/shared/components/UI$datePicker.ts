@@ -1,4 +1,5 @@
-import { CalendarTheme, DateOnly, DatePicker, InputTheme, VisualNode } from "../runtime-exports";
+import { CalendarTheme, DateOnly, InputTheme, VisualNode } from "../runtime-exports";
+import { DatePicker } from "./DatePicker";
 
 export function UI$datePicker(selected: DateOnly | null = null, onChanged: ((dateOnly: DateOnly) => void) | null = null, min: DateOnly | null = null, max: DateOnly | null = null, title: VisualNode | null = null, style: InputTheme | null = null, calendarStyle: CalendarTheme | null = null, firstDayOfWeek: string | null = null, semanticLabel: string | null = null, titleHidden: boolean = false) {
     return new DatePicker(selected, onChanged, min, max, title, style, calendarStyle, firstDayOfWeek, semanticLabel, { titleHidden: titleHidden });

@@ -1,4 +1,14 @@
-import { $eq, $SheetAxisValue, CellRef, SheetCellInput, SheetCellSnapshot, SheetEdit, SheetRange, SheetShift, SheetSpans, SheetStep, SheetValue, SheetValueReader } from "../runtime-exports";
+import { $eq, $SheetAxisValue } from "../runtime-exports";
+import { CellRef } from "./CellRef";
+import { SheetCellInput } from "./SheetCellInput";
+import { SheetCellSnapshot } from "./SheetCellSnapshot";
+import { SheetEdit } from "./SheetEdit";
+import { SheetRange } from "./SheetRange";
+import { SheetShift } from "./SheetShift";
+import { SheetSpans } from "./SheetSpans";
+import { SheetStep } from "./SheetStep";
+import { SheetValue } from "./SheetValue";
+import { SheetValueReader } from "./SheetValueReader";
 
 export class SheetDocument {
     constructor(rows: number = 1000, cols: number = 26) {
