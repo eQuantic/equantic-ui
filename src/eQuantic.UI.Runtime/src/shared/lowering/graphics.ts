@@ -233,13 +233,15 @@ function gradientRegistry(): Element | null {
   // happily and paints nothing, which is the silent half of this whole class of bug.
   if (gradientDefs?.isConnected) return gradientDefs;
   gradientDefs = null;
+  // What is known is what the container adopted NOW holds, never what an older one did (#2218): the
+  // set is rebuilt from it, whichever of the three ways it comes by one.
+  knownGradients.clear();
 
   let container = document.getElementById('eq-vectors');
   if (container) {
     for (const declared of container.querySelectorAll('[id]')) knownGradients.add(declared.id);
   } else {
-    // Nothing in this document declares anything yet, whatever an older one did.
-    knownGradients.clear();
+    // Nothing in this document declares anything yet.
     container = document.createElementNS(SVG_NS, 'svg') as unknown as HTMLElement;
     // setAttribute, not `.id =`: an SVG element's id is an attribute like any other, and assigning
     // the property is not the same thing everywhere.
@@ -255,10 +257,6 @@ function gradientRegistry(): Element | null {
 
   gradientDefs = container.querySelector('defs');
   if (!gradientDefs) {
-    // A container with no defs is a container that declares nothing: whatever was believed known
-    // is not in this document.
-    knownGradients.clear();
-    for (const declared of container.querySelectorAll('[id]')) knownGradients.add(declared.id);
     gradientDefs = document.createElementNS(SVG_NS, 'defs');
     container.appendChild(gradientDefs);
   }
