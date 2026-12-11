@@ -460,7 +460,8 @@ public class FormulaStructureTests
     /// <summary>The ways Excel ends its copy mode, each as a person does it in the sheet.</summary>
     public static IEnumerable<object[]> TheCopyEnders() =>
     [
-        ["Escape"], ["a committed entry"], ["an insert"], ["a delete"], ["a move"], ["a new copy"],
+        ["Escape"], ["a committed entry"], ["an insert"], ["a delete"], ["a move"], ["a new copy"], ["a clear"], ["a fill"],
+        ["Ctrl+Enter"], ["an undo"], ["a redo"],
     ];
 
     [Theory]
@@ -469,6 +470,7 @@ public class FormulaStructureTests
     {
         // C1 reads an empty A1 and shows 0, so the text another application could hold, "0", is what the sheet copied.
         var grid = new Grid().Has(("C1", "=A1"), ("H8", "plain"));
+        if (ender == "a redo") grid.Sheet.Undo();
         var copied = grid.Selects("C1").Sheet.CopyText();
         copied.Should().Be("0");
 
@@ -483,6 +485,13 @@ public class FormulaStructureTests
             case "a delete": grid.Sheet.Delete(SheetAxis.Rows, 20); break;
             case "a move": grid.Sheet.MoveRange(new SheetRange(At("H8")), At("H9")); break;
             case "a new copy": grid.Selects("H8").Sheet.CopyText(); break;
+            case "a clear": grid.Selects("C1").Sheet.ClearSelection(); break;
+            case "a fill": grid.Selects("H8", "H9").Sheet.FillDown(); break;
+            case "Ctrl+Enter":
+                grid.Selects("E2", "E3").Sheet.FillSelection("x");
+                break;
+            case "an undo": grid.Sheet.Undo(); break;
+            case "a redo": grid.Sheet.Redo(); break;
         }
         grid.Selects("C5").Sheet.Paste(copied).Should().BeTrue();
 
@@ -500,6 +509,99 @@ public class FormulaStructureTests
 
         grid["C5"].Should().Be("=A5");
         grid["C6"].Should().Be("=A6", "as in Excel, the copy serves more than one paste until something ends it");
+    }
+
+    [Fact]
+    public void ACutIsConsumedByItsFirstPaste_AndACopyServesEveryPaste()
+    {
+        var grid = new Grid().Has(("C1", "=A1"));
+        var cut = grid.Selects("C1").Sheet.Cut();
+        cut.Should().Be("0");
+
+        grid.Selects("C5").Sheet.Paste(cut);
+        grid.Selects("C6").Sheet.Paste(cut);
+
+        grid["C5"].Should().Be("=A1", "the first paste of a cut writes what it took, its formula as it was");
+        grid["C6"].Should().Be("0", "Excel consumes a cut with its first paste: the second is the text");
+    }
+
+    [Fact]
+    public void ACopyPastedTwice_RelocatesBothTimes_AndAPasteOfOtherTextEndsIt()
+    {
+        var grid = new Grid().Has(("C1", "=A1"));
+        var copied = grid.Selects("C1").Sheet.CopyText();
+
+        grid.Selects("C5").Sheet.Paste(copied);
+        grid.Selects("C6").Sheet.Paste(copied);
+        grid.Selects("C7").Sheet.Paste("x");
+        grid.Selects("C8").Sheet.Paste(copied);
+
+        grid["C5"].Should().Be("=A5");
+        grid["C6"].Should().Be("=A6");
+        grid["C8"].Should().Be("0", "a paste of other text is an edit, and it ended the copy");
+    }
+
+    [Fact]
+    public void ACopyEndsAtTheNextEditButNotAtAResize()
+    {
+        var grid = new Grid().Has(("C1", "=A1"));
+        var copied = grid.Selects("C1").Sheet.CopyText();
+
+        grid.Sheet.Resize(SheetAxis.Cols, 4, 150f);
+        grid.Selects("C5").Sheet.Paste(copied);
+
+        grid["C5"].Should().Be("=A5", "the size of a column is no edit of the cells");
+    }
+
+    // ---- Review: whole rows and columns follow a move like any other range -----------------------
+
+    [Fact]
+    public void AWholeColumnWhollyInsideTheMovedCells_FollowsThem_AtExcelsSize()
+    {
+        var sheet = new SheetController(1_048_576, 16_384, new FormulaCalculator());
+        sheet.SetCell(At("A1"), "4");
+        sheet.SetCell(At("F1"), "=SUM(A:A)");
+        sheet.SetCell(At("F2"), "=SUM(B:B)");
+        sheet.SetCell(At("G1"), "=SUM(1:1)");
+
+        sheet.MoveRange(new SheetRange(At("A1"), At("A1048576")), At("D1")).Should().BeTrue();
+
+        sheet.Document.GetCell(At("F1")).Should().Be("=SUM(D:D)");
+        sheet.Document.GetCell(At("F2")).Should().Be("=SUM(B:B)", "a column the move does not touch stays");
+        sheet.Document.GetCell(At("G1")).Should().Be("=SUM(1:1)", "a whole row is partly overwritten and keeps its text");
+        sheet.Document.GetValue(At("F1")).Should().Be(Number(4));
+    }
+
+    [Fact]
+    public void AWholeColumnWhollyOverwritten_IsRef_AndOnePartlyOverwrittenKeepsItsText()
+    {
+        var sheet = new SheetController(1_048_576, 16_384, new FormulaCalculator());
+        sheet.SetCell(At("A1"), "4");
+        sheet.SetCell(At("F1"), "=SUM(D:D)");
+        sheet.SetCell(At("F2"), "=SUM(C:D)");
+
+        sheet.MoveRange(new SheetRange(At("A1"), At("A1048576")), At("D1")).Should().BeTrue();
+
+        sheet.Document.GetCell(At("F1")).Should().Be("=SUM(#REF!)");
+        sheet.Document.GetCell(At("F2")).Should().Be("=SUM(C:D)");
+        sheet.Undo();
+        sheet.Document.GetCell(At("F1")).Should().Be("=SUM(D:D)");
+    }
+
+    [Fact]
+    public void AWholeRowFollowsAMoveOfWholeRows_AndIsRefWhenOverwritten()
+    {
+        var sheet = new SheetController(1_048_576, 16_384, new FormulaCalculator());
+        sheet.SetCell(At("A1"), "4");
+        sheet.SetCell(At("D5"), "=SUM(1:1)");
+        sheet.SetCell(At("D6"), "=SUM(3:3)");
+        sheet.SetCell(At("D7"), "=SUM(2:3)");
+
+        sheet.MoveRange(new SheetRange(At("A1"), At("XFD1")), At("A3")).Should().BeTrue();
+
+        sheet.Document.GetCell(At("D5")).Should().Be("=SUM(3:3)", "the row moved from 1 to 3");
+        sheet.Document.GetCell(At("D6")).Should().Be("=SUM(#REF!)", "row 3 was overwritten whole");
+        sheet.Document.GetCell(At("D7")).Should().Be("=SUM(2:3)", "partly overwritten keeps its text");
     }
 
     // ---- Review: a move overwrites what it lands on, and references to it are #REF! ------------------

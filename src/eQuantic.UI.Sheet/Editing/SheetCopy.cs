@@ -7,7 +7,10 @@ namespace eQuantic.UI.Sheet;
 /// moves a formula and leaves its text); a paste of any other text is written as it was typed.
 /// <para>
 /// The copy lives as Excel's copy mode does, and the controller ends it where Excel does: Escape, an entry committed or
-/// cancelled, an insert, a delete, a move, and the next copy. After it ends a paste is text, whatever the clipboard holds.
+/// cancelled, every other edit of the cells (a clear, a fill, Ctrl+Enter, a paste of other text), an insert, a delete, a
+/// move, an undo, a redo, and the next copy. The paste of a copy does not end it, as Excel's copy mode serves more than one
+/// paste; the first paste of a cut does, since Excel consumes a cut. After it ends a paste is text, whatever the clipboard
+/// holds.
 /// While it lives, a paste is the sheet's own only when the clipboard's text is the text the copy gave it. What remains is
 /// a copy made in another application of text identical to that, with no action in the sheet between: the platforms'
 /// clipboards tell the page nothing of who wrote them, so the sheet cannot see it and takes that paste for its own.
@@ -30,6 +33,9 @@ internal sealed class SheetCopy
             Inputs.Add(line);
         }
     }
+
+    /// <summary>Whether it is a cut, which Excel consumes with its first paste.</summary>
+    public bool IsCut => _cut;
 
     /// <summary>The text the clipboard was given.</summary>
     public string Text { get; }

@@ -37,7 +37,7 @@ public class FormulaStructureTwinTests
 
         public sealed class StructureScript
         {
-            private readonly SheetController _sheet = new SheetController(40, 12, new FormulaCalculator());
+            private SheetController _sheet = new SheetController(40, 12, new FormulaCalculator());
             private string _clipboard = "";
 
             private static CellRef Cell(string a1) => CellRef.ParseA1(a1)!.Value;
@@ -76,6 +76,7 @@ public class FormulaStructureTwinTests
                 if (verb == "cut") { _sheet.Selection = Range(step[1]); _clipboard = _sheet.Cut(); return _clipboard; }
                 if (verb == "paste") { _sheet.Selection = Range(step[1]); return _sheet.Paste(_clipboard).ToString(); }
                 if (verb == "pastetext") { _sheet.Selection = Range(step[1]); return _sheet.Paste(step[2]).ToString(); }
+                if (verb == "big") { _sheet = new SheetController(1048576, 16384, new FormulaCalculator()); return "ok"; }
                 if (verb == "commit")
                 {
                     _sheet.Selection = Range(step[1]);
@@ -154,6 +155,14 @@ public class FormulaStructureTwinTests
                     ["set", "H3", "1"], ["set", "H4", "2"], ["set", "H5", "3"], ["set", "A1", "9"], ["set", "A2", "9"], ["set", "A5", "7"],
                     ["set", "A6", "8"], ["set", "A7", "9"], ["set", "B1", "=SUM(D3:D5)"], ["set", "C1", "=D4"], ["set", "E1", "=SUM(F3:F5)"],
                     ["set", "G1", "=SUM(H3:H5)"], ["move", "A1", "D4"], ["move", "A2", "F3"], ["move", "A5:A7", "H3"], ["undo"], ["undo"], ["undo"]],
+                // A clear, an undo and a redo end the copy, so a paste of its text is text.
+                [["set", "C1", "=A1"], ["copy", "C1"], ["clear", "C1"], ["paste", "C5"]],
+                [["set", "C1", "=A1"], ["copy", "C1"], ["undo"], ["redo"], ["paste", "C5"]],
+                // A cut is consumed by its first paste, and a copy serves every paste until an edit ends it.
+                [["set", "C1", "=A1"], ["cut", "C1"], ["paste", "C5"], ["paste", "C6"], ["set", "D1", "=A1"], ["copy", "D1"], ["paste", "D5"], ["paste", "D6"]],
+                // Whole columns and whole rows follow a move like any range: a whole column moved follows, one partly overwritten stays.
+                [["big"], ["set", "A1", "4"], ["set", "F1", "=SUM(A:A)"], ["set", "F2", "=SUM(C:D)"], ["set", "G1", "=SUM(1:1)"],
+                    ["move", "A1:A1048576", "D1"], ["undo"]],
             ];
 
             public static List<string> Run()
@@ -219,6 +228,16 @@ public class FormulaStructureTwinTests
     [InlineData(10, 19, "E1{=SUM(F3:F5)|14|Number|14|None}")]
     [InlineData(10, 20, "G1{=SUM(#REF!)|#REF!|Error|0|Reference}")]
     [InlineData(10, 23, "C1{=D4|2|Number|2|None}")]
+    [InlineData(11, 3, "C5{0|0|Number|0|None}")]
+    [InlineData(12, 4, "C5{0|0|Number|0|None}")]
+    [InlineData(13, 2, "C5{=A1|0|Number|0|None}")]
+    [InlineData(13, 3, "C6{0|0|Number|0|None}")]
+    [InlineData(13, 6, "D5{=A5|")]
+    [InlineData(13, 7, "D6{=A6|")]
+    [InlineData(14, 5, "F1{=SUM(D:D)|4|Number|4|None}")]
+    [InlineData(14, 5, "F2{=SUM(C:D)|")]
+    [InlineData(14, 5, "G1{=SUM(1:1)|")]
+    [InlineData(14, 6, "F1{=SUM(A:A)|4|Number|4|None}")]
     [InlineData(8, 3, "C5{0|0|Number|0|None}")]
     [InlineData(8, 6, "C6{0|0|Number|0|None}")]
     [InlineData(8, 8, "C7{=A7|0|Number|0|None}")]

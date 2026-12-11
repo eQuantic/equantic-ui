@@ -21,6 +21,10 @@ export class SheetCopy {
     text!: string;
     inputs!: string[][];
 
+    get isCut(): boolean {
+        return this._cut;
+    }
+
     matches(pasted: string) {
         return SheetCopy.plain(pasted) === SheetCopy.plain(this.text);
     }

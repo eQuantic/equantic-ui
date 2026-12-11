@@ -787,8 +787,12 @@ export class SheetController {
 
     copy(cut: boolean) {
         let text = TsvCodec$serialize(this.document, this._selection);
-        this._copy = this.document.calculator == null ? null : new SheetCopy(this.document, this._selection, text, cut);
+        this._copy = this.remembered(text, cut);
         return text;
+    }
+
+    remembered(text: string, cut: boolean) {
+        return this.document.calculator == null ? null : new SheetCopy(this.document, this._selection, text, cut);
     }
 
     endCopy() {
@@ -797,8 +801,10 @@ export class SheetController {
 
     cut() {
         if (this.editing) return this.entry.selection.isEmpty ? '' : this.entry.cut();
-        let text = this.copy(true);
+        let text = TsvCodec$serialize(this.document, this._selection);
+        let cut = this.remembered(text, true);
         this.clearSelection();
+        this._copy = cut;
         return text;
     }
 
@@ -814,6 +820,7 @@ export class SheetController {
         let copy = !(this._copy == null) && this._copy.matches(text) ? this._copy : null;
         let grid = copy == null ? TsvCodec$parse(text) : copy.inputs;
         if (grid.length === 0) return false;
+        this._copy = (($0) => (() => { let $p46002_0: any; return ($0 != null && ($p46002_0 ?? ($p46002_0 = [$0.isCut]))[0] === false); })())(copy) ? copy : null;
         let origin = this._selection.topLeft;
         let maxCols = 0;
         for (const line of $eq.collections.listWalk(grid)) maxCols = Math.max(maxCols, line.length);
@@ -847,7 +854,9 @@ export class SheetController {
         this.reveal();
         if (write.isEmpty) return false;
         write.edit.selectionAfter = this.selected();
+        let kept = this._copy;
         this.commit(write.edit);
+        this._copy = kept;
         return true;
     }
 
@@ -856,8 +865,10 @@ export class SheetController {
         if ($eq.equals(to, source.topLeft) || !this.inBounds(to) || !this.inBounds(target.focus)) return false;
         this.endCopy();
         let inputs: any = $eq.collections.dictionary<bigint, string>();
-        for (let cell = source.topLeft; source.contains(cell); cell = source.after(cell)) $eq.mapSet(inputs, cell.key, '');
-        for (let cell = source.topLeft; source.contains(cell); cell = source.after(cell)) $eq.mapSet(inputs, new CellRef((cell.row + to.row | 0) - source.topRow | 0, (cell.col + to.col | 0) - source.leftCol | 0).key, this.document.getCell(cell));
+        let moving = this.document.heldIn(source);
+        for (const cell of $eq.collections.listWalk(moving)) $eq.mapSet(inputs, cell.key, '');
+        for (const cell of $eq.collections.listWalk(this.document.heldIn(target))) $eq.mapSet(inputs, cell.key, '');
+        for (const cell of $eq.collections.listWalk(moving)) $eq.mapSet(inputs, new CellRef((cell.row + to.row | 0) - source.topRow | 0, (cell.col + to.col | 0) - source.leftCol | 0).key, this.document.getCell(cell));
         let calculator: any; 
         if ((calculator = this.document.calculator) != null) {
             for (const formula of $eq.collections.sequenceWalk(calculator.move(source, to))) $eq.mapSet(inputs, formula.cell.key, formula.input);
@@ -1408,6 +1419,7 @@ export class SheetController {
     undo() {
         let edit = this.history.popUndo();
         if (edit == null) return false;
+        this.endCopy();
         {
             const $disposable = this.document.beginStep();
             try {
@@ -1427,6 +1439,7 @@ export class SheetController {
     redo() {
         let edit = this.history.popRedo();
         if (edit == null) return false;
+        this.endCopy();
         {
             const $disposable = this.document.beginStep();
             try {
@@ -1481,6 +1494,7 @@ export class SheetController {
     }
 
     commit(edit: SheetEdit) {
+        if (edit.kind !== 'resizeRow' && edit.kind !== 'resizeCol') this.endCopy();
         this.history.push(edit);
         this.changed?.(edit);
     }

@@ -10,7 +10,9 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// them, a cell cut onto D4 left <c>=SUM(D3:D5)</c> (13) and made <c>=D4</c> <c>#REF!</c>; one cut onto G3, a corner, left
 /// <c>=SUM(G3:G5)</c> (14); three cut onto J3:J5 made <c>=SUM(J3:J5)</c> <c>=SUM(#REF!)</c>. The formulas of the range move
 /// with it, their text as it was but for what they read of the range. A formula the moved range lands on is overwritten,
-/// so nothing is answered for it.
+/// so nothing is answered for it. Whole columns and whole rows are ranges like the others, whose corners lie on the
+/// sheet's last row or column: a whole column follows a move of the whole column, is <c>#REF!</c> when a move of whole
+/// columns lands on all of it, and keeps its text when it is partly overwritten or not touched.
 /// </summary>
 internal sealed class FormulaMover : FormulaStructureRewriter
 {
@@ -42,7 +44,6 @@ internal sealed class FormulaMover : FormulaStructureRewriter
 
     protected override FormulaNode Range(FormulaRange range)
     {
-        if (range.Span != FormulaSpan.Cells) return range;
         var first = new CellRef(range.First.Row, range.First.Col);
         var last = new CellRef(range.Last.Row, range.Last.Col);
         if (_source.Contains(first) && _source.Contains(last))

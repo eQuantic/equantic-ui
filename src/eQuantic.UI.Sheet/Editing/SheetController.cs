@@ -977,9 +977,13 @@ public sealed class SheetController : ISheetSurfaceModel
     private string Copy(bool cut)
     {
         var text = TsvCodec.Serialize(Document, _selection);
-        _copy = Document.Calculator is null ? null : new SheetCopy(Document, _selection, text, cut);
+        _copy = Remembered(text, cut);
         return text;
     }
+
+    /// <summary>What the sheet remembers of the selection it copies: nothing for a sheet with no calculator.</summary>
+    private SheetCopy? Remembered(string text, bool cut) =>
+        Document.Calculator is null ? null : new SheetCopy(Document, _selection, text, cut);
 
     private SheetCopy? _copy;
 
@@ -991,8 +995,11 @@ public sealed class SheetController : ISheetSurfaceModel
     public string Cut()
     {
         if (Editing) return Entry.Selection.IsEmpty ? "" : Entry.Cut();
-        var text = Copy(true);
+        var text = TsvCodec.Serialize(Document, _selection);
+        var cut = Remembered(text, true);
+        // The clear is the cut's own edit and does not end it, as every other edit of the sheet does.
         ClearSelection();
+        _copy = cut;
         return text;
     }
 
@@ -1023,6 +1030,7 @@ public sealed class SheetController : ISheetSurfaceModel
         var copy = _copy is not null && _copy.Matches(text) ? _copy : null;
         var grid = copy is null ? TsvCodec.Parse(text) : copy.Inputs;
         if (grid.Count == 0) return false;
+        _copy = copy is { IsCut: false } ? copy : null;
         var origin = _selection.TopLeft;
 
         var maxCols = 0;
@@ -1062,7 +1070,10 @@ public sealed class SheetController : ISheetSurfaceModel
         Reveal();
         if (write.IsEmpty) return false;
         write.Edit.SelectionAfter = Selected();
+        var kept = _copy;
         Commit(write.Edit);
+        // The paste of a live copy is no edit that ends it: Excel's copy mode serves more than one paste.
+        _copy = kept;
         return true;
     }
 
@@ -1082,8 +1093,11 @@ public sealed class SheetController : ISheetSurfaceModel
         // What each cell the move writes holds afterwards: the cells it leaves are empty, then the moved inputs land,
         // then the formulas the calculator rewrote (the moved ones among them, at their new place).
         var inputs = new Dictionary<long, string>();
-        for (var cell = source.TopLeft; source.Contains(cell); cell = source.After(cell)) inputs[cell.Key] = "";
-        for (var cell = source.TopLeft; source.Contains(cell); cell = source.After(cell))
+        // Only the cells the sheet holds move or are overwritten, so a move of a whole column costs what the column holds.
+        var moving = Document.HeldIn(source);
+        foreach (var cell in moving) inputs[cell.Key] = "";
+        foreach (var cell in Document.HeldIn(target)) inputs[cell.Key] = "";
+        foreach (var cell in moving)
             inputs[new CellRef(cell.Row + to.Row - source.TopRow, cell.Col + to.Col - source.LeftCol).Key] = Document.GetCell(cell);
         if (Document.Calculator is { } calculator)
         {
@@ -2064,6 +2078,7 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         var edit = History.PopUndo();
         if (edit is null) return false;
+        EndCopy();
         using (Document.BeginStep())
         {
             Apply(edit, forward: false);
@@ -2078,6 +2093,7 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         var edit = History.PopRedo();
         if (edit is null) return false;
+        EndCopy();
         using (Document.BeginStep())
         {
             Apply(edit, forward: true);
@@ -2140,6 +2156,8 @@ public sealed class SheetController : ISheetSurfaceModel
 
     private void Commit(SheetEdit edit)
     {
+        // An edit of the cells ends Excel's copy mode; the size of a row or a column does not touch them.
+        if (edit.Kind != SheetEditKind.ResizeRow && edit.Kind != SheetEditKind.ResizeCol) EndCopy();
         History.Push(edit);
         Changed?.Invoke(edit);
     }
