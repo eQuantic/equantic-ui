@@ -103,15 +103,15 @@ public sealed class RuntimeSetBuild
             names.Add(name);
         }
 
-        Write(Core, new RuntimeEntryWriter().ReExportAll(Path.GetFullPath(_options.Boot)));
-        Write(Dev, new RuntimeEntryWriter().ReExportAll(Path.GetFullPath(_options.BootDev)));
+        Write(Core, new RuntimeEntryWriter(scratch).ReExportAll(Path.GetFullPath(_options.Boot)));
+        Write(Dev, new RuntimeEntryWriter(scratch).ReExportAll(Path.GetFullPath(_options.BootDev)));
 
         var source = Path.GetFullPath(_options.RuntimeSource);
         var twins = Path.Combine(source, "shared", "components");
         // An entry holds its twins, and the module that owns a lowering where the entry is that module's: the function
         // that builds a node rides with the node's class, so a page that calls it loads the lowering with it.
         var writers = new SortedDictionary<string, RuntimeEntryWriter>(StringComparer.Ordinal);
-        RuntimeEntryWriter WriterOf(string entry) => writers.TryGetValue(entry, out var writer) ? writer : writers[entry] = new RuntimeEntryWriter();
+        RuntimeEntryWriter WriterOf(string entry) => writers.TryGetValue(entry, out var writer) ? writer : writers[entry] = new RuntimeEntryWriter(scratch);
         foreach (var name in plan.EntryOf.Keys.Where(name => !plan.TypeOnly.Contains(name) && !plan.Owners.Any(owner => owner.Exports.Contains(name))).Order(StringComparer.Ordinal))
             WriterOf(plan.EntryOf[name]).ReExport(name, Path.Combine(twins, name));
         foreach (var owner in plan.Owners) WriterOf(owner.Entry).ReExportAll(Path.Combine(source, owner.Module));

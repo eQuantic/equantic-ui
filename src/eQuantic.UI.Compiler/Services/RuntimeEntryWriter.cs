@@ -10,6 +10,10 @@ namespace eQuantic.UI.Compiler.Services;
 internal sealed class RuntimeEntryWriter
 {
     private readonly CodeWriter _writer = new();
+    private readonly string _folder;
+
+    /// <summary>An entry written into <paramref name="folder"/>, which its imports are named from.</summary>
+    public RuntimeEntryWriter(string folder) => _folder = Path.GetFullPath(folder);
 
     /// <summary>Re-exports every name of <paramref name="module"/> (a module whose whole surface the entry is).</summary>
     public RuntimeEntryWriter ReExportAll(string module)
@@ -28,6 +32,16 @@ internal sealed class RuntimeEntryWriter
     /// <summary>The module's text.</summary>
     public override string ToString() => _writer.ToString();
 
-    /// <summary>A path as the import of it writes it: forward slashes, whatever the host's separator is.</summary>
-    private static string Specifier(string module) => module.Replace('\\', '/');
+    /// <summary>
+    /// A path as the import of it writes it: from the entry's own folder, as every module of the runtime names the
+    /// modules it imports, with forward slashes whatever the host's separator is. An absolute path names on Windows a
+    /// module the relative imports of the source do not, and the bundler then carried a module both ways, in two
+    /// outputs and with two of its state.
+    /// </summary>
+    private string Specifier(string module)
+    {
+        var relative = Path.GetRelativePath(_folder, Path.GetFullPath(module)).Replace('\\', '/');
+        if (Path.IsPathRooted(relative)) return relative;
+        return relative.StartsWith("../", StringComparison.Ordinal) ? relative : "./" + relative;
+    }
 }
