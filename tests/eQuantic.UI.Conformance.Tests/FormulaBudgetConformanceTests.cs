@@ -1,0 +1,203 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using eQuantic.UI.Native.Engine.Tests;
+using FluentAssertions;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace eQuantic.UI.Conformance.Tests;
+
+/// <summary>
+/// The formula engine's budget in the runtime, under Bun (#989, "Recalculation touches only what follows"): a chain of
+/// 100 000 cells whose head changes is recalculated within 400 ms, and loading the chain, which binds every formula, within
+/// twice what its first measurement was, recorded in <c>tests/Fixtures/formulas.budget.json</c>. The .NET half is
+/// <c>FormulaBudgetTests</c>, with 100 ms. The time is read by the script that drives the twin, around the calls, and never
+/// in a browser pane, whose animation frames are throttled.
+/// <para>
+/// The twin is the package's own sources through <c>AppBuild</c> (<see cref="FormulaTwin"/>), so what is timed is what an app
+/// ships. A time is the FASTEST of a few runs, since a loaded machine slows a run and never makes one faster. And a chain
+/// evaluated by recursion never gets to a time: Bun's stack ends well before 100 000 frames, in a <c>RangeError</c> the
+/// answer carries instead of a number (<see cref="TheChain"/> asserts the answer of every run, not only its time).
+/// </para>
+/// </summary>
+public class FormulaBudgetConformanceTests(ITestOutputHelper output)
+{
+    private const int Length = 100_000;
+
+    /// <summary>The spec's: a chain whose head changes is recalculated within this many milliseconds in the runtime.</summary>
+    private const double RecalculationBudget = 400;
+
+    private const string Probe =
+        """
+        using System.Globalization;
+        using eQuantic.UI.Sheet;
+        using eQuantic.UI.Sheet.Formulas;
+
+        namespace Probe;
+
+        public static class ChainProbe
+        {
+            private static SheetDocument? _document;
+
+            /// <summary>The chain, loaded in one step as an app loads a workbook: A1 is 1 and each A(n) is =A(n-1)+1.</summary>
+            public static void Bind(int length)
+            {
+                var document = new SheetDocument(length + 1, 4);
+                document.Calculator = new FormulaCalculator();
+                using (document.BeginStep())
+                {
+                    document.SetCell(new CellRef(0, 0), "1");
+                    for (var row = 1; row < length; row++) document.SetCell(new CellRef(row, 0), "=A" + row + "+1");
+                }
+                _document = document;
+            }
+
+            public static void Change(int head) => _document!.SetCell(new CellRef(0, 0), head.ToString());
+
+            public static double Last(int length) => _document!.GetValue(new CellRef(length - 1, 0)).Number;
+
+            /// <summary>A column of ones with a running total beside each: B(n) is =SUM($A$1:A(n)).</summary>
+            public static void BindTotals(int rows)
+            {
+                var document = new SheetDocument(rows + 1, 4);
+                document.Calculator = new FormulaCalculator();
+                using (document.BeginStep())
+                {
+                    for (var row = 0; row < rows; row++)
+                    {
+                        document.SetCell(new CellRef(row, 0), "1");
+                        document.SetCell(new CellRef(row, 1), "=SUM($A$1:A" + (row + 1) + ")");
+                    }
+                }
+                _document = document;
+            }
+
+            public static double LastTotal(int rows) => _document!.GetValue(new CellRef(rows - 1, 1)).Number;
+        }
+        """;
+
+    private const string Reach = "ChainProbe.Last(1).ToString()";
+
+    private const string Import = "import { ChainProbe } from './out/ChainProbe.js';\n";
+
+    /// <summary>What a driver measures: the fastest load, the fastest change of the head, and every answer it read.</summary>
+    private sealed record Chain(double? Bind, double? Change, double Last, double[] Lasts, string? Threw);
+
+    /// <summary>The chain loaded three times and its head changed five, each time read back, in the twin.</summary>
+    private static Chain TheChain(FormulaTwin twin) =>
+        JsonSerializer.Deserialize<Chain>(twin.Run("chain", Import,
+            $$"""
+            const now = () => performance.now();
+            const length = {{Length}};
+            const answer = { bind: null, change: null, last: 0, lasts: [], threw: null };
+            const fastest = (was, took) => was === null ? took : Math.min(was, took);
+            try {
+              for (let load = 0; load < 3; load++) {
+                const start = now();
+                ChainProbe.bind(length);
+                answer.bind = fastest(answer.bind, now() - start);
+              }
+              answer.last = ChainProbe.last(length);
+              for (let head = 2; head < 7; head++) {
+                const start = now();
+                ChainProbe.change(head);
+                answer.change = fastest(answer.change, now() - start);
+                answer.lasts.push(ChainProbe.last(length));
+              }
+            } catch (e) {
+              answer.threw = String(e);
+            }
+            console.log(JSON.stringify(answer));
+            """), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+
+    [SkippableFact]
+    public void AChainOfAHundredThousandCells_IsRecalculatedInTheRuntimeWithinItsBudget()
+    {
+        using var twin = new FormulaTwin(Reach, ("ChainProbe.cs", Probe));
+
+        var chain = TheChain(twin);
+
+        chain.Threw.Should().BeNull("a chain of 100 000 cells is loaded and recalculated with no stack overflow, which a walk that recurses down it meets");
+        chain.Last.Should().Be(Length, "the last cell counts the chain");
+        chain.Lasts.Should().Equal(Enumerable.Range(2, 5).Select(head => (double)(Length + head - 1)),
+            "each change of the head reached the end of the chain");
+        output.WriteLine($"{Length} cells in the runtime: head changed and recalculated in {chain.Change!.Value:F1} ms (budget {RecalculationBudget} ms)");
+        chain.Change!.Value.Should().BeLessThanOrEqualTo(RecalculationBudget,
+            "a chain of 100 000 cells whose head changes is recalculated within 400 ms in the runtime, whatever the depth of the chain");
+    }
+
+    [SkippableFact]
+    public void LoadingAChainOfAHundredThousandCells_CostsTwiceItsFirstMeasurementAtMostInTheRuntime()
+    {
+        using var twin = new FormulaTwin(Reach, ("ChainProbe.cs", Probe));
+
+        var chain = TheChain(twin);
+
+        chain.Threw.Should().BeNull("the chain is loaded and recalculated with no stack overflow");
+        chain.Last.Should().Be(Length, "the chain was loaded");
+        output.WriteLine($"{Length} cells in the runtime: bound and computed in {chain.Bind!.Value:F0} ms");
+        if (FormulaBudgetRecord.Updating)
+        {
+            var section = FormulaBudgetRecord.Read()["runtime"] as JsonObject ?? new JsonObject();
+            section["bindingMilliseconds"] = Math.Ceiling(chain.Bind!.Value);
+            FormulaBudgetRecord.Record("runtime", Length, section);
+            return;
+        }
+
+        var recorded = (double)FormulaBudgetRecord.Of("runtime")["bindingMilliseconds"]!;
+        chain.Bind!.Value.Should().BeLessThanOrEqualTo(2 * recorded,
+            $"loading the chain costs twice its first measurement ({recorded} ms) at most");
+    }
+
+    /// <summary>
+    /// A sheet of running totals, <c>B(n) = SUM($A$1:A(n))</c> down the rows, is quadratic in Excel too, and is benched and
+    /// recorded and never budgeted (design decision 5). The same rows as the .NET bench, with the answer checked.
+    /// </summary>
+    [SkippableFact]
+    public void ASheetOfRunningTotals_IsBenchedAndRecordedInTheRuntime()
+    {
+        using var twin = new FormulaTwin(Reach, ("ChainProbe.cs", Probe));
+        var rows = FormulaBudgetRecord.RunningTotalRows;
+
+        var totals = JsonSerializer.Deserialize<JsonObject>(twin.Run("totals", Import,
+            $$"""
+            const rows = {{rows}};
+            const answer = {};
+            try {
+              let start = performance.now();
+              ChainProbe.bindTotals(rows);
+              answer.bind = performance.now() - start;
+              answer.last = ChainProbe.lastTotal(rows);
+              start = performance.now();
+              ChainProbe.change(3);
+              answer.change = performance.now() - start;
+              answer.changed = ChainProbe.lastTotal(rows);
+            } catch (e) {
+              answer.threw = String(e);
+            }
+            console.log(JSON.stringify(answer));
+            """))!;
+
+        totals["threw"].Should().BeNull("the sheet of running totals loads and recalculates");
+        ((double)totals["last"]!).Should().Be(rows, "the last total adds every cell above it");
+        ((double)totals["changed"]!).Should().Be(rows + 2, "the head's change reached the last total");
+        output.WriteLine($"{rows} running totals in the runtime: bound and computed {(double)totals["bind"]!:F0} ms, head changed and recalculated {(double)totals["change"]!:F0} ms");
+        var measured = new JsonObject
+        {
+            ["rows"] = rows,
+            ["bindingMilliseconds"] = Math.Ceiling((double)totals["bind"]!),
+            ["recalculationMilliseconds"] = Math.Ceiling((double)totals["change"]!),
+        };
+        if (FormulaBudgetRecord.Updating)
+        {
+            var section = FormulaBudgetRecord.Read()["runtime"] as JsonObject ?? new JsonObject();
+            section["runningTotals"] = measured;
+            FormulaBudgetRecord.Record("runtime", Length, section);
+            return;
+        }
+
+        var recorded = FormulaBudgetRecord.Of("runtime")["runningTotals"] as JsonObject;
+        recorded.Should().NotBeNull($"the sheet of running totals is recorded: run this test with {FormulaBudgetRecord.Variable}=1");
+        ((int)recorded!["rows"]!).Should().Be(rows, "the record was measured over another sheet");
+    }
+}

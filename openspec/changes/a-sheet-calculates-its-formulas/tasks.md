@@ -82,11 +82,22 @@ land; each says the sub-issues it closes, and ends with its documentation, its s
       Tasks 1.16 and 1.17 wait for it
 - [ ] 1.16 The test reading each `<f>` and Excel's cached `<v>`, evaluating the formula and comparing; the known
       differences list (`formulas.differences.txt`), which may only shrink
-- [ ] 1.17 Conformance: the twin of the package built through `AppBuild` over a test app that references it, the
+- [x] 1.17 Conformance: the twin of the package built through `AppBuild` over a test app that references it, the
       fixture's formulas run under Bun in `en-US`, `pt-BR`, `de-DE` and `fr-FR` against .NET; verify "The same on both
       targets"
-- [ ] 1.18 The budget in the spreadsheet bench: the 100 000-cell chain's recalculation (100 ms .NET, 400 ms runtime)
+      (`FormulaTwinConformanceTests` over `FormulaTwin`: the package's own sources as a `Solution.SourcePackage`, the
+      harness's framework gaining `eQuantic.UI.Sheet`, the 392 fixture cases run in four cultures on both sides,
+      value and shown text compared, and four answers pinned to what Excel computes. Compared with .NET, not with
+      Excel, whose saved workbook 1.15 and 1.16 wait for. It found the two compiler gaps the first build of the twin
+      met, #2222 and #2223, fixed in the same change, and fails without the first: `ReferenceError: FormulaMissing
+      is not defined`. The `DATE` rows of the fixture answer `#NAME?` on both sides until 7f)
+- [x] 1.18 The budget in the spreadsheet bench: the 100 000-cell chain's recalculation (100 ms .NET, 400 ms runtime)
       and its binding (twice its first measurement), the running-total sheet recorded; a test fails above each
+      (`FormulaBudgetTests` in .NET and `FormulaBudgetConformanceTests` under Bun, against `tests/Fixtures/formulas.budget.json`,
+      written by `EQ_UPDATE_FORMULA_BUDGET=1`: recalculation 62 ms against 100 in .NET and 215 ms against 400 in the
+      runtime, binding 325 and 622 ms, each held to twice its record. The sheet of running totals is recorded at 5 000
+      rows, not 100 000: it is quadratic, 100 000 rows being five billion reads. A walk that recurses down the chain
+      fails the runtime's tests with `RangeError: Maximum call stack size exceeded.`)
 - [ ] 1.19 Check against the real thing: the dashboard's `/sheet` in Chromium and PhotonDesktop's Spreadsheet section,
       with the package: formulas typed in `en-US` and `pt-BR`, an error, a cycle in the status bar and read aloud, a
       chain recalculated

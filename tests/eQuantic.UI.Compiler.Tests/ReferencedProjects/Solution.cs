@@ -45,6 +45,9 @@ internal sealed class Solution : IDisposable
             .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
             .Append(typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location)
             .Append(typeof(eQuantic.UI.Components.UI).Assembly.Location)
+            // The spreadsheet's engine, which a package of the formula engine's kind is written against: the SDK hands every app
+            // it, as it hands the vocabulary, and a type of it is the runtime's (RuntimeAssemblies).
+            .Append(typeof(eQuantic.UI.Sheet.SheetDocument).Assembly.Location)
             // The container an app registers its services in, as ASP.NET Core's framework brings it.
             .Append(typeof(Microsoft.Extensions.DependencyInjection.IServiceCollection).Assembly.Location)
             .Append(typeof(Microsoft.Extensions.DependencyInjection.ServiceCollection).Assembly.Location)

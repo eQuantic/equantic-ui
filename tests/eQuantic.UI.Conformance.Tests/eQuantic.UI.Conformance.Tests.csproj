@@ -64,5 +64,13 @@
     <Compile Include="..\eQuantic.UI.Compiler.Tests\ReferencedProjects\Solution.cs" Link="ReferencedProjects\Solution.cs" />
     <Compile Include="..\eQuantic.UI.Compiler.Tests\ReferencedProjects\Built.cs" Link="ReferencedProjects\Built.cs" />
     <Compile Include="..\eQuantic.UI.Compiler.Tests\ReferencedProjects\SharedLibrary.cs" Link="ReferencedProjects\SharedLibrary.cs" />
+    <!-- The formula fixture's reader, one for the .NET tests that pin the engine against Excel and for the twin's conformance
+         (FormulaTwinConformanceTests): the cases are read by one parser. -->
+    <Compile Include="..\eQuantic.UI.Native.Engine.Tests\FormulaFixture\FormulaFixtureTable.cs" Link="FormulaFixture\FormulaFixtureTable.cs" />
+    <Compile Include="..\eQuantic.UI.Native.Engine.Tests\FormulaFixture\FormulaFixtureCase.cs" Link="FormulaFixture\FormulaFixtureCase.cs" />
+    <Compile Include="..\eQuantic.UI.Native.Engine.Tests\FormulaFixture\FormulaFixtureInput.cs" Link="FormulaFixture\FormulaFixtureInput.cs" />
+    <Compile Include="..\eQuantic.UI.Native.Engine.Tests\FormulaFixture\FormulaFixtureInputKind.cs" Link="FormulaFixture\FormulaFixtureInputKind.cs" />
+    <!-- The record of the engine's budget, which the .NET bench and the runtime's both read and each writes its own half of. -->
+    <Compile Include="..\eQuantic.UI.Native.Engine.Tests\FormulaFixture\FormulaBudgetRecord.cs" Link="FormulaFixture\FormulaBudgetRecord.cs" />
   </ItemGroup>
 </Project>

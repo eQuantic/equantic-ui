@@ -1,0 +1,20 @@
+{
+  "chain": 100000,
+  "measuredWith": "the fastest of three loads of the chain and of five changes of its head, the engine alone, no browser pane",
+  "dotNet": {
+    "bindingMilliseconds": 325,
+    "runningTotals": {
+      "rows": 5000,
+      "bindingMilliseconds": 1557,
+      "recalculationMilliseconds": 778
+    }
+  },
+  "runtime": {
+    "runningTotals": {
+      "rows": 5000,
+      "bindingMilliseconds": 2205,
+      "recalculationMilliseconds": 1686
+    },
+    "bindingMilliseconds": 622
+  }
+}
