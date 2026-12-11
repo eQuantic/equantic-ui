@@ -300,7 +300,18 @@ public class ComponentCompiler
     /// syntax its compile read, and the resource strings and classes it handed this compiler for the
     /// catalogs, which <see cref="Replay"/> hands over again for a file a build does not compile.
     /// </summary>
-    internal Services.FileCompile CompileRecorded(string filePath)
+    internal Services.FileCompile CompileRecorded(string filePath) =>
+        Recorded(filePath, () => CompileFile(filePath));
+
+    /// <summary>
+    /// Compiles ONE type of a referenced project (<see cref="CompileType"/>) with what a later build needs
+    /// to take it as it is, as <see cref="CompileRecorded"/> does for a file: a save that changed the app's
+    /// bodies alone leaves the module of a type of a project nobody touched exactly as it was.
+    /// </summary>
+    internal Services.FileCompile CompileTypeRecorded(ReferencedType type) =>
+        Recorded(type.File, () => CompileType(type));
+
+    private Services.FileCompile Recorded(string filePath, Func<IEnumerable<CompilationResult>> compile)
     {
         using var reads = Services.SourceReads.Begin();
         var uses = new List<Services.ResourceUse>();
@@ -309,7 +320,7 @@ public class ComponentCompiler
         _parser.DiscoveriesSeen = discovered;
         try
         {
-            var results = CompileFile(filePath).ToList();
+            var results = compile().ToList();
             return new Services.FileCompile(Path.GetFullPath(filePath), results,
                 reads.Files.Select(Path.GetFullPath).ToHashSet(StringComparer.Ordinal), uses, discovered);
         }
