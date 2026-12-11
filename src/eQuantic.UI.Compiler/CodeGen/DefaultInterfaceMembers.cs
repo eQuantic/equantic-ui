@@ -115,7 +115,7 @@ internal static class DefaultInterfaceMembers
         contract.DeclaredAccessibility == Accessibility.Public
         && contract.ContainingAssembly?.Name is { } assembly
         && Services.RuntimeProvidedTypeScanner.RuntimeAssemblies.Contains(assembly)
-        && Services.RuntimeProvidedTypeScanner.IsRuntimeProvidedNamespace(contract.ContainingNamespace?.ToDisplayString() ?? "");
+        && contract.IsRuntimeProvided();
 
     /// <summary>
     /// The member a twin delegates a vocabulary default with: its name, the parameters of a method,

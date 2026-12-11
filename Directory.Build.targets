@@ -296,6 +296,117 @@
     </Target>
 
     <!--
+      A PACKAGE OF WRITE-ONCE C# DECLARES ITSELF WITH A MARKER (#2207).
+
+      A package whose C# reaches the browser (eQuantic.UI.Sheet.Formulas is the first) carries its sources
+      under tools/source, and the app's build compiles what its pages reach of them, as it compiles a project
+      the app references. What it needs to compile them as the package's own compiler did is the same question
+      the SDK asks a referenced project (EQuanticProjectSources.targets: the Compile items and the
+      DefineConstants), asked here of the project itself and written at tools/source's root as
+      EqSourceLibrary.marker, which each line of is a path from that root:
+
+          symbols: NET10_0;NET10_0_OR_GREATER;...
+          Parser/Tokenizer.cs
+          compiled: obj/Release/net10.0/eQuantic.UI.Sheet.Formulas.GlobalUsings.g.cs
+
+      (`compiled:` is what the build generated, which is compiled and is no module of the app, as in a sources
+      list.) The project declares itself by holding an EqSourceLibrary.marker of its own beside its project
+      file, which is the whole declaration and is read in two places: this pack, and an app beside the source
+      tree, which keeps such a project among the ones it compiles from source where every other project of the
+      SDK is the runtime's (Sdk.targets). No MSBuild property is added, so no developer-facing setting is.
+
+      THIS TARGET PACKS THE SOURCES TOO, every file the marker names at the path it names, files the project
+      links from elsewhere under `linked/` (or their Link). A project with a marker adds no Content of its own
+      for them: the marker and the files it lists are one list, written by one question, and a second list of
+      what to pack is how the two come apart.
+
+      A program writes the marker, and the paths never cross MSBuild's text (see AddressReadmePictures).
+      EQuanticProjectSources.targets is imported only into a project that holds the declaration and only when
+      the SDK is not already importing it for the question (CustomAfterMicrosoftCommonTargets names it then),
+      so no project meets it twice.
+    -->
+    <Import Project="$(MSBuildThisFileDirectory)src/eQuantic.UI.Sdk/Sdk/EQuanticProjectSources.targets"
+            Condition="Exists('$(MSBuildProjectDirectory)/EqSourceLibrary.marker') And '$(CustomAfterMicrosoftCommonTargets)' == ''" />
+
+    <UsingTask TaskName="WriteSourceLibraryMarker" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <ProjectDirectory ParameterType="System.String" Required="true" />
+            <Symbols ParameterType="System.String" Required="false" />
+            <Own ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="false" />
+            <CompiledOnly ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="false" />
+            <Marker ParameterType="System.String" Required="true" />
+            <Packed ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+        </ParameterGroup>
+        <Task>
+            <Using Namespace="System.IO" />
+            <Using Namespace="System.Linq" />
+            <Using Namespace="Microsoft.Build.Utilities" />
+            <Code Type="Fragment" Language="cs"><![CDATA[
+                // The project's directory as the project names it, and as the build's own directory is, which a
+                // relative path (the obj folder's) is resolved against: where the checkout is reached through a
+                // link, as /var is on macOS, the two spell one folder two ways, and a file inside it would be
+                // taken for one linked from outside.
+                var directories = new[] { Path.GetFullPath(ProjectDirectory), Path.GetFullPath(Directory.GetCurrentDirectory()) }
+                    .Select(each => each.TrimEnd('/', '\\') + Path.DirectorySeparatorChar)
+                    .Distinct()
+                    .ToArray();
+                var lines = new System.Collections.Generic.List<string> { "symbols: " + (Symbols ?? "") };
+                var packed = new System.Collections.Generic.List<Microsoft.Build.Framework.ITaskItem>();
+                var listed = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
+
+                void Place(Microsoft.Build.Framework.ITaskItem item, string prefix)
+                {
+                    var full = Path.GetFullPath(item.GetMetadata("FullPath"));
+                    var inside = directories.FirstOrDefault(each => full.StartsWith(each, System.StringComparison.Ordinal));
+                    string relative;
+                    if (inside != null) relative = full.Substring(inside.Length);
+                    else
+                    {
+                        // A file linked from outside the project's directory travels under its Link, or under linked/.
+                        var link = item.GetMetadata("Link");
+                        relative = link.Length > 0 ? link : "linked/" + Path.GetFileName(full);
+                    }
+                    relative = relative.Replace('\\', '/');
+                    if (!listed.Add(relative)) return;
+                    lines.Add(prefix + relative);
+                    var at = relative.LastIndexOf('/');
+                    var packedItem = new TaskItem(full);
+                    packedItem.SetMetadata("Pack", "true");
+                    packedItem.SetMetadata("PackagePath", "tools/source/" + (at < 0 ? "" : relative.Substring(0, at + 1)));
+                    packed.Add(packedItem);
+                }
+
+                foreach (var item in Own ?? new Microsoft.Build.Framework.ITaskItem[0]) Place(item, "");
+                foreach (var item in CompiledOnly ?? new Microsoft.Build.Framework.ITaskItem[0]) Place(item, "compiled: ");
+
+                var text = string.Join("\n", lines) + "\n";
+                if (!File.Exists(Marker) || File.ReadAllText(Marker) != text)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(Marker)));
+                    File.WriteAllText(Marker, text);
+                }
+                Packed = packed.ToArray();
+            ]]></Code>
+        </Task>
+    </UsingTask>
+
+    <PropertyGroup>
+        <EqSourceLibraryMarker Condition="'$(EqSourceLibraryMarker)' == ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'source-library', 'EqSourceLibrary.marker'))</EqSourceLibraryMarker>
+    </PropertyGroup>
+
+    <Target Name="EqPackSourceLibrary" BeforeTargets="_GetPackageFiles" DependsOnTargets="EQuanticProjectSources"
+            Condition="Exists('$(MSBuildProjectDirectory)/EqSourceLibrary.marker')">
+        <WriteSourceLibraryMarker ProjectDirectory="$(MSBuildProjectDirectory)" Symbols="$(DefineConstants)"
+            Own="@(_EqProjectOwn)" CompiledOnly="@(_EqProjectCompiledOnly)" Marker="$(EqSourceLibraryMarker)">
+            <Output TaskParameter="Packed" ItemName="_EqSourceLibraryFile" />
+        </WriteSourceLibraryMarker>
+        <ItemGroup>
+            <None Include="@(_EqSourceLibraryFile)" />
+            <None Include="$(EqSourceLibraryMarker)" Pack="true" PackagePath="tools/source/" />
+        </ItemGroup>
+    </Target>
+
+    <!--
       Development helper target: clears NuGet cache for eQuantic packages
       Usage: dotnet msbuild -t:ClearEQuanticCache
     -->

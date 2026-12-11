@@ -8,15 +8,15 @@ land; each says the sub-issues it closes, and ends with its documentation, its s
 
 ### 7a, the route: a package of write-once C# reaches the browser
 
-- [ ] 1.1 eqc asks the type: one extension, `IsRuntimeProvided()` on the symbol, answering from the type's assembly
+- [x] 1.1 eqc asks the type: one extension, `IsRuntimeProvided()` on the symbol, answering from the type's assembly
       (`RuntimeAssemblies`) before its namespace; every caller of `IsVocabularyNamespace` and
       `IsRuntimeProvidedNamespace` moves to it and the namespace-only methods go; prove it with a compiler test where a
       referenced assembly declares a type in `eQuantic.UI.Sheet.Formulas`, failing before the change (the type is
       imported from `@equantic/runtime`) and passing after
-- [ ] 1.2 `EqSourceLibrary.marker`: the pack writes it at `tools/source`'s root with the project's Compile items and
+- [x] 1.2 `EqSourceLibrary.marker`: the pack writes it at `tools/source`'s root with the project's Compile items and
       DefineConstants, from the same question `EQuanticProjectSources.targets` asks; a test reads a packed package and
       compares the marker with what its compiler compiled
-- [ ] 1.3 `Sdk.targets` hands a marked package to eqc in the referenced-projects list (package mode, from
+- [x] 1.3 `Sdk.targets` hands a marked package to eqc in the referenced-projects list (package mode, from
       `ReferencePathWithRefAssemblies` as the icon packs are found) and keeps a marked `ProjectReference` under the SDK's
       source root (source-tree mode); eqc reads the package's sources from the marker's list; verify with the
       referenced-projects test harness (`tests/eQuantic.UI.Compiler.Tests/ReferencedProjects`) over a solution with a
@@ -26,9 +26,15 @@ land; each says the sub-issues it closes, and ends with its documentation, its s
       listed (`scripts/check-package-surface.cs` reads it)
 - [ ] 1.5 Measure a cold build and a hot-reload rebuild of the dashboard sample with and without the package, record
       the numbers in the bench's file and a ceiling at twice them in a test that fails
+      (mechanism done over a synthetic 300-class catalogue, `ASourcePackageHasACostTests` and
+      `source-library-cost.json`: exact work counts and a 2x time ceiling; still to run over the real package and
+      the dashboard once `eQuantic.UI.Sheet.Formulas` exists, and it found that a save re-transpiles every
+      referenced module the page reaches, 885 ms for 300)
 - [ ] 1.6 Check against the real thing: pack the SDK and the package to a local feed (the wiki's BuildFlow recipe), build
       an app that references the package from it, and see its bundle hold the package's modules and its served
       `runtime.js` equal to an app's without it; the spec's "The consumer's path" and "An app that does not calculate"
+      (done with a marked test package declared in `eQuantic.UI.Sheet.Formulas`: the bundle held its modules and
+      `runtime.js` was byte for byte the one of the app without it; still to repeat with the real package)
 
 ### 7b, the engine computes
 

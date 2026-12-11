@@ -537,9 +537,7 @@ public static class PatternConverter
     {
         if (!type.Locations.Any(location => location.IsInSource)) return false;
         if (type.TypeKind == TypeKind.Class) return true;
-        return !Services.RuntimeProvidedTypeScanner.IsRuntimeProvidedNamespace(
-                   type.ContainingNamespace?.ToDisplayString() ?? "")
-               && RecordTypeEmitter.EmitsTwin(type);
+        return !type.IsRuntimeProvided() && RecordTypeEmitter.EmitsTwin(type);
     }
 
     /// <summary>
@@ -551,9 +549,7 @@ public static class PatternConverter
     /// </summary>
     private static bool LowersToAJsClass(INamedTypeSymbol type)
     {
-        if (Services.RuntimeProvidedTypeScanner.IsTranspiledNamespace(
-                type.ContainingNamespace?.ToDisplayString() ?? "")
-            || type.TwinIsTranspiled())
+        if (type.IsTranspiledRuntime() || type.TwinIsTranspiled())
             return true;
         for (var baseType = type.BaseType; baseType != null; baseType = baseType.BaseType)
         {
