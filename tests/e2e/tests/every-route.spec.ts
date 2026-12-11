@@ -14,14 +14,6 @@ import { test, expect, type Page } from '@playwright/test';
  * The suite runs the sample in Production. The same file runs against a Development server by pointing `E2E_PORT` at one.
  */
 
-/**
- * Routes whose hydration differs from the server's markup, or draws over it, on the dashboard as it was before the library left
- * the core: the same three, with the same differences, were read on that tree (147d61f9a) and are state the browser holds (a
- * mask a page keeps, a button a form disables) or a capability headless Chromium lacks (WebAuthn). Each is a stated exception,
- * so a fourth one is a failure.
- */
-const KNOWN_DIFFERENCES = new Set(['/azulejo', '/passkeys', '/recovery-codes']);
-
 type Hydration = { hydrated: boolean; routed: string; drewOver: string[]; differences: unknown[] };
 
 /**
