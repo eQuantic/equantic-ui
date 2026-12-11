@@ -97,6 +97,21 @@ public class ChildProcessTests
             .Which.Message.Should().Contain("00:00:02", "the clock ran out, not the work");
     }
 
+    /// <summary>A program killed at its deadline is reported with what it wrote before it, the line that says how far
+    /// it got: the Mac's real-window test timed out on a runner with nothing to read (#2234).</summary>
+    [UnixFact]
+    public void AProgramKilledAtItsDeadline_IsReportedWithWhatItWroteBefore()
+    {
+        // Written by printf from parts, so the message's own quote of the command cannot hold the words looked for.
+        var run = Task.Run(() => ChildProcess.Run("/bin/sh",
+            ["-c", "printf 'step: %s\\n' minia''turize; printf '%s\\n' to''ld >&2; sleep 30"], TimeSpan.FromSeconds(2)));
+
+        Task.WaitAny([run], TimeSpan.FromSeconds(20)).Should().Be(0, "the deadline is two seconds");
+        var message = (run.Exception?.InnerException).Should().BeOfType<TimeoutException>().Which.Message;
+        message.Should().Contain("step: miniaturize", "its stdout says how far it got");
+        message.Should().Contain("told", "and its stderr is read too");
+    }
+
     /// <summary>
     /// The build the suite hung in, under the conditions that made it hang, on every run rather than on
     /// about every other one. <c>dotnet test</c> hands the test host
