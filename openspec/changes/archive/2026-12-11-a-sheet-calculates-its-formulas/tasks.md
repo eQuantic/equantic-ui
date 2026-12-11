@@ -90,12 +90,20 @@ its full suites and the archive of this change.
       value
       (`tests/Fixtures/formulas.fixture.tsv`, `FormulaFixtureSource` and `FormulaFixtureSourceTests`; the source is
       written by `EQ_WRITE_FORMULAS_SOURCE=<path>` on that test class)
-- [ ] 1.15 HAND THE SOURCE TO EDGAR: the generated `formulas.source.xlsx` is handed to him (its path in the pull
+- [x] 1.15 HAND THE SOURCE TO EDGAR: the generated `formulas.source.xlsx` is handed to him (its path in the pull
       request's conversation); he opens it in Excel for the web and saves it; the file he returns is committed as
       `tests/Fixtures/formulas.xlsx` exactly as it came back, and its `docProps/app.xml` names the Excel that saved it.
-      Tasks 1.16 and 1.17 wait for it
-- [ ] 1.16 The test reading each `<f>` and Excel's cached `<v>`, evaluating the formula and comparing; the known
-      differences list (`formulas.differences.txt`), which may only shrink
+      Tasks 1.16 and 1.17 wait for it (Excel for the web, English (United States), saved it on
+      2026-12-11; `docProps/app.xml` names Microsoft Excel Online. A first download came back with no value cached,
+      `calcCompleted="0"`: Excel for the web writes what it computed only when it saves, and a workbook with no change
+      is never saved, so one cell was written and cleared to make it save)
+- [x] 1.16 The test reading each `<f>` and Excel's cached `<v>`, evaluating the formula and comparing; the known
+      differences list (`formulas.differences.txt`), which may only shrink (`FormulaExcelAgreementTests` over `FormulaExcelWorkbook`:
+      375 of the 392 cases agreed at first. Eleven were tier 1 answering otherwise, each fixed and held by a test that
+      fails without it: a literal keeps fifteen significant digits, `INT` and `TRUNC` take their number at fifteen,
+      `(-8)^(1/3)` is the odd root, text compares by the culture's collation, the left operand's failed reading comes
+      before the right's error, a whole number outside 32 bits is `#VALUE!`, and `LOWER("İ")` is `i`. The six `DATE`
+      cases are the list's only lines, until 7f)
 - [x] 1.17 Conformance: the twin of the package built through `AppBuild` over a test app that references it, the
       fixture's formulas run under Bun in `en-US`, `pt-BR`, `de-DE` and `fr-FR` against .NET; verify "The same on both
       targets"
@@ -133,7 +141,7 @@ its full suites and the archive of this change.
       Native.Engine 5161, Web 2373, Server 752, Conformance 8908 and the small projects green; the dashboard, SharedLibrary,
       PhotonDesktop and WalletMobile build; the build cost tests run in a collection of their own, since beside the rest of
       the compiler suite a cold build read 3136 ms against a record of 964)
-- [ ] 1.23 Archive this change (`openspec archive a-sheet-calculates-its-formulas --yes`) in this pull request, before
+- [x] 1.23 Archive this change (`openspec archive a-sheet-calculates-its-formulas --yes`) in this pull request, before
       it merges, and verify that `openspec/specs/spreadsheet-formulas` reads PR 1's requirements, that
       `openspec/specs/transpiler-bcl` reads the list separator's, and that `openspec validate --all --strict` passes
       with the three later changes still open
