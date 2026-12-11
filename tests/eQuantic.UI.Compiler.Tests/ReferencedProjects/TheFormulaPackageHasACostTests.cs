@@ -15,7 +15,8 @@ namespace eQuantic.UI.Compiler.Tests.ReferencedProjects;
 /// Two kinds of number are held, as there. The WORK, counted by eqc and moved by no machine's load: the modules a cold
 /// build writes (every type of the package the page reaches, which is all the catalogue, since the calculator's registry
 /// names every function) and the one a save of the page writes. The TIME, the fastest of a few builds of the same tree, held
-/// to twice what was recorded, since a loaded machine slows a build and never makes one faster. What is measured is eqc's own
+/// to an order of magnitude above what was recorded (<see cref="BuildCostMeasurement.Alarm"/>), since a loaded machine
+/// slows a build and never makes one faster, and a shared runner is three times slower than the machine that recorded it. What is measured is eqc's own
 /// build: the C# compiler's work on the package, which a hot reload does not repeat, is left out.
 /// </para>
 /// <para>
@@ -152,10 +153,10 @@ public class TheFormulaPackageHasACostTests
         ((int)record["modulesWithThePackage"]!).Should().Be(with.Modules,
             "the package's types the page reaches changed: record what a build writes now, and say why");
         ((int)record["savedModules"]!).Should().Be(1);
-        // The time: twice what was recorded, of the fastest build.
-        with.Cold.Should().BeLessThanOrEqualTo(2 * (double)record["coldMilliseconds"]!,
-            "a cold build with the package costs twice its record at most");
-        with.Warm.Should().BeLessThanOrEqualTo(2 * (double)record["saveMilliseconds"]!,
-            "a save of the page with the package costs twice its record at most");
+        // The time: an order of magnitude above what was recorded, of the fastest build.
+        with.Cold.Should().BeLessThanOrEqualTo(BuildCostMeasurement.Alarm * (double)record["coldMilliseconds"]!,
+            "a cold build with the package costs an order of magnitude above its record at most, on any machine");
+        with.Warm.Should().BeLessThanOrEqualTo(BuildCostMeasurement.Alarm * (double)record["saveMilliseconds"]!,
+            "a save of the page with the package costs an order of magnitude above its record at most, on any machine");
     }
 }

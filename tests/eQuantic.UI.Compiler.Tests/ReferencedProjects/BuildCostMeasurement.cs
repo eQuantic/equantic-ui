@@ -12,6 +12,11 @@ internal static class BuildCostMeasurement
     /// <summary>How many builds of one tree the time is the fastest of.</summary>
     public const int Samples = 3;
 
+    /// <summary>How far above its record a build's time may go before a test fails: an order of magnitude, the perf
+    /// harness's rule for a time read on any machine (<c>SpreadsheetPerfTests</c>). Twice the record, the first bound,
+    /// failed main on shared runners (#2237): a save of the formula package's page read 1396 ms against twice 654.</summary>
+    public const double Alarm = 10;
+
     /// <summary>What a tree cost: the fastest cold build and the fastest save of the page, in milliseconds, and the work of
     /// the last of each, read while the solution is still on disk.</summary>
     public sealed record Cost(double Cold, double Warm, int Modules, int ModulesWrittenCold, int ModulesWrittenSaved,
