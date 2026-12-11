@@ -22,6 +22,11 @@ For each page it prints:
 
 The same numbers are taken before and after a change by pointing it at the same sample built from each
 tree; `--json` keeps them for the comparison.
+
+It also reads the document's `<link rel="modulepreload">` links (#2196) and compares them with the first
+load's modules, URL for URL: a module the page reaches that no link names is fetched one import late, and a
+link that names a URL the page never imports is a module fetched for nothing, or fetched twice under two
+URLs. With `--check-preloads` a route whose links differ from its first load fails the run.
 """
 import argparse
 import json
@@ -30,6 +35,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from html import unescape
 
 STATIC_IMPORT = re.compile(
     r"""(?:^|[;\s}])(?:import|export)\s*(?:[\w*${}\s,]*?\s*from\s*)?["']([^"']+)["']""",
@@ -38,6 +44,7 @@ STATIC_IMPORT = re.compile(
 DYNAMIC_IMPORT = re.compile(r"""import\(\s*["']([^"']+)["']\s*\)""")
 CONFIG = re.compile(r"window\.__EQ_CONFIG\s*=\s*(\{.*?\});\s*\n", re.S)
 IMPORT_MAP = re.compile(r'<script type="importmap"[^>]*>(.*?)</script>', re.S)
+MODULE_PRELOAD = re.compile(r'<link rel="modulepreload" href="([^"]+)"')
 
 
 class Server:
@@ -110,8 +117,10 @@ def describe(server, path):
         if module:
             roots.append(f"{server.base}/_equantic/{module}.js{suffix}")
     modules, dynamic = closure(server, roots, import_map)
+    preloads = [urllib.parse.urljoin(url, unescape(href)) for href in MODULE_PRELOAD.findall(html)]
     return {"path": path, "page": config.get("page"), "routes": config.get("routes", []),
-            "modules": modules, "dynamic": dynamic, "document": len(server.get(url))}
+            "modules": modules, "dynamic": dynamic, "document": len(server.get(url)), "preloads": preloads}
+
 
 
 def total(server, modules):
@@ -132,6 +141,8 @@ def main():
     parser.add_argument("--from", dest="home", default="/", help="the page navigation starts from")
     parser.add_argument("--json", help="write every number and module list here")
     parser.add_argument("--modules", action="store_true", help="print each page's module list")
+    parser.add_argument("--check-preloads", action="store_true",
+                        help="fail when a route's modulepreload links are not exactly its first load's modules")
     args = parser.parse_args()
 
     server = Server(args.base)
@@ -154,6 +165,12 @@ def main():
             "firstLoad": {"modules": [name(m) for m in page["modules"]], **first},
             "navigation": {"modules": [name(m) for m in added], **navigation},
             "dynamic": [name(m) for m in page["dynamic"]],
+            "preloads": {
+                "count": len(page["preloads"]),
+                "missing": [m for m in page["modules"] if m not in page["preloads"]],
+                "extra": [m for m in page["preloads"] if m not in page["modules"]],
+                "repeated": sorted({m for m in page["preloads"] if page["preloads"].count(m) > 1}),
+            },
         })
 
     print(f"{'route':<18} {'page':<22} {'first raw':>10} {'gzip':>8} {'br':>8} {'n':>3}   "
@@ -167,10 +184,19 @@ def main():
             print(f"    navigation: {' '.join(n['modules']) or '(nothing new)'}")
             if row["dynamic"]:
                 print(f"    dynamic, not followed: {' '.join(row['dynamic'])}")
+    differing = [row for row in report
+                 if row["preloads"]["missing"] or row["preloads"]["extra"] or row["preloads"]["repeated"]]
+    print(f"preloads: {len(report) - len(differing)} of {len(report)} routes preload exactly their first load's modules")
+    for row in differing:
+        p = row["preloads"]
+        print(f"    {row['path']}: {p['count']} links, missing {[name(m) for m in p['missing']]}, "
+              f"extra {[name(m) for m in p['extra']]}, repeated {[name(m) for m in p['repeated']]}")
     if args.json:
         with open(args.json, "w", encoding="utf-8") as out:
             json.dump({"base": args.base, "from": args.home, "pages": report}, out, indent=2)
             out.write("\n")
+    if args.check_preloads and differing:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

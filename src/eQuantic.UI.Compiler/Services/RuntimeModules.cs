@@ -19,16 +19,21 @@ public sealed class RuntimeModules
 
     private readonly HashSet<string> _core;
     private readonly Dictionary<string, string> _entries;
+    private readonly IReadOnlyDictionary<string, IReadOnlyList<string>> _imports;
 
     /// <summary>A manifest from what it holds.</summary>
     /// <param name="set">The hash of the set's files, which names the folder the server serves it under.</param>
     /// <param name="core">The names the core exports.</param>
     /// <param name="entries">Each name an entry exports, mapped to that entry.</param>
-    public RuntimeModules(string set, IEnumerable<string> core, IReadOnlyDictionary<string, string> entries)
+    /// <param name="imports">Each module of the set, by its path in the set's folder, and the modules of the set it imports
+    /// statically, by theirs: the bundler's graph of the set, which a page's graph follows into it.</param>
+    public RuntimeModules(string set, IEnumerable<string> core, IReadOnlyDictionary<string, string> entries,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> imports)
     {
         Set = set;
         _core = new HashSet<string>(core, StringComparer.Ordinal);
         _entries = new Dictionary<string, string>(entries, StringComparer.Ordinal);
+        _imports = imports;
     }
 
     /// <summary>The set's hash.</summary>
@@ -43,10 +48,34 @@ public sealed class RuntimeModules
         var root = document.RootElement;
         var entries = root.GetProperty("entries").EnumerateObject()
             .ToDictionary(entry => entry.Name, entry => entry.Value.GetString()!, StringComparer.Ordinal);
+        var imports = root.GetProperty("imports").EnumerateObject()
+            .ToDictionary(module => module.Name,
+                module => (IReadOnlyList<string>)module.Value.EnumerateArray().Select(file => file.GetString()!).ToList(),
+                StringComparer.Ordinal);
         return new RuntimeModules(
             root.GetProperty("set").GetString()!,
             root.GetProperty("core").EnumerateArray().Select(name => name.GetString()!),
-            entries);
+            entries,
+            imports);
+    }
+
+    /// <summary>
+    /// The modules of the set <paramref name="files"/> reach by static import, each of them first, in the order a browser
+    /// meets the imports: what a page that imports them downloads of the set.
+    /// </summary>
+    internal IReadOnlyList<string> Closure(IEnumerable<string> files)
+    {
+        var seen = new List<string>();
+        var pending = new Stack<string>(files.Reverse());
+        while (pending.Count > 0)
+        {
+            var file = pending.Pop();
+            if (seen.Contains(file)) continue;
+            seen.Add(file);
+            if (_imports.TryGetValue(file, out var imports))
+                foreach (var import in imports.Reverse()) pending.Push(import);
+        }
+        return seen;
     }
 
     /// <summary>

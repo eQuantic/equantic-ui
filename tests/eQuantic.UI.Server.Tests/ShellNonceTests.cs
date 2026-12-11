@@ -30,9 +30,10 @@ namespace eQuantic.UI.Server.Tests;
 /// </summary>
 public class ShellNonceTests
 {
-    /// <summary>Every element a policy admits by nonce: a script, a style, and a stylesheet link (#1268).</summary>
+    /// <summary>Every element a policy admits by nonce: a script, a style, a stylesheet link (#1268) and a module preload,
+    /// which <c>script-src</c> governs (#2196).</summary>
     private static readonly Regex Element = new(
-        @"<(script|style)\b[^>]*>|<link\b[^>]*\brel=""stylesheet""[^>]*>", RegexOptions.IgnoreCase);
+        @"<(script|style)\b[^>]*>|<link\b[^>]*\brel=""(stylesheet|modulepreload)""[^>]*>", RegexOptions.IgnoreCase);
     private static readonly Regex Nonce = new("\\snonce=\"([^\"]+)\"");
 
     [Page("/nonce")]

@@ -52,6 +52,11 @@
                 }
             }
         </script>
+        {{?ModulePreloads}}
+        <!-- The modules the boot reaches, the core's and the page's graph, fetched at once. After the import map: a
+             module fetched before it would have the browser ignore the map. -->
+        {{ModulePreloads}}
+        {{/ModulePreloads}}
 
         {{#if IsDevelopment}}
         <!-- Development Mode -->

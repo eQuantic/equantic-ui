@@ -88,6 +88,12 @@ public sealed class RuntimeSetBuild
             });
             json.Strings("closure", closure);
             json.Strings("devClosure", devClosure);
+            // The set's own graph, so an app's build follows a page's import of an entry to every chunk it reaches (#2196).
+            json.Object("imports", importsJson =>
+            {
+                foreach (var file in graph.Files.Order(StringComparer.Ordinal))
+                    importsJson.Strings(file, graph.ImportsOf(file));
+            });
         }));
         _log.WriteLine($"eqc: the runtime's set {set}: {entries.Count} entries, {Directory.GetFiles(output, "*.js", SearchOption.AllDirectories).Length} modules, the core's closure {closure.Count} files");
         return RuntimeModules.Read(Path.Combine(output, ManifestFile));
@@ -209,7 +215,8 @@ public sealed class RuntimeSetBuild
         public sealed record Owner(string Module, string Entry, IReadOnlyList<string> Exports);
     }
 
-    /// <summary>The bundler's metafile: each output's exports and static imports.</summary>
+    /// <summary>The bundler's metafile: each output's exports and static imports. Every import of the set is the set's own:
+    /// its build names no external, so the metafile's record of an output lists all it imports.</summary>
     private sealed class Graph
     {
         private readonly Dictionary<string, (List<string> Exports, List<string> Imports)> _outputs;
@@ -235,6 +242,12 @@ public sealed class RuntimeSetBuild
         }
 
         private static string Normal(string path) => path.StartsWith("./", StringComparison.Ordinal) ? path[2..] : path;
+
+        /// <summary>Every module the bundler wrote, by its path in the set's folder.</summary>
+        public IEnumerable<string> Files => _outputs.Keys.Where(file => file.EndsWith(".js", StringComparison.Ordinal));
+
+        /// <summary>The modules <paramref name="file"/> imports statically.</summary>
+        public IReadOnlyList<string> ImportsOf(string file) => _outputs[file].Imports;
 
         public IReadOnlyList<string> ExportsOf(string entry) =>
             _outputs.TryGetValue(entry + ".js", out var output)
