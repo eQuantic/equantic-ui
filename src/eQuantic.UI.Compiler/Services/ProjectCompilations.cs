@@ -99,7 +99,7 @@ internal static class ProjectCompilations
                 if (byProjectFile.TryGetValue(file, out var dependency) && dependency != project)
                     references.Add(Build(dependency).ToMetadataReference());
             var trees = Parse(sources[project], project.ParseOptions);
-            if (Friends(project) is { } friends) trees.Add(friends);
+            trees.Add(Declarations(project));
             return compilations[project] = CSharpCompilation.Create(
                 project.AssemblyName, trees, references, ProjectCompilationHelper.Options);
         }
@@ -124,18 +124,33 @@ internal static class ProjectCompilations
             .Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file), options, path: file))
             .ToList();
 
-    /// <summary>The project's friend declarations as source, since the assembly that carried them is
-    /// not loaded; null when it declares none.</summary>
-    private static SyntaxTree? Friends(ReferencedProject project)
+    /// <summary>
+    /// The key of the assembly metadata that says a compilation is one the build made apart from the source
+    /// of a project or of a package, which an assembly read from a file cannot say: the runtime's own
+    /// sources are parsed into the app's compilation, and their types are the runtime's by their namespaces
+    /// (<see cref="CodeGen.TypeSymbolExtensions.IsRuntimeProvided"/>). A project the app references is
+    /// compiled from its source and is none of those, whatever its namespaces are called.
+    /// </summary>
+    internal const string SourceLibraryKey = "eQuantic.SourceLibrary";
+
+    /// <summary>Whether <paramref name="assembly"/> is one of the compilations this class made of a project's
+    /// or a package's source.</summary>
+    internal static bool IsCompiledApart(IAssemblySymbol assembly) =>
+        assembly.GetAttributes().Any(attribute => attribute.AttributeClass is { Name: "AssemblyMetadataAttribute" }
+            && attribute.ConstructorArguments is [{ Value: SourceLibraryKey }, ..]);
+
+    /// <summary>The project's declarations as source, since the assembly that carried them is not loaded: the
+    /// friends it names, and that its compilation is the build's own, made from its source.</summary>
+    private static SyntaxTree Declarations(ReferencedProject project)
     {
-        if (project.FriendAssemblies.Count == 0) return null;
         var text = string.Concat(project.FriendAssemblies.Select(friend =>
-            $"[assembly: System.Runtime.CompilerServices.InternalsVisibleTo({SymbolDisplay.FormatLiteral(friend, quote: true)})]\n"));
-        return CSharpSyntaxTree.ParseText(text, project.ParseOptions, path: FriendsPath(project));
+            $"[assembly: System.Runtime.CompilerServices.InternalsVisibleTo({SymbolDisplay.FormatLiteral(friend, quote: true)})]\n"))
+            + $"[assembly: System.Reflection.AssemblyMetadata({SymbolDisplay.FormatLiteral(SourceLibraryKey, quote: true)}, \"\")]\n";
+        return CSharpSyntaxTree.ParseText(text, project.ParseOptions, path: DeclarationsPath(project));
     }
 
-    /// <summary>Where the project's friend declarations are said to come from: a tree of the compilation
-    /// that no file on disk holds.</summary>
-    internal static string FriendsPath(ReferencedProject project) =>
-        Path.Combine(project.Directory, "obj", "eQuantic", project.AssemblyName + ".Friends.g.cs");
+    /// <summary>Where the project's declarations are said to come from: a tree of the compilation that no file
+    /// on disk holds.</summary>
+    internal static string DeclarationsPath(ReferencedProject project) =>
+        Path.Combine(project.Directory, "obj", "eQuantic", project.AssemblyName + ".Declarations.g.cs");
 }

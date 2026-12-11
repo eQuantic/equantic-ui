@@ -526,7 +526,15 @@
              nothing. Two kinds are left out because they are read another way: the SDK's own
              projects, which an app beside the source tree references in place of packages and whose
              types the runtime provides, and an icon pack, whose constants are inlined where they are
-             used (the marker above). -->
+             used (the marker above).
+
+             A PACKAGE OF WRITE-ONCE C# is the third kind, and is kept (#2207). It declares itself as an icon
+             pack does, with a marker at the root of its tools/source, EqSourceLibrary.marker: its own
+             statement that its C# reaches the browser, and what its compiler compiled (the Compile items and
+             the DefineConstants, written by its pack). The marker stands in the list for the project file a
+             package has none of. Beside the source tree, one of the SDK's own projects whose directory holds
+             that marker is kept too, where every other project under the root is left to the runtime: the
+             package is compiled with the app, and the runtime is the same with it and without it. -->
         <PropertyGroup>
             <_EqSdkSourceRoot Condition="'$(IsEQuanticDevMode)' == 'true'">$([System.IO.Path]::GetFullPath('$(_DevRootDir)'))</_EqSdkSourceRoot>
             <_EqcProjectsFile>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)equantic.projects.txt</_EqcProjectsFile>
@@ -539,7 +547,15 @@
             <!-- Keyed by the project FILE from here on, so its own directory can be asked of it. -->
             <_EqcReferencedProject Include="@(_EqcProjectAssembly->'%(MSBuildSourceProjectFile)')" />
             <_EqcProject Include="@(_EqcReferencedProject)"
-                Condition="!Exists('%(RootDir)%(Directory)EQuanticIconPack.marker') And ('$(_EqSdkSourceRoot)' == '' Or !$([System.String]::Copy('%(FullPath)').StartsWith('$(_EqSdkSourceRoot)')))" />
+                Condition="!Exists('%(RootDir)%(Directory)EQuanticIconPack.marker') And ('$(_EqSdkSourceRoot)' == '' Or Exists('%(RootDir)%(Directory)EqSourceLibrary.marker') Or !$([System.String]::Copy('%(FullPath)').StartsWith('$(_EqSdkSourceRoot)')))" />
+            <!-- A package that carries its sources: <pkg>/lib/<tfm>/X.dll (or ref/) → <pkg>/tools/source/EqSourceLibrary.marker,
+                 found as an icon pack is, from the assembly MSBuild resolved. A project's assembly never is one. -->
+            <_EqcSourcePackage Include="@(ReferencePathWithRefAssemblies)"
+                Condition="'%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)' == '' And Exists('%(ReferencePathWithRefAssemblies.RootDir)%(ReferencePathWithRefAssemblies.Directory)../../tools/source/EqSourceLibrary.marker')">
+                <EqAssembly>%(FullPath)</EqAssembly>
+                <EqMarker>$([System.IO.Path]::GetFullPath('%(RootDir)%(Directory)../../tools/source/EqSourceLibrary.marker'))</EqMarker>
+            </_EqcSourcePackage>
+            <_EqcProject Include="@(_EqcSourcePackage->'%(EqMarker)')" />
         </ItemGroup>
 
         <!--

@@ -87,6 +87,7 @@
          build that leaves nothing holding its output (#971). -->
     <Compile Include="..\Shared\ChildProcess.cs" Link="Shared\ChildProcess.cs" />
     <Compile Include="..\Shared\ResxAccessors.cs" Link="Shared\ResxAccessors.cs" />
+    <Compile Include="..\Shared\RuntimeTypes.cs" Link="Shared\RuntimeTypes.cs" />
     <Compile Include="..\Shared\SheetSlotTheme.cs" Link="Shared\SheetSlotTheme.cs" />
   </ItemGroup>
 </Project>

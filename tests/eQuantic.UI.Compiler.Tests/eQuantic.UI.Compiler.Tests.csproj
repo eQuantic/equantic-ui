@@ -41,5 +41,6 @@
     <!-- One metadata reference per assembly for the whole test process, shared by every compilation
          a test creates: a new one per compilation held tens of gigabytes (#481). -->
     <Compile Include="..\Shared\TestReferences.cs" Link="Shared\TestReferences.cs" />
+    <Compile Include="..\Shared\RuntimeTypes.cs" Link="Shared\RuntimeTypes.cs" />
   </ItemGroup>
 </Project>

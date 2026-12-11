@@ -15,7 +15,8 @@ internal sealed class Built
     private readonly AppBuild _build;
     private readonly string _outputDirectory;
 
-    public Built(Solution solution, AppBuild build, bool failed, string output, string errors, string outputDirectory)
+    public Built(Solution solution, AppBuild build, bool failed, string output, string errors, string outputDirectory,
+        TimeSpan elapsed)
     {
         _solution = solution;
         _build = build;
@@ -23,6 +24,7 @@ internal sealed class Built
         Output = output;
         Errors = errors;
         _outputDirectory = outputDirectory;
+        Elapsed = elapsed;
     }
 
     /// <summary>The build itself, which a later one may start from.</summary>
@@ -30,6 +32,9 @@ internal sealed class Built
 
     /// <summary>Where the bundle and the string catalogs were written.</summary>
     public string OutputDirectory => _outputDirectory;
+
+    /// <summary>How long eqc's own build took, the C# compiler's work on the projects before it left out.</summary>
+    public TimeSpan Elapsed { get; }
 
     /// <summary>Whether the build produced an error, which is the process's exit code.</summary>
     public bool Failed { get; }

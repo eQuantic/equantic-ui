@@ -42,7 +42,7 @@ public class VocabularyInterfaceDefaultsTests
     /// member of a public interface with a body, which is what a class may leave undeclared.</summary>
     private static IEnumerable<string> Defaults() => Vocabulary
         .SelectMany(assembly => assembly.GetExportedTypes())
-        .Where(type => type.IsInterface && RuntimeProvidedTypeScanner.IsRuntimeProvidedNamespace(type.Namespace ?? ""))
+        .Where(type => type.IsInterface && type.IsInARuntimeNamespace())
         .SelectMany(type => type
             .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
             .Where(method => !method.IsAbstract)
