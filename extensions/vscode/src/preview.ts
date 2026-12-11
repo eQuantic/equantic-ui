@@ -1303,7 +1303,7 @@ export class PreviewPanel {
     adoptTarget(payload.target);
 
     // The bare specifier has no import map behind it here, so it is pointed straight at the
-    // runtime the project's own build produced, and a module of its set (`@equantic/runtime/<Entry>`, the
+    // runtime the project's own build produced, and a module of its set (@equantic/runtime/<Entry>.js, the
     // import map's prefix) at the folder that set is in.
     const source = payload.js
       .replace(/"@equantic\\/runtime\\/([^"]+)"/g, (_whole, entry) => JSON.stringify(payload.runtimeFolder + entry))
