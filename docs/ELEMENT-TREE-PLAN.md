@@ -46,7 +46,7 @@ A component, or the state of a node, is found by a string, and each target spell
 None of them is parsed; each is compared or looked up. Photon builds a child path at 24 places,
 uses a path as a store key at 9 more in layout and 25 at paint, and scans the frame's regions by
 string equality on 29 lines of `PhotonHost`, whose one parser (`IsAncestorPath`) decides focus
-within. The browser's `lowering.ts` builds a path at 36 places and keys something by it at 17, of
+within. The browser's `lowering/` builds a path at 36 places and keys something by it at 17, of
 seven kinds: retention, DOM attributes, module maps read after the commit, the code editor's caret,
 element ids, the focus scope and one reconciler key. The server has no path at all: its components
 are named by type and order.

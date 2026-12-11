@@ -15,7 +15,8 @@ import { photonTheme } from './design-system.generated';
 import { lowerVisualNode } from './lowering';
 import { setPhotonTheme } from './photon-context';
 import { effectiveStyle } from './style-atomizer';
-import { CodeSurface, Positioned, Text, type VisualNode } from './vocabulary';
+import { Positioned, Text, type VisualNode } from './vocabulary';
+import { CodeSurface } from './code-surface-node';
 import { Point, Size, SizeValue } from './value-types';
 import { CodeEditorController } from './components/CodeEditorController';
 import { CodeGrid } from './components/CodeGrid';
@@ -874,6 +875,145 @@ describe('code surface pointer (the SAME model the native host drives)', () => {
     pointer(lowered, 'mousedown', ...(cell(0, 1) as [number, number]), { detail: 2 });
     expect(editor.caret).toEqual({ line: 0, column: 5 });
     expect(editor.selection.isEmpty).toBe(true);
+  });
+});
+
+/**
+ * What reaches the model across renders and over what is drawn on the code (#2217): the surface is
+ * lowered again after every press, and a release on a note, the list or a pressable inside it is no
+ * release of the code under it.
+ */
+describe('the pointer across renders, and over what is drawn on the code (#2217)', () => {
+  /** A model that says which phases of the pointer it was handed. */
+  function watched(code: string) {
+    const editor = new CodeEditorController(code, CodeLanguages.for('csharp'));
+    editor.grid = new CodeGrid(new Point(12, 12), new Size(COLUMN, LINE));
+    const phases: string[] = [];
+    const model = new Proxy(editor, {
+      get(target, property, receiver) {
+        if (property === 'handlePointer')
+          return (phase: string, ...rest: unknown[]) => {
+            phases.push(phase);
+            return (target.handlePointer as (...args: unknown[]) => boolean).call(target, phase, ...rest);
+          };
+        return Reflect.get(target, property, receiver);
+      },
+    });
+    return { editor, model, phases };
+  }
+
+  const context = { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: 1 } };
+
+  it('a finger presses once, across the render its press causes and the mousedown that follows its release', () => {
+    const { model, phases } = watched('one two three');
+    // Rendered as a page renders it: the press renders again, and the surface keeps its position.
+    const render = rendersOfOnePage();
+    const lower = () =>
+      render(() => lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), model, { onChanged: () => {} }) as never, context as never));
+    const first = lower();
+    pointer(first, 'pointerdown', ...cell(0, 5), { pointerType: 'touch', detail: 0 });
+
+    const second = lower();
+    pointer(second, 'pointerup', ...cell(0, 5), { pointerType: 'touch' });
+    // The browser's compatibility mouse events come once the touch has ENDED, to the render that stands.
+    pointer(second, 'mousedown', ...cell(0, 1), { detail: 1 });
+
+    expect(phases.filter((phase) => phase === 'down')).toHaveLength(1);
+  });
+
+  it('a mouse press after a finger is still read from its mousedown', () => {
+    const { model, phases } = watched('one two three');
+    const render = rendersOfOnePage();
+    const lower = () =>
+      render(() => lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), model, { onChanged: () => {} }) as never, context as never));
+    pointer(lower(), 'pointerdown', ...cell(0, 5), { pointerType: 'touch', detail: 0 });
+    const second = lower();
+    pointer(second, 'pointerup', ...cell(0, 5), { pointerType: 'touch' });
+    pointer(second, 'mousedown', ...cell(0, 5), { detail: 1 });
+
+    mousePress(lower(), ...cell(0, 2));
+
+    expect(phases.filter((phase) => phase === 'down')).toHaveLength(2);
+  });
+
+  /** The surface mounted, with a note and a list over its code and a pressable row inside it. */
+  function mounted() {
+    const { model, phases } = watched('one two three');
+    const lowered = lowerVisualNode(
+      new CodeSurface(new Text('one two three', 'labelSmall'), model, {
+        notes: [new Positioned(new Text('a note', 'labelSmall'), 0, null, null, 0)],
+        options: new Text('a row', 'labelSmall'),
+      }) as never,
+      context as never,
+    );
+    const parent = document.createElement('div');
+    document.body.appendChild(parent);
+    new Reconciler().reconcile(parent, null, lowered);
+    const surface = parent.querySelector('.eq-code-surface') as HTMLElement;
+    const row = document.createElement('button');
+    surface.appendChild(row);
+    const released: string[] = [];
+    (surface as unknown as { releasePointerCapture: (id: number) => void }).releasePointerCapture = () => {
+      released.push('released');
+    };
+    // At the surface's own corner, where the pointer rests when released over the code.
+    const release = (on: Element) => on.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, clientX: 0, clientY: 0 }));
+    return { parent, surface, row, phases, released, release };
+  }
+
+  it('hears a release over the code itself, which rests the pointer there', () => {
+    const { parent, surface, phases, release } = mounted();
+    try {
+      release(surface);
+
+      expect(phases).toEqual(['up']);
+      expect(surface.style.cursor, 'the pointer looks as the model answers').not.toBe('');
+    } finally {
+      parent.remove();
+    }
+  });
+
+  for (const [name, find] of [
+    ['a note', (parent: HTMLElement) => parent.querySelector('.eq-code-note')!],
+    ['the completion list', (parent: HTMLElement) => parent.querySelector('[role="listbox"]')!],
+  ] as const) {
+    it(`hears no release over ${name}, and rests the pointer nowhere`, () => {
+      const { parent, surface, phases, release } = mounted();
+      try {
+        release(find(parent));
+
+        expect(phases).toEqual([]);
+        expect(surface.style.cursor).toBe('');
+      } finally {
+        parent.remove();
+      }
+    });
+  }
+
+  it('hears no release over a pressable inside it, but lets go of the capture it took', () => {
+    const { parent, surface, row, phases, released, release } = mounted();
+    try {
+      release(row);
+
+      expect(phases).toEqual([]);
+      expect(surface.style.cursor).toBe('');
+      expect(released, 'a capture the surface took is never kept').toEqual(['released']);
+    } finally {
+      parent.remove();
+    }
+  });
+
+  it('still hears the release of a drag that began on the code and ended over the list, which the capture retargets to the surface', () => {
+    const { parent, surface, phases, release } = mounted();
+    try {
+      surface.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX: 0, clientY: 0 }));
+      // The browser sends the pointer's events to the capturing element, whatever is under the pointer.
+      release(surface);
+
+      expect(phases).toEqual(['down', 'up']);
+    } finally {
+      parent.remove();
+    }
   });
 });
 
@@ -2625,6 +2765,46 @@ describe('a reader hears the field and its text as one thing', () => {
       vi.advanceTimersByTime(100);
       expect(door.value).toBe('one\ntwo\nthree');
       expect([door.selectionStart, door.selectionEnd]).toEqual([3, 3]);
+    } finally {
+      vi.useRealTimers();
+      parent.remove();
+    }
+  });
+
+  // Two renders within the 48 ms a read waits (consecutive keystrokes, a held arrow) must not let the
+  // older render's frames or timeout write its text and caret over the newer one's (#2216): of the two
+  // renders, only the second's reading ever reaches the door.
+  it('hands the door only the latest render’s reading when two renders come within 48 ms', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'requestAnimationFrame'] });
+    const parent = document.createElement('div');
+    try {
+      const editor = new CodeEditorController('one', CodeLanguages.for('csharp'));
+      editor.selection = new CodeRange(new CodePosition(0, 3));
+      document.body.append(parent);
+      const reconciler = new Reconciler();
+      const first = lower(editor);
+      reconciler.reconcile(parent, null, first);
+      vi.advanceTimersByTime(100);
+      const door = parent.querySelector('textarea')!;
+      expect([door.value, door.selectionStart]).toEqual(['one', 3]);
+
+      // A render reads 'one!' with the caret at 4; 20 ms later, a frame on, the next reads 'one! two' with the caret at 8.
+      editor.insert('!');
+      const second = lower(editor);
+      reconciler.reconcile(parent, first, second, 0);
+      vi.advanceTimersByTime(20);
+      editor.insert(' two');
+      const third = lower(editor);
+      reconciler.reconcile(parent, second, third, 0);
+
+      // Every millisecond of every frame and timer of both renders: the door never holds the older reading.
+      const held: Array<[string, number | null]> = [];
+      for (let ms = 0; ms < 100; ms++) {
+        vi.advanceTimersByTime(1);
+        held.push([door.value, door.selectionStart]);
+      }
+      expect(held.filter(([value]) => value === 'one!')).toEqual([]);
+      expect([door.value, door.selectionStart, door.selectionEnd]).toEqual(['one! two', 8, 8]);
     } finally {
       vi.useRealTimers();
       parent.remove();

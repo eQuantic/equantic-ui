@@ -90,6 +90,9 @@ public readonly record struct Tiling(Point Origin, Size Period, Size Extent, boo
     }
 
     /// <summary>A texel index on an axis of <paramref name="size"/>: wrapped, or held at the edge.</summary>
+    /// <remarks>The shader's twin, <c>tileIndex</c> in <c>Sdf.slang</c>, gives the same index in another form: it takes
+    /// the remainder of a non-negative index only, because an NVIDIA GTX 1070's Vulkan driver answered the remainder
+    /// of -1 wrongly (#2175). Neither copies the other's form: the value is what the two share.</remarks>
     private static int Index(int index, int size, bool wraps) => wraps
         ? ((index % size) + size) % size
         : Math.Clamp(index, 0, size - 1);

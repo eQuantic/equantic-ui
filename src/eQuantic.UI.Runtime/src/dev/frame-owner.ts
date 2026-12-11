@@ -115,7 +115,7 @@ function memberOf(func: string | null, csFile: string): string | null {
   );
 }
 
-/** `eQuantic.UI.Runtime/src/shared/lowering.ts` → `shared/lowering`; the SDK's boot → `boot`. A module eqc
+/** `eQuantic.UI.Runtime/src/shared/lowering/walk.ts` → `shared/lowering/walk`; the SDK's boot → `boot`. A module eqc
  * transpiled that carries no map of its own (a record's, which eqc writes on one line with no
  * mapping) is the C# type it was written from: `shared/components/Owner$Inner.ts` → `Owner.Inner`. */
 function runtimeModule(source: string): string {

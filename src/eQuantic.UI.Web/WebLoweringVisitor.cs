@@ -134,7 +134,7 @@ internal sealed partial class WebLoweringVisitor(
     /// <para>
     /// <see cref="VisualNode.Origin"/> is set only by a design-mode compilation, so in every shipped
     /// build this is one null check per node and the DOM is byte-identical. It has to stay the exact
-    /// twin of the same step in <c>lowering.ts</c>: the two producers render the same tree on either
+    /// twin of the same step in <c>lowering/walk.ts</c>: the two producers render the same tree on either
     /// side of hydration, and one attribute of disagreement is a diverged subtree.
     /// </para>
     /// </summary>
@@ -214,7 +214,7 @@ internal sealed partial class WebLoweringVisitor(
         // keyed path segment — and here it becomes the reconciler's key, so a keyed row that moved
         // from the third position to the first is a MOVED row, not a rewritten one. Written in the
         // funnel because it belongs to every node; SSR emits no attribute for it, so the DOM is
-        // unchanged and the twin in lowering.ts writes exactly the same field.
+        // unchanged and the twin in lowering/walk.ts writes exactly the same field.
         if (lowered is not null && node.Key is { Length: > 0 } key) lowered.Key = key;
 
         // The one funnel every node passes through, which is where a property that belongs to ALL

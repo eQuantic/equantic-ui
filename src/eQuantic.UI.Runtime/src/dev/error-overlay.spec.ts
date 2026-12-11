@@ -17,7 +17,7 @@ const RUNTIME_MAP: RawSourceMap = {
   version: 3,
   sources: [
     'eQuantic.UI.Sheet/Editing/SheetController.cs',
-    'eQuantic.UI.Runtime/src/shared/lowering.ts',
+    'eQuantic.UI.Runtime/src/shared/lowering/walk.ts',
   ],
   names: [],
   mappings: 'AAAA,UCAA',
@@ -84,7 +84,7 @@ describe('the overlay names every frame by its owner', () => {
     await named();
 
     const stack = stackText();
-    expect(stack).toContain('notTheSheets (eQuantic.UI runtime › shared/lowering)');
+    expect(stack).toContain('notTheSheets (eQuantic.UI runtime › shared/lowering/walk)');
     expect(stack).toContain(
       'SheetController.moveTo (eQuantic.UI.Sheet/Editing/SheetController.cs:1)',
     );
@@ -117,7 +117,7 @@ describe('the overlay names every frame by its owner', () => {
     expect(report).toContain('Browser: TestBrowser/1');
     expect(report).toContain('Unhandled Runtime Error: TypeError: boom');
     expect(report).toContain(
-      '  at notTheSheets — eQuantic.UI runtime › shared/lowering:1 [eQuantic.UI]',
+      '  at notTheSheets — eQuantic.UI runtime › shared/lowering/walk:1 [eQuantic.UI]',
     );
     expect(report).toContain(
       '  at SheetController.moveTo — eQuantic.UI.Sheet/Editing/SheetController.cs:1 [eQuantic.UI]',

@@ -28,7 +28,8 @@ import { photonComponentContext, setPhotonTheme } from './photon-context';
 import { commitScrollViewports, declareScrollViewport, ScrollViewportState } from './scroll-viewports';
 import { frameOf, positionsOf, specOwner } from './test-positions';
 import { Point, Size } from './value-types';
-import { CodeSurface, Column, ScrollView, Text, type VisualNode } from './vocabulary';
+import { Column, ScrollView, Text, type VisualNode } from './vocabulary';
+import { CodeSurface } from './code-surface-node';
 import type { Element as Position } from './runtime-exports';
 
 setPhotonTheme(photonTheme);

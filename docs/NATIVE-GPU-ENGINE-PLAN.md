@@ -425,7 +425,7 @@ Bun and the JS bundling chain, the TypeScript runtime.
 
 - **2026-07-04 — Web slice 2A landed: TS-runtime lowering (hydration parity).** The abstract nodes
   gained WIRE discriminators (`VisualNode.NodeKind` → `nodeKind` after transpilation) and the TS
-  runtime gained `src/shared/nodes.ts` (interfaces for the transpiled shapes) + `src/shared/lowering.ts`
+  runtime gained `src/shared/nodes.ts` (interfaces for the transpiled shapes) + `src/shared/lowering/`
   — `lowerVisualNode()` mirroring `WebRealizer` RULE-FOR-RULE client-side, including the canonical CSS
   property order copied from `HtmlStyle.ToCssString`. Parity is a tested contract: a CROSS-PINNED
   byte-exact style-string literal is asserted verbatim by BOTH `WebRealizerTests` (C#) and

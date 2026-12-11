@@ -9,7 +9,7 @@ namespace eQuantic.UI.Web.Tests;
 /// What only the SDK draws or hears follows the direction (#1569), on the server's half: a glyph that
 /// points along the reading is turned through <c>--eq-inline</c>, a horizontal drag's rest is written
 /// through it, the horizontal arrows are previous and next by the direction where the element reads, and a
-/// code diff builds left to right. The browser's half is <c>lowering.ts</c> and its specs; the parity
+/// code diff builds left to right. The browser's half is <c>lowering/</c> and its specs; the parity
 /// fixture holds the two producers to the same markup, and a handler is a name there, so what each
 /// declared handler DOES is asserted here, by invoking it.
 /// </summary>
