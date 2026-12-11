@@ -1,0 +1,8 @@
+<Project>
+    <!-- This app is the one built from the repository's own tree, so unlike the rest of benchmarks/ it
+         takes the repository's props, as the samples do: the SDK resolves beside the source it builds. -->
+    <PropertyGroup>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+    <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../../../'))" />
+</Project>

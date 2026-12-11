@@ -29,10 +29,13 @@ set -euo pipefail
 #   - docs/ whole (the design handoff's tokens included: the tests that read them run in `docs`);
 #   - openspec/ and promotion/;
 #   - the issue and pull request templates and Copilot's instructions;
-#   - the skills and commands of .claude/ (its hooks and settings are the session-start job's).
+#   - the skills and commands of .claude/ (its hooks and settings are the session-start job's);
+#   - benchmarks/, which has a solution and a workflow of its own: the repository's build compiles
+#     nothing of it, and the `web` and `rest` test groups that still run read what it holds.
 is_doc() {
   case "$1" in
     README.md) return 1 ;;
+    benchmarks/*) return 0 ;;
     src/*|tests/*|samples/*|templates/*|extensions/*) return 1 ;;
     docs/*|openspec/*|promotion/*) return 0 ;;
     .github/ISSUE_TEMPLATE/*|.github/pull_request_template.md) return 0 ;;
@@ -106,6 +109,7 @@ self_test() {
   check docs .github/pull_request_template.md .github/ISSUE_TEMPLATE/bug_report.yml
   check docs .github/copilot-instructions.md .github/instructions/compiler.instructions.md
   check docs .claude/skills/roadmap/SKILL.md
+  check docs benchmarks/README.md benchmarks/harness/BenchBoard.Harness/Program.cs benchmarks/run.sh
   check docs CLAUDE.md AGENTS.md ROADMAP.md
 
   # The extension.

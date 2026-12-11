@@ -8,11 +8,11 @@ The same app in three execution models, measured in the open:
 
 The obvious question about eQuantic.UI is what its model buys against Blazor. That question deserves numbers anyone can rerun, not a pitch. They live here, beside the code they measure, so each release can measure them again.
 
-> **Status: methodology published, no results yet.** The fairness rules below were committed before any measurement ran, on purpose. Results land in `results/` with raw JSON, and `REPORT.md` points at the latest run. Until then, there is no number here to quote.
+> **Status: the harness is built, and no result is published yet.** The fairness rules below were committed before any measurement ran, on purpose. Results land in `results/` with raw JSON, and `REPORT.md` is written from the latest one by the harness's report writer, never by hand. Until the first published run (after the runtime work of #2196), every value in `REPORT.md` and in the root README's benchmark section reads `‹pending›`, and there is no number here to quote.
 
 ## The app
 
-One app, **BenchBoard**, implemented three times with the same screens, data and `data-testid` selectors:
+One app, **BenchBoard**, implemented three times with the same screens, data and element `id`s (what each one exposes is in [`apps/CONTRACT.md`](apps/CONTRACT.md)):
 
 - `/` is a filterable, sortable list of 100 deterministic items, where an item can be added and its status toggled.
 - `/grid` is 1,000 rows by 6 columns, with sorting, row selection, and an inline numeric edit that recalculates the total.
@@ -59,6 +59,19 @@ No implementation uses a third-party component library. All three use the system
     - WebAssembly memory measured with its caveats stated;
     - no PWA or offline mode in the main run.
 
+## Run it
+
+```bash
+./benchmarks/run.sh            # the main run: builds, serves, measures, writes results/<run>/ and REPORT.md
+./benchmarks/run.sh --quick    # a smoke run of two rounds, under benchmarks/.smoke/, never published
+```
+
+It needs the .NET SDK `global.json` pins, `cloc` (for the lines of code) and the browser the harness installs itself. It
+commits nothing: the run's raw JSON, its `ENVIRONMENT.md`, `REPORT.md` and the README's benchmark section are files in
+the working tree for a person to read before committing them. The harness's tests (`dotnet test
+benchmarks/harness/BenchBoard.Harness.Tests`) include the report writer's: a sample result must fill every placeholder
+and leave none behind, and the committed `REPORT.md` must be the writer's own output.
+
 ## How a run works
 
 - **A pinned environment.** The .NET SDK is pinned by `global.json`, and Playwright with its versioned Chromium. eQuantic.UI is built from this repository at the run's commit, which the report names. When that commit is a release tag, the report names the release.
@@ -77,11 +90,12 @@ benchmarks/
     blazor-server/        BenchBoard in a Blazor Web App, Interactive Server
     blazor-webassembly/   BenchBoard in a Blazor Web App, Interactive WebAssembly
     shared-data/          the deterministic data generator and its seed
-  harness/                the measurement, its scenarios and network profiles
+  harness/                the measurement, its scenarios and network profiles, and the report writer
   infra/                  the HTTP/2 reverse proxy shared by the three apps
   results/                one folder per published run: raw JSON and its report
   REPORT.md               the latest run, and the history
   run.sh                  build, serve, measure, report
+  benchmarks.sln          the benchmark's own solution
 ```
 
 This folder has its own solution and its own workflow. It is not part of the repository's main build, so a pull request's CI does not pay for it. It runs by hand, and on each release tag.

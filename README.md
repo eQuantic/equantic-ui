@@ -392,6 +392,16 @@ build to copy. See [Package Architecture](https://github.com/equantic/equantic-u
 
 ---
 
+## Benchmarks
+
+What does eQuantic.UI's model buy against Blazor? The same app, BenchBoard, is written three times (in eQuantic.UI, in a
+Blazor Web App on Interactive Server and in one on Interactive WebAssembly) and measured by one harness, behind one
+HTTP/2 proxy, in a browser, by anyone: `./benchmarks/run.sh`. The fairness rules were committed before any number, and
+where Blazor wins, it is in the table.
+
+<!-- eq:bench-summary -->
+<!-- /eq:bench-summary -->
+
 ## Project Structure
 
 ```
@@ -422,6 +432,7 @@ src/
 ├── eQuantic.UI.<Pack>/         # Icon catalogs (Lucide, Heroicons, Tabler, …), Gtm, Images, Lottie, Charts.ChartJs/.ApexCharts
 extensions/vscode/              # The VS Code extension: the visual editor
 docs/                           # The measured audits and the plans; docs/README.md is the index
+benchmarks/                     # BenchBoard in eQuantic.UI and Blazor, its proxy and its harness: not part of the main build
 ```
 
 ---
