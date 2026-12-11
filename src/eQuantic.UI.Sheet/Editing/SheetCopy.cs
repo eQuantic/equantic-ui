@@ -5,6 +5,13 @@ namespace eQuantic.UI.Sheet;
 /// given, which is what the cells SHOW. A paste of that same text is the sheet's own, and writes the inputs it remembers,
 /// each formula with its relative references moved by the distance from its source cell (a copy), or as it was (a cut, which
 /// moves a formula and leaves its text); a paste of any other text is written as it was typed.
+/// <para>
+/// The copy lives as Excel's copy mode does, and the controller ends it where Excel does: Escape, an entry committed or
+/// cancelled, an insert, a delete, a move, and the next copy. After it ends a paste is text, whatever the clipboard holds.
+/// While it lives, a paste is the sheet's own only when the clipboard's text is the text the copy gave it. What remains is
+/// a copy made in another application of text identical to that, with no action in the sheet between: the platforms'
+/// clipboards tell the page nothing of who wrote them, so the sheet cannot see it and takes that paste for its own.
+/// </para>
 /// </summary>
 internal sealed class SheetCopy
 {

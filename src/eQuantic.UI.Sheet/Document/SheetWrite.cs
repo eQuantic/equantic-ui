@@ -42,11 +42,15 @@ internal sealed class SheetWrite
     /// which is how Excel's Ctrl+Enter writes a formula.</summary>
     public void PutRange(SheetRange range, string input, CellRef? from = null)
     {
-        for (var index = 0; index < range.CellCount; index++)
+        // Emptying cells is writing what they hold, so only the cells the document holds are walked: a selection of the
+        // whole sheet is cleared in the time of what the sheet holds, not of Excel's seventeen billion cells.
+        if (input.Length == 0)
         {
-            var cell = range.CellAt(index);
-            Put(cell, from is { } source ? _document.Relocated(input, source, cell) : input);
+            foreach (var held in _document.HeldIn(range)) Put(held, "");
+            return;
         }
+        for (var cell = range.TopLeft; range.Contains(cell); cell = range.After(cell))
+            Put(cell, from is { } source ? _document.Relocated(input, source, cell) : input);
     }
 
     /// <summary>What the cells written hold now, once the step that wrote them has ended: the edit's second half.</summary>

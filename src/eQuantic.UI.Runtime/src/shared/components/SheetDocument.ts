@@ -1,4 +1,4 @@
-import { $eq, $SheetAxisValue, CellRef, SheetCellInput, SheetCellSnapshot, SheetEdit, SheetShift, SheetSpans, SheetStep, SheetValue, SheetValueReader } from "../runtime-exports";
+import { $eq, $SheetAxisValue, CellRef, SheetCellInput, SheetCellSnapshot, SheetEdit, SheetRange, SheetShift, SheetSpans, SheetStep, SheetValue, SheetValueReader } from "../runtime-exports";
 
 export class SheetDocument {
     constructor(rows: number = 1000, cols: number = 26) {
@@ -188,6 +188,20 @@ export class SheetDocument {
     shown(cell: CellRef) {
         let input = this.getCell(cell);
         return this.claims(input) ? this.reader.write(this.getValue(cell)) : input;
+    }
+
+    heldIn(range: SheetRange) {
+        let held: CellRef[] = [];
+        if (range.rowCount * range.colCount <= this._cells.size) {
+            for (let cell = range.topLeft; range.contains(cell); cell = range.after(cell)) if (this._cells.has(cell.key)) $eq.collections.listAdd(held, cell);
+            return held;
+        }
+        for (const key of this._cells.keys()) {
+            let cell = CellRef.fromKey(key);
+            if (range.contains(cell)) $eq.collections.listAdd(held, cell);
+        }
+        $eq.collections.listSortBy(held, (a, b) => a.compareTo(b), 'System.Comparison`1[eQuantic.UI.Sheet.CellRef]');
+        return held;
     }
 
     claims(input: string) {

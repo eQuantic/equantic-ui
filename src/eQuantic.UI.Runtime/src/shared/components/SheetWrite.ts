@@ -24,8 +24,11 @@ export class SheetWrite {
     }
 
     putRange(range: SheetRange, input: string, from: CellRef | null = null) {
-        for (let index = 0; index < range.cellCount; index = index + 1 | 0) {
-            let cell = range.cellAt(index);
+        if (input.length === 0) {
+            for (const held of $eq.collections.listWalk(this._document.heldIn(range))) this.put(held, '');
+            return;
+        }
+        for (let cell = range.topLeft; range.contains(cell); cell = range.after(cell)) {
             let source: any; 
             this.put(cell, (source = from) != null ? this._document.relocated(input, source, cell) : input);
         }

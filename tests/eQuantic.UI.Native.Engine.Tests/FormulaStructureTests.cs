@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using eQuantic.UI.Primitives;
 using eQuantic.UI.Sheet;
 using eQuantic.UI.Sheet.Formulas;
 using FluentAssertions;
@@ -451,5 +453,137 @@ public class FormulaStructureTests
         grid.Sheet.Undo();
         grid.Sheet.Undo();
         grid.Sheet.History.CanUndo.Should().BeFalse();
+    }
+
+    // ---- Review: a copy ends as Excel's copy mode does ------------------------------------------------
+
+    /// <summary>The ways Excel ends its copy mode, each as a person does it in the sheet.</summary>
+    public static IEnumerable<object[]> TheCopyEnders() =>
+    [
+        ["Escape"], ["a committed entry"], ["an insert"], ["a delete"], ["a move"], ["a new copy"],
+    ];
+
+    [Theory]
+    [MemberData(nameof(TheCopyEnders))]
+    public void AfterTheCopyEnds_APasteOfTheSameTextIsTextAsTyped(string ender)
+    {
+        // C1 reads an empty A1 and shows 0, so the text another application could hold, "0", is what the sheet copied.
+        var grid = new Grid().Has(("C1", "=A1"), ("H8", "plain"));
+        var copied = grid.Selects("C1").Sheet.CopyText();
+        copied.Should().Be("0");
+
+        switch (ender)
+        {
+            case "Escape": SheetKeymap.Handle(grid.Sheet, "Escape", KeyModifiers.None, KeyboardConvention.Standard); break;
+            case "a committed entry":
+                grid.Selects("E2").Sheet.BeginEdit("x", SheetEditMode.Enter);
+                grid.Sheet.CommitEdit();
+                break;
+            case "an insert": grid.Sheet.Insert(SheetAxis.Rows, 20); break;
+            case "a delete": grid.Sheet.Delete(SheetAxis.Rows, 20); break;
+            case "a move": grid.Sheet.MoveRange(new SheetRange(At("H8")), At("H9")); break;
+            case "a new copy": grid.Selects("H8").Sheet.CopyText(); break;
+        }
+        grid.Selects("C5").Sheet.Paste(copied).Should().BeTrue();
+
+        grid["C5"].Should().Be("0", $"after {ender} the copy is over, and text that happens to match is text from elsewhere");
+    }
+
+    [Fact]
+    public void WhileTheCopyLives_APasteOfItsTextIsTheSheetsOwn()
+    {
+        var grid = new Grid().Has(("C1", "=A1"));
+        var copied = grid.Selects("C1").Sheet.CopyText();
+
+        grid.Selects("C5").Sheet.Paste(copied);
+        grid.Selects("C6").Sheet.Paste(copied);
+
+        grid["C5"].Should().Be("=A5");
+        grid["C6"].Should().Be("=A6", "as in Excel, the copy serves more than one paste until something ends it");
+    }
+
+    // ---- Review: a move overwrites what it lands on, and references to it are #REF! ------------------
+
+    [Fact]
+    public void AReferenceToACellAMoveOverwrites_IsRef_AndItsUndoGivesItBack()
+    {
+        var grid = new Grid().Has(("A1", "5"), ("D4", "9"), ("E1", "=D4"));
+        var before = grid.Everything();
+
+        grid.Sheet.MoveRange(new SheetRange(At("A1")), At("D4")).Should().BeTrue();
+
+        grid["D4"].Should().Be("5");
+        grid["E1"].Should().Be("=#REF!");
+        grid.Value("E1").Should().Be(Error(SheetError.Reference));
+        var after = grid.Everything();
+
+        grid.Sheet.Undo();
+        grid["E1"].Should().Be("=D4");
+        grid["D4"].Should().Be("9");
+        grid.Value("E1").Should().Be(Number(9));
+        grid.Everything().Should().Equal(before);
+        grid.Sheet.Redo();
+        grid.Everything().Should().Equal(after);
+    }
+
+    [Fact]
+    public void ARangeThatReachesAnOverwrittenCell_IsRef_AndOneThatDoesNotIsNot()
+    {
+        var grid = new Grid().Has(("A1", "5"), ("E1", "=SUM(D3:D5)"), ("E2", "=SUM(D6:D7)"), ("E3", "=SUM(A1:A1)"));
+
+        grid.Sheet.MoveRange(new SheetRange(At("A1")), At("D4"));
+
+        grid["E1"].Should().Be("=SUM(#REF!)");
+        grid["E2"].Should().Be("=SUM(D6:D7)");
+        grid["E3"].Should().Be("=SUM(D4:D4)", "a range wholly inside the moved cells follows them");
+    }
+
+    [Fact]
+    public void AMoveOverItself_OverwritesOnlyWhatIsNotMoving()
+    {
+        var grid = new Grid().Has(("A1", "1"), ("A2", "2"), ("A3", "3"), ("A4", "4"), ("C1", "=A2"), ("C2", "=A4"));
+
+        grid.Sheet.MoveRange(new SheetRange(At("A1"), At("A3")), At("A2"));
+
+        grid["C1"].Should().Be("=A3", "A2 moved to A3");
+        grid["C2"].Should().Be("=#REF!", "A4 was overwritten by what moved onto it");
+        grid["A4"].Should().Be("3");
+    }
+
+    // ---- Review: a selection is walked by what it holds, never by what it could hold ------------
+
+    [Fact]
+    public void ASelectAllAtExcelsSize_DeletedClearsTheHeldCells_Quickly()
+    {
+        var sheet = new SheetController(1_048_576, 16_384, new FormulaCalculator());
+        sheet.SetCell(At("A1"), "1");
+        sheet.SetCell(At("B2"), "=A1+1");
+        sheet.SetCell(At("XFD1048576"), "last");
+        sheet.Selection = new SheetRange(At("A1"), At("XFD1048576"));
+        var clock = Stopwatch.StartNew();
+
+        sheet.ClearSelection().Should().BeTrue();
+
+        clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(2), "three cells are held, and only they are walked");
+        sheet.Document.Cells.Should().BeEmpty();
+        sheet.Undo();
+        sheet.Document.GetCell(At("B2")).Should().Be("=A1+1");
+        sheet.Document.GetCell(At("XFD1048576")).Should().Be("last");
+        sheet.Document.GetValue(At("B2")).Should().Be(Number(2));
+    }
+
+    [Fact]
+    public void AClearOfAFewCellsInABigSheet_WalksTheFewCellsOfTheRange()
+    {
+        var sheet = new SheetController(100_000, 100);
+        for (var row = 0; row < 3000; row++) sheet.Document.SetCell(new CellRef(row, 3), row.ToString());
+        sheet.Selection = new SheetRange(At("D1"), At("D5"));
+
+        sheet.ClearSelection().Should().BeTrue();
+
+        sheet.Document.Cells.Should().HaveCount(2995, "five of the held cells were in the selection");
+        sheet.History.CanUndo.Should().BeTrue();
+        sheet.Undo();
+        sheet.Document.Cells.Should().HaveCount(3000);
     }
 }

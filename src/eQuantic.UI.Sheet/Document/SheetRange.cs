@@ -19,11 +19,11 @@ public readonly record struct SheetRange(CellRef Anchor, CellRef Focus)
     public int RowCount => BottomRow - TopRow + 1;
     public int ColCount => RightCol - LeftCol + 1;
 
-    /// <summary>How many cells the range holds. A walk of them by <see cref="CellAt"/> is one loop, row by row.</summary>
-    internal int CellCount => RowCount * ColCount;
-
-    /// <summary>The cell at <paramref name="index"/> in reading order, the top row first, from 0 to <see cref="CellCount"/>.</summary>
-    internal CellRef CellAt(int index) => new(TopRow + index / ColCount, LeftCol + index % ColCount);
+    /// <summary>The cell after <paramref name="cell"/> in reading order, the top row first: the next one to its right, or the
+    /// first of the next row, which lies outside the range after its last cell. A walk of the range is
+    /// <c>for (var cell = range.TopLeft; range.Contains(cell); cell = range.After(cell))</c>, which counts no cells, so a
+    /// range of Excel's whole size has no count to overflow.</summary>
+    internal CellRef After(CellRef cell) => cell.Col < RightCol ? new CellRef(cell.Row, cell.Col + 1) : new CellRef(cell.Row + 1, LeftCol);
 
     public bool Contains(CellRef cell) =>
         cell.Row >= TopRow && cell.Row <= BottomRow && cell.Col >= LeftCol && cell.Col <= RightCol;

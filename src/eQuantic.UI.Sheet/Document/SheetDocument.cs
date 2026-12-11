@@ -229,6 +229,28 @@ public sealed class SheetDocument
         return Claims(input) ? Reader.Write(GetValue(cell)) : input;
     }
 
+    /// <summary>
+    /// The cells of <paramref name="range"/> that hold an input, in reading order. It walks whichever is fewer, the range's
+    /// cells or the cells the document holds, so clearing a selection costs what is there to clear.
+    /// </summary>
+    internal List<CellRef> HeldIn(SheetRange range)
+    {
+        var held = new List<CellRef>();
+        if ((double)range.RowCount * range.ColCount <= _cells.Count)
+        {
+            for (var cell = range.TopLeft; range.Contains(cell); cell = range.After(cell))
+                if (_cells.ContainsKey(cell.Key)) held.Add(cell);
+            return held;
+        }
+        foreach (var key in _cells.Keys)
+        {
+            var cell = CellRef.FromKey(key);
+            if (range.Contains(cell)) held.Add(cell);
+        }
+        held.Sort((a, b) => a.CompareTo(b));
+        return held;
+    }
+
     /// <summary>Whether the calculator claims <paramref name="input"/>: a sheet without one claims none.</summary>
     internal bool Claims(string input) => input.Length > 0 && _calculator is { } calculator && calculator.Claims(input);
 

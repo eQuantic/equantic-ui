@@ -821,6 +821,7 @@ public sealed class SheetController : ISheetSurfaceModel
 
     private void EndEdit()
     {
+        EndCopy();
         Editing = false;
         _refusal = SheetEntryProblem.None;
         EntryView = SheetEntryView.Cell;
@@ -919,6 +920,7 @@ public sealed class SheetController : ISheetSurfaceModel
     /// </summary>
     private void Restructure(SheetAxis axis, int at, int delta)
     {
+        EndCopy();
         var inserting = delta > 0;
         var edit = new SheetEdit
         {
@@ -980,6 +982,9 @@ public sealed class SheetController : ISheetSurfaceModel
     }
 
     private SheetCopy? _copy;
+
+    /// <summary>Ends the copy the sheet remembers, as Excel ends its copy mode: a paste is text from now on.</summary>
+    internal void EndCopy() => _copy = null;
 
     /// <summary>A copy that also empties what it took, as one undo step. Answers the text for the
     /// clipboard.</summary>
@@ -1072,13 +1077,14 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         var target = new SheetRange(to, new CellRef(to.Row + source.RowCount - 1, to.Col + source.ColCount - 1));
         if (to == source.TopLeft || !InBounds(to) || !InBounds(target.Focus)) return false;
+        EndCopy();
 
         // What each cell the move writes holds afterwards: the cells it leaves are empty, then the moved inputs land,
         // then the formulas the calculator rewrote (the moved ones among them, at their new place).
         var inputs = new Dictionary<long, string>();
-        for (var index = 0; index < source.CellCount; index++) inputs[source.CellAt(index).Key] = "";
-        for (var index = 0; index < source.CellCount; index++)
-            inputs[target.CellAt(index).Key] = Document.GetCell(source.CellAt(index));
+        for (var cell = source.TopLeft; source.Contains(cell); cell = source.After(cell)) inputs[cell.Key] = "";
+        for (var cell = source.TopLeft; source.Contains(cell); cell = source.After(cell))
+            inputs[new CellRef(cell.Row + to.Row - source.TopRow, cell.Col + to.Col - source.LeftCol).Key] = Document.GetCell(cell);
         if (Document.Calculator is { } calculator)
         {
             foreach (var formula in calculator.Move(source, to)) inputs[formula.Cell.Key] = formula.Input;
@@ -1249,9 +1255,8 @@ public sealed class SheetController : ISheetSurfaceModel
         var sourceCols = source.RightCol - source.LeftCol + 1;
         using (Document.BeginStep())
         {
-            for (var index = 0; index < target.CellCount; index++)
+            for (var cell = target.TopLeft; target.Contains(cell); cell = target.After(cell))
             {
-                var cell = target.CellAt(index);
                 if (!InBounds(cell) || source.Contains(cell)) continue;
                 var line = down ? cell.Col : cell.Row;
                 if (series && !lines.ContainsKey(line)) lines[line] = Line(source, line, down, swapped);

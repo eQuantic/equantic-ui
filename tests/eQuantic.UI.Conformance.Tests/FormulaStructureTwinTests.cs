@@ -76,6 +76,13 @@ public class FormulaStructureTwinTests
                 if (verb == "cut") { _sheet.Selection = Range(step[1]); _clipboard = _sheet.Cut(); return _clipboard; }
                 if (verb == "paste") { _sheet.Selection = Range(step[1]); return _sheet.Paste(_clipboard).ToString(); }
                 if (verb == "pastetext") { _sheet.Selection = Range(step[1]); return _sheet.Paste(step[2]).ToString(); }
+                if (verb == "commit")
+                {
+                    _sheet.Selection = Range(step[1]);
+                    _sheet.BeginEdit(step[2], SheetEditMode.Enter);
+                    return _sheet.CommitEdit().ToString();
+                }
+                if (verb == "clear") { _sheet.Selection = Range(step[1]); return _sheet.ClearSelection().ToString(); }
                 if (verb == "move") return _sheet.MoveRange(Range(step[1]), Cell(step[2])).ToString();
                 if (verb == "undo") return _sheet.Undo().ToString();
                 return _sheet.Redo().ToString();
@@ -134,6 +141,13 @@ public class FormulaStructureTwinTests
                 // A cut and its paste keep the formula, and a moved range takes its references along, in one step.
                 [["set", "A1", "5"], ["set", "B1", "=A1"], ["set", "C1", "=A1*2"], ["move", "A1", "D4"], ["move", "C1", "C5"], ["undo"], ["undo"], ["redo"],
                     ["cut", "B1"], ["paste", "B7"], ["move", "D4:D5", "F6"], ["undo"]],
+                // A move overwrites what it lands on, and a reference to a cell it overwrote is #REF!, undone with the move.
+                [["set", "A1", "5"], ["set", "D4", "9"], ["set", "E1", "=D4"], ["move", "A1", "D4"], ["undo"], ["redo"]],
+                // A copy ends as Excel's copy mode does: after an insert, or a committed entry, a paste of its text is text.
+                [["set", "C1", "=A1"], ["copy", "C1"], ["insert", "rows", "20", "1"], ["paste", "C5"], ["copy", "C1"],
+                    ["commit", "E2", "x"], ["paste", "C6"], ["copy", "C1"], ["paste", "C7"]],
+                // Clearing a selection walks what the sheet holds, and undoes whole.
+                [["set", "A1", "1"], ["set", "B2", "=A1+1"], ["set", "H12", "z"], ["clear", "A1:H16"], ["undo"], ["redo"]],
             ];
 
             public static List<string> Run()
@@ -160,7 +174,7 @@ public class FormulaStructureTwinTests
 
         foreach (var culture in Cultures)
         {
-            inDotNet[culture].Length.Should().BeGreaterThan(60, $".NET answered every step in {culture}");
+            inDotNet[culture].Length.Should().BeGreaterThan(80, $".NET answered every step in {culture}");
             inTwin[culture].Should().HaveCount(inDotNet[culture].Length, $"the twin answered every step in {culture}");
             var diverging = inDotNet[culture]
                 .Select((expected, index) => (Index: index, Expected: expected, Actual: inTwin[culture][index]))
@@ -192,6 +206,12 @@ public class FormulaStructureTwinTests
     [InlineData(5, 5, "C6{=A1|7|Number|7|None}")]
     [InlineData(6, 3, "B1{=D4|5|Number|5|None}")]
     [InlineData(6, 4, "C5{=D4*2|10|Number|10|None}")]
+    [InlineData(7, 3, "E1{=#REF!|#REF!|Error|0|Reference}")]
+    [InlineData(7, 4, "E1{=D4|9|Number|9|None}")]
+    [InlineData(8, 3, "C5{0|0|Number|0|None}")]
+    [InlineData(8, 6, "C6{0|0|Number|0|None}")]
+    [InlineData(8, 8, "C7{=A7|0|Number|0|None}")]
+    [InlineData(9, 4, "B2{=A1+1|2|Number|2|None}")]
     public void TheAnswersTheTwoSidesShare_AreWhatTheRequirementsSay(int script, int step, string fragment)
     {
         using var twin = Twin();

@@ -6,5 +6,5 @@
         "eQuantic.UI.Sheet/Document/SheetWrite.cs"
     ],
     "names" : [],
-    "mappings" : ";;;IAUA;QAEmC;QAa/B;QATI;QACA;QAAA;;;IAL2B;IAa/B;;IAGA;QAAuB;;;IAGvB;QAEI;QACA,yBAAwB;QACxB;QACA;;;IAMJ;QAEI;YAEI;YACA;YAAA;;;;IAKR;QAAwB;;;IA1C5B"
+    "mappings" : ";;;IAUA;QAEmC;QAa/B;QATI;QACA;QAAA;;;IAL2B;IAa/B;;IAGA;QAAuB;;;IAGvB;QAEI;QACA,yBAAwB;QACxB;QACA;;;IAMJ;QAII;YAEI,2EAA8C;YAC9C;;QAEJ;YACI;YAAA;;;;IAIR;QAAwB;;;IA9C5B"
 }

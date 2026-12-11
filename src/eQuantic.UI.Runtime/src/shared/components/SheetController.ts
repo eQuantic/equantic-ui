@@ -673,6 +673,7 @@ export class SheetController {
     }
 
     endEdit() {
+        this.endCopy();
         this.editing = false;
         this._refusal = 'none';
         this.entryView = 'cell';
@@ -748,6 +749,7 @@ export class SheetController {
     }
 
     restructure(axis: $SheetAxisValue, at: number, delta: number) {
+        this.endCopy();
         let inserting = delta > 0;
         let $n2: SheetEdit; 
         let edit = ($n2 = new SheetEdit(), $n2.kind = axis === 'rows' ? inserting ? 'insertRows' : 'deleteRows' : inserting ? 'insertCols' : 'deleteCols', $n2.at = at, $n2.count = $eq.num.abs(delta, 32), $n2.selectionBefore = this.selected(), $n2);
@@ -787,6 +789,10 @@ export class SheetController {
         let text = TsvCodec.serialize(this.document, this._selection);
         this._copy = this.document.calculator == null ? null : new SheetCopy(this.document, this._selection, text, cut);
         return text;
+    }
+
+    endCopy() {
+        return this._copy = null;
     }
 
     cut() {
@@ -848,9 +854,10 @@ export class SheetController {
     moveRange(source: SheetRange, to: CellRef) {
         let target = new SheetRange(to, new CellRef((to.row + source.rowCount | 0) - 1 | 0, (to.col + source.colCount | 0) - 1 | 0));
         if ($eq.equals(to, source.topLeft) || !this.inBounds(to) || !this.inBounds(target.focus)) return false;
+        this.endCopy();
         let inputs: any = $eq.collections.dictionary<bigint, string>();
-        for (let index = 0; index < source.cellCount; index = index + 1 | 0) $eq.mapSet(inputs, source.cellAt(index).key, '');
-        for (let index = 0; index < source.cellCount; index = index + 1 | 0) $eq.mapSet(inputs, target.cellAt(index).key, this.document.getCell(source.cellAt(index)));
+        for (let cell = source.topLeft; source.contains(cell); cell = source.after(cell)) $eq.mapSet(inputs, cell.key, '');
+        for (let cell = source.topLeft; source.contains(cell); cell = source.after(cell)) $eq.mapSet(inputs, new CellRef((cell.row + to.row | 0) - source.topRow | 0, (cell.col + to.col | 0) - source.leftCol | 0).key, this.document.getCell(cell));
         let calculator: any; 
         if ((calculator = this.document.calculator) != null) {
             for (const formula of $eq.collections.sequenceWalk(calculator.move(source, to))) $eq.mapSet(inputs, formula.cell.key, formula.input);
@@ -963,8 +970,7 @@ export class SheetController {
         {
             const $disposable = this.document.beginStep();
             try {
-                for (let index = 0; index < target.cellCount; index = index + 1 | 0) {
-                    let cell = target.cellAt(index);
+                for (let cell = target.topLeft; target.contains(cell); cell = target.after(cell)) {
                     if (!this.inBounds(cell) || source.contains(cell)) continue;
                     let line = down ? cell.col : cell.row;
                     if (series && !lines.has(line)) $eq.mapSet(lines, line, this.line(source, line, down, swapped));

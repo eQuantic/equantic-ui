@@ -144,6 +144,7 @@ export class SheetKeymap {
                     sheet.addingRanges = false;
                     return true;
                 }
+                sheet.endCopy();
                 sheet.tabReleased = true;
                 return false;
             } else if (($s === 'F8' && (modifiers === 1))) {
