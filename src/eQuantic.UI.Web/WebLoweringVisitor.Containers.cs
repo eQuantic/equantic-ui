@@ -648,8 +648,9 @@ internal sealed partial class WebLoweringVisitor
     /// page is not a trade-off anybody wants to be offered.
     /// </para>
     /// <para>
-    /// Photon needs none of this: paint order IS child order there, so a later sibling is on top and
-    /// the question never comes up. This is the web realizer keeping that promise.
+    /// Photon draws the same planes by paint order instead of a number (#2160): a node's other children
+    /// first, then its pinned ones, then its floating ones (<c>EmitVisitor</c>), so a pinned header is
+    /// above the rows scrolled under it on both targets.
     /// </para>
     /// </summary>
     private const string PinnedLayer = "100";

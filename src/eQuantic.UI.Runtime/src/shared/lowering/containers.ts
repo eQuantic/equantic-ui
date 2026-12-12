@@ -31,8 +31,8 @@ const ANCHOR_MOTION_LIFT = 8;
  * `PinnedLayer` / `FloatingChromeLayer` twins).
  *
  * CONTENT is elevation 1–5 — the design system's own scale, and the only one an author names.
- * CHROME is above all of it: a pinned header is not a raised card. Photon needs none of this, since
- * paint order IS child order there.
+ * CHROME is above all of it: a pinned header is not a raised card. Photon draws the same planes by paint
+ * order instead of a number (#2160): a node's other children first, then its pinned ones, then its floating ones.
  *
  * Chrome is TWO bands: a floating header and a pinned rail would otherwise tie on one number and
  * let document order decide, which is how a rail painted over an open mega menu.
