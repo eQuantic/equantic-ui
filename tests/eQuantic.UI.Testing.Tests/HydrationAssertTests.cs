@@ -12,6 +12,7 @@ namespace eQuantic.UI.Testing.Tests;
 /// page that hydrates as the server drew it passes. The site is built from the source tree and served by
 /// Kestrel; its scripts run in happy-dom under the embedded bun its build used.
 /// </summary>
+[Collection(nameof(HydrationSiteDrawsCollection))]
 public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<HydrationSiteFactory>
 {
     private static async Task<HydrationException> Fails(Func<Task> hydrate) =>

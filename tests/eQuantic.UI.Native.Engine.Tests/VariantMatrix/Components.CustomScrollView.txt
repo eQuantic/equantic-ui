@@ -1,26 +1,26 @@
 ## Comfortable
 ### web
 <div class="eq-18plna0 eq-1brn4xe eq-1gudvpj eq-1k83940 eq-5ew4ww eq-81tj3u eq-g7fowl eq-jzi5e5">
-<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg">
 <span class="eq-type-bodyl eq-16x7aca">Inbox 0</span>
 </div>
-<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<div class="eq-box eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg">
 <span class="eq-type-bodyl eq-16x7aca">Inbox 1</span>
 </div>
-<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<div class="eq-box eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg">
 <span class="eq-type-bodyl eq-16x7aca">Inbox 2</span>
 </div>
 </div>
-<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-1eb13m5 eq-1fdhaeb eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl">
+<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1fdhaeb eq-5ew4ww eq-akjizx eq-bo3n4y">
 <span class="eq-type-bodyl eq-16x7aca">Archive 0</span>
 </div>
-<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<div class="eq-box eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg">
 <span class="eq-type-bodyl eq-16x7aca">Archive 1</span>
 </div>
-<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<div class="eq-box eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg">
 <span class="eq-type-bodyl eq-16x7aca">Archive 2</span>
 </div>
 </div>
@@ -31,7 +31,6 @@
 .eq-16x7aca{display:block}
 .eq-18plna0{max-width:100%}
 .eq-1brn4xe{height:240px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1fdhaeb{height:56px}
 .eq-1gudvpj{min-height:0}
 .eq-1k83940{overflow-x:hidden}
@@ -75,26 +74,26 @@ CustomScrollView 0 0 480x240
 ## Compact
 ### web
 <div class="eq-18plna0 eq-1brn4xe eq-1gudvpj eq-1k83940 eq-5ew4ww eq-81tj3u eq-g7fowl eq-jzi5e5">
-<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg">
 <span class="eq-type-bodyl eq-16x7aca">Inbox 0</span>
 </div>
-<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<div class="eq-box eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg">
 <span class="eq-type-bodyl eq-16x7aca">Inbox 1</span>
 </div>
-<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<div class="eq-box eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg">
 <span class="eq-type-bodyl eq-16x7aca">Inbox 2</span>
 </div>
 </div>
-<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-1eb13m5 eq-1fdhaeb eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl">
+<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1fdhaeb eq-5ew4ww eq-akjizx eq-bo3n4y">
 <span class="eq-type-bodyl eq-16x7aca">Archive 0</span>
 </div>
-<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<div class="eq-box eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg">
 <span class="eq-type-bodyl eq-16x7aca">Archive 1</span>
 </div>
-<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-g7fowl">
+<div class="eq-box eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg">
 <span class="eq-type-bodyl eq-16x7aca">Archive 2</span>
 </div>
 </div>
@@ -105,7 +104,6 @@ CustomScrollView 0 0 480x240
 .eq-16x7aca{display:block}
 .eq-18plna0{max-width:100%}
 .eq-1brn4xe{height:240px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1fdhaeb{height:56px}
 .eq-1gudvpj{min-height:0}
 .eq-1k83940{overflow-x:hidden}

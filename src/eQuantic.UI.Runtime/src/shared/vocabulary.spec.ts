@@ -74,8 +74,10 @@ describe('vocabulary self-lowering (render)', () => {
     const node = box.render();
     expect(node.tag).toBe('div');
     expect(effectiveStyle(node)).toBe(
-      'background-color: light-dark(#0050a0, #76baff); border-radius: 10px; border: 1px solid light-dark(#c9ced6, #4c5664); box-sizing: border-box; flex-shrink: 0; height: 40px; padding: 0 16px 0 16px; pointer-events: auto; width: 120px',
+      'background-color: light-dark(#0050a0, #76baff); border-radius: 10px; border: 1px solid light-dark(#c9ced6, #4c5664); flex-shrink: 0; height: 40px; padding: 0 16px 0 16px; width: 120px',
     );
+    // border-box and a target by the layout box's class, whose rule the theme's stylesheet states once (#2283).
+    expect(node.attributes['class']?.split(' ')[0]).toBe('eq-box');
   });
 
   // #614: a Text with no colour writes none, and inherits the foreground above it or the document's.

@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace eQuantic.UI.Server.Tests;
 
@@ -49,6 +50,30 @@ public class CultureBridgeTests
         var request = new HttpRequestMessage(HttpMethod.Get, "/");
         request.Headers.Add("Accept-Language", acceptLanguage);
         return client.SendAsync(request);
+    }
+
+    /// <summary>
+    /// The invariant culture's format is the runtime's own (<c>INVARIANT_FORMAT</c>, which <c>format-subset.spec.ts</c>
+    /// compares with what <c>CultureFormatBridge</c> writes for it) and the one a page boots in, so a page in it is not
+    /// sent it (#2283), while a named culture's always travels.
+    /// </summary>
+    [Fact]
+    public void TheInvariantCulturesFormat_IsNotSent_AndANamedOnesIs()
+    {
+        var context = new Microsoft.AspNetCore.Http.DefaultHttpContext
+        {
+            RequestServices = new ServiceCollection().BuildServiceProvider(),
+        };
+        var invariant = System.Globalization.CultureInfo.InvariantCulture;
+        var portuguese = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+
+        using var plain = JsonDocument.Parse(CultureBridge.BuildCultureData(context, invariant, invariant));
+        using var named = JsonDocument.Parse(CultureBridge.BuildCultureData(context, invariant, portuguese));
+
+        plain.RootElement.GetProperty("formatName").GetString().Should().BeEmpty();
+        plain.RootElement.TryGetProperty("format", out _).Should().BeFalse("the runtime boots in the invariant format");
+        named.RootElement.GetProperty("format").GetProperty("numberFormat").GetProperty("numberDecimalSeparator")
+            .GetString().Should().Be(",", "a named culture's format is the one the browser cannot know");
     }
 
     [Fact]

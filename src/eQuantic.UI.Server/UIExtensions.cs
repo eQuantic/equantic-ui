@@ -105,6 +105,9 @@ public static class UIExtensions
         // added to as pages name other families.
         services.TryAddSingleton(provider => ServedFonts.Of(options.Theme ?? PhotonTheme.Instance, options.AssembliesToScan,
             provider.GetService<ILoggerFactory>()?.CreateLogger("eQuantic.UI.Fonts")));
+        // What every page links and no request changes (#2283): the stylesheet a page is drawn from, and the data of a
+        // theme the runtime does not carry, answered from /_equantic/shell by the hash of their text.
+        services.TryAddSingleton(provider => new ShellResources(options, provider.GetRequiredService<ServedFonts>()));
         // The origins whose pages may call the app's actions besides its own host (#678): read from
         // configuration, added to in Program.cs, and checked at start, so a malformed one stops the app
         // instead of refusing the page it was written for.
@@ -415,6 +418,22 @@ public static class UIExtensions
                 }
             }
         }
+
+        // What every page links and no request changes (#2283), by the hash of its text: immutable, and compressed as
+        // the rest of what every user receives alike. Public as the runtime is: a sign-in page under an app's fallback
+        // policy is drawn from the same sheet.
+        endpoints.MapGetAndHead(ShellResources.Route + "/{file}", async context =>
+        {
+            if (context.RequestServices.GetRequiredService<ShellResources>().Find((string?)context.GetRouteValue("file") ?? "")
+                is not { } resource)
+            {
+                context.Response.StatusCode = 404;
+                return;
+            }
+            context.Response.ContentType = resource.ContentType;
+            context.Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
+            await context.Response.WriteAsync(resource.Text);
+        }).AllowAnonymous();
 
         // A culture switch's format half (#471): what the culture a page switches to with no reload
         // formats with and what its calendar is called, written from .NET as the shell writes them
@@ -913,17 +932,6 @@ public static class UIExtensions
         target.Length > 0 && target[0] == '/'
         && (target.Length == 1 || (target[1] != '/' && target[1] != '\\'));
 
-    /// <summary>The theme's stylesheet for each mode a request can paint in, written once per theme:
-    /// it depends on nothing else, and every page carries it.</summary>
-    private static readonly ConditionalWeakTable<IAppTheme, string?[]> ThemeSheets = new();
-
-    private static string ThemeStyles(IAppTheme theme, ThemeMode? mode)
-    {
-        var sheets = ThemeSheets.GetValue(theme, _ => new string?[3]);
-        var slot = mode switch { ThemeMode.Light => 1, ThemeMode.Dark => 2, _ => 0 };
-        return sheets[slot] ??= ThemeStylesheet.Generate(theme, mode);
-    }
-
     private static async Task ServeAppShell(HttpContext context, Type? page, DeclaredPage? declared)
     {
         // Never stored, by the browser or by any cache between it and the server, and said here once
@@ -945,8 +953,10 @@ public static class UIExtensions
 
         var shell = options.HtmlShell;
         // The request's nonce, on every script and style the shell writes (#1266): the template's
-        // own, the app's head tags and CSS, and the page's assets.
-        var nonce = ShellNonce.Of(context);
+        // own, the app's head tags and CSS, and the page's assets. Only where a policy reads it: with
+        // none written, the attribute admitted nothing and was sent on every element (#2283).
+        var policy = context.RequestServices.GetService<ContentSecurityPolicy>();
+        var nonce = policy is null ? null : ShellNonce.Of(context);
         // The head tags rendered for THIS request: the HtmlShell is a singleton, so this list is the
         // request's own, and what the page adds below never reaches the next request.
         var headTags = shell.HeadTags.Select(tag => tag.Render(nonce)).ToList();
@@ -955,7 +965,9 @@ public static class UIExtensions
         // Photon's, the one the browser runtime falls back to. It carries the document's rules and
         // every variable the lowered markup names, so a page whose app chose no theme is drawn from
         // one rather than left to the browser's defaults with variables nothing defines. The
-        // template writes it before the app's own CSS, so an app's rule wins every tie with it.
+        // template links it before the app's own CSS, so an app's rule wins every tie with it. It is
+        // the same for every page and every visitor, so the page links it rather than carrying it
+        // (ShellResources, #2283).
         //
         // The mode THIS request paints in: what the visitor last chose, or the app's declared
         // default when they have not chosen. The cookie is written by the browser's own controller
@@ -964,14 +976,13 @@ public static class UIExtensions
         // already carries the right mode, instead of the default arriving and hydration correcting
         // it in front of the reader.
         var requestedMode = ThemeCookie.Resolve(context, options.InitialThemeMode, options.ThemeCookie?.Name);
-        // The faces the theme and the app's catalogs ship, declared ahead of the sheet that names them.
+        // The faces the theme and the app's catalogs ship are declared in it, and their files preloaded here.
         var fonts = context.RequestServices.GetRequiredService<ServedFonts>();
-        var themeStyles = fonts.Rules + ThemeStyles(options.Theme ?? PhotonTheme.Instance, requestedMode);
+        var resources = context.RequestServices.GetRequiredService<ShellResources>();
 
         // A CHOSEN theme also crosses as data, into window.__EQ_THEME__, so boot can setPhotonTheme
         // before hydration and the client's re-renders resolve the colours and shapes the server
-        // rendered. With none chosen the runtime already carries Photon's.
-        var themeDataJson = options.Theme is { } appTheme ? ThemeBridge.SerializeJson(appTheme) : null;
+        // rendered. Photon's, chosen or not, the runtime already carries, so nothing crosses for it.
 
         // Track L D4/D5: the request's culture rides the shell — <html lang> for assistive tech
         // (pronunciation follows it), and window.__EQ_CULTURE__ with the format culture's data and
@@ -1229,8 +1240,8 @@ public static class UIExtensions
         {
             // Variables
             // The nonce first: a value written before it can never be read as its placeholder.
-            ctx.Set("Nonce", nonce)
-               .Set("HtmlClass", shell.HtmlClass)
+            ctx.Set("NonceAttribute", ShellNonce.Attribute(nonce))
+               .SetOrEmpty("HtmlClass", shell.HtmlClass)
                .Set("HtmlLang", htmlLang)
                .Set("HtmlDir", htmlDir)
                .Set("Title", System.Web.HttpUtility.HtmlEncode(metadata.Title ?? string.Empty))
@@ -1242,8 +1253,7 @@ public static class UIExtensions
                .Set("RuntimeFile", ServedRuntimeSet.CoreFile(devLoop))
                .SetOrEmpty("ModulePreloads", string.Join("\n        ",
                    modulePreloads.Select(url => HtmlTag.Link("modulepreload", url).Render(nonce))))
-               // A style element's text, which nothing in it can end (#1295).
-               .Set("ThemeStyles", StyleElementText.Of(themeStyles))
+               .Set("ShellStylesheet", resources.StylesheetUrl(requestedMode))
                // One element per AddStyles call, so a malformed chunk cannot swallow the next one.
                .SetOrEmpty("AppStyles", string.Join("\n        ",
                    shell.Styles.Select(css => $"<style{ShellNonce.Attribute(nonce)}>{StyleElementText.Of(css)}</style>")))
@@ -1252,9 +1262,8 @@ public static class UIExtensions
                .Set("SsrContent", ssrContent)
                .SetOrEmpty("VectorDefs", vectorDefs)
                .Set("ConfigJson", configJson)
-               .Set("IsDevelopmentBool", isDevelopment ? "true" : "false")
                .SetOrEmpty("InitialState", serializedState != null ? $"window.__INITIAL_STATE__ = {serializedState};" : null)
-               .SetOrEmpty("ThemeData", themeDataJson != null ? $"window.__EQ_THEME__ = {themeDataJson};" : null)
+               .SetOrEmpty("ThemeData", resources.ThemeDataUrl)
                .SetOrEmpty("CultureData", $"window.__EQ_CULTURE__ = {CultureBridge.BuildCultureData(context, uiCulture, formatCulture, ModulesOf(page, options))};");
 
             // Conditions
@@ -1274,7 +1283,7 @@ public static class UIExtensions
 
         // The page's policy, with the nonce its scripts carry, when the app turned one on (#1267), and
         // the frame hosts alone may frame it when that policy does not already say so (#2078).
-        context.RequestServices.GetService<ContentSecurityPolicy>()?.WriteTo(context.Response, nonce);
+        if (policy is not null) policy.WriteTo(context.Response, nonce!);
         context.RequestServices.GetService<FrameHosts>()?.RestrictFraming(context.Response);
         context.Response.ContentType = "text/html";
         await context.Response.WriteAsync(html);
