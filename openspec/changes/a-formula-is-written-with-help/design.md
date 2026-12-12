@@ -448,3 +448,14 @@ implemented `ISheetCalculator` and answered `Assist` with its own (none in this 
 
 1. (engineer, task 4.1) Does `InternalsVisibleTo` declared in a source file reach the runtime's transpilation and an
    app's eqc? The answer decides whether `CodeOffers` is public.
+
+   **Answered (2026-12-12): yes, and the friend is needed only by the C# build.** `dotnet build` of
+   `eQuantic.UI.Spreadsheets` binds `CodeOffers`, `CodeBlock.CodeMetrics` and the views through
+   `Properties/Friends.cs` (0 errors). The runtime's transpilation compiles Components, Charts, Spreadsheets and the
+   engines as ONE compilation (`SharedComponentTranspilationTests.Transpile`, `CSharpCompilation.Create("SharedComponents",
+   …)`), so an internal of one is reachable from another whatever the attribute says, and the twins regenerated with
+   `Spreadsheet` and `FormulaBar` calling `CodeOffers` (`EQ_UPDATE_TRANSPILED=1`, 83 passed). An app's eqc parses the
+   runtime-provided sources into the app's own compilation (`Sdk.targets`, `_EqcSourceDirs` holds Components' and
+   Spreadsheets' `tools/source`), so it binds them the same way, and the attribute, parsed with them, is inert there.
+   The local-feed pack of the wiki's BuildFlow recipe was not run: it clears every `equantic.*` package from the NuGet
+   cache other sessions on the machine share. `CodeOffers` stays internal.
