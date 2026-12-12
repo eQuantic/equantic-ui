@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>BenchBoard.Harness</RootNamespace>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Playwright" Version="1.65.2" />
+        <ProjectReference Include="../../apps/shared-data/BenchBoard.Data.csproj" />
+        <EmbeddedResource Include="Scripts/*.js" />
+    </ItemGroup>
+</Project>

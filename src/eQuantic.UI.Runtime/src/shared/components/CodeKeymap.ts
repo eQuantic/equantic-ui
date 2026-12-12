@@ -1,4 +1,6 @@
-import { $CodeCommandValue, $eq, $KeyboardConventionValue, CodeEditorController, CodeKeyBinding, KeyChord } from "../runtime-exports";
+import { $CodeCommandValue, $eq, $KeyboardConventionValue, KeyChord } from "../runtime-exports";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeKeyBinding } from "./CodeKeyBinding";
 
 export class CodeKeymap {
     static $slots: any = null;

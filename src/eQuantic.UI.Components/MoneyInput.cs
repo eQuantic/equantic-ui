@@ -28,10 +28,10 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class MoneyInput : StatefulComponent
 {
-    /// <summary>What the reader has TYPED, while it has not been settled. Null means the field shows the
-    /// amount instead: a half-typed amount is not an amount, and reformatting under the caret is the thing
-    /// every money field gets wrong.</summary>
-    private string? _typing;
+    /// <summary>What the reader has TYPED and the rules that judge it, shared with <see cref="NumberInput"/>:
+    /// a half-typed amount is not an amount, and reformatting under the caret is the thing every money field
+    /// gets wrong.</summary>
+    private readonly NumberEntry _entry;
 
     public MoneyInput(long? amount, Action<long?>? onChanged, VisualNode? title, Currency currency,
         long? min = null, long? max = null, string? placeholder = null, VisualNode? helper = null,
@@ -56,6 +56,7 @@ public sealed class MoneyInput : StatefulComponent
         Error = error;
         Size = size;
         Style = style;
+        _entry = new NumberEntry(Read, Write, Expected, Name);
     }
 
     /// <summary>The amount in the currency's minor units, or null for none.</summary>
@@ -99,18 +100,14 @@ public sealed class MoneyInput : StatefulComponent
     {
         if (next is not MoneyInput fresh) return;
 
-        // What the reader typed outlives a re-render, or a parent that rebuilds on every keystroke would
-        // erase the amount being written. It must not outlive the app moving the amount elsewhere (a form
-        // reset), and the test is whether the app MOVED it and the buffer does not say where it went: an
-        // amount the field handed on comes straight back, and one that was never handed on (a half-typed
-        // or out-of-range one) leaves the amount where it was.
-        if (_typing is { } buffer && fresh.Amount != Amount && !Says(buffer, fresh.Amount, fresh.Currency)) _typing = null;
+        // The currency first: what is typed is read in the one the app hands.
+        Currency = fresh.Currency;
+        _entry.Adopt(Amount, fresh.Amount);
 
         Amount = fresh.Amount;
         OnChanged = fresh.OnChanged;
         Title = fresh.Title;
         SemanticLabel = fresh.SemanticLabel;
-        Currency = fresh.Currency;
         Min = fresh.Min;
         Max = fresh.Max;
         Placeholder = fresh.Placeholder;
@@ -123,12 +120,12 @@ public sealed class MoneyInput : StatefulComponent
 
     public override VisualNode Build(ComponentContext context)
     {
-        var shown = _typing ?? (Amount is { } amount ? Write(amount) : "");
+        var shown = _entry.Shown(Amount);
         // The symbol goes where the culture writes its own: before the amount for $n and $ n, after it for
         // n$ and n $.
         var leads = NumberFormatInfo.CurrentInfo.CurrencyPositivePattern is 0 or 2;
         // The app's error first: it knows what the field is for.
-        var error = Error ?? (_typing is { } typed ? (VisualNode?)Complaint(typed) : null);
+        var error = Error ?? (VisualNode?)_entry.Complaint(Min, Max);
         return new TextInput(shown, OnChanged is null ? null : Type, Title, Placeholder, Helper, error,
             size: Size, kind: Min is >= 0 ? TextEntryKind.Decimal : TextEntryKind.SignedDecimal,
             prefix: leads ? Currency.Symbol : null, suffix: leads ? null : Currency.Symbol, style: Style, semanticLabel: SemanticLabel,
@@ -140,58 +137,47 @@ public sealed class MoneyInput : StatefulComponent
     private void Type(string text)
     {
         if (text.Trim().Length == 0) OnChanged?.Invoke(null);
-        else if (Read(text, Currency) is { } amount && InRange(amount)) OnChanged?.Invoke(amount);
-        SetState(() => _typing = text);
+        else if (_entry.Takes(text, Min, Max) is { } amount) OnChanged?.Invoke(amount);
+        SetState(() => _entry.Typing = text);
     }
 
     /// <summary>Leaving settles what was typed into the amount's own text, unless it is not one the field
     /// takes, which stays for the reader to correct.</summary>
     private void Focus(bool focused)
     {
-        if (!focused && _typing is { } typed && Complaint(typed) is null) SetState(() => _typing = null);
+        if (!focused && _entry.Settles(Min, Max)) SetState(() => _entry.Typing = null);
     }
-
-    /// <summary>What the field says is wrong with what was typed, or null.</summary>
-    private string? Complaint(string typed)
-    {
-        if (typed.Trim().Length == 0) return null;
-        if (Read(typed, Currency) is not { } amount) return SdkStrings.AmountExpected(Write(1250));
-        if (InRange(amount)) return null;
-        if (Min is { } min && Max is { } max) return SdkStrings.ValueBetween(Currency.Format(min), Currency.Format(max));
-        return Min is { } least ? SdkStrings.ValueAtLeast(Currency.Format(least)) : SdkStrings.ValueAtMost(Currency.Format(Max!.Value));
-    }
-
-    private bool InRange(long amount) => (Min is not { } min || amount >= min) && (Max is not { } max || amount <= max);
 
     /// <summary>The amount as the field writes it: the culture's number, grouped, with the currency's digits.</summary>
     private string Write(long amount) => Currency.ToMajor(amount).ToString("N" + Currency.MinorDigits);
 
-    /// <summary>Whether what was typed says <paramref name="amount"/>: nothing for none, or that amount. Text
-    /// that is no amount says nothing at all, not even none.</summary>
-    private static bool Says(string typed, long? amount, Currency currency) =>
-        typed.Trim().Length == 0 ? amount is null : Read(typed, currency) is { } read && read == amount;
+    /// <summary>What the field asks for when what was typed is no amount: an example of one.</summary>
+    private string Expected() => SdkStrings.AmountExpected(Write(1250));
+
+    /// <summary>A bound as a message names it: the amount in the currency's own digits and symbol.</summary>
+    private string Name(long amount) => Currency.Format(amount);
 
     /// <summary>
     /// What was typed, in minor units, or null when it is no amount of the currency: read in the culture
     /// with a decimal point, then with the other of <c>.</c> and <c>,</c> as that point, then with the
     /// culture's group separators, the first reading with no more fraction digits than the currency has.
     /// </summary>
-    private static long? Read(string typed, Currency currency)
+    private long? Read(string typed)
     {
         var text = typed.Trim();
         const NumberStyles Plain = NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite
             | NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
-        if (decimal.TryParse(text, Plain, CultureInfo.CurrentCulture, out var value) && currency.ToMinor(value) is { } read)
+        if (decimal.TryParse(text, Plain, CultureInfo.CurrentCulture, out var value) && Currency.ToMinor(value) is { } read)
             return read;
 
         var point = NumberFormatInfo.CurrentInfo.NumberDecimalSeparator;
         var other = point == "," ? "." : point == "." ? "," : null;
         if (other is not null && decimal.TryParse(text.Replace(other, point), Plain, CultureInfo.CurrentCulture, out var swapped)
-            && currency.ToMinor(swapped) is { } readSwapped)
+            && Currency.ToMinor(swapped) is { } readSwapped)
             return readSwapped;
 
         return decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out var grouped)
-            ? currency.ToMinor(grouped)
+            ? Currency.ToMinor(grouped)
             : null;
     }
 }

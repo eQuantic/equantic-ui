@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "UI$drawing.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/UI.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAwNI;IAEI"
+}

@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "ControlMetrics$labelSize.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/ControlMetrics.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA4BI;IACI"
+}

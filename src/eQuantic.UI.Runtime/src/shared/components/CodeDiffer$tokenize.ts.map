@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CodeDiffer$tokenize.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Code/Diff/CodeDiffer.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA4SI;IAGI;QAEI;YAEI;YACA;YACA;YACA,+CAAmC;;QAEvC;QACA;QACA;YAEI;YACA;gBAEI,sEAAsE;mBAErE;gBAED,oEAAgE;;gBAIhE;;YAEJ;YACA;YACA;YACA,+CAAmC;;;IAG3C"
+}

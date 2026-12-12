@@ -34,7 +34,7 @@
 </p>
 <!-- end of the page's head -->
 
-![The dashboard sample in a browser, on its payments page, with a sidebar of pages for rows, a spreadsheet, Markdown, a code editor, a diff, forms, localization and charts](assets/readme/web-dashboard.png)
+![The same C# components on the web, native desktop, iPhone and Android](assets/readme/hero.gif)
 
 ---
 
@@ -392,6 +392,24 @@ build to copy. See [Package Architecture](https://github.com/equantic/equantic-u
 
 ---
 
+## Benchmarks
+
+What does eQuantic.UI's model buy against Blazor? The same app, BenchBoard, is written three times (in eQuantic.UI, in a
+Blazor Web App on Interactive Server and in one on Interactive WebAssembly) and measured by one harness, behind one
+HTTP/2 proxy, in a browser, by anyone: `./benchmarks/run.sh`. The fairness rules were committed before any number, and
+where Blazor wins, it is in the table.
+
+<!-- eq:bench-summary -->
+|  | Total bytes to interactive on `/` (cold) | Time to the first working click on `/` |
+|---|---|---|
+| eQuantic.UI | ‹pending› | ‹pending› |
+| Blazor Server | ‹pending› | ‹pending› |
+| Blazor WebAssembly | ‹pending› | ‹pending› |
+
+Cold load on a weak 4G (1.6 Mbps down, 750 Kbps up, 150 ms RTT and a 4x slower CPU), over HTTP/2 behind one proxy, median of the counted rounds. Run ‹pending›, commit ‹pending›.
+The method, every figure and the raw data are in [benchmarks/REPORT.md](benchmarks/REPORT.md); the fairness rules are in [benchmarks/README.md](benchmarks/README.md).
+<!-- /eq:bench-summary -->
+
 ## Project Structure
 
 ```
@@ -422,6 +440,7 @@ src/
 ├── eQuantic.UI.<Pack>/         # Icon catalogs (Lucide, Heroicons, Tabler, …), Gtm, Images, Lottie, Charts.ChartJs/.ApexCharts
 extensions/vscode/              # The VS Code extension: the visual editor
 docs/                           # The measured audits and the plans; docs/README.md is the index
+benchmarks/                     # BenchBoard in eQuantic.UI and Blazor, its proxy and its harness: not part of the main build
 ```
 
 ---

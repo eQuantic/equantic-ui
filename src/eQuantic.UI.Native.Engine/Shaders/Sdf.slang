@@ -399,9 +399,15 @@ float tileTexel(float offset, float period, float extent, float repeats, float s
 }
 
 // Tiling.Sample's index on one axis: wrapped where tiles touch, held at the edge where they do not.
+// The remainder is only ever taken of an index that is not negative (#2175). `((index % size) + size) %
+// size` asked OpSRem for the remainder of -1, which SPIR-V defines, and an NVIDIA GeForce GTX 1070
+// (driver 560.94, Windows 11) drew the two pixel rows after every horizontal seam of a 4-by-3 tile wrong:
+// the height of 3, never a vertical seam, the width of 4. `index % size` corrected when negative failed
+// the same way there, and this form passes the Vulkan parity there.
 int tileIndex(int index, int size, float wraps)
 {
-    return wraps > 0.5 ? ((index % size) + size) % size : clamp(index, 0, size - 1);
+    if (wraps < 0.5) return clamp(index, 0, size - 1);
+    return index < 0 ? size - 1 - ((-1 - index) % size) : index % size;
 }
 
 // One texel of the tile, PREMULTIPLIED: the _sRGB view hands it back linear and straight.

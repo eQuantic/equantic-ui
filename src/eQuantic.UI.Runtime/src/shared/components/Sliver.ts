@@ -1,4 +1,6 @@
-import { SliverConstraints, SliverGeometry, VisualNode } from "../runtime-exports";
+import { VisualNode } from "../runtime-exports";
+import { SliverConstraints } from "./SliverConstraints";
+import { SliverGeometry } from "./SliverGeometry";
 
 export abstract class Sliver {
     constructor() {}

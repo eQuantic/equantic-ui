@@ -1,4 +1,5 @@
-import { $eq, Box, BoxStyle, BuildContext, CodeBlock$CodeMetrics, Column, CornerRadii, EdgeInsets, LiveRegion, Point, Rect, SizeValue, TypeStyle, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, LiveRegion, Point, Rect, SizeValue, TypeStyle, VisualNode } from "../runtime-exports";
+import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 
 export class CodeNoteBuilder {
     constructor(context: BuildContext, metrics: CodeBlock$CodeMetrics, viewWidth: number) {

@@ -1,4 +1,7 @@
-import { $eq, Anchored, Box, BoxStyle, BuildContext, Column, ContentStyle, ControlMetrics, CornerRadii, DevelopmentNotices, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, Pressable, Row, ScrollView, SdkStrings, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, TextInput, TimeOnly, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, Anchored, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DevelopmentNotices, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, Pressable, Row, ScrollView, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, TimeOnly, UiComponent, VisualNode } from "../runtime-exports";
+import { ControlMetrics$height } from "./ControlMetrics$height";
+import { SdkStrings } from "./SdkStrings";
+import { TextInput } from "./TextInput";
 
 export class TimePicker extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TimePicker';
@@ -60,7 +63,7 @@ export class TimePicker extends StatefulComponent {
         let title = TextInput.drawn(this.title);
         let theme = context.theme;
         let input = InputTheme.merge(theme.input, this.style);
-        let height = ControlMetrics.height(context, 'medium', (input?.controls ?? null));
+        let height = ControlMetrics$height(context, 'medium', (input?.controls ?? null));
         let paddingX = input?.pickerPaddingX ?? 12;
         let gap = input?.pickerGap ?? 8;
         let radius = input?.radius ?? theme.shape('medium');

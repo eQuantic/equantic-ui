@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "MermaidLayout$nodeHeight.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/MermaidLayout.cs"
+    ],
+    "names" : [],
+    "mappings" : "AAmBwB"
+}

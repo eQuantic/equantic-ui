@@ -225,6 +225,8 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     /// </summary>
     protected override void OnDestroy()
     {
+        // Said while the tree is still mounted, so a component hears it before it is unmounted (#1566).
+        ReportLifecycle(AppLifecycleState.Detached);
         StopFollowingContrast();
         TakeDown();
         base.OnDestroy();
@@ -255,22 +257,43 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     /// is where a capability that lost its hardware to the window that had the focus asks again.</summary>
     internal event Action? Resumed;
 
+    /// <summary>
+    /// The app's lifecycle, said by the activity in front and by no other (#1566). Backed out of and opened again at
+    /// once, an app has two activities for a moment: the new one is created and resumed before Android stops and
+    /// destroys the old one, measured on an Android 15 emulator, and the old one's stop and destroy said paused and
+    /// detached over the app the person was looking at.
+    /// </summary>
+    private void ReportLifecycle(AppLifecycleState state)
+    {
+        if (ReferenceEquals(Current, this)) AndroidAppLifecycle.Relay.Report(state);
+    }
+
+    // The app's lifecycle is reported from the same callbacks, as AndroidAppLifecycle reads them.
     protected override void OnStart()
     {
         base.OnStart();
+        ReportLifecycle(AppLifecycleState.Inactive);
         Started?.Invoke();
     }
 
     protected override void OnStop()
     {
         base.OnStop();
+        ReportLifecycle(AppLifecycleState.Paused);
         Stopped?.Invoke();
     }
 
     protected override void OnResume()
     {
         base.OnResume();
+        ReportLifecycle(AppLifecycleState.Resumed);
         Resumed?.Invoke();
+    }
+
+    protected override void OnPause()
+    {
+        base.OnPause();
+        ReportLifecycle(AppLifecycleState.Inactive);
     }
 
     public void SurfaceCreated(ISurfaceHolder holder)

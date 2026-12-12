@@ -32,7 +32,11 @@
 // project cold, instead of keeping the compilation the save before it loaded, fails whatever its
 // numbers: that is the regression a save that recompiles everything is.
 //
-// usage: dotnet run scripts/measure-edit-to-view.cs -- web|desktop [--runs <n>] [--report <file>] [--budget <file>]
+// A save is of the dashboard's declarative screen unless `--screen sheet` names the spreadsheet's, the one screen whose
+// build reaches the formula package's modules (#2207), so what the package costs a save of the page that uses it is
+// measured the way a save of any other is.
+//
+// usage: dotnet run scripts/measure-edit-to-view.cs -- web|desktop [--runs <n>] [--report <file>] [--budget <file>] [--screen sheet]
 //   web needs Google Chrome (EQ_CHROME names another one), desktop a session that can open a window.
 #:property PublishAot=false
 using System.Collections.Concurrent;
@@ -54,11 +58,12 @@ const double Spread = 1.5;
 var target = args.FirstOrDefault();
 if (target is not ("web" or "desktop"))
 {
-    Console.Error.WriteLine("usage: measure-edit-to-view.cs web|desktop [--runs <n>] [--report <file>] [--budget <file>]");
+    Console.Error.WriteLine("usage: measure-edit-to-view.cs web|desktop [--runs <n>] [--report <file>] [--budget <file>] [--screen sheet]");
     return 2;
 }
 var runs = 6;
 string? reportPath = null, budgetPath = null;
+var sheetScreen = false;
 for (var i = 1; i < args.Length; i++)
 {
     switch (args[i])
@@ -66,6 +71,7 @@ for (var i = 1; i < args.Length; i++)
         case "--runs" when i + 1 < args.Length: runs = int.Parse(args[++i], CultureInfo.InvariantCulture); break;
         case "--report" when i + 1 < args.Length: reportPath = Path.GetFullPath(args[++i]); break;
         case "--budget" when i + 1 < args.Length: budgetPath = Path.GetFullPath(args[++i]); break;
+        case "--screen" when i + 1 < args.Length && args[i + 1] == "sheet" && target == "web": sheetScreen = true; i++; break;
         default:
             Console.Error.WriteLine($"measure-edit-to-view: unknown argument {args[i]}");
             return 2;
@@ -83,7 +89,9 @@ while (!File.Exists(Path.Combine(root, "eQuantic.UI.sln")))
 
 // What each sample edits: a literal its screen draws, in a file a developer would edit.
 var (project, source, literal, route) = target == "web"
-    ? ("samples/DefaultUIDashboard", "Screens/DeclarativeScreen.cs", "\"Declarative all the way down — factories, no new.\"", "/declarative")
+    ? sheetScreen
+        ? ("samples/DefaultUIDashboard", "Screens/SheetScreen.cs", "\"Click a cell and type, F2 edits in place, Alt+Enter breaks a line, F5 or Ctrl+G goes to a cell — ⌘C/⌘V speak TSV with Excel, ⌘Z undoes.\"", "/sheet")
+        : ("samples/DefaultUIDashboard", "Screens/DeclarativeScreen.cs", "\"Declarative all the way down — factories, no new.\"", "/declarative")
     : ("samples/PhotonDesktop", "Studio/StudioShell.cs", "\"eQuantic.UI · Photon tokens\"", (string?)null);
 var file = Path.Combine(root, project, source);
 // Put back byte for byte at the end, whatever the file's encoding and line endings were.

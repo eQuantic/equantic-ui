@@ -1,4 +1,5 @@
-import { $eq, $SizeVariantValue, $VariantValue, BadgeTheme, Box, BoxStyle, BuildContext, ContentStyle, ControlMetrics, CornerRadii, Icon, IconGlyph, Image, Positioned, Sizing, Stack, StatelessComponent, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $SizeVariantValue, $VariantValue, BadgeTheme, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, Icon, IconGlyph, Image, Positioned, Sizing, Stack, StatelessComponent, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { ControlMetrics$atSize } from "./ControlMetrics$atSize";
 
 export class Avatar extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Avatar';
@@ -53,7 +54,7 @@ export class Avatar extends StatelessComponent {
         let theme = context.theme;
         let slot = BadgeTheme.merge(theme.badge, this.style);
         let side = this.sideIn(theme);
-        let labelSize = ControlMetrics.atSize((slot?.avatarLabelSize ?? null), this.size) ?? Sizing.avatarInitials(this.size);
+        let labelSize = ControlMetrics$atSize((slot?.avatarLabelSize ?? null), this.size) ?? Sizing.avatarInitials(this.size);
         let source: any; 
         if ((source = this.imageSource) != null) {
             let photo = new Image(source, side, side, 'cover', this.name ?? '', { cornerRadius: new CornerRadii(theme.shape('full')) });
@@ -64,7 +65,7 @@ export class Avatar extends StatelessComponent {
         let tint = theme.colors(Avatar.tintPalette[$eq.num.intRem(seed.length, Avatar.tintPalette.length)]);
         let drawn = (($0) => ($0 instanceof Text && $0.plainContent != null && $0.plainContent.length === 0))(this.child) ? null : this.child;
         let hasInitials = !(drawn == null);
-        let glyphSize = ControlMetrics.atSize((slot?.avatarGlyphSize ?? null), this.size) ?? (() => { const $s = this.size; if ($s === 'small') return 16; if ($s === 'medium') return 20; if ($s === 'large') return 24; return 32; })();
+        let glyphSize = ControlMetrics$atSize((slot?.avatarGlyphSize ?? null), this.size) ?? (() => { const $s = this.size; if ($s === 'small') return 16; if ($s === 'medium') return 20; if ($s === 'large') return 24; return 32; })();
         let child: any; 
         let face = (child = drawn) != null ? new Box(new BoxStyle({ foreground: tint.onSubtle, content: new ContentStyle({ role: 'caption', type: new TypeStyle(labelSize, labelSize, slot?.avatarLabelWeight ?? 'semiBold', 0, Math.fround(1.3)), maxLines: 1 }) }), child) : new Icon(IconGlyph.fromIcons('person'), glyphSize, slot?.avatarGlyphColor ?? theme.textMuted);
         let content = VisualNodeExtensions.centered(face);
@@ -73,7 +74,7 @@ export class Avatar extends StatelessComponent {
     }
 
     sideIn(theme: any) {
-        return ControlMetrics.atSize((BadgeTheme.merge(theme.badge, this.style)?.avatarSize ?? null), this.size) ?? Sizing.avatar(this.size);
+        return ControlMetrics$atSize((BadgeTheme.merge(theme.badge, this.style)?.avatarSize ?? null), this.size) ?? Sizing.avatar(this.size);
     }
 
     withStatusDot(face: VisualNode, side: number, theme: any) {

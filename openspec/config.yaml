@@ -10,7 +10,8 @@ context: |
   components realize on the web (server rendering and hydration) and natively through Photon,
   its own GPU engine and shells. CLAUDE.md is the project guide and its Workflow section is the
   working agreement; the GitHub wiki (https://github.com/eQuantic/equantic-ui/wiki) is the user
-  documentation, in English and Brazilian Portuguese. Write every artifact in English.
+  documentation, in English, Portuguese, Spanish, French and German, and the documentation site
+  (https://ui.equantic.tech) is built from it. Write every artifact in English.
   The product principle decides designs: a developer using the SDK writes only C#, appsettings
   and fluent configuration in Program.cs, never a platform artifact (a plist, a manifest,
   JavaScript, HTML, CSS). The vocabulary speaks no target's language.
@@ -36,7 +37,7 @@ rules:
   tasks:
     - "End every task group with the check that proves it against the real thing (the conformance suite executed on both sides, a sample in a browser, a shell in a simulator), not only a unit test"
     - "Prove each fix as docs/PROVING.md says: the test fails without the fix and with the most plausible wrong one, and a claim about what .NET does is measured"
-    - "Include the documentation in the same pull request: the wiki page in every language it is written in, and one entry for the ledger citing the issue, as a file of its own under docs/ledger/"
+    - "Include the documentation in the same pull request: the wiki page in every language it is written in, a section the change brings under the version mark of the release it ships in, and one entry for the ledger citing the issue, as a file of its own under docs/ledger/"
 
 operations:
   apply:

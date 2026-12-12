@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "UI$pinned.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/UI.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAmUI;IACI"
+}

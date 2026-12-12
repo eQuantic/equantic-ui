@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { UI } from './components/UI';
+import { UI$textEntry } from './components/UI$textEntry';
 import { TextEntry } from './vocabulary';
 
 /**
@@ -73,7 +73,7 @@ describe('a text entry takes every knob as an argument', () => {
   });
 
   it('the transpiled factory hands the entry every knob', () => {
-    const entry = UI.textEntry(
+    const entry = UI$textEntry(
       'v',
       changed,
       'Name',

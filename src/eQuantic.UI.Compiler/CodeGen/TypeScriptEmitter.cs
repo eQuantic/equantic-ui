@@ -394,6 +394,22 @@ public class TypeScriptEmitter
         set => _converter.SymbolsAreAuthoritative = value;
     }
 
+    /// <summary>The runtime's manifest (<c>runtime.modules.json</c>), when the build was handed one: each name the
+    /// runtime provides is imported from the module of its set that exports it (#2196). Null imports every such name
+    /// from <c>@equantic/runtime</c>.</summary>
+    internal Services.RuntimeModules? RuntimeModules { get; set; }
+
+    private RuntimeImports? _runtimeImports;
+
+    /// <summary>
+    /// The imports of <paramref name="names"/> from the runtime, each from the module that exports it. A name of a
+    /// transpiled twin the manifest lacks is refused at <paramref name="at"/>, which is where the page would have
+    /// failed to load.
+    /// </summary>
+    internal IReadOnlyList<JsImport> RuntimeImportsOf(IEnumerable<string> names, SyntaxNode? at) =>
+        (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => ProjectCompilation)).Of(names,
+            name => { if (at is not null) _converter.Report(at, ConversionSeverity.Error, "EQ0003", RecordTypeEmitter.RuntimeSetRefusal(name)); });
+
     /// <summary>Forwarded to the converter — see <see cref="CSharpToJsConverter.ProjectCompilation"/>.</summary>
     internal Compilation? ProjectCompilation
     {
@@ -1268,7 +1284,8 @@ public class TypeScriptEmitter
 
         // Create a temporary builder for imports only
         var imports = new List<JsImport>();
-        imports.Add(new JsImport(coreImports.Where(referenced.Contains).ToList(), "@equantic/runtime"));
+        imports.AddRange(RuntimeImportsOf(coreImports.Where(referenced.Contains).ToList(),
+            component.ClassSyntax ?? (SyntaxNode?)component.SyntaxTree?.GetRoot()));
 
         // Import user types that we actually emit as their own module: UI components AND data records
         // (each gets a generated .ts file). The set is discovered by scanning the project — no fixed
@@ -2713,7 +2730,7 @@ public class TypeScriptEmitter
     /// </para>
     /// </summary>
     internal static string? VocabularyUnionFor(ITypeSymbol type) =>
-        RuntimeProvidedTypeScanner.IsVocabularyNamespace(type.ContainingNamespace?.ToDisplayString() ?? "")
+        type.IsVocabulary()
             ? UnionName(type.Name)
             : null;
 
@@ -2816,11 +2833,10 @@ public class TypeScriptEmitter
         {
             if (_semanticModel.GetSymbolInfo(entry.Type).Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class } resolved)
                 continue;
-            var space = resolved.ContainingNamespace?.ToDisplayString() ?? "";
-            if (!RuntimeProvidedTypeScanner.IsVocabularyNamespace(space)) return false;
+            if (!resolved.IsVocabulary()) return false;
             // Hand-written: through the runtime, always. Transpiled, by its namespace (the code editor's engine,
             // `CurlyBraceLanguage`) or by its mark: a sibling of the runtime's own modules, and the runtime's to any other.
-            if (!RuntimeProvidedTypeScanner.IsTranspiledNamespace(space)
+            if (!resolved.IsTranspiledRuntime()
                 && !resolved.GetAttributes().Any(a => a.AttributeClass?.Name == "TwinIsTranspiledAttribute"))
                 return true;
             return _semanticModel.GetDeclaredSymbol(cls) is not INamedTypeSymbol { } self || !self.IsRuntimeProvided();
@@ -2983,6 +2999,82 @@ public class TypeScriptEmitter
         EmitClassModule(cls, semanticModel, asStatic: true);
 
     /// <summary>
+    /// The module of ONE member of a static class that crosses as functions (<see cref="StaticFunctions"/>, #2196):
+    /// <c>export function Class$method(…) { … }</c>, or <c>export const Class$name = …;</c> for a constant. It imports
+    /// what that member names and nothing the rest of its class does, so a page that calls one factory of the
+    /// declarative surface reaches that factory alone. The class around it is gone: a call to the method is the call
+    /// of the function, which every call and method group the model binds to it writes (<see cref="StaticFunctions.Reach"/>).
+    /// </summary>
+    /// <param name="name">The function's name, which is its module's (<see cref="StaticFunctions.FunctionName"/>).</param>
+    /// <param name="member">The method, or the declarator of the constant.</param>
+    /// <param name="semanticModel">The model of the member's file.</param>
+    public string EmitStaticFunctionModule(string name, SyntaxNode member, SemanticModel? semanticModel)
+    {
+        BeginModule(semanticModel, name);
+        var owner = member.Ancestors().OfType<ClassDeclarationSyntax>().First();
+        _converter.SetCurrentClass(owner.TwinTypeName());
+        var builder = new TypeScriptCodeBuilder { TypeAnnotations = TypeAnnotations, Layout = _converter.Layout };
+        switch (member)
+        {
+            case MethodDeclarationSyntax method:
+                if (Lowering.Method(method, asStatic: true, DeclaredType, returns: TupleReturn, function: name) is { } function)
+                    builder.Declare(function with { Origin = new JsOrigin(method) });
+                break;
+            case VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax declaration } constant:
+                var value = constant.Initializer is { } given ? StaticValue(given, declaration.Type) : DefaultOf(declaration.Type);
+                builder.Declare(JsClassMember.Field("export const ", name, Annotation(DeclaredType(declaration.Type)), value)
+                    with { Origin = new JsOrigin(constant) });
+                break;
+        }
+        var emitted = builder.ToString();
+        // The mappings were recorded against the module's own text, as a class module's are.
+        _builder = builder;
+
+        // What the member names: the runtime's types the scan and the conversion found, the enum unions, the value
+        // types .NET names, and then the app's and the referenced projects' modules, each only where the text
+        // names it. A class module imports what its whole class names, which is what this is for.
+        var core = new HashSet<string>(_converter.UsedHelpers);
+        var runtimeProvided = new HashSet<string>();
+        var referencedEnums = new HashSet<string>();
+        var hostOnlyInSignatures = new Dictionary<string, SyntaxNode>();
+        if (semanticModel != null)
+            Services.RuntimeProvidedTypeScanner.Collect(member, semanticModel, asComponent: false, runtimeProvided,
+                referencedEnums, appTypes: null, hostOnly: hostOnlyInSignatures);
+        if (_dependencyResolver != null && (semanticModel == null || _converter.ProjectCompilation is null))
+            runtimeProvided.UnionWith(_dependencyResolver.GetRuntimeProvidedTypes());
+        runtimeProvided.UnionWith(_converter.UsedRuntimeTypes);
+        foreach (var (named, at) in hostOnlyInSignatures)
+            _converter.Report(at, ConversionSeverity.Error, "EQ2010", CodeGen.Extensions.HostOnlySymbolExtensions.Message(named));
+        runtimeProvided.Remove(name);
+        SeedEnumUnions(emitted, semanticModel?.Compilation, runtimeProvided);
+        foreach (var compat in RuntimeValueTypes) runtimeProvided.Add(compat);
+        runtimeProvided.Add(Eq.Import);
+        runtimeProvided.RemoveWhere(referenced => !NamedIn(emitted, referenced));
+        core.UnionWith(runtimeProvided);
+        var imports = new List<JsImport>();
+        if (core.Count > 0) imports.AddRange(RuntimeImportsOf(core.ToList(), member));
+        foreach (var t in CollectComponentTypesFromNode(member, asComponent: false, new HashSet<string> { name })
+                     .Concat(_converter.UsedAppTypes).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+        {
+            var ct = t.Trim().TrimEnd('?');
+            if (ct.Contains('<')) ct = ct.Split('<')[0];
+            if (ct.Contains('.')) ct = ct.Substring(ct.LastIndexOf('.') + 1);
+            if (string.IsNullOrEmpty(ct) || ct == name || ct == "HtmlNode"
+                || NonImportableTypes.Contains(ct) && !NamesAppType(ct, member)) continue;
+            if (runtimeProvided.Contains(ct) || referencedEnums.Contains(ct)) continue;
+            if (NamedIn(emitted, ct)
+                && (_dependencyResolver?.IsModule(ct) == true
+                    || _dependencyResolver is null && ModulesFor(semanticModel)?.IsModule(ct) == true
+                    || Referenced.IsModule(ct)))
+                imports.Add(new JsImport([ct], $"./{ct}"));
+            else if (!Referenced.IsModule(ct)) ReportIfKeptOut(ct, member);
+        }
+        var module = new JsModule(imports, builder.ToString());
+        builder.ShiftMappings(JsModuleWriter.BodyLine(module));
+        return JsModuleWriter.Write(module);
+    }
+
+    /// <summary>
     /// An interface's twin (#1878): a module holding <c>export interface</c>, each member under the name the twin of a class
     /// implementing it gives it and with the type an annotation writes, <c>readonly</c> where the property has no setter,
     /// so a type parameter's constraint can name it (<c>T extends IShaped</c>). Beside it a value of the same name, as a
@@ -3030,7 +3122,7 @@ public class TypeScriptEmitter
         runtimeProvided.RemoveWhere(referenced => !NamedIn(emitted, referenced));
         var imports = new List<JsImport>();
         if (runtimeProvided.Count > 0)
-            imports.Add(new JsImport(runtimeProvided.OrderBy(n => n, StringComparer.Ordinal).ToList(), "@equantic/runtime"));
+            imports.AddRange(RuntimeImportsOf(runtimeProvided.OrderBy(n => n, StringComparer.Ordinal).ToList(), face));
         foreach (var t in CollectComponentTypesFromNode(face, asComponent: false, new HashSet<string> { name })
                      .Concat(_converter.UsedAppTypes).Distinct().OrderBy(x => x, StringComparer.Ordinal))
         {
@@ -3172,7 +3264,7 @@ public class TypeScriptEmitter
         runtimeProvided.Add(Eq.Import);
         runtimeProvided.RemoveWhere(referenced => !NamedIn(emitted, referenced));
         core.UnionWith(runtimeProvided);
-        if (core.Count > 0) imports.Add(new JsImport(core.ToList(), "@equantic/runtime"));
+        if (core.Count > 0) imports.AddRange(RuntimeImportsOf(core.ToList(), cls));
         // The base class is imported whether or not the syntax scanner noticed it: `extends` is the
         // one reference that must resolve before this module's first statement runs.
         if (baseName is not null && !baseThroughTheRuntime) imports.Add(new JsImport([baseName], $"./{baseName}"));

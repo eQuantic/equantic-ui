@@ -24,17 +24,20 @@ public sealed class FormulaBar : StatefulComponent
 
     /// <summary>What a refresh of the controller does here: build again, as one delegate.</summary>
     private readonly Action _rebuild;
-    private SheetController? _listening;
 
-    /// <summary>How wide the bar's viewport turned out to be, handed back by its scroll view: the text is
-    /// never narrower than the room you can click in.</summary>
-    private float _viewportWidth;
+    /// <summary>Listens to the controller while the bar is mounted, and builds again at every refresh.</summary>
+    private readonly SheetSubscription _subscription;
+
+    /// <summary>Draws the field the bar stands in.</summary>
+    private readonly EntryDecorator _decorator;
 
     public FormulaBar(SheetController controller)
     {
         Controller = controller;
         _config = this;
         _rebuild = () => SetState(() => { });
+        _subscription = new SheetSubscription(_rebuild);
+        _decorator = new EntryDecorator(_rebuild);
     }
 
     public SheetController Controller { get; private set; }
@@ -45,24 +48,14 @@ public sealed class FormulaBar : StatefulComponent
     public override void AdoptConfig(UiComponent next)
     {
         if (next is not FormulaBar fresh) return;
-        if (_listening is not null) Listen(fresh.Controller);
+        _subscription.Follow(fresh.Controller);
         Controller = fresh.Controller;
         _config = fresh;
     }
 
-    protected override void OnMount() => Listen(Controller);
+    protected override void OnMount() => _subscription.Listen(Controller);
 
-    protected override void OnUnmount() => Listen(null);
-
-    /// <summary>Listens to <paramref name="controller"/>'s refreshes, and to no other: a key in the grid
-    /// changes what the bar shows.</summary>
-    private void Listen(SheetController? controller)
-    {
-        if (ReferenceEquals(_listening, controller)) return;
-        if (_listening is not null) _listening.Refreshed -= _rebuild;
-        _listening = controller;
-        if (controller is not null) controller.Refreshed += _rebuild;
-    }
+    protected override void OnUnmount() => _subscription.Listen(null);
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -79,7 +72,7 @@ public sealed class FormulaBar : StatefulComponent
         var editing = Controller.Editing;
         var lines = editing
             ? Lines(Controller.Entry.Document)
-            : [.. Controller.Document.GetCell(Controller.ActiveCell).Split('\n')];
+            : [.. Controller.Document.Entered(Controller.ActiveCell).Split('\n')];
         var widest = 0f;
         foreach (var line in lines) widest = Math.Max(widest, measure(line));
         var height = Math.Max(1, lines.Count) * type.LineHeight + padding.Top + padding.Bottom;
@@ -87,38 +80,23 @@ public sealed class FormulaBar : StatefulComponent
         VisualNode text = editing
             ? new EntryLines(Controller.Entry, bar.Grid, Point.Zero, BarType, palette, active: bar.HoldsTheCaret)
             : AtRest(lines, padding, type, palette);
-        var content = new Box(new BoxStyle
+        // An entry the calculator refused stays open and is invalid, described by the words drawn under the bar, as the
+        // name box says a Go To that named nothing (#989).
+        return _decorator.Decorate(theme, Controller, bar, text, widest, height, padding, _config.Width,
+            SdkStrings.FormulaBar, Words(Controller.EntryProblem));
+    }
+
+    /// <summary>The page's words for why an entry was refused, or null while it was not.</summary>
+    private static string? Words(SheetEntryProblem problem)
+    {
+        switch (problem)
         {
-            // As wide as the text and the room past it, so a long line scrolls, and never narrower than the
-            // viewport, so a press anywhere in the bar lands in it, an empty one's included.
-            Width = SizeValue.Fixed(MathF.Max(_viewportWidth,
-                MathF.Ceiling(widest) + padding.Start + padding.End + CodeEditorController.CaretWidth)),
-            MinWidth = 0,
-            Height = SizeValue.Fixed(height),
-        }, text);
-        var surface = new CodeSurface(content, bar)
-        {
-            OnChanged = () => Controller.Refresh(),
-            Label = SdkStrings.FormulaBar,
-            CaretColor = palette.CellText,
-        };
-        return new Box(new BoxStyle
-        {
-            Width = _config.Width,
-            Height = SizeValue.Fixed(height + 2),
-            Background = palette.CellBackground,
-            BorderColor = palette.Gridline,
-            BorderWidth = 1f,
-            Clip = true,
-        }, new ScrollView(surface, ScrollAxis.Horizontal)
-        {
-            Width = SizeValue.Fill,
-            OnViewportChanged = width =>
-            {
-                if (MathF.Abs(width - _viewportWidth) < 1) return;
-                SetState(() => _viewportWidth = width);
-            },
-        });
+            case SheetEntryProblem.Parentheses: return SdkStrings.FormulaProblemParentheses;
+            case SheetEntryProblem.Text: return SdkStrings.FormulaProblemText;
+            case SheetEntryProblem.Size: return SdkStrings.FormulaProblemSize;
+            case SheetEntryProblem.Misplaced: return SdkStrings.FormulaProblemMisplaced;
+            default: return null;
+        }
     }
 
     private static List<string> Lines(CodeDocument document)

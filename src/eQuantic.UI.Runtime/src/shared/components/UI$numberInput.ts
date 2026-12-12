@@ -1,0 +1,7 @@
+import { $SizeVariantValue, InputTheme, VisualNode } from "../runtime-exports";
+import { NumberInput } from "./NumberInput";
+
+export function UI$numberInput(value: number | null, onChanged: ((int: number | null) => void) | null, title: VisualNode | null, unit: string = '', min: number | null = null, max: number | null = null, placeholder: string | null = null, helper: VisualNode | null = null, error: VisualNode | null = null, size: $SizeVariantValue = 'large', style: InputTheme | null = null, semanticLabel: string | null = null, disabled: boolean = false) {
+    return new NumberInput(value, onChanged, title, unit, min, max, placeholder, helper, error, size, style, semanticLabel, disabled);
+}
+

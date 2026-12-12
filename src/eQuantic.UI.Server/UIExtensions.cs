@@ -34,9 +34,6 @@ public static class UIExtensions
     // invalidating only when the code actually changes.
     public static readonly string BuildId = GetDeterministicBuildId();
 
-    /// <summary>The runtime with the dev loop, which a page imports where the server serves that loop.</summary>
-    internal const string DevRuntimeFile = "runtime.dev.js";
-
     /// <summary>
     /// Whether a page of this server runs the dev loop, the error overlay and the hot-reload client: in
     /// Development, where the overlay installs, and wherever the server streams rebuilds. The server
@@ -215,6 +212,7 @@ public static class UIExtensions
         services.TryAddSingleton<eQuantic.UI.Primitives.IBiometrics, AbsentCapabilities.Biometrics>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IPasskeys, AbsentCapabilities.Passkeys>();
         services.TryAddSingleton<eQuantic.UI.Primitives.INetworkStatus, AbsentCapabilities.NetworkStatus>();
+        services.TryAddSingleton<eQuantic.UI.Primitives.IAppLifecycle, AbsentCapabilities.AppLifecycle>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IServerEvents, AbsentCapabilities.ServerEvents>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IAnalytics, AbsentCapabilities.Analytics>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IClock, AbsentCapabilities.Clock>();
@@ -490,40 +488,38 @@ public static class UIExtensions
             await context.Response.SendFileAsync(favicon);
         }).AllowAnonymous().WithOrder(1);
 
-        // Map Runtime JS (immutable via BuildId in URL, long cache): runtime.js for every page, and the
-        // same runtime with the dev loop for a page the server serves the dev loop to (#1359).
-        // Literal routes, one per runtime: a pattern would match as broadly as /_equantic/{name}.js below,
-        // and the two would be ambiguous.
-        foreach (var file in new[] { "runtime.js", DevRuntimeFile })
+        // The runtime's set (#2196): the core, the dev runtime and the modules the core does not carry, each under ONE
+        // URL, a folder named by the hash of the set's files. The hash comes from the build that wrote the set and
+        // changes with the SDK, never with an app's build, so a module has the same URL before and after a hot reload and
+        // its lowering registers once per document. Immutable, and compressed as the rest of what every user receives alike.
+        // The folder is a literal route, as the old runtime's were: a pattern would match as broadly as
+        // /_equantic/{name}.js below, and the two would be ambiguous.
+        endpoints.MapGetAndHead(ServedRuntimeSet.Route + "/{set}/{**file}", async context =>
         {
-            endpoints.MapGetAndHead("/_equantic/" + file, async context =>
+            var set = ServedRuntimeSet.Current;
+            var file = (string?)context.GetRouteValue("file") ?? string.Empty;
+            var environment = context.RequestServices.GetRequiredService<IWebHostEnvironment>();
+            if ((string?)context.GetRouteValue("set") != set.Hash
+                || !set.Serves(file, environment.IsDevelopment(), ServesDevLoop(context)))
             {
-                // The dev runtime is answered only where the dev loop is: a production server ships it in
-                // its assembly and never serves it.
-                if (file == DevRuntimeFile && !ServesDevLoop(context))
-                {
-                    context.Response.StatusCode = 404;
-                    return;
-                }
-                context.Response.ContentType = "application/javascript";
-                context.Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
-                var assembly = typeof(UIExtensions).Assembly;
-                var resourceName = "eQuantic.UI.Server." + file;
-                using var stream = assembly.GetManifestResourceStream(resourceName);
-
-                if (stream == null)
-                {
-                    context.Response.StatusCode = 404;
-                    var resources = string.Join(", ", assembly.GetManifestResourceNames());
-                    await context.Response.WriteAsync($"console.error('Runtime embedded resource not found: {resourceName}. Available: {resources}');");
-                    return;
-                }
-                await stream.CopyToAsync(context.Response.Body);
-            })
-            // The SDK's own code is public: a sign-in page under an app's fallback policy has to load it
-            // to come alive (#673). What a page may show is the page's route's to decide.
-            .AllowAnonymous();
-        }
+                context.Response.StatusCode = 404;
+                return;
+            }
+            using var stream = set.Open(file);
+            if (stream is null)
+            {
+                context.Response.StatusCode = 404;
+                return;
+            }
+            context.Response.ContentType = file.EndsWith(".map", StringComparison.Ordinal) ? "application/json" : "application/javascript";
+            context.Response.Headers["Cache-Control"] = file.EndsWith(".map", StringComparison.Ordinal)
+                ? "no-cache"
+                : "public, max-age=31536000, immutable";
+            await stream.CopyToAsync(context.Response.Body);
+        })
+        // The SDK's own code is public: a sign-in page under an app's fallback policy has to load it
+        // to come alive (#673). What a page may show is the page's route's to decide.
+        .AllowAnonymous();
 
         // Debug/Fallback: Manually serve component files if StaticFiles misses them
         endpoints.MapGetAndHead("/_equantic/{name}.js", async context =>
@@ -631,25 +627,8 @@ public static class UIExtensions
 
         if (environment.IsDevelopment())
         {
-            // The served runtime's map (#1108), embedded beside the runtime it maps: a frame inside the
-            // SDK leads to the SDK's C# where eqc transpiled it and to the runtime's module elsewhere,
-            // and the overlay names it so. The overlay asks for it as `<frame's URL>.map`. Development
-            // alone, under the same condition as the overlay; its sources are names, it carries no text.
-            foreach (var map in new[] { "runtime.js.map", DevRuntimeFile + ".map" })
-            {
-                endpoints.MapGetAndHead("/_equantic/" + map, async context =>
-                {
-                    using var stream = typeof(UIExtensions).Assembly.GetManifestResourceStream("eQuantic.UI.Server." + map);
-                    if (stream is null)
-                    {
-                        context.Response.StatusCode = 404;
-                        return;
-                    }
-                    context.Response.ContentType = "application/json";
-                    context.Response.Headers.CacheControl = "no-cache";
-                    await stream.CopyToAsync(context.Response.Body);
-                }).AllowAnonymous();
-            }
+            // The runtime's maps (#1108) are answered by the set's own route above, in Development alone: a frame inside the
+            // SDK leads to the SDK's C# where eqc transpiled it and to the runtime's module elsewhere.
 
             // The stage-one source maps (TS intermediate → C#, C# text embedded) for the error
             // overlay's second hop, mapped where the overlay installs, in Development alone: the
@@ -1192,14 +1171,24 @@ public static class UIExtensions
         // (#526); a `</script>` closed the element, and the theme cookie's name went in raw. The
         // serializer's default encoder escapes every code unit a script cannot carry, `<` among them,
         // and JSON is a JavaScript expression.
+        // The page's MODULE, which the build names after the type and the types it is nested in
+        // (TwinName.OfType, #584), so a page declared inside a class loads the module eqc wrote.
+        var pageModule = page is null ? null : TwinName.OfType(page);
+        // The layout's module, named as a page's is, on every document of an app that declared
+        // one: the browser shows each write-once page inside it, the one it hydrates and every one
+        // it navigates to, and a page written as DOM without it, as the server renders them.
+        var layoutModule = options.Layout is { } layout ? TwinName.OfType(layout) : null;
+        var devLoop = ServesDevLoop(context);
+
+        // The modules the boot reaches, fetched from the head at once rather than found one import at a time (#2196):
+        // the core's closure, the layout's graph and the page's, each by the URL the browser then imports it by.
+        var modulePreloads = ServedModuleGraph
+            .Of(context.RequestServices.GetService<IWebHostEnvironment>()?.WebRootFileProvider)
+            .Preloads(ServedRuntimeSet.Current, devLoop, BuildId, layoutModule, pageModule);
+
         var configJson = JsonSerializer.Serialize(new ClientConfig(
-            // The page's MODULE, which the build names after the type and the types it is nested in
-            // (TwinName.OfType, #584), so a page declared inside a class loads the module eqc wrote.
-            Page: page is null ? null : TwinName.OfType(page),
-            // The layout's module, named as a page's is, on every document of an app that declared
-            // one: the browser shows each write-once page inside it, the one it hydrates and every one
-            // it navigates to, and a page written as DOM without it, as the server renders them.
-            Layout: options.Layout is { } layout ? TwinName.OfType(layout) : null,
+            Page: pageModule,
+            Layout: layoutModule,
             Version: BuildId,
             Ssr: ssrEnabled,
             // Whether this server streams rebuilds, so the page listens exactly when there is a stream.
@@ -1248,7 +1237,11 @@ public static class UIExtensions
                .Set("MetadataTags", metadata.RenderTags())
                .SetOrEmpty("FontPreloads", fonts.Preloads)
                .Set("BuildId", BuildId)
-               .Set("RuntimeFile", ServesDevLoop(context) ? DevRuntimeFile : "runtime.js")
+               // The runtime's set, in a folder its hash names: the import map points the core and the prefix at it.
+               .Set("RuntimeSet", ServedRuntimeSet.Current.Hash)
+               .Set("RuntimeFile", ServedRuntimeSet.CoreFile(devLoop))
+               .SetOrEmpty("ModulePreloads", string.Join("\n        ",
+                   modulePreloads.Select(url => HtmlTag.Link("modulepreload", url).Render(nonce))))
                // A style element's text, which nothing in it can end (#1295).
                .Set("ThemeStyles", StyleElementText.Of(themeStyles))
                // One element per AddStyles call, so a malformed chunk cannot swallow the next one.

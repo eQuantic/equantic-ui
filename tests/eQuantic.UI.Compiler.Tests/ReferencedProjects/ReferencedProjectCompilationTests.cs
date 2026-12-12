@@ -141,9 +141,9 @@ public sealed class ReferencedProjectCompilationTests
         built.Errors.Should().BeEmpty();
         built.Compilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .Should().BeEmpty("the two Guards are in two compilations, as they are in two assemblies");
-        built.Module("Guard").Should().Contain("'app'", "the page calls the app's own Guard")
+        built.Module("Guard$tag").Should().Contain("'app'", "the page calls the app's own Guard")
             .And.NotContain("'common'");
-        built.Module("Stamp").Should().BeNull("nothing the browser runs reaches the library's Stamp, or its Guard");
+        built.Module("Stamp$of").Should().BeNull("nothing the browser runs reaches the library's Stamp, or its Guard");
     }
 
     [Fact]

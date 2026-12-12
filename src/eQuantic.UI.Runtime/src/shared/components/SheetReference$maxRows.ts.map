@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SheetReference$maxRows.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Sheet/Document/SheetReference.cs"
+    ],
+    "names" : [],
+    "mappings" : "AAYsB"
+}

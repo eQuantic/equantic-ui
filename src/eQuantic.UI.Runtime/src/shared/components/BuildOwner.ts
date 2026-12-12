@@ -1,4 +1,8 @@
-import { $eq, BuildContext, ComponentElement, DevelopmentNotices, Element, ElementIds, GlobalKey, NodeElement, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, BuildContext, DevelopmentNotices, GlobalKey, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { ComponentElement } from "./ComponentElement";
+import { Element } from "./Element";
+import { ElementIds } from "./ElementIds";
+import { NodeElement } from "./NodeElement";
 
 export class BuildOwner {
     constructor(buildComponent: (arg1: UiComponent, arg2: BuildContext, arg3: number) => VisualNode = undefined!, holdsEveryArm: boolean = undefined!, ids: ElementIds | null = undefined!, live: boolean = undefined!) {

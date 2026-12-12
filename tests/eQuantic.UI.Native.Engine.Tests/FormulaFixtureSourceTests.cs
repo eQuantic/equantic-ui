@@ -1,0 +1,290 @@
+using System.Globalization;
+using System.IO.Compression;
+using System.Xml.Linq;
+using eQuantic.UI.Sheet;
+using eQuantic.UI.Sheet.Formulas;
+using FluentAssertions;
+using Xunit;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// The fixture's source (#989, task 1.14): <c>formulas.fixture.tsv</c> holds every function of the first tier, every
+/// operator, the coercions and each scenario's formula, and from it an unsaved workbook is written for Excel to calculate
+/// once. Nothing here asks Excel: it holds that the table says what it must, that the engine reads every formula in it,
+/// and that the workbook carries the inputs and the formulas and no value.
+/// </summary>
+public class FormulaFixtureSourceTests
+{
+    private static readonly XNamespace Main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+
+    private static readonly FormulaFixtureTable Table = FormulaFixtureTable.Load();
+
+    /// <summary>The formulas the spec's scenarios write (the grammar, the values and the catalogue requirements), each of
+    /// which the fixture holds exactly, so Excel has computed what the scenarios say it computes.</summary>
+    private static readonly string[] ScenarioFormulas =
+    [
+        // Precedence as Excel's.
+        "=1+2*3", "=(1+2)*3", "=-2^2", "=2^3^2", "=0-2^2", "=2*50%", "=1+2&3",
+        // Literals and anchors.
+        "=\"say \"\"hi\"\"\"", "=TRUE", "=#N/A",
+        // Coercion and errors.
+        "=\"1\"+1", "=\"x\"+1", "=TRUE+1", "=1/0", "=SQRT(-1)", "=NA()", "=1+#DIV/0!",
+        // Comparison across kinds.
+        "=\"A\"=\"a\"", "=\"a\"<\"B\"", "=1<\"a\"", "=\"a\"<FALSE", "=FALSE<TRUE",
+        // Dates.
+        "=DATE(2024,1,31)", "=DATE(2024,1,31)+1", "=DATE(2024,3,1)-DATE(2024,1,31)",
+        // Math as Excel rounds, aggregates, logic and text.
+        "=ROUND(2.5,0)", "=ROUND(-2.5,0)", "=ROUND(2.675,2)", "=ROUND(1.005,2)", "=MOD(-3,2)", "=INT(-2.5)", "=TRUNC(-2.5)",
+        "=SUM(C{row}:E{row})", "=COUNT(C{row}:E{row})", "=COUNTA(C{row}:E{row})", "=SUM(1,\"2\",TRUE)", "=AVERAGE(C{row}:E{row})",
+        "=IF(FALSE,1)", "=IFERROR(1/0,\"none\")", "=LEN(\"héllo\")", "=MID(\"Excel\",2,3)", "=TRIM(\"  a   b \")", "=CONCAT(\"a\",1,TRUE)",
+    ];
+
+    [Fact]
+    public void TheTable_HoldsEveryFunctionOfTierOne()
+    {
+        var called = Table.Cases.SelectMany(fixture => Calls(FormulaTestSupport.Parse(fixture.WrittenFormula))).Select(name => name.ToUpperInvariant()).ToHashSet();
+
+        foreach (var function in FormulaCatalog.Standard.Functions)
+            called.Should().Contain(function.Name, "a function of the catalogue the fixture never calls is pinned against nothing");
+    }
+
+    [Fact]
+    public void TheTable_HoldsEveryOperator_AndSignAndPercent()
+    {
+        var seen = new HashSet<FormulaOperator>();
+        var percent = false;
+        foreach (var fixture in Table.Cases)
+            Walk(FormulaTestSupport.Parse(fixture.WrittenFormula), node =>
+            {
+                if (node is FormulaBinary binary) seen.Add(binary.Operator);
+                if (node is FormulaUnary unary) seen.Add(unary.Sign);
+                if (node is FormulaPercent) percent = true;
+            });
+
+        foreach (var op in Enum.GetValues<FormulaOperator>()) seen.Should().Contain(op, op + " is an operator no case uses");
+        percent.Should().BeTrue();
+    }
+
+    [Fact]
+    public void TheTable_HoldsEachScenarioFormula_AsTheSpecWritesIt()
+    {
+        var held = Table.Cases.Select(fixture => fixture.Formula).ToHashSet();
+
+        foreach (var formula in ScenarioFormulas) held.Should().Contain(formula);
+    }
+
+    [Fact]
+    public void TheTable_IsWellFormed_EveryFormulaReadByTheEngine_EveryIdOnce()
+    {
+        Table.Cases.Select(fixture => fixture.Id).Should().OnlyHaveUniqueItems();
+        Table.Cases.Should().HaveCountGreaterThan(300);
+        foreach (var fixture in Table.Cases)
+        {
+            var read = new FormulaParser(fixture.WrittenFormula, FormulaDialect.Excel).Parse();
+            read.Problem.Should().Be(SheetEntryProblem.None, fixture.Id + ": " + fixture.WrittenFormula);
+            fixture.Inputs.Count.Should().BeLessThan(10, fixture.Id);
+            foreach (var input in fixture.Inputs.Where(input => input.Kind == FormulaFixtureInputKind.Formula).Select(input => input.Text.Replace("{row}", "1")))
+                new FormulaParser(input, FormulaDialect.Excel).Parse().Problem.Should().Be(SheetEntryProblem.None, fixture.Id + ": " + input);
+        }
+    }
+
+    [Fact]
+    public void ALineThatIsNoCase_IsRefusedWithItsNumber()
+    {
+        var short_ = () => FormulaFixtureTable.Read(["# a comment", "", "id\t=1+1\t"]);
+        var noEquals = () => FormulaFixtureTable.Read(["id\t1+1\t\t"]);
+
+        short_.Should().Throw<FormatException>().WithMessage("Line 3*four columns*");
+        noEquals.Should().Throw<FormatException>().WithMessage("Line 1*starts with =*");
+    }
+
+    [Fact]
+    public void AnInput_IsReadAsItsHeaderSays()
+    {
+        FormulaFixtureInput.Read("").Kind.Should().Be(FormulaFixtureInputKind.Empty);
+        FormulaFixtureInput.Read("1E+30").Should().Be(new FormulaFixtureInput(FormulaFixtureInputKind.Number, "1E+30", 1e30));
+        FormulaFixtureInput.Read("TRUE").Number.Should().Be(1);
+        FormulaFixtureInput.Read("#N/A").Kind.Should().Be(FormulaFixtureInputKind.Error);
+        FormulaFixtureInput.Read("t:1").Should().Be(new FormulaFixtureInput(FormulaFixtureInputKind.Text, "1", 0));
+        FormulaFixtureInput.Read("word").Kind.Should().Be(FormulaFixtureInputKind.Text);
+        FormulaFixtureInput.Read("=C{row}").Kind.Should().Be(FormulaFixtureInputKind.Formula);
+        FormulaFixtureInput.Read("d:2024-01-31").Number.Should().Be(45322);
+        FormulaFixtureInput.Read("d:2024-01-31T12:00").Number.Should().Be(45322.5);
+        FormulaFixtureInput.Read("d:2024-01-31T12:00").HasTime.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(1, "A")]
+    [InlineData(3, "C")]
+    [InlineData(26, "Z")]
+    [InlineData(27, "AA")]
+    [InlineData(702, "ZZ")]
+    [InlineData(703, "AAA")]
+    public void AColumn_IsNamedByLetters(int column, string name) => FormulaFixtureSource.ColumnName(column).Should().Be(name);
+
+    [Theory]
+    [InlineData("=SUM(1,2)", "SUM(1,2)")]
+    [InlineData("=CONCAT(\"a\",1)", "_xlfn.CONCAT(\"a\",1)")]
+    [InlineData("=IFNA(NA(),\"x\")", "_xlfn.IFNA(NA(),\"x\")")]
+    [InlineData("=IFERROR(CONCAT(C2),\"CONCAT(\")", "IFERROR(_xlfn.CONCAT(C2),\"CONCAT(\")")]
+    [InlineData("=1+IFNA(C2,0)", "1+_xlfn.IFNA(C2,0)")]
+    [InlineData("=CONCATENATE(C2)", "CONCATENATE(C2)")]
+    [InlineData("=#N/A", "#N/A")]
+    [InlineData("=C$2+$C2", "C$2+$C2")]
+    public void AFutureFunction_IsStoredUnderItsPrefix_AndNothingElseIs(string formula, string stored) =>
+        FormulaFixtureSource.Stored(formula).Should().Be(stored);
+
+    [Fact]
+    public void TheWorkbook_HoldsTheInputsAndTheFormulas_AndNoValueOfAFormula()
+    {
+        using var file = new MemoryStream();
+        new FormulaFixtureSource(Table).Write(file);
+
+        using var archive = new ZipArchive(new MemoryStream(file.ToArray()), ZipArchiveMode.Read);
+        archive.Entries.Select(entry => entry.FullName).Should().BeEquivalentTo(
+            ["[Content_Types].xml", "_rels/.rels", "xl/workbook.xml", "xl/_rels/workbook.xml.rels", "xl/styles.xml", "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml"]);
+        foreach (var entry in archive.Entries) XDocument.Load(entry.Open()).Root.Should().NotBeNull(entry.FullName + " is well formed");
+
+        var workbook = XDocument.Load(archive.GetEntry("xl/workbook.xml")!.Open());
+        workbook.Descendants(Main + "sheet").Select(sheet => (string?)sheet.Attribute("name")).Should().Equal("Cases", "Read me");
+        ((string?)workbook.Descendants(Main + "calcPr").Single().Attribute("fullCalcOnLoad")).Should().Be("1");
+
+        var cells = XDocument.Load(archive.GetEntry("xl/worksheets/sheet1.xml")!.Open()).Descendants(Main + "c").ToDictionary(cell => (string)cell.Attribute("r")!);
+        var formulas = cells.Values.Where(cell => cell.Element(Main + "f") is not null).ToList();
+        formulas.Should().NotBeEmpty();
+        formulas.Should().OnlyContain(cell => cell.Element(Main + "v") == null, "an unsaved workbook holds no cached value");
+
+        foreach (var fixture in Table.Cases)
+        {
+            ((string?)cells["A" + fixture.Row]?.Descendants(Main + "t").Single()).Should().Be(fixture.Id);
+            cells["B" + fixture.Row].Element(Main + "f")!.Value.Should().Be(FormulaFixtureSource.Stored(fixture.WrittenFormula));
+            for (var i = 0; i < fixture.Inputs.Count; i++)
+            {
+                var input = fixture.Inputs[i];
+                var reference = FormulaFixtureSource.ColumnName(3 + i) + fixture.Row;
+                if (input.Kind == FormulaFixtureInputKind.Empty) cells.Should().NotContainKey(reference);
+                else cells.Should().ContainKey(reference, fixture.Id);
+            }
+        }
+    }
+
+    [Fact]
+    public void TheWorkbooksInputs_AreTypedAsExcelTypesACell()
+    {
+        var table = FormulaFixtureTable.Read(["typed\t=SUM(C{row}:J{row})\t1.5|TRUE|#N/A|t:7|word|d:2024-01-31|d:2024-01-31T12:00|=1/0\t"]);
+        using var file = new MemoryStream();
+        new FormulaFixtureSource(table).Write(file);
+
+        using var archive = new ZipArchive(new MemoryStream(file.ToArray()), ZipArchiveMode.Read);
+        var cells = XDocument.Load(archive.GetEntry("xl/worksheets/sheet1.xml")!.Open()).Descendants(Main + "c").ToDictionary(cell => (string)cell.Attribute("r")!);
+
+        cells["C2"].Element(Main + "v")!.Value.Should().Be("1.5");
+        cells["C2"].Attribute("t").Should().BeNull();
+        cells["D2"].Attribute("t")!.Value.Should().Be("b");
+        cells["D2"].Element(Main + "v")!.Value.Should().Be("1");
+        cells["E2"].Attribute("t")!.Value.Should().Be("e");
+        cells["E2"].Element(Main + "v")!.Value.Should().Be("#N/A");
+        cells["F2"].Attribute("t")!.Value.Should().Be("inlineStr");
+        cells["F2"].Descendants(Main + "t").Single().Value.Should().Be("7");
+        cells["G2"].Descendants(Main + "t").Single().Value.Should().Be("word");
+        cells["H2"].Attribute("s")!.Value.Should().Be("1");
+        cells["H2"].Element(Main + "v")!.Value.Should().Be("45322");
+        cells["I2"].Attribute("s")!.Value.Should().Be("2");
+        cells["I2"].Element(Main + "v")!.Value.Should().Be("45322.5");
+        cells["J2"].Element(Main + "f")!.Value.Should().Be("1/0");
+        cells["J2"].Element(Main + "v").Should().BeNull();
+    }
+
+    [Fact]
+    public void TheSameTable_WritesTheSameBytes()
+    {
+        byte[] Written()
+        {
+            using var file = new MemoryStream();
+            new FormulaFixtureSource(Table).Write(file);
+            return file.ToArray();
+        }
+
+        Written().Should().Equal(Written());
+    }
+
+    [Fact]
+    public void EveryCase_IsEvaluatedByTheEngine_WithoutAnException()
+    {
+        // The engine reads each formula and answers a value: a case it throws on is a defect before it is a difference.
+        var before = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+        try
+        {
+            var document = new SheetDocument(rows: 1000, cols: 26);
+            var evaluator = new FormulaEvaluator(document, FormulaCatalog.Standard);
+            var report = new List<string>();
+            foreach (var fixture in Table.Cases)
+            {
+                for (var i = 0; i < fixture.Inputs.Count; i++)
+                {
+                    var input = fixture.Inputs[i];
+                    var cell = new CellRef(fixture.Row - 1, 2 + i);
+                    switch (input.Kind)
+                    {
+                        case FormulaFixtureInputKind.Number: document.SetValue(cell, fixture.WrittenInput(i), SheetValue.FromNumber(input.Number)); break;
+                        case FormulaFixtureInputKind.Text: document.SetValue(cell, fixture.WrittenInput(i), SheetValue.FromText(input.Text)); break;
+                        case FormulaFixtureInputKind.Boolean: document.SetValue(cell, fixture.WrittenInput(i), SheetValue.FromBoolean(input.Number != 0)); break;
+                        case FormulaFixtureInputKind.Error: document.SetValue(cell, fixture.WrittenInput(i), SheetValue.FromError(SheetValue.ErrorOf(input.Text))); break;
+                        case FormulaFixtureInputKind.Date: document.SetValue(cell, fixture.WrittenInput(i), SheetValue.FromSerial(input.Number)); break;
+                        case FormulaFixtureInputKind.Formula:
+                            document.SetValue(cell, fixture.WrittenInput(i), evaluator.Evaluate(FormulaTestSupport.Parse(fixture.WrittenInput(i)), cell));
+                            break;
+                    }
+                }
+                var value = evaluator.Evaluate(FormulaTestSupport.Parse(fixture.WrittenFormula), new CellRef(fixture.Row - 1, 1));
+                report.Add(fixture.Id + "\t" + fixture.WrittenFormula + "\t" + value.Kind + "\t" + (value.Kind == SheetValueKind.Error ? SheetValue.CodeOf(value.Error) : value.Kind == SheetValueKind.Text ? value.Text : value.Number.ToString("R", CultureInfo.InvariantCulture)));
+            }
+
+            report.Should().HaveCount(Table.Cases.Count);
+            var dump = Environment.GetEnvironmentVariable("EQ_DUMP_FORMULAS_FIXTURE");
+            if (!string.IsNullOrEmpty(dump)) File.WriteAllLines(dump, report);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
+    }
+
+    [SkippableFact]
+    public void TheSourceWorkbook_IsWrittenWhereAskedFor()
+    {
+        // The unsaved source is generated, never committed: EQ_WRITE_FORMULAS_SOURCE names where it goes, and the file is
+        // opened in Excel for the web and saved (task 1.15).
+        var path = Environment.GetEnvironmentVariable("EQ_WRITE_FORMULAS_SOURCE");
+        Skip.If(string.IsNullOrEmpty(path), "EQ_WRITE_FORMULAS_SOURCE names where formulas.source.xlsx is written.");
+
+        using (var file = File.Create(path!)) new FormulaFixtureSource(Table).Write(file);
+
+        new FileInfo(path!).Length.Should().BeGreaterThan(5_000);
+    }
+
+    private static IEnumerable<string> Calls(FormulaNode root)
+    {
+        var names = new List<string>();
+        Walk(root, node =>
+        {
+            if (node is FormulaCall call) names.Add(call.Name);
+        });
+        return names;
+    }
+
+    /// <summary>Every node of a tree, each once, with no recursion: a tree can be thousands of terms deep.</summary>
+    private static void Walk(FormulaNode root, Action<FormulaNode> visit)
+    {
+        var pending = new Stack<FormulaNode>();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            var node = pending.Pop();
+            visit(node);
+            foreach (var child in node.Children) pending.Push(child);
+        }
+    }
+}

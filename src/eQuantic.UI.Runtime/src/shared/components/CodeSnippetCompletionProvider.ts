@@ -1,4 +1,11 @@
-import { $eq, CancellationToken, CodeCompletionContext, CodeCompletionItem, CodeCompletionList, CodeDocument, CodePosition, CodeSnippet, CodeSnippetDefinition } from "../runtime-exports";
+import { $eq, CancellationToken } from "../runtime-exports";
+import { CodeCompletionContext } from "./CodeCompletionContext";
+import { CodeCompletionItem } from "./CodeCompletionItem";
+import { CodeCompletionList } from "./CodeCompletionList";
+import { CodeDocument } from "./CodeDocument";
+import { CodePosition } from "./CodePosition";
+import { CodeSnippet } from "./CodeSnippet";
+import { CodeSnippetDefinition } from "./CodeSnippetDefinition";
 
 export class CodeSnippetCompletionProvider {
     static $interfaces = ['eQuantic.UI.Code.ICodeCompletionProvider'];

@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "TsvCodec$serialize.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Sheet/Document/TsvCodec.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAWI;IAEI;IACA;QAEI;QACA,wEACI;QACJ;;IAEJ"
+}

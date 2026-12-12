@@ -101,6 +101,37 @@ describe("the spreadsheet's text door", () => {
     expect(sheet.entry.document.text).toBe('');
   });
 
+  it("offers the column's own text after what is typed, and Enter writes it whole (#987)", () => {
+    const sheet = new SheetController(50, 8);
+    ['Lisbon', 'Porto', 'Braga'].forEach((text, i) => sheet.document.setCell(new CellRef(1 + i, 1), text));
+    sheet.selection = new SheetRange(new CellRef(4, 1));
+    const node = surfaceFor(sheet);
+
+    input(node, 'P');
+    input(node, 'o');
+    expect(sheet.entry.document.text).toBe('Porto');
+    expect(sheet.entry.document.textIn(sheet.entry.selection), 'the rest is selected after the caret').toBe('rto');
+    key(node, 'Backspace');
+    expect(sheet.entry.document.text, 'Backspace takes the offer away').toBe('Po');
+    input(node, 'r');
+    key(node, 'Enter');
+    expect(sheet.document.getCell(new CellRef(4, 1))).toBe('Porto');
+  });
+
+  it('offers a text after an input method commits its start (#987)', () => {
+    const sheet = new SheetController(50, 8);
+    sheet.document.setCell(new CellRef(1, 1), '日本語の本');
+    sheet.selection = new SheetRange(new CellRef(2, 1));
+    const node = surfaceFor(sheet);
+
+    composing(node, 'に');
+    composing(node, 'にほんご');
+    expect(sheet.entry.document.text, 'nothing is offered while a composition runs').toBe('にほんご');
+    composed(node, '日本語');
+    expect(sheet.entry.document.text).toBe('日本語の本');
+    expect(sheet.entry.document.textIn(sheet.entry.selection)).toBe('の本');
+  });
+
   it('copies and pastes the entry while a cell is edited', () => {
     const { sheet, node } = sheetAtB2();
     input(node, 'hello world');
@@ -309,5 +340,36 @@ describe('the formula bar and the name box beside a sheet', () => {
       expect(sheet.entry.document.text).toBe(typed);
       expect(bar.textContent, `the bar shows ${typed}`).toContain(typed);
     }
+  });
+
+  it('says under the box that a Go To names nothing, in a status that was there before its words (#1078)', async () => {
+    const { sheet, box } = await mount();
+    const status = box.querySelector('[role="status"]') as HTMLElement;
+    expect(status, 'the region is there before it has anything to say').not.toBeNull();
+    expect(status.textContent).toBe('');
+
+    const model = sheet.nameBox as unknown as {
+      focusChanged(focused: boolean): void;
+      handleText(text: string): boolean;
+      handleKey(key: string, modifiers: number, convention: string, clipboard: unknown): boolean;
+    };
+    model.focusChanged(true);
+    model.handleText('B0');
+    model.handleKey('Enter', 0, 'standard', null);
+    sheet.refresh();
+    await settle();
+
+    const door = box.querySelector('textarea.eq-code-input') as HTMLTextAreaElement;
+    expect(door.getAttribute('aria-invalid')).toBe('true');
+    expect(box.querySelector(`[id="${door.getAttribute('aria-describedby')}"]`)!.textContent).toBe("Reference isn't valid");
+    expect(box.querySelector('[role="status"]'), 'the same region').toBe(status);
+    expect(status.textContent).toBe("Reference isn't valid");
+
+    model.handleText('7');
+    sheet.refresh();
+    await settle();
+    expect(door.hasAttribute('aria-invalid')).toBe(false);
+    expect(door.hasAttribute('aria-describedby')).toBe(false);
+    expect(status.textContent).toBe('');
   });
 });

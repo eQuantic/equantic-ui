@@ -63,8 +63,10 @@ internal sealed class MethodLowering
     /// <param name="returns">The emitter's return annotation for the method's declared return type:
     /// a tuple's is said, since a tuple crosses as an array literal that TypeScript would read as an
     /// array of the union of its elements (#412).</param>
+    /// <param name="function">The name to export the method under as a function of its own, where its static class
+    /// crosses as functions (<see cref="StaticFunctions"/>): the method is then no member of a class.</param>
     public JsClassMember? Method(MethodDeclarationSyntax method, bool asStatic, Func<TypeSyntax?, string> declaredType,
-        Func<string, string>? withReceiver = null, Func<TypeSyntax, string>? returns = null)
+        Func<string, string>? withReceiver = null, Func<TypeSyntax, string>? returns = null, string? function = null)
     {
         if (method.Modifiers.Any(SyntaxKind.AbstractKeyword)) return null;
         if (method.Body == null && method.ExpressionBody == null) return null;
@@ -101,6 +103,8 @@ internal sealed class MethodLowering
             ? $"<{string.Join(", ", list.Parameters.Select(parameter => parameter.Identifier.ValueText.ToJsIdentifier()))}>"
             : "";
         var body = Body(method.Body, method.ExpressionBody?.Expression, isIterator, byReference);
+        if (function is not null)
+            return JsClassMember.Function(isAsync, function, generics, parameters, Returns(method, declaredType, returns), body);
         var modifiers = (method.Modifiers.Any(SyntaxKind.StaticKeyword) || asStatic ? "static " : "")
             + (isAsync ? "async " : "");
         // The name every call bound to it reaches: a method that hides one holds a name of its own (#563).

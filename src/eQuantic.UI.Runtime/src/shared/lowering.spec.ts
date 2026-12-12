@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { ColorTokenValue, VisualNodeValue } from './nodes';
 import { num } from './css-values';
 import { lowerVisualNode, px, tokenValue } from './lowering';
+import './web-frame-node';
 import { StatelessComponent } from '../core/component';
 import webFrameAttributes from './web-frame-attributes.fixture.json';
 

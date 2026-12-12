@@ -5,7 +5,7 @@ namespace eQuantic.UI.Web;
 /// <summary>
 /// The standalone SVG document a <see cref="DrawingPattern"/>'s tile is (#1937): the artwork on its
 /// own grid, at the opacity the pattern asks, answering <c>currentColor</c> with the tint. The
-/// runtime's twin is <c>tileArtwork</c> in lowering.ts.
+/// runtime's twin is <c>tileArtwork</c> in tile-artwork.ts.
 /// <para>
 /// The root carries <c>width</c> and <c>height</c> on the artwork's own grid, which gives the browser
 /// the intrinsic ratio an <c>auto</c> length reads, and <c>preserveAspectRatio='none'</c>, so a tile

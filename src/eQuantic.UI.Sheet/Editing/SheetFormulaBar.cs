@@ -51,7 +51,7 @@ public sealed class SheetFormulaBar : ICodeSurfaceModel
     /// active cell's value at rest (#1333).</remarks>
     public TextReading Reading => _sheet.Editing
         ? _sheet.Entry.Reading
-        : new TextReading(_sheet.Document.GetCell(_sheet.ActiveCell), 0, 0);
+        : new TextReading(_sheet.Document.Entered(_sheet.ActiveCell), 0, 0);
 
     /// <summary>Asks for the keyboard: the bar's surface takes it on its next frame.</summary>
     public void RequestFocus() => _focusVersion++;
@@ -60,7 +60,7 @@ public sealed class SheetFormulaBar : ICodeSurfaceModel
     /// active cell's value when none is open, as a press in Excel's formula bar does.</summary>
     private void Take()
     {
-        if (!_sheet.Editing) _sheet.BeginEdit(_sheet.Document.GetCell(_sheet.ActiveCell), SheetEditMode.Edit);
+        if (!_sheet.Editing) _sheet.BeginEdit(_sheet.Document.Entered(_sheet.ActiveCell), SheetEditMode.Edit);
         // The bar is always in Edit mode: its arrows move the caret, as Excel's do.
         _sheet.EnterEditMode();
         _sheet.HoldEntryIn(SheetEntryView.FormulaBar);

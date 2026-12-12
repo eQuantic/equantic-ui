@@ -189,6 +189,34 @@ export class SdkStrings {
         return $eq.str('SdkResources', 'NameBox');
     }
 
+    static get invalidReference(): string {
+        return $eq.str('SdkResources', 'InvalidReference');
+    }
+
+    static get formulaProblemMisplaced(): string {
+        return $eq.str('SdkResources', 'FormulaProblemMisplaced');
+    }
+
+    static get formulaProblemParentheses(): string {
+        return $eq.str('SdkResources', 'FormulaProblemParentheses');
+    }
+
+    static get formulaProblemText(): string {
+        return $eq.str('SdkResources', 'FormulaProblemText');
+    }
+
+    static get formulaProblemSize(): string {
+        return $eq.str('SdkResources', 'FormulaProblemSize');
+    }
+
+    static get sheetTrue(): string {
+        return $eq.str('SdkResources', 'SheetTrue');
+    }
+
+    static get sheetFalse(): string {
+        return $eq.str('SdkResources', 'SheetFalse');
+    }
+
     static get addToSelection(): string {
         return $eq.str('SdkResources', 'AddToSelection');
     }
@@ -437,6 +465,10 @@ export class SdkStrings {
 
     static count(count: number) {
         return $eq.text.stringFormat($eq.str('SdkResources', 'StatusCount'), $eq.text.asNumber(count, 'int32'));
+    }
+
+    static circularReference(address: string) {
+        return $eq.text.stringFormat($eq.str('SdkResources', 'StatusCircular'), address);
     }
 
     static uploadAccepts(formats: string, size: string) {

@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CodeGoToView$saying.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/CodeGoToView.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAkFI;IAEI;IACA;QAEI;QAAA,mCAA+B;QAC/B;QAAA,oCAA+B;QAC/B;;IAEJ;QAEI,2DAAyC;QACzC,mBAAmB;QACnB;;IAGJ,mCAAsB;IACtB"
+}

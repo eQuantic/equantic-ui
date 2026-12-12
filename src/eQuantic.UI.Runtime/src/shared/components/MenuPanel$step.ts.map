@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "MenuPanel$step.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/MenuPanel.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAqHI;IAEI,2GACI,8CAAwB;IAC5B"
+}

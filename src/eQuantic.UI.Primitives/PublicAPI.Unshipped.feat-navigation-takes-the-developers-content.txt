@@ -1,4 +1,0 @@
-#nullable enable
-*REMOVED*eQuantic.UI.Primitives.MergeSemantics.MergeSemantics(eQuantic.UI.Primitives.VisualNode! child) -> void
-eQuantic.UI.Primitives.MergeSemantics.MergeSemantics(eQuantic.UI.Primitives.VisualNode! child, int? headingLevel = null) -> void
-eQuantic.UI.Primitives.MergeSemantics.HeadingLevel.get -> int?

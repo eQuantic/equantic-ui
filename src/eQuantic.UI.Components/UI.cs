@@ -529,12 +529,15 @@ public static class UI
     /// </para>
     /// </summary>
     public static CodeSurface CodeSurface(VisualNode child, ICodeSurfaceModel model,
-        Action? onChanged = null, string? label = null, bool autofocus = false) =>
+        Action? onChanged = null, string? label = null, bool autofocus = false, string? description = null,
+        bool invalid = false) =>
         new CodeSurface(child, model)
         {
             OnChanged = onChanged,
             Label = label,
             Autofocus = autofocus,
+            Description = description,
+            Invalid = invalid,
         };
 
     /// <summary>

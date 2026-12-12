@@ -29,10 +29,6 @@ import {
   Column,
   ContextTarget,
   Directionality,
-  Listener,
-  RawGestureDetector,
-  Sortable,
-  SortableItem,
   Draggable,
   Drawing,
   DropTarget,
@@ -72,7 +68,6 @@ import {
   Spacer,
   Stack,
   StyleDiff,
-  TableViewCell,
   Text,
   TextEntry,
   TextRun,
@@ -81,6 +76,10 @@ import {
   VectorPaint,
   VectorShape,
 } from './vocabulary';
+import { Listener } from './listener-node';
+import { RawGestureDetector } from './raw-gesture-detector-node';
+import { Sortable, SortableItem } from './sortable-nodes';
+import { TableViewCell } from './table-nodes';
 import { Color, ColorToken, EdgeInsets, Point, SizeValue, SortAnnouncements, StyleChannels, TableRange, Transform2D } from './value-types';
 import { Accordion } from './components/Accordion';
 import { AccordionItem } from './components/AccordionItem';
@@ -169,6 +168,20 @@ const lower = (node: unknown): HtmlNode =>
  * same way. A component with no presses is one frame.
  */
 /** A sheet whose B2 is being edited from its value, with part of the entry selected (C# twin: Editing). */
+/** The C# `NamedNothing`: a name box given the keyboard, B0 typed into it and Enter pressed. */
+function namedNothing(): SheetController {
+  const sheet = new SheetController(30, 6);
+  const box = sheet.nameBox as unknown as {
+    focusChanged(focused: boolean): void;
+    handleText(text: string): boolean;
+    handleKey(key: string, modifiers: number, convention: string, clipboard: unknown): boolean;
+  };
+  box.focusChanged(true);
+  box.handleText('B0');
+  box.handleKey('Enter', 0, 'standard', null);
+  return sheet;
+}
+
 function editing(): SheetController {
   const sheet = new SheetController(30, 6);
   sheet.document.setCell(new CellRef(1, 1), 'Budget');
@@ -824,6 +837,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'two-calendars': still(column(8, new Calendar(dateOnly(2026, 7, 17)), new Calendar(dateOnly(2026, 7, 17)))),
     'formula-bar': still(new FormulaBar(editing())),
     'name-box': still(new NameBox(editing())),
+    'name-box-invalid': still(new NameBox(namedNothing())),
     'status-bar': still(new StatusBar(summing())),
     'status-bar-general': still(new StatusBar(summing('123456789012', '1', '2'))),
     'status-bar-small': still(new StatusBar(summing('0.0000000001', '-0.0000000003', 'text'))),
@@ -1351,9 +1365,11 @@ function canonical(node: HtmlNode): unknown {
   const result: Record<string, unknown> = { tag: node.tag };
   // A code surface's door is keyed by the surface's position id (#1012, #1454), so the reconciler
   // keeps the one element the keyboard is in whatever carets and notes stand around it: an id, like
-  // the surface's own data-eq-code above, that only the client has. The server writes none.
-  const idKeyedDoor = node.tag === 'textarea' && node.attributes?.['class'] === 'eq-code-input'
-    && typeof node.key === 'string' && node.key.endsWith('/input');
+  // the surface's own data-eq-code above, that only the client has. The server writes none. Its
+  // description twin is keyed beside it for the same reason (#1078).
+  const idKeyedDoor = typeof node.key === 'string'
+    && ((node.tag === 'textarea' && node.attributes?.['class'] === 'eq-code-input' && node.key.endsWith('/input'))
+      || (node.tag === 'span' && node.attributes?.['class'] === 'eq-desc' && node.key.endsWith('/description')));
   if (node.key !== undefined && node.key !== null && !idKeyedDoor) result.key = node.key;
   if (node.textContent !== undefined && node.textContent !== null) result.text = node.textContent;
   result.attrs = attrs;

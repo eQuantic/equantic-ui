@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SortPlacement$edgeScroll.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Sorting/SortPlacement.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAkHI;IAEI,sDAA2B;IAC3B,oDAAyB;IACzB"
+}

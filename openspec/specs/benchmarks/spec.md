@@ -1,0 +1,115 @@
+# benchmarks Specification
+
+## Purpose
+The benchmark of eQuantic.UI against Blazor's two interactive modes: the harness refuses to measure apps that behave differently or a proxy that is not HTTP/2, counts the total page on the wire, keeps every round's raw data, and is the only author of a published number. It lives in `benchmarks/`, outside the main build.
+
+## Requirements
+
+### Requirement: The apps are checked for parity before anything is measured
+
+The harness SHALL drive the three BenchBoard implementations through the same gestures by the same element ids, SHALL
+read each app's DOM after every step as `id=value` lines in document order, and SHALL end the run with a failure and
+measure nothing when the DOM of any framework differs from the first framework's at any step. It SHALL also check that
+the first item of the list is the generator's and that a valid form's reference is the shared record's.
+
+#### Scenario: Frameworks that leave the same DOM
+
+- **WHEN** two frameworks' steps produce the same digest at every step
+- **THEN** the comparison reports no difference
+
+#### Scenario: A framework that differs
+
+- **WHEN** one framework's DOM differs from another's at a step
+- **THEN** the run fails before any round, and the difference names the step, the first differing line and both
+  frameworks
+
+### Requirement: Bytes are the total page, with the encoding of every response
+
+The harness SHALL count, for a load of a route, the encoded bytes of every response the browser received until the first
+working click, plus the frames of every WebSocket, and SHALL keep for each response its URL, status, protocol and
+`Content-Encoding`. It SHALL measure the load cold (a browser with nothing cached) and warm (the same browser, again).
+
+#### Scenario: A response's encoding is recorded
+
+- **WHEN** a server answers a script with `Content-Encoding: br`
+- **THEN** the load's raw JSON holds that response with the encoding `br` and the bytes that crossed the wire, and a
+  response with no encoding holds none
+
+#### Scenario: The report states the encodings
+
+- **WHEN** a report is written from a run
+- **THEN** it lists, for each framework and route, how many of the cold load's responses were encoded with each encoding
+
+### Requirement: The proxy is one, over HTTP/2 and TLS, and compresses nothing
+
+The three apps SHALL be served behind one reverse proxy, over TLS and HTTP/2, whose own response compression is off. The
+run SHALL load every app through it before measuring and SHALL fail when any response did not come over HTTP/2.
+
+#### Scenario: A response that is not HTTP/2
+
+- **WHEN** a response of a framework's first load came over another protocol
+- **THEN** the run fails naming the framework and the URL
+
+### Requirement: The order of the frameworks is shuffled every round
+
+Each round SHALL run the frameworks in an order drawn from the run's seed and the round number, and SHALL record every
+round's order in the run's file.
+
+#### Scenario: Orders vary and can be replayed
+
+- **WHEN** the order is drawn for twenty rounds from one seed
+- **THEN** every round runs each framework once, at least four different orders appear, and the same seed draws the
+  same order again
+
+### Requirement: Raw data is kept, and a failure is data
+
+The harness SHALL write one JSON file for each framework and round as the round ends, with every load, interaction, heap
+and session measurement and every error, SHALL keep the first round as a warm-up that is never counted, and SHALL count
+a failed round or load as a failure in the report and not as a number.
+
+#### Scenario: A round that failed
+
+- **WHEN** a round of a framework fails
+- **THEN** its file is written with the error, the report counts it as a failed round, and no figure is taken from it
+
+#### Scenario: The warm-up
+
+- **WHEN** a report is written from a run of three rounds
+- **THEN** the first round's figures are in the raw data and in no median
+
+### Requirement: Every published number is written by the report writer
+
+`REPORT.md` and the benchmark section of the root README SHALL be written by the harness's report writer from a run's raw
+JSON, SHALL show the one placeholder `‹pending›` in every value when no run is published, and SHALL leave no placeholder
+when a run is. The committed files SHALL equal the writer's output for the latest published run, or for none.
+
+#### Scenario: A sample result fills every placeholder
+
+- **WHEN** the writer publishes a sample run's raw JSON
+- **THEN** neither `REPORT.md` nor the README holds a placeholder, and the headline holds the run's figures
+
+#### Scenario: No run
+
+- **WHEN** the writer is given no run
+- **THEN** every value of the report and of the README's section is the placeholder
+
+### Requirement: A run states its environment, and is labelled by where it ran
+
+A run SHALL write an `ENVIRONMENT.md` with the OS, CPU, RAM and the version of the SDK, the runtime, the browser, the
+automation, the proxy and eQuantic.UI, and the commit; a run that did not happen on a GitHub-hosted runner SHALL be
+labelled as exploratory.
+
+#### Scenario: A run on a person's machine
+
+- **WHEN** a run happens outside GitHub Actions
+- **THEN** its environment names the machine as a person's and as exploratory
+
+### Requirement: The benchmark is not part of the main build
+
+The benchmark SHALL have its own solution and its own workflow, SHALL not be listed by the repository's solution, and the
+workflow SHALL run only by hand and on a release tag and SHALL commit nothing.
+
+#### Scenario: The workflow's triggers
+
+- **WHEN** a pull request is opened
+- **THEN** the benchmark workflow does not run, and its job uploads the run's results as an artifact

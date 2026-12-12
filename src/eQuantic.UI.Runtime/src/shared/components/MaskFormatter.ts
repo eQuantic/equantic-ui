@@ -1,4 +1,8 @@
-import { $eq, $InsertKeyModeValue, $TextCommandValue, MaskEditor, MaskedText, MaskEngine, MaskHistory, TextEdit, TextEditingValue } from "../runtime-exports";
+import { $eq, $InsertKeyModeValue, $TextCommandValue, TextEdit, TextEditingValue } from "../runtime-exports";
+import { MaskEditor } from "./MaskEditor";
+import { MaskedText } from "./MaskedText";
+import { MaskEngine } from "./MaskEngine";
+import { MaskHistory } from "./MaskHistory";
 
 export class MaskFormatter {
     constructor(mask: string, asciiOnly: boolean = false, insertKeyMode: $InsertKeyModeValue = 'default') {

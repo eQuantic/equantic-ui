@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "ControlMetrics$atSize.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/ControlMetrics.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA4DI;IAAqE"
+}

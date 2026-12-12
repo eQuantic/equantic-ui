@@ -583,4 +583,26 @@ public class AppKitAccessibilityTests
             return listed;
         }
     }
+    /// <summary>
+    /// A code surface that fails its validation reaches AppKit as a text field does (#1078): AXInvalid "true", and
+    /// its description as the element's help, read after its name and value; the field holds what it shows.
+    /// </summary>
+    [MacFact]
+    public void AnInvalidCodeSurface_ReachesAppKitAsAXInvalid_DescribedByItsHelp()
+    {
+        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        page.Add(new CodeSurface(new Text("B0", TypeRole.BodyM),
+            new eQuantic.UI.Code.CodeEditorController("B0", eQuantic.UI.Code.CodeLanguages.PlainText) { SingleLine = true })
+        {
+            Label = "Name box",
+            Invalid = true,
+            Description = "Reference isn't valid",
+        });
+
+        var said = ReadBack(page).Single(element => element.Label == "Name box");
+
+        FromNSString(Send(said.Element, Sel("accessibilityAttributeValue:"), NSString("AXInvalid"))).Should().Be("true");
+        FromNSString(Send(said.Element, Sel("accessibilityHelp"))).Should().Be("Reference isn't valid");
+        FromNSString(Send(said.Element, Sel("accessibilityValue"))).Should().Be("B0");
+    }
 }

@@ -58,6 +58,14 @@ public class ComponentCompiler
     /// shows <c>Screens/FormScreen.cs</c> rather than the intermediate folder the map sat in.</summary>
     public string? SourceMapDirectory { get; set; }
 
+    /// <summary>
+    /// The runtime's manifest, when the build was handed one (<c>--runtime-modules</c>, #2196): each name the runtime
+    /// provides is imported from the module of the runtime's set that exports it, and a twin the manifest lacks is a
+    /// build error (EQ0003). Null imports every such name from <c>@equantic/runtime</c>, which is how the SDK's own
+    /// library is written, since it is what the manifest is built from.
+    /// </summary>
+    public RuntimeModules? RuntimeModules { get; set; }
+
     private string MapSourceRoot() =>
         SourceRoot is { Length: > 0 } root && SourceMapDirectory is { Length: > 0 } maps
             ? Path.GetRelativePath(maps, root).Replace('\\', '/').TrimEnd('/') + "/"
@@ -300,7 +308,18 @@ public class ComponentCompiler
     /// syntax its compile read, and the resource strings and classes it handed this compiler for the
     /// catalogs, which <see cref="Replay"/> hands over again for a file a build does not compile.
     /// </summary>
-    internal Services.FileCompile CompileRecorded(string filePath)
+    internal Services.FileCompile CompileRecorded(string filePath) =>
+        Recorded(filePath, () => CompileFile(filePath));
+
+    /// <summary>
+    /// Compiles ONE type of a referenced project (<see cref="CompileType"/>) with what a later build needs
+    /// to take it as it is, as <see cref="CompileRecorded"/> does for a file: a save that changed the app's
+    /// bodies alone leaves the module of a type of a project nobody touched exactly as it was.
+    /// </summary>
+    internal Services.FileCompile CompileTypeRecorded(ReferencedType type) =>
+        Recorded(type.File, () => CompileType(type));
+
+    private Services.FileCompile Recorded(string filePath, Func<IEnumerable<CompilationResult>> compile)
     {
         using var reads = Services.SourceReads.Begin();
         var uses = new List<Services.ResourceUse>();
@@ -309,7 +328,7 @@ public class ComponentCompiler
         _parser.DiscoveriesSeen = discovered;
         try
         {
-            var results = CompileFile(filePath).ToList();
+            var results = compile().ToList();
             return new Services.FileCompile(Path.GetFullPath(filePath), results,
                 reads.Files.Select(Path.GetFullPath).ToHashSet(StringComparer.Ordinal), uses, discovered);
         }
@@ -362,7 +381,7 @@ public class ComponentCompiler
 
     /// <summary>The name a definition's twin is written under: its owners' twin names and its own.</summary>
     private static string TwinNameOf(ComponentDefinition component) =>
-        DeclarationOf(component) is { } declaration
+        !component.IsStaticFunction && DeclarationOf(component) is { } declaration
             ? CodeGen.TypeSyntaxExtensions.TwinTypeName(declaration)
             : component.Name;
 
@@ -406,9 +425,10 @@ public class ComponentCompiler
         foreach (var component in list)
         {
             var result = Compile(component);
-            result.IsComponent = !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsUnionType
+            result.IsComponent = !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction && !component.IsUnionType
                 && !component.IsInterfaceTwin;
-            if (duplicated.TryGetValue(TwinNameOf(component), out var namesakes))
+            // Two functions of one name are two overloads, which the class's own checks refuse (EQ1007).
+            if (!component.IsStaticFunction && duplicated.TryGetValue(TwinNameOf(component), out var namesakes))
             {
                 result.Success = false;
                 result.Errors.Add(Duplicated(component, namesakes));
@@ -626,11 +646,12 @@ public class ComponentCompiler
     private NamedSourceTypes NamedBy(ComponentDefinition component, Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax declaration,
         SemanticModel model)
     {
-        var declarations = new List<SyntaxNode> { declaration };
-        if (model.GetDeclaredSymbol(declaration) is INamedTypeSymbol self)
+        // A function module is written from its member alone, and names what that member names.
+        var declarations = new List<SyntaxNode> { component.FunctionSyntax ?? declaration };
+        if (!component.IsStaticFunction && model.GetDeclaredSymbol(declaration) is INamedTypeSymbol self)
             declarations.AddRange(DefaultInterfaceMembers.Of(self, model.Compilation)
                 .Select(inherited => inherited.Declaration).OfType<SyntaxNode>());
-        var asComponent = !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsUnionType
+        var asComponent = !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction && !component.IsUnionType
                 && !component.IsInterfaceTwin;
         return NamedSourceTypes.Of(declarations,
             node => ReferenceEquals(node.SyntaxTree, model.SyntaxTree) ? model : model.Compilation.ModelOf(node.SyntaxTree),
@@ -677,6 +698,7 @@ public class ComponentCompiler
             ComponentName = component.Name,
             Namespace = component.Namespace,
             IsPage = component.PageRoutes.Count > 0,
+            IsStaticFunction = component.IsStaticFunction,
         };
         
         try
@@ -693,6 +715,7 @@ public class ComponentCompiler
                 authoritative = false;
             }
             _tsEmitter.SymbolsAreAuthoritative = authoritative;
+            _tsEmitter.RuntimeModules = RuntimeModules;
             // Whether the module rule read each class's chain off its symbol, which is what makes an
             // exception class a module: asked of the provider itself, never of the regime above, which a
             // host may demote while it holds the compilation. The compilation itself is the view a
@@ -728,11 +751,11 @@ public class ComponentCompiler
             // lost one of the two in its own way, in silence. So it is refused before any of them
             // runs (EQ1007).
             // A server mark on an accessor means nothing either side can honour, so it is refused there too (EQ2019).
-            if (DeclarationOf(component) is { } declaration)
+            if (DeclarationOf(component) is { } declaration && (!component.IsStaticFunction || component.ChecksItsClass))
             {
                 var declarationModel = component.SyntaxTree is { } tree ? _semanticModelProvider.GetSemanticModel(tree) : null;
                 var refused = Services.OverloadedMethods.Check(declaration, component.SourcePath,
-                    isComponent: !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper,
+                    isComponent: !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction,
                     declarationModel);
                 refused.AddRange(Services.ServerMarksOnAccessors.Check(declaration, component.SourcePath, declarationModel));
                 if (refused.Count > 0)
@@ -767,7 +790,7 @@ public class ComponentCompiler
                     ?? (recordModel is null ? null : ComponentDependencyResolver.From(recordModel.Compilation));
                 // TypeAnnotations flows here too: a record emitted as TypeScript is a parse error
                 // for a consumer that runs the module directly, and nothing upstream would notice.
-                result.TypeScript = new RecordTypeEmitter(recordConverter, modules) { Referenced = referenced }
+                result.TypeScript = new RecordTypeEmitter(recordConverter, modules) { Referenced = referenced, RuntimeModules = RuntimeModules }
                     .EmitModule(component.ValueTypeSyntax, TypeAnnotations);
                 result.Written = recordConverter.WrittenTwins;
                 CollectResourceUses(recordConverter.ResourceUses, result);
@@ -794,6 +817,18 @@ public class ComponentCompiler
             {
                 var pm = component.SyntaxTree != null ? _semanticModelProvider.GetSemanticModel(component.SyntaxTree) : null;
                 result.TypeScript = _tsEmitter.EmitPlainClassModule(plainClass, pm);
+                CollectResourceUses(_tsEmitter.GetLastResourceUses(), result);
+                AttachSourceMap(result, component);
+                result.Success = true;
+                CollectDiagnostics(result, component.SourcePath, _tsEmitter.GetLastDiagnostics());
+                return result;
+            }
+
+            // A member of a static class that holds no state: a module of one function or one constant (#2196).
+            if (component.IsStaticFunction && component.FunctionSyntax is { } function)
+            {
+                var fm = component.SyntaxTree != null ? _semanticModelProvider.GetSemanticModel(component.SyntaxTree) : null;
+                result.TypeScript = _tsEmitter.EmitStaticFunctionModule(component.Name, function, fm);
                 CollectResourceUses(_tsEmitter.GetLastResourceUses(), result);
                 AttachSourceMap(result, component);
                 result.Success = true;
@@ -1006,6 +1041,10 @@ public class CompilationResult
     /// <summary>A component's module, rather than a record's, a plain class's, a static class's or a union's:
     /// a component is a root of what the browser reaches (AppModules).</summary>
     internal bool IsComponent { get; set; }
+
+    /// <summary>A method or a constant of a static class that crosses as functions (<see cref="CodeGen.StaticFunctions"/>,
+    /// #2196): its module is <c>Class$member</c>, and the class has none.</summary>
+    public bool IsStaticFunction { get; set; }
 
     /// <summary>
     /// The sibling imports whose type is still decided by the names the declaration's symbols name, since a writer
