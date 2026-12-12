@@ -57,7 +57,9 @@ What each target does differently:
 - **Photon.** The measure and emit walks carry the theme whose faces are in effect, set by a `Theme` and
   restored after it. `Text`, `TextRun` and `TextEntry` resolve their face against it. `PhotonHost` resolves a
   field's face for its caret and hit test the same way.
-- **Email.** Its walk carries the same theme, so a subtree's faces reach the inline `font-family` it writes.
+- **Email.** Its walk already carries the nearest theme (`EmailWalk.Under`), so a subtree's faces already reach
+  the inline `font-family` it writes, with its role and colour; this change pins that with a test and changes no
+  email code.
 
 A role's size, weight and line height, and the colour of a text that names none, still follow the app's theme on
 every target. Each is a gap of its own (design.md, "What else a subtree theme does not reach"), and this change
@@ -86,7 +88,7 @@ None.
   `photon-context.ts`, `lowering/text.ts`): the twins.
 - **Photon** (`Native.Framework` `MeasureVisitor`, `Native.Components` `EmitVisitor`, `EmitState`,
   `PhotonHost`): experimental and internal, so no surface moves.
-- **eQuantic.UI.Email** (`EmailWalk`, `EmailVisitor`): internal.
+- **eQuantic.UI.Email**: no code change; a test pins the faces it already writes.
 - **eqc, the SDKs, the templates**: untouched. `developer-surface.baseline.txt` does not move.
 - **Break, preview**: `EffectiveTypeStyle.Resolve` gains a required parameter. Only realizers call it: no app in
   the repository does. Migration line: "a realizer passes the theme whose faces are in effect, the nearest

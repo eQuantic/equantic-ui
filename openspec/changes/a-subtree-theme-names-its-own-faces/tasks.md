@@ -140,21 +140,21 @@ case.
 
 ## 7. Documentation, ledger, archive
 
-- [ ] 7.1 The wiki, on a wiki branch named `fix/a-subtree-theme-names-its-own-faces`, in five languages
+- [x] 7.1 The wiki, on a wiki branch named `fix/a-subtree-theme-names-its-own-faces`, in five languages
   (`WriteOnceComponents.md` and `locale/{pt-BR,es,fr,de}/WriteOnceComponents-<culture>.md`). The bullet on
   `new Theme(value, child)` says that the faces of the text below follow the subtree's theme on every target,
   and that a role's size and a text's default colour still follow the app's. Use the version mark of the
   release it ships in.
-- [ ] 7.2 Same branch, `Styling.md` and its four translations, "The code face": `MonoFamily` on the theme (the
+- [x] 7.2 Same branch, `Styling.md` and its four translations, "The code face": `MonoFamily` on the theme (the
   app's, or a subtree's) is the way to name a code face. The `:root { --eq-font-mono }` CSS goes from the page,
   since a developer writes no CSS, and the measurer note follows the nearest theme.
-- [ ] 7.3 A ledger entry, `docs/ledger/a-subtree-theme-names-its-own-faces.md`, one dated entry citing #2300. It
+- [x] 7.3 A ledger entry, `docs/ledger/a-subtree-theme-names-its-own-faces.md`, one dated entry citing #2300. It
   says what changed for an app, that Photon did not draw the subtree's face either (once 1.6 has measured it),
   and the Photon measure fix of D5.
-- [ ] 7.4 Open the follow-up issues named in design.md ("What else a subtree theme does not reach") under #2069
+- [x] 7.4 Open the follow-up issues named in design.md ("What else a subtree theme does not reach") under #2069
   with `scripts/new-issue.py`: roles and ink from the nearest theme on every target, and the Directionality
-  replay question (design.md, "Open questions"). Cite them in the pull request.
-- [ ] 7.5 Check: the docs guards with `EQ_WIKI_DIR` pointed at a worktree of the wiki branch,
+  replay question (design.md, "Open questions"). Cite them in the pull request. (filed: #2310 roles and default ink, #2311 focus ring, scrollbars, selection, elevation and radii; the direction replay is #2309)
+- [x] 7.5 Check: the docs guards with `EQ_WIKI_DIR` pointed at a worktree of the wiki branch,
   `LedgerTests`, and `./scripts/check-openspec.sh`.
 - [ ] 7.6 `openspec archive a-subtree-theme-names-its-own-faces --yes` inside the pull request, before it merges.
   Then `./scripts/check-openspec.sh` again.
