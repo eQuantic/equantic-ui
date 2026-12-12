@@ -20,7 +20,8 @@ limit. So:
 when their citations were repointed (#207): A8 Text, A10 Icon and A11 Image are REFUTED
 because the code they describe was changed; A9 Heading now names a much smaller gap than it
 was filed with; and B3 AppBar's heading half was FIXED in that pass, leaving the focus anchor
-as what the row holds. A row is re-judged only with the measurement that settles it — never
+as what the row holds. B3 AppBar's owner-set `Scrolled` row was spent later (#1558), when the flag
+went and the bar's box began to declare its scrolled look. A row is re-judged only with the measurement that settles it — never
 because it reads stale.
 
 **A citation names the file and the code, never the line** (#1489). In an evidence block,
@@ -316,7 +317,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  AppBar.cs  row.Add(new Flexible(titlePad));
+  NavigationToolbar.cs  row.Add(new Flexible(titlePad));
   ```
 
 ### B3 AppBar · documented-deviation · **unverified**
@@ -1477,27 +1478,27 @@ the pill's 40 down.
   src/eQuantic.UI.Components/SwipeableRow.cs  public SwipeableRow(VisualNode child, VisualNode actionTitle, Icons actionIcon,  — no context-menu hook on this or any node type
   ```
 
-### B3 AppBar · documented-deviation · **unverified**
+### B3 AppBar · documented-deviation · **REFUTED**
 
 - **Component**: `src/eQuantic.UI.Components/AppBar.cs`
 - **Handoff**: Elevation reacts to scroll offset > 0: Background → Surface fill + E2.
-- **Code**: The swap itself is right (rendered Scrolled root: background-color Surface + box-shadow 0 2px 8px), but nothing observes scroll — Scrolled is an owner-set bool the caller must flip. Stated reason (AppBar.cs:9-10): "the scrolled Surface+E2 elevation swap joins the scroll-linking system".
+- **Code**: Spent by #1558. The flag this row named, an owner-set `Scrolled` the caller had to flip, is gone: the bar's box declares its own scrolled look, the Surface fill and the slot's scrolled elevation, as `BoxStyle.Scrolled`, so a bar inside a `Pinned` or a `SliverAppBar` follows that header's scroll by itself (#1770). The handoff's claim is met whenever the bar sits in a header.
 - **Evidence**:
 
   ```
-  AppBar.cs  public bool Scrolled { get; init; }
+  AppBar.cs  Scrolled = new StyleDiff
   ```
 
 ### B3 AppBar · behaviour · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/AppBar.cs`
 - **Handoff**: Background → Surface fill + E2, animated Base 200ms standard.
-- **Code**: The root BoxStyle carries no TransitionSpec, so flipping Scrolled SNAPS — the rendered scrolled root has no `transition` declaration at all. The facility exists and is used elsewhere (SegmentedControl.cs:80 `TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Shadow, Motion.Press)`), and the doc fence covers the scroll LINKING, not the animation.
+- **Code**: The root BoxStyle carries no TransitionSpec, so the scrolled diff SNAPS in — the rendered scrolled root has no `transition` declaration at all. The facility exists and is used elsewhere (SegmentedControl.cs:80 `TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Shadow, Motion.Press)`), and the doc fence covers the scroll LINKING, not the animation.
 - **Evidence**:
 
   ```
-  AppBar.cs  Background = Scrolled ? slot?.Background ?? theme.Surface : null,
-              Elevation = Scrolled ? 2 : 0,
+  AppBar.cs  Background = slot?.Background ?? theme.Surface,
+              Elevation = slot?.ScrolledElevation ?? 2,
   ```
 
 ### B3 AppBar · semantics · **unverified**
@@ -1519,7 +1520,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  AppBar.cs  }, new MergeSemantics(Title, headingLevel: 1));
+  NavigationToolbar.cs  public MergeSemantics Heading(VisualNode title) => new(title, headingLevel: 1);
   ```
 
 ### B4 BottomNavigation · documented-deviation · **unverified**
@@ -3098,7 +3099,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  AppBar.cs  if (Leading is { } leading) row.Add(leading);
+  NavigationToolbar.cs  if (_leading is { } leading) row.Add(leading);
   ```
 
 ### B4 BottomNavigation · semantics · **unverified**
