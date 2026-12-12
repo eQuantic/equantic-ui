@@ -1,4 +1,6 @@
 import { $AnimationRepeatValue, Curve } from "../runtime-exports";
+import { CurveEvaluator$ease } from "./CurveEvaluator$ease";
+import { CurveEvaluator$slope } from "./CurveEvaluator$slope";
 import { Simulation } from "./Simulation";
 
 export class CurveSimulation extends Simulation {
@@ -25,14 +27,14 @@ export class CurveSimulation extends Simulation {
     x(time: number) {
         if (this.durationMs <= 0) return this.to;
         if (this.repeat === 'none' && time * 1000 >= this.durationMs) return this.to;
-        return this.from + (this.to - this.from) * this.curve.ease(Math.fround(this.progress(time)));
+        return this.from + (this.to - this.from) * CurveEvaluator$ease(this.curve, Math.fround(this.progress(time)));
     }
 
     dx(time: number) {
         if (this.durationMs <= 0) return 0;
         if (this.repeat === 'none' && time * 1000 >= this.durationMs) return 0;
         let perSecond = 1000 / this.durationMs;
-        let slope = this.curve.slope(Math.fround(this.progress(time)));
+        let slope = CurveEvaluator$slope(this.curve, Math.fround(this.progress(time)));
         return (this.to - this.from) * slope * perSecond * this.direction(time);
     }
 

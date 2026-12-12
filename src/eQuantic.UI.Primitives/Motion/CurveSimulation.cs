@@ -41,7 +41,10 @@ public sealed class CurveSimulation : Simulation
     {
         if (DurationMs <= 0) return To;
         if (Repeat == AnimationRepeat.None && time * 1000 >= DurationMs) return To;
-        return From + ((To - From) * Curve.Ease((float)Progress(time)));
+        // The evaluator is named, not reached on the curve: the runtime's twin of this file is transpiled from its
+        // source beside the vocabulary's own assembly, where a reduced `Curve.Ease(…)` finds the extension twice
+        // and binds to neither, and the transpiler is left to guess `curve.ease(…)`, which tsc refuses.
+        return From + ((To - From) * CurveEvaluator.Ease(Curve, (float)Progress(time)));
     }
 
     public override double Dx(double time)
@@ -49,7 +52,7 @@ public sealed class CurveSimulation : Simulation
         if (DurationMs <= 0) return 0;
         if (Repeat == AnimationRepeat.None && time * 1000 >= DurationMs) return 0;
         var perSecond = 1000 / DurationMs;
-        var slope = Curve.Slope((float)Progress(time));
+        var slope = CurveEvaluator.Slope(Curve, (float)Progress(time));
         return (To - From) * slope * perSecond * Direction(time);
     }
 
