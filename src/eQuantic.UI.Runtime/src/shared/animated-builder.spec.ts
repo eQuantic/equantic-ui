@@ -316,7 +316,12 @@ describe('an AnimatedBuilder in the browser', () => {
     it('never comes to rest, so it never tells onEnd', () => {
       let ended = 0;
       mount(
-        new Page(1, { from: 0, motion: new MotionSpec(100, LINEAR), repeat: 'reverse', onEnd: () => ended++ }),
+        new Page(1, {
+          from: 0,
+          motion: new MotionSpec(100, LINEAR),
+          repeat: 'reverse',
+          onEnd: () => ended++,
+        }),
       );
 
       for (let time = 0; time <= 1000; time += 50) frame(time);
@@ -357,16 +362,17 @@ describe('an AnimatedBuilder in the browser', () => {
       reduced = true;
       const seen: number[] = [];
       let ended = 0;
-      let container!: HTMLElement;
-      container = mount(
+      const holder: { container?: HTMLElement } = {};
+      holder.container = mount(
         new Page(1, {
           from: 0,
           onEnd: () => {
             ended++;
-            seen.push(shown(container));
+            seen.push(shown(holder.container!));
           },
         }),
       );
+      const container = holder.container!;
 
       // The page is first drawn as the server draws it, which knows nothing of the reader's setting.
       expect(shown(container)).toBe(0);

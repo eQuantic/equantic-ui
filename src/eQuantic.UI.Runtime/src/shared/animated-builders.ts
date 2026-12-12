@@ -135,7 +135,8 @@ export class AnimatedBuilderState implements NodeState {
    */
   private redraw(node: AnimatedBuilderValue, value: number): boolean {
     const { position, wrapper, lower } = this;
-    if (position === null || wrapper === null || lower === null || typeof document === 'undefined') return false;
+    if (position === null || wrapper === null || lower === null || typeof document === 'undefined')
+      return false;
     const host = document.querySelector(`[${ANIMATED_BUILDER_MARK}="${String(position.id)}"]`);
     if (host === null) {
       // A pass writes its DOM before the frame that follows it, so a wrapper that is not on the page is on none:

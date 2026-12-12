@@ -41,7 +41,8 @@ export function lowerAnimatedBuilder(
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerAnimated`.
  */
 const animatedBuilderStrategy: LoweringStrategy<'animatedBuilder'> = {
-  lower: (node, context, horizontalAxis, path) => lowerAnimatedBuilder(node, context, horizontalAxis, path),
+  lower: (node, context, horizontalAxis, path) =>
+    lowerAnimatedBuilder(node, context, horizontalAxis, path),
 };
 
 registerLowering('animatedBuilder', animatedBuilderStrategy);
