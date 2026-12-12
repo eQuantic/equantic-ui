@@ -74,7 +74,9 @@ What is not there yet, each with its issue:
   exit criterion: no bug stays open where code compiles and answers differently, and the new bugs a
   week fall two weeks in a row;
 - hydration-time benchmarks and tree-shaking verification of the app bundle. The served runtime's size budget
-  (`tests/eQuantic.UI.Server.Tests/Budgets/served-runtime.json`) fails the suite today.
+  (`tests/eQuantic.UI.Server.Tests/Budgets/served-runtime.json`) already fails the suite past its ceiling, and since
+  #2196 it holds the core alone: the component library is modules a page loads where it reaches them, measured step by
+  step in [docs/SERVED-RUNTIME-GROWTH.md](docs/SERVED-RUNTIME-GROWTH.md#measured-again-after-2196-2240).
 
 Where Flutter answers something this SDK does not, [docs/FLUTTER-PARITY.md](docs/FLUTTER-PARITY.md)
 says so row by row, and `python3 scripts/roadmap.py` prints the forecast of the rest.
@@ -107,7 +109,11 @@ budget the suite enforces (`ServedRuntimeBudgetTests`), each page module's size 
 pull request, and the Photon frame has allocation ceilings for a dense scene and for each open layer
 (`PerfHarnessTests`). Routes split by the module graph: every page is its own module, which
 `boot.ts` imports on the first navigation to it, and what two pages share is a chunk bun splits out
-once. Still missing: hydration-time benchmarks and tree-shaking verification.
+once. Since #2196 the SDK's own components split the same way: the runtime's core is what every page loads, and a
+component is a module a page imports where it reaches it, so the dashboard sample's home page went from 551,102 to
+323,601 bytes gzip on its first load (`scripts/measure-page-downloads.py`, measured in
+[docs/SERVED-RUNTIME-GROWTH.md](docs/SERVED-RUNTIME-GROWTH.md#measured-again-after-2196-2240)). Still missing:
+hydration-time benchmarks and tree-shaking verification.
 
 ### 3. Flutter-like DX
 The `Build(context)` model is genuinely Flutter-like, and hot reload keeps state on the web and on
