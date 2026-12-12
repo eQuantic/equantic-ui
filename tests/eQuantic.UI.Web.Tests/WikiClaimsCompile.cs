@@ -155,6 +155,127 @@ public class WikiClaimsCompile
             Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(Extent) }, Text("Welcome"));
     }
 
+    private sealed record Species(string Name);
+
+    private sealed record Family(string Name, IReadOnlyList<Species> Species);
+
+    /// <summary>Components, "Headers that pin and collapse" (#1558): the developer's code of the proposal, an app bar
+    /// that collapses into its toolbar over a cover and a section per family, its header pinned under the bar; and the
+    /// header that collapses on its own, a flexible space in each of its modes, and what each refuses where it is
+    /// written.</summary>
+    [Fact]
+    public void TheHeadersThatPinAndCollapse_Compile()
+    {
+        VisualNode SectionTitle(string name) => Text(name, TypeRole.Label);
+        VisualNode SpeciesRow(Species species) => Text(species.Name, TypeRole.BodyM);
+        IReadOnlyList<Family> families = [new("Herons", [new("Grey heron"), new("Purple heron")])];
+
+        _ = CustomScrollView(slivers:
+        [
+            new SliverAppBar(
+                title: "Field guide",
+                actions: [IconButton(Icon(Icons.Search), "Search")],
+                flexibleSpace: new FlexibleSpaceBar(background: Image("/guide/cover.jpg", width: 1200, height: 400)),
+                expandedHeight: 200,
+                pinned: true),
+            .. families.Select(family => new SliverMainAxisGroup(
+            [
+                new SliverPersistentHeader(SectionTitle(family.Name), maxExtent: 40, pinned: true),
+                new SliverList(family.Species.Count, i => SpeciesRow(family.Species[i]), itemExtent: 56),
+            ])),
+        ]);
+
+        // A header that collapses by itself, and one that scrolls away once collapsed.
+        var theme = PhotonTheme.Instance;
+        _ = new SliverPersistentHeader(
+            Box(new BoxStyle { Background = theme.Surface, Collapsed = new StyleDiff { Elevation = 2 } }, SectionTitle("Herons")),
+            maxExtent: 96, minExtent: 48, pinned: true);
+        _ = new SliverPersistentHeader(SectionTitle("Herons"), maxExtent: 96, minExtent: 48);
+
+        // The flexible space in each of its modes, and the scale of the title while the bar is expanded.
+        foreach (var mode in new[] { CollapseMode.Parallax, CollapseMode.Pin, CollapseMode.None })
+            _ = new SliverAppBar(Text("Field guide"), flexibleSpace: new FlexibleSpaceBar(
+                background: Image("/guide/cover.jpg", width: 1200, height: 400), collapseMode: mode, expandedTitleScale: 2),
+                expandedHeight: 200);
+        _ = new SliverAppBar(Text("Field guide"), leading: IconButton(Icon(Icons.ChevronLeft), "Back"),
+            style: new NavigationTheme { AppBarHeight = 64 });
+
+        // What each refuses where it is written.
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SliverPersistentHeader(Text("x"), maxExtent: 40, minExtent: 56));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new FlexibleSpaceBar(expandedTitleScale: 0.5f));
+    }
+
+    /// <summary>Components, "An app's own sliver", and Upgrading's "The sliver protocol takes a context" (#1558): a
+    /// sliver that reads the theme beside its constraints, and one that holds others and hands the context down.</summary>
+    private sealed class ThemedBanner : Sliver
+    {
+        public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context) =>
+            new(ScrollExtent: 120,
+                PaintExtent: Math.Clamp(120 - constraints.ScrollOffset, 0, constraints.RemainingPaintExtent),
+                FirstBuilt: 0, LastBuilt: 0);
+
+        public override VisualNode Build(SliverConstraints constraints, SliverContext context) =>
+            Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(120), Background = context.Theme.Surface },
+                Text("Welcome"));
+    }
+
+    private sealed class Framed(Sliver inner) : Sliver
+    {
+        public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context) =>
+            inner.Layout(constraints, context);
+
+        public override VisualNode Build(SliverConstraints constraints, SliverContext context) =>
+            Box(new BoxStyle { Padding = EdgeInsets.All(8) }, inner.Build(constraints, context));
+    }
+
+    [Fact]
+    public void AnOwnSliverThatReadsItsContext_Compiles()
+    {
+        var context = new SliverContext(PhotonTheme.Instance);
+        var constraints = new SliverConstraints(ScrollOffset: 0, Overlap: 56, RemainingPaintExtent: 600,
+            RemainingCacheExtent: 850, ViewportExtent: 600, CacheExtent: 250);
+        var geometry = new Framed(new ThemedBanner()).Layout(constraints, context);
+        _ = new SliverGeometry(120, 120, 0, 0, MaxScrollObstructionExtent: 56);
+        _ = geometry.Inner;
+        _ = new Framed(new ThemedBanner()).Build(constraints, context);
+    }
+
+    /// <summary>Styling, "A box that follows its header's collapse" (#1558): a look declared for a collapsed header, the
+    /// header that publishes it, and the two members a collapse refuses.</summary>
+    [Fact]
+    public void TheCollapsedLook_Compiles()
+    {
+        var theme = PhotonTheme.Instance;
+        var cover = Text("cover", TypeRole.Display);
+        _ = new Pinned(
+            Box(new BoxStyle
+            {
+                Height = SizeValue.Fixed(200),
+                Background = theme.Surface,
+                Collapsed = new StyleDiff { Elevation = 2 },
+            }, Box(new BoxStyle
+            {
+                Collapsed = new StyleDiff { Opacity = 0, Transform = Transform2D.Translate(0, 108) },
+            }, cover)),
+            offset: 0)
+        {
+            CollapseExtent = 144,
+        };
+
+        Assert.Throws<ArgumentException>(() => new BoxStyle { Collapsed = new StyleDiff { BorderWidth = 1 } });
+        Assert.Throws<ArgumentException>(() => new BoxStyle { Collapsed = new StyleDiff { Gradient = default(LinearGradient) } });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Pinned(cover) { CollapseExtent = -1 });
+    }
+
+    /// <summary>Upgrading, "AppBar.Scrolled is gone" (#1558): a bar that followed the scroll by a flag now follows its
+    /// header, and a bar that collapses is a sliver.</summary>
+    [Fact]
+    public void TheAppBarThatFollowsItsHeader_Compiles()
+    {
+        _ = Pinned(AppBar(Text("Inbox")));                                  // was new AppBar("Inbox") { Scrolled = scrolled }
+        _ = new SliverAppBar(title: Text("Inbox"), pinned: true);
+    }
+
     // Components, "Talking to the framed page" (#2078): an editor that frames the site it edits hears
     // which text was tapped there, and tells the frame to read its texts again after a save.
     private sealed class SiteEditor : Primitives.StatefulComponent
