@@ -7,6 +7,8 @@
  * classic scripts run (the page's configuration, its culture, its server data), then its module scripts:
  * the runtime, the boot and the page's module, loaded by bun's own ES modules from the same server through
  * a plugin, with the import map applied as a browser applies it. Hydration then adopts the server's markup.
+ * A classic script the page links from its own server (the data of a theme the runtime does not carry) runs in its
+ * place among them, and a stylesheet the page links (the shell's, #2283) is loaded by the DOM as a browser loads it.
  * happy-dom's own module loader is not used: it parses modules itself, and the runtime's bundle is beyond it.
  * A frame the page draws gets a window at its address with an empty document, and nothing is fetched for it.
  *
@@ -241,8 +243,15 @@ const window = new GlobalWindow({
   height: 900,
   console: recorder as unknown as Console,
   settings: {
+    // The DOM loads no script file: the harness runs the page's scripts itself, below, in a browser's order, and says so
+    // of one it cannot. A script element the DOM did not load is not an error of the page's, which a browser would not
+    // have met (#2283).
     disableJavaScriptFileLoading: true,
-    disableCSSFileLoading: true,
+    handleDisabledFileLoadingAsSuccess: true,
+    // A browser loads the stylesheets a page links, and the shell links the one every page is drawn from (#2283): refused,
+    // each page wrote "CSS file loading is disabled" into its console and failed. Loaded, it is what the page's own code
+    // reads of the document's sheets (a face withdrawn from them, say), as in a browser.
+    enableCSSFileLoading: true,
     enableIframePageLoading: true,
     suppressInsecureJavaScriptEnvironmentWarning: true,
     navigation: { disableChildFrameNavigation: true, disableChildPageNavigation: true, disableFallbackToSetURL: false },
@@ -369,11 +378,29 @@ Bun.plugin({
   },
 });
 
+// The classic scripts, in the order a browser runs them: inline ones as they are, and one the page links from its own
+// server (the data of a theme the runtime does not carry, #2283) fetched from it, in its place among them, so the boot
+// reads what it set. One from another origin is not fetched, since a test serves one app, and the page is told so.
 for (const script of scripts) {
   const type = script.getAttribute('type');
-  if (script.hasAttribute('src') || (type !== null && type !== '' && type !== 'text/javascript')) continue;
+  if (type !== null && type !== '' && type !== 'text/javascript') continue;
+  let source = script.textContent ?? '';
+  const src = script.getAttribute('src');
+  if (src !== null) {
+    const at = new URL(src, page);
+    if (at.origin !== origin) {
+      say('error', [`${at.href} was not run: a test serves one app, and reaches no other origin`]);
+      continue;
+    }
+    const response = await fetchFromServer(at.href, { headers: requestHeaders(at) });
+    if (!response.ok) {
+      say('error', [`${at.pathname} answered HTTP ${response.status}`]);
+      continue;
+    }
+    source = await response.text();
+  }
   try {
-    (0, eval)(script.textContent ?? '');
+    (0, eval)(source);
   } catch (error) {
     say('error', [error]);
   }
