@@ -392,4 +392,180 @@ public class SpreadsheetGoldenTests
 
         Render(host, "sheet-whole-column");
     }
+
+    // ---- a formula written with help (#989, 7d) ---------------------------------------------------------------
+
+    /// <summary>A sheet with the formula calculator under its formula bar, a few amounts in it, read and typed in en-US
+    /// (a comma between a call's arguments) whatever culture runs the test.</summary>
+    private static (PhotonHost Host, SheetController Sheet) OpenFormula(ThemeMode mode = ThemeMode.Light)
+    {
+        var sheet = new SheetController(rows: 30, cols: 6, new eQuantic.UI.Sheet.Formulas.FormulaCalculator());
+        sheet.Entry.SignatureHelp.Delay = TimeSpan.Zero;
+        for (var r = 0; r < 4; r++)
+            for (var c = 0; c < 3; c++)
+                sheet.Document.SetCell(new CellRef(r, c), $"{(r + 1) * (c + 2)}");
+        var page = new Column(gap: 4);
+        var bars = new Row(gap: 4);
+        bars.Add(new Flexible(new FormulaBar(sheet), 1));
+        page.Add(bars);
+        page.Add(new Flexible(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill }, 1));
+        var host = new PhotonHost(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }, page),
+            PhotonTheme.Instance, mode, 600, 340)
+        {
+            SmoothScroll = false,
+            ReducedMotion = true,
+        };
+        host.RenderFrame(new DisplayListBuilder());
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        return (host, sheet);
+    }
+
+    /// <summary>A laid-out node and every node under it.</summary>
+    private static IEnumerable<Framework.LayoutNode> Below(Framework.LayoutNode node)
+    {
+        yield return node;
+        foreach (var child in node.Children)
+            foreach (var under in Below(child)) yield return under;
+    }
+
+    /// <summary>Runs <paramref name="body"/> in en-US, the culture the formulas below are typed in.</summary>
+    private static void InEnglish(Action body)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+        try { body(); }
+        finally { CultureInfo.CurrentCulture = culture; }
+    }
+
+    /// <summary>What the sheet is told after a change from outside, and the frames that draw what its sessions answer.</summary>
+    private static void Settle(PhotonHost host, SheetController sheet)
+    {
+        sheet.Refresh();
+        Changed(host);
+        host.RenderFrame(new DisplayListBuilder(), 40);
+        host.RenderFrame(new DisplayListBuilder(), 60);
+    }
+
+    private static void Typed(PhotonHost host, SheetController sheet, string text)
+    {
+        foreach (var character in text) sheet.HandleText(character.ToString());
+        Settle(host, sheet);
+    }
+
+    /// <summary>The tones each outline the grid draws in a reference's tone is in, by index, and how many dashes of a
+    /// pointed range's outline are drawn in each.</summary>
+    private static (List<int> Solid, int[] Dashes) ReferenceMarks(PhotonHost host, ThemeMode mode)
+    {
+        var tones = SheetTheme.ReferencesOf(PhotonTheme.Instance).Select(tone => tone.Resolve(mode, ContrastLevel.Standard)).ToList();
+        var solid = new List<int>();
+        var dashes = new int[tones.Count];
+        void Walk(Framework.LayoutNode node)
+        {
+            if (node.Source is Box box)
+            {
+                if (box.Style.BorderColor is { } border && box.Style.BorderWidth > 0
+                    && tones.IndexOf(border.Resolve(mode, ContrastLevel.Standard)) is var at and >= 0)
+                    solid.Add(at);
+                if (box.Style.Background is { } fill && node.Bounds.Width <= 4.5f && node.Bounds.Height <= 4.5f
+                    && tones.IndexOf(fill.Resolve(mode, ContrastLevel.Standard)) is var dashed and >= 0)
+                    dashes[dashed]++;
+            }
+            foreach (var child in node.Children) Walk(child);
+        }
+        Walk(host.LastFrame!.Root);
+        return (solid, dashes);
+    }
+
+    [Theory]
+    [InlineData(ThemeMode.Light, "sheet-formula-three-references")]
+    [InlineData(ThemeMode.Dark, "sheet-formula-three-references-dark")]
+    public void AFormulaWithThreeReferencesBeingEdited(ThemeMode mode, string golden) => InEnglish(() =>
+    {
+        var (host, sheet) = OpenFormula(mode);
+        sheet.Selection = new SheetRange(new CellRef(4, 3));
+        Typed(host, sheet, "=A1+B2:C3+$A$1");
+
+        // The assertion beside the image: A1 and $A$1 in the first tone, B2:C3 in the second, each range outlined
+        // once in its tone, the text in both views in the same tones; nothing dashed, since nothing is pointed.
+        sheet.EntryReferences.Select(mark => mark.Tint).Should().Equal(0, 1, 0);
+        var (solid, dashes) = ReferenceMarks(host, mode);
+        solid.Should().BeEquivalentTo([0, 1]);
+        dashes.Sum().Should().Be(0);
+        var runs = Below(host.LastFrame!.Root).Select(node => node.Source).OfType<Text>()
+            .Where(text => text.Spans is not null).SelectMany(text => text.Spans!)
+            .Where(run => run.Content == "B2:C3").ToList();
+        runs.Should().HaveCount(2, "the cell's editor and the formula bar");
+        runs.Should().OnlyContain(run => run.Color == SheetTheme.ReferencesOf(PhotonTheme.Instance)[1]);
+
+        Render(host, golden);
+    });
+
+    [Fact]
+    public void APointedRangeIsDashed() => InEnglish(() =>
+    {
+        var (host, sheet) = OpenFormula();
+        sheet.Selection = new SheetRange(new CellRef(1, 2));
+        Typed(host, sheet, "=A1+");
+        sheet.HandleKey("ArrowDown", KeyModifiers.None, KeyboardConvention.Standard, null);
+        sheet.HandleKey("ArrowDown", KeyModifiers.Shift, KeyboardConvention.Standard, null);
+        sheet.HandleKey("ArrowRight", KeyModifiers.Shift, KeyboardConvention.Standard, null);
+        Settle(host, sheet);
+
+        // The assertion beside the image: the pointed C3:D4 is dashed in the second tone, and A1 solid in the first.
+        sheet.Entry.Document.Text.Should().Be("=A1+C3:D4");
+        sheet.EditMode.Should().Be(SheetEditMode.Point);
+        var (solid, dashes) = ReferenceMarks(host, ThemeMode.Light);
+        solid.Should().Equal([0]);
+        dashes[1].Should().BeGreaterThan(20);
+
+        Render(host, "sheet-formula-pointed-range");
+    });
+
+    [Theory]
+    [InlineData("=SUM(1,2,3,", "sheet-formula-hint")]
+    [InlineData("=co", "sheet-formula-list")]
+    public void TheListAndTheHintOverTheGrid(string typed, string golden) => InEnglish(() =>
+    {
+        var (host, sheet) = OpenFormula();
+        sheet.Selection = new SheetRange(new CellRef(1, 3));
+        Typed(host, sheet, typed);
+
+        // The assertion beside the image: what the sheet's surface carries, under the cell.
+        var surface = Below(host.LastFrame!.Root).Single(node => node.Source is SheetSurface);
+        var carried = (SheetSurface)surface.Source!;
+        var below = sheet.EditorBounds.Bottom - 0.5f;
+        if (typed == "=co")
+        {
+            carried.Options.Should().NotBeNull();
+            carried.OptionsOrigin.Y.Should().BeGreaterThanOrEqualTo(below);
+            carried.HighlightedOption.Should().Be(0);
+        }
+        else
+        {
+            carried.Notes.Should().ContainSingle().Which.Top!.Value.Should().BeGreaterThanOrEqualTo(below);
+        }
+
+        Render(host, golden);
+    });
+
+    [Fact]
+    public void TheFormulaBarsListOpenOverTheGrid() => InEnglish(() =>
+    {
+        var (host, sheet) = OpenFormula();
+        // An empty cell: the bar begins its entry from the active cell's value.
+        sheet.Selection = new SheetRange(new CellRef(1, 3));
+        foreach (var character in "=co") sheet.FormulaBar.HandleText(character.ToString());
+        Settle(host, sheet);
+
+        // The assertion beside the image: the list's rows stand under the bar's field, over the grid.
+        var bar = host.Semantics().Single(node => node.Label == SdkStrings.FormulaBar);
+        var rows = host.LastFrame!.OverlayRoots.SelectMany(Below)
+            .Where(node => node.Source is Pressable { Role: PressableRole.Option }).ToList();
+        rows.Should().HaveCount(5);
+        rows.Should().OnlyContain(row => row.Bounds.Y >= bar.Bounds.Bottom - 0.5f);
+        var grid = host.LastFrame!.SheetRegions.Single().Bounds;
+        rows.Should().Contain(row => grid.Contains(new Point(row.Bounds.X + 4, row.Bounds.Y + row.Bounds.Height / 2)));
+
+        Render(host, "sheet-formula-bar-list");
+    });
 }
