@@ -33,4 +33,4 @@
 - [x] 4.1 The wiki's pages on the served document, in all five languages, on the branch named like this one: the
       default and the option, with its trade-off
 - [x] 4.2 One ledger entry citing #2298 under `docs/ledger/`
-- [ ] 4.3 The change archived with `openspec archive --yes`
+- [x] 4.3 The change archived with `openspec archive --yes`
