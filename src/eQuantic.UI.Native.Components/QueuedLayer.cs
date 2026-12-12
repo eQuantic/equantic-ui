@@ -18,6 +18,9 @@ namespace eQuantic.UI.Native.Components;
 /// <param name="InScrolledHeader">Whether the layer was found inside a scrolled pinned header: its
 /// boxes show their <c>Scrolled</c> diff, as the web's do, whose layer is an element inside the
 /// header's (#1769).</param>
+/// <param name="CollapseFraction">How far the nearest collapsing header the layer was found inside has collapsed, or null
+/// where none is around it: the layer's boxes blend into their <c>Collapsed</c> look by it, as the web's, whose layer is an
+/// element inside the header's, inherit its fraction (#1558).</param>
 /// <param name="Content">The look in effect where the node that queued the layer stands
 /// (<see cref="EmitState.Content"/>, #1577): the layer is laid out and painted under it, so a panel
 /// shown in a layer of its own looks as it would in place, where the web lowers it.</param>
@@ -27,4 +30,4 @@ namespace eQuantic.UI.Native.Components;
 /// <see cref="Anchored.ViewportInset"/> from its edges, once it is laid out (#1933). The panel itself, never the node
 /// that places it, which for a centred placement is a row twice as wide as the anchor's centre.</param>
 internal readonly record struct QueuedLayer(Overlay Layer, NodeElement? Holder, bool InScrolledHeader,
-    ContentStyle? Content, ComboAnnouncement? Combo = null, VisualNode? KeptInside = null);
+    float? CollapseFraction, ContentStyle? Content, ComboAnnouncement? Combo = null, VisualNode? KeptInside = null);

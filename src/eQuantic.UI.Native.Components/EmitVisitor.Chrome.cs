@@ -114,9 +114,13 @@ internal sealed partial class EmitVisitor
             && s.Motion.Transitions is { } colorClock)
         {
             var at = s.Node.Element;
-            if (fill is { } solidFill)
+            // A member the box's collapsed look names follows the scroll without the transition (#1558): the fill and the
+            // border are two members of this one channel, and each is left out on its own.
+            var collapsed = box?.Style.Collapsed;
+            if (fill is { } solidFill && collapsed?.Background is null)
                 fill = new ColorToken(colorClock.ResolveColor(at, GlideChannel.Background, solidFill.Resolve(s.Mode, s.Contrast), s.Motion.TimeMs, colorSpec, s.Motion.Reduced));
-            borderColor = new ColorToken(colorClock.ResolveColor(at, GlideChannel.Border, borderColor.Resolve(s.Mode, s.Contrast), s.Motion.TimeMs, colorSpec, s.Motion.Reduced));
+            if (collapsed?.BorderColor is null)
+                borderColor = new ColorToken(colorClock.ResolveColor(at, GlideChannel.Border, borderColor.Resolve(s.Mode, s.Contrast), s.Motion.TimeMs, colorSpec, s.Motion.Reduced));
         }
 
         EmitChrome(s, s.Node.Bounds, fill, style.CornerRadius, borderColor, borderWidth,
@@ -395,9 +399,9 @@ internal sealed partial class EmitVisitor
 
     /// <summary>
     /// The style a box paints with this frame: its own, with each active state's diff laid over it
-    /// in the handoff's order — its header's scroll, then its own hover, then its control's focus,
-    /// then its control's press, so a press beats a focus, a focus beats a hover and a hover beats
-    /// the scroll, member by member, as the web's selectors do by specificity (#508, #1769). A state
+    /// in the handoff's order — its header's scroll, then its header's collapse, then its own hover, then its
+    /// control's focus, then its control's press, so a press beats a focus, a focus beats a hover and a hover beats
+    /// the collapse and the scroll, member by member, as the web's selectors do by specificity (#508, #1769, #1558). A state
     /// is active when the host tracks it (the hover chain by position,
     /// the control's scope for focus and press) or a <see cref="Simulated"/> node pictures it. One
     /// answer for both halves of the box, the wrapper that fades and moves it and the chrome that
@@ -410,18 +414,30 @@ internal sealed partial class EmitVisitor
         // The nearest header's scroll, under every state of the box's own and its control's (#1769).
         if (box.Style.Scrolled is { IsEmpty: false } scrolled && press.InScrolledHeader)
             style = Over(style, scrolled);
-        // Inside an enabled control the hover is the control's; elsewhere it is the box's own (#614).
-        if (box.Style.Hover is { IsEmpty: false } hover
-            && ((press.ControlHovered ?? press.IsHovered(s.Node, box))
-                || (press.Simulated & SimulatedState.Hovered) != 0))
-            style = Over(style, hover);
+        // The states in force. Inside an enabled control the hover is the control's; elsewhere it is the box's own (#614).
         // Inside a disabled control, its boxes show neither of the control's states (#508).
-        if (box.Style.Focus is { IsEmpty: false } focus && !press.InDisabledControl
-            && (press.InFocusedControl || (press.Simulated & SimulatedState.Focused) != 0))
-            style = Over(style, focus);
-        if (box.Style.Pressed is { IsEmpty: false } pressed && !press.InDisabledControl
-            && (press.InPressedControl || (press.Simulated & SimulatedState.Pressed) != 0))
-            style = Over(style, pressed);
+        var hover = box.Style.Hover is { IsEmpty: false } hovered
+            && ((press.ControlHovered ?? press.IsHovered(s.Node, box)) || (press.Simulated & SimulatedState.Hovered) != 0)
+            ? hovered : null;
+        var focus = box.Style.Focus is { IsEmpty: false } focused && !press.InDisabledControl
+            && (press.InFocusedControl || (press.Simulated & SimulatedState.Focused) != 0)
+            ? focused : null;
+        var pressed = box.Style.Pressed is { IsEmpty: false } held && !press.InDisabledControl
+            && (press.InPressedControl || (press.Simulated & SimulatedState.Pressed) != 0)
+            ? held : null;
+        // The nearest collapsing header's collapse, over the scroll and under every state (#1558). A member it names follows
+        // the scroll exactly, so it leaves the box's transition wherever the box is, in a header or not.
+        if (box.Style.Collapsed is { IsEmpty: false } collapsed)
+        {
+            if (press.CollapseFraction is { } fraction)
+                style = new CollapsedLook(box.Style, collapsed, fraction, hover, focus, pressed, s.Ink(null), s.Theme, s.Mode, s.Contrast)
+                    .Over(style);
+            if (style.Transition is { } transition)
+                style = style with { Transition = transition with { Channels = transition.Channels & ~CollapsedLook.Follows(collapsed) } };
+        }
+        if (hover is not null) style = Over(style, hover);
+        if (focus is not null) style = Over(style, focus);
+        if (pressed is not null) style = Over(style, pressed);
         return style;
     }
 
