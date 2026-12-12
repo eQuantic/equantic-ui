@@ -247,8 +247,8 @@ of a page than its prose. So a page is written the way the site reads it (#2181)
   `WebFrame`). Code Editor and Photon say what an app writes, and how each draws is on Code Editor
   Internals (`CodeEditorInternals`) and Photon Engine Internals (`PhotonInternals`). A wiki branch
   cut before a page was split (wiki `3ae92e6` for Code Editor and Photon, `3809ed9` for Components)
-  conflicts where it rebases on master: its change goes, whole and in every language, on the page
-  its section moved to (#2289).
+  that changes a section which moved conflicts where it rebases on master: its change goes, whole
+  and in every language, on the page its section moved to (#2289).
 
 `docs/LEDGER.md` keeps the history, one entry per event, citing the issue. The entry is written as a
 file of its own under `docs/ledger/`, never into `docs/LEDGER.md`: every pull request used to add

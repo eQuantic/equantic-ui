@@ -13,10 +13,13 @@ say what an app writes, and how each draws moved to Code Editor Internals and Ph
 (wiki `3ae92e6`).
 
 "Documentation and the ledger" names no page for a section, so a session writes where the page used to
-hold it. Four wiki branches cut before the split edit Components (`feat/a-component-holds-its-focus`,
-`feat/buttons-fields-and-revealed-actions-take-the-developers-glyph`,
-`feat/list-detail-titles-take-the-developers-content`, `feat/references-follow-the-grid`), and each
-conflicts where it rebases on master.
+hold it. Three open wiki branches were cut before the split and edit Components. Two edit sections that
+moved, and conflict on Components in the five languages against master: `feat/a-component-holds-its-focus`
+(`RawGestureDetector`, now on Interaction and Accessibility, and editing a `TreeView` in place, now on
+Lists and Data) and `feat/buttons-fields-and-revealed-actions-take-the-developers-glyph` (the content a
+component takes in place of a string, now on Interaction and Accessibility). The third,
+`feat/list-detail-titles-take-the-developers-content`, edits the catalog, which stayed, and merges
+there without a conflict.
 
 ## What Changes
 

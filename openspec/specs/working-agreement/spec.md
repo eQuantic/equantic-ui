@@ -1384,9 +1384,10 @@ language, to the page its section moved to.
 #### Scenario: A branch cut before the split rebases on master
 
 - **WHEN** a wiki branch that edited a section of Components which moved, as
-  `feat/references-follow-the-grid` edited the Spreadsheet, rebases on master
+  `feat/buttons-fields-and-revealed-actions-take-the-developers-glyph` edited what a list row and a
+  dialog show in place of a string, rebases on master
 - **THEN** the rebase conflicts on Components, and its change goes on the page the agreement names for
-  the section, Lists and Data, whole and in every language
+  the section, Interaction and Accessibility, whole and in every language
 
 #### Scenario: A page grows a section about how the SDK draws
 
