@@ -155,6 +155,16 @@ public class ACollapsedLookOnPhotonTests
         layers.Should().ContainSingle().Which.Should().BeApproximately(0.28f, 1e-5f, "the inner header's 0.72, not the outer's 0.5");
     }
 
+    /// <summary>A panel the header opens is a layer of its own on Photon and an element inside the header's on the web,
+    /// which inherits the header's fraction: here the layer carries it.</summary>
+    [Fact]
+    public void APanelTheHeaderOpens_BlendsByTheHeadersFraction()
+    {
+        var menu = new Anchored(new Box(new BoxStyle { Width = 80, Height = 32 }), Fading()) { Open = true };
+
+        Layers(Frame(Page(Header(menu), 72))).Should().Contain(0.5f);
+    }
+
     // ---- the order of the layers ---------------------------------------------------------------
 
     [Fact]
