@@ -235,6 +235,20 @@ of a page than its prose. So a page is written the way the site reads it (#2181)
   release, what it no longer does: that history goes to Upgrading and the Changelog. A feature keeps
   the one mark of the release it arrived in, and a later change to it is the marked subsection the
   first rule asks for.
+- **A section goes on the page of its kind.** Components holds the component model, a base of the
+  app's own and the catalog. What the components share is on four pages beside it, each in the five
+  languages: Interaction and Accessibility (`Interaction`: the interaction contract, the keyboard,
+  focus, what a screen reader hears, the content a component takes in place of a string,
+  `ContextMenu`, `Listener` and `RawGestureDetector`), Fields and Styles (`FieldsAndStyles`: a field
+  for each kind of value, a style of the app's own and the builders for what repeats, the
+  navigation's own content), Lists and Data (`ListsAndData`: `ListView`, `CustomScrollView`,
+  `TreeView`, `Spreadsheet`, `Sortable`, `DropZone` and `DataTable`), and Layout, Links and Overlays
+  (`LayoutLinksAndOverlays`: `Positioned`, the repeating grid, what is on screen, links, overlays and
+  `WebFrame`). Code Editor and Photon say what an app writes, and how each draws is on Code Editor
+  Internals (`CodeEditorInternals`) and Photon Engine Internals (`PhotonInternals`). A wiki branch
+  cut before a page was split (wiki `3ae92e6` for Code Editor and Photon, `3809ed9` for Components)
+  conflicts where it rebases on master: its change goes, whole and in every language, on the page
+  its section moved to (#2289).
 
 `docs/LEDGER.md` keeps the history, one entry per event, citing the issue. The entry is written as a
 file of its own under `docs/ledger/`, never into `docs/LEDGER.md`: every pull request used to add
