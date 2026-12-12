@@ -35,6 +35,22 @@ public sealed class SampleRun
         Data = new RunData(metadata, parity, environment, facts, rounds, screenshots);
     }
 
+    /// <summary>Writes this run's raw JSON into a repository-shaped folder, the way a run does, with a README to fill.</summary>
+    public RunFolder WriteTo(string repository)
+    {
+        File.WriteAllText(Path.Combine(repository, "README.md"), $"# eQuantic.UI\n\n## Benchmarks\n\n{BenchBoard.Harness.Reporting.ReadmeSummary.Open}\nold\n{BenchBoard.Harness.Reporting.ReadmeSummary.Close}\n\nMore.\n");
+        var folder = new RunFolder(Path.Combine(repository, "benchmarks", "results", Data.Metadata.RunId));
+        folder.WriteRun(Data.Metadata);
+        var json = new Json();
+        json.Write(folder.ParityFile, Data.Parity);
+        json.Write(folder.EnvironmentFile, Data.Environment);
+        json.Write(folder.FactsFile, Data.Facts);
+        foreach (var round in Data.Rounds.Where(round => round.Error is null)) folder.WriteRound(round);
+        Directory.CreateDirectory(folder.Screenshots);
+        foreach (var name in Data.Screenshots) File.WriteAllBytes(Path.Combine(folder.Screenshots, name), []);
+        return folder;
+    }
+
     private static RoundResult Round(Framework framework, int round, bool warmUp, double scale)
     {
         var loads = new List<LoadResult>();
