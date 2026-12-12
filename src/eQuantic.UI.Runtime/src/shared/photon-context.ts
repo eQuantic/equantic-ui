@@ -16,6 +16,7 @@ import { photonTheme } from './design-system.generated';
 import { DENSITY_COOKIE } from './markers';
 import { passInvalidator } from './pass-invalidator';
 import { declareFamily, dependOnFamily } from './face-declarations';
+import { MONO_FALLBACK, SANS_FALLBACK } from './face-stacks';
 import { textElementStarts } from '../utils/text-elements';
 import { activeTextDirection } from '../utils/culture';
 
@@ -64,6 +65,32 @@ export function registerDirectionalityNode(type: abstract new (...args: never[])
 export function directionSetBy(node: object): TextDirectionValue | null {
   const type = directionalityNode;
   return type && node instanceof type ? node.direction : null;
+}
+
+/**
+ * The theme `node` holds for its subtree when it is a `Theme`, or null for any other node: how the lowering,
+ * which cannot import the vocabulary that imports it, tells a section's theme from another inherited component.
+ */
+export function themeSetBy(node: object): AppTheme | null {
+  const type = themeNode;
+  return type && node instanceof type ? (node as unknown as { value: AppTheme }).value : null;
+}
+
+/** The faces a theme sets text and code in, by the names a page can spell; null is the platform's face. */
+export interface FaceNames {
+  readonly text: string | null;
+  readonly mono: string | null;
+}
+
+/** `theme`'s faces, as a page spells them (C# `WebLoweringVisitor.FacesOf`, by `FaceName.Usable`). */
+export function faceNames(theme: AppTheme): FaceNames {
+  const usable = (name: string | undefined) => (isWellFormedFace(name) ? name : null);
+  return { text: usable(theme.textFamily?.name), mono: usable(theme.monoFamily?.name) };
+}
+
+/** Whether two themes set text and code in the same faces, which is what a page sees of them. */
+export function sameFaces(a: FaceNames, b: FaceNames): boolean {
+  return a.text === b.text && a.mono === b.mono;
 }
 
 /** Whether the constructor was handed a position rather than a theme: only an element visits children. */
@@ -324,19 +351,14 @@ export function photonMonoAdvance(style: TypeStyleValue, typeScale = 1): number 
   return width > 0 ? width / sample.length : 0;
 }
 
-/**
- * The font stacks the CSS uses — measuring with anything else measures the wrong text.
- *
- * These are the FALLBACKS the lowering declares inside its `var(...)`, character for character. The
- * variables themselves are resolved below, because the theme's stylesheet declares them from its
- * faces, and a constant that ignores the variable measures a stack such a page never draws with. That
- * is what this used to do: it carried a list of its own, two entries longer than any of the three the
- * CSS side declares.
+/*
+ * The font stacks the CSS uses — measuring with anything else measures the wrong text — are the FALLBACKS
+ * the lowering declares inside its `var(...)`, character for character, and come from the one module both
+ * read (face-stacks.ts). The variables themselves are resolved below, because the theme's stylesheet
+ * declares them from its faces, and a constant that ignores the variable measures a stack such a page
+ * never draws with. That is what this used to do: it carried a list of its own, two entries longer than
+ * any of the three the CSS side declares.
  */
-const SANS_FALLBACK = 'system-ui, -apple-system, sans-serif';
-// Character for character the fallback inside the CSS `var(...)`, quotes included: what the page
-// paints with when its theme names no code face, which is the common case, not the edge.
-const MONO_FALLBACK = "ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace";
 
 /**
  * The faces as the page will actually DRAW them. The lowering emits `var(--eq-font-family, …)` and

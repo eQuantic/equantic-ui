@@ -114,11 +114,11 @@ public static class ThemeStylesheet
         // lowering having to learn about a theme it cannot see. The app keeps the last word: this
         // sheet comes before the app's own CSS, so an app's own `:root` rule wins.
         if (FaceName.Usable(theme.MonoFamily?.Name) is { } code)
-            css.AppendLine($"  --eq-font-mono: \"{code}\", {TokenCss.MonoFallback};");
+            css.AppendLine($"  {TokenCss.FontMonoVariable}: {TokenCss.FaceVariable(code, mono: true)};");
         // And its TEXT FACE, by the same rule: `SansStack` is `var(--eq-font-family, …)`, and the
         // document below and every role with no face of its own are set in it.
         if (FaceName.Usable(theme.TextFamily?.Name) is { } text)
-            css.AppendLine($"  --eq-font-family: \"{text}\", {TokenCss.SansFallback};");
+            css.AppendLine($"  {TokenCss.FontFamilyVariable}: {TokenCss.FaceVariable(text, mono: false)};");
 
         // Motion (§06).
         css.AppendLine($"  --eq-motion-fast: {Motion.FastMs}ms;");
@@ -163,6 +163,12 @@ public static class ThemeStylesheet
         // opacity is the UA's: Firefox draws it at 54% unless told, which is not the theme's colour.
         css.AppendLine("body { margin: 0; background: var(--eq-color-background); color: var(--eq-color-text-primary); "
             + $"font-family: {TokenCss.SansStack}; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }}");
+        // A SECTION'S FACES (#2300): a Theme whose faces differ from the ones in effect above it redeclares both
+        // face variables on its child's own element, which carries this class. The variables reach every mono
+        // class, mono run and named face below, which read them where they are used; `font-family` itself
+        // does not, since it inherits as a COMPUTED value, resolved at the body, so the scope says it again.
+        // At zero specificity: a text's own face, a role's and a field's `inherit` all outrank it, in any order.
+        css.AppendLine($":where(.{WebLoweringVisitor.FaceScope}) {{ font-family: {TokenCss.SansStack}; }}");
         css.AppendLine(theme.OnSelection is null
             ? "::selection { background: var(--eq-color-selection); }"
             : "::selection { background: var(--eq-color-selection); color: var(--eq-color-on-selection); }");

@@ -419,16 +419,19 @@ internal sealed partial class WebLoweringVisitor
         // The face can come from the NODE (this text is code) or from the STYLE (this ROLE is
         // code) — the native side merges the two into the style, and so does this.
         // Only what the NODE said, like the face beside it: a mono ROLE rides its `.eq-type-*`
-        // class (TokenCss), because the client's lowering cannot read the theme's type scale and
-        // anything SSR emits inline from it is dropped on the first client re-render.
+        // class (TokenCss), which the app theme's stylesheet writes once: the client's lowering
+        // reads no type scale through its context, so anything SSR emits inline from it is dropped
+        // on the first client re-render.
         var mono = text.Mono || look.StyleOverride?.Mono == true;
         // The slant reads the same two places for the same reason: a role may BE italic (a
         // theme's caption), and a node may slant a paragraph of an upright role.
         var italic = text.Italic || look.StyleOverride?.Italic == true;
         // Only what the NODE named. A ROLE's face rides its `.eq-type-*` class instead (TokenCss),
-        // because the client's lowering cannot read the theme's type scale and an inline role face
-        // would be dropped on the first client re-render — SSR showing the brand and hydration
-        // showing the system font is the hydration mismatch, not a cosmetic difference.
+        // because the client's lowering reads no type scale through its context and an inline role
+        // face would be dropped on the first client re-render — SSR showing the brand and hydration
+        // showing the system font is the hydration mismatch, not a cosmetic difference. The faces of
+        // a section's theme reach this text through the scope its Theme writes (#2300), from the
+        // theme the Theme node carries, which the client lowers too; nothing of them is written here.
         var face = FaceName.Usable(look.StyleOverride?.Family?.Name);
         // A family that ships files is declared in the head of the page the server renders (#1056), as
         // Photon registers it the first time text asks: the server leaves out what the theme declares.

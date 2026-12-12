@@ -67,21 +67,21 @@ case.
 
 ## 3. The web: the C# producer and its TypeScript twin
 
-- [ ] 3.1 `TokenCss.FaceVariable(string? usableName, bool mono)` (internal): `"name", <fallback>` or the fallback
+- [x] 3.1 `TokenCss.FaceVariable(string? usableName, bool mono)` (internal): `"name", <fallback>` or the fallback
   alone. `ThemeStylesheet` writes its two `:root` declarations through it, so a `:root` line and a scope's class
   share one writer. The TS twin is `faceVariable` in `lowering/text.ts`, character for character.
-- [ ] 3.2 `StyleAtomizer` (C#) and `style-atomizer.ts`: `--eq-font-family` and `--eq-font-mono` atomize as
+- [x] 3.2 `StyleAtomizer` (C#) and `style-atomizer.ts`: `--eq-font-family` and `--eq-font-mono` atomize as
   declarations, from one named list on each side (`ThemeFaceVariables`). Every other `--*` stays inline. Update
   the summary that says custom properties are tier 3.
-- [ ] 3.3 `ThemeStylesheet`: write `:where(.eq-face-scope) { font-family: var(--eq-font-family, <SansFallback>) }`,
+- [x] 3.3 `ThemeStylesheet`: write `:where(.eq-face-scope) { font-family: var(--eq-font-family, <SansFallback>) }`,
   so it has zero specificity and every class that names a face wins over it.
-- [ ] 3.4 `WebLoweringVisitor`: a field holding the faces in effect (usable text and mono names), initialised from
+- [x] 3.4 `WebLoweringVisitor`: a field holding the faces in effect (usable text and mono names), initialised from
   the context's theme, then set and restored around a `Theme`'s child, as `ReadAs` does for the direction. Do it
   with a frame and without one. When the `Theme`'s faces differ from those in effect, and the child's element
   does not already carry `eq-face-scope`, write the whole scope (the class and both variables) and add every
   shipped family of the theme to `_channels.Faces`. Update `LowerText`'s comment, which says the client cannot
   read the theme.
-- [ ] 3.5 `lowerInherited` (TS): the same decision, with `LoweringContext.faces` (the theme whose faces are in
+- [x] 3.5 `lowerInherited` (TS): the same decision, with `LoweringContext.faces` (the theme whose faces are in
   effect, absent meaning the active theme) set for the child and recorded in the lowering's inputs. Write with
   `prependClass` and `mergeAtomicDeclaration`, call `reachedInto(child)` whenever the decision read the child,
   and call `declareFamily` for each shipped family.

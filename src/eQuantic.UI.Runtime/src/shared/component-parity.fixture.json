@@ -1657,7 +1657,7 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-11yg588 eq-19dgm5h eq-aexooi eq-box eq-kngwsg eq-m92pvu eq-mc2xdp"
+        "class": "eq-11yg588 eq-19dgm5h eq-9uupkl eq-aexooi eq-box eq-face-scope eq-kngwsg eq-kr3dwa eq-m92pvu eq-mc2xdp"
       },
       "events": [],
       "children": [
@@ -1743,7 +1743,7 @@
     {
       "tag": "span",
       "attrs": {
-        "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+        "class": "eq-16x7aca eq-1ihaikq eq-7gvrt4 eq-face-scope eq-kr3dwa eq-type-bodym"
       },
       "events": [],
       "children": [
@@ -1761,7 +1761,7 @@
     {
       "tag": "span",
       "attrs": {
-        "class": "eq-1197gn1 eq-16x7aca eq-7gvrt4 eq-swcwi eq-type-bodym"
+        "class": "eq-1197gn1 eq-16x7aca eq-7gvrt4 eq-9uupkl eq-face-scope eq-kr3dwa eq-swcwi eq-type-bodym"
       },
       "events": [],
       "children": [
