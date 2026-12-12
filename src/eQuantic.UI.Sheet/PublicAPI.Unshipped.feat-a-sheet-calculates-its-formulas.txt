@@ -15,12 +15,8 @@ eQuantic.UI.Sheet.ISheetCalculator.Relocate(string! input, eQuantic.UI.Sheet.Cel
 eQuantic.UI.Sheet.ISheetCalculator.Move(eQuantic.UI.Sheet.SheetRange source, eQuantic.UI.Sheet.CellRef to) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetCellInput>!
 eQuantic.UI.Sheet.ISheetCalculator.Assist.get -> eQuantic.UI.Sheet.ISheetEntryAssist?
 eQuantic.UI.Sheet.ISheetEntryAssist
-eQuantic.UI.Sheet.ISheetEntryAssist.Language.get -> eQuantic.UI.Code.ICodeLanguage!
 eQuantic.UI.Sheet.ISheetEntryAssist.Completion.get -> eQuantic.UI.Code.ICodeCompletionProvider!
 eQuantic.UI.Sheet.ISheetEntryAssist.Signatures.get -> eQuantic.UI.Code.ICodeSignatureProvider!
-eQuantic.UI.Sheet.ISheetEntryAssist.References(string! text, eQuantic.UI.Sheet.CellRef cell) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetReferenceMark>!
-eQuantic.UI.Sheet.ISheetEntryAssist.ReferenceSlot(string! text, int offset) -> eQuantic.UI.Code.CodeRange?
-eQuantic.UI.Sheet.ISheetEntryAssist.CycleAnchor(string! text, int offset) -> (string! Text, int Caret)
 eQuantic.UI.Sheet.SheetCellInput
 eQuantic.UI.Sheet.SheetCellInput.Deconstruct(out eQuantic.UI.Sheet.CellRef Cell, out string! Input) -> void
 eQuantic.UI.Sheet.SheetCellInput.Equals(eQuantic.UI.Sheet.SheetCellInput other) -> bool

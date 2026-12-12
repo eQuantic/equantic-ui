@@ -237,7 +237,7 @@ internal sealed class FormulaParser
     }
 
     /// <summary>A row a token names: whole digits, or a dollar and whole digits, from 1 to the last row.</summary>
-    private static bool RowOf(FormulaToken token, out int row, out bool anchored)
+    internal static bool RowOf(FormulaToken token, out int row, out bool anchored)
     {
         row = 0;
         anchored = false;
@@ -263,7 +263,7 @@ internal sealed class FormulaParser
     }
 
     /// <summary>A column a name token names: one to three letters, with or without a dollar before them, up to XFD.</summary>
-    private static bool ColumnOf(FormulaToken token, out int col, out bool anchored)
+    internal static bool ColumnOf(FormulaToken token, out int col, out bool anchored)
     {
         col = 0;
         anchored = false;

@@ -1,14 +1,13 @@
-import { CellRef } from "./CellRef";
+import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { SheetReferenceMark } from "./SheetReferenceMark";
 
 export interface ISheetEntryAssist {
-    readonly language: any;
     readonly completion: any;
     readonly signatures: any;
-    references(text: string, cell: CellRef): SheetReferenceMark[];
-    referenceSlot(text: string, offset: number): CodeRange | null;
-    cycleAnchor(text: string, offset: number): [string, number];
+    references(text: string): SheetReferenceMark[];
+    referenceSlot(text: string, caret: CodePosition): CodeRange | null;
+    cycleAnchor(text: string, selection: CodeRange): [string, CodeRange];
 }
 
 export const ISheetEntryAssist = undefined;
