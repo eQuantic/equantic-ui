@@ -5,6 +5,7 @@ using System.Text.Json;
 using eQuantic.UI.Components;
 using eQuantic.UI.Web;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Tests;
 using FluentAssertions;
 
 namespace eQuantic.UI.Web.Tests;
@@ -222,6 +223,16 @@ public class ComponentParityFixtureTests
         // physical shorthand, and a child positioned at its start is measured from the inline start.
         ("directionality-rtl", new Directionality(TextDirection.RightToLeft, StartAndEnd()), NoPresses),
         ("directionality-ltr", new Directionality(TextDirection.LeftToRight, StartAndEnd()), NoPresses),
+        // A section that names its own faces (#2300): its theme writes a face scope on its child's own element, the
+        // marker class and the two face variables as atomic classes, and nothing where its faces are the ones in
+        // effect. Of two sections on one element the inner one is written, and a mono text keeps its own face.
+        ("theme-faces-differ", new Primitives.Theme(SubtreeFacesTheme.Section(Theme), FacedLines()), NoPresses),
+        ("theme-faces-equal", new Primitives.Theme(new SubtreeFacesTheme(Theme, text: null, mono: null), FacedLines()), NoPresses),
+        ("theme-faces-nested", new Primitives.Theme(SubtreeFacesTheme.Section(Theme),
+            new Primitives.Theme(new SubtreeFacesTheme(Theme, new FontFamily("Newsreader"), SubtreeFacesTheme.VictorMono),
+                new Text("Pricing", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        ("theme-faces-mono-child", new Primitives.Theme(SubtreeFacesTheme.Section(Theme),
+            new Text("let x = 1;", TypeRole.BodyM, Theme.TextPrimary, mono: true)), NoPresses),
         // A child centred by a start at half the stack and a shift of half itself back: the shift moves
         // toward the end through the token sheet's --eq-inline, so it stays centred in both directions.
         ("shifted-centre", ShiftedCentre(), NoPresses),
@@ -861,6 +872,10 @@ public class ComponentParityFixtureTests
             Columns = 2,
         }],
     };
+
+    /// <summary>The text and the code of the face cases: a column of a paragraph and a line of code.</summary>
+    private static VisualNode FacedLines() => Stack(Space.S2, new Text("Pricing", TypeRole.BodyM, Theme.TextPrimary),
+        new Text("let x = 1;", TypeRole.BodyM, Theme.TextPrimary, mono: true));
 
     private static VisualNode Stack(float gap, params VisualNode[] children)
     {

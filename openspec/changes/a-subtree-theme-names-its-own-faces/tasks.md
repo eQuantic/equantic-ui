@@ -13,7 +13,7 @@ case.
 
 ## 1. The failing tests, before any fix
 
-- [ ] 1.1 C# web (`tests/eQuantic.UI.Web.Tests/SubtreeThemeFacesTests.cs`): `WebRealizer.Lower` of
+- [x] 1.1 C# web (`tests/eQuantic.UI.Web.Tests/SubtreeThemeFacesTests.cs`): `WebRealizer.Lower` of
   `new Theme(subtree, Column(Text("a"), Text("b", mono: true)))` under an app theme with other faces. Assert that
   the column's own element carries `eq-face-scope` and the two atomic classes, whose rules in the render's atomic
   sheet are `--eq-font-family:"Fraunces", system-ui, -apple-system, sans-serif` and
@@ -24,27 +24,27 @@ case.
   text face under an app that names one writes `--eq-font-family` with the fallback alone; nested themes on the
   same element let the nearest win, with one class per variable; a child that is a mono `Text` keeps its own
   `font-family` class; a `Theme` whose child lowers to nothing writes nothing.
-- [ ] 1.2 C# head (`SubtreeThemeFacesTests`, through the served document as `ShippedFamilyBridgeTests` does): a
+- [x] 1.2 C# head (`SubtreeThemeFacesTests`, through the served document as `ShippedFamilyBridgeTests` does): a
   page whose only use of a shipped family is a subtree theme declares its `@font-face` in the page's head. The
   same page with the `Theme` removed declares nothing extra.
-- [ ] 1.3 The parity fixture (`ComponentParityFixtureTests`): add the cases `theme-faces-differ`,
+- [x] 1.3 The parity fixture (`ComponentParityFixtureTests`): add the cases `theme-faces-differ`,
   `theme-faces-equal`, `theme-faces-nested` and `theme-faces-mono-child`. Regenerate with
   `EQ_UPDATE_PARITY_FIXTURE=1`, and read the diff: only the new cases may appear.
-- [ ] 1.4 Vitest replay (`component-parity.spec.ts`): build the same four trees with
+- [x] 1.4 Vitest replay (`component-parity.spec.ts`): build the same four trees with
   `new Theme({ ...photonTheme-derived theme, textFamily, monoFamily }, …)` and replay them. They fail against the
   fixture until group 3 lands.
-- [ ] 1.5 Vitest, the client alone (`shared/subtree-theme-faces.spec.ts`):
+- [x] 1.5 Vitest, the client alone (`shared/subtree-theme-faces.spec.ts`):
   - a component under the `Theme` that rebuilds (a `setState`) and is lowered again alone (`relowerBuilt`) keeps
     the scope on its root;
   - a component under the `Theme` whose child later gains a nested `Theme` with other faces is not patched
     alone (`reachedInto`), and the whole render carries one class per variable;
   - `declareFamily` runs for the subtree's shipped family the first time the `Theme` lowers.
   Wrong fix to refute: the scope written as an inline `style` tail. The rebuild case must fail with it.
-- [ ] 1.6 Photon (`tests/eQuantic.UI.Native.Engine.Tests` or `Native.Testing.Tests`, with a recording
+- [x] 1.6 Photon (`tests/eQuantic.UI.Native.Engine.Tests` or `Native.Testing.Tests`, with a recording
   measurer): a `Text` and a mono `Text` under `new Theme(subtree, …)` are measured and painted with
   `Family = "Fraunces"` and `"Victor Mono"`. Record the answer today first: if Photon already honours them, as
   #2300 says, write it in design.md and drop group 5. The reading in design.md says it does not.
-- [ ] 1.7 Measurement, both twins: `CodeBlock.MetricsFor(context, …)` for a position under the `Theme` hands the
+- [x] 1.7 Measurement, both twins: `CodeBlock.MetricsFor(context, …)` for a position under the `Theme` hands the
   measurer a style whose family is "Victor Mono". In C#, use a recording measurer on a live owner. In vitest,
   spy on `measurePhotonText`'s canvas `font`. Add one case with NO subtree, an app theme with a `MonoFamily`, on
   Photon: today it measures the platform face (design.md, D5).
