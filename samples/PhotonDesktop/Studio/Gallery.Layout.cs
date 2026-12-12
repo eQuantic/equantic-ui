@@ -22,6 +22,10 @@ public static partial class Gallery
             children: [.. TileHeights.Select((height, i) => LayoutId(i, Tile(theme, $"tile {i + 1}", height)))])));
         column.Add(Box(new BoxStyle { Width = 240, Height = 240 }, CustomMultiChildLayout(new RadialLayout(radius: 88),
             children: [.. RadialActions.Select((action, i) => LayoutId(i, Tile(theme, action, 48)))])));
+        column.Add(Caption(theme,
+            "A ring of the app's own moves its sweep to its progress: an AnimatedBuilder hands a Canvas the value on "
+            + "its way, frame by frame, from the same C# file the web dashboard draws."));
+        column.Add(new eQuantic.Console.SweepRing());
         return Section(theme, "Custom layout", column);
     }
 

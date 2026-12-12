@@ -101,9 +101,9 @@ prose, and cannot go on claiming an absence that has ended.
 | `Tween`, `ColorTween`, `Matrix4Tween` | — (the engine interpolates) | **DIFFERENT** — the consequence of the row above. Nothing holds a tween because nothing drives one. |
 | `Curves` | `Curve`, a cubic's four control points (`Standard`, `Decelerate`, `Accelerate`) + `Motion.Fast/Base/Slow` | **SAME**, on a fixed ladder: 100/200/300 and nothing between the rungs. A curve is one value on every target, as a `Cubic` is: the web hands it to CSS as `cubic-bezier()`, and Photon evaluates it with `CurveEvaluator`, which stays on the host (#518). |
 | `AnimatedContainer` and the implicit family | `TransitionSpec?` — a `Transition` on the style, on `Text` and on the pressed/hover diffs | **SAME idea, smaller surface.** A property on the things that change rather than a parallel type per animatable property. |
-| `AnimatedBuilder` / `AnimatedWidget` | — | **GAP** (imperative-only concepts) |
+| `AnimatedBuilder` / `AnimatedWidget` | `AnimatedBuilder`, run by `ValueAnimation` on a `Simulation` | **DIFFERENT** — Flutter's `AnimatedBuilder` listens to an `Animation` the developer creates, drives and disposes. Ours holds the target and the motion, the shape of `TweenAnimationBuilder`: a build that hands another value starts a run from where the value is, each target keeps the run on the node's position, and a frame rebuilds only the builder's subtree, on the web and on Photon. The run is written once and transpiled, so both targets compute the same value. There is no `AnimatedWidget`: a component that reads a moving value builds it with the node (#1559). |
 | `Hero` / shared element | — | **GAP** |
-| `SpringSimulation`, `FrictionSimulation` | `SpringSpec` (stiffness, damping, mass) | **PARTIAL** — the spring is specified and used by gesture release; the other simulations are absent. |
+| `SpringSimulation`, `FrictionSimulation` | `Simulation` and `CurveSimulation`, `SpringSpec` (stiffness, damping, mass) | **PARTIAL** — `Simulation` answers a position, a velocity and whether it is done, in seconds, as Flutter's does, and `CurveSimulation` is its first kind, the one `AnimatedBuilder` runs. The spring is specified as a value and nothing reads it, and friction and gravity are absent: #1560 brings the three as kinds of `Simulation`. |
 
 ---
 

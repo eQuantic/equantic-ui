@@ -359,9 +359,14 @@ public class FlutterParityPinTests
         ["Tween"] = () => Nothing("Tween", "ColorTween"),
         ["Curves"] = () => Has("Curve") && HasMember("Motion", "FastMs"),
         ["AnimatedContainer"] = () => Has("TransitionSpec"),
-        ["AnimatedBuilder"] = () => Nothing("AnimatedBuilder", "AnimatedWidget"),
+        // The declarative answer (#1559): a node holding the target, run by a value written once, and no widget to
+        // subclass and no controller to drive.
+        ["AnimatedBuilder"] = () => typeof(AnimatedBuilder).Assembly == typeof(VisualNode).Assembly
+            && typeof(AnimatedBuilder).GetProperty("Builder")?.PropertyType == typeof(Func<double, VisualNode>)
+            && HasMember("ValueAnimation", "Retarget") && Nothing("AnimatedWidget", "AnimationController"),
         ["Hero"] = () => Nothing("Hero", "SharedElement"),
-        ["SpringSimulation"] = () => Has("SpringSpec") && Nothing("FrictionSimulation"),
+        ["SpringSimulation"] = () => Has("SpringSpec") && HasMember("Simulation", "Dx") && Has("CurveSimulation")
+            && Nothing("SpringSimulation", "FrictionSimulation", "GravitySimulation"),
 
         // 5 — gestures and focus
         // A wrapper over any node, with Flutter's six callbacks and the behaviour that says where it hears (#1562).

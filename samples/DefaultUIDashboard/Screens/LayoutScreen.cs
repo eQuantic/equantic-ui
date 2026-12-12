@@ -26,6 +26,8 @@ public sealed class LayoutScreen : StatelessComponent
             children: [.. TileHeights.Select((height, i) => LayoutId(i, Tile(context, $"tile {i + 1}", height)))])),
         Box(new BoxStyle { Width = 240, Height = 240 }, CustomMultiChildLayout(new RadialLayout(radius: 88),
             children: [.. Actions.Select((action, i) => LayoutId(i, Tile(context, action, 48)))])),
+        Text("A ring whose sweep moves to its progress", TypeRole.Heading),
+        SweepRing(),
     ]);
 
     /// <summary>The masonry's tiles, each a height of its own.</summary>
