@@ -269,14 +269,14 @@ public class AWarmBuildTests
             .Defines("Shop", "DEBUG;TRACE");
         var cold = solution.Build();
         CompilerErrors(cold).Should().BeEmpty();
-        cold.Module("Edition").Should().Contain("'debug'");
+        cold.Module("Edition$name").Should().Contain("'debug'");
 
         solution.Write("Shop", "Edition.cs", edition.Replace("\"debug\"", "\"debugging\""));
         var (warm, wasWarm) = solution.Rebuild(cold);
 
         wasWarm.Should().BeTrue("only a file's text changed");
         CompilerErrors(warm).Should().BeEmpty();
-        warm.Module("Edition").Should().Contain("'debugging'", "the project defines DEBUG, and the build compiled that branch")
+        warm.Module("Edition$name").Should().Contain("'debugging'", "the project defines DEBUG, and the build compiled that branch")
             .And.NotContain("'release'");
         ModulesOf(warm).Should().Equal(ModulesOf(solution.Build()), "a warm build writes what a cold build writes");
     }

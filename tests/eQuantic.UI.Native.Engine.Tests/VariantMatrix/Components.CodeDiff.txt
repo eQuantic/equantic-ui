@@ -74,6 +74,8 @@
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -112,6 +114,8 @@
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -356,6 +360,8 @@ CodeDiff 0 0 480x82
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:17px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -394,6 +400,8 @@ CodeDiff 0 0 480x82
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:17px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -639,6 +647,8 @@ CodeDiff 0 0 480x75
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -677,6 +687,8 @@ CodeDiff 0 0 480x75
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -923,6 +935,8 @@ CodeDiff 0 0 480x86
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -961,6 +975,8 @@ CodeDiff 0 0 480x86
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -1208,6 +1224,8 @@ CodeDiff 0 0 480x76
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:23px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -1246,6 +1264,8 @@ CodeDiff 0 0 480x76
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:23px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -1492,6 +1512,8 @@ CodeDiff 0 0 480x87
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:21px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -1530,6 +1552,8 @@ CodeDiff 0 0 480x87
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:21px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -1777,6 +1801,8 @@ CodeDiff 0 0 480x79
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:24px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -1815,6 +1841,8 @@ CodeDiff 0 0 480x79
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:24px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -2061,6 +2089,8 @@ CodeDiff 0 0 480x88
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>
@@ -2099,6 +2129,8 @@ CodeDiff 0 0 480x88
 </div>
 <textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
 </textarea>
+<span class="eq-desc" hidden="">
+</span>
 </div>
 </div>
 </div>

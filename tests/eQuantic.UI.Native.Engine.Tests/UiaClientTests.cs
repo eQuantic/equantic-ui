@@ -28,6 +28,7 @@ public unsafe class UiaClientTests
     private static readonly Guid IUIAutomation = new("30cbe57d-d9d0-452a-ab13-7ac5ac4825ee");
     private static readonly Guid IUIAutomationTogglePattern = new("94cf8058-9b8d-4ab9-8bfd-4cd0a33c8c70");
     private static readonly Guid IUIAutomationValuePattern = new("a94cd8b1-0844-4cd6-9d2d-640537ab39e9");
+    private static readonly Guid IUIAutomationTextPattern = new("32eba289-3583-42c9-9c59-3b6d9a1e9b6a");
 
     private const uint CoinitMultithreaded = 0;
     private const int HeadingLevelProperty = 30173;
@@ -36,7 +37,7 @@ public unsafe class UiaClientTests
     private static readonly (int Id, string Name)[] Patterns =
     [
         (10000, "Invoke"), (10002, "Value"), (10003, "RangeValue"), (10005, "ExpandCollapse"),
-        (10010, "SelectionItem"), (10015, "Toggle"),
+        (10010, "SelectionItem"), (10015, "Toggle"), (10014, "Text"),
     ];
 
     private sealed record Element(string Name, int ControlType, string AutomationId, string[] Patterns);
@@ -111,10 +112,11 @@ public unsafe class UiaClientTests
         Element Named(string name) => read.Elements.Single(element => element.Name == name);
         Named("Settings").Patterns.Should().BeEmpty("a heading is read, not acted on");
         Named("Agree").Patterns.Should().Equal(["Toggle"], "a check is toggled and never invoked beside it");
-        Named("Name").Patterns.Should().Equal(["Value"]);
+        Named("Name").Patterns.Should().Equal(["Value", "Text"], "a field's text and its caret are read through Text (#2180)");
         Named("Volume").Patterns.Should().Equal(["RangeValue"]);
         Named("More").Patterns.Should().Equal(["ExpandCollapse"], "opening carries the press");
         Named("Save").Patterns.Should().Equal(["Invoke"]);
+        Named("PIN").Patterns.Should().Equal(["Value", "Text"], "a password's field is a field like another");
 
         read.HeadingLevel.Should().Be(80051, "HeadingLevel1");
         read.ToggleBefore.Should().Be(0);
@@ -124,6 +126,285 @@ public unsafe class UiaClientTests
         read.PointFindsSave.Should().BeTrue("the element under the button's centre is the button");
         read.FieldHasKeyboard.Should().BeTrue("SetFocus lands in the field");
     }
+
+    /// <summary>What a client read of the "Name" field through its text pattern (#2180).</summary>
+    private sealed record TextRead(
+        int Supported,
+        string Document,
+        int Visible,
+        string Caret,
+        int CaretAgainstTheEnd,
+        int Moved,
+        string Character,
+        string Selected,
+        string Found,
+        bool FoundNoAttribute,
+        ushort ReadOnlyType,
+        short ReadOnly,
+        ushort FontType,
+        bool EnclosedByTheField,
+        int Children,
+        bool ChildRefused,
+        bool SecondSelectionRefused,
+        bool CloneIsTheSame,
+        string StartMoved,
+        string EndPlaced,
+        string AtAPoint,
+        bool NameIsPassword,
+        bool PinIsPassword,
+        string PinText);
+
+    /// <summary>
+    /// A field's text and its caret, read by a real UI Automation client through every entry point of the text pattern
+    /// and of its ranges (#2180): the document, the caret's range at the end of the text once the keyboard landed, a
+    /// character before it, the selection a range's Select made, a search, the attributes, and the refusals.
+    /// </summary>
+    [WindowsFact]
+    public void AClient_ReadsAFieldsTextAndCaret_ThroughTheTextPattern()
+    {
+        var className = "EQPhoton.UiaText." + Guid.NewGuid().ToString("N");
+        Exception? windowFailure = null;
+        var window = new Thread(() =>
+        {
+            try
+            {
+                new PhotonWindow(className, "Settings", 420, 560)
+                    .Run(new UiaSettingsPage(), PhotonTheme.Instance, ThemeMode.Light);
+            }
+            catch (Exception error)
+            {
+                windowFailure = error;
+            }
+        });
+        window.SetApartmentState(ApartmentState.STA);
+        window.Start();
+
+        TextRead? read = null;
+        Exception? clientFailure = null;
+        var client = new Thread(() =>
+        {
+            try
+            {
+                read = ReadTextThroughUiAutomation(className);
+            }
+            catch (Exception error)
+            {
+                clientFailure = error;
+            }
+            finally
+            {
+                PostMessageW(FindWindowW(className, null), WM_CLOSE, 0, 0);
+            }
+        });
+        client.SetApartmentState(ApartmentState.MTA);
+        client.Start();
+
+        client.Join(TimeSpan.FromMinutes(2)).Should().BeTrue("the client finishes");
+        window.Join(TimeSpan.FromMinutes(1)).Should().BeTrue("the window closes when the client is done");
+        clientFailure.Should().BeNull();
+        windowFailure.Should().BeNull();
+
+        read!.Supported.Should().Be(1, "SupportedTextSelection_Single");
+        read.Document.Should().Be("Ada");
+        read.Visible.Should().Be(1, "the whole text is one visible range");
+        read.Caret.Should().BeEmpty("the selection of a field the keyboard landed in is its caret, a range of nothing");
+        read.CaretAgainstTheEnd.Should().Be(0, "the caret stands at the end of the text");
+        read.Moved.Should().Be(-1);
+        read.Character.Should().Be("a", "one character back from the end, grown to the character");
+        read.Selected.Should().Be("a", "the range's Select moved the field's selection, and the next frame reports it");
+        read.Found.Should().Be("da");
+        read.FoundNoAttribute.Should().BeTrue();
+        read.ReadOnlyType.Should().Be(11, "VT_BOOL");
+        read.ReadOnly.Should().Be(0, "a field is typed into");
+        read.FontType.Should().Be(13, "an attribute the node does not know is UI Automation's not-supported value");
+        read.EnclosedByTheField.Should().BeTrue();
+        read.Children.Should().Be(0);
+        read.ChildRefused.Should().BeTrue("a field has no child to range over");
+        read.SecondSelectionRefused.Should().BeTrue("a field holds one selection");
+        read.CloneIsTheSame.Should().BeTrue();
+        read.StartMoved.Should().Be("da", "the start moved one character on");
+        read.EndPlaced.Should().Be("d", "the end placed at the selection's start");
+        read.AtAPoint.Should().BeEmpty("a point is answered with a range of nothing");
+        read.NameIsPassword.Should().BeFalse();
+        read.PinIsPassword.Should().BeTrue("a password's field says so, as type=password does (#2256)");
+        read.PinText.Should().Be("\u2022\u2022\u2022\u2022", "a reader is handed the dots, never the secret");
+    }
+
+    private static TextRead ReadTextThroughUiAutomation(string className)
+    {
+        Com.CoInitializeEx(IntPtr.Zero, CoinitMultithreaded);
+        var hwnd = Until(() => FindWindowW(className, null), hwnd => hwnd != IntPtr.Zero, "the window to open");
+        var automation = Com.Create(CUIAutomation, IUIAutomation);
+        void* root = null;
+        void* walker = null;
+        var held = new List<IntPtr>();
+        try
+        {
+            Check(((delegate* unmanaged<void*, IntPtr, void**, int>)Com.Method(automation, 6))(automation, hwnd, &root),
+                "ElementFromHandle");
+            Check(((delegate* unmanaged<void*, void**, int>)Com.Method(automation, 16))(automation, &walker),
+                "get_RawViewWalker");
+            var (rootOf, walkerOf) = ((IntPtr)root, (IntPtr)walker);
+            var ours = Until(() => Children(walkerOf, rootOf, held), elements => elements.Count(Ours) > 0,
+                "the bridge's elements").Where(Ours).ToList();
+            var field = ours.Single(element => Text(element, 23) == "Name");
+
+            Check(((delegate* unmanaged<void*, int>)Com.Method((void*)field, 3))((void*)field), "SetFocus");
+            Until(() => Integer(field, 26), has => has != 0, "the field to hold the keyboard");
+
+            var pattern = PatternAs(field, 10014, IUIAutomationTextPattern);
+            held.Add(pattern);
+            var supported = Integer(pattern, 8);
+            var document = Out(pattern, 7, "get_DocumentRange", held);
+            var visible = Ranges(Out(pattern, 6, "GetVisibleRanges", held), held).Count;
+
+            // The caret, once the frame after the landing drew.
+            var caret = Until(() => Ranges(Out(pattern, 5, "GetSelection", held), held), ranges => ranges.Count == 1,
+                "the field's caret")[0];
+            var caretText = RangeText(caret);
+            var against = 0;
+            Check(((delegate* unmanaged<void*, int, void*, int, int*, int>)Com.Method((void*)caret, 5))(
+                (void*)caret, 0, (void*)document, 1, &against), "CompareEndpoints");
+
+            var moved = 0;
+            Check(((delegate* unmanaged<void*, int, int, int*, int>)Com.Method((void*)caret, 13))(
+                (void*)caret, 0, -1, &moved), "Move");
+            Check(((delegate* unmanaged<void*, int, int>)Com.Method((void*)caret, 6))((void*)caret, 0),
+                "ExpandToEnclosingUnit");
+            var character = RangeText(caret);
+
+            Check(((delegate* unmanaged<void*, int>)Com.Method((void*)caret, 16))((void*)caret), "Select");
+            var selected = Until(() => RangeText(Ranges(Out(pattern, 5, "GetSelection", held), held)[0]),
+                text => text == "a", "the selection to be reported");
+
+            var sought = Marshal.StringToBSTR("da");
+            void* found = null;
+            try
+            {
+                Check(((delegate* unmanaged<void*, IntPtr, int, int, void**, int>)Com.Method((void*)document, 8))(
+                    (void*)document, sought, 0, 0, &found), "FindText");
+            }
+            finally
+            {
+                Marshal.FreeBSTR(sought);
+            }
+            held.Add((IntPtr)found);
+            var foundText = RangeText((IntPtr)found);
+
+            var asked = default(UiaVariant);
+            void* byAttribute = null;
+            Check(((delegate* unmanaged<void*, int, UiaVariant, int, void**, int>)Com.Method((void*)document, 7))(
+                (void*)document, 40015, asked, 0, &byAttribute), "FindAttribute");
+            if (byAttribute is not null) held.Add((IntPtr)byAttribute);
+
+            var readOnly = default(UiaVariant);
+            Check(((delegate* unmanaged<void*, int, UiaVariant*, int>)Com.Method((void*)document, 9))(
+                (void*)document, 40015, &readOnly), "GetAttributeValue(IsReadOnly)");
+            var readOnlyValue = *(short*)((byte*)&readOnly + 8);
+            var font = default(UiaVariant);
+            Check(((delegate* unmanaged<void*, int, UiaVariant*, int>)Com.Method((void*)document, 9))(
+                (void*)document, 40005, &font), "GetAttributeValue(FontName)");
+            var fontType = font.Type;
+            if (fontType == 13) Com.Release(*(void**)((byte*)&font + 8));
+
+            var rectangles = IntPtr.Zero;
+            Check(((delegate* unmanaged<void*, IntPtr*, int>)Com.Method((void*)document, 10))((void*)document, &rectangles),
+                "GetBoundingRectangles");
+            if (rectangles != IntPtr.Zero) SafeArrayDestroy(rectangles);
+
+            var enclosing = Out(document, 11, "GetEnclosingElement", held);
+            var same = 0;
+            Check(((delegate* unmanaged<void*, void*, void*, int*, int>)Com.Method(automation, 3))(
+                automation, (void*)enclosing, (void*)field, &same), "CompareElements");
+
+            var children = Out(document, 20, "GetChildren", held);
+            var childCount = Integer(children, 3);
+
+            void* fromChild = null;
+            var childHr = ((delegate* unmanaged<void*, void*, void**, int>)Com.Method((void*)pattern, 4))(
+                (void*)pattern, (void*)field, &fromChild);
+            if (fromChild is not null) held.Add((IntPtr)fromChild);
+            var secondHr = ((delegate* unmanaged<void*, int>)Com.Method((void*)document, 17))((void*)document);
+            Check(((delegate* unmanaged<void*, int, int>)Com.Method((void*)document, 19))((void*)document, 1),
+                "ScrollIntoView");
+            _ = ((delegate* unmanaged<void*, int>)Com.Method((void*)document, 18))((void*)document);
+
+            var clone = Out(document, 3, "Clone", held);
+            var cloneSame = 0;
+            Check(((delegate* unmanaged<void*, void*, int*, int>)Com.Method((void*)clone, 4))(
+                (void*)clone, (void*)document, &cloneSame), "Compare");
+            var startMoved = 0;
+            Check(((delegate* unmanaged<void*, int, int, int, int*, int>)Com.Method((void*)clone, 14))(
+                (void*)clone, 0, 0, 1, &startMoved), "MoveEndpointByUnit");
+            var afterStart = RangeText(clone);
+            var selection = Ranges(Out(pattern, 5, "GetSelection", held), held)[0];
+            Check(((delegate* unmanaged<void*, int, void*, int, int>)Com.Method((void*)clone, 15))(
+                (void*)clone, 1, (void*)selection, 0), "MoveEndpointByRange");
+            var afterEnd = RangeText(clone);
+
+            var point = new POINT { X = 1, Y = 1 };
+            void* atPoint = null;
+            Check(((delegate* unmanaged<void*, POINT, void**, int>)Com.Method((void*)pattern, 3))(
+                (void*)pattern, point, &atPoint), "RangeFromPoint");
+            held.Add((IntPtr)atPoint);
+
+            var pin = ours.Single(element => Text(element, 23) == "PIN");
+            var pinPattern = PatternAs(pin, 10014, IUIAutomationTextPattern);
+            held.Add(pinPattern);
+            var pinText = RangeText(Out(pinPattern, 7, "get_DocumentRange", held));
+
+            return new TextRead(supported, RangeText(document), visible, caretText, against, moved, character, selected,
+                foundText, byAttribute is null, readOnly.Type, readOnlyValue, fontType, same != 0, childCount,
+                childHr < 0, secondHr < 0, cloneSame != 0, afterStart, afterEnd, RangeText((IntPtr)atPoint),
+                Integer(field, 35) != 0, Integer(pin, 35) != 0, pinText);
+        }
+        finally
+        {
+            foreach (var instance in held) Com.Release((void*)instance);
+            Com.Release(walker);
+            Com.Release(root);
+            Com.Release(automation);
+        }
+    }
+
+    /// <summary>An interface pointer a getter at <paramref name="slot"/> answers, kept in <paramref name="held"/>.</summary>
+    private static IntPtr Out(IntPtr instance, int slot, string call, List<IntPtr> held)
+    {
+        void* result = null;
+        Check(((delegate* unmanaged<void*, void**, int>)Com.Method((void*)instance, slot))((void*)instance, &result), call);
+        if (result is not null) held.Add((IntPtr)result);
+        return (IntPtr)result;
+    }
+
+    /// <summary>The ranges of an <c>IUIAutomationTextRangeArray</c>, each kept in <paramref name="held"/>.</summary>
+    private static List<IntPtr> Ranges(IntPtr array, List<IntPtr> held)
+    {
+        var ranges = new List<IntPtr>();
+        for (var i = 0; i < Integer(array, 3); i++)
+        {
+            void* range = null;
+            Check(((delegate* unmanaged<void*, int, void**, int>)Com.Method((void*)array, 4))((void*)array, i, &range),
+                "GetElement");
+            held.Add((IntPtr)range);
+            ranges.Add((IntPtr)range);
+        }
+        return ranges;
+    }
+
+    /// <summary>A range's whole text (<c>GetText(-1)</c>).</summary>
+    private static string RangeText(IntPtr range)
+    {
+        IntPtr text = IntPtr.Zero;
+        Check(((delegate* unmanaged<void*, int, IntPtr*, int>)Com.Method((void*)range, 12))((void*)range, -1, &text),
+            "GetText");
+        if (text == IntPtr.Zero) return "";
+        var read = Marshal.PtrToStringBSTR(text);
+        Marshal.FreeBSTR(text);
+        return read;
+    }
+
+    [DllImport("oleaut32.dll")]
+    private static extern int SafeArrayDestroy(IntPtr array);
 
     // ---- The client ------------------------------------------------------------------------------
 

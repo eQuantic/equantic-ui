@@ -1,4 +1,6 @@
-import { $eq, Box, BoxStyle, BuildContext, Button, CornerRadii, Motion, NavigationTheme, Pressable, Row, SdkStrings, SizeValue, StatelessComponent, StyleDiff, Text, TransitionSpec, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, CornerRadii, Motion, NavigationTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, Text, TransitionSpec, VisualNode } from "../runtime-exports";
+import { Button } from "./Button";
+import { SdkStrings } from "./SdkStrings";
 
 export class Pagination extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Pagination';

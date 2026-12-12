@@ -57,7 +57,7 @@ public sealed class WhatCSharpCompiledTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Module("Flags").Should().Contain($"return {branch};").And.NotContain("'neither'");
+        built.Module("Flags$read").Should().Contain($"return {branch};").And.NotContain("'neither'");
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class WhatCSharpCompiledTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Module("Edition").Should().Contain("'pro'", "the library defines PRO, which the app does not")
+        built.Module("Edition$name").Should().Contain("'pro'", "the library defines PRO, which the app does not")
             .And.NotContain("'free'");
     }
 
@@ -88,9 +88,9 @@ public sealed class WhatCSharpCompiledTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Module("Retired").Should().BeNull("the project removes the file, so csc never compiled it");
-        built.Module("Linked").Should().NotBeNull("the project links the file, and the page calls it");
-        built.SiblingImportsOf("Home").Should().Contain("Linked");
+        built.Module("Retired$was").Should().BeNull("the project removes the file, so csc never compiled it");
+        built.Module("Linked$hi").Should().NotBeNull("the project links the file, and the page calls it");
+        built.SiblingImportsOf("Home").Should().Contain("Linked$hi");
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public sealed class WhatCSharpCompiledTests
         var built = solution.Build(handSources: false);
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Module("Flags").Should().Contain("return 'neither';");
+        built.Module("Flags$read").Should().Contain("return 'neither';");
     }
 
     [Fact]

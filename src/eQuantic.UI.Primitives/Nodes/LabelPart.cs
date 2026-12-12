@@ -45,9 +45,10 @@ public sealed class LabelPart : SingleChildNode
 {
     public override string NodeKind => "labelPart";
 
-    public LabelPart(VisualNode child)
+    public LabelPart(VisualNode child, bool namesContainer = false)
         : base(child)
     {
+        NamesContainer = namesContainer;
     }
 
     /// <summary>
@@ -60,7 +61,7 @@ public sealed class LabelPart : SingleChildNode
     /// Flutter's <c>Semantics(namesRoute: true)</c>: the flag names the route, never the nearest control.
     /// </para>
     /// </summary>
-    public bool NamesContainer { get; init; }
+    public bool NamesContainer { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

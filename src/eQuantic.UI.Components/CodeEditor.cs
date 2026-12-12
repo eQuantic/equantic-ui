@@ -1088,28 +1088,22 @@ public sealed class CodeEditor : StatefulComponent
         // F4 and ⇧F4 walk a list of places while it shows, as they walk its places once it is closed (#1084).
         var placesShown = goTo.IsOpen && CodeGoToView.Lists(goTo.Mode);
         keyed = GoToKey(keyed, "F4", placesShown, () => goTo.NextPlace());
-        keyed = new Shortcut(keyed, new KeyChord("F4", KeyModifiers.Shift), () => SetState(() => goTo.PreviousPlace()))
-        {
-            FocusScoped = true,
-            Enabled = placesShown,
-        };
+        keyed = new Shortcut(keyed, new KeyChord("F4", KeyModifiers.Shift), () => SetState(() => goTo.PreviousPlace()),
+            focusScoped: true, enabled: placesShown);
         // Escape closes the bar wherever the keyboard is in this editor, the bar or the code, and only
         // while the bar is open: a chord of the editor's own, so that of two editors on one page the
         // one in use closes its bar, and one that binds nothing while the bar is closed, so a dialog
         // around the editor keeps its Escape (#457). Page-wide, the last bar mounted closed wherever
         // the keyboard was.
-        var closable = new Shortcut(keyed, KeyChord.Escape, () => CloseFind(editor))
-        {
-            FocusScoped = true,
-            Enabled = _findOpen,
-        };
+        var closable = new Shortcut(keyed, KeyChord.Escape, () => CloseFind(editor),
+            focusScoped: true, enabled: _findOpen);
         // ⌘F is UI, not a model command, so it is not in the keymap: a chord of this editor's own,
         // answered while the keyboard is in it (the code, the caption or the bar), so that of two
         // editors on one page the one in use opens its find. Page-wide, the last editor mounted took
         // it wherever the keyboard was. Both chords wrap the layers whether the bar is open or not,
         // so nothing under them moves in the tree.
         var findable = new Shortcut(closable, new KeyChord("f", KeyModifiers.Command),
-            () => SetState(() => _findOpen = true)) { FocusScoped = true };
+            () => SetState(() => _findOpen = true), focusScoped: true);
         // Code reads left to right in every language, and the notes, the caret's door and the go-to
         // field stand where the engine measured them, from the left (#1568).
         return new Directionality(TextDirection.LeftToRight, new Box(new BoxStyle
@@ -1123,7 +1117,7 @@ public sealed class CodeEditor : StatefulComponent
     /// <summary>One key of the go-to field, answered while the keyboard is in this editor and only while the
     /// field shows.</summary>
     private Shortcut GoToKey(VisualNode child, string key, bool open, Func<bool> act) =>
-        new(child, new KeyChord(key, KeyModifiers.None), () => SetState(() => act())) { FocusScoped = true, Enabled = open };
+        new(child, new KeyChord(key, KeyModifiers.None), () => SetState(() => act()), focusScoped: true, enabled: open);
 
     /// <summary>Tells the editor the part of its code on screen, in the surface's coordinates (#1083): the two
     /// scroll views' offsets and sizes. Only a windowed editor scrolls its code; an uncapped Hug one is all on

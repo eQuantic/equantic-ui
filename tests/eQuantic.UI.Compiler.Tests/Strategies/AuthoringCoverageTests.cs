@@ -18,10 +18,10 @@ public class AuthoringCoverageTests
         "using System; using System.Collections.Generic; using eQuantic.UI.Primitives; using eQuantic.UI.Web.Components; namespace App; ";
 
     private static string Ts(string body) =>
-        new ComponentCompiler().CompileSource(Header + body).Single(r => r.ComponentName == "C").TypeScript;
+        ProjectProbe.Module(new ComponentCompiler().CompileSource(Header + body), "C").TypeScript;
 
     private static string TsOf(string name, string body) =>
-        new ComponentCompiler().CompileSource(Header + body).Single(r => r.ComponentName == name).TypeScript;
+        ProjectProbe.Module(new ComponentCompiler().CompileSource(Header + body), name).TypeScript;
 
     /// <summary>
     /// Same, but with the dependency resolver the real build wires — it is what tells a module which
@@ -39,7 +39,7 @@ public class AuthoringCoverageTests
             resolver.ScanSourceDirectories(new[] { dir });
             var compiler = new ComponentCompiler();
             compiler.SetDependencyResolver(resolver);
-            return compiler.CompileSource(source).Single(r => r.ComponentName == name).TypeScript;
+            return ProjectProbe.Module(compiler.CompileSource(source), name).TypeScript;
         }
         finally
         {

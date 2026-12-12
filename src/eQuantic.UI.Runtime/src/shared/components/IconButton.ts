@@ -1,4 +1,6 @@
-import { $SizeVariantValue, Box, BoxStyle, BuildContext, ContentStyle, ControlMetrics, CornerRadii, IconButtonTheme, Pressable, StatelessComponent, StyleDiff, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $SizeVariantValue, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, IconButtonTheme, Pressable, StatelessComponent, StyleDiff, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { ControlMetrics$atSize } from "./ControlMetrics$atSize";
+import { ControlMetrics$height } from "./ControlMetrics$height";
 
 export class IconButton extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.IconButton';
@@ -39,8 +41,8 @@ export class IconButton extends StatelessComponent {
         let theme = context.theme;
         let primary = theme.colors('primary');
         let slot = IconButtonTheme.merge(theme.iconButton, this.style);
-        let side = ControlMetrics.height(context, this.size, (slot?.controls ?? null));
-        let iconSize = ControlMetrics.atSize((slot?.iconSize ?? null), this.size) ?? (() => { const $s = this.size; if ($s === 'small') return 16; if ($s === 'medium') return 20; return 24; })();
+        let side = ControlMetrics$height(context, this.size, (slot?.controls ?? null));
+        let iconSize = ControlMetrics$atSize((slot?.iconSize ?? null), this.size) ?? (() => { const $s = this.size; if ($s === 'small') return 16; if ($s === 'medium') return 20; return 24; })();
         let quietFill = slot?.quietFill ?? theme.surfaceSubtle;
         let tonalPress = primary.pressed.withOpacity(slot?.tonalPressOpacity ?? Math.fround(0.24));
         let fill = (() => { const $s = this.kind; if ($s === 'tonal') return primary.subtle; if ($s === 'filled') return primary.base; return null; })();

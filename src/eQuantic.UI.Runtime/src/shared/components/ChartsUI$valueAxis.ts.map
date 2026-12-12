@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "ChartsUI$valueAxis.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Charts/ChartsUI.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAqCI;IAEI"
+}

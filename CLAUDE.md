@@ -338,6 +338,54 @@ A page pushed to master before its change merges fails the wiki guards of every 
 (#406). Locally the guards read `equantic-ui.wiki` beside the repository, which every local run
 shares, so keep that clone on master: to run them against a pull request's wiki branch, point
 `EQ_WIKI_DIR` at a worktree of it (`git -C ../equantic-ui.wiki worktree add <dir> <branch>`).
+
+The wiki is also the documentation site, [ui.equantic.tech](https://ui.equantic.tech), which
+`eQuantic/equantic-ui-web` builds from the wiki and one release of the SDK, and the site reads more
+of a page than its prose. So a page is written the way the site reads it (#2181):
+
+- **What a release brings carries its version mark**, on the line under its heading:
+  `*Since **0.2.0-preview.N***  <!-- eq:since 0.2.0-preview.N symbol="…" src="…" -->`, where N is
+  the release it ships in, the one after the version `Directory.Build.props` holds, moved up when a
+  release goes out before the pull request merges. The wiki's Home, under "For contributors", says
+  how N is read from git, what `symbol`, `src` and `note` are and what `<!-- eq:releases -->` does,
+  and `WikiVersionMarkTests` holds each mark of the English pages to the first release whose files
+  hold its symbol. A change to what a section already documents is a subsection of its own, under
+  its own mark, and the older section's text and example stay as they were: a reader who pins an
+  older release on the site reads them, and the site's CI compiles every C# example against the release the site is built
+  from, except one under the mark of a later release (`DocsSnippetTests`), so an unmarked example
+  that uses a new API fails it. Components' "A style of your own for lists, cards and tables"
+  reached the wiki with no mark and failed that guard on a site built from 0.2.0-preview.75, and
+  Uploads' "Drawing your own" was rewritten in place for 0.2.0-preview.78's `UploadRefusal`, so a
+  reader who pinned .77 read an example .77 does not compile. An italic summary under the heading
+  does not stand in for the mark: Components' "A style of your own" sections for the inputs (.73),
+  the navigation (.74) and the lists, cards and tables (.76) each carried one in its place.
+- **Each release adds its entry to the [Changelog](https://github.com/eQuantic/equantic-ui/wiki/Changelog)**
+  when it is tagged. The Changelog is written in English alone, and the site shows that page under
+  every language's sidebar. The entry goes above the previous release's, newest first, in the shape
+  every entry shares: the heading `## 0.2.0-preview.N`; a line with the date in italics,
+  `*Month D, YYYY*`, a "What to change" link to `Upgrading#to-020-previewN` and a "Full notes" link
+  to the release's page, `releases/tag/v0.2.0-preview.N`, joined by ` · `; then the summary the
+  release is published with, the first paragraph of the annotated tag's message after its version
+  line. The page's `<!-- eq:releases -->` makes each heading the mark of
+  its own section, and the site's version menu lists the headings.
+  [Upgrading](https://github.com/eQuantic/equantic-ui/wiki/Upgrading) keeps its
+  `## To 0.2.0-preview.N`, in every language it is written in, for what the release asks of an
+  app's code, and neither page stands in for the other. The site's tests fail when the Changelog
+  has no entry for the release the site is built from (`ChangelogPageTests`), and the releases from
+  .76 to .80 wrote Upgrading alone: the Changelog stopped at .75.
+- **The sidebar follows the reader's journey.** `_Sidebar.md` is the site's navigation, and its
+  sections come in the order a reader needs them: Start here (Home, Getting Started, Tutorial),
+  Building screens, Pages and the server (Where Your Code Runs, Routes and Navigation, Server
+  Integration, Security, Signing In, …), Testing, debugging and deploying, How it works, Reference,
+  Other targets, Internals, and Releases (Changelog, Upgrading, Roadmap). A new page goes into the
+  section whose reader needs it, in all five sidebars, beside every translation of the page, and a
+  page no sidebar lists is filed under "More" on the site. Home's "Where to start" is the core
+  reading order, and a page joins it only when every reader needs it, at the step where they do.
+- **A guide page says what the current release does.** What a release used to do, until which
+  release, what it no longer does: that history goes to Upgrading and the Changelog. A feature keeps
+  the one mark of the release it arrived in, and a later change to it is the marked subsection the
+  first rule asks for.
+
 `docs/LEDGER.md` keeps the history, one entry per event, citing the issue. The entry is written as a
 file of its own under `docs/ledger/`, never into `docs/LEDGER.md`: every pull request used to add
 its line at the chronology's end, so any two open ones conflicted there on every merge, and a merge
@@ -482,8 +530,11 @@ this script is their only writer:
 ```
 
 The toolchain resolves itself: the pinned `slangc` (2026.14.1) is taken from the local cache or
-downloaded and SHA-256-verified on first use (`scripts/slang-toolchain.sh`). Set `EQ_SLANGC` to
-override with your own build. App developers never run this — they consume the committed
+downloaded and SHA-256-verified on first use (`scripts/slang-toolchain.sh`), on macOS arm64, Linux
+x86_64 and Windows x86_64 (Git for Windows' bash). Set `EQ_SLANGC` to override with your own build.
+The Linux and Windows `slangc` write the same bytes, and number the vertex stage's two built-ins in the
+other order from the Mac's, so `Sdf.spv` and `spirv/fullscreen_vertex.spv` come out with two ids swapped
+and the same program (#2173): commit them only with a shader change. App developers never run this — they consume the committed
 `.metallib`/`.spv`; only framework developers changing a shader do.
 
 The `metallib` step additionally needs the Xcode Metal Toolchain
@@ -595,9 +646,9 @@ MSBuild: CompileEQuanticUI (BeforeTargets="Build")
 2. Detect StatefulComponent/StatelessComponent classes
 3. Generate TypeScript intermediate (.ts files)
 4. Invoke embedded Bun for bundling
-5. CopyEQuanticRuntime: Copy the served runtime.js from $(PkgeQuantic_UI_Server) (or the Server project's own wwwroot/runtime.js beside a source tree)
+5. CopyEQuanticRuntime: Copy the runtime's set (runtime.js, the modules it does not carry, their chunks and runtime.modules.json) from $(PkgeQuantic_UI_Server)/tools/runtime (or the Server project's own wwwroot/runtime/ beside a source tree)
 6. Output: wwwroot/_equantic/
-   ├─ runtime.js (the Server's bundle, byte for byte)
+   ├─ runtime/ (the Server's set, byte for byte; runtime.js is its core)
    └─ *.js (compiled components)
 ```
 
@@ -613,7 +664,9 @@ with `RunProgram`, which hands a program a list of arguments with no shell (#841
 value written into a command first, and `Cash$Flow` arrived as `Cash`. A type of one is a
 module of the bundle when a written module imports it, and only then, so a class library shared by a
 solution's apps works in a page and a Domain project costs what the pages use of it
-(`openspec/specs/referenced-projects`, `samples/SharedLibrary`).
+(`openspec/specs/referenced-projects`, `samples/SharedLibrary`). A package that packs its sources with an
+`EqSourceLibrary.marker` (`eQuantic.UI.Sheet.Formulas` is the first) reaches eqc the same way, as a compilation
+of its sources the marker lists, and eqc asks a type's assembly, before its namespace, whether the runtime provides it.
 
 ### Compilation Strategy
 
@@ -730,12 +783,18 @@ runtime's is recorded as a base in `tests/eQuantic.UI.Server.Tests/Budgets/serve
 delta per change beside it, which the suite compares, and CI reports the page modules' on every pull
 request):
 
-1. **runtime.js** — virtual DOM, events, state, the server-actions bridge AND the shared component
-   library, whose transpiled modules ship INSIDE it (`[RuntimeProvided]`); eqc routes
-   `using eQuantic.UI.Components` imports there rather than emitting a per-app copy. The page reaches
-   it as the bare module `@equantic/runtime` through the shell's import map, and the Server serves its
-   own embedded copy at that route. That copy is a BUILD OUTPUT: the Server's `BundleRuntime` writes
-   `wwwroot/runtime.js` from `Resources/boot.ts` before every build, and it is never committed — a
+1. **The runtime's set** — `runtime.js` is the CORE: what `boot.ts` reaches by static import (virtual DOM, events, state, the
+   server-actions bridge, the lowering of the core's nodes, and the few transpiled twins a hand-written module of the core
+   imports from their files, such as the element engine). The shared component library is not in it, and there is no barrel:
+   every other twin of `[RuntimeProvided]` is a module of the same set that a page imports where it reaches it. The Server's
+   `BundleRuntime` runs `eqc runtime-set`: ONE bun build with splitting, whose entries are the core, the dev runtime, one
+   per unit the library's `modules.generated.json` names (a component type, or an engine assembly) and one per lowering owner; it writes
+   `wwwroot/runtime/` and `runtime.modules.json` (each exported name's module, the core's closure, the set's hash). eqc
+   reads the manifest (`--runtime-modules`): a name the core exports is imported from `@equantic/runtime`, an entry's from
+   `@equantic/runtime/<Entry>.js`, a type the manifest lacks is EQ0003, so `using eQuantic.UI.Components` imports never emit a
+   per-app copy. The server serves the set under `/_equantic/runtime/<set hash>/` (immutable, one URL per module, whatever
+   the app's build) and the shell's import map names `@equantic/runtime` (the core) and the prefix `@equantic/runtime/`. The set is a BUILD OUTPUT: `BundleRuntime` writes
+   `wwwroot/runtime/` from `Resources/boot.ts` before every build, and it is never committed — a
    committed copy lagged the runtime's source twice without anything noticing (#273). It carries no
    module of the runtime's `src/dev/`: the dev loop (the error overlay, the capture and replay of a
    page's fields around a hot reload) is `runtime.dev.js`, the same boot from `Resources/boot.dev.ts`,
@@ -748,8 +807,13 @@ request):
    graph. eqc runs bun with `--splitting`, so what two or more modules share is a chunk named after
    one of them with a hash: `ChartsScreen-<hash>.js` in the dashboard sample holds the clock its
    two time screens share, not a second type of that name. There is no `pages/` folder
-3. **strings/`<culture>`.json** — the culture catalogs, when the app has `.resx`
-4. **icons/** — the app icon sizes, the tab's `favicon.ico` (answered at `/favicon.ico` too) and the web manifest, when an `AppIcon` is declared
+3. **modules.graph.json** — for each page and the layout, the app's modules it reaches by static import and the
+   modules of the set behind them (bun's parse of each output, and the manifest's `imports`, the set's metafile). The
+   server preloads the core's closure and that graph with one `<link rel="modulepreload">` each, with the page's nonce,
+   after the import map, each by the URL the page then imports it by, so a first load fetches its graph in one round
+   and each module once (#2196)
+4. **strings/`<culture>`.json** — the culture catalogs, when the app has `.resx`
+5. **icons/** — the app icon sizes, the tab's `favicon.ico` (answered at `/favicon.ico` too) and the web manifest, when an `AppIcon` is declared
 
 The styles are not a file: the token sheet and the atomic classes are written inline by the server
 (`<style id="eq-atomic">` among them). A base stylesheet was copied here until #335, and no page had
@@ -784,6 +848,21 @@ A new file gets no entry. Split it, or add the entry BY HAND with its reason —
 (`EQ_UPDATE_ONE_TYPE_BASELINE=1`) exists for a REMOVAL: it carries every reason across and never
 writes the sentence that would justify a new one.
 
+## One concept is written once, or the pair says why not
+
+A change to a concept should find ONE place. Two files that carry the same six consecutive lines of code (blank
+lines, comments and imports left out, and the names of locals compared by where they first appear) are a concept
+written twice: the runtime's public entry listed every export its internal aggregator lists, a node's configuration
+type copied the members of its wire shape one by one, and the sortable list and the drop zone each wrote the same pointer
+carry and keyboard carry (#2198). Fixing it is making the two places ONE implementation that both use.
+
+`NoRepeatedCodeTests` (`tests/eQuantic.UI.Web.Tests/Coverage/Repetition`) measures the runtime's hand-written TypeScript
+and the C# the transpiled twins are written from, never the twins themselves, whose repetition is their C#'s. What the
+tree still repeats is `repeated-code.baseline.txt`, one line per pair of files with the count of windows they share, and
+it may only SHRINK: a pair that is new or has grown fails naming both places by file and line, and regenerating
+(`EQ_UPDATE_REPEATED_CODE_BASELINE=1`) writes a removal and refuses a copy. A pair that is two things which happen to
+read alike is added BY HAND with its reason, the way the one-type-per-file list is.
+
 ## Authoring: the declarative surface
 
 Trees are written with FACTORIES, never `new`: `Column(gap: Space.S3, children: [ Text(…),
@@ -801,6 +880,12 @@ screen composes both identically.
   naming any new one. An app's component that declares a static member gets a `global using` alias
   from the generator, so `ProductEditor.Toggled(…)` reads from any namespace (#1781), except where a
   file imports another type of its name, which the alias would capture.
+- A factory class is a static class that holds no state, and eqc writes such a class as FUNCTIONS (#2196): one
+  module per method, exporting `Class$method` (`UI$button`), and one per constant. A call imports the
+  function it calls, so a page that writes `Button(…)` reaches `Button` and not the whole surface, in the
+  SDK's `UI` and `ChartsUI`, the app's generated `AppUI` and any static class of the app's own or a
+  referenced project's. A class with a static field, a property, an event, a static constructor or a type
+  parameter keeps one class (`StaticFunctions`, decided by the symbol, whether it is source or a reference).
 - eqc reads FILES, so generated sources must be on disk (`EmitCompilerGeneratedFiles`) and scoped
   to the configuration being built (`--generated`), or types arrive twice and resolve to neither.
   eqc takes that list from `ProjectCompilationHelper.GetCompilationUnits` and walks for nothing
@@ -980,6 +1065,15 @@ the migration line from what an app upgrading actually met, because the analyzer
 and never what to write instead. A break missing from the notes is now a build that failed and was
 made to pass without reading the diff — `./scripts/public-api.sh update` prints
 "Read the diff before committing it — that IS the API review" for exactly that reason.
+
+**And the release's entry in the Changelog.** Once the tag is pushed, `## <version>` goes at the top
+of the wiki's [Changelog](https://github.com/eQuantic/equantic-ui/wiki/Changelog), which is written
+in English alone, beside the release's `## To <version>` in Upgrading: its date, the links to its
+Upgrading entry and its release page, and the summary it is published with, the first paragraph of
+the annotated tag's message after its version line. Upgrading says what the release asks of an
+app's code and the Changelog what it brought, and the documentation site's tests fail without the
+entry once the site is built from that release: the releases from .76 to .80 wrote Upgrading alone
+(#2181). The Workflow's "Documentation and the ledger" shows the entry's shape.
 
 The analyzer holds C# signatures and nothing else, and the product principle puts the rest of what an
 app writes in its csproj, its appsettings and its `dotnet new` line. That surface is

@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "UI$sortable.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/UI.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAi+BI;IAII"
+}

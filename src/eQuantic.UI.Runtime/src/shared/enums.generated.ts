@@ -23,6 +23,8 @@ export type AnchorPlacementValue =
 
 export type AppIconUseValue = 'launcher' | 'small';
 
+export type AppLifecycleStateValue = 'detached' | 'resumed' | 'inactive' | 'hidden' | 'paused';
+
 export type BiometricResultValue =
   'succeeded' | 'failed' | 'cancelled' | 'fallbackRequested' | 'notEnrolled' | 'unavailable';
 
@@ -210,11 +212,18 @@ export type SheetEditKindValue =
 
 export type SheetEditModeValue = 'enter' | 'edit';
 
+export type SheetEntryProblemValue = 'none' | 'misplaced' | 'parentheses' | 'text' | 'size';
+
 export type SheetEntryViewValue = 'cell' | 'formulaBar';
+
+export type SheetErrorValue =
+  'none' | 'null' | 'divideByZero' | 'value' | 'reference' | 'name' | 'number' | 'notAvailable';
 
 export type SheetMotionValue = 'cell' | 'dataEdge' | 'rowBoundary' | 'sheetBoundary';
 
 export type SheetMoveValue = 'activeCell' | 'activeRange';
+
+export type SheetValueKindValue = 'empty' | 'number' | 'text' | 'boolean' | 'date' | 'error';
 
 export type SizeKindValue = 'hug' | 'fill' | 'fixed' | 'windowMinus';
 
@@ -270,6 +279,7 @@ export type {
     AnchorPanelRoleValue as $AnchorPanelRoleValue,
     AnchorPlacementValue as $AnchorPlacementValue,
     AppIconUseValue as $AppIconUseValue,
+    AppLifecycleStateValue as $AppLifecycleStateValue,
     BiometricResultValue as $BiometricResultValue,
     BoxAreaValue as $BoxAreaValue,
     CodeCommandValue as $CodeCommandValue,
@@ -332,9 +342,12 @@ export type {
     SheetAxisValue as $SheetAxisValue,
     SheetEditKindValue as $SheetEditKindValue,
     SheetEditModeValue as $SheetEditModeValue,
+    SheetEntryProblemValue as $SheetEntryProblemValue,
     SheetEntryViewValue as $SheetEntryViewValue,
+    SheetErrorValue as $SheetErrorValue,
     SheetMotionValue as $SheetMotionValue,
     SheetMoveValue as $SheetMoveValue,
+    SheetValueKindValue as $SheetValueKindValue,
     SizeKindValue as $SizeKindValue,
     SizeVariantValue as $SizeVariantValue,
     TableCellRoleValue as $TableCellRoleValue,

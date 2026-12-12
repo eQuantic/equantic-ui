@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SheetReference$ordered.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Sheet/Document/SheetReference.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAwDI;IAA2D"
+}

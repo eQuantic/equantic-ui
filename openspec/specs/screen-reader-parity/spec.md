@@ -215,7 +215,7 @@ A `Select` given a label SHALL be announced as a combobox named by it, with the 
 
 ### Requirement: A field that fails its validation says so as its state
 
-A text field whose value fails its validation SHALL say so as its state, never in its name: `aria-invalid` on the web, `SemanticNode.Invalid` on Photon. The macOS shell SHALL report it as `AXInvalid`, and the Android shell as the node's content-invalid flag. On iOS, whose public accessibility API has no such state, the field's message SHALL be what tells the reader, announced by the field's live region when it appears.
+A text field or a code surface whose value fails its validation SHALL say so as its state, never in its name: `aria-invalid` on the web, `SemanticNode.Invalid` on Photon. The macOS shell SHALL report it as `AXInvalid`, and the Android shell as the node's content-invalid flag. On iOS, whose public accessibility API has no such state, the field's message SHALL be what tells the reader, announced by the field's live region when it appears.
 
 #### Scenario: An invalid field on both targets
 
@@ -231,6 +231,11 @@ A text field whose value fails its validation SHALL say so as its state, never i
 
 - **WHEN** the macOS shell builds the elements of an invalid field and a valid one
 - **THEN** AppKit answers `AXInvalid` "true" for the first and "false" for the second, and every other attribute as it did
+
+#### Scenario: An invalid code surface on both targets
+
+- **WHEN** a code surface labelled "Name box" is invalid
+- **THEN** the web's door carries `aria-invalid="true"` and Photon's code field is invalid, and both are still named "Name box"
 
 ### Requirement: A nameable is named and described by the parts that reach it on every target
 
@@ -461,3 +466,35 @@ element whose node is no longer described SHALL lose what it carried.
 
 - **WHEN** the same node is read again with no description
 - **THEN** the same AppKit element answers `accessibilityHelp` with nothing
+
+### Requirement: A code surface is described by its description
+
+A code surface's description SHALL be heard after its name and value on every target, as a text field's is: on
+the web its door SHALL carry an `aria-describedby` naming a hidden element that holds the description, present
+from the first paint whether or not there is one, on the server's first pass and in the runtime alike; on
+Photon the code field's node SHALL carry it as its description. A code surface with no description SHALL carry
+none.
+
+#### Scenario: A described code surface on both targets
+
+- **WHEN** a code surface labelled "Name box" has the description "Reference isn't valid"
+- **THEN** on the web its door's `aria-describedby` names a hidden element whose text is "Reference isn't
+  valid", and on Photon its code field's description is "Reference isn't valid"
+
+#### Scenario: No description
+
+- **WHEN** the same surface has no description
+- **THEN** its door carries no `aria-describedby`, the hidden element is still there and empty, and Photon's
+  code field carries no description
+
+### Requirement: Only the latest render's reading reaches a surface's door
+
+After a render of a code or sheet surface, the surface's assistive door SHALL be handed that render's text and caret,
+and a read scheduled by an earlier render of the same surface and door SHALL write nothing once a later render has
+scheduled its own.
+
+#### Scenario: Two renders within 48 ms
+
+- **WHEN** a surface renders twice within 48 ms, as on consecutive keystrokes
+- **THEN** at every step until both renders' reads have run, the door holds either the earlier reading or the later
+  one, never the earlier after the later, and it ends with the later render's text and caret

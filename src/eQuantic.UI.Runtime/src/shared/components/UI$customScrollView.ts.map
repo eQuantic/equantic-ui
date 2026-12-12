@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "UI$customScrollView.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/UI.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAw3BI;IAEI"
+}

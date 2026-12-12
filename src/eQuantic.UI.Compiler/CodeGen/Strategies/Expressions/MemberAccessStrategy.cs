@@ -24,6 +24,12 @@ public class MemberAccessStrategy : IExpressionIrStrategy
     {
         var memberAccess = (MemberAccessExpressionSyntax)node;
         var name = memberAccess.Name.Identifier.ValueText;
+        // A method group of a static class that crosses as functions is the function itself (#2196): no class, no
+        // receiver, and one identity for every place it is named.
+        if (!(memberAccess.Parent is InvocationExpressionSyntax called && called.Expression == memberAccess)
+            && context.SemanticHelper.GetSymbol(node) is IMethodSymbol { ReducedFrom: null } function
+            && function.Function(context) is { } reached)
+            return reached;
         // A nested type of the app's named through its owner (`Outer.Inner`) is its twin (#584), never a
         // member of the owner's.
         if (context.SemanticHelper.GetSymbol(node) is INamedTypeSymbol keptOut && keptOut.ReportIfKeptOut(node, context))
@@ -144,6 +150,9 @@ public class MemberAccessStrategy : IExpressionIrStrategy
                 // it named a member the receiver never had, and making the delegate threw.
                 if (InvocationStrategy.ExtensionHome(method, node, context) is { } extension)
                 {
+                    // A home that crosses as functions has no class to bind to: the function takes the receiver first.
+                    if (method.ReducedFrom is { } reduced && reduced.HasFunction(context))
+                        return JsExpr.Call(JsExpr.Member(reduced.Reach(context), "bind"), JsExpr.Identifier("undefined"), receiver);
                     var homeClass = JsExpr.Identifier(extension.Home.TwinReference());
                     var bind = JsExpr.Member(JsExpr.Member(homeClass, name), "bind");
                     return extension.TakesReceiver ? JsExpr.Call(bind, homeClass, receiver) : JsExpr.Call(bind, homeClass);

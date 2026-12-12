@@ -24,6 +24,10 @@ public sealed record DesignParams
     /// <summary>Where the source generators wrote, for the configuration being previewed.</summary>
     [JsonPropertyName("generatedDir")] public string? GeneratedDir { get; init; }
 
+    /// <summary>The runtime's manifest, <c>runtime.modules.json</c> beside the runtime the preview mounts with (initialize):
+    /// which module of the runtime's set each name a page imports comes from (#2196).</summary>
+    [JsonPropertyName("runtimeModules")] public string? RuntimeModules { get; init; }
+
     /// <summary>The file being edited (diagnose/compile).</summary>
     [JsonPropertyName("path")] public string? Path { get; init; }
 

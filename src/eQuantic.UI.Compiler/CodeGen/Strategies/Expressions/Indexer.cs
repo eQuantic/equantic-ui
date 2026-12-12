@@ -77,9 +77,8 @@ internal static class Indexer
     {
         if (indexer is not { IsIndexer: true, IsStatic: false } || indexer.ExtensionBlockHome() is not null) return false;
         var declaring = indexer.ContainingType;
-        var ns = declaring.ContainingNamespace?.ToDisplayString() ?? "";
         return declaring.Locations.Any(location => location.IsInSource)
-            || Services.RuntimeProvidedTypeScanner.IsTranspiledNamespace(ns)
+            || declaring.IsTranspiledRuntime()
             || declaring.TwinIsTranspiled()
             || Types.StringBuilderStrategy.CarriesIndexer(indexer);
     }

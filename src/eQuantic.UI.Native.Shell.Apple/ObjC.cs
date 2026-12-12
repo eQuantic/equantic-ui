@@ -128,6 +128,12 @@ public static partial class ObjC
     [LibraryImport(ObjCLib, EntryPoint = "objc_msgSend")]
     public static partial IntPtr Send(IntPtr receiver, IntPtr selector, IntPtr arg1, IntPtr arg2);
 
+    // NSNotificationCenter's addObserverForName:object:queue:usingBlock: — a name, an object, a queue and a
+    // block, four pointers, which no other message here takes.
+    [LibraryImport(ObjCLib, EntryPoint = "objc_msgSend")]
+    public static partial IntPtr Send(IntPtr receiver, IntPtr selector,
+        IntPtr arg1, IntPtr arg2, IntPtr arg3, IntPtr arg4);
+
     [LibraryImport(ObjCLib, EntryPoint = "objc_msgSend")]
     public static partial IntPtr Send(IntPtr receiver, IntPtr selector, long arg1);
 

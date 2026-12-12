@@ -1,4 +1,7 @@
-import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, CodeEditorController, CodeGrid, ColorToken, Directionality, Point, Positioned, Rect, SheetPalette, SizeValue, Stack, StatelessComponent, Text } from "../runtime-exports";
+import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, ColorToken, Directionality, Point, Positioned, Rect, SizeValue, Stack, StatelessComponent, Text } from "../runtime-exports";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeGrid } from "./CodeGrid";
+import { SheetPalette } from "./SheetPalette";
 
 export class EntryLines extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Spreadsheets.EntryLines';

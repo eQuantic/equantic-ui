@@ -1,4 +1,5 @@
-import { $eq, CodeLanguageRules } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 
 export class CSharpLanguage extends CurlyBraceLanguage {

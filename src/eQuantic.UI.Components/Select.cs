@@ -252,10 +252,10 @@ public sealed class Select : StatefulComponent
         // opening moves nothing in it and the focus stays on the field (#567).
         var live = _open && !Disabled && choices.Count > 0;
         select = new Shortcut(select, KeyChord.ArrowDown,
-            () => SetState(() => _highlight = Math.Min(choices.Count - 1, _highlight + 1))) { Enabled = live };
+            () => SetState(() => _highlight = Math.Min(choices.Count - 1, _highlight + 1)), enabled: live);
         select = new Shortcut(select, KeyChord.ArrowUp,
-            () => SetState(() => _highlight = Math.Max(0, _highlight - 1))) { Enabled = live };
-        select = new Shortcut(select, KeyChord.Enter, () => Choose(_highlight)) { Enabled = live };
+            () => SetState(() => _highlight = Math.Max(0, _highlight - 1)), enabled: live);
+        select = new Shortcut(select, KeyChord.Enter, () => Choose(_highlight), enabled: live);
         return select;
     }
 

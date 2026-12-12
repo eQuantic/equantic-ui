@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "BarChartLayout$dataEndRadius.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Charts/BarChartLayout.cs"
+    ],
+    "names" : [],
+    "mappings" : "AA6CuB"
+}

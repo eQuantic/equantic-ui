@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { UI } from './components/UI';
+import { UI$bottomSheet } from './components/UI$bottomSheet';
+import { UI$box } from './components/UI$box';
+import { UI$button } from './components/UI$button';
+import { UI$column } from './components/UI$column';
+import { UI$dotBadge } from './components/UI$dotBadge';
+import { UI$gap } from './components/UI$gap';
+import { UI$popover } from './components/UI$popover';
+import { UI$row } from './components/UI$row';
+import { UI$stack } from './components/UI$stack';
+import { UI$text } from './components/UI$text';
 import { Box, BoxStyle, Column, Text, VisualNode } from './vocabulary';
 import { MenuTheme, ModalTheme } from './theme-slots';
 import { Button } from './components/Button';
@@ -15,9 +24,9 @@ describe('UI factories (no-new authoring twin)', () => {
     // structurally, so a component in a children slot needs the cast only here in the spec.
     // children is TRAILING (the container contract) — the alignment knobs sit between it and gap,
     // so it is named the moment a container takes more than a gap.
-    const tree = UI.column(12, 'start', 'stretch', false, null, null, undefined, undefined, [
-      UI.text('Count: 0', 'display'),
-      UI.button(VisualNode.fromString('Up'), 'primary', 'medium', () => {}) as unknown as VisualNode,
+    const tree = UI$column(12, 'start', 'stretch', false, null, null, undefined, undefined, [
+      UI$text('Count: 0', 'display'),
+      UI$button(VisualNode.fromString('Up'), 'primary', 'medium', () => {}) as unknown as VisualNode,
     ]);
 
     expect(tree).toBeInstanceOf(Column);
@@ -28,12 +37,12 @@ describe('UI factories (no-new authoring twin)', () => {
   });
 
   it('an omitted children argument leaves an empty container', () => {
-    expect(UI.row().children).toHaveLength(0);
-    expect(UI.stack().children).toHaveLength(0);
+    expect(UI$row().children).toHaveLength(0);
+    expect(UI$stack().children).toHaveLength(0);
   });
 
   it('box without a style falls back to the twin default, never null', () => {
-    const box = UI.box(undefined, UI.text('x'));
+    const box = UI$box(undefined, UI$text('x'));
     expect(box.style).toBeDefined();
     expect(box.style).not.toBeNull();
   });
@@ -42,18 +51,18 @@ describe('UI factories (no-new authoring twin)', () => {
     // Gap and DotBadge exist because `Spacer.Fixed` / `Badge.AsDot` stop compiling in C# wherever
     // the surface is imported. The twin has no such shadowing, so nothing here would notice if the
     // named factory quietly stopped wrapping the right static — these assert the RESULT.
-    const gap = UI.gap(34);
+    const gap = UI$gap(34);
     expect(gap.flex).toBe(0);
     expect(gap.fixedLength).toBe(34);
 
-    const dot = UI.dotBadge('destructive');
+    const dot = UI$dotBadge('destructive');
     expect(dot.dot).toBe(true);
     expect(dot.count).toBe(0);
   });
 
   it('the factory tree renders through the same lowering as constructed nodes', () => {
-    const factoryNode = UI.column(8, 'start', 'stretch', false, null, null, undefined, undefined, [
-      UI.text('hello', 'bodyM'),
+    const factoryNode = UI$column(8, 'start', 'stretch', false, null, null, undefined, undefined, [
+      UI$text('hello', 'bodyM'),
     ]).render();
     const constructed = (() => {
       const column = new Column(8);
@@ -68,7 +77,7 @@ describe('UI factories (no-new authoring twin)', () => {
     const block = () => new Box(new BoxStyle({ width: 50, height: 20 })) as unknown as VisualNode;
     const menu = new MenuTheme({ menuMinWidth: 233 });
     const modal = new ModalTheme({ handleWidth: 43 });
-    expect(UI.popover(block(), block(), true, null, menu).style).toBe(menu);
-    expect(UI.bottomSheet(block(), null, true, null, modal).style).toBe(modal);
+    expect(UI$popover(block(), block(), true, null, menu).style).toBe(menu);
+    expect(UI$bottomSheet(block(), null, true, null, modal).style).toBe(modal);
   });
 });

@@ -36,6 +36,26 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// <summary>How many code regions the frame holds so far: where the next one will stand.</summary>
     public int CodeCount => regions.Codes.Count;
 
+    /// <summary>
+    /// Where the regions that follow the DOCUMENT rather than the paint stand so far: the focus stops, which Tab walks
+    /// in order, the shortcuts, of which the last declared answers a chord, and the live regions, said in their order
+    /// when they change together. Painting a subtree later than its place (a pinned header, over the rows after it)
+    /// must not move it in any of them.
+    /// </summary>
+    public DocumentPlace PlaceInDocument =>
+        new(regions.Stops.Count, regions.Shortcuts.Count, regions.LivesOrEmpty.Count);
+
+    /// <summary>Moves the focus stops, shortcuts and live regions registered since <paramref name="since"/> back to
+    /// <paramref name="place"/>, where the subtree that registered them stands in the document, and answers how many
+    /// of each moved.</summary>
+    public DocumentPlace ReturnToDocument(DocumentPlace place, DocumentPlace since) =>
+        new(FrameRegions.MoveTail(regions.Stops, since.Stops, place.Stops),
+            FrameRegions.MoveTail(regions.Shortcuts, since.Shortcuts, place.Shortcuts),
+            regions.LivesOrEmpty.Count > since.Lives ? FrameRegions.MoveTail(regions.Lives, since.Lives, place.Lives) : 0);
+
+    /// <summary>A place among the focus stops, the shortcuts and the live regions, or a count of each.</summary>
+    public readonly record struct DocumentPlace(int Stops, int Shortcuts, int Lives);
+
     /// <summary>Records the notes a code surface drew over its code (<see cref="CodeNoteLayer"/>).</summary>
     public void Add(CodeNoteLayer layer) => regions.Notes.Add(layer);
 

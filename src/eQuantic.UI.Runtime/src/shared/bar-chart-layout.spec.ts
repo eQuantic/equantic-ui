@@ -7,11 +7,13 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BarChartLayout } from './components/BarChartLayout';
+import { BarChartLayout$hitSlack } from './components/BarChartLayout$hitSlack';
+import { BarChartLayout$hitTest } from './components/BarChartLayout$hitTest';
+import { BarChartLayout$solve } from './components/BarChartLayout$solve';
 import { CategoryAxis } from './components/CategoryAxis';
 import { ChartSeries } from './components/ChartSeries';
 import { ValueAxis } from './components/ValueAxis';
-import { ValueScale } from './components/ValueScale';
+import { ValueScale$nice } from './components/ValueScale$nice';
 import type { BarChartGeometry } from './components/BarChartGeometry';
 
 // Resolved from the package root (vitest's cwd) — import.meta.url is http-schemed under the
@@ -62,8 +64,8 @@ function exact(v: number): string {
  * each a FLOAT operation on the box the twin solved, so a box that differs in its last bit is a
  * different line (#146). */
 function hitBounds(name: string, layout: string, orientation: string, width: number, height: number): string {
-  const g = BarChartLayout.solve(SERIES, ALL, CATEGORIES.categories.length, layout, orientation, new ValueAxis(), width, height);
-  const slack = BarChartLayout.hitSlack;
+  const g = BarChartLayout$solve(SERIES, ALL, CATEGORIES.categories.length, layout, orientation, new ValueAxis(), width, height);
+  const slack = BarChartLayout$hitSlack;
   const lines = [`== ${name} ==`];
   for (const b of g.bars) {
     const box = b.box;
@@ -84,7 +86,7 @@ function scenario(
   width: number,
   height: number,
 ): string {
-  const g = BarChartLayout.solve(
+  const g = BarChartLayout$solve(
     SERIES,
     visible,
     CATEGORIES.categories.length,
@@ -129,16 +131,16 @@ describe('bar chart layout parity (C# BarChartTests cross-pin)', () => {
   });
 
   it('snaps the value axis to the same clean ticks', () => {
-    const t = ValueScale.nice(0, 21, 5);
+    const t = ValueScale$nice(0, 21, 5);
     expect([t.min, t.max, t.step, t.count]).toEqual([0, 25, 5, 6]);
-    const small = ValueScale.nice(0, 0.7, 5);
+    const small = ValueScale$nice(0, 0.7, 5);
     expect([small.min, small.max, fmt(small.step)]).toEqual([0, 0.8, '0.2']);
-    const negative = ValueScale.nice(-3, 21, 5);
+    const negative = ValueScale$nice(-3, 21, 5);
     expect([negative.min, negative.max, negative.step]).toEqual([-5, 25, 5]);
   });
 
   it('answers the pointer against the same rectangles', () => {
-    const g = BarChartLayout.solve(
+    const g = BarChartLayout$solve(
       SERIES,
       ALL,
       4,
@@ -150,18 +152,18 @@ describe('bar chart layout parity (C# BarChartTests cross-pin)', () => {
     );
     const first = g.bars[0].box;
     expect(
-      BarChartLayout.hitTest(g, first.x + first.width / 2, first.y + first.height / 2),
+      BarChartLayout$hitTest(g, first.x + first.width / 2, first.y + first.height / 2),
     ).toBe(0);
     // The hit area reaches past the paint by the slack, and no further.
-    expect(BarChartLayout.hitTest(g, first.x - BarChartLayout.hitSlack, first.y + 1)).toBe(0);
-    expect(BarChartLayout.hitTest(g, -20, -20)).toBe(-1);
+    expect(BarChartLayout$hitTest(g, first.x - BarChartLayout$hitSlack, first.y + 1)).toBe(0);
+    expect(BarChartLayout$hitTest(g, -20, -20)).toBe(-1);
 
     // THE EDGE ITSELF. The hit area is inflated to forgive a pointer, so the line it was inflated
     // TO belongs to the target — inclusive, unlike a half-open containment, which is right for
     // tiling and wrong here. Measured on the C# side when a refactor reached for the neighbouring
     // word: at the shared edge the half-open version handed the pointer to the NEXT bar.
-    const slack = BarChartLayout.hitSlack;
-    expect(BarChartLayout.hitTest(g, first.x + first.width + slack, first.y + 1)).toBe(0);
-    expect(BarChartLayout.hitTest(g, first.x - slack, first.y - slack)).toBe(0);
+    const slack = BarChartLayout$hitSlack;
+    expect(BarChartLayout$hitTest(g, first.x + first.width + slack, first.y + 1)).toBe(0);
+    expect(BarChartLayout$hitTest(g, first.x - slack, first.y - slack)).toBe(0);
   });
 });

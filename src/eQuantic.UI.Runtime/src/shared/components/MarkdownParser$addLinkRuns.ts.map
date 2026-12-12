@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "MarkdownParser$addLinkRuns.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/MarkdownParser.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA6dI;IAEI;IACA;QAEI;QAAA;QACA;;IAEJ;QAEI;QACA"
+}
