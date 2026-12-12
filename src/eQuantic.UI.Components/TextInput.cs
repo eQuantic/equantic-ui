@@ -148,7 +148,6 @@ public sealed class TextInput : StatefulComponent
     /// </summary>
     public Action<bool>? OnFocusChanged { get; private set; }
 
-
     public override void AdoptConfig(UiComponent next)
     {
         if (next is not TextInput fresh) return;
