@@ -41,10 +41,9 @@ public sealed class FocusScreen : StatefulComponent
         var shown = Enumerable.Range(0, Cities.Length).Where(Matches).ToArray();
 
         VisualNode results = Column(gap: Space.S2, children: [.. shown.Select(Result)]);
-        // Written with `new`: the `Shortcut` factory takes no `focusScoped` yet (#2074).
-        results = new Shortcut(results, KeyChord.ArrowDown, () => Step(forward: true)) { FocusScoped = true };
-        results = new Shortcut(results, KeyChord.ArrowUp, () => Step(forward: false)) { FocusScoped = true };
-        results = new Shortcut(results, KeyChord.Escape, _field.RequestFocus) { FocusScoped = true };
+        results = Shortcut(results, KeyChord.ArrowDown, () => Step(forward: true), focusScoped: true);
+        results = Shortcut(results, KeyChord.ArrowUp, () => Step(forward: false), focusScoped: true);
+        results = Shortcut(results, KeyChord.Escape, _field.RequestFocus, focusScoped: true);
 
         return Box(new BoxStyle
         {

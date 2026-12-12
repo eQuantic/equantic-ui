@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CodeCompletionView$documentation.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/CodeCompletionView.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAwZI;IAGI;IAAA,6GAA6D;IAC7D;IACA;IAEA;IAUA;IACA;QAEI;QACA;;QAIA;QACA;;IAEJ"
+}

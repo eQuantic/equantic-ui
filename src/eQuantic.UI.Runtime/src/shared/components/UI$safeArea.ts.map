@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "UI$safeArea.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/UI.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAmUI;IACI"
+}

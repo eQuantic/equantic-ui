@@ -178,7 +178,7 @@ internal sealed class FirstReleases
 
     private static string Git(string root, params string[] arguments)
     {
-        var (exitCode, output, error) = ChildProcess.Run("git", arguments, Deadline, root);
+        var (exitCode, output, error) = ChildProcess.Git(arguments, Deadline, root);
         exitCode.Should().Be(0, $"git {string.Join(' ', arguments)} must answer: {error}");
         return output;
     }

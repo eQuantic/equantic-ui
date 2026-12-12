@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "MenuPanel$build.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/MenuPanel.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAgBI;IAGI;IAGA;IAEA;IACA;QAEI;QACA;QAEA;QAMA;QAGA;QAAA,mCACI;YAGA;YAAA,iCACI;YAKJ;;QAGJ;QAeA;;IAcJ"
+}

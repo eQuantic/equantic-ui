@@ -104,11 +104,7 @@ public class WithExpressionStrategy : IConversionStrategy
         && named.InstanceConstructors.Any(constructor =>
             constructor is { Parameters.Length: 0, DeclaredAccessibility: Accessibility.Public });
 
-    private static bool IsRuntimeVocabulary(ITypeSymbol type)
-    {
-        var ns = type.ContainingNamespace?.ToDisplayString() ?? string.Empty;
-        return Services.RuntimeProvidedTypeScanner.IsVocabularyNamespace(ns);
-    }
+    private static bool IsRuntimeVocabulary(ITypeSymbol type) => type.IsVocabulary();
 
     public int Priority => 10;
 }

@@ -10,18 +10,14 @@
     "EQ_UPDATE_README_CAPTURES=1 on that test. Recording alone makes the guard pass over a picture",
     "that still shows the old screen.",
     "",
-    "A new picture gets an entry here by hand: its target and the files its screen is written in."
+    "A new picture gets an entry here by hand: its target and the files its screen is written in.",
+    "",
+    "A picture may move only with a still of its own, named by `still`, which every package's readme shows",
+    "in its place: nuget.org gives an animated image no control to stop it (WCAG 2.2.2), and GitHub does.",
+    "hero.gif, the tour of the four platforms, is not a capture-readme.sh target: it was put together from",
+    "the samples below by hand, and hero.png is a frame of each of its four parts, two by two (#2200)."
   ],
   "captures": {
-    "web-dashboard.png": {
-      "target": "web",
-      "sources": {
-        "samples/DefaultUIDashboard/Program.cs": "2bda46a0e8b8c4e2982d97a00f0fcea61f4efa179bf053db9f534110cfe89268",
-        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "ec99d64e35cfe67e5061148a672609d1a567d3ac2412d60122dfee41adaeb43d",
-        "samples/DefaultUIDashboard/Screens/ConsoleData.cs": "abcb0a957c3823167118ea3f6ea2f100dc9e0aab969910388f3e3d4c4c91403e",
-        "samples/DefaultUIDashboard/Screens/PaymentsPage.cs": "85d4eb4e76de9c88b6cf341b6cc3142053cf13f111d970e1db8006b4028d1ab1"
-      }
-    },
     "web-charts.png": {
       "target": "web",
       "sources": {
@@ -51,7 +47,7 @@
       "sources": {
         "samples/PhotonDesktop/Program.cs": "972c1b415b814a300974f6d32b4857d0990f8d64be15cadbad8e9a77128f1d6d",
         "samples/PhotonDesktop/Studio/StudioShell.cs": "7da8d62b94593fe1de5042d59735168ff3fd3f533dfdb4a96b45ee92c3ca3c09",
-        "samples/PhotonDesktop/Studio/Gallery.cs": "d16121a3989bb8817161321354f8422a9c05f00f380cddf4c828be152f851060"
+        "samples/PhotonDesktop/Studio/Gallery.cs": "03769bbb7b20dce4210fa6cdbf64f94c0ff4bf843758c6c45247df9128a2b5e0"
       }
     },
     "desktop-gallery-light.png": {
@@ -59,7 +55,7 @@
       "sources": {
         "samples/PhotonDesktop/Program.cs": "972c1b415b814a300974f6d32b4857d0990f8d64be15cadbad8e9a77128f1d6d",
         "samples/PhotonDesktop/Studio/StudioShell.cs": "7da8d62b94593fe1de5042d59735168ff3fd3f533dfdb4a96b45ee92c3ca3c09",
-        "samples/PhotonDesktop/Studio/Gallery.cs": "d16121a3989bb8817161321354f8422a9c05f00f380cddf4c828be152f851060"
+        "samples/PhotonDesktop/Studio/Gallery.cs": "03769bbb7b20dce4210fa6cdbf64f94c0ff4bf843758c6c45247df9128a2b5e0"
       }
     },
     "ios-home.png": {
@@ -92,6 +88,24 @@
     "android-cards.png": {
       "target": "android",
       "sources": {
+        "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
+        "samples/WalletMobile/WalletApp.cs": "6f7ffd711a0d05d2704ef0a0b285b494245944a4b4399c87b1680aa2244cb632",
+        "samples/WalletMobile/WalletData.cs": "2aa75cac4f7b755ed1747b1596db4b06c417cc2c6ebb0580abdc1e1d820b5ae7",
+        "samples/WalletMobile/WalletLedger.cs": "fa8929ceff492bab8e27a905fcc0d201a0c6bf0dc9b6d5cb19352507f087f6bf"
+      }
+    },
+    "hero.gif": {
+      "target": "tour",
+      "still": "hero.png",
+      "sources": {
+        "samples/DefaultUIDashboard/Program.cs": "2bda46a0e8b8c4e2982d97a00f0fcea61f4efa179bf053db9f534110cfe89268",
+        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "ec99d64e35cfe67e5061148a672609d1a567d3ac2412d60122dfee41adaeb43d",
+        "samples/DefaultUIDashboard/Screens/ConsoleData.cs": "abcb0a957c3823167118ea3f6ea2f100dc9e0aab969910388f3e3d4c4c91403e",
+        "samples/DefaultUIDashboard/Screens/PaymentsPage.cs": "85d4eb4e76de9c88b6cf341b6cc3142053cf13f111d970e1db8006b4028d1ab1",
+        "samples/DefaultUIDashboard/Screens/ChartsScreen.cs": "991dc99192c2e18b181424fbe3e260262387b8e02ed84d50cb120aeef8ad01c3",
+        "samples/PhotonDesktop/Program.cs": "972c1b415b814a300974f6d32b4857d0990f8d64be15cadbad8e9a77128f1d6d",
+        "samples/PhotonDesktop/Studio/StudioShell.cs": "7da8d62b94593fe1de5042d59735168ff3fd3f533dfdb4a96b45ee92c3ca3c09",
+        "samples/PhotonDesktop/Studio/Gallery.cs": "03769bbb7b20dce4210fa6cdbf64f94c0ff4bf843758c6c45247df9128a2b5e0",
         "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
         "samples/WalletMobile/WalletApp.cs": "6f7ffd711a0d05d2704ef0a0b285b494245944a4b4399c87b1680aa2244cb632",
         "samples/WalletMobile/WalletData.cs": "2aa75cac4f7b755ed1747b1596db4b06c417cc2c6ebb0580abdc1e1d820b5ae7",

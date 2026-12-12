@@ -394,6 +394,22 @@ public class TypeScriptEmitter
         set => _converter.SymbolsAreAuthoritative = value;
     }
 
+    /// <summary>The runtime's manifest (<c>runtime.modules.json</c>), when the build was handed one: each name the
+    /// runtime provides is imported from the module of its set that exports it (#2196). Null imports every such name
+    /// from <c>@equantic/runtime</c>.</summary>
+    internal Services.RuntimeModules? RuntimeModules { get; set; }
+
+    private RuntimeImports? _runtimeImports;
+
+    /// <summary>
+    /// The imports of <paramref name="names"/> from the runtime, each from the module that exports it. A name of a
+    /// transpiled twin the manifest lacks is refused at <paramref name="at"/>, which is where the page would have
+    /// failed to load.
+    /// </summary>
+    internal IReadOnlyList<JsImport> RuntimeImportsOf(IEnumerable<string> names, SyntaxNode? at) =>
+        (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => ProjectCompilation)).Of(names,
+            name => { if (at is not null) _converter.Report(at, ConversionSeverity.Error, "EQ0003", RecordTypeEmitter.RuntimeSetRefusal(name)); });
+
     /// <summary>Forwarded to the converter — see <see cref="CSharpToJsConverter.ProjectCompilation"/>.</summary>
     internal Compilation? ProjectCompilation
     {
@@ -566,6 +582,25 @@ public class TypeScriptEmitter
                     EmitHydrationMap(c, HydrationManifest.Of(componentSymbol, classModel.Compilation));
                 }
 
+                // Computed/get-set/static properties, the statics that initialize in order and the
+                // indexers are members of the twin on EVERY path (#1513): written only for a concrete
+                // component, an abstract base's indexer and statics and a primitive's indexer and bodied
+                // properties reached no twin. Auto-props flow through the base Object.assign(props).
+                EmitComponentProperties(component, c, slots);
+                if (orderedStatics)
+                {
+                    component.UsedHelpers.Add(Eq.Import);
+                    foreach (var member in TypeInitializer.Members(component.ClassSyntax!, component.Name, initializedStatics,
+                                 _converter, Lowering, TypeAnnotations, _converter.Layout))
+                        c.Member(member, member.Origin?.Member);
+                }
+                if (component.ClassSyntax is { } indexed)
+                {
+                    _converter.SetCurrentClass(component.Name);
+                    foreach (var indexer in indexed.TwinMembers().OfType<IndexerDeclarationSyntax>())
+                        EmitIndexer(indexer, c);
+                }
+
                 if (component.IsPrimitive)
                 {
                     // Remove field declarations for primitives.
@@ -683,23 +718,6 @@ public class TypeScriptEmitter
                     || component.Methods.Count > 0 || component.Properties.Count > 0
                     || component.Constructors.Count > 0)
                 {
-                    // Computed/get-set/static properties become real TS members (auto-props flow through
-                    // the base Object.assign(props) instead).
-                    EmitComponentProperties(component, c, slots);
-                    if (orderedStatics)
-                    {
-                        component.UsedHelpers.Add(Eq.Import);
-                        foreach (var member in TypeInitializer.Members(component.ClassSyntax!, component.Name, initializedStatics,
-                                     _converter, Lowering, TypeAnnotations, _converter.Layout))
-                            c.Member(member, member.Origin?.Member);
-                    }
-                    if (component.ClassSyntax is { } indexed)
-                    {
-                        _converter.SetCurrentClass(component.Name);
-                        foreach (var indexer in indexed.TwinMembers().OfType<IndexerDeclarationSyntax>())
-                            EmitIndexer(indexer, c);
-                    }
-
                     // Constructor: assign positional params, apply auto-property defaults (only when a prop
                     // wasn't supplied — the base ctor's Object.assign runs first), then run the C# ctor body.
                     var ctorDef = component.Constructors.OrderByDescending(ct => ct.Parameters.Count).FirstOrDefault();
@@ -1266,7 +1284,8 @@ public class TypeScriptEmitter
 
         // Create a temporary builder for imports only
         var imports = new List<JsImport>();
-        imports.Add(new JsImport(coreImports.Where(referenced.Contains).ToList(), "@equantic/runtime"));
+        imports.AddRange(RuntimeImportsOf(coreImports.Where(referenced.Contains).ToList(),
+            component.ClassSyntax ?? (SyntaxNode?)component.SyntaxTree?.GetRoot()));
 
         // Import user types that we actually emit as their own module: UI components AND data records
         // (each gets a generated .ts file). The set is discovered by scanning the project — no fixed
@@ -2211,20 +2230,6 @@ public class TypeScriptEmitter
         foreach (var member in Lowering.Indexer(indexer, DeclaredType)) c.Member(member, member.Origin?.Member ?? indexer);
     }
 
-    /// <summary>A vocabulary default the class takes from the interface's ASSEMBLY, where eqc has no
-    /// body to convert: the twin delegates to the runtime's copy, which the runtime import brings in.</summary>
-    private void EmitDelegatedDefault(ISymbol implementation, TypeScriptCodeBuilder.ClassBuilder c)
-    {
-        var (name, parameters, call) = DefaultInterfaceMembers.Delegation(implementation);
-        _converter.UsedRuntimeTypes.Add(implementation.ContainingType.Name);
-        var body = JsStatement.Block([JsStatement.Return(JsExpr.Callish(call))]);
-        if (implementation is IMethodSymbol)
-            c.Member(JsClassMember.Method("", name, "",
-                string.Join(", ", parameters.Select(parameter => TypeAnnotations ? $"{parameter}: any" : parameter)), "", body));
-        else
-            c.Member(JsClassMember.Getter("", name, "", body));
-    }
-
     /// <summary>The declarations of the defaults a class takes (see <see cref="EmitInheritedDefaults"/>),
     /// for the scans that decide the module's imports: a default names types its class never does.</summary>
     private IEnumerable<MemberDeclarationSyntax> InheritedDeclarations(TypeDeclarationSyntax? declaration) =>
@@ -2237,48 +2242,42 @@ public class TypeScriptEmitter
     /// The DEFAULT INTERFACE MEMBERS the class relies on (#414), written into its twin: JavaScript
     /// has no interface to hold them, so a class that did not declare one had no such member at all,
     /// and <c>PlainTextLanguage</c>'s twin answered <c>rules</c> with undefined. Each body converts
-    /// under its interface's file, where its names resolve. A default the transpiler cannot read,
-    /// because its interface is compiled into a referenced assembly the runtime does not carry, refuses the class (EQ1008).
+    /// under its interface's file, where its names resolve, through the one dispatch both emitters share
+    /// (<see cref="DefaultMemberWriter"/>).
     /// </summary>
     private void EmitInheritedDefaults(TypeDeclarationSyntax? declaration, TypeScriptCodeBuilder.ClassBuilder c)
     {
-        if (declaration is null || ModelFor(declaration) is not { } model
-            || model.GetDeclaredSymbol(declaration) is not INamedTypeSymbol self)
-            return;
-        foreach (var (implementation, member, _) in DefaultInterfaceMembers.Of(self, model.Compilation))
+        if (declaration is not null) new ClassDefaults(this, c).WriteAll(declaration);
+    }
+
+    /// <summary>The defaults a class or a component takes, written as its own members are.</summary>
+    private sealed class ClassDefaults(TypeScriptEmitter emitter, TypeScriptCodeBuilder.ClassBuilder c)
+        : DefaultMemberWriter(emitter._converter, emitter.ModelFor)
+    {
+        protected override void Method(MethodDeclarationSyntax method) => emitter.EmitClassMethod(method, c, asStatic: false);
+
+        protected override void Property(PropertyDeclarationSyntax property)
         {
-            if (member is not null && ModelFor(member) is { } memberModel
-                && DefaultInterfaceMembers.InterfaceStaticIn(member, memberModel) is { } reached)
-            {
-                _converter.Report(declaration, ConversionSeverity.Error, "EQ1008",
-                    DefaultInterfaceMembers.Homeless(self, implementation, reached));
-                continue;
-            }
-            switch (member)
-            {
-                case PropertyDeclarationSyntax property when property.ExpressionBody != null
-                    || property.AccessorList?.Accessors.Any(a => a.Body != null || a.ExpressionBody != null) == true:
-                    _converter.InFileOf(property, () =>
-                    {
-                        EmitGetter(property, c, "");
-                        EmitSetter(property, c, "");
-                    });
-                    break;
-                case MethodDeclarationSyntax method when method.Body != null || method.ExpressionBody != null:
-                    _converter.InFileOf(method, () => EmitClassMethod(method, c, asStatic: false));
-                    break;
-                // A default indexer, as the class's own is written (#427).
-                case IndexerDeclarationSyntax indexer:
-                    _converter.InFileOf(indexer, () => EmitIndexer(indexer, c));
-                    break;
-                case null when DefaultInterfaceMembers.RuntimeCarries(implementation.ContainingType):
-                    EmitDelegatedDefault(implementation, c);
-                    break;
-                default:
-                    _converter.Report(declaration, ConversionSeverity.Error, "EQ1008",
-                        DefaultInterfaceMembers.Unreadable(self, implementation));
-                    break;
-            }
+            emitter.EmitGetter(property, c, "");
+            emitter.EmitSetter(property, c, "");
+        }
+
+        protected override void Indexer(IndexerDeclarationSyntax indexer) => emitter.EmitIndexer(indexer, c);
+
+        protected override void Event(EventDeclarationSyntax e)
+        {
+            foreach (var member in emitter.Lowering.EventAccessors(e, emitter.DeclaredType, asStatic: false))
+                c.Member(member, member.Origin?.Member);
+        }
+
+        protected override void Delegated(ISymbol implementation, string name, IReadOnlyList<string> parameters, string call)
+        {
+            var body = JsStatement.Block([JsStatement.Return(JsExpr.Callish(call))]);
+            if (implementation is IMethodSymbol)
+                c.Member(JsClassMember.Method("", name, "",
+                    string.Join(", ", parameters.Select(parameter => emitter.TypeAnnotations ? $"{parameter}: any" : parameter)), "", body));
+            else
+                c.Member(JsClassMember.Getter("", name, "", body));
         }
     }
 
@@ -2731,7 +2730,7 @@ public class TypeScriptEmitter
     /// </para>
     /// </summary>
     internal static string? VocabularyUnionFor(ITypeSymbol type) =>
-        RuntimeProvidedTypeScanner.IsVocabularyNamespace(type.ContainingNamespace?.ToDisplayString() ?? "")
+        type.IsVocabulary()
             ? UnionName(type.Name)
             : null;
 
@@ -2834,11 +2833,10 @@ public class TypeScriptEmitter
         {
             if (_semanticModel.GetSymbolInfo(entry.Type).Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class } resolved)
                 continue;
-            var space = resolved.ContainingNamespace?.ToDisplayString() ?? "";
-            if (!RuntimeProvidedTypeScanner.IsVocabularyNamespace(space)) return false;
+            if (!resolved.IsVocabulary()) return false;
             // Hand-written: through the runtime, always. Transpiled, by its namespace (the code editor's engine,
             // `CurlyBraceLanguage`) or by its mark: a sibling of the runtime's own modules, and the runtime's to any other.
-            if (!RuntimeProvidedTypeScanner.IsTranspiledNamespace(space)
+            if (!resolved.IsTranspiledRuntime()
                 && !resolved.GetAttributes().Any(a => a.AttributeClass?.Name == "TwinIsTranspiledAttribute"))
                 return true;
             return _semanticModel.GetDeclaredSymbol(cls) is not INamedTypeSymbol { } self || !self.IsRuntimeProvided();
@@ -3001,6 +2999,82 @@ public class TypeScriptEmitter
         EmitClassModule(cls, semanticModel, asStatic: true);
 
     /// <summary>
+    /// The module of ONE member of a static class that crosses as functions (<see cref="StaticFunctions"/>, #2196):
+    /// <c>export function Class$method(…) { … }</c>, or <c>export const Class$name = …;</c> for a constant. It imports
+    /// what that member names and nothing the rest of its class does, so a page that calls one factory of the
+    /// declarative surface reaches that factory alone. The class around it is gone: a call to the method is the call
+    /// of the function, which every call and method group the model binds to it writes (<see cref="StaticFunctions.Reach"/>).
+    /// </summary>
+    /// <param name="name">The function's name, which is its module's (<see cref="StaticFunctions.FunctionName"/>).</param>
+    /// <param name="member">The method, or the declarator of the constant.</param>
+    /// <param name="semanticModel">The model of the member's file.</param>
+    public string EmitStaticFunctionModule(string name, SyntaxNode member, SemanticModel? semanticModel)
+    {
+        BeginModule(semanticModel, name);
+        var owner = member.Ancestors().OfType<ClassDeclarationSyntax>().First();
+        _converter.SetCurrentClass(owner.TwinTypeName());
+        var builder = new TypeScriptCodeBuilder { TypeAnnotations = TypeAnnotations, Layout = _converter.Layout };
+        switch (member)
+        {
+            case MethodDeclarationSyntax method:
+                if (Lowering.Method(method, asStatic: true, DeclaredType, returns: TupleReturn, function: name) is { } function)
+                    builder.Declare(function with { Origin = new JsOrigin(method) });
+                break;
+            case VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax declaration } constant:
+                var value = constant.Initializer is { } given ? StaticValue(given, declaration.Type) : DefaultOf(declaration.Type);
+                builder.Declare(JsClassMember.Field("export const ", name, Annotation(DeclaredType(declaration.Type)), value)
+                    with { Origin = new JsOrigin(constant) });
+                break;
+        }
+        var emitted = builder.ToString();
+        // The mappings were recorded against the module's own text, as a class module's are.
+        _builder = builder;
+
+        // What the member names: the runtime's types the scan and the conversion found, the enum unions, the value
+        // types .NET names, and then the app's and the referenced projects' modules, each only where the text
+        // names it. A class module imports what its whole class names, which is what this is for.
+        var core = new HashSet<string>(_converter.UsedHelpers);
+        var runtimeProvided = new HashSet<string>();
+        var referencedEnums = new HashSet<string>();
+        var hostOnlyInSignatures = new Dictionary<string, SyntaxNode>();
+        if (semanticModel != null)
+            Services.RuntimeProvidedTypeScanner.Collect(member, semanticModel, asComponent: false, runtimeProvided,
+                referencedEnums, appTypes: null, hostOnly: hostOnlyInSignatures);
+        if (_dependencyResolver != null && (semanticModel == null || _converter.ProjectCompilation is null))
+            runtimeProvided.UnionWith(_dependencyResolver.GetRuntimeProvidedTypes());
+        runtimeProvided.UnionWith(_converter.UsedRuntimeTypes);
+        foreach (var (named, at) in hostOnlyInSignatures)
+            _converter.Report(at, ConversionSeverity.Error, "EQ2010", CodeGen.Extensions.HostOnlySymbolExtensions.Message(named));
+        runtimeProvided.Remove(name);
+        SeedEnumUnions(emitted, semanticModel?.Compilation, runtimeProvided);
+        foreach (var compat in RuntimeValueTypes) runtimeProvided.Add(compat);
+        runtimeProvided.Add(Eq.Import);
+        runtimeProvided.RemoveWhere(referenced => !NamedIn(emitted, referenced));
+        core.UnionWith(runtimeProvided);
+        var imports = new List<JsImport>();
+        if (core.Count > 0) imports.AddRange(RuntimeImportsOf(core.ToList(), member));
+        foreach (var t in CollectComponentTypesFromNode(member, asComponent: false, new HashSet<string> { name })
+                     .Concat(_converter.UsedAppTypes).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+        {
+            var ct = t.Trim().TrimEnd('?');
+            if (ct.Contains('<')) ct = ct.Split('<')[0];
+            if (ct.Contains('.')) ct = ct.Substring(ct.LastIndexOf('.') + 1);
+            if (string.IsNullOrEmpty(ct) || ct == name || ct == "HtmlNode"
+                || NonImportableTypes.Contains(ct) && !NamesAppType(ct, member)) continue;
+            if (runtimeProvided.Contains(ct) || referencedEnums.Contains(ct)) continue;
+            if (NamedIn(emitted, ct)
+                && (_dependencyResolver?.IsModule(ct) == true
+                    || _dependencyResolver is null && ModulesFor(semanticModel)?.IsModule(ct) == true
+                    || Referenced.IsModule(ct)))
+                imports.Add(new JsImport([ct], $"./{ct}"));
+            else if (!Referenced.IsModule(ct)) ReportIfKeptOut(ct, member);
+        }
+        var module = new JsModule(imports, builder.ToString());
+        builder.ShiftMappings(JsModuleWriter.BodyLine(module));
+        return JsModuleWriter.Write(module);
+    }
+
+    /// <summary>
     /// An interface's twin (#1878): a module holding <c>export interface</c>, each member under the name the twin of a class
     /// implementing it gives it and with the type an annotation writes, <c>readonly</c> where the property has no setter,
     /// so a type parameter's constraint can name it (<c>T extends IShaped</c>). Beside it a value of the same name, as a
@@ -3048,7 +3122,7 @@ public class TypeScriptEmitter
         runtimeProvided.RemoveWhere(referenced => !NamedIn(emitted, referenced));
         var imports = new List<JsImport>();
         if (runtimeProvided.Count > 0)
-            imports.Add(new JsImport(runtimeProvided.OrderBy(n => n, StringComparer.Ordinal).ToList(), "@equantic/runtime"));
+            imports.AddRange(RuntimeImportsOf(runtimeProvided.OrderBy(n => n, StringComparer.Ordinal).ToList(), face));
         foreach (var t in CollectComponentTypesFromNode(face, asComponent: false, new HashSet<string> { name })
                      .Concat(_converter.UsedAppTypes).Distinct().OrderBy(x => x, StringComparer.Ordinal))
         {
@@ -3190,7 +3264,7 @@ public class TypeScriptEmitter
         runtimeProvided.Add(Eq.Import);
         runtimeProvided.RemoveWhere(referenced => !NamedIn(emitted, referenced));
         core.UnionWith(runtimeProvided);
-        if (core.Count > 0) imports.Add(new JsImport(core.ToList(), "@equantic/runtime"));
+        if (core.Count > 0) imports.AddRange(RuntimeImportsOf(core.ToList(), cls));
         // The base class is imported whether or not the syntax scanner noticed it: `extends` is the
         // one reference that must resolve before this module's first statement runs.
         if (baseName is not null && !baseThroughTheRuntime) imports.Add(new JsImport([baseName], $"./{baseName}"));

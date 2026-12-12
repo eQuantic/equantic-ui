@@ -1,4 +1,5 @@
-import { $FocusRequestKindValue, FocusNode } from "../runtime-exports";
+import { $FocusRequestKindValue } from "../runtime-exports";
+import { FocusNode } from "./FocusNode";
 
 export class FocusRequest {
     constructor(kind: $FocusRequestKindValue, node: FocusNode, ticket: number, chained: boolean = false, from: any = null) {

@@ -1,4 +1,4 @@
-import { FocusNode } from "../runtime-exports";
+import { FocusNode } from "./FocusNode";
 
 export class FocusEvent {
     constructor(node: FocusNode, hasFocus: boolean, focusChanged: boolean) {

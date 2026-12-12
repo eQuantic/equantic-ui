@@ -261,9 +261,9 @@ public class WrapperLayoutTransparencyTests
     [Fact]
     public void TheBrowsersFills_WalksEveryTransparentWrapper()
     {
-        var lowering = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "eQuantic.UI.Runtime", "src", "shared", "lowering.ts"));
+        var lowering = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "eQuantic.UI.Runtime", "src", "shared", "lowering", "containers.ts"));
         var start = lowering.IndexOf("function fills(node: VisualNodeValue)", StringComparison.Ordinal);
-        start.Should().BeGreaterThan(0, "lowering.ts declares the browser's fills");
+        start.Should().BeGreaterThan(0, "lowering/containers.ts declares the browser's fills");
         var end = lowering.IndexOf("default:", start, StringComparison.Ordinal);
         var walked = System.Text.RegularExpressions.Regex.Matches(lowering[start..end], @"case '([A-Za-z]+)':")
             .Select(match => match.Groups[1].Value)
@@ -291,9 +291,9 @@ public class WrapperLayoutTransparencyTests
     [Fact]
     public void TheBrowsersLayerCore_SeesThroughEveryTransparentWrapper_AndNothingElse()
     {
-        var lowering = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "eQuantic.UI.Runtime", "src", "shared", "lowering.ts"));
+        var lowering = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "eQuantic.UI.Runtime", "src", "shared", "lowering", "containers.ts"));
         var start = lowering.IndexOf("function layerCore(node: VisualNodeValue)", StringComparison.Ordinal);
-        start.Should().BeGreaterThan(0, "lowering.ts declares the browser's layerCore");
+        start.Should().BeGreaterThan(0, "lowering/containers.ts declares the browser's layerCore");
         var end = lowering.IndexOf("default:", start, StringComparison.Ordinal);
         var walked = System.Text.RegularExpressions.Regex.Matches(lowering[start..end], @"case '([A-Za-z]+)':")
             .Select(match => match.Groups[1].Value)

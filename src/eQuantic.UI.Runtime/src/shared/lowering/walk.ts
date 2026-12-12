@@ -1,0 +1,545 @@
+/**
+ * The walk: what belongs to the walk and to no node kind. `lowerVisualNode` and `relowerBuilt` are its two doors,
+ * `lowerNode` the funnel every node passes through (`decorate`, the lowered records, the naming walk's settle), and
+ * `walkState` the ambient state a parent sets around its children. It imports no family: the strategy of a kind is
+ * found through the registry.
+ */
+
+import { adoptServerStateFor, awaitsServerState, componentIdentity, nextTree, runLoweringWalk } from '../../core/component';
+import { assertNever } from '../../utils/assert-never';
+import { Dictionary, plainBag } from '../../utils/dictionary';
+import type { HtmlNode, RenderContext } from '../../core/types';
+import { describeComponentFailure, reportComponentFailure, setFailureRenderer } from '../component-boundary';
+import { getActivePass, setRootLowering, setRootRelowering, type Relowered, type SubtreePatch } from '../element-roots';
+import { ElementFrame } from '../element-frame';
+import type { BuildOwner } from '../components/BuildOwner';
+import type { Element as Position } from '../components/Element';
+import { liveOwner as makeLiveOwner, structuralOwner as makeStructuralOwner } from '../element-engine';
+import { adaptiveWindowWidth, documentHoldsEveryArm } from '../adaptive-window';
+import type { VisualNode } from '../vocabulary';
+import { ambientLoweringContext, getPhotonTheme, photonComponentContext } from '../photon-context';
+import { beginParts, inPartsWalk, otherLowered } from '../naming-parts';
+import { adaptiveGateOpen, atomizeEntries, hashDeclaration } from '../style-atomizer';
+import type { VisualNodeValue } from '../nodes';
+import { collectBuilds, declarerAmong, lowerRecorded, patchableAt, replay, type LoweredRecord } from '../lowered-records';
+import { strategyOf, type LoweringContext } from './registry';
+
+/**
+ * The contained failure as DOM — for the seams that own a whole tree rather than a node inside one:
+ * a PAGE whose own build throws has no parent to contain it, and without this the mount throws and
+ * the root is never written, which is the white screen itself.
+ */
+export function renderContainedFailure(componentName: string, error: unknown): HtmlNode {
+  reportComponentFailure(componentName, error);
+  const theme = getPhotonTheme();
+  return lowerVisualNode(describeComponentFailure(componentName, error, theme), {
+    textPrimary: theme.textPrimary,
+  });
+}
+
+/**
+ * The context a component builds with: the one the lowering was handed, or the ambient one when it was
+ * handed none. A component with or without state builds here, and the stateless one used to render
+ * itself with the ambient context, so a lowering called with a bare context still builds it as before.
+ */
+function componentContextOf(context: LoweringContext): unknown {
+  return context.componentContext ?? photonComponentContext();
+}
+
+/**
+ * The frame the lowering reads positions from. Every lowering of a vocabulary tree builds one
+ * (`lowerVisualNode`), so a node that reaches here without one was handed to the lowering some other
+ * way, and nothing can say what it built.
+ */
+export function frameOf(context: LoweringContext): ElementFrame {
+  const frame = context.frame;
+  if (!frame) throw new Error('A component was lowered outside a frame of the tree that built it.');
+  return frame;
+}
+
+/**
+ * Shows `layer` in the deferred slot of `holder`'s position, so the owner builds what it holds now
+ * (C# `ElementFrame.Show`). The web shows a layer whenever it lowers one: a layer kept mounted while
+ * closed, for its motion, is shown too.
+ */
+export function showLayer(holder: VisualNodeValue, layer: VisualNodeValue, context: LoweringContext): VisualNodeValue {
+  return (frameOf(context).show(holder, layer as unknown as VisualNode) as unknown as VisualNodeValue);
+}
+
+/**
+ * How many components may stand inside one another before the walk is taken for one that never
+ * ends: the C# boundary's bound (`ComponentBoundary.MaxDepth`), read from the element tree's depth as
+ * it is there. A cycle is infinite, so it exceeds any bound, and sixty-four is several times the
+ * deepest thing anybody composes.
+ */
+const MAX_COMPONENT_DEPTH = 64;
+
+/**
+ * The tree each owner builds, as the walk in flight counted it (`r0`, `r1`, …, `nextTree`): the order
+ * the render lowers its trees in, which is the order the server draws them in too.
+ */
+const treeOfOwner = new WeakMap<BuildOwner, string>();
+
+/**
+ * The key the server names a component's data by (the C# `ElementFrame.KeyOf`): the tree it stands
+ * in, its type, and the slots from that tree's root down to its position (`Element.slotsBelow`). Null
+ * for an owner no lowering counted, which builds nothing the server drew.
+ */
+function serverDataKey(component: object, owner: BuildOwner): string | null {
+  const tree = treeOfOwner.get(owner);
+  const position = owner.building;
+  if (tree === undefined || position === null) return null;
+  return `${tree}/${componentIdentity(component)}@${position.slotsBelow(0)}`;
+}
+
+/**
+ * How a component builds in the browser: the callback every owner the lowering makes is handed (the
+ * C# `ComponentBoundary.BuildAtDepth` twin, with the browser's server data in front of it).
+ *
+ * THE SERVER'S DATA FIRST: what the server loaded for the component arrives keyed by where it stands
+ * (`serverDataKey`), and has to land before `build` reads the field defaults. Both sides read that key
+ * off the position, so the order either side built in does not enter it, nor which arm of an adaptive
+ * node a window resolves. Every build of a fresh instance asks, a stateless one handed anew at a kept
+ * position included; a kept instance took what it was owed when it mounted (`adoptServerStateFor`).
+ *
+ * THEN THE BOUNDARY: a component's throw costs its own subtree, which draws the failure, and nothing
+ * else. A chain of components that never reaches an ordinary node is contained the same way.
+ */
+function buildComponent(
+  component: UiComponentLike,
+  context: unknown,
+  depth: number,
+  owner: BuildOwner,
+): VisualNodeValue {
+  if (awaitsServerState(component)) {
+    const key = serverDataKey(component, owner);
+    if (key !== null) adoptServerStateFor(component, key);
+  }
+  const name = component.constructor?.name ?? 'Component';
+  try {
+    if (depth >= MAX_COMPONENT_DEPTH) {
+      throw new Error(
+        `${name} was still building components after ${MAX_COMPONENT_DEPTH} expansions, so what it ` +
+          'builds was never reached: a component that builds itself, a cycle of components, or a ' +
+          'tree nested deeper than this boundary allows.',
+      );
+    }
+    return component.build(context) as VisualNodeValue;
+  } catch (error) {
+    reportComponentFailure(name, error);
+    return describeComponentFailure(name, error, getPhotonTheme());
+  }
+}
+
+/** A component as the build callback reads it: what the engine hands it is any `UiComponent`. */
+interface UiComponentLike {
+  readonly constructor?: { readonly name?: string };
+  build(context: unknown): unknown;
+}
+
+/** An owner of a tree the browser keeps across renders: it mounts and unmounts what it holds. */
+function liveOwner(): BuildOwner {
+  return makeLiveOwner(buildComponent as never);
+}
+
+/** An owner of a tree laid out once, which nothing draws again: it calls no lifecycle hook. */
+function structuralOwner(): BuildOwner {
+  return makeStructuralOwner(buildComponent as never);
+}
+
+/**
+ * Builds `node` through `owner` for this lowering, with the context the lowering builds its components
+ * with, and answers the root of what it built. Every position builds when the page built itself, and
+ * only the marked ones in a render the page's owners asked for.
+ */
+function buildTree(owner: BuildOwner, node: VisualNodeValue, context: LoweringContext): Position {
+  // A tree the page keeps holds what the document holds: every arm of an adaptive node until the page has
+  // hydrated, the one the window resolves after (#1783). A tree laid out once keeps every arm behind its
+  // gate, since nothing renders it again when the window changes.
+  if (owner.live) owner.holdsEveryArm = documentHoldsEveryArm();
+  return owner.build(
+    node as unknown as VisualNode,
+    componentContextOf(context) as RenderContext,
+    // Read only where one arm is held: an owner that holds every arm resolves none.
+    owner.holdsEveryArm ? Number.POSITIVE_INFINITY : adaptiveWindowWidth(),
+    getActivePass()?.rebuildAll ?? true,
+  );
+}
+
+/**
+ * Lowers an abstract node tree to an HtmlNode the reconciler renders.
+ *
+ * THROUGH THE ELEMENT ENGINE: the tree is built by an owner first, and then lowered from what each
+ * position built (the C# `WebRealizer.LowerFrame`). Inside a page's pass the owner is the page's, kept
+ * across its renders, one per root the render lowers; outside one, nothing draws the tree again, so it
+ * is built by a structural owner that calls no lifecycle hook and is discarded, as a tree drawn once.
+ */
+export function lowerVisualNode(node: VisualNodeValue, context: LoweringContext): HtmlNode {
+  const pass = getActivePass();
+  // Each root of a pass takes a unique, order-stable prefix so several bridges on one page cannot
+  // collide on identity paths, and the owner of that slot; outside a pass paths are inert.
+  const root = pass ? pass.roots.nextRoot(liveOwner) : null;
+  const rootPath = root?.path ?? 'r';
+  // THE SERVER-DATA WALK, around the whole tree: inside a page render this joins the one the root
+  // opened, and standing alone — a Core page's bridge to a write-once subtree reaches here with no
+  // root render of its own — it opens one, so the components below are named from `#0` on every
+  // render rather than counting on from the last.
+  return runLoweringWalk(() => inPartsWalk(() => {
+    // A web component handed in as the root renders itself (the mixing seam): there is no tree of
+    // the vocabulary to build, and the engine holds none of it, as in C#.
+    // Which tree of the walk this is, counted as the server counts its trees: after the walk's
+    // restart, so a page's own tree and an escape-hatch page's first bridge are both `r0`.
+    const tree = nextTree();
+    let framed: LoweringContext = context;
+    if ((node as { nodeKind?: string }).nodeKind !== undefined) {
+      const owner = root?.owner ?? structuralOwner();
+      treeOfOwner.set(owner, tree);
+      framed = { ...context, frame: new ElementFrame(buildTree(owner, node, context)) };
+    }
+    return (
+      lowerNode(node, framed, null, rootPath) ?? {
+        tag: 'span',
+        attributes: {},
+        events: {},
+        children: [],
+      }
+    );
+  }));
+}
+
+/**
+ * A render the page's owners asked for, LOWERED BY WHAT THEY BUILT (E3b-3, #1455): `node`, the tree
+ * the page built last, is built again through its owner, which builds the marked positions and
+ * nothing else, and each component that built is lowered alone, with what it was lowered with and
+ * what its parents did to its root done again (lowered-records.ts). What the page drew elsewhere is
+ * not lowered.
+ *
+ * Null when the render cannot be answered so: no pass, a component no record can stand for alone
+ * (one a parent read or walked into, up to the page), or a parent's change the replay cannot say.
+ * The page then lowers whole, as before, and its owner builds nothing twice.
+ */
+export function relowerBuilt(node: VisualNodeValue, context: LoweringContext): Relowered | null {
+  const pass = getActivePass();
+  if (!pass) return null;
+  const root = pass.roots.nextRoot(liveOwner);
+  // The frame this render ends draws only the components lowered again, and the owner judges only the
+  // layers among them (`DrewOnly`): an open overlay elsewhere on the page stays as the page shows it.
+  // A render that falls back drew nothing here, and the whole render that follows draws the rest
+  // (#1575).
+  const drewNothing = (): null => {
+    root.owner.drewOnly([]);
+    return null;
+  };
+  return runLoweringWalk(() => inPartsWalk(() => {
+    const tree = nextTree();
+    treeOfOwner.set(root.owner, tree);
+    const { result: built, positions } = collectBuilds(() => buildTree(root.owner, node, context));
+    const records: LoweredRecord[] = [];
+    for (const position of positions) {
+      const record = patchableAt(position);
+      if (!record) return drewNothing();
+      if (!records.includes(record)) records.push(record);
+    }
+    const topmost = records.filter((record) => !records.some((other) => other !== record && isBelow(record, other)));
+    const frame = new ElementFrame(built);
+    const patches: SubtreePatch[] = [];
+    for (const record of topmost) {
+      const drawn = record.root!;
+      const next = relowerRecord(record, frame);
+      if (next === undefined) return drewNothing();
+      patches.push({ drawn, next });
+    }
+    // A position marked inside a layer this render did not draw builds only when its layer is shown,
+    // which a whole render does.
+    if (root.owner.waitsForALayer) return drewNothing();
+    root.owner.drewOnly(topmost.map((record) => record.position));
+    return { patches, declaredBy: (binding) => declarerAmong(topmost, binding.within) };
+  }));
+}
+
+/** Whether `record` stands below `above`. */
+function isBelow(record: LoweredRecord, above: LoweredRecord): boolean {
+  for (let at = record.parent; at; at = at.parent) if (at === above) return true;
+  return false;
+}
+
+/**
+ * Lowers `record`'s component again, with what it was lowered with, and does again what its parents
+ * did to its root. Undefined when what they did cannot be said exactly.
+ */
+function relowerRecord(record: LoweredRecord, frame: ElementFrame): HtmlNode | null | undefined {
+  const inputs = record.inputs as LoweringInputs;
+  const node = record.position.configuration as unknown as VisualNodeValue;
+  const drawn = { root: record.root, snapshot: record.snapshot };
+  const outer = walkAmbients();
+  setWalkAmbients(inputs.ambients);
+  try {
+    const context: LoweringContext = { ...inputs.context, frame };
+    // From the component position above the record's, where a lowering from the root stands when it
+    // reaches it, so the record's own position is the one found (#1544).
+    const fresh = frame.withinParentOf(record.position, () =>
+      lowerRecorded(
+        record.position,
+        inputs,
+        () => decorate(node, lowerNodeKind(node, context, inputs.horizontalAxis, inputs.path)),
+        record.parent,
+      ),
+    );
+    return replay(drawn, fresh);
+  } finally {
+    setWalkAmbients(outer);
+  }
+}
+
+// Registered here rather than imported by the page bases: see `setRootLowering`.
+setRootLowering((node) => lowerVisualNode(node, ambientLoweringContext()));
+
+setRootRelowering((node) => relowerBuilt(node, ambientLoweringContext()));
+
+// ---- node lowering --------------------------------------------------------------------------------
+
+/**
+ * The single dispatch every node passes through — and therefore the one place the design-mode origin
+ * can be attached, once, instead of in each of the thirty branches below.
+ *
+ * `origin` is set only by a DESIGN-MODE compilation, so in every shipped build this is one undefined
+ * check per node and the DOM is byte-identical. That matters more than it looks: SSR emits this same
+ * attribute from C# (`WebRealizer`), and if the two producers disagreed by so much as one attribute,
+ * hydration would diverge.
+ */
+export function lowerNode(
+  node: VisualNodeValue,
+  context: LoweringContext,
+  horizontalAxis: boolean | null,
+  path: string,
+): HtmlNode | null {
+  // A component's position keeps what it lowered to, and with what (lowered-records.ts), so a render
+  // its owner asks for can lower it alone (#1455).
+  const position = node.nodeKind === 'component' ? context.frame?.elementAt(node) : null;
+  const mark = beginParts();
+  const lowered = !position
+    ? decorate(node, lowerNodeKind(node, context, horizontalAxis, path))
+    : lowerRecorded(position, inputsOf(context, horizontalAxis, path), () =>
+        decorate(node, lowerNodeKind(node, context, horizontalAxis, path)),
+      );
+  if (lowered) {
+    // What the node is to the parts lowered under it (#1916): its strategy says, and a node that says nothing
+    // hands them on (`otherLowered`). A foreign node has no kind, so no strategy.
+    const settle = node.nodeKind === undefined ? undefined : strategyOf(node.nodeKind)?.settle;
+    if (settle) settle(node as never, lowered, mark, path);
+    else otherLowered(mark, node.nodeKind);
+  }
+  return lowered;
+}
+
+/**
+ * What a component was lowered with, so it can be lowered again exactly so: its context (without the
+ * frame, which the next render makes anew and which holds the whole tree), the axis it was laid on,
+ * its path, and the walk's ambients its parents had set.
+ */
+interface LoweringInputs {
+  readonly context: LoweringContext;
+  readonly horizontalAxis: boolean | null;
+  readonly path: string;
+  readonly ambients: WalkAmbients;
+}
+
+/** The state a walk carries down to what it lowers, set by a parent around its children. */
+interface WalkAmbients {
+  readonly placing: PlaceRule | null;
+  readonly simulatedState: number;
+  readonly inDisabledControl: boolean;
+  readonly inControl: boolean;
+  readonly enclosingGates: readonly string[];
+}
+
+/**
+ * Everything the walk carries down to what it lowers, in ONE object: a parent sets a field around its
+ * children and puts it back after (a module `let` could not be assigned from another module, and the
+ * strategies of one family are not in the module of the walk). `walkAmbients`/`setWalkAmbients` read and
+ * write the five a component's re-lowering has to restore; `inEnabledControl` is set and read inside one
+ * control's subtree only.
+ */
+interface WalkState {
+  /** The rule of the container a component stands in, while it builds (C# `_placing`). */
+  placing: PlaceRule | null;
+  /** What the subtree being lowered right now is being DRAWN as (the C# WebRealizer ambient twin). */
+  simulatedState: number;
+  /** True while a DISABLED control's subtree is lowered (C# `_inDisabledControl`, #508). */
+  inDisabledControl: boolean;
+  /** True while an enabled control's subtree is lowered under a Simulated node (C# `_inControl`, #616). */
+  inControl: boolean;
+  /** True while the nearest control is ENABLED, whose hover its boxes then take (C# `_inEnabledControl`, #614). */
+  inEnabledControl: boolean;
+  /**
+   * The gates around the subtree being lowered, outermost first — empty outside every AdaptiveNode
+   * arm. Ambient for the reason InFlow is: a Shortcut can sit any number of components below the arm
+   * that hides it, and all of them lower inside this one walk.
+   */
+  enclosingGates: readonly string[];
+}
+
+export const walkState: WalkState = {
+  placing: null,
+  simulatedState: 0,
+  inDisabledControl: false,
+  inControl: false,
+  inEnabledControl: false,
+  enclosingGates: [],
+};
+
+function inputsOf(context: LoweringContext, horizontalAxis: boolean | null, path: string): LoweringInputs {
+  return { context: { ...context, frame: undefined }, horizontalAxis, path, ambients: walkAmbients() };
+}
+
+function walkAmbients(): WalkAmbients {
+  const { placing, simulatedState, inDisabledControl, inControl, enclosingGates } = walkState;
+  return { placing, simulatedState, inDisabledControl, inControl, enclosingGates };
+}
+
+function setWalkAmbients(ambients: WalkAmbients): void {
+  walkState.placing = ambients.placing;
+  walkState.simulatedState = ambients.simulatedState;
+  walkState.inDisabledControl = ambients.inDisabledControl;
+  walkState.inControl = ambients.inControl;
+  walkState.enclosingGates = ambients.enclosingGates;
+}
+
+/**
+ * What the funnel writes on the element a node lowered to (the C# `WebLoweringVisitor.Decorate`
+ * twin). A function of its own, apart from the dispatch, for the one place that builds a node's
+ * element without dispatching the node: a container placing an AdaptiveNode's arms itself
+ * (`placeChild`), whose wrapper is still that node's element and carries its key, bookmark, origin.
+ */
+export function decorate(node: VisualNodeValue, lowered: HtmlNode | null): HtmlNode | null {
+  // A node's Key is its identity among siblings — the same one property Photon reads into a
+  // keyed path segment — and here it becomes the reconciler's key, so a keyed row that moved
+  // from the third position to the first is a MOVED row, not a rewritten one, and the focus,
+  // the hover and the scroll state on its element move with it. The C# twin
+  // (WebRealizer.LowerNode) writes the same field; SSR emits no attribute for it.
+  const keyed = node as { key?: string | null };
+  if (lowered && keyed.key) lowered.key = keyed.key;
+
+  // The C# twin writes exactly this (WebRealizer.LowerNode), because an in-page link may point at
+  // ANY node — and because SSR and hydration disagreeing by one attribute is a diverged tree.
+  const bookmarked = node as { bookmark?: string };
+  if (lowered && bookmarked.bookmark) {
+    lowered.attributes['id'] = bookmarked.bookmark;
+    // Room to land under a pinned header — the variable the pinned itself publishes, never a
+    // number the author repeats. See the C# side for the reasoning.
+    // An ATOMIC CLASS, not an inline declaration. Under the style sink the C# realizer atomises
+    // every declaration and leaves inline only the custom-property tail — so writing this one
+    // inline here would put SSR and hydration one attribute apart on every bookmarked element,
+    // and the reconciler would patch it on every hydrate. The hash is the same on both sides
+    // (that cross-pin is what the atomiser exists for), so the class list stays byte-identical.
+    const room = atomizeEntries({ 'scroll-margin-top': 'var(--eq-anchor-offset, 0px)' });
+    if (room.class) {
+      const existing = lowered.attributes['class'];
+      lowered.attributes['class'] = existing ? `${existing} ${room.class}` : room.class;
+    }
+  }
+
+  const stamped = node as { origin?: string; originLabel?: string };
+  if (lowered && stamped.origin) {
+    lowered.attributes['data-eq-origin'] = stamped.origin;
+    if (stamped.originLabel) lowered.attributes['data-eq-component'] = stamped.originLabel;
+  }
+  return lowered;
+}
+
+/**
+ * A node a component rendered for itself, its own bags as plain objects. A consumer's `HtmlElement`
+ * builds its node in C#, whose attributes and events are the runtime's `Dictionary`, and every pass
+ * after this one reads or writes the node's attributes by name: a bookmark's id, the origin stamp, a
+ * drag handle, a child's alignment. The node the realizer builds passes through untouched.
+ */
+function plainNode(node: HtmlNode): HtmlNode {
+  if (!(node.attributes instanceof Dictionary) && !(node.events instanceof Dictionary)) return node;
+  return { ...node, attributes: plainBag(node.attributes), events: plainBag(node.events) };
+}
+
+function lowerNodeKind(
+  node: VisualNodeValue,
+  context: LoweringContext,
+  horizontalAxis: boolean | null,
+  path: string,
+): HtmlNode | null {
+  // MIXING SEAM, and it is ahead of the switch rather than in a default arm because the switch no
+  // longer HAS one: a WEB component (the low-level HtmlElement, the DOM escape hatch) composed inside
+  // an abstract tree is typed as a VisualNodeValue at the call site and is not one: as in C#, where
+  // `HtmlElement` is an `IComponent` and no node, it carries no nodeKind at all, and renders itself.
+  // So the test is for the discriminator's ABSENCE, which is the truth about these objects, rather
+  // than for a case the union does not have.
+  const foreign = node as { nodeKind?: string; render?: () => HtmlNode };
+
+  // A container's rule waiting for what a component builds (C# `Lower`, #738): anything but another component
+  // ends the wait. An AdaptiveNode takes the rule itself (its strategy), and is placed like one written in the
+  // container.
+  if (walkState.placing && foreign.nodeKind !== 'adaptive' && !buildsItsOwnNode(node)) walkState.placing = null;
+
+  if (foreign.nodeKind === undefined) {
+    // NOTHING TO SAY ABOUT THE WALK: the realizer does not enter an HtmlElement either. A component
+    // with or without state is a `UiComponent`, a node of kind `component`, and takes the arm below.
+    return typeof foreign.render === 'function' ? plainNode(foreign.render()) : null;
+  }
+
+  const strategy = strategyOf(node.nodeKind);
+  // THE DOOR CLOSED, at run time. `nodeKind` is the generated NodeKind union and STRATEGIES has a key for
+  // every member of it, so this is reached only by a value that lied about its type (a node from a bundle
+  // this one has never heard of). The compile-time half is the table's own type.
+  if (!strategy) return assertNever(node.nodeKind as never, 'node kind');
+  return strategy.lower(node as never, context, horizontalAxis, path);
+}
+
+/**
+ * The scope a grid's or a table's cells' ids are unique in: its path below its root, past the steps into what a
+ * component builds (`~`), hashed with the atomizer's FNV, the same on both sides whichever root this pass gave it
+ * and whether a component was mounted as a root or met inside the tree (C# twin: LoweringPath.Scope). The label was the
+ * scope, so two grids of one label, two spreadsheets or two unlabelled tables shared their cells' ids (#1115).
+ */
+export function pathScope(path: string): string {
+  const below = path.indexOf('/');
+  const steps = below < 0 ? [] : path.slice(below + 1).split('/');
+  return hashDeclaration(
+    steps
+      .filter((step) => step !== '~')
+      .map((step) => '/' + step)
+      .join(''),
+  );
+}
+
+/**
+ * A container's DIRECT child, placed by the container's own `rule` for one — the C# `Place` twin,
+ * and the one door that sees through an AdaptiveNode. Its gates are display:contents, so to the
+ * browser every ARM is the container's child and is owed the same rule: a flex's axis and
+ * align-self, a grid's span, a stack's anchor or cell (#670, #671). The wrapper is still the
+ * node's element, so it carries the node's own key, bookmark and origin.
+ */
+export type PlaceRule = (child: VisualNodeValue, path: string) => HtmlNode | null;
+
+/**
+ * A component the walk can go THROUGH: one that builds its own node.
+ *
+ * Every `UiComponent`, with or without state, carries `nodeKind === 'component'`. The build is
+ * tested too because it is the thing this walk needs, the offsets living in the node a component
+ * BUILDS, and a value that only declares one still answers it.
+ */
+export function buildsItsOwnNode(node: unknown): boolean {
+  const candidate = node as { nodeKind?: string; build?: unknown } | null | undefined;
+  return candidate?.nodeKind === 'component' || typeof candidate?.build === 'function';
+}
+
+/**
+ * The `live` a binding declared at this point of the walk carries: none outside an arm, and
+ * inside one the question "is every arm around it on screen", over the gates as they are HERE —
+ * the walk moves on long before any key is pressed.
+ */
+export function liveInEnclosingArms(): (() => boolean) | undefined {
+  const gates = walkState.enclosingGates;
+  return gates.length === 0 ? undefined : () => gates.every(adaptiveGateOpen);
+}
+
+// The page-level seam lives in core/component.ts, which cannot import this module (components →
+// runtime exports → component base = a cycle, and a cycle means an undefined base class). So the
+// lowering hands its renderer DOWN to the leaf module instead. See component-boundary.ts.
+setFailureRenderer(renderContainedFailure);

@@ -407,13 +407,11 @@ public sealed class TreeView : StatefulComponent
         // Enter presses the keyboard's item. Scoped to the tree, so two trees on a screen never both
         // answer it, and live only while there is an item to press: not while a field inside the tree takes
         // Enter, nor while a menu does.
-        tree = new Shortcut(tree, KeyChord.Enter, PressActive) { FocusScoped = true, Enabled = active >= 0 && !editing && !menuOpen };
+        tree = new Shortcut(tree, KeyChord.Enter, PressActive,
+            focusScoped: true, enabled: active >= 0 && !editing && !menuOpen);
         // F2 renames the keyboard's node, as in every file tree.
-        tree = new Shortcut(tree, new KeyChord("F2"), RenameActive)
-        {
-            FocusScoped = true,
-            Enabled = OnRenamed is not null && activeFree && !editing && !menuOpen,
-        };
+        tree = new Shortcut(tree, new KeyChord("F2"), RenameActive,
+            focusScoped: true, enabled: OnRenamed is not null && activeFree && !editing && !menuOpen);
         // The open menu's keys, the Menu's own (#1531).
         tree = MenuPanel.WithKeys(tree, menuOpen && _menuItems.Count > 0,
             () => SetState(() => _menuHighlight = MenuPanel.Step(_menuItems, _menuHighlight, +1)),
@@ -618,7 +616,7 @@ public sealed class TreeView : StatefulComponent
             CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Small)),
             Padding = EdgeInsets.Symmetric(Space.S1, 0),
         }, entry);
-        return new Shortcut(field, KeyChord.Escape, () => CloseEdit(serial)) { FocusScoped = true };
+        return new Shortcut(field, KeyChord.Escape, () => CloseEdit(serial), focusScoped: true);
     }
 
     // ---- What the tree knows ------------------------------------------------------------------------

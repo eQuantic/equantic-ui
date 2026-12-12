@@ -409,8 +409,11 @@ public static class UI
     /// The part that names its nearest nameable, on every target: what <paramref name="child"/> says is the name a
     /// reader hears for the dialog, the group, the region or the field around it, over any label it carries. Wrap a
     /// title or a field's label in it, whatever it draws. It is no stop of its own, draws nothing and adds no geometry.
+    /// <paramref name="namesContainer"/> narrows it to the container around it, never a control beside it, as a
+    /// dialog's title does (<see cref="Primitives.LabelPart.NamesContainer"/>).
     /// </summary>
-    public static LabelPart LabelPart(VisualNode child) => new LabelPart(child);
+    public static LabelPart LabelPart(VisualNode child, bool namesContainer = false) =>
+        new LabelPart(child, namesContainer);
 
     /// <summary>
     /// The part that describes its nearest nameable, on every target: what <paramref name="child"/> says is read after
@@ -418,6 +421,15 @@ public static class UI
     /// draws nothing and adds no geometry.
     /// </summary>
     public static DescriptionPart DescriptionPart(VisualNode child) => new DescriptionPart(child);
+
+    /// <summary>
+    /// A part named by its author, on every target: <paramref name="child"/> is heard as one stop, a picture named
+    /// <paramref name="label"/>, and nothing it draws is heard besides. For a composite with no words of its own, a
+    /// glyph and a decoration a builder draws, standing outside any control and any <see cref="LabelPart"/> or
+    /// <see cref="DescriptionPart"/> (#2096); wrap no control in it. An empty label names nothing and the part reads as
+    /// its child. It draws nothing and adds no geometry.
+    /// </summary>
+    public static Semantics Semantics(VisualNode child, string label = "") => new Semantics(child) { Label = label };
 
     /// <summary>
     /// Arrow-key adjustment semantics: one Tab stop, arrows call back with ±1.
@@ -456,8 +468,9 @@ public static class UI
         };
 
     /// <summary>A keyboard shortcut live while this subtree is mounted (spec S8).</summary>
-    public static Shortcut Shortcut(VisualNode child, KeyChord chord, Action onPressed) =>
-        new Shortcut(child, chord, onPressed);
+    public static Shortcut Shortcut(VisualNode child, KeyChord chord, Action onPressed, bool focusScoped = false,
+        bool enabled = true) =>
+        new Shortcut(child, chord, onPressed, focusScoped, enabled);
 
     /// <summary>A subtree that adapts to the window size class (spec S6).</summary>
     public static AdaptiveNode AdaptiveNode(VisualNode compact, VisualNode? medium = null,
@@ -520,12 +533,15 @@ public static class UI
     /// </para>
     /// </summary>
     public static CodeSurface CodeSurface(VisualNode child, ICodeSurfaceModel model,
-        Action? onChanged = null, string? label = null, bool autofocus = false) =>
+        Action? onChanged = null, string? label = null, bool autofocus = false, string? description = null,
+        bool invalid = false) =>
         new CodeSurface(child, model)
         {
             OnChanged = onChanged,
             Label = label,
             Autofocus = autofocus,
+            Description = description,
+            Invalid = invalid,
         };
 
     /// <summary>

@@ -53,7 +53,7 @@ describe('nameFrames', () => {
         frame(RUNTIME, {
           func: 'notTheSheets',
           mapped: true,
-          file: 'eQuantic.UI.Runtime/src/shared/lowering.ts',
+          file: 'eQuantic.UI.Runtime/src/shared/lowering/walk.ts',
           line: 1693,
         }),
       ],
@@ -63,12 +63,12 @@ describe('nameFrames', () => {
 
     expect(named).toMatchObject({
       owner: 'sdk',
-      place: 'eQuantic.UI runtime › shared/lowering',
+      place: 'eQuantic.UI runtime › shared/lowering/walk',
       csharp: false,
     });
-    expect(describeFrame(named)).toBe('notTheSheets — eQuantic.UI runtime › shared/lowering');
+    expect(describeFrame(named)).toBe('notTheSheets — eQuantic.UI runtime › shared/lowering/walk');
     expect(describeFrame(named, true)).toBe(
-      'notTheSheets — eQuantic.UI runtime › shared/lowering:1693',
+      'notTheSheets — eQuantic.UI runtime › shared/lowering/walk:1693',
     );
   });
 
@@ -98,6 +98,21 @@ describe('nameFrames', () => {
 
     expect(named).toMatchObject({ owner: 'sdk', place: 'eQuantic.UI runtime', line: null });
     expect(describeFrame(named, true)).not.toMatch(/\.js|63983/);
+  });
+
+  it('names a frame of any module of the runtime\'s set as the runtime, and an app module beside it as the app\'s', () => {
+    const inTheSet = `${ORIGIN}/_equantic/runtime/3f9a1c/`;
+    const [chunk, entry, app] = nameFrames(
+      [
+        frame(`${inTheSet}chunks/CodeBlock-2qszg3wc.js`),
+        frame(`${inTheSet}CodeEditor.js`),
+        frame(`${ORIGIN}/_equantic/CodeScreen.js?v=1`),
+      ],
+      `${inTheSet}chunks/CodeBlock-2qszg3wc.js`,
+      ORIGIN,
+    );
+
+    expect([chunk.owner, entry.owner, app.owner]).toEqual(['sdk', 'sdk', 'app']);
   });
 
   it('names an app frame by its C#, with the C# text for the source context', () => {

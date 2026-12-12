@@ -31,7 +31,8 @@
 #                 Shared by the whole list: 50 packages that all fail cost these 450 seconds once.
 # PUBLISH_PAUSE   seconds between one push and the next (15).
 #
-# It runs on macos-latest in the tag's pipeline, whose /bin/bash is 3.2: no bash 4 feature here.
+# Both workflows that publish run it on Linux (#2184), and a person may run it on a Mac, whose
+# /bin/bash is 3.2: no bash 4 feature here.
 set -uo pipefail
 
 usage() {

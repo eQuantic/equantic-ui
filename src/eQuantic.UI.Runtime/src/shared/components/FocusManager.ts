@@ -1,4 +1,11 @@
-import { $eq, $TraversalEdgeBehaviorValue, FocusAttachment, FocusEvent, FocusMove, FocusNode, FocusRequest, FocusScopeNode, TraversalStop } from "../runtime-exports";
+import { $eq, $TraversalEdgeBehaviorValue } from "../runtime-exports";
+import { FocusAttachment } from "./FocusAttachment";
+import { FocusEvent } from "./FocusEvent";
+import { FocusMove } from "./FocusMove";
+import { FocusNode } from "./FocusNode";
+import { FocusRequest } from "./FocusRequest";
+import { FocusScopeNode } from "./FocusScopeNode";
+import { TraversalStop } from "./TraversalStop";
 
 export class FocusManager {
     constructor(leavesViewAtRoot: boolean) {

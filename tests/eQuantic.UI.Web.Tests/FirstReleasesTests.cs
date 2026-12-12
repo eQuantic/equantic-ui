@@ -148,7 +148,7 @@ public class FirstReleasesTests
 
     private static string Git(string root, params string[] arguments)
     {
-        var (exitCode, output, error) = ChildProcess.Run("git", arguments, TimeSpan.FromMinutes(1), root);
+        var (exitCode, output, error) = ChildProcess.Git(arguments, TimeSpan.FromMinutes(1), root);
         exitCode.Should().Be(0, $"git {string.Join(' ', arguments)}: {error}");
         return output;
     }

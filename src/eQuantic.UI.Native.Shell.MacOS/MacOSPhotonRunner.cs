@@ -57,7 +57,11 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
         }
         var window = new PhotonWindow(options.Title, options.Width, options.Height,
             options.Chrome, options.Resizable, options.MinWidth, options.MinHeight,
-            options.SmoothScroll);
+            options.SmoothScroll)
+        {
+            // The same relay the container hands a component as IAppLifecycle (#1566).
+            Lifecycle = MacOSAppLifecycle.Relay,
+        };
         // The concrete controller only — an app that registered its own IThemeController has
         // taken over the switch, and this attach quietly steps aside.
         var themeController = app.Services.GetService(typeof(IThemeController)) as PhotonThemeController;

@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "MarkdownParser$bulletOf.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/MarkdownParser.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA0UI;IAEI;IACA;QACI;QAAA;;IACJ;IACA,2DAAqD;IACrD;QACI;QAAA;;IACJ"
+}

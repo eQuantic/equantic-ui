@@ -1,4 +1,9 @@
-import { $AnchorPlacementValue, $eq, Anchored, BuildContext, MenuItem, MenuPanel, Pressable, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { $AnchorPlacementValue, $eq, Anchored, BuildContext, Pressable, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { MenuItem } from "./MenuItem";
+import { MenuPanel$build } from "./MenuPanel$build";
+import { MenuPanel$firstEnabled } from "./MenuPanel$firstEnabled";
+import { MenuPanel$step } from "./MenuPanel$step";
+import { MenuPanel$withKeys } from "./MenuPanel$withKeys";
 
 export class Menu extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.Menu';
@@ -36,9 +41,9 @@ export class Menu extends StatefulComponent {
     }
 
     build(context: BuildContext) {
-        let panel = MenuPanel.build(context, this.items, this._open, this._highlight, $eq.delegates.bound(this, this.choose), this.style, this.itemBuilder);
+        let panel = MenuPanel$build(context, this.items, this._open, this._highlight, $eq.delegates.bound(this, this.choose), this.style, this.itemBuilder);
         let menu: VisualNode = new Anchored(new Pressable(this.trigger, $eq.delegates.bound(this, this.toggle), { expanded: this._open }), panel, { placement: this.placement, open: this._open, onDismiss: () => this.setState(() => this._open = false), panelRole: 'menu', activeIndex: this._open ? this._highlight : -1 });
-        return MenuPanel.withKeys(menu, this._open && $eq.collections.count(this.items) > 0, () => this.setState(() => this._highlight = MenuPanel.step(this.items, this._highlight, +1)), () => this.setState(() => this._highlight = MenuPanel.step(this.items, this._highlight, -1)), () => this.choose(this._highlight));
+        return MenuPanel$withKeys(menu, this._open && $eq.collections.count(this.items) > 0, () => this.setState(() => this._highlight = MenuPanel$step(this.items, this._highlight, +1)), () => this.setState(() => this._highlight = MenuPanel$step(this.items, this._highlight, -1)), () => this.choose(this._highlight));
     }
 
     adoptConfig(next: UiComponent) {
@@ -55,7 +60,7 @@ export class Menu extends StatefulComponent {
     toggle() {
         return this.setState(() => {
             this._open = !this._open;
-            if (this._open) this._highlight = MenuPanel.firstEnabled(this.items);
+            if (this._open) this._highlight = MenuPanel$firstEnabled(this.items);
         });
     }
 

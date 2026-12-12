@@ -1,4 +1,4 @@
-import { MermaidNode } from "../runtime-exports";
+import { MermaidNode } from "./MermaidNode";
 
 export class MermaidPlacedNode {
     constructor() {

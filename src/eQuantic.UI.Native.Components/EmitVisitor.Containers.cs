@@ -47,8 +47,7 @@ internal sealed partial class EmitVisitor
         // in a third channel, after paint and input.
         var outerSurface = s.Press.Surface;
         s.Press.Surface = Intersect(outerSurface, s.Node.Bounds);
-        foreach (var child in s.Node)
-            Emit(s with { Node = child, Input = scrolled });
+        EmitChildren(s with { Input = scrolled });
         s.Press.Surface = outerSurface;
         s.Press.SurfaceScrolled = outerScrolled;
         s.Builder.PopClip();
@@ -63,8 +62,7 @@ internal sealed partial class EmitVisitor
         // Clipped out is not on screen either — the same three channels as a ScrollView.
         var outer = s.Press.Surface;
         s.Press.Surface = Intersect(outer, s.Node.Bounds);
-        foreach (var child in s.Node)
-            Emit(s with { Node = child, Input = confined });
+        EmitChildren(s with { Input = confined });
         s.Press.Surface = outer;
         s.Builder.PopClip();
     }

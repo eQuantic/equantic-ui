@@ -15,6 +15,19 @@
 
 import { describe, expect, it } from 'vitest';
 import * as vocabulary from './vocabulary';
+import * as cameraPreviewNode from './camera-preview-node';
+import * as canvasNode from './canvas-node';
+import * as codeSurfaceNode from './code-surface-node';
+import * as customLayoutNodes from './custom-layout-nodes';
+import * as focusNodes from './focus-nodes';
+import * as layoutBuilderNode from './layout-builder-node';
+import * as listenerNode from './listener-node';
+import * as rawGestureDetectorNode from './raw-gesture-detector-node';
+import * as sheetSurfaceNode from './sheet-surface-node';
+import * as sortableNodes from './sortable-nodes';
+import * as tableNodes from './table-nodes';
+import * as webFrameNode from './web-frame-node';
+import * as zoneNodes from './zone-nodes';
 import { Point } from './value-types';
 
 /** Enough arguments to reach the config slot: the declared arity, then the probe. */
@@ -72,7 +85,13 @@ const requiredArguments: Record<string, unknown[]> = {
   OpacityMask: [new vocabulary.LinearOpacityGradient(90, [new vocabulary.OpacityStop(0, 1)]), undefined],
 };
 
-const classes = (Object.entries(vocabulary) as [string, unknown][])
+/**
+ * The vocabulary is `vocabulary.ts` and, beside it, the modules of the classes whose lowering rides them (a node only
+ * some pages show), so the walk reads them all and a class moved there stays proved.
+ */
+const deferredOwners = { ...cameraPreviewNode, ...canvasNode, ...codeSurfaceNode, ...customLayoutNodes, ...focusNodes, ...layoutBuilderNode, ...listenerNode, ...rawGestureDetectorNode, ...sheetSurfaceNode, ...sortableNodes, ...tableNodes, ...webFrameNode, ...zoneNodes };
+
+const classes = (Object.entries({ ...vocabulary, ...deferredOwners }) as [string, unknown][])
   .filter(
     ([name, value]) =>
       typeof value === 'function' && /^class/.test(String(value)) && !abstractBases.has(name),
@@ -82,6 +101,12 @@ const classes = (Object.entries(vocabulary) as [string, unknown][])
 describe('vocabulary twins accept the trailing config eqc emits', () => {
   it('finds the vocabulary', () => {
     expect(classes.length).toBeGreaterThan(20);
+  });
+
+  it('reaches the classes that live beside the vocabulary', () => {
+    expect(classes.map(([name]) => name)).toEqual(
+      expect.arrayContaining(['CodeSurface', 'SheetSurface', 'TableViewport', 'TableViewCell', 'Sortable', 'SortableItem', 'DropZone', 'DragItem', 'Canvas', 'WebFrame', 'CameraPreview', 'Listener', 'RawGestureDetector', 'LayoutBuilder', 'CustomMultiChildLayout', 'CustomSingleChildLayout']),
+    );
   });
 
   for (const [name, Klass] of classes) {

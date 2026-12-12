@@ -108,7 +108,7 @@ through. Ours takes the same road: the vocabulary node depends on `ICodeSurfaceM
 may do exactly two things with it — hand it what the platform said (a key, text, a composition, a
 pointer, focus) and paint what it answers (caret and selection rectangles, in the surface's own
 coordinates, plus a reveal request). **No host does column arithmetic or decides what a click
-means.** Today each host carries its own copy of both — `lowering.ts` and `PhotonHost` each turn
+means.** Today each host carries its own copy of both — `lowering/` and `PhotonHost` each turn
 (line, column) into pixels and each decide what a double click selects — which is why defects 5, 7,
 12 and 13 exist on one side and not the other.
 

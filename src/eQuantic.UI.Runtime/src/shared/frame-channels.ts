@@ -22,7 +22,7 @@
  * tree leaves the listener's set.
  */
 
-import type { Element as Position } from './runtime-exports';
+import type { Element as Position } from './components/Element';
 import { DISPOSABLE, findNodeState, nodeStateFor, type NodeState } from './node-states';
 import { FrameMessage } from './value-types';
 import { originOf, readFrameEnvelope, writeFrameEnvelope } from './frame-envelope';

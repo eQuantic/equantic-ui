@@ -11,8 +11,8 @@ namespace eQuantic.UI.Email;
 /// cross into that medium: <see cref="Column"/>, <see cref="Row"/>, <see cref="Text"/>,
 /// <see cref="Box"/>, <see cref="Image"/>, <see cref="Link"/>, and the component seam. They are
 /// abstract here, because each alternative writes them differently; a <see cref="Group"/>, a
-/// <see cref="MergeSemantics"/> and an <see cref="ExcludeSemantics"/> reach a message as the child they
-/// hold, in both. The other THIRTY-FOUR are
+/// <see cref="MergeSemantics"/>, an <see cref="ExcludeSemantics"/>, the two parts and a <see cref="Semantics"/>
+/// reach a message as the child they hold, in both. The other THIRTY-FOUR are
 /// refused, and refused IDENTICALLY — one <see cref="Refuse"/>, inherited by both.
 /// </para>
 ///
@@ -75,6 +75,10 @@ internal abstract partial class EmailWalk : IVisualNodeVisitor<Nothing, Nothing>
 
     /// <inheritdoc cref="Visit(LabelPart, Nothing)"/>
     public Nothing Visit(DescriptionPart node, Nothing state) => node.Child.Accept(this, state);
+
+    /// <summary>A part named by its author reaches a message as the child it holds, as a merged or an excluded subtree
+    /// does: what a screen reader makes of a message is the mail client's (#1935).</summary>
+    public Nothing Visit(Semantics node, Nothing state) => node.Child.Accept(this, state);
 
     /// <summary>What a person asks the menu of reaches a message as the child it holds: a message has no menu
     /// to ask for, and the content is the same without one (#1531).</summary>

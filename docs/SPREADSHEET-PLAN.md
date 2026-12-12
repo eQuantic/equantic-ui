@@ -105,9 +105,9 @@ both, not merely equal.
 | Paste values only, paste transposed | ✓ | ✓ | ✗ | 4 | |
 | Drag a selection's border to move it, ⌥/Ctrl to copy, Shift to insert | ✓ | ✓ | ✗ | 4 | |
 | Fill handle: copy | ✓ | ✓ | ✓ | — | |
-| Fill handle: series (1, 2 → 3; Mon → Tue; Jan → Feb; dates; "Item 1" → "Item 2") | ✓ | ✓ | ✗ | 5 | |
-| Double-click the fill handle fills down to the neighbour column's data | ✓ | ✓ | ✗ | 5 | |
-| Fill handle dragged back into the selection clears what it leaves | ✓ | — | ✗ | 5 | |
+| Fill handle: series (1, 2 → 3; Mon → Tue; Jan → Feb; dates; "Item 1" → "Item 2") | ✓ | ✓ | ✓ | 5 | delivered, #987 |
+| Double-click the fill handle fills down to the neighbour column's data | ✓ | ✓ | ✓ | 5 | delivered, #987 |
+| Fill handle dragged back into the selection clears what it leaves | ✓ | — | ✓ | 5 | delivered, #987 |
 | ⌘D / ⌘R | ✓ | ✓ | ✓ | — | |
 
 ### Rows and columns
@@ -127,14 +127,14 @@ both, not merely equal.
 
 | capability | Excel | Sheets | now | slice | further |
 |---|---|---|---|---|---|
-| Typed values: number, text, boolean, date and time, error | ✓ | ✓ | text only D8 | 5 | parsed in the app's culture, through .NET's own |
-| Alignment by type, long text spilling into empty neighbours, `###` for a narrow number | ✓ | ✓ | ✗ D7 | 5 | |
+| Typed values: number, text, boolean, date and time, error | ✓ | ✓ | ✓ (D8 closed) | 5 | parsed in the app's culture, through .NET's own; delivered, #987 |
+| Alignment by type, long text spilling into empty neighbours, `###` for a narrow number | ✓ | ✓ | ✓ (D7 closed) | 5 | delivered, #987 |
 | Number formats (general, number, currency, percent, date, custom codes) | ✓ | ✓ | ✗ | 6 | |
 | Cell styles: bold, italic, underline, colours, alignment, wrap, borders; ⌘B ⌘I ⌘U | ✓ | ✓ | ✗ | 6 | typed tokens, never a CSS string |
 | Rows that grow with wrapped text; format painter | ✓ | ✓ | ✗ | 6 | |
-| Formulas: references, ranges, `$` anchors, operators, a function catalogue | ✓ | ✓ | ✗ | 7 | an opt-in package; functions an app adds in C# |
-| Incremental recalculation, circular references, `#REF!` and its siblings | ✓ | ✓ | ✗ | 7 | |
-| References that follow inserts, deletes, fills and copies | ✓ | ✓ | ✗ | 7 | |
+| Formulas: references, ranges, `$` anchors, operators, a function catalogue | ✓ | ✓ | ✓ (first tier) | 7 | an opt-in package; functions an app adds in C#; the first tier's 42 functions delivered, 7a and 7b, #2207 and #2208; references that follow the grid, 7c, #2209 |
+| Incremental recalculation, circular references, `#REF!` and its siblings | ✓ | ✓ | ✓ | 7 | delivered, 7b, #2208; a deleted reference turning into `#REF!`, 7c, #2209 |
+| References that follow inserts, deletes, fills and copies | ✓ | ✓ | ✓ | 7 | delivered, 7c, #2209; a moved range takes its references along, and #986 binds the gestures |
 | Formula editing: coloured references on the grid, point mode, F4, function completion and argument hints | ✓ | ✓ | ✗ | 7 | the code editor's completion and signature help |
 | Merged cells, hidden gridlines | ✓ | ✓ | ✗ | 8 | |
 | Sort, filter from the header, find and replace | ✓ | ✓ | ✗ | 9 | |
@@ -165,8 +165,8 @@ there before it changes them.
 | D4 | There is no horizontal scroll: the scroller hides the x overflow and the frame clips. | At 900 px, columns G and H (x 881–1073) were past the window, reachable by no pointer. The default `SheetController()` is 26 columns, 2496 px wide. |
 | D5 | Text arrives only through `keydown` on the web: a dead key, an IME composition, an emoji picker or AltGr never reach the cell. | Read in `lowerSheetSurface`. The code surface had the same door, measured broken in September, and slice 1 of `CODE-EDITOR-PLAN.md` replaced it with the textarea, `beforeinput` and composition door; the sheet never moved to it. |
 | D6 | The pointer is the mouse only on the web: no pointer or touch events, so on a touchscreen a drag scrolls the page and a range or a fill can never start. | Read in `lowerSheetSurface` (`mousedown`, document `mousemove`/`mouseup`). |
-| D7 | Long text is cut with an ellipsis inside its cell instead of spilling into the empty neighbours. | Sixty characters typed in D1 showed "A long sent…" with E1 empty. |
-| D8 | Every value is text: numbers sit on the left, and the sample's `7,01` is a string. | `1234567` typed in C1 rendered left-aligned (`text-align: start`). |
+| D7 | Long text is cut with an ellipsis inside its cell instead of spilling into the empty neighbours. | Sixty characters typed in D1 showed "A long sent…" with E1 empty. Closed by slice 5 (#987). |
+| D8 | Every value is text: numbers sit on the left, and the sample's `7,01` is a string. | `1234567` typed in C1 rendered left-aligned (`text-align: start`). Closed by slice 5 (#987). |
 | D9 | Cut empties the cells at once; Excel and Sheets mark them and move them when the paste lands. | Read in `SheetKeymap` and `SheetController.Cut`. |
 | D10 | Ctrl+End goes to the grid's last cell (row 1000, column Z of an empty default sheet), not to the last cell that holds something. | Read in `SheetController.Move` (`SheetMotion.SheetBoundary`). |
 | D11 | Right-click opens the browser's own menu, and inserting or deleting rows and columns has no key, menu or gesture although the engine does both. | Read: no `contextmenu` handler; `Insert`/`Delete` have no caller outside tests. |
@@ -174,7 +174,7 @@ there before it changes them.
 | D13 | Redo has no Ctrl+Y, Windows' own chord. | Read in `SheetKeymap`: only ⌘⇧Z. |
 | D14 | A header takes no modifiers, so Shift+click and a drag across headers cannot stretch a band. | Read: the header is a `Pressable` whose callback carries none. |
 | D15 | The caret is always at the draft's end, and every arrow commits. | Read in `SheetController` (`Draft += text`, `EraseFromDraft`) and `SheetKeymap`. |
-| D16 | The fill only tiles, the fill handle does nothing on a double-click, and a separator does nothing on a double-click. | Read in `SheetController.Fill` and `Spreadsheet`. |
+| D16 | The fill only tiles, the fill handle does nothing on a double-click, and a separator does nothing on a double-click. | Read in `SheetController.Fill` and `Spreadsheet`. The fill half is closed by slice 5 (#987); the separator's double-click is slice 3's. |
 | D17 | The cells are mute to a screen reader: the surface consumes its subtree, so the active cell and its value are never announced. | The v1 semantics, recorded in the spreadsheet's history. |
 | D18 | The grid cannot address a row past 131 071: `CellRef.Key` packs `row × 16384 + column` into an `int`, which overflows at row 131 072 in .NET and not in JavaScript, so the two targets disagree past it. Excel has 1 048 576 rows. | Measured with `dotnet fsi`: row 131 072 packs to −2 147 483 648 and unpacks to row −131 072; row 1 048 575 unpacks to row −1. |
 
@@ -435,6 +435,68 @@ Each slice proposes, implements and archives its change in its own pull request.
   never heard, and only the macOS shell posted an announcement, which iOS and Android now do too; and a
   heading's level reached VoiceOver as garbage on macOS
   ([#1107](https://github.com/eQuantic/equantic-ui/issues/1107)).
+- **The code surface's contract, delivered (2026-12-10,
+  [#1078](https://github.com/eQuantic/equantic-ui/issues/1078)).** Its first half had landed with #1333:
+  the name box reads its address and the formula bar the active cell's value or the entry, on both
+  targets. A `CodeSurface` now says it is invalid and why (`Invalid`, `Description`), as a text entry
+  does, and a Go To that names nothing marks the name box invalid and shows the page's words for it in a
+  balloon under the box, over the grid, announced once. Where the caret stands inside a field is still
+  the web's alone ([#2180](https://github.com/eQuantic/equantic-ui/issues/2180)).
+- **5, delivered (2026-12-10, [#987](https://github.com/eQuantic/equantic-ui/issues/987)).** Edgar put it ahead
+  of slices 3, 4 and 6, because the formulas of slice 7 operate on the values it types. A cell holds its input and,
+  beside it, the value the input means (`SheetValue`: a number, text, a boolean, a date or an error), read once when
+  the input is written, in the app's culture, by .NET's own parse with Excel's grouping rule (`1,000` is a thousand
+  and `7,01` is text in `en-US`, a misgrouped number is text), then percent, the culture's dates and clock times, the
+  culture's words for true and false (the component hands them from `SdkStrings`) and Excel's seven error codes
+  (D8 closed). `SheetDocument` answers `GetValue`, takes `SetValue` for an import that knows its values, and
+  reads through `Reader`; `Shown` is what a cell draws. `ISheetCalculator` (`Claims`, `Evaluate`, `Dependents`),
+  given as `SheetDocument.Calculator`, is the seam slice 7 builds on: without one `=7*6` is text. `Spreadsheet`
+  aligns by kind, runs a long text over the empty cells after it with no gridline through it, and shows `#` for a
+  number too wide (D7 closed). The fill handle continues a series as Excel's does, Ctrl (⌥ on a Mac) swaps series
+  and copy, a double-click fills down to the data beside the selection (`FillToData`), the handle dragged back
+  clears what it leaves, and an entry offers its column's own text (D16's fill half closed). The status bar
+  counts a number or a date by its value. The conformance table of inputs runs on both targets in `en-US`,
+  `pt-BR`, `de-DE` and `fr-FR`. Number formats, and the format an input implies (`R$ 10`), stay slice 6's. Found
+  on the way and filed: `EdgeInsets.Horizontal` and `Vertical` cross to the browser as `undefined`
+  ([#2202](https://github.com/eQuantic/equantic-ui/issues/2202)).
+
+- **7a and 7b, delivered (2026-12-11, [#2207](https://github.com/eQuantic/equantic-ui/issues/2207) and
+  [#2208](https://github.com/eQuantic/equantic-ui/issues/2208), of [#989](https://github.com/eQuantic/equantic-ui/issues/989)).**
+  The first of four pull requests of slice 7. 7a: a package that packs its sources with an `EqSourceLibrary.marker`
+  is compiled by each app's build as a referenced project is, and eqc asks a type's assembly before its namespace
+  whether the runtime provides it, so `eQuantic.UI.Sheet.Formulas` reaches the browser and the served `runtime.js`
+  is the same with and without it. 7b: the package parses Excel's grammar at Excel's precedence, computes the first
+  tier of 42 functions, recalculates once per step only what follows a change (the graph walked in order with no
+  recursion), holds a circular reference at 0 and names it in the status bar, stores a formula in Excel's form and
+  shows it in the culture's, and takes an app's own function in C#. `ISheetCalculator` widened to carry it, and
+  `SheetController` takes the calculator. Measured in the bench: a chain of 100 000 cells recalculates in 62 ms in
+  .NET and 215 ms in the browser under Bun, against budgets of 100 ms and 400 ms that the record is refused above
+  (every run is held to an order of magnitude above the record, since a shared runner is three times slower), and a recursive
+  walk of it overflows the browser's stack. The 392 formulas of the fixture answer the same value and the same text on
+  both targets in `en-US`, `pt-BR`, `de-DE` and `fr-FR`. Excel's own answers are still to come: the workbook it
+  saves for the fixture is handed over by Edgar, and the comparison with it follows. Found on the way and fixed in the
+  same change: four edge cases of #987's typed values
+  ([#2214](https://github.com/eQuantic/equantic-ui/issues/2214)), a bare type as a switch statement's case compiled to
+  an equality ([#2222](https://github.com/eQuantic/equantic-ui/issues/2222)), `string.CompareOrdinal`'s five-argument
+  overload ([#2223](https://github.com/eQuantic/equantic-ui/issues/2223)), and `TextInfo.ListSeparator`, which now
+  crosses to the browser as the culture's own. The editing experience (7d), the other tiers (7e, 7f) and the names in the culture (7g) are the next pull requests.
+
+- **7c, delivered (2026-12-11, [#2209](https://github.com/eQuantic/equantic-ui/issues/2209), of
+  [#989](https://github.com/eQuantic/equantic-ui/issues/989)).** The second of four pull requests of slice 7. A
+  formula's references follow what happens to the cells they name: an insert or a delete moves every reference past the
+  band, widens or shrinks a range and writes `#REF!` into the text of a reference wholly inside a deleted band, the shift
+  rewriting the bound formula and never parsing it; an undo gives each formula's text and value back exactly, from the
+  snapshots the edit records and never from the `#REF!` the shift wrote. A fill (the handle, Ctrl+D, Ctrl+R),
+  Ctrl+Enter and a paste of what the sheet itself copied write each formula with its relative references moved by the
+  distance from its source, anchored ones held and `#REF!` off the grid, and a line of formulas is never a series; a
+  paste of text from elsewhere is written as typed, and a copy puts on the clipboard what the cells show.
+  `SheetController.MoveRange` moves a range in one undo step; no gesture calls it yet, and #986 binds cut-and-paste and
+  the border drag to it. Measured: the eleven scenarios of the spec run in .NET (`FormulaStructureTests`, 24 of its 27
+  tests failing on the code before the change), and seven operation scripts (insert, delete, fill, Ctrl+Enter, copy,
+  paste, move, undo and redo) run in .NET and in the browser's twin in `en-US`, `pt-BR`, `de-DE` and `fr-FR`, every
+  cell's input, shown text and value compared after each step (`FormulaStructureTwinTests`). The same pull request
+  folds the sheet's repeated code ([#2239](https://github.com/eQuantic/equantic-ui/issues/2239)). Still to come: the
+  editing experience (7d), the other tiers (7e, 7f) and the names in the culture (7g).
 
 ## Fenced, on purpose
 

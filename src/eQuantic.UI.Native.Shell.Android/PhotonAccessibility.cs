@@ -69,11 +69,60 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         var tree = _semantics();
         if (!Same(_tree, tree))
         {
+            var before = _tree;
             _tree = tree;
             _view.SendAccessibilityEvent(EventTypes.WindowContentChanged);
+            TellFields(before, tree);
         }
         for (var i = 0; i < said.Count; i++) Announce(said[i]);
     }
+
+    /// <summary>
+    /// What each field's text and caret did since the last frame (#2180), told as Android's own edit field tells it,
+    /// which is what TalkBack speaks from: the characters typed or deleted (<see cref="EventTypes.ViewTextChanged"/>,
+    /// with where the change starts and how much went and came), and where the caret or the selection moved
+    /// (<see cref="EventTypes.ViewTextSelectionChanged"/>, with its two ends and the text's length), from which it reads
+    /// the character, word or line the caret moved over. A field is followed by its node's id; a screen that holds
+    /// other fields than the last one did tells nothing.
+    /// </summary>
+    private void TellFields(IReadOnlyList<SemanticNode> before, IReadOnlyList<SemanticNode> now)
+    {
+        if (before.Count == 0) return;
+        var was = new Dictionary<int, SemanticNode>(before.Count);
+        foreach (var node in before) was[node.Id] = node;
+        for (var index = 0; index < now.Count; index++)
+        {
+            var node = now[index];
+            if (!TypedInto(node) || node.Value is not { } value || !was.TryGetValue(node.Id, out var old)) continue;
+            // A code field's value is a window of lines that slides as the caret moves between them: only an edit at
+            // the caret is told as one.
+            if (old.Value is { } oldValue
+                && FieldEdits.Edited(oldValue, value, node.Selection?.Focus, node.Role == SemanticRole.CodeField)
+                    is (var from, var removed, var added))
+                SendVirtual(index, EventTypes.ViewTextChanged, told =>
+                {
+                    told.BeforeText = oldValue;
+                    told.FromIndex = from;
+                    told.RemovedCount = removed;
+                    told.AddedCount = added;
+                    told.Text?.Add(new Java.Lang.String(value));
+                    told.Password = node.Obscured;
+                });
+            if (node.Selection is { } selection && selection != old.Selection)
+                SendVirtual(index, EventTypes.ViewTextSelectionChanged, told =>
+                {
+                    told.FromIndex = selection.Anchor;
+                    told.ToIndex = selection.Focus;
+                    told.ItemCount = value.Length;
+                    told.Text?.Add(new Java.Lang.String(value));
+                    told.Password = node.Obscured;
+                });
+        }
+    }
+
+    /// <summary>A field a person types into: a text field, an editable combobox and a code field.</summary>
+    private static bool TypedInto(SemanticNode node) =>
+        node.Role is SemanticRole.TextField or SemanticRole.EditableComboBox or SemanticRole.CodeField;
 
     /// <summary>
     /// What a live region just said, the way Android keeps after deprecating announcement events (#1081),
@@ -137,7 +186,7 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         // to a node text is typed into, and any other node's rides its tooltip, which TalkBack reads after the node and
         // which Android has from API 28. Below 28 only a text field carries what describes it.
         var described = string.IsNullOrEmpty(node.Description) ? null : node.Description;
-        var typedInto = node.Role is SemanticRole.TextField or SemanticRole.EditableComboBox or SemanticRole.CodeField;
+        var typedInto = TypedInto(node);
         // A field that holds nothing yet (a sheet's surface before it has anything to say) still says what describes it.
         var named = !typedInto || described is null ? node.Label
             : node.Label.Length == 0 ? described : $"{node.Label}, {described}";
@@ -146,6 +195,12 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
             info.Text = value;
             info.HintText = named;
         }
+        // A password's field (#2256): TalkBack names it so, and speaks what is typed only where the user's settings say.
+        if (node.Obscured) info.Password = true;
+        // A field is edited, and where its caret stands is said (#2180): TalkBack reads the caret from the selection,
+        // and moves it by character, word and line only in a field that says it is editable.
+        if (typedInto && !node.Disabled) info.Editable = true;
+        if (node.Selection is { } caret) info.SetTextSelection(caret.Anchor, caret.Focus);
         else
         {
             info.ContentDescription = named;
@@ -361,7 +416,7 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         return Host;
     }
 
-    private void SendVirtual(int virtualViewId, EventTypes type)
+    private void SendVirtual(int virtualViewId, EventTypes type, Action<AccessibilityEvent>? fill = null)
     {
         if (_manager?.IsEnabled != true || _view.Parent is not { } parent) return;
         var tree = Tree();
@@ -372,6 +427,7 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         accessibilityEvent.PackageName = _view.Context?.PackageName;
         accessibilityEvent.ClassName = NativeRole.Of(node.Role).Android;
         accessibilityEvent.SetSource(_view, virtualViewId);
+        fill?.Invoke(accessibilityEvent);
         parent.RequestSendAccessibilityEvent(_view, accessibilityEvent);
     }
 

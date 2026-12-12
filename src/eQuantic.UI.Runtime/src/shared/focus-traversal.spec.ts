@@ -15,7 +15,8 @@ import { TraversalStop } from './components/TraversalStop';
 import type { FocusMove } from './components/FocusMove';
 import { FocusProbe } from './__fixtures__/FocusProbe';
 import { FocusSearch } from './__fixtures__/FocusSearch';
-import type { Column, Focus, FocusScope } from './vocabulary';
+import type { Column } from './vocabulary';
+import type { Focus, FocusScope } from './focus-nodes';
 import type { $TraversalEdgeBehaviorValue } from './enums.generated';
 
 interface HandlerSpec {

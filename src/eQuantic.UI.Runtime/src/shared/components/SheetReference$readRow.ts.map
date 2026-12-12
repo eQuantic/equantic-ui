@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SheetReference$readRow.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Sheet/Document/SheetReference.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA0EI;IAAA;IAAA;QAEI;QACA;KAHJ;IAAA"
+}

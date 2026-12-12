@@ -398,7 +398,7 @@ public class FocusNodeHostTests
         var deleted = 0;
         var panel = new Box(new BoxStyle { Width = SizeValue.Fixed(120), Height = SizeValue.Fixed(40) },
             new Text("Row", TypeRole.Label));
-        var shortcut = new Shortcut(new Focus(panel), new KeyChord("Delete"), () => deleted++) { FocusScoped = true };
+        var shortcut = new Shortcut(new Focus(panel), new KeyChord("Delete"), () => deleted++, focusScoped: true);
         var host = Settle(Host(Controls(Button("A"), shortcut)));
         var bounds = host.LastFrame!.FocusStops.Single(stop => stop.Pressable is null).Bounds;
         var before = Paint(host);

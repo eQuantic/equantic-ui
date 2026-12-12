@@ -1,4 +1,6 @@
-import { $FocusRequestKindValue, FocusManager, FocusRequest, FocusScopeNode } from "../runtime-exports";
+import { $FocusRequestKindValue, FocusScopeNode } from "../runtime-exports";
+import { FocusManager } from "./FocusManager";
+import { FocusRequest } from "./FocusRequest";
 
 export class FocusNode {
     constructor() {

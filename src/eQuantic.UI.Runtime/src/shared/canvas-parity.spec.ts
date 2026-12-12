@@ -11,6 +11,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { lowerVisualNode } from './lowering';
+// The lowering of a canvas arrives with the module of its class (#2196): a page that builds one imports it.
+import './canvas-node';
 import type { CanvasNodeValue } from './nodes';
 
 /** The WIRE shape, typed — `SizeValueValue` carries a value beside its kind, and a helper that

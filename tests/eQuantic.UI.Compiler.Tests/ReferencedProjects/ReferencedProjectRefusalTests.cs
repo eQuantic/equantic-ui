@@ -382,9 +382,9 @@ public sealed class ReferencedProjectRefusalTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Module("Home").Should().Contain("Limits.max");
-        built.SiblingImportsOf("Home").Should().Equal("Limits");
-        built.Modules.Should().BeEquivalentTo(["Home", "Limits"]);
+        built.Module("Home").Should().Contain("Limits$max");
+        built.SiblingImportsOf("Home").Should().Equal("Limits$max");
+        built.Modules.Should().BeEquivalentTo(["Home", "Limits$max"]);
     }
 
     [Fact]

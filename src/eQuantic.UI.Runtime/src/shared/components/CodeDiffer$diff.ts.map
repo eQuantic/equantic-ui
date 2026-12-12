@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CodeDiffer$diff.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Code/Diff/CodeDiffer.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAiGI;IAII;QAEI;QACA;;IAEJ;QAEI;QACA;;IAEJ;QAEI,0CAAgC;QAChC;;IAEJ;QAEI,0CAAgC;QAChC;;IAEJ"
+}

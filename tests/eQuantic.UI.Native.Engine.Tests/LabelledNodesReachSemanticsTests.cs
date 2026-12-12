@@ -63,6 +63,8 @@ public class LabelledNodesReachSemanticsTests
         ["DropZone"] = label => new DropZone(new Text("zone", TypeRole.BodyM), "zone", _ => { }) { Label = label },
         ["Adjustable"] = label => new Adjustable(new Text("x", TypeRole.BodyM), _ => { }) { Label = label },
         ["Progress"] = label => new Progress(new Text("bar", TypeRole.BodyM)) { Label = label },
+        // A part named by its author is a picture, a leaf that passes over what it holds (#1935).
+        ["Semantics"] = label => new Semantics(new Text("part", TypeRole.BodyM)) { Label = label },
         // Real surfaces with minimal controllers. These two were a `Text` standing in for them —
         // a sample that builds the WRONG TYPE proves nothing and, worse, let
         // `EveryLabelledNode_IsAccountedFor` report complete coverage over a hole. Both are cheap to

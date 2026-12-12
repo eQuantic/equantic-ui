@@ -49,7 +49,7 @@ public class StructDefaultTests
                 nullableContextOptions: Microsoft.CodeAnalysis.NullableContextOptions.Enable));
         var compiler = new ComponentCompiler();
         compiler.SetProjectCompilation(compilation);
-        var result = compiler.CompileSource(source, file).Single(r => r.ComponentName == component);
+        var result = ProjectProbe.Module(compiler.CompileSource(source, file), component);
         result.Success.Should().BeTrue(string.Join("; ", result.Errors.Select(e => e.Message)));
         return result.TypeScript;
     }

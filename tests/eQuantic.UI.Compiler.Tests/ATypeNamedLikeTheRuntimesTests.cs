@@ -155,7 +155,7 @@ public class ATypeNamedLikeTheRuntimesTests
             }
             """);
 
-        var helper = results.Single(result => result.ComponentName == "Helper");
+        var helper = results.Single(result => result.ComponentName == "Helper$of");
         helper.Success.Should().BeTrue(string.Join("\n", helper.Errors.Select(error => error.Message)));
         helper.TypeScript.Should().Contain("import { Text } from \"./Text\"",
             "a name the module takes from one place only is no clash, whoever else carries it");
@@ -253,7 +253,7 @@ public class ATypeNamedLikeTheRuntimesTests
             }
             """);
 
-        results.Single(result => result.ComponentName == "Labels").Errors.Should().ContainSingle(error => error.Code == "EQ1005"
+        results.Single(result => result.ComponentName == "Labels$of").Errors.Should().ContainSingle(error => error.Code == "EQ1005"
             && error.Message.Contains("'Shop.BuildContext', and the SDK's 'eQuantic.UI.Primitives.ComponentContext'"));
     }
 
@@ -263,7 +263,7 @@ public class ATypeNamedLikeTheRuntimesTests
         var results = Compile("""
             namespace Shop
             {
-                public static partial class Helper { public static int One() => 1; }
+                public static partial class Helper { public static int Seed = 1; public static int One() => Seed; }
                 public static partial class Helper { public static int Two() => 2; }
             }
             """);

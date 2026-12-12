@@ -35,9 +35,10 @@ public class EmailRefusalParityTests
 {
     /// <summary>The words this medium carries: seven it writes, a labelled Group, a sortable list and its
     /// items, a drop zone and its items (#2117), a ContextTarget, a Listener, a RawGestureDetector, a Focus, a FocusScope, the
-    /// two semantics wrappers and the two naming parts, which reach a message as the child each holds (nothing in an email is
-    /// dragged, asked for its menu, pointed at, recognized or given the keyboard, #1535, #1531, #1562, #1563, #1897, what a
-    /// reader makes of a message is its mail client's, #1567, and a message has no nameable for a part to name or describe,
+    /// two semantics wrappers, the two naming parts and a named part, which reach a message as the child each holds (nothing
+    /// in an email is dragged, asked for its menu, pointed at, recognized or given the keyboard, #1535, #1531, #1562, #1563,
+    /// #1897, what a reader makes of a message is its mail client's, #1567 and #1935, and a message has no nameable for a
+    /// part to name or describe,
     /// #1916), a Theme, which draws
     /// its child in the theme it holds, and a Directionality, which reaches a message as its child as every value for
     /// a subtree does (#1568), and an OpacityMask, which reaches it as the child it fades, since a mail client has no mask
@@ -45,7 +46,7 @@ public class EmailRefusalParityTests
     private static readonly string[] Carried =
         ["Column", "Row", "Text", "Box", "Image", "Link", "UiComponent", "Group", "Sortable", "SortableItem", "DropZone", "DragItem",
             "ContextTarget", "Listener", "RawGestureDetector", "Focus", "FocusScope", "MergeSemantics", "ExcludeSemantics",
-            "LabelPart", "DescriptionPart", "Theme", "Directionality", "OpacityMask"];
+            "LabelPart", "DescriptionPart", "Semantics", "Theme", "Directionality", "OpacityMask"];
 
     /// <summary>
     /// The vocabulary, asked of the assembly. An instance with no constructor run is enough and is

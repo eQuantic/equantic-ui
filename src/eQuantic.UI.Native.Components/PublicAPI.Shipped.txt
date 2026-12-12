@@ -147,14 +147,16 @@
 [EQX0001]eQuantic.UI.Native.Components.NativeRole.AppKit.init -> void
 [EQX0001]eQuantic.UI.Native.Components.NativeRole.AppKitSubrole.get -> string?
 [EQX0001]eQuantic.UI.Native.Components.NativeRole.AppKitSubrole.init -> void
-[EQX0001]eQuantic.UI.Native.Components.NativeRole.Deconstruct(out string! AppKit, out string! Android, out eQuantic.UI.Native.Components.UIKitTrait UIKit, out bool Activatable, out bool Adjustable, out string? AppKitSubrole, out bool UIKitCheckAsSelected) -> void
+[EQX0001]eQuantic.UI.Native.Components.NativeRole.Deconstruct(out string! AppKit, out string! Android, out eQuantic.UI.Native.Components.UIKitTrait UIKit, out eQuantic.UI.Native.Components.UiaControlType Uia, out bool Activatable, out bool Adjustable, out string? AppKitSubrole, out bool UIKitCheckAsSelected) -> void
 [EQX0001]eQuantic.UI.Native.Components.NativeRole.Equals(eQuantic.UI.Native.Components.NativeRole other) -> bool
 [EQX0001]eQuantic.UI.Native.Components.NativeRole.NativeRole() -> void
-[EQX0001]eQuantic.UI.Native.Components.NativeRole.NativeRole(string! AppKit, string! Android, eQuantic.UI.Native.Components.UIKitTrait UIKit, bool Activatable, bool Adjustable, string? AppKitSubrole = null, bool UIKitCheckAsSelected = false) -> void
+[EQX0001]eQuantic.UI.Native.Components.NativeRole.NativeRole(string! AppKit, string! Android, eQuantic.UI.Native.Components.UIKitTrait UIKit, eQuantic.UI.Native.Components.UiaControlType Uia, bool Activatable, bool Adjustable, string? AppKitSubrole = null, bool UIKitCheckAsSelected = false) -> void
 [EQX0001]eQuantic.UI.Native.Components.NativeRole.UIKit.get -> eQuantic.UI.Native.Components.UIKitTrait
 [EQX0001]eQuantic.UI.Native.Components.NativeRole.UIKit.init -> void
 [EQX0001]eQuantic.UI.Native.Components.NativeRole.UIKitCheckAsSelected.get -> bool
 [EQX0001]eQuantic.UI.Native.Components.NativeRole.UIKitCheckAsSelected.init -> void
+[EQX0001]eQuantic.UI.Native.Components.NativeRole.Uia.get -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.NativeRole.Uia.init -> void
 [EQX0001]eQuantic.UI.Native.Components.OpacityStopCache
 [EQX0001]eQuantic.UI.Native.Components.OpacityStopCache.Clear() -> void
 [EQX0001]eQuantic.UI.Native.Components.OpacityStopCache.OpacityStopCache() -> void
@@ -196,6 +198,9 @@
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.CursorAt(float x, float y) -> eQuantic.UI.Native.Components.CursorShape
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.Density.get -> eQuantic.UI.Primitives.Density
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.Density.set -> void
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.DragFilesLeft() -> void
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.DragFilesOver(eQuantic.UI.Primitives.Point point) -> bool
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.DropFiles(eQuantic.UI.Primitives.Point point, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.PickedFile!>! files) -> bool
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.EditingValue.get -> eQuantic.UI.Primitives.TextEditingValue?
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.EndEditing() -> void
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.Focus(eQuantic.UI.Primitives.Pressable! node, eQuantic.UI.Primitives.Element? at = null, bool visible = true, int? id = null) -> void
@@ -220,6 +225,7 @@
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.KeyDown(string! key, eQuantic.UI.Primitives.KeyModifiers modifiers = eQuantic.UI.Primitives.KeyModifiers.None) -> bool
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.KeyboardConvention.get -> eQuantic.UI.Primitives.KeyboardConvention
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.KeyboardConvention.init -> void
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.LandOn(int id) -> bool
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.LastFrame.get -> eQuantic.UI.Native.Components.RealizeResult?
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.LiveRegionText(int id) -> string?
 [EQX0001]eQuantic.UI.Native.Components.PhotonHost.Log.get -> System.Action<string!>?
@@ -407,6 +413,30 @@
 [EQX0001]eQuantic.UI.Native.Components.UIKitTrait.None = 0 -> eQuantic.UI.Native.Components.UIKitTrait
 [EQX0001]eQuantic.UI.Native.Components.UIKitTrait.StaticText = 6 -> eQuantic.UI.Native.Components.UIKitTrait
 [EQX0001]eQuantic.UI.Native.Components.UIKitTrait.UpdatesFrequently = 5 -> eQuantic.UI.Native.Components.UIKitTrait
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.Button = 50000 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.CheckBox = 50002 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.ComboBox = 50003 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.DataGrid = 50028 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.DataItem = 50029 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.Edit = 50004 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.Group = 50026 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.HeaderItem = 50035 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.Hyperlink = 50005 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.Image = 50006 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.ListItem = 50007 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.MenuItem = 50011 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.ProgressBar = 50012 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.RadioButton = 50013 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.Slider = 50015 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.Tab = 50018 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.TabItem = 50019 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.Table = 50036 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.Text = 50020 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.Thumb = 50027 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.Tree = 50023 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.TreeItem = 50024 -> eQuantic.UI.Native.Components.UiaControlType
+[EQX0001]eQuantic.UI.Native.Components.UiaControlType.Window = 50032 -> eQuantic.UI.Native.Components.UiaControlType
 [EQX0001]override eQuantic.UI.Native.Components.CanvasRegion.GetHashCode() -> int
 [EQX0001]override eQuantic.UI.Native.Components.CodeRegion.GetHashCode() -> int
 [EQX0001]override eQuantic.UI.Native.Components.CursorRegion.GetHashCode() -> int

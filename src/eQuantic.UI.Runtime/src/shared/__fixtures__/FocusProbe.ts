@@ -1,4 +1,5 @@
-import { $eq, FocusNode } from "@equantic/runtime";
+import { $eq } from "@equantic/runtime";
+import { FocusNode } from "../components/FocusNode";
 
 export class FocusProbe {
     constructor(name: string, heard: string[], node: FocusNode) {
