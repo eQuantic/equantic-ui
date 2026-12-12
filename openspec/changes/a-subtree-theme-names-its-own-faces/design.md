@@ -17,7 +17,7 @@ the theme it was handed at the root:
 | Photon, layout | `text.Resolve(ctx.Theme, _content)`, the host's theme | `MeasureVisitor.Text.cs:22, 120, 334`; `MeasureVisitor.cs:404` |
 | Photon, paint | `EmitState.Theme`, the host's theme | `EmitVisitor.Text.cs:17, 39`; `EmitVisitor.cs:537` |
 | Photon, component measure | the raw `ITextMeasurer`, with no face resolved | `LayoutEngine.cs:104-105`; `CoreTextService.cs:271-279` |
-| Email | `node.Resolve(theme, _content)`, its root theme | `EmailVisitor.cs:123` |
+| Email | the NEAREST `Theme`: its walk hands a `Theme`'s child to `Under(theme.Value)`, a visitor whose context holds that theme, so a text's role, face and ink are the section's | `EmailWalk.cs:55-59`; `EmailVisitor.cs:33-35, 122-124` |
 
 So the issue's premise about Photon does not hold when the code is read. Photon resolves a subtree's `Text` against
 the host's theme, as the web does. This was read and not run, and test 1.6 settles it before any fix. The
@@ -149,19 +149,27 @@ goes to the owner's measurer through a member that does not resolve again.
   `CodeNoteBuilder`, `CodeSignatureCard`, `CodeCompletionView`), except the plain-literal context of a Core page
   (`core/component.ts:308`), which has no `Theme` above it and passes the active theme.
 
-### D6. Photon and the email carry the faces theme in their walks
+### D6. Photon carries the faces theme in its walks; the email already follows the nearest theme
 
 `MeasureVisitor` keeps a `_faces` field beside `_content`, and `EmitState` gains `Faces`. Each is set by a `Theme`
 and restored after it. `EffectiveTypeStyle.Resolve(Text, theme, faces, around)` and
 `Resolve(TextEntry, theme, faces)` take the role from `theme` and the face from `faces`. The parameter is
 required: a default is how a producer forgets it, as the method's own summary says of `around`. `PhotonHost`
-resolves a field's face against its position's nearest `Theme`. `EmailWalk` carries the same field. When the
-follow-up makes the nearest theme cut the roles too, `theme` and `faces` become one argument again, as a break in
-preview.
+resolves a field's face against its position's nearest `Theme`. When the follow-up makes the nearest theme cut the
+roles too, `theme` and `faces` become one argument again, as a break in preview.
+
+The email needs none of it, and this design first said otherwise. Its walk already answers the nearest theme:
+`EmailWalk.Visit(InheritedComponent)` hands a `Theme`'s child to `Under(theme.Value)`, a visitor whose
+`ComponentContext` holds the section's theme (`EmailWalk.cs:55-59`, `EmailVisitor.cs:33-35`), and a text resolves
+against `context.Theme` for its role, its face and its ink (`EmailVisitor.cs:122-124`). So a section's faces, roles
+and colours reach a message today, and the email is the one target where the gaps below are already closed. It
+passes the same theme as both `theme` and `faces`; `EmailRendererTests.ATextUnderASectionThatNamesItsFaces_IsWrittenInThem`
+pins the faces, and it passed before this change.
 
 ## What else a subtree theme does not reach
 
-Each item below holds on every target. This change scopes to faces because none of them comes free with D2.
+Each item below holds on the web and on Photon; the email already follows the nearest theme for all of them (D6).
+This change scopes to faces because none of them comes free with D2.
 
 1. **A role's size, weight, line height, tracking, slant and own face.** Web: `.eq-type-*` is written once from the
    app theme. Photon: `Text.Resolve(ctx.Theme, …)` cuts the role from the host. A component that measures with
@@ -200,6 +208,9 @@ Task 7.4 files 1 and 2 as one issue (the nearest theme cuts the role and the ink
   attributes and never calls `reachedInto`. A child lowered alone that loses an inner `Directionality` would
   replay no `dir`, and the outer one's would not be written. This was read and not run. Settle it with a vitest
   case while writing 1.5. If it fails, it is its own issue (task 7.4), not this change.
+  Settled: it fails. The patched DOM keeps no `dir` where the whole lowering writes `dir="rtl"`. Filed as Bug #2309;
+  the case is `subtree-theme-faces.spec.ts`, recorded as `it.fails` under #2309's number, so it fails the day the
+  bug is fixed and comes out then.
 - **The e2e route.** Task 3.6 adds a route to the dashboard sample for Playwright, as `/i18n` serves
   `direction.spec.ts`. If the sample should not grow, the browser half moves to the HydrationSite, which is served
   by Kestrel but runs happy-dom and does not compute fonts. In that case the computed-font check needs another

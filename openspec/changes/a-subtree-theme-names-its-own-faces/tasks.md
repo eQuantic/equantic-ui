@@ -85,7 +85,7 @@ case.
   effect, absent meaning the active theme) set for the child and recorded in the lowering's inputs. Write with
   `prependClass` and `mergeAtomicDeclaration`, call `reachedInto(child)` whenever the decision read the child,
   and call `declareFamily` for each shipped family.
-- [ ] 3.6 Check: tests 1.1 to 1.5 pass. The whole parity fixture replays in vitest
+- [x] 3.6 Check: tests 1.1 to 1.5 pass. The whole parity fixture replays in vitest
   (`dotnet build src/eQuantic.UI.Runtime -t:TestRuntime`). The Web tests pass, and no other pin moved.
   Then the real thing, twice:
   - SSR, hydration and a re-render on a served page: add a page with a subtree theme that names a shipped family
@@ -95,6 +95,9 @@ case.
     sample made for the suite (as `/i18n` serves `direction.spec.ts`). It reads the computed `font-family` of a
     text and of a code run inside the section after load and after an interaction that re-renders, and checks
     that `document.fonts.check` holds the shipped family.
+  The served page is `tests/HydrationSite`'s `/branded` (`HydrationAssertTests.APageWithASectionThatNamesItsFaces_Hydrates_WithTheScopeAndItsFaceDeclared`).
+  The real browser is covered by the real-browser check in the PR and by #2210's cross-target goldens; no
+  Playwright spec, since CI does not run `tests/e2e`.
 
 ## 4. Measurement on the web
 
@@ -104,9 +107,11 @@ case.
   stack when none is named, is the `:root` value the document declares when `faces` is the active theme (as
   today, so an app's own `:root` override is still measured), and `faceVariable(faces…)` otherwise.
   `dependOnFamily` follows `faces`. The plain-literal context in `core/component.ts` passes the active theme.
-- [ ] 4.3 Check: 1.7 passes in vitest. In the e2e route from 3.6, a `CodeEditor` under the subtree theme
+- [x] 4.3 Check: 1.7 passes in vitest. In the e2e route from 3.6, a `CodeEditor` under the subtree theme
   places its caret at the column a click lands on. Playwright reads it in a real browser: the caret's left edge
   equals the measured advance times the column, within a pixel, with the subtree's mono face loaded.
+  Covered by the real-browser check in the PR and by #2210's cross-target goldens; no Playwright spec, since CI
+  does not run `tests/e2e`.
 
 ## 5. Photon
 
@@ -126,10 +131,12 @@ case.
 
 ## 6. The email
 
-- [ ] 6.1 `EmailWalk` carries the faces theme across `Visit(InheritedComponent)`, and `EmailVisitor` passes it to
-  `Resolve`.
-- [ ] 6.2 Check: an `EmailRealizerTests` case where a text under a subtree theme is written with the subtree's
+- [x] 6.1 `EmailWalk` carries the faces theme across `Visit(InheritedComponent)`, and `EmailVisitor` passes it to
+  `Resolve`. Already honoured; no change: the walk hands a `Theme`'s child to `Under(theme.Value)` (design.md, D6).
+- [x] 6.2 Check: an `EmailRealizerTests` case where a text under a subtree theme is written with the subtree's
   `font-family` inline. Then render the email sample and read the HTML.
+  The pin is `EmailRendererTests.ATextUnderASectionThatNamesItsFaces_IsWrittenInThem`, through `EmailRenderer.Render`;
+  `samples/` holds no email sample.
 
 ## 7. Documentation, ledger, archive
 

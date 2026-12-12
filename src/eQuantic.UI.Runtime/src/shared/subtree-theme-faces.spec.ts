@@ -203,12 +203,12 @@ describe('a section keeps its faces through the renders the page makes', () => {
 /**
  * The design's open question on `Directionality` (#2300): its lowering decides `dir` from its child's
  * attributes and never says it read them, so a component under it whose own inner `Directionality` goes
- * is patched alone, and the outer direction is never written. Recorded as failing: it is the follow-up
- * issue's to fix, and the day it is fixed this case says so.
+ * is patched alone, and the outer direction is never written. Recorded as failing: Bug #2309 is the fix, and
+ * the day it lands this case fails, and comes out as a plain `it`.
  */
 describe('a direction keeps itself through the renders the page makes', () => {
   it.fails(
-    'writes the outer direction on a child whose own direction went, as a whole lowering does',
+    'writes the outer direction on a child whose own direction went, as a whole lowering does (#2309)',
     async () => {
       const page = new Page(
         () => new Directionality('rightToLeft', new Unfences()) as unknown as VisualNodeValue,
