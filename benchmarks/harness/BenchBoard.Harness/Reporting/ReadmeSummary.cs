@@ -4,7 +4,8 @@ namespace BenchBoard.Harness.Reporting;
 
 /// <summary>
 /// The headline of the benchmark, over the cold loads of <c>/</c>: the total bytes until the first working click,
-/// the time to that click and the first paint (FCP) of the same loads, for the three. It is written into the report and, between its markers, into the root README.
+/// the time to that click and the first paint (FCP) of the same loads, for the three. It is written into the report
+/// and, between its markers, into the root README.
 /// </summary>
 public sealed class ReadmeSummary(FrameworkCatalog catalog)
 {

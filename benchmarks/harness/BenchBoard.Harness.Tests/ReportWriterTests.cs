@@ -35,8 +35,9 @@ public sealed class ReportWriterTests
         Assert.DoesNotContain(Placeholder.Token, report);
         Assert.DoesNotContain(Placeholder.Token, readme);
         Assert.DoesNotContain("no data", report);
-        // The figures are the sample's: the median of 66,000 bytes, of 1,500 ms to the click and of a 400 ms first paint,
-        // from the two counted rounds that were scaled by 1 and 2 (the warm-up, scaled by 10, and the failed round are not counted).
+        // The figures are the sample's: the median of 66,000 bytes, of 1,500 ms to the click and of a 400 ms first
+        // paint, from the two counted rounds that were scaled by 1 and 2 (the warm-up, scaled by 10, and the failed
+        // round are not counted).
         Assert.Contains("| eQuantic.UI | 96.7 KB | 2,250 ms | 600 ms |", readme);
         Assert.Contains("[benchmarks/REPORT.md](benchmarks/REPORT.md)", readme);
         Assert.Contains("20261231-120000-abcdef12", report);
