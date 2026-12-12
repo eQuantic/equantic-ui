@@ -36,6 +36,19 @@
 [EQX0001]eQuantic.UI.Native.Shell.Apple.AppleNetworkStatus.AppleNetworkStatus() -> void
 [EQX0001]eQuantic.UI.Native.Shell.Apple.AppleNetworkStatus.Current.get -> eQuantic.UI.Primitives.NetworkState
 [EQX0001]eQuantic.UI.Native.Shell.Apple.AppleNetworkStatus.Subscribe(System.Action<eQuantic.UI.Primitives.NetworkState>! onChanged) -> System.IDisposable!
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneActivation
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneActivation.Background = 2 -> eQuantic.UI.Native.Shell.Apple.AppleSceneActivation
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneActivation.ForegroundActive = 0 -> eQuantic.UI.Native.Shell.Apple.AppleSceneActivation
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneActivation.ForegroundInactive = 1 -> eQuantic.UI.Native.Shell.Apple.AppleSceneActivation
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneActivation.Unattached = -1 -> eQuantic.UI.Native.Shell.Apple.AppleSceneActivation
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneLifecycle
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneLifecycle.AppleSceneLifecycle(eQuantic.UI.Primitives.AppLifecycleRelay! relay) -> void
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneLifecycle.BecameActive(object! scene) -> void
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneLifecycle.Connected(object! scene, eQuantic.UI.Native.Shell.Apple.AppleSceneActivation activation) -> void
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneLifecycle.Disconnected(object! scene) -> void
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneLifecycle.EnteredBackground(object! scene) -> void
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneLifecycle.WillEnterForeground(object! scene) -> void
+[EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSceneLifecycle.WillResignActive(object! scene) -> void
 [EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSecretStore
 [EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSecretStore.AppleSecretStore() -> void
 [EQX0001]eQuantic.UI.Native.Shell.Apple.AppleSecretStore.Get(string! key) -> string?
@@ -119,6 +132,7 @@
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.Send(nint receiver, nint selector, long arg1) -> nint
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.Send(nint receiver, nint selector, nint arg1) -> nint
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.Send(nint receiver, nint selector, nint arg1, nint arg2) -> nint
+[EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.Send(nint receiver, nint selector, nint arg1, nint arg2, nint arg3, nint arg4) -> nint
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.Send(nint receiver, nint selector, nuint arg1) -> nint
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.Send(nint receiver, nint selector, uint keyword) -> nint
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.SendDouble(nint receiver, nint selector) -> double

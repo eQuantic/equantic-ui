@@ -1,3 +1,0 @@
-#nullable enable
-[EQX0001]eQuantic.UI.Native.Shell.Windows.PhotonWindow.Lifecycle.get -> eQuantic.UI.Primitives.AppLifecycleRelay?
-[EQX0001]eQuantic.UI.Native.Shell.Windows.PhotonWindow.Lifecycle.set -> void
