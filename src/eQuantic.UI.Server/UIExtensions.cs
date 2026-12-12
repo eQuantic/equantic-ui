@@ -965,9 +965,9 @@ public static class UIExtensions
         // Photon's, the one the browser runtime falls back to. It carries the document's rules and
         // every variable the lowered markup names, so a page whose app chose no theme is drawn from
         // one rather than left to the browser's defaults with variables nothing defines. The
-        // template links it before the app's own CSS, so an app's rule wins every tie with it. It is
-        // the same for every page and every visitor, so a page links it rather than carrying it once
-        // the browser has it (ShellResources, #2283, #2298).
+        // template writes it before the app's own CSS, so an app's rule wins every tie with it. It is
+        // the same for every page and every visitor, so an app may choose to link it once the browser
+        // has it (ShellResources, #2283, #2298).
         //
         // The mode THIS request paints in: what the visitor last chose, or the app's declared
         // default when they have not chosen. The cookie is written by the browser's own controller
@@ -979,8 +979,8 @@ public static class UIExtensions
         // The faces the theme and the app's catalogs ship are declared in it, and their files preloaded here.
         var fonts = context.RequestServices.GetRequiredService<ServedFonts>();
         var resources = context.RequestServices.GetRequiredService<ShellResources>();
-        // In the head for a browser that does not have the file, so its first paint waits for nothing; linked for one
-        // whose cookie says its cache holds it (#2298).
+        // In the head, so the first paint waits for nothing; linked only when the app chose to link it and the request's
+        // cookie says the browser's cache holds it (#2298).
         var style = resources.StyleFor(context, requestedMode);
 
         // A CHOSEN theme also crosses as data, into window.__EQ_THEME__, so boot can setPhotonTheme

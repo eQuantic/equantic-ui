@@ -6,14 +6,16 @@ The server SHALL answer the shell's frame rules, the faces the theme ships and t
 theme mode, and the data of a theme the runtime does not carry as a classic script, each at
 `/_equantic/shell/<hash>.<css|js>`, where the hash is of the file's text, with `Cache-Control: public,
 max-age=31536000, immutable` and the response compression the app's other static text takes. A page's document SHALL
-link the stylesheet of the mode it paints in from its head when the request's `eq-shell` cookie names that file's hash,
-and SHALL then carry no text of it. It SHALL link the theme's script before the boot module, and SHALL NOT carry that
-script's text. Every instance of an app SHALL answer every address any of its instances links, and an address none of
-them writes SHALL be not found.
+link the theme's script before the boot module, and SHALL NOT carry that script's text. A document SHALL carry the
+stylesheet of the mode it paints in, unless the app chose `UseLinkedShellStylesheet()` and the request's `eq-shell`
+cookie names that file's hash. In that case the document SHALL link the file from its head and carry no text of it.
+Every instance of an app SHALL answer every address any of its instances links, and an address none of them writes
+SHALL be not found.
 
 #### Scenario: A page and its stylesheet
 
-- **WHEN** a page of an app is requested with the cookie a first visit was sent, and then the stylesheet its head links
+- **WHEN** a page of an app that chose `UseLinkedShellStylesheet()` is requested with the cookie its first page was
+  sent, and then the stylesheet its head links
 - **THEN** the document carries no theme stylesheet of its own, and the linked file holds the frame's rules, then the
   faces, then the theme's stylesheet, answered `immutable` and, to a browser that accepts Brotli, compressed
 
@@ -30,12 +32,11 @@ them writes SHALL be not found.
 
 ### Requirement: The dashboard's documents are held to their recorded size
 
-Every route the dashboard sample declares SHALL have the size in bytes of its document, asked for in English by a
-browser on its first visit, with no cookie, recorded in a file of its own under
-`tests/eQuantic.UI.Server.Tests/Budgets/documents/`. That document is the shell's stylesheet plus what a later page
-carries, so its record holds both. A document SHALL fail its check when it is more than 1% larger than its record or
-more than 5% smaller, and when a declared route has no record or a record names a route the sample no longer declares.
-`EQ_UPDATE_DOCUMENT_BUDGET=1` SHALL write every route's record as it is.
+Every route the dashboard sample declares SHALL have the size in bytes of its document, asked for in English, recorded
+in a file of its own under `tests/eQuantic.UI.Server.Tests/Budgets/documents/`. The sample keeps the default, so each
+record holds the shell's stylesheet the document carries. A document SHALL fail its check when it is more than 1% larger
+than its record or more than 5% smaller, and when a declared route has no record or a record names a route the sample
+no longer declares. `EQ_UPDATE_DOCUMENT_BUDGET=1` SHALL write every route's record as it is.
 
 #### Scenario: A page grows
 
@@ -46,26 +47,39 @@ more than 5% smaller, and when a declared route has no record or a record names 
 
 ### Requirement: A page's first paint waits for nothing its document does not carry
 
-A browser without the shell's stylesheet SHALL be sent its text in a `<style>` element of the document's head. That is
-a request with no `eq-shell` cookie, or one whose cookie names another file. The text SHALL be the linked file's,
-byte for byte, and SHALL carry the request's nonce under a policy. The document SHALL fetch that file after the page's
-content with a `<link rel="stylesheet" media="not all">`, which applies to nothing and blocks nothing. The response
-SHALL set the `eq-shell` cookie to the file's hash (`HttpOnly`, `SameSite=Lax`, at the app's path base, kept a year).
-When the app's cookie consent policy does not allow the cookie, the server SHALL write neither the cookie nor the fetch,
-and every page SHALL carry the text. No document a first visit receives SHALL hold a stylesheet link whose media can
-match, nor a script with a source that is neither deferred, asynchronous nor a module, before its app's content ends.
+By default, every document SHALL carry the shell's stylesheet in a `<style>` element of its head, with the request's
+nonce under a policy. It SHALL NOT link the file, set the `eq-shell` cookie, or vary by any cookie for it. No document
+SHALL hold, before its app's content ends, a stylesheet link whose media can match. Nor SHALL it hold a script with a
+source that is neither deferred, asynchronous nor a module.
+
+#### Scenario: Every route by default
+
+- **WHEN** any route of the dashboard is requested, with no cookie and with an `eq-shell` cookie naming its sheet
+- **THEN** its head carries the shell's stylesheet in a style element, it holds no render-blocking stylesheet link or
+  script before its content ends, it links no `/_equantic/shell/<hash>.css`, and it sets no cookie
+
+### Requirement: An app may link the shell's stylesheet on every page after the first
+
+An app that calls `UseLinkedShellStylesheet()` SHALL be served as follows. A request with no `eq-shell` cookie, or one
+whose cookie names another file, SHALL be sent the stylesheet's text in a `<style>` element of the head, byte for byte
+the file. After the page's content, the document SHALL fetch that file with a
+`<link rel="stylesheet" media="not all">`, which applies to nothing and blocks nothing. The response SHALL set
+`eq-shell` to the file's hash (`HttpOnly`, `SameSite=Lax`, at the app's path base, kept a year). A request whose
+cookie names the file SHALL be sent `<link rel="stylesheet" href="/_equantic/shell/<hash>.css">` in the head, with no
+style element of the shell's, no fetch after its content and no `Set-Cookie` for it. When the app's cookie consent
+policy does not allow the cookie, the server SHALL write neither the cookie nor the fetch, and every page SHALL carry
+the text.
 
 #### Scenario: A first visit
 
-- **WHEN** any route of the dashboard is requested with no cookie
-- **THEN** its head carries the shell's stylesheet in a style element, it holds no render-blocking stylesheet link or
-  script before its content ends, and the response sets `eq-shell` to the hash of the file it fetches after its content
+- **WHEN** a page of such an app is requested with no cookie
+- **THEN** its head carries the shell's stylesheet, nothing blocks its first paint, the file it fetches after its
+  content is the text it carries, and the response sets `eq-shell` to that file's hash
 
 #### Scenario: The next page
 
-- **WHEN** another route is requested with the cookie the first was sent
-- **THEN** its head links `/_equantic/shell/<hash>.css`, it carries no style element of the shell's, no fetch after its
-  content, and no `Set-Cookie` for `eq-shell`
+- **WHEN** another page is requested with the cookie the first was sent
+- **THEN** the one render-blocking request it holds is the link to that file
 
 #### Scenario: A cookie for another sheet
 
@@ -74,5 +88,5 @@ match, nor a script with a source that is neither deferred, asynchronous nor a m
 
 #### Scenario: Consent not given
 
-- **WHEN** an app under `UseCookiePolicy` with consent needed serves a page to a visitor who has not given it
+- **WHEN** such an app under `UseCookiePolicy` with consent needed serves a page to a visitor who has not given it
 - **THEN** the page carries the shell's stylesheet, fetches nothing after its content and sets no cookie

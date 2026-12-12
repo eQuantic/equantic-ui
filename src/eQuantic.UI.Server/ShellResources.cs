@@ -21,13 +21,14 @@ namespace eQuantic.UI.Server;
 /// they are the same for every visitor.
 /// </para>
 /// <para>
-/// The stylesheet is linked only for a browser that has it (#2298). A link in the head blocks the first paint until the
+/// The stylesheet is written into every document by default (#2298). A link in the head blocks the first paint until the
 /// file arrives, which costs a round trip after the document's first byte, and on a slow link its bytes cross beside every
-/// module the head preloads: the first paint of a cold load came twice as late. So the document of a browser that does
-/// not have the file carries its text, as before #2283, and fetches the file after its content without waiting for it,
-/// and the response's cookie names the file; a browser whose cookie names the file the page paints from is sent the link.
-/// The cookie names one file and nothing about the visitor, and an app's consent policy decides whether it is written:
-/// without it every page carries the sheet.
+/// module the head preloads: linked on every page, the first paint of a cold load came twice as late. An app that would
+/// rather save the sheet's bytes on every page after the first opts in (<see cref="UIOptions.UseLinkedShellStylesheet"/>):
+/// the document of a browser that does not have the file carries its text and fetches the file after its content without
+/// waiting for it, the response's cookie names the file, and a browser whose cookie names the file the page paints from
+/// is sent the link. The cookie names one file and nothing about the visitor, and an app's consent policy decides whether
+/// it is written: without it every page carries the sheet.
 /// </para>
 /// <para>
 /// Every text is a function of the app's options alone, so any instance of the app answers any address
@@ -67,6 +68,7 @@ internal sealed class ShellResources
         + "#app > * { min-height: 100%; }\n";
 
     private readonly IAppTheme _theme;
+    private readonly bool _linksStylesheet;
     private readonly ServedFonts _fonts;
     private readonly Lazy<Resource>[] _sheets;
     private readonly Lazy<Resource?> _themeData;
@@ -74,6 +76,7 @@ internal sealed class ShellResources
     public ShellResources(UIOptions options, ServedFonts fonts)
     {
         _theme = options.Theme ?? PhotonTheme.Instance;
+        _linksStylesheet = options.LinksShellStylesheet;
         _fonts = fonts;
         _sheets = [Sheet(null), Sheet(ThemeMode.Light), Sheet(ThemeMode.Dark)];
         _themeData = new Lazy<Resource?>(() => ThemeData(_theme));
@@ -81,15 +84,17 @@ internal sealed class ShellResources
 
     /// <summary>
     /// How the document of <paramref name="context"/> carries the stylesheet a page painting in <paramref name="mode"/> is
-    /// drawn from: linked when the request's cookie names that file, and otherwise written into the head, with the file
-    /// fetched after the content and the cookie set to name it, when the app's consent policy lets the cookie be written.
+    /// drawn from: written into the head, unless the app links it. Then it is linked when the request's cookie names that
+    /// file, and otherwise written into the head, with the file fetched after the content and the cookie set to name it,
+    /// when the app's consent policy lets the cookie be written.
     /// </summary>
     public ShellStyle StyleFor(HttpContext context, ThemeMode? mode)
     {
         var sheet = _sheets[Slot(mode)].Value;
+        var inline = new ShellStyle(StyleElementText.Of(sheet.Text), null, null);
+        if (!_linksStylesheet) return inline;
         if (context.Request.Cookies[CookieName] == sheet.Hash) return new ShellStyle(null, sheet.Url, null);
-        if (context.Features.Get<ITrackingConsentFeature>() is { CanTrack: false })
-            return new ShellStyle(StyleElementText.Of(sheet.Text), null, null);
+        if (context.Features.Get<ITrackingConsentFeature>() is { CanTrack: false }) return inline;
 
         context.Response.Cookies.Append(CookieName, sheet.Hash, new CookieOptions
         {

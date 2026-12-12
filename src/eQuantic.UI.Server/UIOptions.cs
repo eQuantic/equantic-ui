@@ -485,6 +485,36 @@ public class UIOptions
         return this;
     }
 
+    /// <summary>Whether a page links the shell's stylesheet once the browser has it, rather than carrying it (#2298).</summary>
+    internal bool LinksShellStylesheet { get; private set; }
+
+    /// <summary>
+    /// Links the shell's stylesheet (the frame, the theme's faces and its tokens and classes) from every page after the
+    /// first one a browser opens, instead of writing it into every document, which is the default.
+    /// <para>
+    /// The first page a browser opens still carries the sheet, so its first paint waits for nothing. That page fetches the
+    /// file once its content is read, without waiting for it, and the response sets the <c>eq-shell</c> cookie to the
+    /// file's hash. A later request whose cookie names the file is sent a link, which the browser's cache answers.
+    /// </para>
+    /// <para>
+    /// What it buys and what it costs:
+    /// </para>
+    /// <list type="bullet">
+    /// <item>It saves the sheet's bytes, about 15 KB with Photon's theme, on every document after the first. A document is
+    /// never compressed.</item>
+    /// <item>It sets a functional cookie, which an app may have to declare in its privacy notice. Under a cookie consent
+    /// policy (<c>UseCookiePolicy</c>) that has not been given, nothing is written and every page carries the sheet, as by
+    /// default.</item>
+    /// <item>The document then varies by that cookie: a cache in front of the app (a CDN) that stores documents has to vary
+    /// them by it, or one visitor is sent another's choice of link.</item>
+    /// </list>
+    /// </summary>
+    public UIOptions UseLinkedShellStylesheet()
+    {
+        LinksShellStylesheet = true;
+        return this;
+    }
+
     /// <summary>
     /// Turns off the <c>x-powered-by: eQuantic.UI</c> response header. It is ON by default —
     /// provenance, name only, no version — and this exists for the app whose hardening checklist

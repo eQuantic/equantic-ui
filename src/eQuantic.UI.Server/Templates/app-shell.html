@@ -10,10 +10,10 @@ never reaches a browser (#2283): a comment here was sent with every page. --}}
 {{!-- The text face's files, fetched from here rather than when the sheet below asks for them. --}}
 {{?FontPreloads}}{{FontPreloads}}
 {{/FontPreloads}}
-{{!-- The shell's frame, the faces and the theme's stylesheet: written here for a browser that does not
-have the file yet, so the first paint waits for nothing the document does not carry, and linked by the
-hash of their text for one whose cache holds it (ShellResources, #2298). Before the app's own CSS, so an
-app's rule wins every tie with the SDK's. --}}
+{{!-- The shell's frame, the faces and the theme's stylesheet: written here, so the first paint waits
+for nothing the document does not carry, or linked by the hash of their text when the app links them and
+the browser's cache holds the file (ShellResources, #2298). Before the app's own CSS, so an app's rule
+wins every tie with the SDK's. --}}
 {{?ShellStyle}}<style{{NonceAttribute}}>{{ShellStyle}}</style>
 {{/ShellStyle}}{{?ShellStylesheet}}<link rel="stylesheet" href="{{ShellStylesheet}}"{{NonceAttribute}}>
 {{/ShellStylesheet}}{{?AppStyles}}{{AppStyles}}
