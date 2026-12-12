@@ -86,6 +86,24 @@ describe('style atomizer: C# ↔ TS twin (fixture cross-pin)', () => {
     expect(atomized.style).toBe('--eq-x: 42px');
   });
 
+  it('atomizes a declaration it has seen under another theme by the theme in use (#2284)', () => {
+    // A declaration is atomized once per theme and looked up after: the same value written under each theme in
+    // turn, and then again in the other order, is the class its own theme rewrites it to every time.
+    const sharedPair = sharedPairTheme();
+    const entries = (fixture as FixtureEntry[]).filter((entry) => entry.theme === 'shared-pair');
+    expect(entries.length, 'the fixture must hold entries written under the shared-pair theme').toBeGreaterThan(0);
+    const under = (theme: typeof photon, entry: FixtureEntry) => {
+      setPhotonTheme(theme);
+      return atomizeEntries({ [entry.prop]: entry.value }).class;
+    };
+    const photonClasses = entries.map((entry) => under(photon, entry));
+    for (const [i, entry] of entries.entries()) {
+      expect(under(sharedPair, entry)).toBe(entry.class);
+      expect(under(photon, entry)).toBe(photonClasses[i]);
+    }
+    expect(entries.some((entry, i) => photonClasses[i] !== entry.class), 'a theme that rewrites no entry differently proves nothing').toBe(true);
+  });
+
   it('memoizes: the same declaration never inserts twice', () => {
     const a = atomizeEntries({ padding: '16px' }).class;
     const b = atomizeEntries({ padding: '16px' }).class;
