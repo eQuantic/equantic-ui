@@ -4,7 +4,8 @@
  * does has it registered before the node is built (openspec: the-web-realizer-lowers-each-node-through-its-own-strategy).
  * The classes are moved unchanged from `vocabulary.ts`, which imports none of them.
  */
-import { type EqConfig, type VisualChild, VisualNode } from './vocabulary';
+import { type EqConfig, type VisualChild } from './vocabulary';
+import { OfferingSurface } from './offering-surface';
 import './lowering/sheet-surface';
 
 /**
@@ -12,7 +13,7 @@ import './lowering/sheet-surface';
  * clipboard, every one of which goes to the model (the C# `ISheetSurfaceModel`), the engine both
  * targets share. The child draws the band, the ring and the draft, so the node adds no pixels.
  */
-export class SheetSurface extends VisualNode {
+export class SheetSurface extends OfferingSurface {
   readonly nodeKind = 'sheetSurface';
   child: VisualChild;
   model: unknown;

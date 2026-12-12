@@ -1,0 +1,15 @@
+#nullable enable
+const eQuantic.UI.Primitives.ReferenceTones.MinimumTextContrast = 4.5 -> double
+eQuantic.UI.Primitives.ReferenceTones
+eQuantic.UI.Primitives.SheetTheme.References.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ColorToken>?
+eQuantic.UI.Primitives.SheetTheme.References.init -> void
+static eQuantic.UI.Primitives.ReferenceTones.Derive(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ColorToken>! hues, eQuantic.UI.Primitives.ColorToken surface) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ColorToken>!
+static eQuantic.UI.Primitives.SheetTheme.ReferencesOf(eQuantic.UI.Primitives.IAppTheme! theme) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ColorToken>!
+eQuantic.UI.Primitives.SheetSurface.HighlightedOption.get -> int
+eQuantic.UI.Primitives.SheetSurface.HighlightedOption.init -> void
+eQuantic.UI.Primitives.SheetSurface.Notes.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.Positioned!>!
+eQuantic.UI.Primitives.SheetSurface.Notes.init -> void
+eQuantic.UI.Primitives.SheetSurface.Options.get -> eQuantic.UI.Primitives.VisualNode?
+eQuantic.UI.Primitives.SheetSurface.Options.init -> void
+eQuantic.UI.Primitives.SheetSurface.OptionsOrigin.get -> eQuantic.UI.Primitives.Point
+eQuantic.UI.Primitives.SheetSurface.OptionsOrigin.init -> void

@@ -191,12 +191,23 @@ public static class ThemeBridge
     }
 
     /// <summary>Every slot the theme answers, by the name the browser reads it under: each member of
-    /// <see cref="IAppTheme"/> whose type is a slot record, in declaration order.</summary>
+    /// <see cref="IAppTheme"/> whose type is a slot record, in declaration order. The spreadsheet's is answered for
+    /// every theme (<see cref="SheetSlot"/>).</summary>
     internal static IEnumerable<(string Name, object Slot)> Slots(IAppTheme theme) =>
         SlotProperties()
-            .Select(property => (Camel(property.Name), property.GetValue(theme)))
+            .Select(property => (Camel(property.Name),
+                property.PropertyType == typeof(SheetTheme) ? SheetSlot(theme) : property.GetValue(theme)))
             .Where(slot => slot.Item2 is not null)
             .Select(slot => (slot.Item1, slot.Item2!));
+
+    /// <summary>
+    /// The spreadsheet's slot as the browser reads it, for every theme: the members the theme names, and the tones a
+    /// formula's references are drawn in RESOLVED (<see cref="SheetTheme.ReferencesOf"/>), its own or the ones derived
+    /// from its data series (#989). The browser computes no colour, so the list crosses even for a theme with no slot,
+    /// whose other members stay absent and read as their defaults.
+    /// </summary>
+    private static SheetTheme SheetSlot(IAppTheme theme) =>
+        (theme.Sheet ?? new SheetTheme()) with { References = SheetTheme.ReferencesOf(theme) };
 
     /// <summary>The members of <see cref="IAppTheme"/> that are slots: a record of the vocabulary named
     /// for what it styles (<c>ButtonTheme</c>, <c>SheetTheme</c>…).</summary>
@@ -210,7 +221,8 @@ public static class ThemeBridge
 
     /// <summary>
     /// A slot record as JSON: each member that answers, under its camel-cased name. A number (a float, an
-    /// int) as itself, a flag as true or false, an enum by its camel-cased name, a colour as the light/dark tuple, insets as
+    /// int) as itself, a flag as true or false, an enum by its camel-cased name, a colour as the light/dark tuple, a list
+    /// of colours as a list of them, insets as
     /// <c>[start, top, end, bottom]</c>, a type style as the type scale writes one, and a nested record
     /// (a ladder, a family's own ladder) the same way. <c>ThemeSlotsTests</c> holds every member of every
     /// slot to having a form here.
@@ -251,6 +263,9 @@ public static class ThemeBridge
             case ColorToken token:
                 Token(sb, token);
                 break;
+            case IReadOnlyList<ColorToken> tokens:
+                Tokens(sb, tokens);
+                break;
             case EdgeInsets insets:
                 sb.Append('[').Append(Num(insets.Start)).Append(',').Append(Num(insets.Top)).Append(',')
                   .Append(Num(insets.End)).Append(',').Append(Num(insets.Bottom)).Append(']');
@@ -267,7 +282,7 @@ public static class ThemeBridge
             default:
                 throw new NotSupportedException(
                     $"A slot member of type {value.GetType().Name} has no form in the theme's JSON: a slot holds "
-                    + "numbers, enums, colours, insets, type styles and records of them.");
+                    + "numbers, enums, colours and lists of them, insets, type styles and records of them.");
         }
     }
 

@@ -489,6 +489,7 @@ SheetEditKind.ResizeRow = 5
 SheetEditKind.ResizeCol = 6
 SheetEditMode.Enter = 0
 SheetEditMode.Edit = 1
+SheetEditMode.Point = 2
 SheetEntryProblem.None = 0
 SheetEntryProblem.Misplaced = 1
 SheetEntryProblem.Parentheses = 2

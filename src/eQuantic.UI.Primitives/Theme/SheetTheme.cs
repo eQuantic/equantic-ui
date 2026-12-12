@@ -64,4 +64,22 @@ public sealed record SheetTheme
 
     /// <summary>The ranges' outline and the active cell's while the grid does not hold the keyboard.</summary>
     public ColorToken? DimmedOutline { get; init; }
+
+    /// <summary>
+    /// The tones a formula's references are drawn in while it is edited (#989): each reference's text in the cell's
+    /// editor and the formula bar, and the outline of the range it names on the grid, the first reference in the first
+    /// tone, the same range in the same tone, cycling past the last. Taken as they are when named; when left out, each
+    /// is derived from a hue of the theme's data series (<see cref="ReferencesOf"/>).
+    /// </summary>
+    public IReadOnlyList<ColorToken>? References { get; init; }
+
+    /// <summary>
+    /// The tones <paramref name="theme"/>'s formula references are drawn in: its slot's <see cref="References"/> when it
+    /// names them, else each hue of its data series with only its lightness moved until it reads at 4.5:1 against the
+    /// cell (<see cref="ReferenceTones.Derive"/>), the slot's <see cref="CellBackground"/> or the theme's surface. The
+    /// browser computes none: the theme's JSON carries the list this answers.
+    /// </summary>
+    public static IReadOnlyList<ColorToken> ReferencesOf(IAppTheme theme) =>
+        theme.Sheet?.References
+        ?? ReferenceTones.Derive(theme.Data.Series, theme.Sheet?.CellBackground ?? theme.Surface);
 }

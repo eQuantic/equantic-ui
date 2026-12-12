@@ -3,6 +3,8 @@ import { materializeTheme, type ThemeData } from './theme-bridge';
 import { photonTheme } from './design-system.generated';
 import { FontFile, type AppTheme } from './value-types';
 import { AppThemeExtensions, MarkdownTheme, NavigationTheme } from './theme-slots';
+import { SheetTheme } from './sheet-theme';
+import { SheetPalette } from './components/SheetPalette';
 // The SAME fixture the C# ThemeBridgeTests pins (ThemeBridge.SerializeJson(PhotonTheme.Instance)).
 // Round-tripping it back to the generated photonTheme proves the C# serializer and the TS materializer
 // agree byte-for-byte — the guarantee that a client hydrates the exact theme the server rendered.
@@ -112,17 +114,34 @@ describe('theme bridge: a distinct theme materializes to distinct values', () =>
     expect(materializeTheme(base).monoFamily).toBeUndefined();
   });
 
-  it("carries the sheet's slot with the members it names, and none when the theme answers none", () => {
+  it("carries the sheet's slot with the members it names, and the reference tones for every theme", () => {
     const data = photonData as unknown as ThemeData;
-    expect(materializeTheme(data).sheet).toBeNull();
+    // Photon names no sheet colour, and the server still writes the tones it derived for it (#989).
+    const photon = materializeTheme(data);
+    expect(photon.sheet).not.toBeNull();
+    expect(photon.sheet!.gridline).toBeNull();
+    expect(photon.sheet!.references).toHaveLength(8);
+    expect(photon.sheet!.references).toEqual(photonTheme.sheet!.references);
     const gridline = [
       [18, 52, 86, 1],
       [101, 67, 33, 1],
     ] as const;
-    const slotted = materializeTheme({ ...data, sheet: { gridline } } as unknown as ThemeData);
-    expect(slotted.sheet).not.toBeNull();
+    const slotted = materializeTheme({ ...data, sheet: { ...data.sheet, gridline } } as unknown as ThemeData);
     expect(slotted.sheet!.gridline!.light).toEqual({ r: 18, g: 52, b: 86, a: 1 });
     expect(slotted.sheet!.headerText).toBeNull();
+  });
+
+  it('reads every other sheet colour as its default when the theme names only the tones', () => {
+    const theme = materializeTheme(photonData as unknown as ThemeData);
+    const unslotted = { ...theme, sheet: null } as AppTheme;
+    expect(SheetPalette.of(theme)).toEqual(SheetPalette.of(unslotted));
+  });
+
+  it("draws the server's tones, light leg #a16c00 for Photon's yellow, and refuses a theme without them", () => {
+    const theme = materializeTheme(photonData as unknown as ThemeData);
+    expect(SheetTheme.referencesOf(theme)[3].light).toEqual({ r: 0xa1, g: 0x6c, b: 0x00, a: 255 });
+    expect(SheetTheme.referencesOf(theme)[3].dark).toEqual({ r: 0xc9, g: 0x85, b: 0x00, a: 255 });
+    expect(() => SheetTheme.referencesOf({ ...theme, sheet: null } as AppTheme)).toThrow(/no reference tones/);
   });
 
   // The document's two members a theme need not answer (#1038): the text face beside the code face,

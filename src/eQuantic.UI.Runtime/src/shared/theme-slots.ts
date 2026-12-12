@@ -788,14 +788,26 @@ export function buttonTheme(data: SlotData): ButtonTheme {
   });
 }
 
-/** The spreadsheet's slot the bridge wrote: every member a colour. */
+/** The spreadsheet's slot the bridge wrote: every member a colour, and the reference tones a list of them. */
 export function sheetTheme(data: SlotData): SheetTheme {
   const sheet = new SheetTheme();
   for (const [name, value] of Object.entries(data)) {
-    if (value) (sheet as unknown as Record<string, ColorToken | null>)[name] = slotToken(value);
+    if (!value) continue;
+    if (name === 'references') sheet.references = (value as readonly FullTokenTuple[]).map(fullToken);
+    else (sheet as unknown as Record<string, ColorToken | null>)[name] = slotToken(value);
   }
   return sheet;
 }
+
+/** A colour on the wire with its More legs after its two, where it steps up at More (C# `ThemeBridge.Token`). */
+type FullTokenTuple = TokenTuple | readonly [RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple];
+
+/** A token with its More legs where the wire carries them: a reference tone derived against a surface that steps up
+ * at More steps up with it. */
+const fullToken = (t: FullTokenTuple): ColorToken =>
+  t.length === 4
+    ? new ColorToken(color(t[0]), color(t[1]), color(t[2]), color(t[3]))
+    : new ColorToken(color(t[0]), color(t[1]));
 
 export const slotDensityPair = (data: unknown): DensityPair | null =>
   data ? new DensityPair(data as Partial<DensityPair>) : null;

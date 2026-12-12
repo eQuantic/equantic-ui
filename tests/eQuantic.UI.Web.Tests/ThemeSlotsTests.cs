@@ -166,6 +166,7 @@ public class ThemeSlotsTests
                 _ when type == typeof(bool) => seed == 1,
                 { IsEnum: true } => Enum.GetValues(type).GetValue((seed - 1) % Enum.GetValues(type).Length)!,
                 _ when type == typeof(ColorToken) => new ColorToken(seed == 1 ? Color.Black : Color.FromRgb((byte)seed, 0, 0)),
+                _ when type == typeof(IReadOnlyList<ColorToken>) => new List<ColorToken> { new(Color.FromRgb((byte)seed, 1, 2)) },
                 _ when type == typeof(EdgeInsets) => new EdgeInsets(seed, 2, 3, 4),
                 _ when type == typeof(TypeStyle) => TypeStyle.OfSize(12 + seed, FontWeight.SemiBold),
                 _ when IsRecord(type) => Populated(type, seed),
@@ -174,6 +175,41 @@ public class ThemeSlotsTests
             property.SetValue(instance, value);
         }
         return instance;
+    }
+
+    /// <summary>
+    /// The spreadsheet's slot crosses for every theme, carrying the tones a formula's references are drawn in as the C#
+    /// resolved them, tone by tone and leg by leg (#989): the browser computes none. A theme that names no sheet colour
+    /// crosses the tones alone, so its other members read as their defaults there as here.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheSheetSlot_CrossesForEveryTheme_WithTheTonesTheCSharpResolved(bool material)
+    {
+        IAppTheme theme = material ? MaterialTheme.Instance : Photon;
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(theme));
+        var sheet = json.RootElement.GetProperty("sheet");
+
+        sheet.EnumerateObject().Select(member => member.Name).Should().Equal(["references"],
+            "a theme with no sheet slot crosses the tones alone, and every other member reads as its default");
+        var expected = SheetTheme.ReferencesOf(theme);
+        var written = sheet.GetProperty("references").EnumerateArray().ToList();
+        written.Should().HaveCount(expected.Count);
+        for (var i = 0; i < expected.Count; i++)
+        {
+            Leg(written[i], 0).Should().Be(expected[i].Light, $"tone {i}'s light leg");
+            Leg(written[i], 1).Should().Be(expected[i].Dark, $"tone {i}'s dark leg");
+            var legs = written[i].GetArrayLength();
+            (legs == 4 ? Leg(written[i], 2) : expected[i].Light).Should().Be(expected[i].MoreLight, $"tone {i}'s more-light leg");
+            (legs == 4 ? Leg(written[i], 3) : expected[i].Dark).Should().Be(expected[i].MoreDark, $"tone {i}'s more-dark leg");
+        }
+    }
+
+    private static Color Leg(JsonElement token, int leg)
+    {
+        var rgba = token[leg];
+        return Color.FromRgba((byte)rgba[0].GetInt32(), (byte)rgba[1].GetInt32(), (byte)rgba[2].GetInt32(), (byte)rgba[3].GetInt32());
     }
 
     [Fact]

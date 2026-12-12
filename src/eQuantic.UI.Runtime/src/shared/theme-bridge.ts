@@ -61,8 +61,9 @@ export interface ThemeData {
     other: TokenTuple;
     status: readonly [TokenTuple, TokenTuple, TokenTuple, TokenTuple];
   };
-  /** The spreadsheet's slot, present only when the theme answers one, with the members it names. */
-  sheet?: Partial<Record<keyof SheetTheme, TokenTuple>>;
+  /** The spreadsheet's slot, present for every theme: the members the theme names, and the tones a formula's
+   * references are drawn in, which the server resolved (#989). */
+  sheet?: Partial<Record<Exclude<keyof SheetTheme, 'references'>, TokenTuple>> & { references?: readonly TokenTuple[] };
   /** The control ladder, present only when the theme answers one, with the members it names. */
   controls?: SlotData;
   /** The Button's slot, by the same rule. */

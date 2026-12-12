@@ -1,0 +1,2 @@
+#nullable enable
+eQuantic.UI.Sheet.SheetEditMode.Point = 2 -> eQuantic.UI.Sheet.SheetEditMode
