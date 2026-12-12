@@ -1,7 +1,7 @@
 ## Primary · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-12kbhu0 eq-17a2pwz eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -10,7 +10,6 @@
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1su9m49{height:32px}
@@ -22,7 +21,6 @@
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -40,8 +38,8 @@ Chip 0 0 480x32
 
 ## Primary · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -51,7 +49,6 @@ Chip 0 0 480x32
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
@@ -62,7 +59,6 @@ Chip 0 0 480x32
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -80,8 +76,8 @@ Chip 0 0 480x26
 
 ## Secondary · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-12kbhu0 eq-17a2pwz eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -90,7 +86,6 @@ Chip 0 0 480x26
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1su9m49{height:32px}
@@ -102,7 +97,6 @@ Chip 0 0 480x26
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -120,8 +114,8 @@ Chip 0 0 480x32
 
 ## Secondary · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -131,7 +125,6 @@ Chip 0 0 480x32
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
@@ -142,7 +135,6 @@ Chip 0 0 480x32
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -160,8 +152,8 @@ Chip 0 0 480x26
 
 ## Destructive · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-12kbhu0 eq-17a2pwz eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -170,7 +162,6 @@ Chip 0 0 480x26
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1su9m49{height:32px}
@@ -182,7 +173,6 @@ Chip 0 0 480x26
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -200,8 +190,8 @@ Chip 0 0 480x32
 
 ## Destructive · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -211,7 +201,6 @@ Chip 0 0 480x32
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
@@ -222,7 +211,6 @@ Chip 0 0 480x32
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -240,8 +228,8 @@ Chip 0 0 480x26
 
 ## Outline · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-12kbhu0 eq-17a2pwz eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -250,7 +238,6 @@ Chip 0 0 480x26
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1su9m49{height:32px}
@@ -262,7 +249,6 @@ Chip 0 0 480x26
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -280,8 +266,8 @@ Chip 0 0 480x32
 
 ## Outline · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -291,7 +277,6 @@ Chip 0 0 480x32
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
@@ -302,7 +287,6 @@ Chip 0 0 480x32
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -320,8 +304,8 @@ Chip 0 0 480x26
 
 ## Ghost · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-12kbhu0 eq-17a2pwz eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -330,7 +314,6 @@ Chip 0 0 480x26
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1su9m49{height:32px}
@@ -342,7 +325,6 @@ Chip 0 0 480x26
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -360,8 +342,8 @@ Chip 0 0 480x32
 
 ## Ghost · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -371,7 +353,6 @@ Chip 0 0 480x32
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
@@ -382,7 +363,6 @@ Chip 0 0 480x32
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -400,8 +380,8 @@ Chip 0 0 480x26
 
 ## Link · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-12kbhu0 eq-17a2pwz eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -410,7 +390,6 @@ Chip 0 0 480x26
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1su9m49{height:32px}
@@ -422,7 +401,6 @@ Chip 0 0 480x26
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -440,8 +418,8 @@ Chip 0 0 480x32
 
 ## Link · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -451,7 +429,6 @@ Chip 0 0 480x32
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
@@ -462,7 +439,6 @@ Chip 0 0 480x32
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -480,8 +456,8 @@ Chip 0 0 480x26
 
 ## Success · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-12kbhu0 eq-17a2pwz eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -490,7 +466,6 @@ Chip 0 0 480x26
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1su9m49{height:32px}
@@ -502,7 +477,6 @@ Chip 0 0 480x26
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -520,8 +494,8 @@ Chip 0 0 480x32
 
 ## Success · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -531,7 +505,6 @@ Chip 0 0 480x32
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
@@ -542,7 +515,6 @@ Chip 0 0 480x32
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -560,8 +532,8 @@ Chip 0 0 480x26
 
 ## Warning · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-12kbhu0 eq-17a2pwz eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -570,7 +542,6 @@ Chip 0 0 480x26
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1su9m49{height:32px}
@@ -582,7 +553,6 @@ Chip 0 0 480x26
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -600,8 +570,8 @@ Chip 0 0 480x32
 
 ## Warning · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -611,7 +581,6 @@ Chip 0 0 480x32
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
@@ -622,7 +591,6 @@ Chip 0 0 480x32
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -640,8 +608,8 @@ Chip 0 0 480x26
 
 ## Info · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-12kbhu0 eq-17a2pwz eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -650,7 +618,6 @@ Chip 0 0 480x26
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1su9m49{height:32px}
@@ -662,7 +629,6 @@ Chip 0 0 480x26
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -680,8 +646,8 @@ Chip 0 0 480x32
 
 ## Info · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -691,7 +657,6 @@ Chip 0 0 480x32
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
@@ -702,7 +667,6 @@ Chip 0 0 480x32
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -720,8 +684,8 @@ Chip 0 0 480x26
 
 ## Tertiary · Comfortable
 ### web
-<div class="eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-12kbhu0 eq-17a2pwz eq-1su9m49 eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -730,7 +694,6 @@ Chip 0 0 480x26
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1su9m49{height:32px}
@@ -742,7 +705,6 @@ Chip 0 0 480x26
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
@@ -760,8 +722,8 @@ Chip 0 0 480x32
 
 ## Tertiary · Compact
 ### web
-<div class="eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-1eb13m5 eq-7gvrt4 eq-bo3n4y eq-g7fowl eq-hw1jqi">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
+<div class="eq-box eq-11kg7e8 eq-12kbhu0 eq-17a2pwz eq-7gvrt4 eq-bo3n4y eq-hw1jqi">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-6gdbvu eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
@@ -771,7 +733,6 @@ Chip 0 0 480x32
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
@@ -782,7 +743,6 @@ Chip 0 0 480x32
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}

@@ -77,9 +77,11 @@ public class AForegroundDescendsRealizerTests
     [Fact]
     public void TheControlsButton_InheritsTheColour()
     {
-        var (node, css) = Lower(new Pressable(new Box(new BoxStyle()), () => { }));
+        var (node, _) = Lower(new Pressable(new Box(new BoxStyle()), () => { }));
 
-        Declarations(node, css).Should().Contain("color:inherit",
+        // By the reset every pressable's class states once in the theme's stylesheet (#2283).
+        node.Attributes["class"]!.Split(' ').Should().Contain("eq-press");
+        ThemeStylesheet.Generate(Theme).Should().MatchRegex(@"\n\.eq-press \{[^}]*color: inherit;",
             "the user agent's buttontext would stand between the content and its foreground");
     }
 }

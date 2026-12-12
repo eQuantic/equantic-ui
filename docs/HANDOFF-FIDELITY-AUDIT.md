@@ -1386,7 +1386,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  IconButton.cs  public IconButton(Icon glyph, string label, IconButtonKind kind = IconButtonKind.Standard,\n        SizeVariant size = SizeVariant.Medium, Action? onPressed = null)   /  IconButton.cs  public bool Selected { get; init; }
+  IconButton.cs  public IconButton(VisualNode icon, string label, IconButtonKind kind = IconButtonKind.Standard,   /  IconButton.cs  public bool Selected { get; init; }
   ```
 
 ### A13 IconButton · missing-feature · **CONFIRMED**
@@ -1739,7 +1739,7 @@ the pill's 40 down.
 
   ```
   Chip.cs  content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, theme.TextMuted), OnRemove)
-  WebLoweringVisitor.Interaction.cs  Padding = "0",
+  WebLoweringVisitor.Interaction.cs  ClassName = PressableReset,
   EmitVisitor.Interaction.cs  var minimum = density == Density.Compact ? Touch.MinPointerTarget : Touch.MinTarget;
   ```
 
@@ -3035,11 +3035,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/IconButton.cs`
 - **Handoff**: "Optional toggle semantics via selected (glyph swaps outline → filled)."
-- **Code**: The swap is not automatic from `selected`: it happens only when the caller also supplies SelectedGlyph, otherwise a selected IconButton keeps its outline glyph. The doc names the mechanism and its reason — "outline → filled pairs are DISTINCT glyphs, spec A10" — so the pairing cannot be derived from Icons alone today.
+- **Code**: The swap is not automatic from `selected`: it happens only when the caller also supplies SelectedIcon (SelectedGlyph until #2091), otherwise a selected IconButton keeps its outline glyph. The doc names the mechanism and its reason — "outline → filled pairs are DISTINCT glyphs, spec A10" — so the pairing cannot be derived from Icons alone today.
 - **Evidence**:
 
   ```
-  IconButton.cs  var glyph = (Selected && SelectedGlyph is { } filledGlyph ? filledGlyph : Glyph).Glyph;   (IconButton.cs:22-23 doc: "the glyph swaps to SelectedGlyph (outline → filled pairs are DISTINCT glyphs, spec A10)")
+  IconButton.cs  var shown = Selected && SelectedIcon is { } selectedIcon ? selectedIcon : Icon;   (IconButton.cs:22-23 doc: "the icon swaps to SelectedIcon (outline → filled pairs are DISTINCT glyphs, spec A10)")
   ```
 
 ### B1 Card · documented-deviation · **CONFIRMED**
@@ -3502,7 +3502,7 @@ the pill's 40 down.
 
   ```
   EmitVisitor.Interaction.cs  private static Rect ExpandHitRect(Rect bounds, Density density = Density.Comfortable)   // native only
-  WebLoweringVisitor.Interaction.cs  Padding = "0", Border = "none", Background = "none", ... Width = fills.Width ? "100%" : null, Height = fills.Height ? "100%" : null,
+  WebLoweringVisitor.Interaction.cs  ClassName = PressableReset,
   ThemeStylesheet.cs  css.AppendLine(".eq-pressable { -webkit-tap-highlight-color: transparent; }");
   ```
 
@@ -3641,7 +3641,7 @@ the pill's 40 down.
   Select.cs  var height = ControlMetrics.Height(context, SizeVariant.Medium, slot?.Controls);
               Width = SizeValue.Fill,
               Padding = EdgeInsets.Symmetric(Space.S3, 0),
-  TextInput.cs  Icons? leading = null, SizeVariant size = SizeVariant.Large)
+  TextInput.cs  VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
   TextInput.cs  var paddingX = _focused ? restPadding - (focusBorder - restBorder) : restPadding;
   ```
 

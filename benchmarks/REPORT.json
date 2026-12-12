@@ -1,0 +1,1791 @@
+{
+  "schema": 1,
+  "state": "pending",
+  "run": {
+    "id": null,
+    "startedAt": null,
+    "commit": null,
+    "release": null,
+    "quick": null,
+    "rounds": null,
+    "detailRounds": null,
+    "seed": null,
+    "machine": null,
+    "folder": null
+  },
+  "profile": {
+    "name": "weak-4g",
+    "description": "1.6 Mbps down, 750 Kbps up, 150 ms RTT and a 4x slower CPU",
+    "latencyMs": 150,
+    "downKbps": 1600,
+    "upKbps": 750,
+    "cpuSlowdown": 4
+  },
+  "frameworks": [
+    {
+      "id": "equantic-ui",
+      "name": "eQuantic.UI"
+    },
+    {
+      "id": "blazor-server",
+      "name": "Blazor Server"
+    },
+    {
+      "id": "blazor-webassembly",
+      "name": "Blazor WebAssembly"
+    }
+  ],
+  "routes": [
+    "/",
+    "/grid",
+    "/form"
+  ],
+  "headline": [
+    {
+      "framework": "equantic-ui",
+      "bytes": {
+        "state": "pending",
+        "value": null,
+        "unit": "bytes",
+        "failed": null,
+        "of": null
+      },
+      "firstClick": {
+        "state": "pending",
+        "value": null,
+        "unit": "milliseconds",
+        "failed": null,
+        "of": null
+      }
+    },
+    {
+      "framework": "blazor-server",
+      "bytes": {
+        "state": "pending",
+        "value": null,
+        "unit": "bytes",
+        "failed": null,
+        "of": null
+      },
+      "firstClick": {
+        "state": "pending",
+        "value": null,
+        "unit": "milliseconds",
+        "failed": null,
+        "of": null
+      }
+    },
+    {
+      "framework": "blazor-webassembly",
+      "bytes": {
+        "state": "pending",
+        "value": null,
+        "unit": "bytes",
+        "failed": null,
+        "of": null
+      },
+      "firstClick": {
+        "state": "pending",
+        "value": null,
+        "unit": "milliseconds",
+        "failed": null,
+        "of": null
+      }
+    }
+  ],
+  "parity": {
+    "steps": {
+      "state": "pending",
+      "value": null,
+      "unit": "count",
+      "failed": null,
+      "of": null
+    },
+    "differences": {
+      "state": "pending",
+      "value": null,
+      "unit": "count",
+      "failed": null,
+      "of": null
+    },
+    "passed": {
+      "state": "pending",
+      "value": null
+    }
+  },
+  "bytes": [
+    {
+      "framework": "equantic-ui",
+      "routes": [
+        {
+          "route": "/",
+          "cold": {
+            "state": "pending",
+            "value": null,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "pending",
+            "value": null,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "encodings": {
+            "state": "pending",
+            "text": null
+          }
+        },
+        {
+          "route": "/grid",
+          "cold": {
+            "state": "pending",
+            "value": null,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "pending",
+            "value": null,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "encodings": {
+            "state": "pending",
+            "text": null
+          }
+        },
+        {
+          "route": "/form",
+          "cold": {
+            "state": "pending",
+            "value": null,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "pending",
+            "value": null,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "encodings": {
+            "state": "pending",
+            "text": null
+          }
+        }
+      ],
+      "protocols": {
+        "state": "pending",
+        "text": null
+      }
+    },
+    {
+      "framework": "blazor-server",
+      "routes": [
+        {
+          "route": "/",
+          "cold": {
+            "state": "pending",
+            "value": null,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "pending",
+            "value": null,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "encodings": {
+            "state": "pending",
+            "text": null
+          }
+        },
+        {
+          "route": "/grid",
+          "cold": {
+            "state": "pending",
+            "value": null,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "pending",
+            "value": null,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "encodings": {
+            "state": "pending",
+            "text": null
+          }
+        },
+        {
+          "route": "/form",
+          "cold": {
+            "state": "pending",
+            "value": null,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "pending",
+            "value": null,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "encodings": {
+            "state": "pending",
+            "text": null
+          }
+        }
+      ],
+      "protocols": {
+        "state": "pending",
+        "text": null
+      }
+    },
+    {
+      "framework": "blazor-webassembly",
+      "routes": [
+        {
+          "route": "/",
+          "cold": {
+            "state": "pending",
+            "value": null,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "pending",
+            "value": null,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "encodings": {
+            "state": "pending",
+            "text": null
+          }
+        },
+        {
+          "route": "/grid",
+          "cold": {
+            "state": "pending",
+            "value": null,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "pending",
+            "value": null,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "encodings": {
+            "state": "pending",
+            "text": null
+          }
+        },
+        {
+          "route": "/form",
+          "cold": {
+            "state": "pending",
+            "value": null,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "pending",
+            "value": null,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "encodings": {
+            "state": "pending",
+            "text": null
+          }
+        }
+      ],
+      "protocols": {
+        "state": "pending",
+        "text": null
+      }
+    }
+  ],
+  "firstClick": [
+    {
+      "framework": "equantic-ui",
+      "routes": [
+        {
+          "route": "/",
+          "median": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "p95": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "fcp": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "lcp": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          }
+        },
+        {
+          "route": "/grid",
+          "median": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "p95": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "fcp": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "lcp": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          }
+        },
+        {
+          "route": "/form",
+          "median": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "p95": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "fcp": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "lcp": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          }
+        }
+      ]
+    },
+    {
+      "framework": "blazor-server",
+      "routes": [
+        {
+          "route": "/",
+          "median": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "p95": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "fcp": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "lcp": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          }
+        },
+        {
+          "route": "/grid",
+          "median": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "p95": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "fcp": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "lcp": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          }
+        },
+        {
+          "route": "/form",
+          "median": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "p95": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "fcp": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "lcp": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          }
+        }
+      ]
+    },
+    {
+      "framework": "blazor-webassembly",
+      "routes": [
+        {
+          "route": "/",
+          "median": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "p95": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "fcp": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "lcp": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          }
+        },
+        {
+          "route": "/grid",
+          "median": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "p95": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "fcp": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "lcp": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          }
+        },
+        {
+          "route": "/form",
+          "median": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "p95": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "fcp": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "lcp": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "pending",
+            "value": null,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          }
+        }
+      ]
+    }
+  ],
+  "latency": [
+    {
+      "profile": {
+        "name": "weak-4g",
+        "description": "1.6 Mbps down, 750 Kbps up, 150 ms RTT and a 4x slower CPU",
+        "latencyMs": 150,
+        "downKbps": 1600,
+        "upKbps": 750,
+        "cpuSlowdown": 4
+      },
+      "gestures": [
+        {
+          "gesture": "toggle",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "filter typing",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "route change",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "sort 1,000 rows",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "inline edit",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "form submit",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "profile": {
+        "name": "unthrottled",
+        "description": "0 Mbps down, 0 Kbps up, 0 ms RTT and a 1x slower CPU",
+        "latencyMs": 0,
+        "downKbps": 0,
+        "upKbps": 0,
+        "cpuSlowdown": 1
+      },
+      "gestures": [
+        {
+          "gesture": "toggle",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "filter typing",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "route change",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "sort 1,000 rows",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "inline edit",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "form submit",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "memory": {
+    "heap": [
+      {
+        "label": "after loading /",
+        "frameworks": [
+          {
+            "framework": "equantic-ui",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-server",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-webassembly",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          }
+        ]
+      },
+      {
+        "label": "after loading /grid",
+        "frameworks": [
+          {
+            "framework": "equantic-ui",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-server",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-webassembly",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          }
+        ]
+      },
+      {
+        "label": "after loading /form",
+        "frameworks": [
+          {
+            "framework": "equantic-ui",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-server",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-webassembly",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          }
+        ]
+      },
+      {
+        "label": "after navigating the routes",
+        "frameworks": [
+          {
+            "framework": "equantic-ui",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-server",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-webassembly",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          }
+        ]
+      }
+    ],
+    "sessions": [
+      {
+        "sessions": 1,
+        "frameworks": [
+          {
+            "framework": "equantic-ui",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-server",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-webassembly",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          }
+        ]
+      },
+      {
+        "sessions": 10,
+        "frameworks": [
+          {
+            "framework": "equantic-ui",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-server",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-webassembly",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          }
+        ]
+      },
+      {
+        "sessions": 50,
+        "frameworks": [
+          {
+            "framework": "equantic-ui",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-server",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-webassembly",
+            "value": {
+              "state": "pending",
+              "value": null,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "context": [
+    {
+      "framework": "equantic-ui",
+      "publishedBytes": {
+        "state": "pending",
+        "value": null,
+        "unit": "bytes",
+        "failed": null,
+        "of": null
+      },
+      "codeLines": {
+        "state": "pending",
+        "value": null,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      },
+      "cleanBuildSeconds": {
+        "state": "pending",
+        "value": null,
+        "unit": "seconds",
+        "failed": null,
+        "of": null
+      },
+      "worksOffline": {
+        "state": "pending",
+        "value": null
+      },
+      "countedRounds": {
+        "state": "pending",
+        "value": null,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      },
+      "failedRounds": {
+        "state": "pending",
+        "value": null,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      },
+      "failedLoads": {
+        "state": "pending",
+        "value": null,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      }
+    },
+    {
+      "framework": "blazor-server",
+      "publishedBytes": {
+        "state": "pending",
+        "value": null,
+        "unit": "bytes",
+        "failed": null,
+        "of": null
+      },
+      "codeLines": {
+        "state": "pending",
+        "value": null,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      },
+      "cleanBuildSeconds": {
+        "state": "pending",
+        "value": null,
+        "unit": "seconds",
+        "failed": null,
+        "of": null
+      },
+      "worksOffline": {
+        "state": "pending",
+        "value": null
+      },
+      "countedRounds": {
+        "state": "pending",
+        "value": null,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      },
+      "failedRounds": {
+        "state": "pending",
+        "value": null,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      },
+      "failedLoads": {
+        "state": "pending",
+        "value": null,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      }
+    },
+    {
+      "framework": "blazor-webassembly",
+      "publishedBytes": {
+        "state": "pending",
+        "value": null,
+        "unit": "bytes",
+        "failed": null,
+        "of": null
+      },
+      "codeLines": {
+        "state": "pending",
+        "value": null,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      },
+      "cleanBuildSeconds": {
+        "state": "pending",
+        "value": null,
+        "unit": "seconds",
+        "failed": null,
+        "of": null
+      },
+      "worksOffline": {
+        "state": "pending",
+        "value": null
+      },
+      "countedRounds": {
+        "state": "pending",
+        "value": null,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      },
+      "failedRounds": {
+        "state": "pending",
+        "value": null,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      },
+      "failedLoads": {
+        "state": "pending",
+        "value": null,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      }
+    }
+  ]
+}

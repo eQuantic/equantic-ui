@@ -3,7 +3,8 @@
 #
 #   ./benchmarks/run.sh                 the main run: 16 rounds (the first is the warm-up), the full matrix,
 #                                       written under benchmarks/results/<run>/ and published into
-#                                       benchmarks/REPORT.md and the README's benchmark section. It commits nothing.
+#                                       benchmarks/REPORT.md, benchmarks/REPORT.json and the README's benchmark
+#                                       section. It commits nothing.
 #   ./benchmarks/run.sh --quick         a smoke run: two rounds, a few repetitions, written under
 #                                       benchmarks/.smoke/ and never published. It proves the chain works.
 #

@@ -1,13 +1,13 @@
 ## Comfortable
 ### web
 <div data-eq-unmeasured="" class="eq-anchorhost">
-<div class="eq-1aoicmy eq-1eb13m5 eq-1su9m49 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-1aoicmy eq-1su9m49 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2s6r7n eq-bo3n4y eq-g7fowl eq-r2od8e">
-<div class="eq-1eb13m5 eq-1jjc6f6 eq-1yd0ncc eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-aexooi eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-1eb13m5 eq-96qelu eq-bo3n4y eq-kngwsg">
+<div aria-hidden="true" class="eq-box eq-1ayg6m8 eq-2s6r7n eq-bo3n4y eq-r2od8e">
+<div class="eq-box eq-1jjc6f6 eq-1yd0ncc">
+<div class="eq-box eq-11yg588 eq-aexooi eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-96qelu eq-bo3n4y eq-kngwsg">
 </div>
 </div>
 </div>
@@ -21,7 +21,7 @@
 </div>
 <div class="eq-anchor-panel eq-anchor-b-start eq-1qofvsb">
 <div class="eq-1jixn86" role="status" aria-live="polite" aria-atomic="true">
-<div class="eq-1eb13m5 eq-kngwsg">
+<div class="eq-box eq-kngwsg">
 </div>
 </div>
 </div>
@@ -32,7 +32,6 @@
 .eq-18plna0{max-width:100%}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1ayg6m8{isolation:isolate}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1jixn86{width:fit-content}
@@ -83,13 +82,13 @@ Stack 0 0 480x800
 ## Compact
 ### web
 <div data-eq-unmeasured="" class="eq-anchorhost">
-<div class="eq-1aoicmy eq-1eb13m5 eq-1su9m49 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-1aoicmy eq-1su9m49 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div aria-hidden="true" class="eq-1ayg6m8 eq-1eb13m5 eq-2s6r7n eq-bo3n4y eq-g7fowl eq-r2od8e">
-<div class="eq-1eb13m5 eq-1jjc6f6 eq-1yd0ncc eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-aexooi eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-1eb13m5 eq-96qelu eq-bo3n4y eq-kngwsg">
+<div aria-hidden="true" class="eq-box eq-1ayg6m8 eq-2s6r7n eq-bo3n4y eq-r2od8e">
+<div class="eq-box eq-1jjc6f6 eq-1yd0ncc">
+<div class="eq-box eq-11yg588 eq-aexooi eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-96qelu eq-bo3n4y eq-kngwsg">
 </div>
 </div>
 </div>
@@ -103,7 +102,7 @@ Stack 0 0 480x800
 </div>
 <div class="eq-anchor-panel eq-anchor-b-start eq-1qofvsb">
 <div class="eq-1jixn86" role="status" aria-live="polite" aria-atomic="true">
-<div class="eq-1eb13m5 eq-kngwsg">
+<div class="eq-box eq-kngwsg">
 </div>
 </div>
 </div>
@@ -114,7 +113,6 @@ Stack 0 0 480x800
 .eq-18plna0{max-width:100%}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1ayg6m8{isolation:isolate}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1jixn86{width:fit-content}

@@ -1,114 +1,72 @@
+{{!-- The document every page is served in. What is written between these marks is the template's and
+never reaches a browser (#2283): a comment here was sent with every page. --}}
 <!doctype html>
-<html lang="{{HtmlLang}}" dir="{{HtmlDir}}" class="{{HtmlClass}}">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>{{Title}}</title>
-        {{MetadataTags}}
-        {{?FontPreloads}}
-        <!-- The text face's files, fetched from here rather than when the sheet below asks for them. -->
-        {{FontPreloads}}
-        {{/FontPreloads}}
-
-        <!-- Framework invariants (before app styles, so an app CAN deliberately override):
-             the app root is the web mirror of the native window — a determinate frame at least
-             one viewport tall whose single child (the page root) stretches to it. A page root
-             asking Height=Fill gets the viewport here exactly as it gets the window on native. -->
-        <style nonce="{{Nonce}}">
-            /* The frame is exactly one viewport, and the ROW is pinned to it so a percentage
-               height inside resolves against the viewport and not against whatever the content
-               came to. An APP page (root Height=Fill → height:100%) therefore resolves to exactly
-               one viewport and scrolls INTERNALLY; a DOCUMENT page (auto-height root) grows past
-               the frame and the body scrolls, as it always did.
-
-               The root is START-aligned, not stretched, and given min-height:100% instead: the two
-               together mean "at least the frame, and free to be taller". Stretching it to a
-               definite viewport height was the same thing for a short page and a bug for a tall
-               one — a stretched root cannot exceed the frame, so its content had to be absorbed by
-               its children, and any child whose overflow is not visible (Clip=true) has an
-               automatic minimum size of ZERO and was crushed to nothing. It cost this site its
-               whole hero: rendered, correct, clipped to a 0px-tall box. min-height:0 was what
-               allowed that, and 100% does the job it was there for without allowing it. */
-            #app { height: 100vh; height: 100dvh; display: grid; grid-template-rows: 100vh;
-                   grid-template-rows: 100dvh; align-items: start; }
-            #app > * { min-height: 100%; }
-        </style>
-        <!-- The theme's stylesheet: its tokens, the document it draws (surface, text, faces,
-             selection, placeholder, scrollbars) and the classes the components name. Before the
-             app's own CSS, so an app's rule wins every tie with the SDK's. -->
-        <style nonce="{{Nonce}}">
-            {{ThemeStyles}}
-        </style>
-        {{?AppStyles}}
-        {{AppStyles}}
-        {{/AppStyles}} {{HeadTags}}
-
-        <!-- Import Map for bare modules -->
-        <script type="importmap" nonce="{{Nonce}}">
-            {
-                "imports": {
-                    "@equantic/runtime": "/_equantic/runtime/{{RuntimeSet}}/{{RuntimeFile}}",
-                    "@equantic/runtime/": "/_equantic/runtime/{{RuntimeSet}}/"
-                }
-            }
-        </script>
-        {{?ModulePreloads}}
-        <!-- The modules the boot reaches, the core's and the page's graph, fetched at once. After the import map: a
-             module fetched before it would have the browser ignore the map. -->
-        {{ModulePreloads}}
-        {{/ModulePreloads}}
-
-        {{#if IsDevelopment}}
-        <!-- Development Mode -->
-        <script nonce="{{Nonce}}">
-            console.log('[eQuantic.UI] Running in DEVELOPMENT mode');
-            console.log('[eQuantic.UI] BuildId:', '{{BuildId}}');
-            console.log('[eQuantic.UI] SSR:', {{SsrEnabled}});
-            {{#if HasServerActions}}
-            console.log('[eQuantic.UI] Server Actions: ENABLED');
-            {{/if}}
-        </script>
-        {{/if}}
-    </head>
-    <body>
-        <div id="app" data-ssr="{{SsrEnabled}}">{{SsrContent}}</div>
-
-        <!-- Every gradient this page paints with, declared once for the document. A SIBLING of
-             #app, never a child: the reconciler owns what is inside #app and would remove a node
-             its tree does not know about. Zero-sized and out of flow, never display:none — a paint
-             server that is not rendered paints nothing, which is the bug this exists to fix. -->
-        {{?VectorDefs}}{{VectorDefs}}{{/VectorDefs}}
-
-        <!-- eQuantic.UI Runtime (Static Asset) -->
-        <script nonce="{{Nonce}}">
-            window.__EQ_CONFIG = {{ConfigJson}};
-            window.__EQ_DEV__ = {{IsDevelopmentBool}};
-            {{#if HotReloads}}
-            // The rebuild stream reloads this page: dotnet watch's refresh script stays out of it.
-            window._dotnet_watch_ws_injected = true;
-            {{/if}}
-            {{?ThemeData}}{{ThemeData}}{{/ThemeData}}
-            {{?CultureData}}{{CultureData}}{{/CultureData}}
-            {{?InitialState}}{{InitialState}}{{/InitialState}}
-        </script>
-        <script type="module" nonce="{{Nonce}}">
-            import { boot } from "@equantic/runtime";
-            boot();
-        </script>
-
-        {{#if IsDevelopment}}
-        <!-- Development Tools -->
-        <script nonce="{{Nonce}}">
-            // Add development helpers
-            window.__EQ_DEBUG = {
-                getState: () => window.__INITIAL_STATE__,
-                getConfig: () => window.__EQ_CONFIG,
-                reload: () => location.reload(),
-            };
-            console.log(
-                "[eQuantic.UI] Debug helpers available: window.__EQ_DEBUG",
-            );
-        </script>
-        {{/if}}
-    </body>
+<html lang="{{HtmlLang}}" dir="{{HtmlDir}}"{{?HtmlClass}} class="{{HtmlClass}}"{{/HtmlClass}}>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{Title}}</title>
+{{MetadataTags}}
+{{!-- The text face's files, fetched from here rather than when the sheet below asks for them. --}}
+{{?FontPreloads}}{{FontPreloads}}
+{{/FontPreloads}}
+{{!-- The shell's frame, the faces and the theme's stylesheet, linked by the hash of their text and
+cached once for every page (ShellResources). Before the app's own CSS, so an app's rule wins every tie
+with the SDK's. --}}
+<link rel="stylesheet" href="{{ShellStylesheet}}"{{NonceAttribute}}>
+{{?AppStyles}}{{AppStyles}}
+{{/AppStyles}}{{HeadTags}}
+{{!-- The import map for the bare modules, then the modules the boot reaches, the core's and the page's
+graph, fetched at once. After the map: a module fetched before it would have the browser ignore the map. --}}
+<script type="importmap"{{NonceAttribute}}>{"imports":{"@equantic/runtime":"/_equantic/runtime/{{RuntimeSet}}/{{RuntimeFile}}","@equantic/runtime/":"/_equantic/runtime/{{RuntimeSet}}/"}}</script>
+{{?ModulePreloads}}{{ModulePreloads}}
+{{/ModulePreloads}}
+{{#if IsDevelopment}}
+<script{{NonceAttribute}}>
+console.log('[eQuantic.UI] Running in DEVELOPMENT mode');
+console.log('[eQuantic.UI] BuildId:', '{{BuildId}}');
+console.log('[eQuantic.UI] SSR:', {{SsrEnabled}});
+{{#if HasServerActions}}
+console.log('[eQuantic.UI] Server Actions: ENABLED');
+{{/if}}
+</script>
+{{/if}}
+</head>
+<body>
+<div id="app" data-ssr="{{SsrEnabled}}">{{SsrContent}}</div>
+{{!-- Every gradient this page paints with, declared once for the document. A SIBLING of #app, never a
+child: the reconciler owns what is inside #app and would remove a node its tree does not know about.
+Zero-sized and out of flow, never display:none: a paint server that is not rendered paints nothing. --}}
+{{?VectorDefs}}{{VectorDefs}}
+{{/VectorDefs}}
+{{!-- The app's theme, when the runtime does not already carry it: a classic script, so it has run
+before the boot module below reads it. --}}
+{{?ThemeData}}<script src="{{ThemeData}}"{{NonceAttribute}}></script>
+{{/ThemeData}}
+<script{{NonceAttribute}}>
+window.__EQ_CONFIG = {{ConfigJson}};
+{{#if IsDevelopment}}
+window.__EQ_DEV__ = true;
+{{/if}}
+{{#if HotReloads}}
+{{!-- The rebuild stream reloads this page: dotnet watch's refresh script stays out of it. --}}
+window._dotnet_watch_ws_injected = true;
+{{/if}}
+{{?CultureData}}{{CultureData}}
+{{/CultureData}}
+{{?InitialState}}{{InitialState}}
+{{/InitialState}}
+</script>
+<script type="module"{{NonceAttribute}}>import { boot } from "@equantic/runtime"; boot();</script>
+{{#if IsDevelopment}}
+<script{{NonceAttribute}}>
+window.__EQ_DEBUG = {
+    getState: () => window.__INITIAL_STATE__,
+    getConfig: () => window.__EQ_CONFIG,
+    reload: () => location.reload(),
+};
+console.log("[eQuantic.UI] Debug helpers available: window.__EQ_DEBUG");
+</script>
+{{/if}}
+</body>
 </html>

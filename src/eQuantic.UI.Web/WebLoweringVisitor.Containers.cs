@@ -928,15 +928,25 @@ internal sealed partial class WebLoweringVisitor
         return wrapper;
     }
 
+    /// <summary>
+    /// The class every layout box carries, a Box and a Row or Column alike: its rule in the theme's stylesheet says
+    /// `box-sizing: border-box` and `pointer-events: auto`, the two declarations every box made (#2283). A box that
+    /// paints nothing outranks the second with an atomic `pointer-events: none`. The TypeScript twin writes the same
+    /// name (<c>LAYOUT_BOX</c>).
+    /// </summary>
+    internal const string LayoutBox = "eq-box";
+
     private HtmlElement LowerBox(Box box)
     {
         var style = box.Style;
         var element = new RealizedElement("div")
         {
+            // Photon borders draw INSIDE the bounds, so border-box is the CSS-parity contract, and a box
+            // that paints is a target: both are what every box declares, stated once by the class every
+            // layout box carries (ThemeStylesheet, #2283) rather than as two atomic classes on each.
+            ClassName = LayoutBox,
             Style = new HtmlStyle
             {
-                // Photon borders draw INSIDE the bounds — border-box is the CSS-parity contract.
-                BoxSizing = "border-box",
                 // A CAP with no decided height bounds the child, as the layout engine does: as a
                 // flex column, a child that may shrink (a scroller, a Fill box, both `min-height:
                 // 0`) takes the capped height and scrolls, and any other child keeps the content
@@ -1015,8 +1025,9 @@ internal sealed partial class WebLoweringVisitor
                 // "Draw nothing" means intercept nothing — see PaintsNothing. And the other
                 // half, which the transparent-layout rule makes necessary: a box that DOES paint
                 // has to say it is a target, because `none` inherits and any ancestor row may now
-                // be carrying it. Targets declare themselves; everything else is passed through.
-                PointerEvents = PaintsNothing(box) ? "none" : "auto",
+                // be carrying it. Targets declare themselves, through the layout box's class (which
+                // says `auto`); everything else is passed through, by an atomic `none` that outranks it.
+                PointerEvents = PaintsNothing(box) ? "none" : null,
             },
         };
         // Layers compose like CSS: the FIRST entry paints on top, so a gradient sits over the glow and
@@ -1334,9 +1345,10 @@ internal sealed partial class WebLoweringVisitor
         var horizontal = flex is Row;
         var element = new RealizedElement("div")
         {
+            // border-box, and a target when it paints, by the layout box's class (#2283), as a Box.
+            ClassName = LayoutBox,
             Style = new HtmlStyle
             {
-                BoxSizing = "border-box",
                 Display = Display.Flex,
                 FlexDirection = horizontal ? FlexDirection.Row : FlexDirection.Column,
                 // Spec S3 wrap: CSS gap is "row-gap column-gap" — the RUN gap rides the axis the
@@ -1379,7 +1391,7 @@ internal sealed partial class WebLoweringVisitor
                 // clicks meant for what is behind it — the reason a page had to reach for
                 // `pointer-events` by hand and could not, because the vocabulary has no such word
                 // and must not: it has to mean the same on a target with no CSS at all.
-                PointerEvents = flex.Background is null ? "none" : "auto",
+                PointerEvents = flex.Background is null ? "none" : null,
                 BorderRadius = flex.CornerRadius.IsZero ? null : TokenCss.Radius(flex.CornerRadius),
             },
         };

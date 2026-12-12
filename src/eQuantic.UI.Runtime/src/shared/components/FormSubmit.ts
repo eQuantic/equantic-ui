@@ -33,7 +33,7 @@ export class FormSubmit extends StatelessComponent {
     }
 
     build(_context: BuildContext) {
-        return new Button(this.child, this.variant, this.size, null, this.style, { loading: this.form.submitting, expand: this.wide, onPressed: () => this.form.submitAsync(this.onSubmit) });
+        return new Button(this.child, this.variant, this.size, null, this.style, null, { loading: this.form.submitting, expand: this.wide, onPressed: () => this.form.submitAsync(this.onSubmit) });
     }
 }
 

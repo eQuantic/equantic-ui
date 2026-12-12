@@ -1,25 +1,25 @@
 ## Primary · Comfortable
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-1cutupo eq-1eb13m5 eq-1k117pa eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-g7fowl eq-hj6cvq">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-1cutupo eq-1k117pa eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-hj6cvq">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -34,23 +34,17 @@
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1k117pa{background-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
 .eq-6gdbvu{justify-content:center}
@@ -58,7 +52,6 @@
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
 .eq-g7fowl{pointer-events:auto}
@@ -67,7 +60,6 @@
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 ### semantics
 Slider "" (value "0")
@@ -92,25 +84,25 @@ Slider 0 0 480x48
 ## Primary · Compact
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-1cutupo eq-1eb13m5 eq-1k117pa eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-g7fowl eq-hj6cvq">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-1cutupo eq-1k117pa eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-hj6cvq">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -125,23 +117,17 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1k117pa{background-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
 .eq-6gdbvu{justify-content:center}
@@ -149,7 +135,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
 .eq-g7fowl{pointer-events:auto}
@@ -158,7 +143,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 ### semantics
 Slider "" (value "0")
@@ -183,25 +167,25 @@ Slider 0 0 480x48
 ## Secondary · Comfortable
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-g7fowl eq-hj6cvq eq-ymfs57">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-1cutupo eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-hj6cvq eq-ymfs57">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -216,22 +200,16 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
 .eq-6gdbvu{justify-content:center}
@@ -239,7 +217,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
 .eq-g7fowl{pointer-events:auto}
@@ -248,7 +225,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 .eq-ymfs57{background-color:var(--eq-color-secondary-base, light-dark(#e9edf2, #242c36))}
 ### semantics
@@ -274,25 +250,25 @@ Slider 0 0 480x48
 ## Secondary · Compact
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-g7fowl eq-hj6cvq eq-ymfs57">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-1cutupo eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-hj6cvq eq-ymfs57">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -307,22 +283,16 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
 .eq-6gdbvu{justify-content:center}
@@ -330,7 +300,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
 .eq-g7fowl{pointer-events:auto}
@@ -339,7 +308,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 .eq-ymfs57{background-color:var(--eq-color-secondary-base, light-dark(#e9edf2, #242c36))}
 ### semantics
@@ -365,25 +333,25 @@ Slider 0 0 480x48
 ## Destructive · Comfortable
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-d0pl63 eq-g7fowl eq-hj6cvq">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-1cutupo eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-d0pl63 eq-hj6cvq">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -398,22 +366,16 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
 .eq-6gdbvu{justify-content:center}
@@ -421,7 +383,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
@@ -431,7 +392,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 ### semantics
 Slider "" (value "0")
@@ -456,25 +416,25 @@ Slider 0 0 480x48
 ## Destructive · Compact
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-d0pl63 eq-g7fowl eq-hj6cvq">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-1cutupo eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-d0pl63 eq-hj6cvq">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -489,22 +449,16 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
 .eq-6gdbvu{justify-content:center}
@@ -512,7 +466,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
@@ -522,7 +475,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 ### semantics
 Slider "" (value "0")
@@ -547,25 +499,25 @@ Slider 0 0 480x48
 ## Outline · Comfortable
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-15b7nbg eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-g7fowl eq-hj6cvq">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-15b7nbg eq-1cutupo eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-hj6cvq">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -580,23 +532,17 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15b7nbg{background-color:#00000000}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
 .eq-6gdbvu{justify-content:center}
@@ -604,7 +550,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
 .eq-g7fowl{pointer-events:auto}
@@ -613,7 +558,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 ### semantics
 Slider "" (value "0")
@@ -638,25 +582,25 @@ Slider 0 0 480x48
 ## Outline · Compact
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-15b7nbg eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-g7fowl eq-hj6cvq">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-15b7nbg eq-1cutupo eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-hj6cvq">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -671,23 +615,17 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15b7nbg{background-color:#00000000}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
 .eq-6gdbvu{justify-content:center}
@@ -695,7 +633,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
 .eq-g7fowl{pointer-events:auto}
@@ -704,7 +641,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 ### semantics
 Slider "" (value "0")
@@ -729,25 +665,25 @@ Slider 0 0 480x48
 ## Ghost · Comfortable
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-15b7nbg eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-g7fowl eq-hj6cvq">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-15b7nbg eq-1cutupo eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-hj6cvq">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -762,23 +698,17 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15b7nbg{background-color:#00000000}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
 .eq-6gdbvu{justify-content:center}
@@ -786,7 +716,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
 .eq-g7fowl{pointer-events:auto}
@@ -795,7 +724,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 ### semantics
 Slider "" (value "0")
@@ -820,25 +748,25 @@ Slider 0 0 480x48
 ## Ghost · Compact
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-15b7nbg eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-g7fowl eq-hj6cvq">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-15b7nbg eq-1cutupo eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-hj6cvq">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -853,23 +781,17 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15b7nbg{background-color:#00000000}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
 .eq-6gdbvu{justify-content:center}
@@ -877,7 +799,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
 .eq-g7fowl{pointer-events:auto}
@@ -886,7 +807,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 ### semantics
 Slider "" (value "0")
@@ -911,25 +831,25 @@ Slider 0 0 480x48
 ## Link · Comfortable
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-1cutupo eq-1eb13m5 eq-1fh5had eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-g7fowl eq-hj6cvq">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-1cutupo eq-1fh5had eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-hj6cvq">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -944,23 +864,17 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1fh5had{background-color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
 .eq-6gdbvu{justify-content:center}
@@ -968,7 +882,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
 .eq-g7fowl{pointer-events:auto}
@@ -977,7 +890,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 ### semantics
 Slider "" (value "0")
@@ -1002,25 +914,25 @@ Slider 0 0 480x48
 ## Link · Compact
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-1cutupo eq-1eb13m5 eq-1fh5had eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-g7fowl eq-hj6cvq">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-1cutupo eq-1fh5had eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-hj6cvq">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -1035,23 +947,17 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1fh5had{background-color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
 .eq-6gdbvu{justify-content:center}
@@ -1059,7 +965,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
 .eq-g7fowl{pointer-events:auto}
@@ -1068,7 +973,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 ### semantics
 Slider "" (value "0")
@@ -1093,25 +997,25 @@ Slider 0 0 480x48
 ## Success · Comfortable
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-1cutupo eq-1eb13m5 eq-32r373 eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-g7fowl eq-hj6cvq">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-1cutupo eq-32r373 eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-hj6cvq">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -1126,22 +1030,16 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -1150,7 +1048,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
 .eq-g7fowl{pointer-events:auto}
@@ -1159,7 +1056,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 ### semantics
 Slider "" (value "0")
@@ -1184,25 +1080,25 @@ Slider 0 0 480x48
 ## Success · Compact
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-1cutupo eq-1eb13m5 eq-32r373 eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-g7fowl eq-hj6cvq">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-1cutupo eq-32r373 eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-hj6cvq">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -1217,22 +1113,16 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -1241,7 +1131,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
 .eq-g7fowl{pointer-events:auto}
@@ -1250,7 +1139,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 ### semantics
 Slider "" (value "0")
@@ -1275,25 +1163,25 @@ Slider 0 0 480x48
 ## Warning · Comfortable
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-g7fowl eq-hj6cvq eq-sws4m">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-1cutupo eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-hj6cvq eq-sws4m">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -1308,22 +1196,16 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
 .eq-6gdbvu{justify-content:center}
@@ -1331,7 +1213,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
 .eq-g7fowl{pointer-events:auto}
@@ -1340,7 +1221,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 .eq-sws4m{background-color:var(--eq-color-warning-base, light-dark(#8a5a00, #e8b04b))}
 ### semantics
@@ -1366,25 +1246,25 @@ Slider 0 0 480x48
 ## Warning · Compact
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-g7fowl eq-hj6cvq eq-sws4m">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-1cutupo eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-hj6cvq eq-sws4m">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -1399,22 +1279,16 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
 .eq-6gdbvu{justify-content:center}
@@ -1422,7 +1296,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
 .eq-g7fowl{pointer-events:auto}
@@ -1431,7 +1304,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 .eq-sws4m{background-color:var(--eq-color-warning-base, light-dark(#8a5a00, #e8b04b))}
 ### semantics
@@ -1457,25 +1329,25 @@ Slider 0 0 480x48
 ## Info · Comfortable
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-17wyma7 eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-g7fowl eq-hj6cvq">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-17wyma7 eq-1cutupo eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-hj6cvq">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -1490,23 +1362,17 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
 .eq-6gdbvu{justify-content:center}
@@ -1514,7 +1380,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
 .eq-g7fowl{pointer-events:auto}
@@ -1523,7 +1388,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 ### semantics
 Slider "" (value "0")
@@ -1548,25 +1412,25 @@ Slider 0 0 480x48
 ## Info · Compact
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-17wyma7 eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-g7fowl eq-hj6cvq">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-17wyma7 eq-1cutupo eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-hj6cvq">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -1581,23 +1445,17 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
 .eq-6gdbvu{justify-content:center}
@@ -1605,7 +1463,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
 .eq-g7fowl{pointer-events:auto}
@@ -1614,7 +1471,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 ### semantics
 Slider "" (value "0")
@@ -1639,25 +1495,25 @@ Slider 0 0 480x48
 ## Tertiary · Comfortable
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-17wyma7 eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-g7fowl eq-hj6cvq">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-17wyma7 eq-1cutupo eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-hj6cvq">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -1672,23 +1528,17 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
 .eq-6gdbvu{justify-content:center}
@@ -1696,7 +1546,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
 .eq-g7fowl{pointer-events:auto}
@@ -1705,7 +1554,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 ### semantics
 Slider "" (value "0")
@@ -1730,25 +1578,25 @@ Slider 0 0 480x48
 ## Tertiary · Compact
 ### web
 <div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1">
-<div class="eq-15qobfw eq-1eb13m5 eq-akjizx eq-bo3n4y eq-g7fowl eq-naz5e1">
-<div class="eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
 <div class="eq-168ghzj eq-5ew4ww">
-<button aria-label="Decrease" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-17wyma7 eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-g7fowl eq-hj6cvq">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-17wyma7 eq-1cutupo eq-5ew4ww eq-akjizx eq-b1uk5i eq-bo3n4y eq-hj6cvq">
 </div>
 </div>
 </div>
 </button>
 </div>
-<div class="eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eb13m5 eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-g7fowl eq-hj6cvq eq-rwnvja">
+<div class="eq-box eq-10z2v8p eq-12u4tcw eq-17a2pwz eq-1aoicmy eq-1eviv88 eq-1p2uoqo eq-5hocaj eq-bo3n4y eq-hj6cvq eq-rwnvja">
 </div>
 <div class="eq-14daq35 eq-5ew4ww">
-<button aria-label="Increase" class="eq-pressable eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1jjc6f6 eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl eq-p7nbpw">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
-<div class="eq-12ve49g eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-g7fowl eq-hj6cvq">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-6gdbvu eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-12ve49g eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-ft31qe eq-hj6cvq">
 </div>
 </div>
 </div>
@@ -1763,23 +1611,17 @@ Slider 0 0 480x48
 .eq-12u4tcw{box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-14daq35{flex:1000 1 0%}
-.eq-14ehxct{color:inherit}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
 .eq-1aoicmy{border:1px solid var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
-.eq-1esejbi{font-family:inherit}
-.eq-1etnzxl{border:none}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1imlfss{cursor:pointer}
 .eq-1jjc6f6{height:100%}
 .eq-1p2uoqo{z-index:2}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1uykvw{padding:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
 .eq-6gdbvu{justify-content:center}
@@ -1787,7 +1629,6 @@ Slider 0 0 480x48
 .eq-akjizx{width:100%}
 .eq-b1uk5i{border-radius:2px 0 0 2px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-byqqyj{background:none}
 .eq-ewlixa{align-items:center}
 .eq-ft31qe{border-radius:0 2px 2px 0}
 .eq-g7fowl{pointer-events:auto}
@@ -1796,7 +1637,6 @@ Slider 0 0 480x48
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-naz5e1{min-width:120px}
-.eq-p7nbpw{text-align:start}
 .eq-rwnvja{height:24px}
 ### semantics
 Slider "" (value "0")

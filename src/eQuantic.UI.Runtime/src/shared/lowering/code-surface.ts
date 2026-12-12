@@ -433,13 +433,15 @@ function revealCaret(id: string): void {
     caret?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
 
-  // AFTER the render, and the render is scheduled on an animation frame — so a microtask (or this
-  // frame's) would look for a caret that has not moved yet, find the old one, and correctly decide
-  // it is already on screen. The frame after the flush is the first one where the caret is where
-  // the keystroke put it.
+  // AFTER the render. A keystroke's render runs at the end of its task, but a render it asks for in
+  // turn waits for the next animation frame (core/render-scheduler.ts), so a microtask (or this
+  // frame's callback) could look for a caret that has not moved yet, find the old one, and
+  // correctly decide it is already on screen. The frame after next is the first one where the
+  // caret is surely where the keystroke put it.
   //
-  // BOTH routes, for the reason the render scheduler itself keeps both: a hidden or throttled tab
-  // stops delivering frames, and the render still happens on the timeout backstop. Scheduling only
+  // BOTH routes, for the reason the render scheduler keeps both for a render that waits for a
+  // frame: a hidden or throttled tab stops delivering frames, and that render still happens on the
+  // timeout backstop. Scheduling only
   // on a frame is how this was written first, and in a tab that never painted it simply never ran.
   // Revealing twice is free — the second call finds the caret already on screen.
   if (typeof requestAnimationFrame === 'function') {

@@ -1,11 +1,11 @@
 ## Comfortable
 ### web
-<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-1eb13m5 eq-5ew4ww eq-7njlci eq-akjizx eq-g7fowl">
+<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-5ew4ww eq-7njlci eq-akjizx">
 <div class="eq-1avhl7d eq-1eb13m5 eq-1iu691c eq-akjizx eq-ax7sge">
 </div>
 </div>
-<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-rx01wr eq-yjvyu6">
+<div class="eq-box eq-5ew4ww eq-akjizx eq-bo3n4y eq-rx01wr eq-yjvyu6">
 </div>
 </div>
 ### css
@@ -19,7 +19,6 @@
 .eq-akjizx{width:100%}
 .eq-ax7sge{grid-template-columns:}
 .eq-bo3n4y{flex-shrink:0}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
@@ -36,12 +35,12 @@ Table 0 0 480x17
 
 ## Compact
 ### web
-<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-1eb13m5 eq-5ew4ww eq-7njlci eq-akjizx eq-g7fowl">
+<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-5ew4ww eq-7njlci eq-akjizx">
 <div class="eq-1avhl7d eq-1eb13m5 eq-1iu691c eq-akjizx eq-ax7sge">
 </div>
 </div>
-<div class="eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-rx01wr eq-yjvyu6">
+<div class="eq-box eq-5ew4ww eq-akjizx eq-bo3n4y eq-rx01wr eq-yjvyu6">
 </div>
 </div>
 ### css
@@ -55,7 +54,6 @@ Table 0 0 480x17
 .eq-akjizx{width:100%}
 .eq-ax7sge{grid-template-columns:}
 .eq-bo3n4y{flex-shrink:0}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
