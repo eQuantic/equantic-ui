@@ -120,7 +120,7 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
                 + "text would show. Shorten the content for this medium instead.");
 
         var theme = context.Theme;
-        var style = node.Resolve(theme, _content);
+        var style = node.Resolve(theme, theme, _content);
         var ink = Literal(node.Color ?? theme.TextPrimary, theme);
 
         // text-align applies to blocks, so an aligned paragraph gets a block wrapper; a start-

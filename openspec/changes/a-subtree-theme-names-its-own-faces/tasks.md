@@ -53,17 +53,17 @@ case.
 
 ## 2. The vocabulary's merge
 
-- [ ] 2.1 `EffectiveTypeStyle.Resolve(Text, IAppTheme theme, IAppTheme faces, ContentStyle? around)` and
+- [x] 2.1 `EffectiveTypeStyle.Resolve(Text, IAppTheme theme, IAppTheme faces, ContentStyle? around)` and
   `Resolve(TextEntry, IAppTheme theme, IAppTheme faces)`: the role from `theme`, the face from `faces`.
   `Resolve(TextRun, TypeStyle, IAppTheme)` keeps its shape, and its callers pass the faces theme. No overload
   keeps the old shape. Update every caller: Photon's measure and emit, `PhotonHost`, the email, and the tests.
-- [ ] 2.2 `ComponentContext.MeasureText` and `MonoAdvance` (C#, `UiComponent.cs`): resolve
+- [x] 2.2 `ComponentContext.MeasureText` and `MonoAdvance` (C#, `UiComponent.cs`): resolve
   `style.WithThemeFace(Theme)` once, in the context that asks. Then hand the resolved style to the owner's
   measurer through a member that does not resolve again, so the owner cannot apply the app's face to a style
   the subtree left unnamed.
-- [ ] 2.3 `./scripts/public-api.sh update` for Primitives, then read the diff: two `*REMOVED*` lines and two new
+- [x] 2.3 `./scripts/public-api.sh update` for Primitives, then read the diff: two `*REMOVED*` lines and two new
   signatures, nothing else.
-- [ ] 2.4 Check: `dotnet build` of the solution through the wrapper, with zero warnings, and the Primitives tests.
+- [x] 2.4 Check: `dotnet build` of the solution through the wrapper, with zero warnings, and the Primitives tests.
 
 ## 3. The web: the C# producer and its TypeScript twin
 

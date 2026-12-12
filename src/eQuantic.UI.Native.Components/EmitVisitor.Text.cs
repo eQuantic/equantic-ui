@@ -109,7 +109,7 @@ internal sealed partial class EmitVisitor
         if (motion.TextRasterizer is { } rasterizer && node.Text is { } measured)
         {
             // At the window layout measured it against, so the raster is the box layout made.
-            var style = text.Resolve(theme, around).AtWindow(motion.ViewportW);
+            var style = text.Resolve(theme, theme, around).AtWindow(motion.ViewportW);
         if (text.Italic) style = style with { Italic = true };
             var raster = (motion.TextCache ?? TextRasterCache.Shared).Get(
                 rasterizer, text.PlainContent, style, motion.TypeScale, node.Bounds.Width, look.MaxLines,
@@ -198,7 +198,7 @@ internal sealed partial class EmitVisitor
         var effectiveCaret = Math.Min(caretInValue + marked.Length, value.Length);
         var shown = value.Length > 0 ? value : entry.Placeholder ?? "";
         var token = value.Length > 0 ? theme.TextPrimary : theme.Placeholder;
-        var style = entry.Resolve(theme).AtWindow(motion.ViewportW);
+        var style = entry.Resolve(theme, theme).AtWindow(motion.ViewportW);
 
         var advance = 0f;
         var shift = 0f;
