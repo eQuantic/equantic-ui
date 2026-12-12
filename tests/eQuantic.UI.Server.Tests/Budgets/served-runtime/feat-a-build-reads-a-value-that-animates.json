@@ -1,4 +1,4 @@
 {
   "deltaBytes": 332,
-  "bought": "a node whose build reads a value that animates, the simulations and the curve evaluator it runs on"
+  "bought": "#1559: the lowering\u0027s entry for an AnimatedBuilder and the walk that lowers its child again in place, the fills and caps it passes through and the ticker\u0027s clock; its simulations and module are module-set entries"
 }

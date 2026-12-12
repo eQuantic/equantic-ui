@@ -7,7 +7,7 @@
 ## 2. The node
 
 - [ ] 2.1 `AnimatedBuilder` and its factory in the vocabulary, with `value`, `builder`, `motion`, `from`, `repeat` and `onEnd`
-- [ ] 2.2 Photon: a `ValueClock` in `NodeState` keeps each node's run, starts a new one from the running simulation's `X` and `Dx` on a new target, calls the builder at layout memoized on the value, keeps the frames coming while a run is live, honours Reduce Motion and tells `onEnd` after the resting frame
+- [ ] 2.2 Photon: a `ValueAnimation` in the node element's state keeps each node's run, starts a new one from the running simulation's `X` and `Dx` on a new target, calls the builder at layout memoized on the value, keeps the frames coming while a run is live, honours Reduce Motion and tells `onEnd` after the resting frame
 - [ ] 2.3 The web: the server lowers the builder at the arrival value; the runtime's `animated-builders` module runs each node's simulation on the frame ticker, calls the builder's twin, lowers and reconciles its subtree in place without a component build, adopts the server's subtree at hydration, and honours `prefers-reduced-motion`
 - [ ] 2.4 Prove both ways, stepping time on each target (`RenderFrame(builder, timeMs)` on Photon, a stubbed frame clock in the runtime's specs, the server's lowering at time zero): every scenario of the `motion` spec, each failing with the most plausible wrong change (a retarget that restarts from `from`, a same target that restarts the run, a frame that builds the component, `onEnd` told on every frame, Reduce Motion ignored)
 

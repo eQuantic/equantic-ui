@@ -99,8 +99,8 @@ that position with that velocity, so it bends instead of stopping, and the clock
 
 ### 5. Each target keeps a clock per node, and rebuilds only the builder's subtree
 
-**Photon.** A `ValueClock` sits in `NodeState`, beside `TransitionClock` and `PresenceClock`, and keeps per position the
-simulation, its start time and its target. The realizer calls the builder at layout, as it calls a `LayoutBuilder`,
+**Photon.** A `ValueAnimation` sits in the node element's state, where a layout builder keeps its own, and keeps per
+position the simulation, its start time and its target. It is the vocabulary's, transpiled for the browser too. The realizer calls the builder at layout, as it calls a `LayoutBuilder`,
 with the value at the frame's time. It memoizes the result on the value, so a frame that does not move the value builds
 nothing. While a simulation is not done, the node marks motion active, and the host keeps asking for frames, as it does
 for a transition.
@@ -109,8 +109,9 @@ for a transition.
 - *The server* lowers the builder at the arrival value (`from`, or `value`), so the page arrives drawn.
 - *The runtime* keeps the same per-node state in an `animated-builders` module. While a run is live it subscribes to
   the frame ticker. On each frame it evaluates the transpiled simulation, calls the builder's twin, lowers the result
-  and reconciles it under the node's own element. That is the path a layout builder's child takes, without marking the
-  component above for a build.
+  and reconciles it under the node's own element, a wrapper that draws no box (`display: contents`, as `InView`'s), so
+  a parent reads the fill and the cap of the child built for the arrival value. That is the path a layout builder's
+  child takes, without marking the component above for a build.
 - *Hydration* adopts the server's subtree and starts any run from the arrival value.
 
 ### 6. `CurveEvaluator` crosses to the runtime
@@ -149,4 +150,9 @@ specs a spring role is with Edgar (principle 7). #1560 owns the answer and bring
   `Text`, a bar), and the documentation says so. A builder's cost on the web is measured in the proof.
 - **The two targets sample time differently.** Each draws the value at its own frame's time, so two frames of the same
   run may differ between targets. The value at a given time is the same, and that is what the conformance suite holds.
-- **The served runtime grows** by the simulations, the curve evaluator and the builder module, and the budget records it.
+- **The served runtime grows** by the lowering's entry for the node and the walk that lowers its child again, and the
+  budget records it. The simulations, the curve evaluator and the builder module are entries of the module set, which a
+  page loads when it shows the node.
+- **A frame lowers the child as a component's re-lowering does**, with the same two gaps: a lifecycle hook of a
+  component mounted inside the child runs at the next pass rather than on the frame, and an enclosing disabled control
+  is not read again on a frame.
