@@ -64,16 +64,15 @@ export function onScreen(element: Element, seen?: Map<Element, boolean>): boolea
   return answer;
 }
 
-/** Whether `element` is a stop of Tab's walk as the document stands: focusable, in the walk, not left out, on screen. */
-export function isStop(element: Element, seen?: Map<Element, boolean>): boolean {
-  return element.matches(FOCUSABLE) && !outOfTheWalk(element) && element.closest(LEFT_OUT) === null && onScreen(element, seen);
+/** Whether `element`, one the selector of focusable elements matched, is a stop of Tab's walk as the document stands:
+ * in the walk, not left out, on screen. */
+function isStop(element: Element, seen: Map<Element, boolean>): boolean {
+  return !outOfTheWalk(element) && element.closest(LEFT_OUT) === null && onScreen(element, seen);
 }
 
 /** The stops under `scope`, in document order, which is the order Tab walks when no `tabindex` is positive. */
 export function focusablesUnder(scope: ParentNode, seen: Map<Element, boolean> = new Map()): HTMLElement[] {
-  return Array.from(scope.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-    (element) => !outOfTheWalk(element) && element.closest(LEFT_OUT) === null && onScreen(element, seen),
-  );
+  return Array.from(scope.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((element) => isStop(element, seen));
 }
 
 /** Every element the BROWSER's own Tab could land on under `scope`, the ones the walk leaves out included. */
