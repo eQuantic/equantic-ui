@@ -891,6 +891,14 @@ public sealed class SheetController : ISheetSurfaceModel
         }
     }
 
+    /// <summary>
+    /// Where the name of the innermost call around the entry's caret starts (#989): the call the hint explains, which a
+    /// view stands the hint under. Null while nothing is edited, outside a call, and for a sheet whose calculator offers
+    /// no help.
+    /// </summary>
+    public CodePosition? EntryCallStart =>
+        Editing && Assist is { } assist ? assist.CallStart(Entry.Document.Text, Entry.Caret) : null;
+
     /// <summary>Where the pointed reference's text stands in the entry while one is pointed; null otherwise.</summary>
     private CodeRange? _pointSpan;
 

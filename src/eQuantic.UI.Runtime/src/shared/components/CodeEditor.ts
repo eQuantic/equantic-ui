@@ -145,7 +145,7 @@ export class CodeEditor extends StatefulComponent {
         let viewTop = windowed ? this._offset : 0;
         let viewBottom = windowed && this._viewport > 0 ? Math.min(Math.fround(this._offset + this._viewport), surfaceHeight) : surfaceHeight;
         this.reportView(editor, windowed);
-        let offers = this._offers.build(context, editor, metrics, viewTop, viewBottom, this._scrollX, this._viewportWidth, true, null, (index: number) => this.pick(editor, index));
+        let offers = this._offers.build(context, editor, metrics, viewTop, viewBottom, this._scrollX, this._viewportWidth, true, null, null, (index: number) => this.pick(editor, index));
         let surface: VisualNode = new CodeSurface(block, editor, { autofocus: this.autofocus, label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3] });
         let viewport: VisualNode = new ScrollView(surface, 'horizontal', { width: SizeValue.fill, fillViewport: true, onViewportChanged: (width: number) => {
             if (Math.abs(Math.fround(width - this._viewportWidth)) < 1) return;

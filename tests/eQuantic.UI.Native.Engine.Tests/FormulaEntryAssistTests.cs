@@ -152,6 +152,29 @@ public class FormulaEntryAssistTests : IDisposable
         Assist().ReferenceSlot(text, At(caret)).Should().Be(new CodeRange(At(caret)));
     }
 
+    // ---- where the call the hint explains starts ------------------------------------------------
+
+    [Theory]
+    [InlineData("=SUM(", 1)]
+    [InlineData("=A1+SUM(1,", 4)]
+    [InlineData("=SUM(1,MAX(2", 7)]
+    [InlineData("=SUM(1,(2+", 1)]
+    [InlineData("=SUM(1,MAX(2)+", 1)]
+    public void TheCallTheHintExplains_StartsAtItsName(string text, int start)
+    {
+        Assist().CallStart(text, At(text.Length)).Should().Be(At(start));
+    }
+
+    [Theory]
+    [InlineData("=(1+")]
+    [InlineData("=A1+")]
+    [InlineData("A1+SUM(")]
+    [InlineData("=\"SUM(")]
+    public void OutsideACall_NoCallStarts(string text)
+    {
+        Assist().CallStart(text, At(text.Length)).Should().BeNull();
+    }
+
     [Theory]
     [InlineData("=5", 2)]
     [InlineData("=A", 2)]

@@ -155,6 +155,13 @@ public class FormulaEntryAssistConformanceTests
                              "=IF(1{s}", "=SUM(1{s}IF(", "=SUM(1{s}(2+", "=NOPE(1{s}" })
                     answers.Add("hint " + Local(text) + " => " + await Hint(assist, Local(text)));
 
+                foreach (var text in new[] { "=SUM(", "=A1+SUM(1{s}", "=SUM(1{s}MAX(2", "=SUM(1{s}(2+", "=(1+", "=A1+", "A1+SUM(" })
+                {
+                    var local = Local(text);
+                    var call = assist.CallStart(local, new CodePosition(0, local.Length));
+                    answers.Add("call " + local + " => " + (call is { } at ? at.Column.ToString() : "none"));
+                }
+
                 // The controller, through its keys and presses.
                 var arrows = Sheet("B1");
                 Type(arrows, "=");

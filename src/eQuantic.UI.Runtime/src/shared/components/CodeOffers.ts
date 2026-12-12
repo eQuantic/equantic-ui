@@ -13,6 +13,7 @@ import { CodeGoToView$notFoundText } from "./CodeGoToView$notFoundText";
 import { CodeHoverCard$build } from "./CodeHoverCard$build";
 import { CodeHoverCard$message } from "./CodeHoverCard$message";
 import { CodeNoteBuilder } from "./CodeNoteBuilder";
+import { CodePosition } from "./CodePosition";
 import { CodeSignatureCard$build } from "./CodeSignatureCard$build";
 
 export class CodeOffers {
@@ -26,7 +27,7 @@ export class CodeOffers {
     _listColumns!: number;
     _measured!: CodeCompletionMatch[] | null;
 
-    build(context: BuildContext, editor: CodeEditorController, metrics: CodeBlock$CodeMetrics, viewTop: number, viewBottom: number, viewLeft: number, viewWidth: number, notesAbove: boolean, around: ((value: Rect) => Rect) | null, pick: (int: number) => void): [VisualNode | null, Point, number, Positioned[]] {
+    build(context: BuildContext, editor: CodeEditorController, metrics: CodeBlock$CodeMetrics, viewTop: number, viewBottom: number, viewLeft: number, viewWidth: number, notesAbove: boolean, around: ((value: Rect) => Rect) | null, explained: CodePosition | null, pick: (int: number) => void): [VisualNode | null, Point, number, Positioned[]] {
         const beside = (line: Rect): Rect => {
             return around == null ? line : around(line);
         };
@@ -74,7 +75,7 @@ export class CodeOffers {
         if (signatures.isOpen && !(signatures.signature == null) && !hover.isOpen) {
             let [panel, panelWidth, panelHeight] = CodeSignatureCard$build(context, signatures, metrics, viewWidth);
             let at: any; 
-            if ((at = CodeNoteBuilder.place(beside(editor.caretRect(editor.caret)), viewTop, viewBottom, viewLeft, viewWidth, panelWidth, panelHeight, listAbove, notesAbove)) != null) $eq.collections.listAdd(notes, new Positioned(panel, at.y, null, null, at.x));
+            if ((at = CodeNoteBuilder.place(beside(editor.caretRect(explained ?? editor.caret)), viewTop, viewBottom, viewLeft, viewWidth, panelWidth, panelHeight, listAbove, notesAbove)) != null) $eq.collections.listAdd(notes, new Positioned(panel, at.y, null, null, at.x));
         }
         return [offered, offeredAt, highlighted, notes];
     }

@@ -361,13 +361,22 @@ export class CodeCompletion {
         let caret = this._editor.caret;
         let snippet: any; 
         if ((snippet = offer.item.snippet) != null && range.start.line === caret.line && range.end.line === caret.line) return this._editor.insertSnippetAround(snippet, caret.column - range.start.column | 0, range.end.column - caret.column | 0);
-        if (this._editor.hasOtherCarets && range.start.line === caret.line && range.end.line === caret.line) return this._editor.replaceAroundEveryCaret(caret.column - range.start.column | 0, range.end.column - caret.column | 0, text);
+        if (this._editor.hasOtherCarets && range.start.line === caret.line && range.end.line === caret.line) {
+            let replaced = this._editor.replaceAroundEveryCaret(caret.column - range.start.column | 0, range.end.column - caret.column | 0, text);
+            if (replaced) this.written(text);
+            return replaced;
+        }
         if (this._editor.document.textIn(range) === text) {
             this._editor.selection = new CodeRange(range.end);
             return true;
         }
         this._editor.apply(range, text);
+        this.written(text);
         return true;
+    }
+
+    written(text: string) {
+        if (text.length > 0) this._editor.signatureHelp.typed(text[text.length - 1 | 0]);
     }
 
     acceptsOn(typed: string) {

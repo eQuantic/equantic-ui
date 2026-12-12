@@ -5,3 +5,5 @@ eQuantic.UI.Sheet.ISheetEntryAssist.ReferenceSlot(string! text, eQuantic.UI.Code
 eQuantic.UI.Sheet.ISheetEntryAssist.References(string! text) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetReferenceMark>!
 eQuantic.UI.Sheet.SheetController.EntryReferences.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetReferenceMark>!
 eQuantic.UI.Sheet.SheetController.Pointed.get -> eQuantic.UI.Sheet.SheetRange?
+eQuantic.UI.Sheet.ISheetEntryAssist.CallStart(string! text, eQuantic.UI.Code.CodePosition caret) -> eQuantic.UI.Code.CodePosition?
+eQuantic.UI.Sheet.SheetController.EntryCallStart.get -> eQuantic.UI.Code.CodePosition?

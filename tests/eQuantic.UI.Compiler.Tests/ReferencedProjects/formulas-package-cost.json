@@ -1,13 +1,13 @@
 {
   "measuredWith": "the fastest of 3 builds of one tree, eqc's own build only, over the package's own sources and a page that gives its sheet a FormulaCalculator and seeds forty rows of formulas",
-  "modulesWithThePackage": 133,
+  "modulesWithThePackage": 134,
   "savedModules": 1,
-  "coldMilliseconds": 1282,
-  "coldMillisecondsWithoutIt": 25,
-  "saveMilliseconds": 60,
-  "saveMillisecondsWithoutIt": 24,
-  "unrelatedSaveMilliseconds": 43,
-  "unrelatedSaveMillisecondsWithoutIt": 17,
+  "coldMilliseconds": 1317,
+  "coldMillisecondsWithoutIt": 24,
+  "saveMilliseconds": 63,
+  "saveMillisecondsWithoutIt": 23,
+  "unrelatedSaveMilliseconds": 48,
+  "unrelatedSaveMillisecondsWithoutIt": 24,
   "dashboard": {
     "measuredWith": "scripts/measure-edit-to-view.cs web, six saves, the first (cold) apart, on a machine at a load average of 7 to 12; the fastest, median and slowest warm save of the whole path, in milliseconds. The page saved is the dashboard's declarative screen, which does not reach the package, and with --screen sheet the spreadsheet's, which does. The same tree without the package is the sample as it stood before it referenced it. withPackage is measured after #2224, four saves of each screen on a machine at a load of 8 to 17, and withPackageBefore2224 is what the same tree measured before it. A save of the sheet screen bundles the package again with the screen, 288 KB, which the declarative screen's save does not (#2254)",
     "withPackage": {

@@ -125,7 +125,7 @@ export class Spreadsheet extends StatefulComponent {
         let editor = this.controller.editorBounds;
         let viewport = this._scroll.viewport;
         let measured = viewport.width > 0 && viewport.height > 0;
-        return this._offers.build(context, entry, CodeBlock.metricsFor(context, 'small', false, 0), Spreadsheet.headerHeight, measured ? viewport.height : Math.fround(Spreadsheet.headerHeight + Math.fround(this.controller.document.rowSpans.total)), numbers, measured ? Math.max(0, Math.fround(viewport.width - numbers)) : 0, false, (line) => new Rect(line.x, editor.y, line.width, editor.height), (index: number) => {
+        return this._offers.build(context, entry, CodeBlock.metricsFor(context, 'small', false, 0), Spreadsheet.headerHeight, measured ? viewport.height : Math.fround(Spreadsheet.headerHeight + Math.fround(this.controller.document.rowSpans.total)), numbers, measured ? Math.max(0, Math.fround(viewport.width - numbers)) : 0, false, (line) => new Rect(line.x, editor.y, line.width, editor.height), this.controller.entryCallStart, (index: number) => {
             if (entry.completion.select(index)) entry.completion.accept();
             this.controller.refresh();
         });

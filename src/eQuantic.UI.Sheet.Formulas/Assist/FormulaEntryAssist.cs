@@ -241,12 +241,31 @@ internal sealed class FormulaEntryAssist : ISheetEntryAssist
     internal CodeSignatureHelp? Hint(string text, CodePosition caret)
     {
         if (!_calculator.Claims(text)) return null;
-        var offset = CodeDocument.FromText(text).OffsetOf(caret);
         var dialect = Dialect;
+        var call = InnermostCall(text, CodeDocument.FromText(text).OffsetOf(caret), dialect);
+        if (call is null) return null;
+        return _catalog.Find(call.Name) is { } function ? Signature(function, call.Argument, dialect) : null;
+    }
+
+    /// <inheritdoc />
+    public CodePosition? CallStart(string text, CodePosition caret)
+    {
+        if (!_calculator.Claims(text)) return null;
+        var document = CodeDocument.FromText(text);
+        return InnermostCall(text, document.OffsetOf(caret), Dialect) is { } call ? document.PositionOf(call.Start) : null;
+    }
+
+    /// <summary>
+    /// The innermost call open around <paramref name="offset"/>: its name, where the name starts and the argument the
+    /// offset is on inside it; null outside a call. A parenthesis that is no call's (a group) is passed over for the call
+    /// around it.
+    /// </summary>
+    private static FormulaCallAt? InnermostCall(string text, int offset, FormulaDialect dialect)
+    {
         var tokens = new FormulaTokenizer(text, dialect).Read();
-        // The parentheses open before the caret, the innermost last: each its callee's name, empty for one that is no
-        // call, and the argument the caret would be on inside it.
-        var callees = new List<string>();
+        // The parentheses open before the offset, the innermost last: each its callee's name token, null for one that is
+        // no call, and the argument the offset would be on inside it.
+        var callees = new List<FormulaToken?>();
         var arguments = new List<int>();
         for (var i = 0; i < tokens.Count; i++)
         {
@@ -255,7 +274,7 @@ internal sealed class FormulaEntryAssist : ISheetEntryAssist
             if (token.Kind == FormulaTokenKind.Open)
             {
                 var called = i > 0 && tokens[i - 1].Kind == FormulaTokenKind.Name && token.Gap.Length == 0;
-                callees.Add(called ? tokens[i - 1].Text : "");
+                callees.Add(called ? tokens[i - 1] : null);
                 arguments.Add(0);
             }
             else if (token.Kind == FormulaTokenKind.Close && callees.Count > 0)
@@ -270,8 +289,7 @@ internal sealed class FormulaEntryAssist : ISheetEntryAssist
         }
         for (var level = callees.Count - 1; level >= 0; level--)
         {
-            if (callees[level].Length == 0) continue;
-            return _catalog.Find(callees[level]) is { } function ? Signature(function, arguments[level], dialect) : null;
+            if (callees[level] is { } callee) return new FormulaCallAt(callee.Text, callee.Start, arguments[level]);
         }
         return null;
     }

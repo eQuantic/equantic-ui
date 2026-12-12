@@ -27,6 +27,10 @@ public interface ISheetEntryAssist
     /// <paramref name="text"/>, or null when the caret is not where an operand may start.</summary>
     CodeRange? ReferenceSlot(string text, CodePosition caret);
 
+    /// <summary>Where the name of the innermost call around <paramref name="caret"/> starts in <paramref name="text"/>,
+    /// the call the hint explains, which a view stands the hint under; null outside a call.</summary>
+    CodePosition? CallStart(string text, CodePosition caret);
+
     /// <summary>F4: each cell reference <paramref name="selection"/> touches, or the one the caret is in or stands right
     /// after when it is empty, from relative to absolute, to an anchored row, to an anchored column and back, each taking
     /// the state that follows the first one's; answered with the text and the references it changed selected.</summary>

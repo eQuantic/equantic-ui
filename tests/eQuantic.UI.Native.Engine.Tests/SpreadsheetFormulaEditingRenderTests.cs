@@ -31,13 +31,14 @@ public class SpreadsheetFormulaEditingRenderTests : IDisposable
 
     private static CellRef At(string a1) => CellRef.ParseA1(a1)!.Value;
 
-    private static (PhotonHost Host, SheetController Sheet) Open(int rows = 40, string active = "D5")
+    private static (PhotonHost Host, SheetController Sheet) Open(int rows = 40, string active = "D5", float barWidth = 0)
     {
         var sheet = new SheetController(rows, 12, new FormulaCalculator());
         sheet.Entry.SignatureHelp.Delay = TimeSpan.Zero;
         var page = new Column(gap: 4);
         var bars = new Row(gap: 4);
-        bars.Add(new Flexible(new FormulaBar(sheet), 1));
+        if (barWidth > 0) bars.Add(new FormulaBar(sheet) { Width = SizeValue.Fixed(barWidth) });
+        else bars.Add(new Flexible(new FormulaBar(sheet), 1));
         page.Add(bars);
         page.Add(new Flexible(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill }, 1));
         var host = new PhotonHost(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }, page),
@@ -239,6 +240,74 @@ public class SpreadsheetFormulaEditingRenderTests : IDisposable
         sheet.Editing.Should().BeTrue();
         sheet.EntryView.Should().Be(SheetEntryView.FormulaBar);
         sheet.Selection.Should().Be(selection, "the grid's selection has not moved");
+    }
+
+    /// <summary>The bar pressed, so it holds the window's keyboard, and <paramref name="text"/> typed through the host, as
+    /// a window types it: the host's caret is then the bar's.</summary>
+    private static void TypeThroughTheBar(PhotonHost host, SheetController sheet, string text)
+    {
+        var field = host.Semantics().Single(node => node.Label == SdkStrings.FormulaBar).Bounds;
+        host.PressDown(field.X + 10, field.Y + field.Height / 2);
+        host.PressUp(field.X + 10, field.Y + field.Height / 2);
+        Frame(host);
+        foreach (var character in text) host.TextInput(character.ToString());
+        sheet.Refresh();
+        Frame(host);
+    }
+
+    /// <summary>The bar slides a long formula to keep its caret in view, and the list still stands under the word being
+    /// completed, the distance slid taken off (#989).</summary>
+    [Fact]
+    public void TheFormulaBarsList_StandsUnderTheWord_WhenTheBarHasSlid()
+    {
+        var (host, sheet) = Open(barWidth: 300);
+        TypeThroughTheBar(host, sheet, "=A1+A2+A3+A4+A5+A6+A7+A8+A9+A10+A11+A12+A13+A14+A15+A16+co");
+        sheet.EntryView.Should().Be(SheetEntryView.FormulaBar);
+        var frame = Frame(host);
+
+        var field = host.Semantics().Single(node => node.Label == SdkStrings.FormulaBar);
+        var caret = host.CaretRect()!.Value;
+        caret.X.Should().BeLessThan(field.Bounds.Right, "the bar slid its text to keep the caret in view");
+        var rows = frame.OverlayRoots.SelectMany(Descendants)
+            .Where(node => node.Source is Pressable { Role: PressableRole.Option }).ToList();
+        rows.Should().NotBeEmpty();
+        rows[0].Bounds.X.Should().BeLessThan(caret.X, "the list's labels stand under the word typed before the caret");
+        rows[0].Bounds.X.Should().BeGreaterThan(caret.X - 80, "under the word typed, never where the text was before it slid");
+    }
+
+    /// <summary>The hint's left stands under the call it explains, not at the field's start (#989).</summary>
+    [Fact]
+    public void TheFormulaBarsHint_StandsUnderTheCallItExplains()
+    {
+        var (host, sheet) = Open();
+        TypeThroughTheBar(host, sheet, "=A1+A2+A3+A4+A5+SUM(1,");
+        sheet.EntryView.Should().Be(SheetEntryView.FormulaBar);
+        var frame = Frame(host);
+
+        var field = host.Semantics().Single(node => node.Label == SdkStrings.FormulaBar);
+        var caret = host.CaretRect()!.Value;
+        var hint = frame.OverlayRoots.SelectMany(Descendants)
+            .Single(node => node.Source is Text { PlainContent: "SUM(number1, [number2], ...)" });
+        var call = sheet.FormulaBar.Grid.PointOf(0, "=A1+A2+A3+A4+A5+".Length).X;
+        var start = field.Bounds.X + call;
+        hint.Bounds.X.Should().BeGreaterThan(start - 20, "the hint's left stands under SUM, not at the field's start");
+        hint.Bounds.X.Should().BeLessThan(caret.X, "and before the caret, where the call began");
+    }
+
+    /// <summary>Tab writing a function's name opens its hint under the bar too (#989).</summary>
+    [Fact]
+    public void TabInTheFormulaBar_OpensTheHint()
+    {
+        var (host, sheet) = Open();
+        TypeInTheBar(host, sheet, "=co");
+        sheet.FormulaBar.HandleKey("ArrowDown", KeyModifiers.None, KeyboardConvention.Standard, null);
+        sheet.FormulaBar.HandleKey("Tab", KeyModifiers.None, KeyboardConvention.Standard, null);
+        sheet.Refresh();
+        var frame = Frame(host);
+
+        sheet.Entry.Document.Text.Should().Be("=CONCATENATE(");
+        frame.OverlayRoots.SelectMany(Descendants).Select(node => node.Source).OfType<Text>().Should()
+            .Contain(text => text.PlainContent!.StartsWith("CONCATENATE(text1"));
     }
 
     [Fact]

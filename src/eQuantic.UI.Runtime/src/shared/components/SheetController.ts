@@ -270,6 +270,11 @@ export class SheetController {
         return this._references;
     }
 
+    get entryCallStart(): CodePosition | null {
+        let assist: any; 
+        return this.editing && (assist = this.assist) != null ? assist.callStart(this.entry.document.text, this.entry.caret) : null;
+    }
+
     get pointed(): SheetRange | null {
         return this.editing && this.editMode === 'point' && !(this._pointSpan == null) ? this.pointedRange() : null;
     }

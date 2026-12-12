@@ -41,7 +41,7 @@ public sealed class NameBox : StatefulComponent
         _config = this;
         _rebuild = () => SetState(() => { });
         _subscription = new SheetSubscription(_rebuild, Place, Leave);
-        _decorator = new EntryDecorator(_rebuild);
+        _decorator = new EntryDecorator(_rebuild, () => false);
     }
 
     public SheetController Controller { get; private set; }

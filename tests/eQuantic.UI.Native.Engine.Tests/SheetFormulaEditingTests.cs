@@ -580,6 +580,26 @@ public class SheetFormulaEditingTests : IDisposable
     }
 
     [Fact]
+    public void TabWritingTheName_OpensItsHint_AndASeparatorMovesIt()
+    {
+        var sheet = Sheet("D5");
+        Type(sheet, "=co");
+        Key(sheet, "ArrowDown");
+
+        Key(sheet, "Tab");
+
+        Text(sheet).Should().Be("=CONCATENATE(");
+        sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue("Excel shows the hint as soon as Tab writes the name");
+        sheet.Entry.SignatureHelp.Signature!.Label.Should().StartWith("CONCATENATE(text1");
+        sheet.Entry.SignatureHelp.ActiveParameter.Should().Be(0);
+
+        Type(sheet, "B2,");
+
+        sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue();
+        sheet.Entry.SignatureHelp.ActiveParameter.Should().Be(1);
+    }
+
+    [Fact]
     public void AnArrowInTheList_MovesInIt_AndPointsNothing()
     {
         var sheet = Sheet("D5");
@@ -616,6 +636,17 @@ public class SheetFormulaEditingTests : IDisposable
 
         sheet.Editing.Should().BeFalse();
         sheet.Document.GetCell(At("D5")).Should().Be("=CO");
+    }
+
+    [Fact]
+    public void TheEntrysCall_StartsAtTheNameTheHintExplains()
+    {
+        var sheet = Sheet("D5");
+        Type(sheet, "=A1+SUM(1,");
+
+        sheet.EntryCallStart.Should().Be(new CodePosition(0, 4));
+
+        Sheet("D6").EntryCallStart.Should().BeNull("nothing is edited");
     }
 
     [Fact]

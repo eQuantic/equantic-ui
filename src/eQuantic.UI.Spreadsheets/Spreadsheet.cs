@@ -205,7 +205,8 @@ public sealed class Spreadsheet : StatefulComponent
     /// What the surface offers and explains while a formula is typed in the cell's editor (#989): the completion list
     /// at the name being typed and the hint of the call, the code editor's own (<see cref="CodeOffers"/>), drawn in the
     /// code face over the grid, in the grid's coordinates, kept inside the cells the viewport shows, the hint under
-    /// the cell as Excel stands its ScreenTip. Nothing while the formula bar holds the caret, which draws its own.
+    /// the cell as Excel stands its ScreenTip, its left under the call it explains. Nothing while the formula bar holds
+    /// the caret, which draws its own.
     /// </summary>
     private (VisualNode? Options, Point OptionsOrigin, int HighlightedOption, IReadOnlyList<Positioned> Notes) Offers(
         ComponentContext context, float numbers)
@@ -227,7 +228,7 @@ public sealed class Spreadsheet : StatefulComponent
         return _offers.Build(context, entry, CodeBlock.MetricsFor(context, SizeVariant.Small, false, 0),
             HeaderHeight, measured ? viewport.Height : HeaderHeight + (float)Controller.Document.RowSpans.Total, numbers,
             measured ? MathF.Max(0, viewport.Width - numbers) : 0, notesAbove: false,
-            line => new Rect(line.X, editor.Y, line.Width, editor.Height), index =>
+            line => new Rect(line.X, editor.Y, line.Width, editor.Height), Controller.EntryCallStart, index =>
             {
                 if (entry.Completion.Select(index)) entry.Completion.Accept();
                 Controller.Refresh();

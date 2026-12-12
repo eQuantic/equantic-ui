@@ -41,7 +41,7 @@ public sealed class FormulaBar : StatefulComponent
         _config = this;
         _rebuild = () => SetState(() => { });
         _subscription = new SheetSubscription(_rebuild);
-        _decorator = new EntryDecorator(_rebuild);
+        _decorator = new EntryDecorator(_rebuild, () => Offering);
     }
 
     public SheetController Controller { get; private set; }
@@ -92,14 +92,19 @@ public sealed class FormulaBar : StatefulComponent
         return Offered(context, field, height + 2);
     }
 
+    /// <summary>Whether the bar offers or explains while it holds the caret: a list or a hint shows.</summary>
+    private bool Offering =>
+        Controller.FormulaBar.HoldsTheCaret && (Controller.Entry.Completion.IsOpen || Controller.Entry.SignatureHelp.IsOpen);
+
     /// <summary>
     /// The field with what the bar offers and explains while it holds the caret (#989, the design's decision 2): the
     /// completion list as the panel of an anchored listbox around the field, standing under the name being typed, and
-    /// the hint of the call as the panel of a second anchored node, under the field while no list shows and above it
-    /// while one does. Both are the code editor's own (<see cref="CodeOffers"/>), drawn in the code face, and both
-    /// escape the field's clip, which is one line tall. The field's text control is the combobox that names the list,
-    /// on the web and on Photon; a press on a row is the row's, and the bar keeps the keyboard. The two anchored nodes
-    /// are always there, open or not, so the tree keeps its shape as they open and close.
+    /// the hint of the call as the panel of a second anchored node, standing under the call it explains, under the
+    /// field while no list shows and above it while one does. Both are the code editor's own (<see cref="CodeOffers"/>),
+    /// drawn in the code face, and both escape the field's clip, which is one line tall. Both stand where the text they
+    /// follow stands in the field, the distance it has slid across taken off. The field's text control is the combobox
+    /// that names the list, on the web and on Photon; a press on a row is the row's, and the bar keeps the keyboard.
+    /// The two anchored nodes are always there, open or not, so the tree keeps its shape as they open and close.
     /// </summary>
     private VisualNode Offered(ComponentContext context, VisualNode field, float fieldHeight)
     {
@@ -107,38 +112,49 @@ public sealed class FormulaBar : StatefulComponent
         VisualNode? list = null;
         VisualNode? hint = null;
         var highlighted = -1;
-        var at = Point.Zero;
+        var listAt = Point.Zero;
+        var hintAt = Point.Zero;
         var entry = Controller.Entry;
-        if (bar.HoldsTheCaret && (entry.Completion.IsOpen || entry.SignatureHelp.IsOpen))
+        if (Offering)
         {
             // The caret's rectangles are read on the bar's grid while it holds the caret.
             entry.Grid = bar.Grid;
-            // The list keeps every row of its page, and stands where the anchored panel places it: the view it is
-            // placed in is the panel's, as tall as it needs.
+            // A line of the text stands in the field where it is drawn, the distance the text has slid taken off, and
+            // as tall as the field, which is what the list and the hint stand beside. The view they are placed in is
+            // the panels', as tall and as wide as they need: an anchored panel escapes the field.
+            var slid = _decorator.Slid;
             var offers = _offers.Build(context, entry, CodeBlock.MetricsFor(context, SizeVariant.Small, false, 0),
-                -100_000f, 100_000f, 0, 0, notesAbove: false, around: null, index =>
+                -100_000f, 100_000f, 0, 0, notesAbove: false,
+                around: line => new Rect(line.X - slid, 0, line.Width, fieldHeight),
+                explained: Controller.EntryCallStart, index =>
                 {
                     if (entry.Completion.Select(index)) entry.Completion.Accept();
                     Controller.Refresh();
                 });
             list = offers.Options;
             highlighted = offers.HighlightedOption;
-            // The list's labels stand under what was typed: the panel's corner where the view placed it, across.
-            at = new Point(MathF.Max(0, offers.OptionsOrigin.X), fieldHeight);
-            if (offers.Notes.Count > 0) hint = offers.Notes[offers.Notes.Count - 1].Child;
+            // The list's labels stand under what was typed, and the hint's left under the call: never left of the field.
+            listAt = new Point(MathF.Max(0, offers.OptionsOrigin.X), offers.OptionsOrigin.Y);
+            if (offers.Notes.Count > 0)
+            {
+                var note = offers.Notes[offers.Notes.Count - 1];
+                hint = note.Child;
+                hintAt = new Point(MathF.Max(0, note.Start ?? 0), note.Top ?? fieldHeight);
+            }
         }
         else _offers.Forget();
         var hinted = new Anchored(field, hint ?? new Box())
         {
             Open = hint is not null,
-            Placement = list is null ? AnchorPlacement.BottomStart : AnchorPlacement.TopStart,
+            At = hintAt,
+            Gap = 0,
         };
         return new Anchored(hinted, list ?? new Box())
         {
             Open = list is not null,
             PanelRole = AnchorPanelRole.Listbox,
             ActiveIndex = highlighted,
-            At = at,
+            At = listAt,
             Gap = 0,
         };
     }

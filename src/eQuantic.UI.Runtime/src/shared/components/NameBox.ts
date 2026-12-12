@@ -31,7 +31,7 @@ export class NameBox extends StatefulComponent {
         this._config = this;
         this._rebuild = () => this.setState(() => {});
         this._subscription = new SheetSubscription(this._rebuild, NameBox.place, NameBox.leave);
-        this._decorator = new EntryDecorator(this._rebuild);
+        this._decorator = new EntryDecorator(this._rebuild, () => false);
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 

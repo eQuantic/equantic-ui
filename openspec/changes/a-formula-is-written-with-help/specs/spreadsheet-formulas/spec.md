@@ -192,13 +192,16 @@ that start with it, case aside, as the entry shows them in the culture (as the c
 the app's own included, in alphabetical order with the first selected; a name typed that starts no name SHALL open no
 list. ↑ and ↓ SHALL move in the list, Tab SHALL
 write the selected name and `(`, Escape SHALL close the list and leave the entry open, and a press on a name SHALL
-write it as Tab does without committing the entry. Inside a call, a hint SHALL stand below the entry and show the function's
+write it as Tab does without committing the entry; a name written with its `(`, by Tab or by a press, SHALL open its hint at
+once, as a typed `(` does. Inside a call, a hint SHALL stand below the entry, its left under the name of the call it
+explains, and show the function's
 parameters separated by the culture's argument separator, an optional parameter in brackets, with the parameter of the
 argument the caret is in marked, following the caret as it moves. A repeating parameter SHALL expand, numbered by the
 argument: while the caret's argument is a declared parameter the hint SHALL show the declared ones and a trailing
 `...`; past them it SHALL show a leading `...`, the current parameter, the next one and a trailing `...`. The list SHALL be
 named by the door the keyboard is in with its selected name pointed at, on the web as on Photon, and when the formula
-bar holds the caret the list and the hint SHALL stand under the bar, outside its field.
+bar holds the caret the list and the hint SHALL stand under the bar, outside its field, each under the text it follows
+where the bar shows it, a long entry slid across the field included.
 
 #### Scenario: Completion
 
@@ -216,6 +219,12 @@ bar holds the caret the list and the hint SHALL stand under the bar, outside its
 - **WHEN** the list for `=co` shows and ↓ is pressed
 - **THEN** `CONCATENATE` is selected, the entry still reads `=co`, and no reference was written
 
+#### Scenario: Tab opens the hint of the name it writes
+
+- **WHEN** the list for `=co` shows, ↓ is pressed and then Tab
+- **THEN** the entry reads `=CONCATENATE(` and the hint of `CONCATENATE` shows at once, its first parameter marked, and
+  typing `B2,` marks the second
+
 #### Scenario: Escape closes only the list
 
 - **WHEN** the list for `=co` shows and Escape is pressed
@@ -225,6 +234,16 @@ bar holds the caret the list and the hint SHALL stand under the bar, outside its
 
 - **WHEN** the app's catalogue adds `DOUBLE` and `=dou` is typed
 - **THEN** the list offers `DOUBLE`
+
+#### Scenario: The hint stands under its call
+
+- **WHEN** `=A1+A2+A3+A4+A5+SUM(1,` is typed in the formula bar
+- **THEN** the hint's left stands under `SUM`, not at the field's start
+
+#### Scenario: The bar's list follows a long entry
+
+- **WHEN** a formula longer than the formula bar is typed in it, ending in `+co`
+- **THEN** the bar slides the entry to keep the caret in view, and the list stands under `co` where the bar shows it
 
 #### Scenario: The argument hint
 

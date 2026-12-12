@@ -30,12 +30,14 @@ internal sealed class CodeOffers
     /// the surface's coordinates. A note stands on the side of its line the surface prefers
     /// (<paramref name="notesAbove"/>), and the panel of a call on the other side of a list showing. Each stands beside
     /// the box <paramref name="around"/> answers for the line it is placed by, the line itself when null: a sheet stands
-    /// them beside the cell the entry is typed in, never over its padding. A press on a row of the list hands
-    /// <paramref name="pick"/> that entry's index.
+    /// them beside the cell the entry is typed in, never over its padding. The panel of a call stands at
+    /// <paramref name="explained"/>, where the call it explains starts, and at the caret when null, as the code editor
+    /// stands it. A press on a row of the list hands <paramref name="pick"/> that entry's index.
     /// </summary>
     internal (VisualNode? Options, Point OptionsOrigin, int HighlightedOption, IReadOnlyList<Positioned> Notes) Build(
         ComponentContext context, CodeEditorController editor, CodeBlock.CodeMetrics metrics, float viewTop,
-        float viewBottom, float viewLeft, float viewWidth, bool notesAbove, Func<Rect, Rect>? around, Action<int> pick)
+        float viewBottom, float viewLeft, float viewWidth, bool notesAbove, Func<Rect, Rect>? around,
+        CodePosition? explained, Action<int> pick)
     {
         Rect Beside(Rect line) => around is null ? line : around(line);
 
@@ -114,12 +116,13 @@ internal sealed class CodeOffers
 
         // The panel of the call being written, while one shows and no card does (the card is what the person
         // asked for last): over the caret's line, under it when the view has no room above, and on the other
-        // side of a list showing, or nowhere when that side has no room.
+        // side of a list showing, or nowhere when that side has no room; its left where the call starts when the
+        // surface says, at the caret otherwise.
         var signatures = editor.SignatureHelp;
         if (signatures.IsOpen && signatures.Signature is not null && !hover.IsOpen)
         {
             var (panel, panelWidth, panelHeight) = CodeSignatureCard.Build(context, signatures, metrics, viewWidth);
-            if (CodeNoteBuilder.Place(Beside(editor.CaretRect(editor.Caret)), viewTop, viewBottom, viewLeft, viewWidth,
+            if (CodeNoteBuilder.Place(Beside(editor.CaretRect(explained ?? editor.Caret)), viewTop, viewBottom, viewLeft, viewWidth,
                     panelWidth, panelHeight, aboveTaken: listAbove, notesAbove) is { } at)
                 notes.Add(new Positioned(panel, top: at.Y, start: at.X));
         }

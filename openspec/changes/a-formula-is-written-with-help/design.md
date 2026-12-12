@@ -344,6 +344,15 @@ range being two of them (all measured in Excel for the web, 2026-12-12):
   `RetriggerCharacters` is the culture's list separator.
 - **Where they stand.** The hint stands BELOW the cell (measured), and below the formula bar when the bar holds the
   caret; while a list shows, the list stands below and the hint takes the other side (to measure in desktop Excel).
+  Across, the hint's left stands under the name of the call it explains (`ISheetEntryAssist.CallStart`, handed to
+  `CodeOffers` as the place the panel stands; the code editor hands none and keeps it at the caret), and in the bar
+  both stand where the text they follow is drawn, the distance the bar's scroll view has slid taken off
+  (`EntryDecorator` keeps it from `ScrollView.OnScrolled`, building again while one of them shows, as the code editor
+  keeps its own). Both found by the check against the real thing in Chromium (2026-12-12).
+- **A name written with its parenthesis opens its hint.** Accepting a completion whose text ends in a signature
+  provider's trigger character asks for the hint as typing that character would (`CodeCompletion.Accept`), which is
+  what VS Code's function completions do through `editor.action.triggerParameterHints` and what Excel does when Tab
+  writes `SUM(`. Found by the same check: Tab wrote `=CONCATENATE(` with no hint.
   `CodeNoteBuilder.Place` puts a note above its line first (the code editor's rule), so `CodeOffers` takes the note's
   preferred side, above for the code editor and below for the sheet, a parameter of the one placement, not a second
   one.
