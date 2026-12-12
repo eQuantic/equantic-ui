@@ -1063,6 +1063,13 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
         const active = node.activeIndex ?? -1;
         if (active >= 0) keyed.attributes['aria-activedescendant'] = `${panelId}-${active}`;
       }
+      // A code surface's door made the combobox (a formula bar's field, whose list stands outside its clip, #989): one
+      // line while it is one, and, while its list shows, a field that completes from it, as the surface's own options
+      // make its door say (C# twin).
+      if (panelRole === 'listbox' && keyed !== anchor && keyed.attributes['class'] === 'eq-code-input') {
+        delete keyed.attributes['aria-multiline'];
+        if (node.open === true) keyed.attributes['aria-autocomplete'] = 'list';
+      }
     }
     host.children.push(anchor);
   }

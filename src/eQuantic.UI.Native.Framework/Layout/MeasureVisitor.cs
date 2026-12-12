@@ -220,17 +220,30 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     //
     // Its NOTES (what it explains, a hover card) are laid the same way after the options, each at its
     // start and top: a card over a line must not lengthen the code either.
-    public LayoutNode Visit(CodeSurface node, MeasureState s)
+    public LayoutNode Visit(CodeSurface node, MeasureState s) =>
+        Offering(MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At), node.Options, node.OptionsOrigin,
+            node.Notes, s);
+
+    // A sheet's surface offers and explains over its grid as a code surface does over its code (#989): the same
+    // layout, its list and its notes taking no room.
+    public LayoutNode Visit(SheetSurface node, MeasureState s) =>
+        Offering(MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At), node.Options, node.OptionsOrigin,
+            node.Notes, s);
+
+    /// <summary>What a surface offers (<paramref name="options"/>, at <paramref name="origin"/>) and the notes it
+    /// explains with, laid after its child, each at the size it asks for and where it stands in the surface's
+    /// coordinates: the options its second child, the notes the children after them.</summary>
+    private LayoutNode Offering(LayoutNode result, VisualNode? options, Point origin, IReadOnlyList<Positioned> notes,
+        MeasureState s)
     {
-        var result = MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
         var slot = 1;
-        if (node.Options is { } options)
+        if (options is not null)
         {
             var offered = Measure(options, LayoutConstraints.Unbounded, _ctx, s.At?.ChildAt(slot++));
-            offered.Bounds = offered.Bounds with { X = node.OptionsOrigin.X, Y = node.OptionsOrigin.Y };
+            offered.Bounds = offered.Bounds with { X = origin.X, Y = origin.Y };
             result.Adopt(offered);
         }
-        foreach (var note in node.Notes)
+        foreach (var note in notes)
         {
             var noted = Measure(note, LayoutConstraints.Unbounded, _ctx, s.At?.ChildAt(slot++));
             noted.Bounds = noted.Bounds with { X = note.Start ?? 0, Y = note.Top ?? 0 };
@@ -238,9 +251,6 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         }
         return result;
     }
-
-    public LayoutNode Visit(SheetSurface node, MeasureState s) =>
-        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
     // Pointer presence is layout-transparent (S5 programmable hover — the child owns visuals).
     public LayoutNode Visit(Hoverable node, MeasureState s) =>

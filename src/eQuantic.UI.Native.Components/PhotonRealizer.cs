@@ -98,8 +98,12 @@ public readonly record struct TextRegion(Rect Bounds, TextEntry Entry, Element E
 /// prefix-sum arithmetic over the window), a drag extends it, and the keys that follow speak
 /// Excel through the shared controller. <paramref name="Visible"/> is the part of
 /// <paramref name="Bounds"/> on screen, which is all a press can land on. Null where nothing clips
-/// it.</summary>
-public readonly record struct SheetRegion(Rect Bounds, SheetSurface Surface, Element Element, Rect? Visible = null);
+/// it. <paramref name="Offered"/> and <paramref name="Notes"/> are where what the surface offers and explains over its
+/// grid landed (<see cref="SheetSurface.Options"/>, <see cref="SheetSurface.Notes"/>, #989), on screen, as a code
+/// region's: a press there that no row took is theirs, and never reaches the grid, whose press would commit the
+/// entry.</summary>
+public readonly record struct SheetRegion(Rect Bounds, SheetSurface Surface, Element Element, Rect? Visible = null,
+    Rect? Offered = null, IReadOnlyList<Rect>? Notes = null);
 
 /// <summary>A surface that changes what the mouse pointer looks like (BoxStyle.Cursor — the CSS
 /// cursor mirror). The host answers CursorAt from these, topmost first.</summary>

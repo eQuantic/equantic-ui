@@ -14,5 +14,5 @@ export abstract class OfferingSurface extends VisualNode {
   highlightedOption = -1;
   /** What the surface explains (C# `Notes`): each at its start and top, in the surface's coordinates, over what it
    * draws and its carets, taking the pointer. */
-  notes: readonly VisualChild[] = [];
+  notes: VisualChild[] = [];
 }

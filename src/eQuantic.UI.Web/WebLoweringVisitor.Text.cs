@@ -228,6 +228,9 @@ internal sealed partial class WebLoweringVisitor
             },
             InnerHtml = sheet.Announcement.Length > 0 ? sheet.Announcement : null,
         });
+        // What the surface OFFERS and EXPLAINS while a formula is typed (TS twin: lowerSheetSurface, #989), lowered as
+        // the code surface lowers its own; a server never draws a cell being edited, so there are none in practice.
+        LowerOffers(element, door, sheet.Options, sheet.OptionsOrigin, sheet.HighlightedOption, sheet.Notes);
         return element;
     }
 
@@ -328,36 +331,6 @@ internal sealed partial class WebLoweringVisitor
         if (surface.Label is { Length: > 0 } label) input["aria-label"] = label;
         if (surface.Autofocus) input["autofocus"] = "";
 
-        // What the surface OFFERS at its caret (TS twin: lowerCodeSurface): over the code and the
-        // caret, at its origin in the surface's coordinates, as the input's listbox. The rows are
-        // options, numbered as LowerAnchored numbers a listbox's rows, and the input names the list and
-        // points at the one the keyboard is on. An open list never comes from the server in practice
-        // (it opens as someone types), so its id hashes its text, as LowerAnchored's does, and need not
-        // match the client's spelling.
-        RealizedElement? list = null;
-        if (surface.Options is { } options && Lower(options, null, LoweringPath.Second) is { } offered)
-        {
-            var listId = $"eq-options-{StyleAtomizer.Hash(TextContentOf(options))}";
-            list = new RealizedElement("div")
-            {
-                Id = listId,
-                Role = "listbox",
-                RawAttributes = new Dictionary<string, string>
-                {
-                    ["style"] = $"position:absolute;left:{TokenCss.Px(surface.OptionsOrigin.X)};"
-                        + $"top:{TokenCss.Px(surface.OptionsOrigin.Y)};white-space:normal;",
-                },
-            };
-            list.Children.Add(offered);
-            var next = 0;
-            NumberItemRows(list, listId, ref next);
-            // No aria-expanded: ARIA allows it on a combobox and not on the textbox a textarea is,
-            // and the list it controls and the option it points at already say that one is showing.
-            input["aria-autocomplete"] = "list";
-            input["aria-controls"] = listId;
-            if (surface.HighlightedOption >= 0) input["aria-activedescendant"] = $"{listId}-{surface.HighlightedOption}";
-        }
-
         // The door holds what a reader hears the surface hold (#1333): the field and its text are one thing.
         // The runtime keeps the value and the selection in step with the model after each render.
         var door = new RealizedElement("textarea")
@@ -387,13 +360,31 @@ internal sealed partial class WebLoweringVisitor
             input["aria-describedby"] = descriptionId;
         }
         element.Children.Add(description);
-        // What the surface EXPLAINS (TS twin: lowerCodeSurface): each note over the code and the caret,
-        // at its start and top in the surface's coordinates. A card shows as a pointer rests or a key
-        // asks, so a page rarely carries one from the server; written when it does, as the list is. Its
-        // prose wraps, as the list's does: the surface's `pre` is for the code's token runs.
-        for (var at = 0; at < surface.Notes.Count; at++)
+        // What the surface EXPLAINS and OFFERS (TS twin: lowerCodeSurface): its notes over the code and the caret,
+        // and its completion list as the door's listbox, lowered as the sheet surface lowers its own.
+        LowerOffers(element, input, surface.Options, surface.OptionsOrigin, surface.HighlightedOption, surface.Notes);
+        return element;
+    }
+
+    /// <summary>
+    /// What a surface offers and explains over what it draws (TS twin: <c>lowerOffers</c>, lowering/offers.ts), written
+    /// into <paramref name="surface"/> after its door, whose attributes are <paramref name="door"/>: the code surface's
+    /// over its code, and the sheet surface's over its grid while a formula is typed (#989). Each note stands at its
+    /// start and top in the surface's coordinates; a card shows as a pointer rests or a key asks, so a page rarely
+    /// carries one from the server, and it is written when it does. Its prose wraps: a code surface's <c>pre</c> is for
+    /// the code's token runs. The list stands at its origin as the door's listbox: its rows are options, numbered as
+    /// <c>LowerAnchored</c> numbers a listbox's rows, and the door names the list and points at the one the keyboard is
+    /// on. An open list never comes from the server in practice (it opens as someone types), so its id hashes its text,
+    /// as LowerAnchored's does, and need not match the client's spelling. No aria-expanded: ARIA allows it on a
+    /// combobox and not on the textbox a textarea is, and the list it controls and the option it points at already say
+    /// that one is showing.
+    /// </summary>
+    private void LowerOffers(RealizedElement surface, Dictionary<string, string> door, VisualNode? options,
+        Point origin, int highlighted, IReadOnlyList<Positioned> notes)
+    {
+        for (var at = 0; at < notes.Count; at++)
         {
-            var note = surface.Notes[at];
+            var note = notes[at];
             if (Lower(note.Child, null, LoweringPath.Note(at)) is not { } explained) continue;
             var wrapper = new RealizedElement("div")
             {
@@ -405,10 +396,26 @@ internal sealed partial class WebLoweringVisitor
                 },
             };
             wrapper.Children.Add(explained);
-            element.Children.Add(wrapper);
+            surface.Children.Add(wrapper);
         }
-        if (list is not null) element.Children.Add(list);
-        return element;
+        if (options is null || Lower(options, null, LoweringPath.Second) is not { } offered) return;
+        var listId = $"eq-options-{StyleAtomizer.Hash(TextContentOf(options))}";
+        var list = new RealizedElement("div")
+        {
+            Id = listId,
+            Role = "listbox",
+            RawAttributes = new Dictionary<string, string>
+            {
+                ["style"] = $"position:absolute;left:{TokenCss.Px(origin.X)};top:{TokenCss.Px(origin.Y)};white-space:normal;",
+            },
+        };
+        list.Children.Add(offered);
+        var next = 0;
+        NumberItemRows(list, listId, ref next);
+        door["aria-autocomplete"] = "list";
+        door["aria-controls"] = listId;
+        if (highlighted >= 0) door["aria-activedescendant"] = $"{listId}-{highlighted}";
+        surface.Children.Add(list);
     }
 
     private HtmlElement LowerText(Text text)

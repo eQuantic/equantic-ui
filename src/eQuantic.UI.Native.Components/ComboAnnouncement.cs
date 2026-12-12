@@ -27,16 +27,17 @@ namespace eQuantic.UI.Native.Components;
 internal sealed class ComboAnnouncement(Element keeps, Element field, LayoutNode anchored, int active)
 {
     /// <summary>
-    /// The text field of the anchored node <paramref name="anchored"/>: the first <see cref="TextEntry"/> of its
-    /// anchor in tree order, wherever it sits, as the web keys the first text control the anchor holds
-    /// (<c>TextControlIn</c>). Null when the anchor holds none. The semantics walk and the emit walk both ask
-    /// this, so the field a reader hears as the combobox is the one its list is said from.
+    /// The text field of the anchored node <paramref name="anchored"/>: the first text control of its anchor in tree
+    /// order, wherever it sits, a <see cref="TextEntry"/> or a <see cref="CodeSurface"/> (a formula bar's field, whose
+    /// list stands outside its clip, #989), as the web keys the first text control the anchor holds
+    /// (<c>TextControlIn</c>, which finds any input or textarea). Null when the anchor holds none. The semantics walk
+    /// and the emit walk both ask this, so the field a reader hears as the combobox is the one its list is said from.
     /// </summary>
     public static LayoutNode? FieldOf(LayoutNode anchored)
     {
         foreach (var child in anchored.Children)
         {
-            if (child.Source is TextEntry) return child;
+            if (child.Source is TextEntry or CodeSurface) return child;
             if (FieldOf(child) is { } field) return field;
         }
         return null;

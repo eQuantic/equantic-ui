@@ -27,6 +27,7 @@ function surfaceFor(sheet: SheetController): HtmlNode {
       child: { nodeKind: 'column', children: [] },
       model: sheet,
       onChanged: () => {},
+      notes: [],
     } as never,
     { textPrimary: photonTheme.textPrimary } as LoweringContext,
   );
@@ -478,5 +479,99 @@ describe('SheetSurface on the web', () => {
     doorEvents(targetNode)['paste'](pasteEvent);
     expect(target.document.getCell(new CellRef(0, 0))).toBe('x');
     expect(target.document.getCell(new CellRef(0, 1))).toBe('y');
+  });
+});
+
+/**
+ * What the sheet's surface offers and explains over its grid while a formula is typed (#989, 7d): the door names the
+ * list and points at its highlighted option, as a code surface's does, and a press on the list is the list's, never the
+ * grid's, whose press would commit the entry. Real events through the DOM, as the browser bubbles them.
+ */
+describe('the sheet surface offers and explains over its grid', () => {
+  /** The lowered tree as DOM, as the reconciler writes it: attributes, children and the events. */
+  function toDom(node: HtmlNode | string): Node {
+    if (typeof node === 'string') return document.createTextNode(node);
+    const element = document.createElement(node.tag);
+    for (const [name, value] of Object.entries(node.attributes ?? {})) element.setAttribute(name, String(value));
+    for (const [name, handler] of Object.entries((node as { events?: Record<string, EventListener> }).events ?? {}))
+      element.addEventListener(name, handler);
+    for (const child of (node.children ?? []) as (HtmlNode | string)[]) {
+      if (child === null || child === undefined) continue;
+      if (typeof child === 'string' || 'tag' in child) element.appendChild(toDom(child));
+    }
+    return element;
+  }
+
+  const option = (label: string, picked: string[]) => ({
+    nodeKind: 'pressable',
+    child: { nodeKind: 'text', content: label, role: 'label' },
+    onPressed: () => picked.push(label),
+    role: 'option',
+    label,
+    canRequestFocus: false,
+  });
+
+  /** A sheet editing B2, its surface offering two options over its grid and a note under them. */
+  function offering(picked: string[]) {
+    const sheet = new SheetController(50, 8);
+    sheet.selection = new SheetRange(new CellRef(1, 1), new CellRef(1, 1));
+    type(surfaceFor(sheet), '=');
+    const lowered = lowerVisualNode(
+      {
+        nodeKind: 'sheetSurface',
+        child: { nodeKind: 'column', children: [] },
+        model: sheet,
+        onChanged: () => {},
+        options: { nodeKind: 'column', children: [option('SUM', picked), option('SUMIF', picked)] },
+        optionsOrigin: { x: 96, y: 56 },
+        highlightedOption: 0,
+        notes: [{ nodeKind: 'positioned', child: { nodeKind: 'text', content: 'SUM(number1, ...)', role: 'label' }, top: 120, start: 96 }],
+      } as never,
+      { textPrimary: photonTheme.textPrimary } as LoweringContext,
+    );
+    const surface = toDom(lowered) as HTMLElement;
+    document.body.appendChild(surface);
+    return { sheet, lowered, surface };
+  }
+
+  it('the door points at the highlighted option', () => {
+    const { lowered, surface } = offering([]);
+    const input = door(lowered) as { attributes: Record<string, string> };
+    const list = surface.querySelector('[role="listbox"]')!;
+
+    expect(input.attributes['aria-autocomplete']).toBe('list');
+    expect(input.attributes['aria-controls']).toBe(list.id);
+    expect(input.attributes['aria-activedescendant']).toBe(`${list.id}-0`);
+    expect(surface.querySelector(`#${list.id}-0`)?.getAttribute('role')).toBe('option');
+    surface.remove();
+  });
+
+  it('a press on an option is not a press on the grid', () => {
+    const picked: string[] = [];
+    const { sheet, surface } = offering(picked);
+    const list = surface.querySelector('[role="listbox"]')!;
+    const second = surface.querySelector(`#${list.id}-1`) as HTMLElement;
+    const before = sheet.selection;
+
+    for (const type of ['pointerdown', 'mousedown', 'pointerup']) {
+      second.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 4, pointerType: 'mouse', buttons: 1 }));
+    }
+    second.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+
+    expect(picked).toEqual(['SUMIF']);
+    expect(sheet.editing, 'the cell is still being edited').toBe(true);
+    expect(sheet.selection).toEqual(before);
+    surface.remove();
+  });
+
+  it('a press on a note is the note’s', () => {
+    const { sheet, surface } = offering([]);
+    const note = surface.querySelector('.eq-code-note') as HTMLElement;
+
+    note.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 5, pointerType: 'mouse', buttons: 1 }));
+    note.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+
+    expect(sheet.editing).toBe(true);
+    surface.remove();
   });
 });

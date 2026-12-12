@@ -13,6 +13,7 @@ import { cssCursor, element, prependClass, px, sizeValue } from './styles';
 import { lowerNode } from './walk';
 import { textLeaf } from './text';
 import { capsAt, fills } from './containers';
+import { lowerOffers } from './offers';
 import { focusSurface, focusedVersions, mark, openTextDoor, readAfterRender } from './text-door';
 
 /**
@@ -110,6 +111,11 @@ export function lowerSheetSurface(
   announcement.attributes['aria-live'] = 'polite';
   announcement.attributes['aria-atomic'] = 'true';
   view.children.push(announcement);
+
+  // What the surface OFFERS and EXPLAINS while a formula is typed (C# twin: LowerSheetSurface, #989): the completion
+  // list as the door's listbox and the hint of the call, over the grid, lowered as the code surface lowers its own.
+  // A press on either stops there, so it never reaches the grid, whose press would commit the entry.
+  lowerOffers(node, view, input, context, path, id);
 
   const changed = () => node.onChanged?.();
   openTextDoor(input, model, changed, null, browserReloads);

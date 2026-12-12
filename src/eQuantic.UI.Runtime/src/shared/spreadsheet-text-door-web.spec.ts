@@ -27,7 +27,7 @@ const B2 = new CellRef(1, 1);
 
 function surfaceFor(sheet: SheetController): HtmlNode {
   return lowerVisualNode(
-    { nodeKind: 'sheetSurface', child: { nodeKind: 'column', children: [] }, model: sheet, onChanged: () => {} } as never,
+    { nodeKind: 'sheetSurface', child: { nodeKind: 'column', children: [] }, model: sheet, onChanged: () => {}, notes: [] } as never,
     { textPrimary: photonTheme.textPrimary } as LoweringContext,
   );
 }
@@ -252,7 +252,7 @@ describe('a sheet in a dialog, with a cell being edited', () => {
     const render = () => {
       const dialog = {
         nodeKind: 'shortcut',
-        child: { nodeKind: 'sheetSurface', child: { nodeKind: 'column', children: [] }, model: sheet, onChanged: () => {} },
+        child: { nodeKind: 'sheetSurface', child: { nodeKind: 'column', children: [] }, model: sheet, onChanged: () => {}, notes: [] },
         chord: { key: 'Escape' },
         onPressed: () => dialogClosed++,
       };

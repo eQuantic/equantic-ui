@@ -2997,6 +2997,14 @@ public sealed partial class PhotonHost
         var sheetRegions = _lastFrame.SheetRegions;
         for (var i = sheetRegions.Count - 1; i >= 0; i--)
         {
+            // A press on what the sheet offers or explains over its grid while a formula is typed, that none of the
+            // list's rows took, is theirs (#989): it reaches no cell, whose press would commit the entry.
+            if (OnOffered(sheetRegions, i, sheetRegions[i].Offered, point)
+                || OnNote(sheetRegions, i, sheetRegions[i].Notes, point))
+            {
+                _pressSwallowed = true;
+                return true;
+            }
             if (!Covers(sheetRegions, i, sheetRegions[i].Visible ?? sheetRegions[i].Bounds, point)) continue;
             BeginSheetEditing(sheetRegions[i].Element, sheetRegions[i].Surface);
             var claimed = sheetRegions[i].Surface.Model.HandlePointer(PointerPhase.Down,
@@ -3494,9 +3502,15 @@ public sealed partial class PhotonHost
     /// as <see cref="Covers"/> tests the surface: the box around a turned list holds corners no row is
     /// drawn in, and the code drawn there lost its presses and its beam to the list.
     /// </summary>
-    private bool OnOffered(IReadOnlyList<CodeRegion> surfaces, int index, Point point)
+    private bool OnOffered(IReadOnlyList<CodeRegion> surfaces, int index, Point point) =>
+        OnOffered(surfaces, index, surfaces[index].Offered, point);
+
+    /// <summary>Whether <paramref name="point"/> lands on what the <paramref name="index"/>th surface of
+    /// <paramref name="surfaces"/> offers, drawn in <paramref name="offered"/> on screen: a code surface's list over its
+    /// code, and a sheet's over its grid (#989).</summary>
+    private bool OnOffered(object surfaces, int index, Rect? offered, Point point)
     {
-        if (surfaces[index].Offered is not { } offered || !offered.Contains(point)) return false;
+        if (offered is not { } drawn || !drawn.Contains(point)) return false;
         return TransformedAt(surfaces, index) is not { LocalOffered: { } local } region
             || local.Contains(region.Inverse.Transform(point));
     }
@@ -3505,11 +3519,17 @@ public sealed partial class PhotonHost
     /// Whether <paramref name="point"/> lands on a note the <paramref name="index"/>th code surface
     /// draws over its code (<see cref="CodeSurface.Notes"/>): inside the box on screen the note is drawn
     /// in and, for a surface a transform drew, inside the note itself once the point is taken back into
-    /// the surface's space, as <see cref="OnOffered"/> tests the list.
+    /// the surface's space, as <see cref="OnOffered(IReadOnlyList{CodeRegion}, int, Point)"/> tests the list.
     /// </summary>
-    private bool OnNote(IReadOnlyList<CodeRegion> surfaces, int index, Point point)
+    private bool OnNote(IReadOnlyList<CodeRegion> surfaces, int index, Point point) =>
+        OnNote(surfaces, index, surfaces[index].Notes, point);
+
+    /// <summary>Whether <paramref name="point"/> lands on a note the <paramref name="index"/>th surface of
+    /// <paramref name="surfaces"/> draws, in <paramref name="notes"/> on screen: a code surface's over its code, and a
+    /// sheet's over its grid (#989).</summary>
+    private bool OnNote(object surfaces, int index, IReadOnlyList<Rect>? notes, Point point)
     {
-        if (surfaces[index].Notes is not { } notes) return false;
+        if (notes is null) return false;
         for (var note = 0; note < notes.Count; note++)
         {
             if (!notes[note].Contains(point)) continue;

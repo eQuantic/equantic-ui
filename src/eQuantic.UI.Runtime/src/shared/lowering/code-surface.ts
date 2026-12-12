@@ -8,14 +8,14 @@ import { tokenValue } from '../css-values';
 import { MOUNTED_HOOK } from '../../dom/reconciler';
 import { getPhotonTheme } from '../photon-context';
 import { hashDeclaration, mergeAtomicDeclaration } from '../style-atomizer';
-import type { CodeSurfaceModelLike, CodeSurfaceNode, PositionedNode } from '../nodes';
+import type { CodeSurfaceModelLike, CodeSurfaceNode } from '../nodes';
 import type { KeyboardConventionValue } from '../enums.generated';
 import { DISPOSABLE, nodeStateFor, positionOf, type NodeState } from '../node-states';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { cssCursor, element, prependClass, px } from './styles';
 import { lowerNode } from './walk';
 import { textLeaf } from './text';
-import { numberItemRows } from './containers';
+import { lowerOffers } from './offers';
 import { doorModifiers, focusSurface, focusedVersions, keyboardConvention, mark, openTextDoor, readAfterRender } from './text-door';
 
 /**
@@ -149,74 +149,9 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   }
   surface.children.push(input, description);
 
-  // What the surface EXPLAINS (C# twin: LowerCodeSurface): each note over the code and the caret, at
-  // its start and top in the surface's coordinates. A note takes the pointer: a press on it is its own,
-  // never the code's under it and never the keyboard's leaving the input, and a pointer moving over it
-  // reaches no model, so the card being read stays open. Its prose wraps: the surface's `pre` keeps the
-  // spaces of the code's token runs, and a card's message is not one (the list's documentation below
-  // neither), so a text of many lines inherited a line it could not leave.
-  (node.notes ?? []).forEach((note, at) => {
-    const positioned = note as PositionedNode;
-    const explained = lowerNode(positioned.child, context, null, `${path}/note/${at}`);
-    if (!explained) return;
-    const wrapper = element(
-      'div',
-      {
-        position: 'absolute',
-        left: px(positioned.start ?? 0),
-        top: px(positioned.top ?? 0),
-        'white-space': 'normal',
-      },
-      [explained],
-    );
-    prependClass(wrapper, 'eq-code-note');
-    const own = ((event: Event) => {
-      event.stopPropagation();
-      if (event.type === 'mousedown') event.preventDefault();
-    }) as unknown as EventHandler;
-    wrapper.events['pointerdown'] = own;
-    wrapper.events['mousedown'] = own;
-    wrapper.events['pointermove'] = own;
-    wrapper.events['pointerup'] = own;
-    surface.children.push(wrapper);
-  });
-
-  // What the surface OFFERS at its caret (C# twin: LowerCodeSurface): over the code and the caret, at
-  // its origin in the surface's coordinates, as the input's listbox. The rows are options, numbered
-  // as an Anchored listbox numbers its rows, and the input names the list and points at the one the
-  // keyboard is on. A press on the list is the list's: it never reaches the code under it, which
-  // would move the caret, and never takes the keyboard from the input.
-  if (node.options) {
-    const offered = lowerNode(node.options, context, null, path + '/1');
-    if (offered) {
-      const listId = `eq-options-${id}`;
-      const origin = node.optionsOrigin ?? { x: 0, y: 0 };
-      const list = element(
-        'div',
-        { position: 'absolute', left: px(origin.x), top: px(origin.y), 'white-space': 'normal' },
-        [offered],
-      );
-      list.attributes['role'] = 'listbox';
-      list.attributes['id'] = listId;
-      numberItemRows(list, listId, { next: 0 });
-      const keep = ((event: Event) => {
-        event.stopPropagation();
-        if (event.type === 'mousedown') event.preventDefault();
-      }) as unknown as EventHandler;
-      list.events['pointerdown'] = keep;
-      list.events['mousedown'] = keep;
-      // …and a pointer moving over the list is over the list, not over the code it hides.
-      list.events['pointermove'] = keep;
-      list.events['pointerup'] = keep;
-      // No aria-expanded: ARIA allows it on a combobox and not on the textbox a textarea is, and
-      // the list it controls and the option it points at already say that one is showing.
-      input.attributes['aria-autocomplete'] = 'list';
-      input.attributes['aria-controls'] = listId;
-      const highlighted = node.highlightedOption ?? -1;
-      if (highlighted >= 0) input.attributes['aria-activedescendant'] = `${listId}-${highlighted}`;
-      surface.children.push(list);
-    }
-  }
+  // What the surface EXPLAINS and OFFERS (C# twin: LowerCodeSurface): its notes over the code and the caret, and its
+  // completion list as the input's listbox, lowered as the sheet surface lowers its own.
+  lowerOffers(node, surface, input, context, path, id);
 
   if (typeof document === 'undefined') return surface; // SSR: the marks are enough
 

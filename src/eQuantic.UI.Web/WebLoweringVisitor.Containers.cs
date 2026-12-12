@@ -350,6 +350,15 @@ internal sealed partial class WebLoweringVisitor
                     if (anchored.ActiveIndex >= 0)
                         keyed.AriaActiveDescendant = $"{panelId}-{anchored.ActiveIndex}";
                 }
+                // A code surface's door made the combobox (a formula bar's field, whose list stands outside its clip,
+                // #989): one line while it is one, and, while its list shows, a field that completes from it, as the
+                // surface's own options make its door say (TS twin).
+                if (anchored.PanelRole == AnchorPanelRole.Listbox && !ReferenceEquals(keyed, anchor)
+                    && keyed is RealizedElement { ClassName: "eq-code-input", RawAttributes: { } door })
+                {
+                    door.Remove("aria-multiline");
+                    if (anchored.Open) door["aria-autocomplete"] = "list";
+                }
             }
             // A painted scrim dims the PAGE, never its own anchor — the anchor lifts above it.
             // Snap panels gate the class on Open (position+z the closed state shouldn't pay for);

@@ -1,0 +1,89 @@
+/**
+ * What a surface offers and explains over what it draws, lowered once for every surface that carries them (C# twin:
+ * `WebLoweringVisitor.Text.cs`, `LowerOffers`): the code surface over its code, and the sheet surface over its grid
+ * while a formula is typed (#989).
+ */
+
+import type { EventHandler, HtmlNode } from '../../core/types';
+import type { PositionedNode, SurfaceOffers } from '../nodes';
+import type { LoweringContext } from './registry';
+import { element, prependClass, px } from './styles';
+import { lowerNode } from './walk';
+import { numberItemRows } from './containers';
+
+/**
+ * The notes and the list a surface carries, written into `surface` after its door (`input`).
+ * <p>
+ * Each note stands over what the surface draws and its carets, at its start and top in the surface's coordinates. A
+ * note takes the pointer: a press on it is its own, never what the surface draws under it and never the keyboard
+ * leaving the door, and a pointer moving over it reaches no model, so a card being read stays open. Its prose wraps:
+ * a code surface's `pre` keeps the spaces of its token runs, and a card's message is not one.
+ * </p>
+ * <p>
+ * The list stands at its origin as the door's listbox. Its rows are options, numbered as an Anchored listbox numbers
+ * its rows, and the door says it completes from a list, names it and points at the one the keyboard is on. A press on
+ * the list is the list's: it never reaches what the surface draws under it (a code's caret, a sheet's cell), and never
+ * takes the keyboard from the door. No `aria-expanded`: ARIA allows it on a combobox and not on the textbox a textarea
+ * is, and the list it controls and the option it points at already say that one is showing.
+ * </p>
+ */
+export function lowerOffers(
+  offers: SurfaceOffers,
+  surface: HtmlNode,
+  input: HtmlNode,
+  context: LoweringContext,
+  path: string,
+  id: string,
+): void {
+  (offers.notes ?? []).forEach((note, at) => {
+    const positioned = note as PositionedNode;
+    const explained = lowerNode(positioned.child, context, null, `${path}/note/${at}`);
+    if (!explained) return;
+    const wrapper = element(
+      'div',
+      {
+        position: 'absolute',
+        left: px(positioned.start ?? 0),
+        top: px(positioned.top ?? 0),
+        'white-space': 'normal',
+      },
+      [explained],
+    );
+    prependClass(wrapper, 'eq-code-note');
+    keepThePointer(wrapper);
+    surface.children.push(wrapper);
+  });
+
+  if (!offers.options) return;
+  const offered = lowerNode(offers.options, context, null, path + '/1');
+  if (!offered) return;
+  const listId = `eq-options-${id}`;
+  const origin = offers.optionsOrigin ?? { x: 0, y: 0 };
+  const list = element(
+    'div',
+    { position: 'absolute', left: px(origin.x), top: px(origin.y), 'white-space': 'normal' },
+    [offered],
+  );
+  list.attributes['role'] = 'listbox';
+  list.attributes['id'] = listId;
+  numberItemRows(list, listId, { next: 0 });
+  keepThePointer(list);
+  input.attributes['aria-autocomplete'] = 'list';
+  input.attributes['aria-controls'] = listId;
+  const highlighted = offers.highlightedOption ?? -1;
+  if (highlighted >= 0) input.attributes['aria-activedescendant'] = `${listId}-${highlighted}`;
+  surface.children.push(list);
+}
+
+/** A press, a move and a release over `owner` are its own: they stop there, and the press's `mousedown` moves no
+ * keyboard. */
+function keepThePointer(owner: HtmlNode): void {
+  const own = ((event: Event) => {
+    event.stopPropagation();
+    if (event.type === 'mousedown') event.preventDefault();
+  }) as unknown as EventHandler;
+  owner.events['pointerdown'] = own;
+  owner.events['mousedown'] = own;
+  owner.events['pointermove'] = own;
+  owner.events['pointerup'] = own;
+}

@@ -369,11 +369,16 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
         // to carry nothing but a path, and every reader then had to work out what it was by
         // ELIMINATION — which is how a Navigable stop, added later and also carrying neither, fell
         // through a branch meant for editing surfaces and put a calendar into text mode.
-        var placed = region with { Bounds = Place(region.Bounds) };
+        var placed = region with
+        {
+            Bounds = Place(region.Bounds),
+            Offered = region.Offered is { } offered ? Place(offered) : null,
+            Notes = region.Notes is { } notes ? Placed(notes) : null,
+        };
         if (!suppressFocusStops)
             AddStop(new FocusStop(region.Element.Id, region.Element, null, null, placed.Bounds, Sheet: region.Surface), region.Bounds);
         if (!Visible(placed.Bounds)) return;
-        Note(regions.Sheets, regions.Sheets.Count, region.Bounds, region.Bounds);
+        Note(regions.Sheets, regions.Sheets.Count, region.Bounds, region.Bounds, region.Offered, region.Notes);
         regions.Sheets.Add(Clipped(placed));
     }
 
@@ -416,18 +421,22 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     private CodeRegion Clipped(CodeRegion region)
     {
         if (Clip is not { } clip) return region;
-        List<Rect>? notes = null;
-        if (region.Notes is { } drawn)
-        {
-            notes = new List<Rect>(drawn.Count);
-            foreach (var note in drawn) notes.Add(Intersect(clip, note));
-        }
         return region with
         {
             Visible = Intersect(clip, region.Bounds),
             Offered = region.Offered is { } offered ? Intersect(clip, offered) : null,
-            Notes = notes,
+            Notes = ClippedNotes(clip, region.Notes),
         };
+    }
+
+    /// <summary>The notes a surface draws over what it draws, each cut to the part <paramref name="clip"/>
+    /// leaves.</summary>
+    private static List<Rect>? ClippedNotes(Rect clip, IReadOnlyList<Rect>? drawn)
+    {
+        if (drawn is null) return null;
+        var notes = new List<Rect>(drawn.Count);
+        foreach (var note in drawn) notes.Add(Intersect(clip, note));
+        return notes;
     }
 
     /// <summary>
@@ -439,8 +448,16 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
         Clip is { } clip ? region with { Visible = Intersect(clip, region.Bounds) } : region;
 
     /// <inheritdoc cref="Clipped(TextRegion)"/>
+    /// <remarks>What it offers and explains over its grid (#989) is clipped as a code surface's is.</remarks>
     private SheetRegion Clipped(SheetRegion region) =>
-        Clip is { } clip ? region with { Visible = Intersect(clip, region.Bounds) } : region;
+        Clip is { } clip
+            ? region with
+            {
+                Visible = Intersect(clip, region.Bounds),
+                Offered = region.Offered is { } offered ? Intersect(clip, offered) : null,
+                Notes = ClippedNotes(clip, region.Notes),
+            }
+            : region;
 
     /// <inheritdoc cref="Clipped(HitRegion)"/>
     private LinkRegion Clipped(LinkRegion region) =>

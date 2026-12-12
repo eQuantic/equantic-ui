@@ -69,8 +69,8 @@ internal sealed partial class SemanticsVisitor
             Description: DescriptionOf(laidOut, node.Description), Obscured: node.Obscure));
     }
 
-    /// <summary>The <see cref="Anchored"/> whose listbox this text entry is the field of, or null: the nearest
-    /// anchored node above it with a panel role, when that role is a listbox and this is the first text entry of
+    /// <summary>The <see cref="Anchored"/> whose listbox this text control is the field of, or null: the nearest
+    /// anchored node above it with a panel role, when that role is a listbox and this is the first text control of
     /// its anchor (<see cref="ComboAnnouncement.FieldOf"/>), as the web keys one text control per anchor.</summary>
     private static Anchored? ListboxFieldOf(LayoutNode laidOut)
     {
@@ -95,8 +95,11 @@ internal sealed partial class SemanticsVisitor
         // the selection stands in the text it hands a reader, which the model keeps whether or not the surface has the
         // keyboard (#2180).
         var reading = node.Model.Reading;
-        Announce(new(SemanticRole.CodeField, IdOf(laidOut), laidOut.Bounds,
-            node.Label ?? "", reading.Text, false, Invalid: node.Invalid,
+        // A surface a listbox hangs from is an editable combobox, as a text entry is (#989): a formula bar's field,
+        // whose list stands outside its clip, with whether its list is open.
+        var listbox = ListboxFieldOf(laidOut);
+        Announce(new(listbox is null ? SemanticRole.CodeField : SemanticRole.EditableComboBox, IdOf(laidOut),
+            laidOut.Bounds, node.Label ?? "", reading.Text, false, Expanded: listbox?.Open, Invalid: node.Invalid,
             Description: node.Description is { Length: > 0 } words ? words : null,
             Selection: new TextSelection(Math.Clamp(reading.Anchor, 0, reading.Text.Length),
                 Math.Clamp(reading.Focus, 0, reading.Text.Length))));

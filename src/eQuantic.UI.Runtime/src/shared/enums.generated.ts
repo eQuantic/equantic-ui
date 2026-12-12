@@ -210,7 +210,7 @@ export type SheetAxisValue = 'rows' | 'cols';
 export type SheetEditKindValue =
   'setCells' | 'insertRows' | 'deleteRows' | 'insertCols' | 'deleteCols' | 'resizeRow' | 'resizeCol';
 
-export type SheetEditModeValue = 'enter' | 'edit';
+export type SheetEditModeValue = 'enter' | 'edit' | 'point';
 
 export type SheetEntryProblemValue = 'none' | 'misplaced' | 'parentheses' | 'text' | 'size';
 
