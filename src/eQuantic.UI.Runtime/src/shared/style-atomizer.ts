@@ -234,8 +234,23 @@ function ensureRule(className: string, declaration: string): void {
   }
 }
 
+/**
+ * The class each property and value was atomized to under a theme's variables, so a declaration a render writes
+ * again (every row of a table, every render of a page) is a lookup rather than a rewrite and a hash of its text
+ * (#2284: a re-render of BenchBoard's grid spent about a fifth of its time hashing the same declarations). A
+ * declaration found here has had its rule ensured: what the registry knows is forgotten only with this.
+ */
+let atomizedByTheme = new WeakMap<VarEntry[], Map<string, Map<string, string>>>();
+
+function atomizedUnder(vars: VarEntry[]): Map<string, Map<string, string>> {
+  let atomized = atomizedByTheme.get(vars);
+  if (!atomized) atomizedByTheme.set(vars, (atomized = new Map()));
+  return atomized;
+}
+
 /** Test hook: forget everything (jsdom re-mounts between specs). */
 export function resetAtomizerForTests(): void {
+  atomizedByTheme = new WeakMap();
   known.clear();
   ruleTexts.clear();
   sheet = null;
@@ -705,6 +720,7 @@ export function atomizeEntries(entries: Record<string, string | undefined>): Ato
   const vars = varMapFor(getPhotonTheme());
   const classes: string[] = [];
   const custom: string[] = [];
+  const atomized = atomizedUnder(vars);
 
   for (const name of Object.keys(entries)) {
     const value = entries[name];
@@ -713,10 +729,16 @@ export function atomizeEntries(entries: Record<string, string | undefined>): Ato
       custom.push(`${name}: ${value}`);
       continue;
     }
-    const rewritten = rewrite(value, vars);
-    const declaration = declarationFor(name, rewritten);
-    const className = atomicClass(declaration);
-    ensureRule(className, declaration);
+    let byValue = atomized.get(name);
+    let className = byValue?.get(value);
+    if (className === undefined) {
+      const rewritten = rewrite(value, vars);
+      const declaration = declarationFor(name, rewritten);
+      className = atomicClass(declaration);
+      ensureRule(className, declaration);
+      if (!byValue) atomized.set(name, (byValue = new Map()));
+      byValue.set(value, className);
+    }
     addOnce(classes, className);
   }
 

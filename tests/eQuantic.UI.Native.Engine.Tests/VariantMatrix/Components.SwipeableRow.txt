@@ -6,10 +6,12 @@
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1k117pa eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-1dakdsg eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-1dakdsg">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-1dakdsg">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -70,7 +72,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -85,10 +88,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1k117pa eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-1dakdsg eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-1dakdsg">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-1dakdsg">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -149,7 +154,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -164,10 +170,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y eq-ymfs57">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-96qelu eq-i95eb9 eq-nzrmhs" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-nzrmhs">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-nzrmhs">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -228,7 +236,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -243,10 +252,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y eq-ymfs57">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-96qelu eq-i95eb9 eq-nzrmhs" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-nzrmhs">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-nzrmhs">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -307,7 +318,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -322,10 +334,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y eq-d0pl63">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-96qelu eq-i95eb9 eq-r94c75" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-r94c75">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-r94c75">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -386,7 +400,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -401,10 +416,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y eq-d0pl63">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-96qelu eq-i95eb9 eq-r94c75" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-r94c75">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-r94c75">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -465,7 +482,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -480,10 +498,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-15b7nbg eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-7gvrt4">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-7gvrt4">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -544,7 +564,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -559,10 +580,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-15b7nbg eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-7gvrt4">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-7gvrt4">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -623,7 +646,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -638,10 +662,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-15b7nbg eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-7gvrt4">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-7gvrt4">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -702,7 +728,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -717,10 +744,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-15b7nbg eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-7gvrt4">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-7gvrt4">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -781,7 +810,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -796,10 +826,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1fh5had eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-96qelu eq-i29sta eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-i29sta">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-i29sta">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -860,7 +892,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -875,10 +908,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1fh5had eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-96qelu eq-i29sta eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-i29sta">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-i29sta">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -939,7 +974,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -954,10 +990,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-32r373 eq-bo3n4y">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-96qelu eq-i95eb9 eq-r1c0xf" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-r1c0xf">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-r1c0xf">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -1018,7 +1056,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -1033,10 +1072,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-32r373 eq-bo3n4y">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-96qelu eq-i95eb9 eq-r1c0xf" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-r1c0xf">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-r1c0xf">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -1097,7 +1138,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -1112,10 +1154,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y eq-sws4m">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-1tsjeg9 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-1tsjeg9">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-1tsjeg9">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -1176,7 +1220,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -1191,10 +1236,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y eq-sws4m">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-1tsjeg9 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-1tsjeg9">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-1tsjeg9">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -1255,7 +1302,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -1270,10 +1318,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-17wyma7 eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19p6vwl eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-19p6vwl">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-19p6vwl">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -1334,7 +1384,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -1349,10 +1400,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-17wyma7 eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19p6vwl eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-19p6vwl">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-19p6vwl">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -1413,7 +1466,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -1428,10 +1482,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-17wyma7 eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19p6vwl eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-19p6vwl">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-19p6vwl">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -1492,7 +1548,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24
@@ -1507,10 +1564,12 @@ SwipeableRow 0 0 480x24
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-17wyma7 eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-6gdbvu eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-19p6vwl eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<div class="eq-box eq-19p6vwl">
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
+</div>
 <div class="eq-box eq-19p6vwl">
 <span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
 </div>
@@ -1571,7 +1630,8 @@ SwipeableRow 0 0 480x24
         Pressable 384 0 96x24
           Box 384 0 96x24
             Column 384 0 96x24
-              Icon 422 0 20x20
+              Box 422 0 20x20
+                Icon 422 0 20x20
               Box 428.78 23 6.44x16
                 Text 428.78 23 6.44x16 1 line(s)
       Draggable 0 0 480x24

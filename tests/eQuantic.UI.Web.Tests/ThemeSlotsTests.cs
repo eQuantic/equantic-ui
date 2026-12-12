@@ -404,7 +404,7 @@ public class ThemeSlotsTests
         foreach (var theme in new IAppTheme[] { Photon, eQuantic.UI.Material.MaterialTheme.Instance })
             foreach (var size in Enum.GetValues<SizeVariant>())
             {
-                var html = HtmlRenderer.RenderNode(WebRealizer.Lower(new Button("Search", size: size) { Leading = Icons.Search }, theme).Render());
+                var html = HtmlRenderer.RenderNode(WebRealizer.Lower(new Button("Search", size: size, leading: new Icon(Icons.Search)), theme).Render());
                 html.Should().NotContain("could not be displayed", $"{theme.GetType().Name} at {size}")
                     .And.NotContain("failed to render", $"{theme.GetType().Name} at {size}");
             }

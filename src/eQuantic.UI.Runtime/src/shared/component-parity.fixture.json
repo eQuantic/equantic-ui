@@ -44299,22 +44299,31 @@
                           "events": [],
                           "children": [
                             {
-                              "tag": "svg",
+                              "tag": "div",
                               "attrs": {
-                                "aria-hidden": "true",
-                                "class": "eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
-                                "fill": "currentColor",
-                                "viewBox": "0 0 24 24"
+                                "class": "eq-115fhry eq-box"
                               },
                               "events": [],
                               "children": [
                                 {
-                                  "tag": "path",
+                                  "tag": "svg",
                                   "attrs": {
-                                    "d": "M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"
+                                    "aria-hidden": "true",
+                                    "class": "eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
+                                    "fill": "currentColor",
+                                    "viewBox": "0 0 24 24"
                                   },
                                   "events": [],
-                                  "children": []
+                                  "children": [
+                                    {
+                                      "tag": "path",
+                                      "attrs": {
+                                        "d": "M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"
+                                      },
+                                      "events": [],
+                                      "children": []
+                                    }
+                                  ]
                                 }
                               ]
                             }
@@ -44349,22 +44358,31 @@
                           "events": [],
                           "children": [
                             {
-                              "tag": "svg",
+                              "tag": "div",
                               "attrs": {
-                                "aria-hidden": "true",
-                                "class": "eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
-                                "fill": "currentColor",
-                                "viewBox": "0 0 24 24"
+                                "class": "eq-115fhry eq-box"
                               },
                               "events": [],
                               "children": [
                                 {
-                                  "tag": "path",
+                                  "tag": "svg",
                                   "attrs": {
-                                    "d": "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"
+                                    "aria-hidden": "true",
+                                    "class": "eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
+                                    "fill": "currentColor",
+                                    "viewBox": "0 0 24 24"
                                   },
                                   "events": [],
-                                  "children": []
+                                  "children": [
+                                    {
+                                      "tag": "path",
+                                      "attrs": {
+                                        "d": "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"
+                                      },
+                                      "events": [],
+                                      "children": []
+                                    }
+                                  ]
                                 }
                               ]
                             }
@@ -46480,22 +46498,31 @@
                           "events": [],
                           "children": [
                             {
-                              "tag": "svg",
+                              "tag": "div",
                               "attrs": {
-                                "aria-hidden": "true",
-                                "class": "eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
-                                "fill": "currentColor",
-                                "viewBox": "0 0 24 24"
+                                "class": "eq-115fhry eq-box"
                               },
                               "events": [],
                               "children": [
                                 {
-                                  "tag": "path",
+                                  "tag": "svg",
                                   "attrs": {
-                                    "d": "M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"
+                                    "aria-hidden": "true",
+                                    "class": "eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
+                                    "fill": "currentColor",
+                                    "viewBox": "0 0 24 24"
                                   },
                                   "events": [],
-                                  "children": []
+                                  "children": [
+                                    {
+                                      "tag": "path",
+                                      "attrs": {
+                                        "d": "M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"
+                                      },
+                                      "events": [],
+                                      "children": []
+                                    }
+                                  ]
                                 }
                               ]
                             }
@@ -46530,22 +46557,31 @@
                           "events": [],
                           "children": [
                             {
-                              "tag": "svg",
+                              "tag": "div",
                               "attrs": {
-                                "aria-hidden": "true",
-                                "class": "eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
-                                "fill": "currentColor",
-                                "viewBox": "0 0 24 24"
+                                "class": "eq-115fhry eq-box"
                               },
                               "events": [],
                               "children": [
                                 {
-                                  "tag": "path",
+                                  "tag": "svg",
                                   "attrs": {
-                                    "d": "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"
+                                    "aria-hidden": "true",
+                                    "class": "eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
+                                    "fill": "currentColor",
+                                    "viewBox": "0 0 24 24"
                                   },
                                   "events": [],
-                                  "children": []
+                                  "children": [
+                                    {
+                                      "tag": "path",
+                                      "attrs": {
+                                        "d": "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"
+                                      },
+                                      "events": [],
+                                      "children": []
+                                    }
+                                  ]
                                 }
                               ]
                             }
@@ -51173,22 +51209,31 @@
                       "events": [],
                       "children": [
                         {
-                          "tag": "svg",
+                          "tag": "div",
                           "attrs": {
-                            "aria-hidden": "true",
-                            "class": "eq-115fhry eq-16x7aca eq-96qelu eq-i95eb9",
-                            "fill": "currentColor",
-                            "viewBox": "0 0 24 24"
+                            "class": "eq-115fhry eq-box"
                           },
                           "events": [],
                           "children": [
                             {
-                              "tag": "path",
+                              "tag": "svg",
                               "attrs": {
-                                "d": "M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14"
+                                "aria-hidden": "true",
+                                "class": "eq-16x7aca eq-96qelu eq-i95eb9",
+                                "fill": "currentColor",
+                                "viewBox": "0 0 24 24"
                               },
                               "events": [],
-                              "children": []
+                              "children": [
+                                {
+                                  "tag": "path",
+                                  "attrs": {
+                                    "d": "M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14"
+                                  },
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
                             }
                           ]
                         }
@@ -53988,22 +54033,31 @@
                       "events": [],
                       "children": [
                         {
-                          "tag": "svg",
+                          "tag": "div",
                           "attrs": {
-                            "aria-hidden": "true",
-                            "class": "eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
-                            "fill": "currentColor",
-                            "viewBox": "0 0 24 24"
+                            "class": "eq-115fhry eq-box"
                           },
                           "events": [],
                           "children": [
                             {
-                              "tag": "path",
+                              "tag": "svg",
                               "attrs": {
-                                "d": "M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"
+                                "aria-hidden": "true",
+                                "class": "eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
+                                "fill": "currentColor",
+                                "viewBox": "0 0 24 24"
                               },
                               "events": [],
-                              "children": []
+                              "children": [
+                                {
+                                  "tag": "path",
+                                  "attrs": {
+                                    "d": "M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"
+                                  },
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
                             }
                           ]
                         }
@@ -54038,22 +54092,31 @@
                       "events": [],
                       "children": [
                         {
-                          "tag": "svg",
+                          "tag": "div",
                           "attrs": {
-                            "aria-hidden": "true",
-                            "class": "eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
-                            "fill": "currentColor",
-                            "viewBox": "0 0 24 24"
+                            "class": "eq-115fhry eq-box"
                           },
                           "events": [],
                           "children": [
                             {
-                              "tag": "path",
+                              "tag": "svg",
                               "attrs": {
-                                "d": "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"
+                                "aria-hidden": "true",
+                                "class": "eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
+                                "fill": "currentColor",
+                                "viewBox": "0 0 24 24"
                               },
                               "events": [],
-                              "children": []
+                              "children": [
+                                {
+                                  "tag": "path",
+                                  "attrs": {
+                                    "d": "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"
+                                  },
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
                             }
                           ]
                         }
@@ -56171,22 +56234,31 @@
                       "events": [],
                       "children": [
                         {
-                          "tag": "svg",
+                          "tag": "div",
                           "attrs": {
-                            "aria-hidden": "true",
-                            "class": "eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
-                            "fill": "currentColor",
-                            "viewBox": "0 0 24 24"
+                            "class": "eq-115fhry eq-box"
                           },
                           "events": [],
                           "children": [
                             {
-                              "tag": "path",
+                              "tag": "svg",
                               "attrs": {
-                                "d": "M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"
+                                "aria-hidden": "true",
+                                "class": "eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
+                                "fill": "currentColor",
+                                "viewBox": "0 0 24 24"
                               },
                               "events": [],
-                              "children": []
+                              "children": [
+                                {
+                                  "tag": "path",
+                                  "attrs": {
+                                    "d": "M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"
+                                  },
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
                             }
                           ]
                         }
@@ -56221,22 +56293,31 @@
                       "events": [],
                       "children": [
                         {
-                          "tag": "svg",
+                          "tag": "div",
                           "attrs": {
-                            "aria-hidden": "true",
-                            "class": "eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
-                            "fill": "currentColor",
-                            "viewBox": "0 0 24 24"
+                            "class": "eq-115fhry eq-box"
                           },
                           "events": [],
                           "children": [
                             {
-                              "tag": "path",
+                              "tag": "svg",
                               "attrs": {
-                                "d": "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"
+                                "aria-hidden": "true",
+                                "class": "eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
+                                "fill": "currentColor",
+                                "viewBox": "0 0 24 24"
                               },
                               "events": [],
-                              "children": []
+                              "children": [
+                                {
+                                  "tag": "path",
+                                  "attrs": {
+                                    "d": "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"
+                                  },
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
                             }
                           ]
                         }
@@ -58034,22 +58115,31 @@
                       "events": [],
                       "children": [
                         {
-                          "tag": "svg",
+                          "tag": "div",
                           "attrs": {
-                            "aria-hidden": "true",
-                            "class": "eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
-                            "fill": "currentColor",
-                            "viewBox": "0 0 24 24"
+                            "class": "eq-115fhry eq-box"
                           },
                           "events": [],
                           "children": [
                             {
-                              "tag": "path",
+                              "tag": "svg",
                               "attrs": {
-                                "d": "M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"
+                                "aria-hidden": "true",
+                                "class": "eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
+                                "fill": "currentColor",
+                                "viewBox": "0 0 24 24"
                               },
                               "events": [],
-                              "children": []
+                              "children": [
+                                {
+                                  "tag": "path",
+                                  "attrs": {
+                                    "d": "M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"
+                                  },
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
                             }
                           ]
                         }
@@ -58084,22 +58174,31 @@
                       "events": [],
                       "children": [
                         {
-                          "tag": "svg",
+                          "tag": "div",
                           "attrs": {
-                            "aria-hidden": "true",
-                            "class": "eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
-                            "fill": "currentColor",
-                            "viewBox": "0 0 24 24"
+                            "class": "eq-115fhry eq-box"
                           },
                           "events": [],
                           "children": [
                             {
-                              "tag": "path",
+                              "tag": "svg",
                               "attrs": {
-                                "d": "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"
+                                "aria-hidden": "true",
+                                "class": "eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
+                                "fill": "currentColor",
+                                "viewBox": "0 0 24 24"
                               },
                               "events": [],
-                              "children": []
+                              "children": [
+                                {
+                                  "tag": "path",
+                                  "attrs": {
+                                    "d": "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"
+                                  },
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
                             }
                           ]
                         }
@@ -60215,22 +60314,31 @@
                       "events": [],
                       "children": [
                         {
-                          "tag": "svg",
+                          "tag": "div",
                           "attrs": {
-                            "aria-hidden": "true",
-                            "class": "eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
-                            "fill": "currentColor",
-                            "viewBox": "0 0 24 24"
+                            "class": "eq-115fhry eq-box"
                           },
                           "events": [],
                           "children": [
                             {
-                              "tag": "path",
+                              "tag": "svg",
                               "attrs": {
-                                "d": "M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"
+                                "aria-hidden": "true",
+                                "class": "eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
+                                "fill": "currentColor",
+                                "viewBox": "0 0 24 24"
                               },
                               "events": [],
-                              "children": []
+                              "children": [
+                                {
+                                  "tag": "path",
+                                  "attrs": {
+                                    "d": "M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"
+                                  },
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
                             }
                           ]
                         }
@@ -60265,22 +60373,31 @@
                       "events": [],
                       "children": [
                         {
-                          "tag": "svg",
+                          "tag": "div",
                           "attrs": {
-                            "aria-hidden": "true",
-                            "class": "eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
-                            "fill": "currentColor",
-                            "viewBox": "0 0 24 24"
+                            "class": "eq-115fhry eq-box"
                           },
                           "events": [],
                           "children": [
                             {
-                              "tag": "path",
+                              "tag": "svg",
                               "attrs": {
-                                "d": "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"
+                                "aria-hidden": "true",
+                                "class": "eq-16x7aca eq-19vml7g eq-1or4gpz eq-bbkmfx",
+                                "fill": "currentColor",
+                                "viewBox": "0 0 24 24"
                               },
                               "events": [],
-                              "children": []
+                              "children": [
+                                {
+                                  "tag": "path",
+                                  "attrs": {
+                                    "d": "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"
+                                  },
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
                             }
                           ]
                         }

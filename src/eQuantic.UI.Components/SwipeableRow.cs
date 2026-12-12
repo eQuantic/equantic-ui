@@ -19,7 +19,7 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class SwipeableRow : StatelessComponent
 {
-    public SwipeableRow(VisualNode child, VisualNode actionTitle, Icons actionIcon,
+    public SwipeableRow(VisualNode child, VisualNode actionTitle, VisualNode actionIcon,
         Action? onAction = null, ListTheme? style = null)
     {
         Child = child;
@@ -36,7 +36,12 @@ public sealed class SwipeableRow : StatelessComponent
     /// in the action's colour. The action is named by the words inside it, on both targets.
     /// </summary>
     public VisualNode ActionTitle { get; init; }
-    public Icons ActionIcon { get; init; }
+    /// <summary>
+    /// What the revealed action shows above its title: <c>Icon(Icons.Trash)</c>, or a node of the developer's own
+    /// (#2091). It is drawn in a box that states the slot's icon size and the action's colour, as the box around the
+    /// title states its colour, so an <see cref="Icon"/> that names neither is drawn as the action's glyph always was.
+    /// </summary>
+    public VisualNode ActionIcon { get; }
     public Action? OnAction { get; init; }
 
     public Variant ActionVariant { get; init; } = Variant.Destructive;
@@ -66,7 +71,12 @@ public sealed class SwipeableRow : StatelessComponent
             Main = MainAlign.Center,
             Cross = CrossAlign.Center,
         };
-        actionContent.Add(new Icon(ActionIcon, slot?.SwipeIconSize ?? IconSize.Dense, colors.OnBase));
+        // The action's look, stated on the box around its icon for whatever it is (#2091).
+        actionContent.Add(new Box(new BoxStyle
+        {
+            Foreground = colors.OnBase,
+            Content = new ContentStyle { IconSize = slot?.SwipeIconSize ?? IconSize.Dense },
+        }, ActionIcon));
         // The action's look, stated on the box around its title for whatever it is (#1615).
         actionContent.Add(new Box(new BoxStyle
         {

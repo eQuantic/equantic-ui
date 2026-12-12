@@ -61,7 +61,11 @@ coverage/
 # The runtime the Server serves at @equantic/runtime is a BUILD OUTPUT: BundleRuntime writes it from
 # eQuantic.UI.Sdk/Resources/boot.ts before every build of the Server. Committed, it lagged the runtime's
 # source twice without anything noticing (#273); untracked, it cannot. Its map is written with it (#1108).
-src/eQuantic.UI.Server/wwwroot/runtime/
+# Since #2260 the set is written into wwwroot/runtime/; a tree built before that still holds runtime.js,
+# runtime.dev.js and their maps at wwwroot/ itself, and #2267 committed them, so every runtime* name and
+# every map there is ignored, the old layout's included (#2277).
+src/eQuantic.UI.Server/wwwroot/runtime*
+src/eQuantic.UI.Server/wwwroot/**/*.map
 
 # Playwright e2e output
 tests/e2e/playwright-report/

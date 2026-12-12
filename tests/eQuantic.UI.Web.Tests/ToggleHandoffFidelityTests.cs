@@ -40,10 +40,10 @@ public class ToggleHandoffFidelityTests
     [InlineData(false, "false")]
     public void AToggleIconButtonStatesItsState(bool selected, string pressed)
     {
-        var control = Control(new IconButton(new Icon(Icons.Heart), "Favourite", onPressed: () => { })
+        var control = Control(new IconButton(new Icon(Icons.Heart), "Favourite", onPressed: () => { },
+            selectedIcon: new Icon(Icons.HeartFilled))
         {
             Selected = selected,
-            SelectedGlyph = new Icon(Icons.HeartFilled),
         });
 
         control.Attributes["aria-pressed"].Should().Be(pressed);

@@ -76,7 +76,7 @@ export class Pagination extends StatelessComponent {
     }
 
     static step(label: string, enabled: boolean, onPressed: () => void) {
-        return new Button(VisualNode.fromString(label), 'outline', 'small', null, null, { disabled: !enabled, onPressed: onPressed });
+        return new Button(VisualNode.fromString(label), 'outline', 'small', null, null, null, { disabled: !enabled, onPressed: onPressed });
     }
 }
 

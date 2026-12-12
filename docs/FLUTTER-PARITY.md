@@ -85,7 +85,7 @@ prose, and cannot go on claiming an absence that has ended.
 
 | Flutter | Here | Verdict |
 |---|---|---|
-| `setState` | `SetState`, which marks its element dirty and has its `BuildOwner` ask the host for a frame | **SAME**: Flutter's `markNeedsBuild`, and a frame builds the marked positions and nothing else |
+| `setState` | `SetState`, which marks its element dirty and has its `BuildOwner` ask the host for a frame | **SAME**: Flutter's `markNeedsBuild`, and a frame builds the marked positions and nothing else. In the browser the frame an event's mark is made for is the one after the event's task, so the render runs in that task's microtask checkpoint, before the browser lays anything out, and a mark made during a render waits for the next animation frame, as Flutter keeps a mark made during the build phase for the next frame (#2284) |
 | `ValueNotifier` / `ValueListenableBuilder` | — | **GAP** |
 | `ChangeNotifier` / `ListenableBuilder` | — | **GAP** |
 | `InheritedNotifier` | — | **GAP** (see the Element row) |
