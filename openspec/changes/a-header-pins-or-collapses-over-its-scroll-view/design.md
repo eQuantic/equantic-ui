@@ -334,7 +334,7 @@ floating design below in #2158's body.
 3. **Slivers take `new`**: a `Sliver` is a protocol object, not a component, like `NavItem` and `MenuItem`.
 4. **`FlexibleSpaceBar` stays a parameter object** until #1395; in preview it widens then.
 5. **The collapsed members stay out of the box's transition**, so the look follows the finger.
-6. **`AppBar.Scrolled` goes**, under the preview rule, with one Upgrading line under "To 0.2.0-preview.81" (.80 shipped while this change was open) pointing to
+6. **`AppBar.Scrolled` goes**, under the preview rule, with one Upgrading line under "To 0.3.0-preview.2" (.80 and 0.3.0-preview.1 shipped while this change was open) pointing to
    `BoxStyle.Scrolled`.
 7. **A sliver is handed the view's context beside its constraints**: `Layout(SliverConstraints, SliverContext)` and
    `Build(SliverConstraints, SliverContext)`, `SliverContext` a sealed record carrying `IAppTheme Theme` (and the place
