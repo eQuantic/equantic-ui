@@ -281,10 +281,13 @@ public class WebRealizerTests
 
         node.Tag.Should().Be("button");
         node.Attributes["aria-label"].Should().Be("Go");
-        var style = node.Attributes["style"]!;
-        style.Should().Contain("background: none");
-        style.Should().Contain("border: none");
-        style.Should().Contain("cursor: pointer");
+        // The button's reset is the class every pressable carries, stated once in the theme's stylesheet, and the
+        // pointer an enabled one's (#2283): none of it is the element's own style any more.
+        node.Attributes["class"].Should().Be("eq-pressable eq-press");
+        node.Attributes.GetValueOrDefault("style").Should().BeNullOrEmpty();
+        var sheet = ThemeStylesheet.Generate(Theme);
+        sheet.Should().MatchRegex(@"\n\.eq-press \{ padding: 0; background: none; border: none; font-family: inherit; color: inherit; text-align: start; pointer-events: auto; \}");
+        sheet.Should().Contain("\n.eq-pressable { cursor: pointer; }");
 
         element.OnClick!.Invoke();
         fired.Should().BeTrue("OnPressed wires to OnClick");

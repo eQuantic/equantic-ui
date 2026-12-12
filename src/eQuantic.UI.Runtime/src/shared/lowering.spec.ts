@@ -253,9 +253,12 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
     const node = lowerVisualNode(pressable, ctx);
     expect(node.tag).toBe('button');
     expect(node.attributes['aria-label']).toBe('Go');
-    expect(effectiveStyle(node)).toContain('background: none');
-    expect(effectiveStyle(node)).toContain('border: none');
-    expect(effectiveStyle(node)).toContain('cursor: pointer');
+    // The button's reset is the class every pressable carries, whose rule the theme's stylesheet states once, and the
+    // pointer an enabled one's (#2283): none of it is an atomic declaration of the element's (C# twin, WebRealizerTests).
+    expect(node.attributes['class']).toBe('eq-pressable eq-press');
+    expect(effectiveStyle(node)).not.toContain('background');
+    expect(effectiveStyle(node)).not.toContain('border');
+    expect(effectiveStyle(node)).not.toContain('cursor');
 
     (node.events['click'] as () => void)();
     expect(fired).toBe(true);

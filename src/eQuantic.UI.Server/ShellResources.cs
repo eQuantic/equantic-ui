@@ -1,0 +1,105 @@
+using System.Security.Cryptography;
+using System.Text;
+using eQuantic.UI.Primitives;
+using eQuantic.UI.Web;
+
+namespace eQuantic.UI.Server;
+
+/// <summary>
+/// What every page of an app carries and no request changes, served once beside the document instead of
+/// inside it (#2283): the stylesheet a page is drawn from (the shell's frame, the faces the theme and the
+/// app's catalogs ship, and the theme's sheet in the mode the request paints in) and, for a theme the
+/// runtime does not already carry, the theme's data.
+/// <para>
+/// Each is linked from the document by the hash of its text and answered from that address compressed and
+/// immutable, as the runtime's set is, so a browser reads it once for every page it visits. Written into
+/// every document, it was read again on every page, uncompressed, since a document is not compressed (it
+/// answers one visitor, and may hold a secret beside text that visitor put there). These hold neither:
+/// they are the same for every visitor.
+/// </para>
+/// <para>
+/// Every text is a function of the app's options alone, so any instance of the app answers any address
+/// another instance wrote, and a hash nothing here writes is not found.
+/// </para>
+/// </summary>
+internal sealed class ShellResources
+{
+    /// <summary>The URL folder the resources are answered from.</summary>
+    public const string Route = "/_equantic/shell";
+
+    /// <summary>
+    /// The shell's own frame, before every other rule so an app can override it: the app root is the web
+    /// mirror of the native window, a determinate frame at least one viewport tall whose single child, the
+    /// page root, stretches to it.
+    /// <para>
+    /// The frame is exactly one viewport, and the ROW is pinned to it, so a percentage height inside resolves
+    /// against the viewport and not against whatever the content came to. An APP page (root
+    /// <c>Height=Fill</c>, <c>height:100%</c>) is exactly one viewport and scrolls inside; a DOCUMENT page
+    /// (auto-height root) grows past the frame and the body scrolls.
+    /// </para>
+    /// <para>
+    /// The root is START-aligned and given <c>min-height:100%</c> rather than stretched: at least the frame,
+    /// and free to be taller. A stretched root cannot exceed the frame, so its children absorbed its content,
+    /// and a child whose overflow is not visible (<c>Clip=true</c>) has an automatic minimum size of zero and
+    /// was crushed to nothing: the site lost its whole hero to a 0px-tall box (<c>AppFrameCssTests</c>).
+    /// </para>
+    /// </summary>
+    internal const string FrameRules =
+        "#app { height: 100vh; height: 100dvh; display: grid; grid-template-rows: 100vh; grid-template-rows: 100dvh; align-items: start; }\n"
+        + "#app > * { min-height: 100%; }\n";
+
+    private readonly IAppTheme _theme;
+    private readonly ServedFonts _fonts;
+    private readonly Lazy<Resource>[] _sheets;
+    private readonly Lazy<Resource?> _themeData;
+
+    public ShellResources(UIOptions options, ServedFonts fonts)
+    {
+        _theme = options.Theme ?? PhotonTheme.Instance;
+        _fonts = fonts;
+        _sheets = [Sheet(null), Sheet(ThemeMode.Light), Sheet(ThemeMode.Dark)];
+        _themeData = new Lazy<Resource?>(() => ThemeData(_theme));
+    }
+
+    /// <summary>The address of the stylesheet a page painting in <paramref name="mode"/> links.</summary>
+    public string StylesheetUrl(ThemeMode? mode) => _sheets[Slot(mode)].Value.Url;
+
+    /// <summary>
+    /// The address of the script that hands the browser the app's theme before the page hydrates, or null when
+    /// the runtime already carries that theme: Photon's is the runtime's own, generated from the same tokens
+    /// (<c>theme-bridge.photon.json</c> pins the two), so a page drawn from it sends no data for it.
+    /// </summary>
+    public string? ThemeDataUrl => _themeData.Value?.Url;
+
+    /// <summary>The resource a file name under <see cref="Route"/> names, or null when none has that name.</summary>
+    public Resource? Find(string file) =>
+        _sheets.Select(sheet => sheet.Value).Append(_themeData.Value)
+            .FirstOrDefault(resource => resource is not null && resource.File == file);
+
+    private static int Slot(ThemeMode? mode) => mode switch { ThemeMode.Light => 1, ThemeMode.Dark => 2, _ => 0 };
+
+    private Lazy<Resource> Sheet(ThemeMode? mode) => new(() =>
+        Resource.Of(FrameRules + _fonts.Rules + ThemeStylesheet.Generate(_theme, mode), "css", "text/css; charset=utf-8"));
+
+    private static Resource? ThemeData(IAppTheme theme)
+    {
+        var json = ThemeBridge.SerializeJson(theme);
+        return json == ThemeBridge.SerializeJson(PhotonTheme.Instance)
+            ? null
+            // The serializer's encoder escapes every code unit a script cannot carry, `<` among them.
+            : Resource.Of($"window.__EQ_THEME__ = {json};\n", "js", "text/javascript; charset=utf-8");
+    }
+
+    /// <summary>One resource: its text, the file name its hash gives it, its address and its media type.</summary>
+    public sealed record Resource(string Text, string File, string ContentType)
+    {
+        /// <summary>Where a page links it.</summary>
+        public string Url => $"{Route}/{File}";
+
+        internal static Resource Of(string text, string extension, string contentType)
+        {
+            var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];
+            return new Resource(text, $"{hash}.{extension}", contentType);
+        }
+    }
+}
