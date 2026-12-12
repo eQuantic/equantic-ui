@@ -401,6 +401,7 @@ Excel for the web is Microsoft 365 in en-US, driven in Chrome on 2026-12-12.
 | F4 at rest | not claimed (Excel repeats or redoes) | measured (Excel web) |
 | F4 on Windows, ⌘T (and fn+F4) on a Mac | yes | Excel's documented shortcuts |
 | F4 on a typed range, caret at its end | only the end at the caret (`A1:$B$2`, `A1:B$2`, `A1:$B2`, `A1:B2`), Enter and Edit mode | measured (Excel web) |
+| F4 with the caret at a reference's start (`=A1+\|B1`) | cycles nothing: the caret is neither in the reference nor right after it | to measure in desktop Excel |
 | F4 on a pointed range | both ends as one (`=$C$21:$D$22`) | measured (Excel web) |
 | F4 over a selection | every reference takes the state following the first's (`A1:$B$2` → `$A$1:$B$2`) | measured (Excel web) |
 | After F4 | the cycled reference is selected (`=A|1+B1`, F4, `X` gives `=X+B1`) | measured (Excel web) |

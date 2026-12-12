@@ -81,7 +81,8 @@ run through the host's lock wrapper, one at a time.
 - [ ] 3.8 Check, through the real doors: the same scenarios in the runtime's vitest through the web's door
       (`spreadsheet-text-door-web.spec.ts` for keys and composition, `spreadsheet-pointer-web.spec.ts` for presses and
       drags, `keydown` with flags and `pointerdown` with coordinates) and through Photon's host
-      (`SpreadsheetTextDoorTests`, crossing a frame), including the composition inside a formula
+      (`SpreadsheetTextDoorTests`, crossing a frame), including the composition inside a formula's text (`=B2&"あ"`,
+      `B2` still in its tone)
 
 ## 4. The code editor's offers, shared
 
@@ -152,7 +153,7 @@ run through the host's lock wrapper, one at a time.
 - [ ] 8.1 Chromium, the DefaultUIDashboard sample's `/sheet`: a formula built in Point mode with the arrows and with the
       mouse (a press, a drag and a column header), F4 cycled on a typed range and on a pointed one, `=co` completed with Tab in the cell and in the formula bar (a row of the
       bar's list pressed where it lies over a cell), the hint following the caret across arguments in both, and an
-      input method's composition inside a formula (macOS Japanese input), with a reader's view of both doors (the
+      input method's composition inside a formula's text (`=B2&"あ"`, macOS Japanese input), with a reader's view of both doors (the
       accessibility tree shows each list and its active option) and an axe pass over the page while the bar's list
       is open; the references' tones read from the computed styles in light and dark mode
 - [ ] 8.2 A PhotonDesktop window, the Spreadsheet section: the same, F4 as ⌘T, with VoiceOver reading the bar's list

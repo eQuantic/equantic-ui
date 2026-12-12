@@ -124,8 +124,10 @@ whether the cell's editor or the formula bar holds the caret, on the web and on 
 
 #### Scenario: A composition inside a formula
 
-- **WHEN** the entry reads `=B2` in Point mode and an input method composes `あ` and commits it
-- **THEN** the entry reads `=B2あ` in Enter mode, `B2` still in its tone, through the web's text door and Photon's host
+- **WHEN** the entry reads `=B2` in Point mode, `&"` is typed, an input method composes `あ` and commits it, and `"` is
+  typed
+- **THEN** the entry reads `=B2&"あ"` in Enter mode, `B2` still in the first reference tone and the text in the cell's
+  ink, through the web's text door and Photon's host
 
 ### Requirement: F4 cycles a reference's anchors
 

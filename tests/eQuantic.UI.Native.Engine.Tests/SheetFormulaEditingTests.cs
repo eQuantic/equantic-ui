@@ -268,19 +268,25 @@ public class SheetFormulaEditingTests : IDisposable
     }
 
     [Fact]
-    public void ACompositionInsideAFormula_LeavesPointMode_ForEnterMode()
+    public void ACompositionInsideAFormulasText_LeavesTheReferenceInItsTone()
     {
         var sheet = Sheet("A2");
         Type(sheet, "=");
         Key(sheet, "ArrowRight");
         Text(sheet).Should().Be("=B2");
+        sheet.EditMode.Should().Be(SheetEditMode.Point);
 
+        Type(sheet, "&\"");
+        sheet.EditMode.Should().Be(SheetEditMode.Enter, "text typed leaves the reference written and Point mode");
         sheet.SetComposition("あ");
-        sheet.EditMode.Should().Be(SheetEditMode.Enter, "a composition is text being typed");
         sheet.HandleText("あ");
+        Type(sheet, "\"");
 
-        Text(sheet).Should().Be("=B2あ");
+        Text(sheet).Should().Be("=B2&\"あ\"");
         sheet.EditMode.Should().Be(SheetEditMode.Enter);
+        // B2 keeps the first tone, and the text is no reference: the cell's ink.
+        sheet.EntryReferences.Select(mark => (sheet.Entry.Document.TextIn(new CodeRange(mark.Span.Start, mark.Span.End)), mark.Tint))
+            .Should().Equal(("B2", 0));
     }
 
     [Fact]
