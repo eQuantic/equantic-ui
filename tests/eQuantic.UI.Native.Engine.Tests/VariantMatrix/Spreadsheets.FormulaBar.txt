@@ -1,6 +1,8 @@
 ## Comfortable
 ### web
 <div data-eq-unmeasured="" class="eq-anchorhost">
+<div class="eq-anchorhost">
+<div class="eq-anchorhost">
 <div class="eq-box eq-1aoicmy eq-1su9m49 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
@@ -12,7 +14,7 @@
 </div>
 </div>
 </div>
-<textarea class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Formula bar">
+<textarea role="combobox" aria-expanded="false" aria-haspopup="listbox" class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Formula bar">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -22,6 +24,8 @@
 <div class="eq-anchor-panel eq-anchor-b-start eq-1qofvsb">
 <div class="eq-1jixn86" role="status" aria-live="polite" aria-atomic="true">
 <div class="eq-box eq-kngwsg">
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -60,18 +64,20 @@
 .eq-olitnf{outline:none}
 .eq-r2od8e{width:18px}
 ### semantics
-TextField "Formula bar" (value "")
+EditableComboBox "Formula bar" (value "", collapsed)
 Group ""
 ### photon
 FormulaBar 0 0 480x32
   Anchored 0 0 480x32
-    Box 0 0 480x32
-      ScrollView 1 1 478x30
-        CodeSurface 1 1 18x30
-          Box 1 1 18x30
-            Box 1 1 18x30
-              Column 9 6 2x20
-                Box 9 6 2x20
+    Anchored 0 0 480x32
+      Anchored 0 0 480x32
+        Box 0 0 480x32
+          ScrollView 1 1 478x30
+            CodeSurface 1 1 18x30
+              Box 1 1 18x30
+                Box 1 1 18x30
+                  Column 9 6 2x20
+                    Box 9 6 2x20
 ### photon layer
 Stack 0 0 480x800
   Box 0 0 480x800
@@ -82,6 +88,8 @@ Stack 0 0 480x800
 ## Compact
 ### web
 <div data-eq-unmeasured="" class="eq-anchorhost">
+<div class="eq-anchorhost">
+<div class="eq-anchorhost">
 <div class="eq-box eq-1aoicmy eq-1su9m49 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
@@ -93,7 +101,7 @@ Stack 0 0 480x800
 </div>
 </div>
 </div>
-<textarea class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Formula bar">
+<textarea role="combobox" aria-expanded="false" aria-haspopup="listbox" class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Formula bar">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -103,6 +111,8 @@ Stack 0 0 480x800
 <div class="eq-anchor-panel eq-anchor-b-start eq-1qofvsb">
 <div class="eq-1jixn86" role="status" aria-live="polite" aria-atomic="true">
 <div class="eq-box eq-kngwsg">
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -141,18 +151,20 @@ Stack 0 0 480x800
 .eq-olitnf{outline:none}
 .eq-r2od8e{width:18px}
 ### semantics
-TextField "Formula bar" (value "")
+EditableComboBox "Formula bar" (value "", collapsed)
 Group ""
 ### photon
 FormulaBar 0 0 480x32
   Anchored 0 0 480x32
-    Box 0 0 480x32
-      ScrollView 1 1 478x30
-        CodeSurface 1 1 18x30
-          Box 1 1 18x30
-            Box 1 1 18x30
-              Column 9 6 2x20
-                Box 9 6 2x20
+    Anchored 0 0 480x32
+      Anchored 0 0 480x32
+        Box 0 0 480x32
+          ScrollView 1 1 478x30
+            CodeSurface 1 1 18x30
+              Box 1 1 18x30
+                Box 1 1 18x30
+                  Column 9 6 2x20
+                    Box 9 6 2x20
 ### photon layer
 Stack 0 0 480x800
   Box 0 0 480x800
