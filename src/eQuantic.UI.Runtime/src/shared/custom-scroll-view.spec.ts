@@ -232,8 +232,9 @@ describe('headers in a CustomScrollView in the browser (#1558; C# twin: SliverHe
         ]),
     );
 
-    // The bar pins at its own start, and the section's header 56 under it, at the bar's minimum.
-    expect(pinnedTops(container)).toEqual(['0px', '56px']);
+    // The bar's sticky top is its offset less the 144 it collapses (200 down to 56), so it shows its last 56, and the
+    // section's header pins 56 under it, at the bar's minimum.
+    expect(pinnedTops(container)).toEqual(['-144px', '56px']);
   });
 
   it('builds the view again when a list inside a section moves its window', async () => {
