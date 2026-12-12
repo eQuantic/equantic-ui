@@ -1,4 +1,5 @@
-import { $eq, CodeCell } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeCell } from "./CodeCell";
 
 export class CodeLineCells {
     constructor(text: string, tabSize: number) {

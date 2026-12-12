@@ -292,9 +292,11 @@ queue, on the queue's run of it together with every pull request ahead of it. Th
 one of those jobs on a merge group, and no job that publishes. Every job in a dependency chain SHALL be
 required, since GitHub counts a job skipped for a failed dependency as passed. The four jobs that run on
 macOS (`test (macos-latest)`, `samples`, `build-packages` and the macOS `build-platform-runtimes`) SHALL
-run on a merge group, a push to main, a tag and a run by hand, and SHALL be skipped by their own
-condition on a pull request's run, where each reports as skipped under the name its required check
-names.
+run on a merge group, a push to main and a run by hand, and SHALL be skipped by their own condition on a
+pull request's run, where each reports as skipped under the name its required check names. On a tag,
+`build-packages` and the macOS `build-platform-runtimes` SHALL run on macOS, while `test (macos-latest)`
+and `samples` SHALL run on Linux under the same names and pass only on the proof of their commit's run on
+main or in the merge queue, as the `release-publishing` spec says.
 
 #### Scenario: main moved after the CI ran
 
@@ -327,6 +329,13 @@ names.
 
 - **WHEN** a pull request turns a Conformance case red on Windows
 - **THEN** `test (windows-latest, conformance)` fails and the pull request cannot merge
+
+#### Scenario: A tag's run
+
+- **WHEN** a `v*` tag runs the CI
+- **THEN** `test (macos-latest)` and `samples` run on Linux under their check names and read their
+  commit's proof, and of the four macOS jobs only `build-packages` and the macOS `build-platform-runtimes`
+  take a macOS runner
 
 ### Requirement: A commit message carries no tool's attribution
 
@@ -379,8 +388,9 @@ Every picture the root `README.md` shows of a sample SHALL be a capture on recor
 `assets/readme/captures.json`, which names the files the pictured screen is written in and the digest
 each had when the picture was taken. The test suite SHALL fail when one of those files changes,
 naming the picture and the target of `scripts/capture-readme.sh` that takes it again, and SHALL pass
-again only when the record holds the files as they are. A picture SHALL be still, since nuget.org
-gives an animated image no control to stop it, and SHALL be written in the README as a Markdown
+again only when the record holds the files as they are. A picture SHALL be still, or a GIF whose record names its still, the
+PNG of the same name, which every package's readme SHALL show in its place, since nuget.org gives an
+animated image no control to stop it and GitHub gives one. A picture SHALL be written in the README as a Markdown
 image named by its path in the repository, which GitHub draws on every branch and in a fork. A package's readme SHALL be that README with each picture at its full address under the tag of
 the package's own release, written when the package packs, since nuget.org shows a readme's HTML as
 text and draws nothing from a path.
@@ -409,14 +419,21 @@ text and draws nothing from a path.
 
 #### Scenario: A picture that moves
 
-- **WHEN** the folder holds a picture that moves, an animated GIF or a PNG with an animation chunk
+- **WHEN** the folder holds a picture that moves, an animated GIF or a PNG with an animation chunk, and its
+  record names no still, or a still that is not the PNG of the same name, or a still that moves
 - **THEN** the test fails, naming it
+
+#### Scenario: A GIF with its still
+
+- **WHEN** `README.md` shows `hero.gif`, and its record names `hero.png`, a PNG that does not move
+- **THEN** the test passes, GitHub draws the GIF, and every package's readme shows `hero.png` at its
+  release's address where the README shows the GIF
 
 #### Scenario: A package packs
 
 - **WHEN** a package packs
 - **THEN** the readme inside it is `README.md` byte for byte, but for each picture's path, which is
-  the picture's address under `v<the package's version>`
+  the picture's address under `v<the package's version>`, and each GIF, which is its still
 
 #### Scenario: A capture of nothing
 
@@ -978,11 +995,15 @@ assigned to. `CONTRIBUTING.md` and the Workflow section of `CLAUDE.md` and `AGEN
 ### Requirement: The pipeline runs what a change can affect
 
 CI SHALL classify a pull request's or a merge group's change by the paths it touches, with
-`scripts/ci-changes.sh`, whose self-test it runs first. A change whose every path is a document SHALL
+`scripts/ci-changes.sh`, whose self-test it runs first. A change whose every path is a document, or is under
+`benchmarks/`, which has a solution and a workflow of its own and which the repository's build compiles none of, SHALL
 run the test groups that read documents and the guards every change runs, and skip the build, the
 conformance suite, the runtime's tests, the Mac jobs, the samples and the extension; a change whose
 every path is the VS Code extension's SHALL build the extension and run no .NET test; any other change,
-and any change the classifier cannot read, SHALL run everything. A push, a tag and a manual run SHALL
+and any change the classifier cannot read, SHALL run everything. A change that touches `benchmarks/`, the root README.md, `global.json` or the CI workflow, and any
+change the classifier cannot read, SHALL also run the benchmark harness's tests, which hold the committed
+`benchmarks/REPORT.md` and the README's benchmark section to the report writer's output; that job SHALL NOT be a
+required check. A push, a tag and a manual run SHALL
 run everything. The required checks SHALL report under their names whatever runs, and a push to main
 SHALL cancel the run of the push it replaces.
 
@@ -992,9 +1013,20 @@ SHALL cancel the run of the push it replaces.
 - **THEN** its run tests the `web` and `rest` groups on both systems, skips the build, conformance, the
   Mac jobs and the samples, and every required check reports success
 
+#### Scenario: A pull request that changes only the benchmark
+
+- **WHEN** a pull request changes only paths under benchmarks/
+- **THEN** its run is that of a change of documents, and it also runs the benchmark harness's tests
+
+#### Scenario: A pull request that changes the root README
+
+- **WHEN** a pull request changes the root README.md, which carries the benchmark's section
+- **THEN** its run is the whole pipeline and the benchmark harness's tests, and a hand edit to the section fails them
+
 #### Scenario: A pull request that changes code
 
-- **WHEN** a pull request changes any path the classifier does not know as a document or the extension's
+- **WHEN** a pull request changes any path the classifier does not know as a document, as the benchmark's or as the
+  extension's
 - **THEN** its run is the whole pipeline, as before
 
 #### Scenario: Two merges land in a row
@@ -1062,9 +1094,10 @@ its members.
 
 ### Requirement: A hung samples job ends within its limit
 
-The `samples` job SHALL stop at 60 minutes, and its edit-to-view step at 15, so a measurement that
-hangs on the macOS runner fails the merge group within a known time rather than holding the runner, and
-the queue behind it, until the runner dies.
+The `samples` job SHALL stop at 60 minutes wherever it builds the samples, and its edit-to-view step at 15,
+so a measurement that hangs on the macOS runner fails the merge group within a known time rather than holding
+the runner, and the queue behind it, until the runner dies. On a tag, where it builds nothing and reads its
+commit's proof on Linux, it SHALL stop at the proof reader's 240 minutes.
 
 #### Scenario: The edit-to-view step hangs
 
@@ -1076,16 +1109,26 @@ the queue behind it, until the runner dies.
 - **WHEN** the runner is too starved to stop the step at its limit
 - **THEN** GitHub's service stops the job 60 minutes after it started
 
+#### Scenario: A tag's samples waits for its commit's run
+
+- **WHEN** a tag's `samples` reads a run of its commit that does not end
+- **THEN** the reader fails at its own deadline, and GitHub's service stops the job 240 minutes after it
+  started at the latest
+
 ### Requirement: A change declares its public API in a file of its own
 
 A change SHALL declare the public members it adds and the ones it retires in
 `PublicAPI.Unshipped.<branch>.txt` beside each project it touches, named by the whole branch with its
 `/` written as `-`. The build SHALL read every `PublicAPI.Unshipped.*.txt` beside the project's own
 `PublicAPI.Unshipped.txt`. `scripts/public-api.sh update` SHALL write into that file, declare an entry
-once across every file, take an entry RS0017 names out of the file that declares it, remove a change's
-file left with nothing but its header, and refuse on `main` or a detached HEAD unless `EQ_API_CHANGE`
-names the change. `scripts/public-api.sh ship` SHALL fold every Unshipped file into `Shipped` and remove
-the changes' files.
+once across every file, retire an entry RS0017 names (one `PublicAPI.Shipped.txt` declares by a `*REMOVED*`
+line in the change's file, leaving `Shipped` as it is, and one an Unshipped file declares by taking it out of
+that file, the two told apart by the file's name), remove a change's file left with nothing but its header,
+and refuse on `main` or a detached HEAD unless `EQ_API_CHANGE` names the change. `update` SHALL read the path
+the build printed as the shell running it names that path, so it does the same on Windows under Git for
+Windows' bash as on Linux and macOS, and SHALL fail, listing them, when the build reports an entry it cannot
+place in a project's declaration files. `scripts/public-api.sh ship` SHALL fold every Unshipped file into
+`Shipped` and remove the changes' files.
 
 #### Scenario: Two changes each add a public member
 
@@ -1103,6 +1146,18 @@ the changes' files.
   `*REMOVED*` line
 - **THEN** `Shipped` holds every addition and not the retired entry, the project's own file holds
   nothing but its header, and the changes' files are gone
+
+#### Scenario: update on Windows
+
+- **WHEN** `update` runs under Git for Windows' bash with a new public member and a shipped entry whose
+  member is gone
+- **THEN** the member is declared in the change's file, the entry is retired with a `*REMOVED*` line, and
+  `Shipped` still holds it
+
+#### Scenario: A diagnostic the script cannot place
+
+- **WHEN** the build reports an RS0016 or RS0017 whose path names no project's declaration files
+- **THEN** `update` lists it and exits with a failure, never printing that it declared what changed
 
 ### Requirement: A citation names the file and the code, never the line
 
@@ -1193,3 +1248,120 @@ account makes to the owner's branch.
 
 - **WHEN** another account pushes a commit to a branch of an open pull request the owner wrote
 - **THEN** the workflow does not approve that push, and the ruleset dismisses the earlier approval
+
+### Requirement: A wiki page is written the way the documentation site reads it
+
+The Workflow section of `CLAUDE.md` and `AGENTS.md` SHALL say, in both copies alike, how a wiki page is
+written for the documentation site that `eQuantic/equantic-ui-web` builds from the wiki and one release
+of the SDK:
+
+- a section a release brings SHALL carry, on the line under its heading, the version mark of the release
+  it ships in, which an italic summary SHALL NOT replace, and a change to what a section already
+  documents SHALL be a subsection of its own under its own mark, leaving the older section's text and
+  example as they were;
+- each release, once tagged, SHALL add its entry to the Changelog, which is written in English alone:
+  `## <version>` above the previous release's, its date, its links to Upgrading and to its release page,
+  and the summary it is published with, the first paragraph of its annotated tag's message after the
+  version line, while Upgrading keeps what the release asks of an app's code;
+- the sidebar SHALL keep the reader's journey, and a new page SHALL go into the section whose reader
+  needs it, in every sidebar;
+- a guide page SHALL say what the current release does, its history going to Upgrading and the
+  Changelog, and a feature SHALL keep the one mark of the release it arrived in.
+
+Version Management SHALL name the Changelog entry as a step of a release, beside the Upgrading entry.
+
+#### Scenario: A session reads the agreement
+
+- **WHEN** a session reads "Documentation and the ledger" in `CLAUDE.md` or in `AGENTS.md`
+- **THEN** it finds the four rules, and the wiki's Home ("For contributors") named for the mark's syntax
+
+#### Scenario: One copy says the rules and the other does not
+
+- **WHEN** a commit adds or changes the rules in one copy of the Workflow section only
+- **THEN** `WorkflowSectionTests` fails, naming the first line that differs
+
+#### Scenario: A section a release brings, with no mark
+
+- **WHEN** a pull request documents a new API in a section with no mark, as Components' "A style of your
+  own for lists, cards and tables" was
+- **THEN** the site's `DocsSnippetTests` compiles its example against the release the site is built from,
+  which lacks the API, and fails
+
+#### Scenario: An italic summary in the mark's place
+
+- **WHEN** a section opens with an italic line that summarises it and no `*Since …*` line with its
+  `eq:since` comment, as Components' "A style of your own" sections for .73, .74 and .76 did
+- **THEN** the section has no mark: the site shows it to a reader of any release, and compiles its
+  example against the release the site is built from
+
+#### Scenario: The same section under the mark of the release it ships in
+
+- **WHEN** the section carries `*Since **0.2.0-preview.N***` with its `eq:since` comment, N later than
+  the release the site is built from
+- **THEN** the site skips its example until it is built from N, and compiles it from then on
+
+#### Scenario: A documented behaviour changes
+
+- **WHEN** a release changes what a section already documents, as 0.2.0-preview.78 changed an upload's
+  refusal
+- **THEN** the change is a subsection under the mark of that release, and a reader who pins an earlier
+  release on the site reads the older text and example as they were
+
+#### Scenario: A release writes Upgrading and no Changelog entry
+
+- **WHEN** a release adds its `## To <version>` to Upgrading and, once tagged, no `## <version>` to the
+  Changelog
+- **THEN** the site's `ChangelogPageTests` fails once the site is built from that release, naming the
+  missing entry
+
+### Requirement: One concept is written once
+
+The repository SHALL hold a guard, `NoRepeatedCodeTests` in `tests/eQuantic.UI.Web.Tests/Coverage/Repetition`, that
+reads the runtime's hand-written TypeScript (never a spec, a fixture, a `*.generated.ts` file or `shared/components/`,
+which the transpiler writes) and the C# source the transpiled twins are written from, and finds every window of six
+consecutive lines of code that is written in two places. A blank line, a comment, an `import` and a `using` directive
+SHALL NOT be lines of code, and a name the file declares as a local, a parameter or a catch binding SHALL be compared by
+where it first appears in the window, never by its spelling. Nothing else SHALL be normalized.
+
+The pairs of files that share windows, with the count of windows each, SHALL be a baseline,
+`repeated-code.baseline.txt`, that may only SHRINK:
+
+- a pair that is not in the baseline, or that shares more windows than the baseline records, SHALL fail the guard,
+  naming both places by file and line;
+- a pair that shares fewer SHALL fail it too, until the baseline is regenerated with
+  `EQ_UPDATE_REPEATED_CODE_BASELINE=1`, which SHALL write a removal and refuse a pair that is new or has grown;
+- an entry SHALL carry its reason, `not looked at yet` where nobody has decided whether the two are one concept.
+
+The guard SHALL run in the test group of `Web.Tests`, which every leg of CI runs whole.
+
+#### Scenario: A block of six lines is copied into another file
+
+- **WHEN** a change copies six consecutive lines of code from one file into another, comments and blank lines between
+  them aside, and the pair is not in the baseline
+- **THEN** the guard fails, naming `first-file:first-line-last-line` and `second-file:first-line-last-line`
+
+#### Scenario: A copy is renamed
+
+- **WHEN** the copied block renames its locals and its parameters
+- **THEN** the guard still finds it
+
+#### Scenario: A listed pair grows
+
+- **WHEN** a pair the baseline lists shares one window more than its count
+- **THEN** the guard fails with the count it had and the count it has
+
+#### Scenario: A listed pair is made one implementation
+
+- **WHEN** a change removes the repetition of a listed pair
+- **THEN** the guard fails until the baseline is regenerated, and the regenerated diff is that pair's line gone or its
+  count lower
+
+#### Scenario: The regenerator is asked to write a copy
+
+- **WHEN** `EQ_UPDATE_REPEATED_CODE_BASELINE=1` is set and a pair is new or has grown
+- **THEN** the run fails and the baseline is left as it was
+
+#### Scenario: Five lines are not a window
+
+- **WHEN** two files share five consecutive lines of code and no sixth
+- **THEN** the guard finds nothing

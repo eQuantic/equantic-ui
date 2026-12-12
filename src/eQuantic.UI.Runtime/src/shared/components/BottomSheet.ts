@@ -1,4 +1,5 @@
-import { Box, BoxStyle, BuildContext, Column, CornerRadii, DragDismiss, EdgeInsets, KeyChord, ModalTheme, Overlay, Presence, Pressable, Row, SdkStrings, Shortcut, SizeValue, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, Column, CornerRadii, DragDismiss, EdgeInsets, KeyChord, ModalTheme, Overlay, Presence, Pressable, Row, Shortcut, SizeValue, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
+import { SdkStrings } from "./SdkStrings";
 
 export class BottomSheet extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.BottomSheet';

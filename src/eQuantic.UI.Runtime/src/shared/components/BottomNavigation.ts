@@ -1,4 +1,6 @@
-import { $eq, Badge, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, Flexible, NavigationTheme, NavItem, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, Flexible, NavigationTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { Badge } from "./Badge";
+import { NavItem } from "./NavItem";
 
 export class BottomNavigation extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.BottomNavigation';

@@ -4,7 +4,7 @@ namespace eQuantic.UI.Web;
 
 /// <summary>
 /// The text of an SVG tree a tile carries in a data URL (#1937), written one way, so the server and
-/// the runtime's twin (<c>svgMarkup</c> in lowering.ts) write the same bytes: attributes single-quoted
+/// the runtime's twin (<c>svgMarkup</c> in tile-artwork.ts) write the same bytes: attributes single-quoted
 /// in the order they were set, <c>&amp;</c>, <c>'</c> and <c>&lt;</c> as entities, an element with no
 /// child closed on itself, and no whitespace between elements.
 /// <para>

@@ -22,7 +22,7 @@
  */
 
 import type { HtmlNode } from '../core/types';
-import type { Element as Position } from './runtime-exports';
+import type { Element as Position } from './components/Element';
 import { isAtomicClass } from './style-atomizer';
 
 /** The root of a lowering as the component's own lowering left it, before any parent acted on it. */

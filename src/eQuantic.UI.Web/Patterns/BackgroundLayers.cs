@@ -7,7 +7,7 @@ namespace eQuantic.UI.Web;
 /// patterns, in CSS's order, where the FIRST layer is on top. So the patterns are written from the
 /// last to the first, under the glow and the gradient, the reverse of the order Photon paints them
 /// in, and a box stacks its layers the same on both targets. The runtime's twin is
-/// <c>backgroundLayers</c> in lowering.ts.
+/// <c>backgroundEntries</c> in lowering/styles.ts.
 /// <para>
 /// Each list is written only when one of its entries is not CSS's default, and then in full, padded
 /// with the default for every other layer, because CSS repeats a short list from its start. The size

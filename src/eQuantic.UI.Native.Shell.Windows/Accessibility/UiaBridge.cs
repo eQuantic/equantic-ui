@@ -104,6 +104,9 @@ internal sealed unsafe class UiaBridge : IDisposable
             }
         }
 
+        foreach (var (element, raised) in _tree.TakeTextEvents())
+            Raise(element, provider => UiaCore.UiaRaiseAutomationEvent(provider, raised));
+
         if (_tree.TakeFocusMove() is { } focused)
             Raise(focused, element => UiaCore.UiaRaiseAutomationEvent(element, UiaCore.AutomationFocusChangedEvent));
 

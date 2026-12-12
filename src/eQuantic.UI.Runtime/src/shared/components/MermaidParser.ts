@@ -1,4 +1,10 @@
-import { $eq, MermaidEdge, MermaidEdgeRef, MermaidGraph, MermaidMessage, MermaidNode, MermaidNodeRef } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { MermaidEdge } from "./MermaidEdge";
+import { MermaidEdgeRef } from "./MermaidEdgeRef";
+import { MermaidGraph } from "./MermaidGraph";
+import { MermaidMessage } from "./MermaidMessage";
+import { MermaidNode } from "./MermaidNode";
+import { MermaidNodeRef } from "./MermaidNodeRef";
 
 export class MermaidParser {
     static $slots: any = null;

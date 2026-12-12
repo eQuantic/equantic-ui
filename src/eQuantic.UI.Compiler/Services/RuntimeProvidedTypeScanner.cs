@@ -58,41 +58,23 @@ public static class RuntimeProvidedTypeScanner
         ["eQuantic.UI.Primitives", "eQuantic.UI.Code", "eQuantic.UI.Sheet", "eQuantic.UI.Masking", "eQuantic.UI.Components",
             "eQuantic.UI.Charts", "eQuantic.UI.Spreadsheets"];
 
-    /// <summary>Whether <paramref name="ns"/> is one of the <see cref="VocabularyNamespaces"/> or
-    /// nested inside one — never merely a longer name that starts the same way.</summary>
-    public static bool IsVocabularyNamespace(string ns)
-    {
-        foreach (var root in VocabularyNamespaces)
-        {
-            if (ns == root || ns.StartsWith(root + ".", StringComparison.Ordinal)) return true;
-        }
-        return false;
-    }
+    /// <summary>
+    /// Every namespace whose types the runtime carries: the vocabulary's, and the component libraries' (the
+    /// component library, the charts and the spreadsheet family, a third, embedded the same way:
+    /// docs/SPREADSHEET-PLAN.md). A type is of the runtime by one of these AND by the assembly that declares it
+    /// (<see cref="TypeSymbolExtensions.IsRuntimeProvided"/>): the question is asked of the symbol, never of a
+    /// namespace written alone.
+    /// </summary>
+    public static readonly IReadOnlyList<string> RuntimeNamespaces =
+        [.. VocabularyNamespaces, "eQuantic.UI.Components", "eQuantic.UI.Charts", "eQuantic.UI.Spreadsheets"];
 
     /// <summary>
-    /// Whether <paramref name="ns"/> is one whose twins this compiler WRITES: every runtime-provided
-    /// namespace but the visual vocabulary's own. The two engines, the component library and the
-    /// charts are transpiled whole, so each class and struct in them is a real JavaScript class built
-    /// by this compiler's rules (a struct zero-constructs, a class answers <c>instanceof</c>). The
-    /// visual vocabulary is not: many of its twins are written by hand, and a rule that holds for an
-    /// emitted twin is a guess about a hand-written one.
+    /// The runtime's namespaces whose twins are written by HAND: the visual vocabulary's own. The two engines,
+    /// the component library and the charts are transpiled whole, so each class and struct in them is a real
+    /// JavaScript class built by this compiler's rules; many of the visual vocabulary's twins are not, and a
+    /// rule that holds for an emitted twin is a guess about a hand-written one.
     /// </summary>
-    public static bool IsTranspiledNamespace(string ns) =>
-        IsRuntimeProvidedNamespace(ns)
-        && ns != "eQuantic.UI.Primitives"
-        && !ns.StartsWith("eQuantic.UI.Primitives.", StringComparison.Ordinal);
-
-    public static bool IsRuntimeProvidedNamespace(string ns) =>
-        IsVocabularyNamespace(ns)
-        || ns == "eQuantic.UI.Components"
-        || ns.StartsWith("eQuantic.UI.Components.")
-        // The chart library: a second shared component library, embedded in the runtime the same way
-        // (docs/CHARTS-PLAN.md) — a page that names BarChart imports it from the runtime.
-        || ns == "eQuantic.UI.Charts"
-        || ns.StartsWith("eQuantic.UI.Charts.")
-        // The spreadsheet family: a third, embedded the same way (docs/SPREADSHEET-PLAN.md).
-        || ns == "eQuantic.UI.Spreadsheets"
-        || ns.StartsWith("eQuantic.UI.Spreadsheets.");
+    public static readonly IReadOnlyList<string> HandWrittenNamespaces = ["eQuantic.UI.Primitives"];
 
     /// <summary>
     /// The name the runtime exports <paramref name="type"/> under for the way a module uses it, which is what the
@@ -219,8 +201,7 @@ public static class RuntimeProvidedTypeScanner
             catch { continue; }
             if (rebuilt is not INamedTypeSymbol { Name.Length: > 0 } named) continue;
 
-            var rebuiltNamespace = named.ContainingNamespace?.ToDisplayString() ?? string.Empty;
-            if (IsRuntimeProvidedNamespace(rebuiltNamespace))
+            if (named.IsRuntimeProvided())
             {
                 // A rebuild is a construction.
                 if (IsFenced(named)) Fence(named, with);
@@ -280,10 +261,7 @@ public static class RuntimeProvidedTypeScanner
                 if (type.Name != "UiComponent" || isBaseListUse) continue;
             }
 
-            var ns = type.ContainingNamespace?.ToDisplayString() ?? string.Empty;
-            var isRuntimeProvided = IsRuntimeProvidedNamespace(ns)
-                || type.GetAttributes().Any(a => a.AttributeClass?.Name == "RuntimeProvidedAttribute");
-            if (isRuntimeProvided)
+            if (type.IsRuntimeProvided())
             {
                 if (IsFenced(type)) Fence(type, identifier);
                 else runtimeProvided.Add(ExportedName(type, IsValueUse(identifier, symbol, model)));

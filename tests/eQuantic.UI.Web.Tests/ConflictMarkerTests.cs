@@ -35,7 +35,7 @@ public class ConflictMarkerTests
     {
         var root = RepoRoot();
         // Every Markdown file git tracks, which is every one a reader can open, and none a build wrote.
-        var (exitCode, output, error) = ChildProcess.Run("git", ["-C", root, "ls-files", "-z", "--", "*.md"], TimeSpan.FromMinutes(1));
+        var (exitCode, output, error) = ChildProcess.Git(["-C", root, "ls-files", "-z", "--", "*.md"], TimeSpan.FromMinutes(1));
         exitCode.Should().Be(0, error);
         var files = output.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(path => Path.Combine(root, path)).ToList();
 

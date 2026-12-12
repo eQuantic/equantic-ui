@@ -461,3 +461,82 @@ frame is drawn.
 
 - **WHEN** an app's program declares `CreateApp` and no `Main`
 - **THEN** the `Main` the SDK writes is marked `[STAThread]`
+
+### Requirement: A field's node says where its selection stands
+
+`SemanticNode.Selection` SHALL hold where the selection stands in the node's `Value`, in UTF-16 code units, its two ends equal for a caret. A code surface's node SHALL carry its model's `Reading` anchor and focus. The node of the text field being edited SHALL carry the host's anchor and caret. Every other node, a text field nobody is editing included, SHALL carry none. A password field's value SHALL be one dot for each UTF-16 code unit of its text, the dots it draws, and never the text.
+
+#### Scenario: A field the keyboard landed in
+
+- **WHEN** a host lands on a text field holding "Ada", presses Home, and extends the selection twice with Shift and the right arrow
+- **THEN** the field's node says a selection from 0 to 2, and another field on the page says none
+
+#### Scenario: A code surface
+
+- **WHEN** a code surface is drawn
+- **THEN** its node's selection is its model's `Reading` anchor and focus
+
+#### Scenario: A password field
+
+- **WHEN** a password field holds a six-letter secret, and the keyboard lands in it and moves one character back
+- **THEN** its node's value is six dots, and its selection a caret at 5
+
+### Requirement: Narrator reads a field's caret through UI Automation's text pattern
+
+On Windows, a text field, an editable combobox and a code field SHALL offer UI Automation's `Text` pattern.
+
+- Its document range SHALL be the node's value, and its selection one range at the node's selection, or none when the node has none.
+- A range SHALL expand and move by character, as a grapheme, by word, line and paragraph, at the text's line breaks, and by document.
+- Selecting a range SHALL move the field's selection through the host.
+- The bridge SHALL raise `TextSelectionChanged` when a field's selection changes and `TextChanged` when its text does.
+
+#### Scenario: A client reads the caret and moves it
+
+- **WHEN** a UI Automation client puts the keyboard on a field holding "Ada", reads its selection, moves that range one character back, grows it to the character, and selects it
+- **THEN** the selection was a range of nothing at the end of the text, the grown range reads "a", and the next frame's selection reads "a"
+
+#### Scenario: The caret moves
+
+- **WHEN** the caret of a field a client holds moves one character and the frame draws
+- **THEN** the bridge raises `TextSelectionChanged` on the field's element, and no property-changed event
+
+### Requirement: A password's field is said to be one
+
+`SemanticNode.Obscured` SHALL be true for a text field whose `TextEntry.Obscure` is set, and false for every other node. The Windows bridge SHALL answer UI Automation's `IsPassword` true for such a node and raise a property change when it changes. The Android bridge SHALL set the node's password state.
+
+#### Scenario: A password field read through UI Automation
+
+- **WHEN** a UI Automation client reads a password field holding "1234" and a name field
+- **THEN** the password field's `IsPassword` is true and its document reads four dots, and the name field's `IsPassword` is false
+
+#### Scenario: The dots are shown
+
+- **WHEN** a password field a client holds comes to show what it holds and the frame draws
+- **THEN** its element stays the same, and the bridge reports `IsPassword` changed from true to nothing and the value changed to the text
+
+#### Scenario: A password field on Android
+
+- **WHEN** the accessibility tree of a Photon window holding a password field is dumped on Android
+- **THEN** the field is an `EditText` whose password state is true and whose text is its dots
+
+### Requirement: TalkBack hears a field's caret and its edits
+
+The Android bridge SHALL set a field's text selection from the node's selection, and SHALL mark a field a person types into, and that is not disabled, as editable. After a frame that changed the semantics tree, it SHALL report, for each field found again by its id:
+
+- a text-changed event when the field's value changed, with the value before, where the change starts, and how many code units went and came, never splitting a surrogate pair. A code field's value is a window of lines that slides as its caret moves between them, so for a code field the event SHALL be reported only when the change ends where the caret now stands;
+- a selection-changed event when the field's selection moved, with its two ends and the value's length.
+
+#### Scenario: Typing into a field and moving its caret
+
+- **WHEN** a person lands in a field holding "Ada", types "m", and presses the left arrow twice, while an accessibility service listens
+- **THEN** the service receives a selection change to 3–3, then a text change from "Ada" starting at 3 with one code unit added and none removed, then a selection change to 4–4, then 3–3, then 2–2
+
+#### Scenario: A code field's window slides
+
+- **WHEN** the caret of a code field moves to another line and the lines it hands a reader lose the first and gain one after the last
+- **THEN** no text-changed event is reported, and the selection-changed event is
+
+#### Scenario: An emoji replaced by another
+
+- **WHEN** a field's text goes from "a😀b" to "a😁b"
+- **THEN** the change starts at 1, and two code units go and two come

@@ -1,4 +1,6 @@
-import { $eq, $GestureDispositionValue, GestureArenaEntry, GestureRouter, PointerEvent } from "../runtime-exports";
+import { $eq, $GestureDispositionValue, PointerEvent } from "../runtime-exports";
+import { GestureArenaEntry } from "./GestureArenaEntry";
+import { GestureRouter } from "./GestureRouter";
 
 export abstract class GestureRecognizer {
     static $interfaces = ['eQuantic.UI.Primitives.IGestureArenaMember'];

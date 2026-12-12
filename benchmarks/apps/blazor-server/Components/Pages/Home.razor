@@ -1,0 +1,63 @@
+@page "/"
+@using BenchBoard.Data
+
+<PageTitle>BenchBoard</PageTitle>
+
+<div class="toolbar">
+    <div class="grow">
+        <span class="field-label">Filter</span>
+        <div id="filter" class="field"><input type="text" placeholder="Filter by name" value="@_filter" @oninput="OnFilter" /></div>
+    </div>
+    <button id="sort" class="button outline" @onclick="Sort">Sort by name</button>
+    <button id="add" class="button" @onclick="Add">Add item</button>
+</div>
+
+<div class="summary">
+    <span id="count">@visible.Length of @_items.Length items</span>
+    <span id="sort-state">@(_sort == 0 ? "unsorted" : _sort == 1 ? "ascending" : "descending")</span>
+</div>
+
+<div class="stack">
+    @foreach (var item in visible)
+    {
+        <div class="item" id="item-@item.Id" @key="item.Id">
+            <span id="item-@item.Id-name">@item.Name</span>
+            <span id="item-@item.Id-status" class="muted">@item.Status</span>
+            <button id="item-@item.Id-toggle" class="button outline small" @onclick="() => Toggle(item.Id)">Toggle</button>
+        </div>
+    }
+</div>
+
+@code {
+    private Item[] _items = [];
+    private string _filter = "";
+    private int _sort;
+    private int _added;
+
+    // The same data every implementation shows, from the same seed.
+    protected override void OnInitialized() => _items = new DataGenerator().Items(100);
+
+    private Item[] visible
+    {
+        get
+        {
+            var needle = _filter.ToLowerInvariant();
+            var shown = _items.Where(item => needle.Length == 0 || item.Name.ToLowerInvariant().Contains(needle));
+            if (_sort == 1) return shown.OrderBy(item => item.Name, StringComparer.Ordinal).ToArray();
+            if (_sort == 2) return shown.OrderByDescending(item => item.Name, StringComparer.Ordinal).ToArray();
+            return shown.ToArray();
+        }
+    }
+
+    private void OnFilter(ChangeEventArgs args) => _filter = args.Value?.ToString() ?? "";
+
+    private void Sort() => _sort = _sort == 1 ? 2 : 1;
+
+    private void Add()
+    {
+        _added++;
+        _items = [.. _items, new Item(_items.Length + 1, $"Added item {_added}", ItemStatus.Todo)];
+    }
+
+    private void Toggle(int id) => _items = _items.Select(item => item.Id == id ? item.Toggled() : item).ToArray();
+}

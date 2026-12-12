@@ -30,10 +30,17 @@ internal static unsafe partial class UiaVtables
     public static readonly Guid SelectionItem = new("2acad808-b2d4-452d-a407-91ff1ad167b2");
     public static readonly Guid Grid = new("b17d6187-0907-464b-a168-0ef17a1572b1");
     public static readonly Guid GridItem = new("d02541f1-fb81-4d64-ae32-f520f8a6dbd1");
+    // The text pattern's (#2180). HERE, before the tables: a partial class's static fields are set in the order its files
+    // are compiled, and the element table read in a later file's field found it still empty, so UI Automation was handed
+    // an interface with no id and reported the pattern absent.
+    public static readonly Guid TextProvider = new("3589c92c-63f3-4367-99bb-ada653b77cf2");
+    public static readonly Guid TextRangeProvider = new("5347ad7b-c355-46f8-aff5-909033582f63");
 
     private static readonly ComWrappers.ComInterfaceEntry* Elements = BuildElements();
     private static readonly ComWrappers.ComInterfaceEntry* Roots = BuildRoots();
-    private const int ElementCount = 10;
+    // A text range's (#2180), set here with the others, after the ids every table reads.
+    private static readonly ComWrappers.ComInterfaceEntry* Ranges = BuildRanges();
+    private const int ElementCount = 11;
     private const int RootCount = 3;
 
     /// <summary>What an element exposes: the fragment and every pattern. A pattern its node does not offer is
@@ -64,6 +71,7 @@ internal static unsafe partial class UiaVtables
         entries[7] = new() { IID = SelectionItem, Vtable = SelectionItemTable() };
         entries[8] = new() { IID = Grid, Vtable = GridTable() };
         entries[9] = new() { IID = GridItem, Vtable = GridItemTable() };
+        entries[10] = new() { IID = TextProvider, Vtable = TextTable() };
         return entries;
     }
 

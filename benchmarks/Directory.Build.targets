@@ -1,0 +1,4 @@
+<Project>
+    <!-- Intentionally empty: it stops the search for a Directory.Build.targets at this folder, so the
+         repository's own (package surface, README writing, API files) never runs here. -->
+</Project>

@@ -1,4 +1,5 @@
-import { $eq, SheetEdit } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { SheetEdit } from "./SheetEdit";
 
 export class SheetHistory {
     constructor() {

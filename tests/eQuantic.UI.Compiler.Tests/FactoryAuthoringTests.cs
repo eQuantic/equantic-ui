@@ -8,7 +8,7 @@ namespace eQuantic.UI.Compiler.Tests;
 /// <summary>
 /// The declarative factory surface through eqc: a page authored with
 /// <c>using static eQuantic.UI.Components.UI;</c> and ZERO <c>new</c> keywords must emit
-/// class-qualified twin calls (<c>UI.column(…)</c>) with the <c>UI</c> import riding the runtime —
+/// one function a factory (<c>UI$column(…)</c>, #2196), each imported from the runtime —
 /// in BOTH modes. With references the semantic path resolves the statics; standalone (the
 /// playground) the `using static` directive itself is the evidence.
 /// </summary>
@@ -61,14 +61,15 @@ public class FactoryAuthoringTests
         // The named `gap:` argument lands in slot 0, the children collection in slot 1 — and the
         // Button named argument fills the skipped variant/size slots from their defaults. The button's
         // words cross as the node its child is (#1607).
-        System.Console.WriteLine(result.TypeScript);
-        Assert.Contains("UI.button(VisualNode.fromString('Up'), 'primary', 'medium', () =>", result.TypeScript);
+        Assert.Contains("UI$button(VisualNode.fromString('Up'), 'primary', 'medium', () =>", result.TypeScript);
         Assert.DoesNotContain("new Column", result.TypeScript);
         Assert.DoesNotContain("new Text", result.TypeScript);
         Assert.DoesNotContain("new Button", result.TypeScript);
-        // The class the emission introduced is imported from the runtime.
+        // The functions the emission introduced are imported from the runtime, one each (#2196): the page
+        // reaches the factories it calls and not the class that held them all.
         var imports = result.TypeScript.Split('\n').Where(l => l.StartsWith("import")).ToArray();
-        Assert.Contains(imports, l => l.Contains("\"@equantic/runtime\"") && l.Contains("UI"));
+        Assert.Contains(imports, l => l.Contains("\"@equantic/runtime\"") && l.Contains("UI$button")
+            && l.Contains("UI$column") && l.Contains("UI$text") && !l.Contains(" UI,"));
     }
 
     [Fact]
@@ -77,12 +78,12 @@ public class FactoryAuthoringTests
         var result = new ComponentCompiler().CompileSource(FactoryPage, "Decl.cs").Single();
 
         Assert.True(result.Success, string.Join("\n", result.Errors.Select(e => e.Message)));
-        Assert.Contains("UI.column(", result.TypeScript);
-        Assert.Contains("UI.text(", result.TypeScript);
-        Assert.Contains("UI.button(", result.TypeScript);
+        Assert.Contains("UI$column(", result.TypeScript);
+        Assert.Contains("UI$text(", result.TypeScript);
+        Assert.Contains("UI$button(", result.TypeScript);
         Assert.DoesNotContain("this.column(", result.TypeScript);
         var imports = result.TypeScript.Split('\n').Where(l => l.StartsWith("import")).ToArray();
-        Assert.Contains(imports, l => l.Contains("\"@equantic/runtime\"") && l.Contains("UI"));
+        Assert.Contains(imports, l => l.Contains("\"@equantic/runtime\"") && l.Contains("UI$column"));
     }
 
     [Fact]
@@ -155,7 +156,7 @@ public class FactoryAuthoringTests
         // width/height are two more knobs between gap and the trailing children — each omitted one is
         // filled with its own default (`default(SizeValue)` has no JS literal: undefined, which the
         // twin's constructor reads as "unset"), never by shifting the array left.
-        Assert.Contains("UI.column(12, 'start', 'stretch', false, null, null, undefined, undefined, [UI.text('x', 'bodyM')])",
+        Assert.Contains("UI$column(12, 'start', 'stretch', false, null, null, undefined, undefined, [UI$text('x', 'bodyM')])",
             result.TypeScript);
     }
 

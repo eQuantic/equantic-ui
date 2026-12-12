@@ -106,8 +106,8 @@ public class EmittedGlobalsTests
                 try { return assembly.GetTypes(); }
                 catch (ReflectionTypeLoadException exception) { return exception.Types.OfType<Type>().ToArray(); }
             })
-            .Where(type => type is { IsNested: false, Namespace: { } ns } && (type.IsClass || type is { IsValueType: true, IsEnum: false })
-                && (RuntimeProvidedTypeScanner.IsTranspiledNamespace(ns)
+            .Where(type => type is { IsNested: false, Namespace: not null } && (type.IsClass || type is { IsValueType: true, IsEnum: false })
+                && (type.IsInATranspiledNamespace()
                     // A vocabulary type whose twin eqc writes too (#592).
                     || type.CustomAttributes.Any(attribute => attribute.AttributeType.Name == "TwinIsTranspiledAttribute")))
             .Select(type => type.Name.Split('`')[0])

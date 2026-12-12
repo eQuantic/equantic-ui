@@ -1,4 +1,10 @@
-import { $eq, GestureArena, GestureArenaEntry, GestureDeadline, GestureRecognizer, GestureRecognizerFactory, GestureRecognizerMember, PointerEvent } from "../runtime-exports";
+import { $eq, PointerEvent } from "../runtime-exports";
+import { GestureArena } from "./GestureArena";
+import { GestureArenaEntry } from "./GestureArenaEntry";
+import { GestureDeadline } from "./GestureDeadline";
+import { GestureRecognizer } from "./GestureRecognizer";
+import { GestureRecognizerFactory } from "./GestureRecognizerFactory";
+import { GestureRecognizerMember } from "./GestureRecognizerMember";
 
 export class GestureRouter {
     constructor() {

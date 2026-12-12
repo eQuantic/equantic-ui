@@ -41,6 +41,10 @@ public sealed class ModuleBundler : IDisposable
     /// <summary>The bytes of the files the last bundle wrote (#1909).</summary>
     public long WrittenBytes { get; private set; }
 
+    /// <summary>The modules the last bundle produced, written or left as they were, and what each imports
+    /// statically (#2196): empty after a bundle that failed.</summary>
+    internal BundleGraph Graph { get; private set; } = BundleGraph.Empty;
+
     /// <summary>A bundler that runs <paramref name="bunPath"/> in <paramref name="workingDirectory"/>.</summary>
     /// <remarks>bun names each module by its path from the folder it runs in, and mixes those names into
     /// the hash a shared chunk is named by. So that folder is named here and never inherited: a bundle is
@@ -82,6 +86,7 @@ public sealed class ModuleBundler : IDisposable
         // Counted afresh for every bundle, a failed one included, so a save never reports the one before it.
         Written = 0;
         WrittenBytes = 0;
+        Graph = BundleGraph.Empty;
         JsonObject answer;
         try
         {
@@ -106,10 +111,15 @@ public sealed class ModuleBundler : IDisposable
         // own (#1279).
         var produced = new HashSet<string>(StringComparer.Ordinal);
         var written = new List<string>();
+        var imports = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        var folder = Path.GetFullPath(outputDir);
         foreach (var output in answer["outputs"]!.AsArray())
         {
             var path = Path.GetFullPath(output!["path"]!.GetValue<string>());
             produced.Add(path);
+            if (output["imports"] is JsonArray specifiers)
+                imports[Path.GetRelativePath(folder, path).Replace('\\', '/')] =
+                    specifiers.Select(specifier => specifier!.GetValue<string>()).ToList();
             var wrote = output["written"]!.GetValue<bool>();
             if (wrote)
             {
@@ -120,6 +130,7 @@ public sealed class ModuleBundler : IDisposable
         }
         foreach (var file in Outputs(outputDir))
             if (!produced.Contains(Path.GetFullPath(file))) File.Delete(file);
+        Graph = new BundleGraph(imports);
 
         // A module's map leads to the TypeScript eqc wrote (bun), and that TypeScript's map to the C#
         // (eqc): composed here, so a debugger lands on the C#. This was a script over an npm package that
@@ -245,15 +256,20 @@ public sealed class ModuleBundler : IDisposable
         }
     }
 
+    /// <summary>The folder of <c>_equantic</c> the SDK copies the runtime's set into (#2196).</summary>
+    internal const string RuntimeSetFolder = "runtime";
+
     /// <summary>
     /// Every module, chunk and map under <paramref name="outputDir"/>: what bun writes, and the runtime
-    /// aside, which the SDK copies there and is not the bundle's.
+    /// aside, which the SDK copies there and is not the bundle's: the runtime's set in its folder, and the
+    /// flat <c>runtime.js</c> an earlier SDK copied.
     /// </summary>
     private static IEnumerable<string> Outputs(string outputDir) =>
         Directory.Exists(outputDir)
             ? Directory.GetFiles(outputDir, "*.js", SearchOption.AllDirectories)
                 .Concat(Directory.GetFiles(outputDir, "*.js.map", SearchOption.AllDirectories))
                 .Where(file => !Path.GetFileName(file).StartsWith("runtime.js", StringComparison.Ordinal))
+                .Where(file => !Path.GetRelativePath(outputDir, file).StartsWith(RuntimeSetFolder + Path.DirectorySeparatorChar, StringComparison.Ordinal))
             : [];
 
     /// <summary>The worker's JavaScript, which eqc carries as a resource and hands bun on its command line,

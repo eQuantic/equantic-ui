@@ -1,4 +1,6 @@
-import { $eq, $GestureDispositionValue, GestureArenaEntry, GestureArenaPointer } from "../runtime-exports";
+import { $eq, $GestureDispositionValue } from "../runtime-exports";
+import { GestureArenaEntry } from "./GestureArenaEntry";
+import { GestureArenaPointer } from "./GestureArenaPointer";
 
 export class GestureArena {
     constructor() {

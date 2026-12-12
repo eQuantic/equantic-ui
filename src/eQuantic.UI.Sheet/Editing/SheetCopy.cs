@@ -1,0 +1,72 @@
+namespace eQuantic.UI.Sheet;
+
+/// <summary>
+/// What the sheet last copied or cut (#989, 7c): the cells' inputs and where they stood, beside the text the clipboard was
+/// given, which is what the cells SHOW. A paste of that same text is the sheet's own, and writes the inputs it remembers,
+/// each formula with its relative references moved by the distance from its source cell (a copy), or as it was (a cut, which
+/// moves a formula and leaves its text); a paste of any other text is written as it was typed.
+/// <para>
+/// The copy lives as Excel's copy mode does, and the controller ends it where Excel does: Escape, an entry committed or
+/// cancelled, every other edit of the cells (a clear, a fill, Ctrl+Enter, a paste of other text), an insert, a delete, a
+/// move, an undo, a redo, and the next copy. The paste of a copy does not end it, as Excel's copy mode serves more than one
+/// paste; the first paste of a cut spends it, since Excel consumes a cut, and a paste of its text after that does nothing,
+/// as Excel's emptied clipboard does, until a copy, a cut or another edit replaces the memory. After it ends a paste is
+/// text, whatever the clipboard holds. What remains is that the platform clipboard still holds the cut's text, so a paste
+/// of it into another application works.
+/// While it lives, a paste is the sheet's own only when the clipboard's text is the text the copy gave it. What remains is
+/// a copy made in another application of text identical to that, with no action in the sheet between: the platforms'
+/// clipboards tell the page nothing of who wrote them, so the sheet cannot see it and takes that paste for its own.
+/// </para>
+/// </summary>
+internal sealed class SheetCopy
+{
+    private readonly CellRef _origin;
+    private readonly bool _cut;
+
+    public SheetCopy(SheetDocument document, SheetRange source, string text, bool cut)
+    {
+        _origin = source.TopLeft;
+        _cut = cut;
+        Text = text;
+        for (var row = source.TopRow; row <= source.BottomRow; row++)
+        {
+            var line = new List<string>();
+            for (var col = source.LeftCol; col <= source.RightCol; col++) line.Add(document.GetCell(new CellRef(row, col)));
+            Inputs.Add(line);
+        }
+    }
+
+    /// <summary>Whether it is a cut, which Excel consumes with its first paste.</summary>
+    public bool IsCut => _cut;
+
+    /// <summary>Whether a cut has been pasted: the sheet still remembers it, so a paste of its text does nothing.</summary>
+    public bool Consumed { get; private set; }
+
+    /// <summary>Spends a cut with its first paste; a copy is never spent.</summary>
+    public void Consume() => Consumed = _cut;
+
+    /// <summary>The text the clipboard was given.</summary>
+    public string Text { get; }
+
+    /// <summary>The inputs of the copied cells, row by row.</summary>
+    public List<List<string>> Inputs { get; } = new();
+
+    /// <summary>Whether <paramref name="pasted"/> is the text this copy gave the clipboard, as a clipboard hands it back:
+    /// with its line breaks as the platform writes them and a last one it may add.</summary>
+    public bool Matches(string pasted) => Plain(pasted) == Plain(Text);
+
+    /// <summary>What the cell the copy remembers at <paramref name="row"/> and <paramref name="col"/> (counted from its
+    /// first) is written as when pasted into <paramref name="to"/>.</summary>
+    public string Written(SheetDocument document, int row, int col, CellRef to) =>
+        _cut
+            ? Inputs[row][col]
+            : document.Relocated(Inputs[row][col], new CellRef(_origin.Row + row, _origin.Col + col), to);
+
+    private static string Plain(string text)
+    {
+        var plain = text.Replace("\r", "");
+        var end = plain.Length;
+        while (end > 0 && plain[end - 1] == '\n') end--;
+        return plain.Substring(0, end);
+    }
+}

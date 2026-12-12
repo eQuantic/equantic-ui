@@ -29,6 +29,9 @@ internal sealed class UiaTree
     /// <summary>Elements whose node left the tree since the bridge last asked, which COM had been handed.</summary>
     private readonly List<UiaElement> _departed = new();
 
+    /// <summary>The text events <see cref="TakeChanges"/> found, for <see cref="TakeTextEvents"/> (#2180).</summary>
+    private readonly List<(UiaElement Element, int Event)> _textEvents = new();
+
     private List<UiaElement> _elements = new();
     private int _serial;
     private bool _stale = true;
@@ -225,6 +228,20 @@ internal sealed class UiaTree
     /// <summary>Puts the keyboard on the node without running it.</summary>
     public bool LandOn(int id) => Acted(_host.LandOn(id));
 
+    /// <summary>
+    /// Selects a span of a text field, the keyboard put on it first when it is elsewhere (#2180): what the field holds
+    /// stays, and the selection moves, as a phone keyboard moves it (<see cref="PhotonHost.UpdateEditingValue"/>). A
+    /// code surface or a sheet has no editing value, and refuses.
+    /// </summary>
+    public bool SelectText(int id, int anchor, int focus)
+    {
+        if (_host.FocusedId != id && !_host.LandOn(id)) return false;
+        if (_host.EditingValue is not { } value) return false;
+        var length = value.Text.Length;
+        return Acted(_host.UpdateEditingValue(
+            new TextEditingValue(value.Text, Math.Clamp(anchor, 0, length), Math.Clamp(focus, 0, length))));
+    }
+
     private bool Acted(bool done)
     {
         if (done) _acted?.Invoke();
@@ -258,9 +275,27 @@ internal sealed class UiaTree
                 var current = now.Property(property, false);
                 if (old != current) changes.Add(new UiaChange(element, property, old, current));
             }
+            // A field's text and its caret are events of the text pattern, not properties (#2180): a caret that
+            // moved changes no property, and Narrator reads the move from the selection-changed event alone.
+            if (now.Supports(UiaPattern.Text))
+            {
+                if (element.Reported.Value != element.Node.Value) _textEvents.Add((element, UiaCore.TextChangedEvent));
+                if (element.Reported.Selection != element.Node.Selection)
+                    _textEvents.Add((element, UiaCore.TextSelectionChangedEvent));
+            }
             element.Reported = element.Node;
         }
         return changes;
+    }
+
+    /// <summary>The text events the last <see cref="TakeChanges"/> found: a field whose text changed, and one whose
+    /// selection or caret moved (#2180).</summary>
+    public IReadOnlyList<(UiaElement Element, int Event)> TakeTextEvents()
+    {
+        if (_textEvents.Count == 0) return Array.Empty<(UiaElement, int)>();
+        var events = _textEvents.ToArray();
+        _textEvents.Clear();
+        return events;
     }
 
     /// <summary>The element the keyboard moved to since this was last asked, or null when it did not move, or

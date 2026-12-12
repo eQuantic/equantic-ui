@@ -21,7 +21,7 @@
 // directly, tsc meets the engine's modules in another order and reports an inference cycle inside
 // the generated `Element.ts` (TS7023), which nobody may edit by hand. Its classes come through the
 // seam the barrel registers them in (element-engine.ts says why).
-import type { Element } from './runtime-exports';
+import type { Element } from './components/Element';
 import { elementEngine } from './element-engine';
 import type { UiComponent } from '../core/component';
 import type { VisualNode } from './vocabulary';
@@ -134,7 +134,7 @@ export class ElementFrame {
   /**
    * Takes in the positions of a tree built BESIDE the one this frame was made from: an arm the web
    * draws next to the one an adaptive node's position holds, which the C# visitor lowers with no
-   * frame and the browser builds through a structural owner for one render (`lowering.ts`,
+   * frame and the browser builds through a structural owner for one render (`lowering/containers.ts`,
    * `holdArm`), so every component in it still has a position the lowering can ask about.
    */
   include(root: Element): void {

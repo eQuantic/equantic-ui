@@ -59,6 +59,14 @@ public sealed class AppBuildOptions
     public string? ProjectAssetsFile { get; init; }
 
     /// <summary>
+    /// The runtime's manifest (<c>runtime.modules.json</c>, #2196), written by the build that wrote the runtime's set
+    /// (the Server's <c>BundleRuntime</c>): which module of the set exports each name the runtime provides. A module the
+    /// build writes imports each such name from that module, and a name of a twin the manifest lacks is a build error.
+    /// Null imports every name from <c>@equantic/runtime</c>, the one module of a build with no manifest.
+    /// </summary>
+    public string? RuntimeModulesFile { get; init; }
+
+    /// <summary>
     /// The app's assembly name as its project evaluates it (<c>$(AssemblyName)</c>), which a project
     /// file may set apart from its own name. The app's compilation takes it, because it is the name
     /// another assembly knows the app by: a referenced project's <c>InternalsVisibleTo</c> opens its
@@ -89,7 +97,7 @@ public sealed class AppBuildOptions
     private static readonly HashSet<string> ValueOptions = new(StringComparer.Ordinal)
     {
         "--refs", "--ref-sources", "--generated", "--projects", "--project-assets", "--assembly-name", "--bun",
-        "--source-maps", "--sources",
+        "--source-maps", "--sources", "--runtime-modules",
     };
 
     /// <summary>
@@ -179,6 +187,9 @@ public sealed class AppBuildOptions
             // project file may set apart from its own name, and which a referenced project's
             // InternalsVisibleTo names.
             AssemblyName = Value("--assembly-name")?.Trim(),
+            // --runtime-modules <file>: the manifest of the runtime's set, which says where each name the runtime
+            // provides is imported from (#2196).
+            RuntimeModulesFile = Value("--runtime-modules")?.Trim(),
             BunPath = Value("--bun"),
             Serve = serve,
             SourceMaps = sourceMaps.ToLowerInvariant() switch

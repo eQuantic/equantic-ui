@@ -1,1 +1,5 @@
 #nullable enable
+eQuantic.UI.Primitives.CodeSurface.Description.get -> string?
+eQuantic.UI.Primitives.CodeSurface.Description.init -> void
+eQuantic.UI.Primitives.CodeSurface.Invalid.get -> bool
+eQuantic.UI.Primitives.CodeSurface.Invalid.init -> void

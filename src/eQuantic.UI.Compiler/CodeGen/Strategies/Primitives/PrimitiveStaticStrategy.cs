@@ -541,6 +541,10 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
                 // lengths, and orders a null first: `CompareOrdinal("a", "c")` is -2, where a
                 // three-way comparison said -1, and a null compared as nothing at all.
                 "CompareOrdinal" when argCount == 2 => "$eq.text.compare({0}, {1}, 'ordinal')",
+                // Over two ranges (#2223): the runtime's, which clamps a length past the end, orders a null
+                // first before any range is read, and throws ArgumentOutOfRangeException naming the argument
+                // .NET names, in .NET's order.
+                "CompareOrdinal" when argCount == 5 => Eq.StringCompareRangeBy + "({0}, {1}, {2}, {3}, {4}, 'ordinal')",
                 // The intern pool is an allocation concern; the string itself is the answer.
                 "Intern" when argCount == 1 => "{0}",
                 _ => null,

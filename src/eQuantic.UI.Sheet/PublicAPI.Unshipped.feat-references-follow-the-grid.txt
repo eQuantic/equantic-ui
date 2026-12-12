@@ -1,0 +1,2 @@
+#nullable enable
+eQuantic.UI.Sheet.SheetController.MoveRange(eQuantic.UI.Sheet.SheetRange source, eQuantic.UI.Sheet.CellRef to) -> bool

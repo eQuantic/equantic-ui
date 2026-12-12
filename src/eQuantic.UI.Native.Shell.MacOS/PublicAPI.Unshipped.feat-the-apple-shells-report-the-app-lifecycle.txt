@@ -1,0 +1,3 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Shell.MacOS.PhotonWindow.Lifecycle.get -> eQuantic.UI.Primitives.AppLifecycleRelay?
+[EQX0001]eQuantic.UI.Native.Shell.MacOS.PhotonWindow.Lifecycle.set -> void
