@@ -164,16 +164,16 @@ run through the host's lock wrapper, one at a time.
 
 ## 9. Documentation, surface, suites, archive
 
-- [ ] 9.1 The wiki, on a branch named `feat/a-formula-is-written-with-help`: Formulas (editing a formula: the marks,
+- [x] 9.1 The wiki, on a branch named `feat/a-formula-is-written-with-help`: Formulas (editing a formula: the marks,
       Point mode, F4 and ⌘T, completion and the hint in the cell and under the formula bar, `SheetTheme.References` and
-      how the default tones are derived) and the Components page's spreadsheet
-      section, in English, Portuguese (pt-BR), Spanish, French and German, each section under the version mark of the
+      how the default tones are derived) and the spreadsheet's section, which lives on Lists and Data (the Components
+      page only links to it), in English, Portuguese (pt-BR), Spanish, French and German, each section under the version mark of the
       release it ships in
-- [ ] 9.2 `docs/SPREADSHEET-PLAN.md` marks 7d delivered with what was measured; `docs/FLUTTER-PARITY.md`'s
+- [x] 9.2 `docs/SPREADSHEET-PLAN.md` marks 7d delivered with what was measured; `docs/FLUTTER-PARITY.md`'s
       `RawAutocomplete` row names `SheetSurface` beside `CodeSurface`, and the formula bar's `Anchored` listbox as the
       follower for a field whose viewport would clip its list; one ledger entry,
       `docs/ledger/a-formula-is-written-with-help.md`, citing #2210 and #989
-- [ ] 9.3 The public surface: every `PublicAPI.Unshipped.feat-a-formula-is-written-with-help.txt` read as the API
+- [x] 9.3 The public surface: every `PublicAPI.Unshipped.feat-a-formula-is-written-with-help.txt` read as the API
       review; the developer surface unchanged (`DeveloperSurfaceContractTests` green with no regeneration)
 - [ ] 9.4 The full local suites, one at a time under the locks: the runtime, every test project and Conformance; the
       four samples build; `./scripts/check-openspec.sh` green

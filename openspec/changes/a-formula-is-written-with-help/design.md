@@ -450,7 +450,9 @@ Excel for the web is Microsoft 365 in en-US, driven in Chrome on 2026-12-12.
 
 ## Migration Plan
 
-None for an app: `ISheetEntryAssist` never shipped, and its only implementation is the package's. An app that
+`ISheetEntryAssist` shipped in 0.3.0-preview.1, so its reshaping is a break of the contract surface, declared as
+`*REMOVED*` lines beside the new members in the Sheet's per-branch API file and listed in the next release's notes. Its
+only implementation is the package's, so an app that only passes `new FormulaCalculator()` meets nothing. An app that
 implemented `ISheetCalculator` and answered `Assist` with its own (none in this repository) drops `Language`, drops
 `References`' `cell`, and takes the caret and the selection as `CodePosition` and `CodeRange`.
 
