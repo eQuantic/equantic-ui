@@ -4,7 +4,7 @@
 
 `Button`'s `leading`, `IconButton`'s `icon` and `selectedIcon` (in place of `glyph` and `SelectedGlyph`), `TextInput`'s
 and `FormInput`'s `leading`, `CultureSwitcher`'s `icon` and `SwipeableRow`'s `actionIcon` SHALL each take a
-`VisualNode` as a parameter of the component's constructor, read back through a property with no setter, and the
+`VisualNode` as a parameter of the component's constructor, read back through a property with no public setter, and the
 factories that mirror those constructors SHALL take it too. Each component SHALL state, on the box around the
 node, the icon size and the colour it gave the glyph the member took, so an `Icon` that names no size and no colour
 SHALL be drawn as that glyph was drawn, and a node that names its own SHALL keep it.

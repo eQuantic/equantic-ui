@@ -22,7 +22,7 @@ its glyph.
 ## What Changes
 
 - **A glyph slot is a node, handed to the constructor.** Each of the seven takes a `VisualNode` as a parameter of its
-  component's constructor, which the factory mirrors, read back through a property with no setter: `IconButton`'s
+  component's constructor, which the factory mirrors, read back through a property with no public setter: `IconButton`'s
   `icon` and `SwipeableRow`'s `actionIcon` stay required, and the other five are optional.
   This is the shape #2122 settles for every knob, so the members this change touches take it now rather than an
   `init` property that #2142 and #2143 would move again:

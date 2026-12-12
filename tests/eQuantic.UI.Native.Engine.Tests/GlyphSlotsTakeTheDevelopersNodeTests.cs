@@ -201,6 +201,51 @@ public class GlyphSlotsTakeTheDevelopersNodeTests
         HtmlOf(Built(false)).Should().Contain("Lead");
     }
 
+    /// <summary>Where a word stands, laid out on Photon and written on the web, so that one before another reads the
+    /// same way on both targets.</summary>
+    private static (float X, int Index) Placed(VisualNode root, string words)
+    {
+        var laid = Walk(Laid(root)).Single(node => node.Source is Text text && text.PlainContent == words);
+        return (laid.Bounds.X, HtmlOf(root).IndexOf(words, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ACultureSwitcher_HandsItsIconToItsMenuButton_BeforeTheLanguage_OnBothTargets()
+    {
+        // The icon was the button's Leading through an initializer, and moved into its constructor: a switcher that
+        // stopped handing it on would draw its menu with no mark and say nothing.
+        CultureSwitcher Built(VisualNode? icon) =>
+            new([new CultureOption("en", "English"), new CultureOption("pt-BR", "Português")], icon: icon)
+            {
+                Shape = CultureSwitcherShape.Menu,
+            };
+
+        var mark = Placed(Built(new Text("Globe")), "Globe");
+        var language = Placed(Built(new Text("Globe")), "English");
+        mark.X.Should().BeLessThan(language.X, "the switcher's icon leads its menu button, on Photon");
+        mark.Index.Should().BeGreaterThanOrEqualTo(0).And.BeLessThan(language.Index, "and on the web");
+
+        HtmlOf(Built(null)).Should().NotContain("Globe").And.Contain("English");
+    }
+
+    [Fact]
+    public void AFormField_HandsItsLeadingNodeToItsField_BeforeTheEntry_OnBothTargets()
+    {
+        var form = new FormController();
+        form.Add("phone");
+        var field = new FormInput(form, "phone", "Phone", leading: new Text("+55"));
+
+        var laid = Walk(Laid(field)).ToArray();
+        laid.Single(node => node.Source is Text { PlainContent: "+55" }).Bounds.X
+            .Should().BeLessThan(laid.Single(node => node.Source is TextEntry).Bounds.X,
+                "the form field hands its leading node to the field it builds, which draws it before the entry");
+
+        var html = HtmlOf(field);
+        html.IndexOf("+55", StringComparison.Ordinal).Should().BeGreaterThanOrEqualTo(0);
+        html.IndexOf("<input", StringComparison.Ordinal).Should().BeGreaterThan(html.IndexOf("+55", StringComparison.Ordinal),
+            "and the server writes it before the entry");
+    }
+
     [Fact]
     public void AFieldLedByARow_DrawsTheRowBeforeTheEntry_OnBothTargets()
     {
