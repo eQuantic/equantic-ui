@@ -17,16 +17,20 @@ export class ListDetail extends StatelessComponent {
     declare twoPaneFrom: number;
     declare style: any;
 
-    constructor(list?: any, detail: any = null, onBack: any = null, style: any = null, props?: any) {
+    constructor(list?: any, detail: any = null, listTitle: any = null, title: any = null, onBack: any = null, style: any = null, props?: any) {
         super();
         if (list !== undefined) this.list = list;
         if (detail !== undefined) this.detail = detail;
+        if (listTitle !== undefined) this.listTitle = listTitle;
+        if (title !== undefined) this.title = title;
         if (onBack !== undefined) this.onBack = onBack;
         if (style !== undefined) this.style = style;
         if (this.listWidth === undefined) this.listWidth = 360;
         if (this.twoPaneFrom === undefined) this.twoPaneFrom = 840;
         this.list = list;
         this.detail = detail;
+        this.listTitle = listTitle;
+        this.title = title;
         this.onBack = onBack;
         this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
