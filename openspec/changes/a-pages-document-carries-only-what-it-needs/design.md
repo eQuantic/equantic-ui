@@ -39,19 +39,24 @@ for itself is the markup and the state that only it has.
    rules that outrank an atomic class today (`.eq-pressable [disabled]`, `.eq-overlay-passthrough .eq-pressable`)
    outrank it the same way. Both twins write the class in the same place of the attribute, so hydration compares
    equal.
-6. **The budget is per route of the dashboard, a file each.** The sample is hosted in-process from its own `Program`
+6. **What every layout box declares is one class, first of the theme's class rules.** Every Box, Row and Column
+   declared `box-sizing: border-box`, and every one that paints `pointer-events: auto`, as two atomic classes (11,014
+   elements of `/grid` each). Dropping them where they change nothing was the other road, and it needs the ancestors:
+   `pointer-events` inherits, and a component's subtree is lowered on the client without the rows above it. A class
+   the kind carries needs nothing but the kind: `.eq-box { box-sizing: border-box; pointer-events: auto; }`, written
+   first of the theme's class rules, at a class's specificity, so every rule after it and every atomic class (a
+   transparent box's or row's `pointer-events: none` among them) outranks it, as they outranked nothing before only
+   because they never met. Both twins write the class first in the attribute, so hydration compares equal.
+7. **The budget is per route of the dashboard, a file each.** The sample is hosted in-process from its own `Program`
    (`DashboardSite`), so the measurement is the document that goes over the wire; asked in English, so the machine's
    culture does not decide its size. One file per route, so two pull requests changing two pages do not conflict on one
    record (the served runtime's budget moved to files per change for the same reason, #1922).
 
 ## What is left, measured
 
-- **The markup's atomic classes.** On `/grid` every box still names `box-sizing:border-box` and `pointer-events:auto`
-  (11,014 elements each). Dropping either where it changes nothing needs both twins to decide it at the same point of
-  the walk (the C# realizer atomizes in a post-pass, the TypeScript twin as it creates elements and merges later), and
-  `pointer-events` depends on the ancestors a component's subtree does not see. One class per distinct set of
-  declarations would save 687,246 bytes on `/grid`, and changes the atomic engine both twins and 108 runtime specs
-  read. Both belong to a change of their own.
+- **The markup's atomic classes.** One class per distinct set of declarations, rather than one per declaration, would
+  save about 687,000 bytes more on `/grid`, and changes the atomic engine both twins and 108 runtime specs read: a
+  change of its own.
 - **The grid's wrappers.** The table lowers each cell to a `div` around its content, where Blazor writes a `td`.
 - **The culture data** of a named culture (9,230 bytes in `en-PT`).
 - **The hydration payload** of `/grid` (82,483 bytes) carries each row's computed `Total`, which the twin recomputes;

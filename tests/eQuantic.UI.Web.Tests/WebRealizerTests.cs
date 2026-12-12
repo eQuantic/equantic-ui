@@ -36,7 +36,8 @@ public class WebRealizerTests
         var node = Render(box);
         node.Tag.Should().Be("div");
         var style = node.Attributes["style"]!;
-        style.Should().Contain("box-sizing: border-box", "Photon borders are inside — border-box is the parity contract");
+        node.Attributes["class"].Should().Be("eq-box",
+            "Photon borders are inside — border-box is the parity contract, stated by the layout box's class (#2283)");
         style.Should().Contain("width: 120px");
         style.Should().Contain("height: 40px");
         style.Should().Contain("padding: 0 16px 0 16px");
@@ -64,10 +65,12 @@ public class WebRealizerTests
         Render(box).Attributes["style"].Should().Be(
             "flex-shrink: 0; width: 120px; height: 40px; padding: 0 16px 0 16px; " +
             "background-color: var(--eq-on-more, light-dark(#0050a0, #76baff)) var(--eq-on-std, light-dark(#0050a0, #aed5fe)); " +
-            "border: 1px solid var(--eq-on-more, light-dark(#c9ced6, #4c5664)) var(--eq-on-std, light-dark(#6d7178, #768190)); border-radius: 10px; " +
-            // A box that PAINTS is a hit target and says so, because a transparent row above it
-            // now carries `pointer-events: none` and that inherits (Flutter's hitTestSelf rule).
-            "pointer-events: auto; box-sizing: border-box");
+            "border: 1px solid var(--eq-on-more, light-dark(#c9ced6, #4c5664)) var(--eq-on-std, light-dark(#6d7178, #768190)); border-radius: 10px");
+        // A box that PAINTS is a hit target and says so, because a transparent row above it carries
+        // `pointer-events: none` and that inherits (Flutter's hitTestSelf rule); and its borders draw inside
+        // its bounds. Both by the class every layout box carries, stated once in the theme's stylesheet (#2283).
+        Render(box).Attributes["class"].Should().Be("eq-box");
+        ThemeStylesheet.Generate(Theme).Should().Contain("\n.eq-box { box-sizing: border-box; pointer-events: auto; }");
     }
 
     /// <summary>

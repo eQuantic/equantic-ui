@@ -392,7 +392,10 @@ public class WriteOncePageSsrTests
         result.Html.Should().NotContain("style=\"box-sizing", "regular declarations never stay inline");
         var css = AtomicCss(result);
         css.Should().Contain("background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))");
-        css.Should().Contain("box-sizing:border-box");
+        // border-box is what every layout box declares, by the class each carries, stated once in the theme's
+        // stylesheet the page links rather than as an atomic rule of every page's (#2283).
+        css.Should().NotContain("box-sizing");
+        result.Html.Should().Contain("class=\"eq-box ");
     }
 
     [Fact]

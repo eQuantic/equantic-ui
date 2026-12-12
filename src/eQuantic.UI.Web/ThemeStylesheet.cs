@@ -169,6 +169,11 @@ public static class ThemeStylesheet
         css.AppendLine("::placeholder { color: var(--eq-color-placeholder); opacity: 1; }");
         // The placeholder a page shows until its module mounts, when the server did not render it
         // (the shell's and boot.ts's): centred in the frame, as the shell's base block styled it.
+        // What every layout box declares (a Box, a Row, a Column), stated once by the class each carries rather than
+        // as two atomic classes on each (#2283): its borders draw inside its bounds, as Photon's do, and it is a target.
+        // FIRST of the classes, and at a class's specificity, so every rule below and every atomic class outranks it,
+        // as a box that paints nothing does with its `pointer-events: none`.
+        css.AppendLine($".{WebLoweringVisitor.LayoutBox} {{ box-sizing: border-box; pointer-events: auto; }}");
         css.AppendLine(".eq-loading { display: flex; justify-content: center; align-items: center; height: 100vh; font-size: 1.5rem; }");
         // The page's own scrollbars only when the theme has an opinion on them. `scrollbar-color` is
         // inherited by every element, and Chromium ignores `::-webkit-scrollbar` wherever it is set,

@@ -496,6 +496,10 @@ function paintsNothing(box: BoxNode): boolean {
 /** A builder's box: one that fills on both axes and holds nothing else (C# `UnbuiltBuilder`). */
 export const BUILDER_BOX_STYLE = { width: { kind: 'fill', value: 0 }, height: { kind: 'fill', value: 0 } } as BoxStyleValue;
 
+/** The class every layout box carries, a Box and a Row or Column alike, whose rule in the theme's stylesheet says
+ * `box-sizing: border-box` and `pointer-events: auto` (#2283); the C# twin is `WebLoweringVisitor.LayoutBox`. */
+export const LAYOUT_BOX = 'eq-box';
+
 export function lowerBox(box: BoxNode, context: LoweringContext, path: string, extra?: StyleEntries): HtmlNode {
   const style = box.style ?? ({} as BoxStyleValue);
   // A CAP with no decided height bounds the child (the C# twin, CapsItsChild): as a flex column, a
@@ -504,7 +508,6 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // and nothing scrolled (defect 4 of docs/CODE-EDITOR-PLAN.md).
   const caps = capsItsChild(box);
   const entries: Record<string, string | undefined> = {
-    'box-sizing': 'border-box',
     display: caps ? 'flex' : undefined,
     'flex-direction': caps ? 'column' : undefined,
     width: sizeValue(style.width),
@@ -582,7 +585,8 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     // (child counts feed `> :first-child` mechanics); only its ability to be a target goes.
     // The other half the rule above makes necessary: a box that DOES paint says it is a target,
     // because `none` inherits and any row above it may now be carrying it.
-    'pointer-events': paintsNothing(box) ? 'none' : 'auto',
+    // A box that paints is a target by its layout box class; one that paints nothing outranks it (#2283).
+    'pointer-events': paintsNothing(box) ? 'none' : undefined,
   };
 
   // ELEVATION DECIDES WHAT IS ON TOP, not just how deep the shadow is (C# twin). A raised surface
@@ -608,6 +612,8 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // What a caller places the box with beside its look: a custom layout's room and its children's boxes (#1556).
   if (extra) Object.assign(entries, extra);
   const result = element('div', entries);
+  // border-box and a target, by the class every layout box carries (C# twin, WebLoweringVisitor.LayoutBox, #2283).
+  prependClass(result, LAYOUT_BOX);
 
   // Inside an enabled control the hover is the control's (C# twin, #614).
   if (style.hover && !(walkState.simulatedState & SIMULATED_HOVERED))
@@ -668,7 +674,6 @@ function stretchesChildHeight(box: BoxNode): boolean {
 export function lowerFlex(flex: FlexNodeValue, context: LoweringContext, path: string): HtmlNode {
   const horizontal = flex.nodeKind === 'row';
   const result = element('div', {
-    'box-sizing': 'border-box',
     display: 'flex',
     'flex-direction': horizontal ? 'row' : 'column',
     // Spec S3 wrap mirror: "row-gap column-gap" in the stacking order of the container's axis.
@@ -691,12 +696,14 @@ export function lowerFlex(flex: FlexNodeValue, context: LoweringContext, path: s
     // draws or not, which is why a transparent full-width band swallowed clicks meant for what
     // was behind it. Verified in a browser, not only in a fixture: the same empty point in the
     // same row hits the row before this and passes through after.
-    'pointer-events': flex.background ? 'auto' : 'none',
+    'pointer-events': flex.background ? undefined : 'none',
     'border-radius':
       flex.cornerRadius && !isZeroRadii(flex.cornerRadius)
         ? radiusValue(flex.cornerRadius)
         : undefined,
   });
+  // border-box, and a target when it paints, by the layout box's class, as a Box (C# twin, #2283).
+  prependClass(result, LAYOUT_BOX);
 
   const item = (child: VisualNodeValue, childPath: string) =>
     lowerFlexItem(child, context, horizontal, childPath);

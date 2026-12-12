@@ -21,6 +21,9 @@
 - [x] 3.3 `eq-press` on every pressable, in the web realizer and its TypeScript twin, with its rule in the theme's
       stylesheet; the parity fixtures regenerated with the diff read
 
+- [x] 3.4 `eq-box` on every Box, Row and Column, in the web realizer and its TypeScript twin, with its rule first of
+      the theme's class rules; the parity fixture regenerated with only that swap in it
+
 ## 4. The guard
 
 - [x] 4.1 `DocumentBudgetTests`: every route of the dashboard held to its record, one file per route,

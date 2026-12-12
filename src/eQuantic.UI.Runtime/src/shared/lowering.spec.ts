@@ -125,8 +125,10 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
     expect(node.tag).toBe('div');
     // CROSS-PIN: this literal is asserted verbatim by WebRealizerTests.Box_ExactStyleString_CrossPin.
     expect(effectiveStyle(node)).toBe(
-      'background-color: light-dark(#0050a0, #76baff); border-radius: 10px; border: 1px solid light-dark(#c9ced6, #4c5664); box-sizing: border-box; flex-shrink: 0; height: 40px; padding: 0 16px 0 16px; pointer-events: auto; width: 120px',
+      'background-color: light-dark(#0050a0, #76baff); border-radius: 10px; border: 1px solid light-dark(#c9ced6, #4c5664); flex-shrink: 0; height: 40px; padding: 0 16px 0 16px; width: 120px',
     );
+    // border-box and a target by the layout box's class, whose rule the theme's stylesheet states once (#2283).
+    expect(node.attributes['class']?.split(' ')[0]).toBe('eq-box');
   });
 
   it('Row lowers to flex with spec defaults (cross center) and gap', () => {

@@ -31,6 +31,10 @@ classes for one reset of the user agent's button.
   stylesheet neutralizes the user agent's button (padding, background, border, font, colour, alignment and
   pointer-events), and an enabled one takes `cursor: pointer` from `eq-pressable`, on the web realizer and on its
   TypeScript twin alike, instead of seven atomic classes each.
+- **What every layout box declares is one class.** Every `Box`, `Row` and `Column` carries `eq-box`, whose rule,
+  first of the theme's class rules, says `box-sizing: border-box` and `pointer-events: auto`, on both web producers,
+  instead of two atomic classes each; a box that paints nothing keeps its atomic `pointer-events: none`, which
+  outranks the rule.
 - **A budget per document.** Every route of the dashboard sample has its document's bytes recorded under
   `tests/eQuantic.UI.Server.Tests/Budgets/documents/`, one file per route, and `DocumentBudgetTests` fails when a
   document grows past its record by more than 1%, or shrinks by more than 5% without the record following it;
@@ -52,7 +56,8 @@ None.
 - `content-security`: the nonce is written only under a policy.
 - `document-theme`: the head links the shell's stylesheet before the app's CSS; Photon's theme crosses no data.
 - `page-culture`: the invariant culture's format is not sent.
-- `interaction-states`: a control's reset of the user agent's button is one class.
+- `interaction-states`: a control's reset of the user agent's button is one class, and so is what every layout box
+  declares.
 
 ## Impact
 
@@ -60,8 +65,8 @@ None.
   realizer (`WebLoweringVisitor.Interaction`, `ThemeStylesheet`) and the runtime's lowering (`interaction.ts`). eqc,
   Photon, the SDKs and the templates are not reached.
 - The public surface does not move (`PublicAPI.*.txt` unchanged); the developer surface does not either.
-- The served runtime shrinks by a few bytes (the pressable's seven declarations are gone from its lowering), recorded
-  as this change's delta.
+- The served runtime shrinks by a few bytes (the pressable's seven declarations and the layout boxes' two are gone from
+  its lowering), recorded as this change's delta.
 - No break. A page's stylesheet is now a file the browser fetches: an app whose own policy is written outside the
   SDK's and admits styles by hash only would have to admit `'self'` for it; the SDK's own policy admits it by nonce.
 
