@@ -72,7 +72,7 @@ public class FieldGuideSemanticsTests
         var stops = OnTheWeb();
 
         // The plausible wrong tree draws a toolbar title and a flexible title, each a heading, and has two.
-        Headings(stops, 1).Should().Equal(FieldGuide.Title, "a screen has one level one, and the bar is what names it");
+        Headings(stops, 1).Should().Equal([FieldGuide.Title], "a screen has one level one, and the bar is what names it");
     }
 
     [Theory]
@@ -85,51 +85,52 @@ public class FieldGuideSemanticsTests
         var stops = Read(Open(offset));
 
         // Fully expanded, half collapsed, fully collapsed, and long after: the same single heading.
-        Headings(stops, 1).Should().Equal(FieldGuide.Title);
+        Headings(stops, 1).Should().Equal([FieldGuide.Title]);
     }
 
     // ---- the reading order -------------------------------------------------------------------------
 
     /// <summary>The bar, then each section's header before its rows: the names of <paramref name="stops"/> in the order
     /// they are read, with the headers at level two.</summary>
-    private static void AssertReadingOrder(IReadOnlyList<Stop> stops)
+    private static void AssertReadingOrder(IReadOnlyList<Stop> stops, int sections)
     {
         var names = stops.Select(stop => stop.Name).ToList();
         int At(string name) => names.IndexOf(name);
 
-        var first = FieldGuide.Families[0];
+        // The first section built: a far section builds nothing, so a view scrolled into the later ones has no first.
+        var first = FieldGuide.Families.Select(At).First(at => at >= 0);
         foreach (var bar in new[] { FieldGuide.Title, FieldGuide.BackLabel, FieldGuide.SearchLabel })
-            At(bar).Should().BeInRange(0, At(first) - 1, $"the bar's {bar} is read before the first section's header");
+            At(bar).Should().BeInRange(0, first - 1, $"the bar's {bar} is read before the first section's header");
 
         var built = 0;
         for (var family = 0; family < FieldGuide.Families.Count; family++)
         {
             var header = At(FieldGuide.Families[family]);
-            if (header < 0) break;
+            if (header < 0) continue;
             built++;
             stops[header].HeadingLevel.Should().Be(2, "a section's header is a level two under the screen's level one");
-            var next = family + 1 < FieldGuide.Families.Count ? At(FieldGuide.Families[family + 1]) : names.Count;
-            if (next < 0) next = names.Count;
+            // The next section that is built ends this one; the last built one ends with the reading.
+            var next = FieldGuide.Families.Skip(family + 1).Select(At).Where(at => at >= 0).DefaultIfEmpty(names.Count).First();
             for (var row = 0; row < FieldGuide.RowsIn(family); row++)
             {
                 var at = At(FieldGuide.NameOf(family, row));
-                if (at < 0) break;
+                if (at < 0) continue;
                 at.Should().BeInRange(header + 1, next - 1,
                     $"{FieldGuide.NameOf(family, row)} is read after {FieldGuide.Families[family]}'s header and before the next section");
             }
         }
 
-        built.Should().BeGreaterThan(1, "the first frame builds the viewport and its overscan, more than one section");
+        built.Should().BeGreaterThanOrEqualTo(sections, "the view builds the sections its viewport and its overscan reach");
     }
 
     [Fact]
-    public void OnTheWeb_TheReadingOrderIsTheBar_ThenEachSectionsHeaderBeforeItsRows() => AssertReadingOrder(OnTheWeb());
+    public void OnTheWeb_TheReadingOrderIsTheBar_ThenEachSectionsHeaderBeforeItsRows() => AssertReadingOrder(OnTheWeb(), 2);
 
     [Theory]
-    [InlineData(0f)]
-    [InlineData(1000f)]
-    public void OnPhoton_TheReadingOrderIsTheBar_ThenEachSectionsHeaderBeforeItsRows(float offset) =>
-        AssertReadingOrder(Read(Open(offset)));
+    [InlineData(0f, 2)]
+    [InlineData(1000f, 1)]
+    public void OnPhoton_TheReadingOrderIsTheBar_ThenEachSectionsHeaderBeforeItsRows(float offset, int sections) =>
+        AssertReadingOrder(Read(Open(offset)), sections);
 
     // ---- a header that has left its place ----------------------------------------------------------
 

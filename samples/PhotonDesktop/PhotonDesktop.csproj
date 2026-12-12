@@ -24,6 +24,9 @@
         <!-- Cura's azulejo (#1938), written once: the dashboard transpiles this file for its /azulejo page and this
              app compiles the same file, so both targets draw one tree. MSBuild's own way to compile a file twice. -->
         <Compile Include="../DefaultUIDashboard/Screens/Azulejo.cs" Link="Studio/Azulejo.cs" />
+        <!-- The field guide (#1558), written once the same way: the dashboard serves it at /field-guide and the Studio's
+             gallery draws the same component, an app bar that collapses into its toolbar over sections whose headers pin. -->
+        <Compile Include="../DefaultUIDashboard/Screens/FieldGuide.cs" Link="Studio/FieldGuide.cs" />
     </ItemGroup>
 
     <Import Project="../../src/eQuantic.UI.Sdk.Native/Sdk/Sdk.targets" />

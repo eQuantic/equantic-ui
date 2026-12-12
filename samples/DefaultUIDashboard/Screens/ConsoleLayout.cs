@@ -77,6 +77,9 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
         new(Icons.Heart, "Gestures", "/gestures"),
         // A page that frames this app under another origin, and talks to it both ways.
         new(Icons.Copy, "Frames", "/frames"),
+        // An app bar that collapses into a pinned toolbar over a cover, and sections whose headers pin under it: slivers
+        // in a scroll view, written once for this page and the Studio's gallery (#1558).
+        new(Icons.Menu, "Field guide", "/field-guide"),
     ];
 
     /// <summary>Whether the compact drawer is up. The layout's, so a navigation keeps it.</summary>

@@ -30,6 +30,7 @@ public enum GallerySection
     Device = 14,
     Culture = 15,
     Layout = 16,
+    FieldGuide = 17,
 }
 
 /// <summary>
@@ -67,6 +68,7 @@ public static partial class Gallery
         GallerySection.Week => "Week",
         GallerySection.Culture => "Language",
         GallerySection.Layout => "Custom layout",
+        GallerySection.FieldGuide => "Field guide",
         _ => "Device",
     };
 
@@ -80,7 +82,7 @@ public static partial class Gallery
             or GallerySection.Board or GallerySection.Week => "Data display",
         GallerySection.Navigation => "Navigation",
         GallerySection.Feedback or GallerySection.Overlays => "Feedback",
-        GallerySection.Layout => "Layout",
+        GallerySection.Layout or GallerySection.FieldGuide => "Layout",
         _ => "Device",   // Language belongs here too: what the MACHINE says, taken as a service.
     };
 
@@ -126,6 +128,8 @@ public static partial class Gallery
             "Two cultures in one window: resx strings and .NET formats, switched without a reload.",
         GallerySection.Layout =>
             "Children laid out by a delegate written in C#: a masonry grid and a radial menu, the web's own layout too.",
+        GallerySection.FieldGuide =>
+            "A bar that collapses into a pinned toolbar and sections whose headers pin under it: one file, the web's /field-guide too.",
         _ => "What the DEVICE can do, taken through a constructor like any other dependency.",
     };
 
@@ -147,6 +151,7 @@ public static partial class Gallery
         GallerySection.Week => Icons.Table,
         GallerySection.Culture => Icons.Mail,
         GallerySection.Layout => Icons.Table,
+        GallerySection.FieldGuide => Icons.Menu,
         _ => Icons.Person,
     };
 
@@ -169,6 +174,7 @@ public static partial class Gallery
         GallerySection.Week => 2,
         GallerySection.Culture => 2,
         GallerySection.Layout => 2,
+        GallerySection.FieldGuide => 2,
         _ => 6,
     };
 
@@ -192,6 +198,7 @@ public static partial class Gallery
         GallerySection.Week => Week(theme, state, mutate),
         GallerySection.Culture => Culture(theme, state),
         GallerySection.Layout => CustomLayouts(theme),
+        GallerySection.FieldGuide => FieldGuideSection(theme),
         _ => Device(theme, state, mutate),
     };
 
