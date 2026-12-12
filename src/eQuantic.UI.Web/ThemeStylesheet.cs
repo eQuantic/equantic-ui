@@ -167,7 +167,9 @@ public static class ThemeStylesheet
         // face variables on its child's own element, which carries this class. The variables reach every mono
         // class, mono run and named face below, which read them where they are used; `font-family` itself
         // does not, since it inherits as a COMPUTED value, resolved at the body, so the scope says it again.
-        // At zero specificity: a text's own face, a role's and a field's `inherit` all outrank it, in any order.
+        // At zero specificity: a text's own face and a role's outrank it, in any order. A field stands inside its
+        // `.eq-field` shell, which takes the scope, so its `inherit` reads the scope's face; a pressable that is
+        // the scope's own element is the one exception, said after the pressable's reset below.
         css.AppendLine($":where(.{WebLoweringVisitor.FaceScope}) {{ font-family: {TokenCss.SansStack}; }}");
         css.AppendLine(theme.OnSelection is null
             ? "::selection { background: var(--eq-color-selection); }"
@@ -250,6 +252,10 @@ public static class ThemeStylesheet
         // which a control, a target by definition, refuses.
         css.AppendLine($".{WebLoweringVisitor.PressableReset} {{ padding: 0; background: none; border: none; font-family: inherit; "
             + "color: inherit; text-align: start; pointer-events: auto; }");
+        // A pressable that IS a section's own element (#2300): its reset's `inherit` took the face from outside
+        // the section, for the button and every label in it. At the reset's own weight and after it, so the scope's
+        // face wins there, and a text's own face and an atomic class, both later, still outrank it.
+        css.AppendLine($".{WebLoweringVisitor.PressableReset}:where(.{WebLoweringVisitor.FaceScope}) {{ font-family: {TokenCss.SansStack}; }}");
         // Only an enabled control is pointed at as one.
         css.AppendLine(".eq-pressable { cursor: pointer; }");
         css.AppendLine(".eq-pressable { -webkit-tap-highlight-color: transparent; }");

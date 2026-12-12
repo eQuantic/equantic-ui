@@ -165,6 +165,164 @@ public class SubtreeThemeFacesTests
         none.Should().BeEmpty();
     }
 
+    /// <summary>
+    /// The face the browser computes for a section whose child is itself a control, a field or a text, read off the
+    /// real theme stylesheet and the render's atomic sheet by <see cref="ComputedFace"/>: happy-dom, where the runtime's
+    /// specs run, is never handed the C# stylesheet. A pressable's reset (<c>.eq-press { font-family: inherit }</c>) on
+    /// the scope's own element outranked the zero-specificity scope rule, so a Button that WAS the section's child took
+    /// the face from outside the section (review of #2315). A field is wrapped in its <c>.eq-field</c> shell, which takes
+    /// the scope, so its own <c>inherit</c> reads the section's face. A mono text's own face still outranks the scope.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASectionWhoseChildIsAButton_IsDrawnInItsFaces(bool framed)
+    {
+        var (button, css, _) = Lower(new Theme(SubtreeFacesTheme.Section(App), new eQuantic.UI.Components.Button("Buy")), framed);
+
+        Classes(button).Should().Contain(["eq-face-scope", "eq-press"], "the button is the section's own element");
+        ComputedFace(button, Find(button, "Buy"), css).Should().Be("Fraunces", "the label is set in the section's face");
+    }
+
+    /// <inheritdoc cref="ASectionWhoseChildIsAButton_IsDrawnInItsFaces"/>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASectionWhoseChildIsAField_IsDrawnInItsFaces(bool framed)
+    {
+        var (field, css, _) = Lower(new Theme(SubtreeFacesTheme.Section(App), new TextEntry("ana", _ => { })), framed);
+
+        Classes(field).Should().Contain(["eq-face-scope", "eq-field"], "the field's shell is the section's own element");
+        ComputedFace(field, Find(field, "eq-entry"), css).Should().Be("Fraunces", "the field inherits the shell's face");
+    }
+
+    /// <inheritdoc cref="ASectionWhoseChildIsAButton_IsDrawnInItsFaces"/>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASectionWhoseChildIsAMonoText_KeepsTheTextsOwnFace(bool framed)
+    {
+        var (code, css, _) = Lower(new Theme(SubtreeFacesTheme.Section(App), new Text("let x = 1;") { Mono = true }), framed);
+
+        ComputedFace(code, code, css).Should().Be("Victor Mono", "a text's own face outranks the scope");
+    }
+
+    /// <summary>
+    /// The first family of the <c>font-family</c> the browser computes for <paramref name="target"/>, a node of
+    /// <paramref name="root"/>'s tree: the theme's stylesheet, then the render's atomic sheet, cascaded over the rules a
+    /// node's classes select (a class, a compound of classes, and <c>:where(…)</c> of either, which weighs nothing), the
+    /// later rule winning a tie; <c>inherit</c> or no rule takes the parent's, and the root's parent is the body. A
+    /// <c>var(--eq-font-family, …)</c> or <c>var(--eq-font-mono, …)</c> reads the variable where the declaration applies:
+    /// the nearest node whose atomic classes declare it, else the theme's <c>:root</c>.
+    /// </summary>
+    private static string ComputedFace(HtmlNode root, HtmlNode target, string atomicCss)
+    {
+        var rules = Rules(ThemeStylesheet.Generate(App)).Concat(Rules(atomicCss)).ToList();
+        var path = PathTo(root, target)!;
+        return First(Computed(path.Count - 1));
+
+        string Computed(int at)
+        {
+            if (at < 0) return Resolve("var(--eq-font-family, system-ui, -apple-system, sans-serif)", -1);
+            var classes = Classes(path[at]).ToHashSet();
+            var winner = rules.Select((rule, order) => (rule, order))
+                .Where(entry => entry.rule.Declarations.ContainsKey("font-family") && entry.rule.Selectors.Any(selector => Matches(selector, classes)))
+                .OrderBy(entry => entry.rule.Selectors.Where(selector => Matches(selector, classes)).Max(Specificity)).ThenBy(entry => entry.order)
+                .Select(entry => entry.rule.Declarations["font-family"]).LastOrDefault();
+            return winner is null or "inherit" ? Computed(at - 1) : Resolve(winner, at);
+        }
+
+        string Resolve(string value, int at)
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(value, @"var\((--eq-font-(?:family|mono)), [^)]*\)");
+            return match.Success ? value.Replace(match.Value, Variable(match.Groups[1].Value, at)) : value;
+        }
+
+        string Variable(string name, int at)
+        {
+            for (var node = at; node >= 0; node--)
+            {
+                var classes = Classes(path[node]).ToHashSet();
+                foreach (var rule in rules)
+                    if (rule.Declarations.TryGetValue(name, out var value) && rule.Selectors.Any(selector => Matches(selector, classes)))
+                        return value;
+            }
+            return TokenCss.FaceVariable(FaceName.Usable(name == "--eq-font-mono" ? App.MonoFamily?.Name : App.TextFamily?.Name),
+                mono: name == "--eq-font-mono");
+        }
+
+        static string First(string families) => families.Split(',')[0].Trim().Trim('"');
+    }
+
+    /// <summary>The top-level rules of <paramref name="css"/>, an at-rule's block skipped whole.</summary>
+    private static IEnumerable<(string[] Selectors, Dictionary<string, string> Declarations)> Rules(string css)
+    {
+        var at = 0;
+        while (at < css.Length)
+        {
+            var open = css.IndexOf('{', at);
+            if (open < 0) yield break;
+            var selector = css[at..open].Trim();
+            var depth = 0;
+            var close = open;
+            for (; close < css.Length; close++)
+            {
+                if (css[close] == '{') depth++;
+                else if (css[close] == '}' && --depth == 0) break;
+            }
+            if (!selector.StartsWith('@'))
+            {
+                var declarations = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (var declaration in css[(open + 1)..close].Split(';'))
+                {
+                    var colon = declaration.IndexOf(':');
+                    if (colon > 0) declarations[declaration[..colon].Trim()] = declaration[(colon + 1)..].Trim();
+                }
+                yield return (selector.Split(',').Select(part => part.Trim()).ToArray(), declarations);
+            }
+            at = close + 1;
+        }
+    }
+
+    /// <summary>Whether <paramref name="selector"/>, classes and <c>:where</c> of classes only, selects a node of
+    /// <paramref name="classes"/>.</summary>
+    private static bool Matches(string selector, HashSet<string> classes)
+    {
+        var bare = System.Text.RegularExpressions.Regex.Replace(selector, @":where\(([^)]*)\)", "$1");
+        return System.Text.RegularExpressions.Regex.IsMatch(bare, @"^(\.[A-Za-z0-9_-]+)+$")
+            && bare.Split('.', StringSplitOptions.RemoveEmptyEntries).All(classes.Contains);
+    }
+
+    /// <summary>The classes a selector counts: those outside a <c>:where</c>.</summary>
+    private static int Specificity(string selector) =>
+        System.Text.RegularExpressions.Regex.Replace(selector, @":where\([^)]*\)", "").Count(character => character == '.');
+
+    /// <summary>The nodes from <paramref name="root"/> down to <paramref name="target"/>, or null.</summary>
+    private static List<HtmlNode>? PathTo(HtmlNode root, HtmlNode target)
+    {
+        if (ReferenceEquals(root, target)) return [root];
+        foreach (var child in root.Children)
+            if (PathTo(child, target) is { } below) return [root, .. below];
+        return null;
+    }
+
+    /// <summary>The first node whose text is <paramref name="what"/> or whose classes hold it.</summary>
+    private static HtmlNode Find(HtmlNode node, string what)
+    {
+        if (node.TextContent == what || Classes(node).Contains(what)) return node;
+        foreach (var child in node.Children)
+            if (FindOrNull(child, what) is { } found) return found;
+        throw new InvalidOperationException($"No node is {what}.");
+
+        static HtmlNode? FindOrNull(HtmlNode node, string what)
+        {
+            if (node.TextContent == what || Classes(node).Contains(what)) return node;
+            foreach (var child in node.Children)
+                if (FindOrNull(child, what) is { } found) return found;
+            return null;
+        }
+    }
+
     private static Column Column(params VisualNode[] children)
     {
         var column = new Column(gap: Space.S2);
