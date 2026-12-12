@@ -1,0 +1,22 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.Anchored.ActiveIndex.init -> void
+*REMOVED*eQuantic.UI.Primitives.Anchored.Anchored(eQuantic.UI.Primitives.VisualNode! anchor, eQuantic.UI.Primitives.VisualNode! panel) -> void
+*REMOVED*eQuantic.UI.Primitives.Anchored.At.init -> void
+*REMOVED*eQuantic.UI.Primitives.Anchored.DescribesAnchor.init -> void
+*REMOVED*eQuantic.UI.Primitives.Anchored.Gap.init -> void
+*REMOVED*eQuantic.UI.Primitives.Anchored.MatchAnchorWidth.init -> void
+*REMOVED*eQuantic.UI.Primitives.Anchored.Motion.init -> void
+*REMOVED*eQuantic.UI.Primitives.Anchored.OnDismiss.init -> void
+*REMOVED*eQuantic.UI.Primitives.Anchored.Open.init -> void
+*REMOVED*eQuantic.UI.Primitives.Anchored.OpenOnHover.init -> void
+*REMOVED*eQuantic.UI.Primitives.Anchored.PanelRole.init -> void
+*REMOVED*eQuantic.UI.Primitives.Anchored.Placement.init -> void
+*REMOVED*eQuantic.UI.Primitives.Anchored.ScrimStyle.init -> void
+*REMOVED*eQuantic.UI.Primitives.Overlay.Alert.init -> void
+*REMOVED*eQuantic.UI.Primitives.Overlay.Label.init -> void
+*REMOVED*eQuantic.UI.Primitives.Overlay.Modal.init -> void
+*REMOVED*eQuantic.UI.Primitives.Overlay.Motion.init -> void
+*REMOVED*eQuantic.UI.Primitives.Overlay.Open.init -> void
+*REMOVED*eQuantic.UI.Primitives.Overlay.Overlay(eQuantic.UI.Primitives.VisualNode! child) -> void
+eQuantic.UI.Primitives.Anchored.Anchored(eQuantic.UI.Primitives.VisualNode! anchor, eQuantic.UI.Primitives.VisualNode! panel, eQuantic.UI.Primitives.AnchorPlacement placement = eQuantic.UI.Primitives.AnchorPlacement.BottomStart, eQuantic.UI.Primitives.Point? at = null, float gap = 4, bool open = false, System.Action? onDismiss = null, bool matchAnchorWidth = false, bool openOnHover = false, eQuantic.UI.Primitives.AnchorPanelRole panelRole = eQuantic.UI.Primitives.AnchorPanelRole.None, int activeIndex = -1, bool describesAnchor = false, eQuantic.UI.Primitives.BoxStyle? scrimStyle = null, eQuantic.UI.Primitives.TransitionSpec? motion = null) -> void
+eQuantic.UI.Primitives.Overlay.Overlay(eQuantic.UI.Primitives.VisualNode! child, bool modal = true, string? label = null, bool alert = false, bool open = true, eQuantic.UI.Primitives.TransitionSpec? motion = null) -> void

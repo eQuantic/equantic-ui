@@ -69,15 +69,13 @@ public sealed class ContextMenu : StatefulComponent
     public override VisualNode Build(ComponentContext context)
     {
         var panel = MenuPanel.Build(context, Items, _open, _highlight, Choose, Style, ItemBuilder);
-        VisualNode menu = new Anchored(new ContextTarget(Child, Request) { Enabled = _enabled && Items.Count > 0 }, panel)
-        {
-            At = _at,
-            Placement = AnchorPlacement.BottomStart,
-            Open = _open,
-            OnDismiss = () => SetState(() => _open = false),
-            PanelRole = AnchorPanelRole.Menu,
-            ActiveIndex = _open ? _highlight : -1,
-        };
+        VisualNode menu = new Anchored(new ContextTarget(Child, Request) { Enabled = _enabled && Items.Count > 0 }, panel,
+            at: _at,
+            placement: AnchorPlacement.BottomStart,
+            open: _open,
+            onDismiss: () => SetState(() => _open = false),
+            panelRole: AnchorPanelRole.Menu,
+            activeIndex: _open ? _highlight : -1);
         return MenuPanel.WithKeys(menu, _open && Items.Count > 0,
             () => SetState(() => _highlight = MenuPanel.Step(Items, _highlight, +1)),
             () => SetState(() => _highlight = MenuPanel.Step(Items, _highlight, -1)),

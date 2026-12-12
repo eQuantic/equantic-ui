@@ -236,7 +236,7 @@ public class Wave2ComponentTests
         avatar.Attributes["style"].Should().Contain("border-radius: 999px");
 
         var dismissed = false;
-        var banner = Render(new Banner(Variant.Info, "Maintenance") { OnDismiss = () => dismissed = true });
+        var banner = Render(new Banner(Variant.Info, "Maintenance", onDismiss: () => dismissed = true));
         // region → surface → content row → the dismiss button. The region is B18's announcement
         // wrapper; everything the banner paints is still inside it.
         var dismiss = banner.Children[0].Children[0].Children[2];

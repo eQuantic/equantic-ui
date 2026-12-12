@@ -10,7 +10,6 @@
 
 import type {
   AnchorPlacementValue,
-  AnchoredNode,
   DraggableNode,
   ITextInputFormatter,
   NavigableMoveValue,
@@ -444,23 +443,47 @@ export class Anchored extends VisualNode {
   /** Which item row the keyboard is on (tree order, -1 = none) — aria-activedescendant. */
   activeIndex = -1;
   /** Paints the outside-tap scrim (mega-menu page veil) — a BoxStyle, like the C# ScrimStyle. */
-  scrimStyle: BoxStyleValue | null = null;
+  scrimStyle: BoxStyle | BoxStyleValue | null = null;
   /** Open/close motion (C# twin): panel + scrim stay MOUNTED and glide between states. */
   motion: TransitionSpec | null = null;
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2140).
   constructor(
     anchor: VisualChild,
     panel: VisualChild,
-    config?: VisualNodeConfig &
-      ConfigOf<AnchoredNode, 'anchor' | 'panel'> & {
-        // Also constructor parameters: an initializer that sets one reaches the config (#1823).
-        anchor?: VisualChild;
-        panel?: VisualChild;
-      },
+    placement: AnchorPlacementValue | string = 'bottomStart',
+    at: Point | null = null,
+    gap = 4,
+    open = false,
+    onDismiss: (() => void) | null = null,
+    matchAnchorWidth = false,
+    openOnHover = false,
+    panelRole = 'none',
+    activeIndex = -1,
+    describesAnchor = false,
+    scrimStyle: BoxStyle | BoxStyleValue | null = null,
+    motion: TransitionSpec | null = null,
+    config?: VisualNodeConfig & {
+      // Also constructor parameters: an initializer that sets one reaches the config (#1823).
+      anchor?: VisualChild;
+      panel?: VisualChild;
+    },
   ) {
     super();
     this.anchor = anchor;
     this.panel = panel;
+    this.placement = placement;
+    this.at = at;
+    this.gap = gap;
+    this.open = open;
+    this.onDismiss = onDismiss;
+    this.matchAnchorWidth = matchAnchorWidth;
+    this.openOnHover = openOnHover;
+    this.panelRole = panelRole;
+    this.activeIndex = activeIndex;
+    this.describesAnchor = describesAnchor;
+    this.scrimStyle = scrimStyle;
+    this.motion = motion;
     if (config) Object.assign(this, config);
   }
 }
@@ -1073,18 +1096,23 @@ export class Overlay extends VisualNode {
   /** Open/close motion: the layer stays mounted in both states and fades between them. */
   motion: TransitionSpec | null = null;
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2141).
   constructor(
     child: VisualChild,
-    config?: SingleChildNodeConfig & {
-      modal?: boolean;
-      label?: string | null;
-      alert?: boolean;
-      open?: boolean;
-      motion?: TransitionSpec | null;
-    },
+    modal = true,
+    label: string | null = null,
+    alert = false,
+    open = true,
+    motion: TransitionSpec | null = null,
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.child = child;
+    this.modal = modal;
+    this.label = label;
+    this.alert = alert;
+    this.open = open;
+    this.motion = motion;
     if (config) Object.assign(this, config);
   }
 }

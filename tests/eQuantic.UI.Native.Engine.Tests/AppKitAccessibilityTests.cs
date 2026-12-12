@@ -294,7 +294,7 @@ public class AppKitAccessibilityTests
     {
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Text("Cards", TypeRole.Title));
-        page.Add(new Overlay(new Text("Are you sure?", TypeRole.BodyM)) { Label = "Confirm" });
+        page.Add(new Overlay(new Text("Are you sure?", TypeRole.BodyM), label: "Confirm"));
 
         var dialog = ReadBack(page).Single(element => element.Label == "Confirm");
 
@@ -534,12 +534,10 @@ public class AppKitAccessibilityTests
     {
         var list = new Column(gap: 0);
         list.Add(new Pressable(new Text("Alpha", TypeRole.BodyM), () => { }) { Role = PressableRole.Option });
-        var page = new Anchored(new TextEntry("al", _ => { }) { Label = "Go to" }, list)
-        {
-            Open = true,
-            PanelRole = AnchorPanelRole.Listbox,
-            ActiveIndex = 0,
-        };
+        var page = new Anchored(new TextEntry("al", _ => { }) { Label = "Go to" }, list,
+            open: true,
+            panelRole: AnchorPanelRole.Listbox,
+            activeIndex: 0);
 
         var field = ReadBack(page).Single(element => element.Label == "Go to");
 

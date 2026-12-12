@@ -97,7 +97,7 @@ export class Select extends StatefulComponent {
         }
         let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: slot?.panelBorderColor ?? theme.border, elevation: slot?.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), clip: true }), list);
         let trigger = new Pressable(field, this.disabled ? null : $eq.delegates.bound(this, this.toggle), { disabled: this.disabled, expanded: this._open && !this.disabled, label: named ? this.semanticLabel : null });
-        let select: VisualNode = new Anchored(trigger, panel, { open: this._open && !this.disabled, onDismiss: () => this.setState(() => this._open = false), matchAnchorWidth: true, panelRole: 'listbox', activeIndex: this._open && $eq.collections.count(this._choices) > 0 ? this._highlight : -1 });
+        let select: VisualNode = new Anchored(trigger, panel, 'bottomStart', null, 4, this._open && !this.disabled, () => this.setState(() => this._open = false), true, false, 'listbox', this._open && $eq.collections.count(this._choices) > 0 ? this._highlight : -1);
         if (!(title == null) && !this.titleHidden) {
             let titled = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
             let drawn = new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: slot?.labelRole ?? 'label' }), padding: new EdgeInsets(0, 0, 0, slot?.labelGap ?? 6) }), title);

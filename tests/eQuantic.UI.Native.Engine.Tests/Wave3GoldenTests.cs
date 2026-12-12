@@ -62,7 +62,7 @@ public class Wave3GoldenTests
         nav.Add(new Text("Navigation", TypeRole.Title));
         nav.Add(new ListItem("Home", "Start page"));
         nav.Add(new ListItem("Reports", "Weekly numbers"));
-        Render(Page(new Drawer(nav, open: true, onDismiss: () => { }) { Width = 240 }), mode, golden);
+        Render(Page(new Drawer(nav, open: true, onDismiss: () => { }, width: 240)), mode, golden);
     }
 
     [Theory]

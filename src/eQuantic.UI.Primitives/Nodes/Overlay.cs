@@ -12,32 +12,39 @@ public sealed class Overlay : SingleChildNode
 {
     public override string NodeKind => "overlay";
 
-    public Overlay(VisualNode child)
+    /// <summary>Every knob is a parameter the <c>Overlay</c> factory mirrors, so a screen writes
+    /// <c>Overlay(sheet, modal: false)</c> and never an initializer (#2141).</summary>
+    public Overlay(VisualNode child, bool modal = true, string? label = null, bool alert = false, bool open = true,
+        TransitionSpec? motion = null)
         : base(child)
     {
+        Modal = modal;
+        Label = label;
+        Alert = alert;
+        Open = open;
+        Motion = motion;
     }
-
 
     /// <summary>False = a NON-MODAL layer (toasts): pointer input passes through everywhere except
     /// the layer's own pressables. Native is passthrough by construction (only registered regions
     /// hit); the web realizer lowers the pointer-events variant. Default TRUE (dialogs, sheets).</summary>
-    public bool Modal { get; init; } = true;
+    public bool Modal { get; }
 
     /// <summary>The layer's accessible NAME as text — what a screen reader says on entry, before reading
     /// the content. A modal layer with no name is announced as just "dialog", which tells the user a wall
     /// appeared but not which. A layer whose name is drawn on it states none: it holds a <see cref="LabelPart"/> with
     /// <see cref="LabelPart.NamesContainer"/> instead (a <c>Dialog</c>'s title is one), which names the layer by the
     /// words it draws, and a <c>Label</c> stated beside it would be a second name.</summary>
-    public string? Label { get; init; }
+    public string? Label { get; }
 
     /// <summary>An ALERT dialog — a confirmation that interrupts (the destructive confirm).
     /// Lowers to <c>role="alertdialog"</c>, which assistive tech announces assertively instead of
     /// politely; everything else about the layer (trap, modal, restore) is identical.</summary>
-    public bool Alert { get; init; }
+    public bool Alert { get; }
 
     /// <summary>Visibility while <see cref="Motion"/> is set — a CLOSED layer stays mounted and
     /// animates out. Ignored without Motion (the caller renders the Overlay conditionally).</summary>
-    public bool Open { get; init; } = true;
+    public bool Open { get; }
 
     /// <summary>
     /// OPEN/CLOSE motion (the drawer and command-palette contract, the <see cref="Anchored.Motion"/>
@@ -47,7 +54,7 @@ public sealed class Overlay : SingleChildNode
     /// building the layer's content while closed: an emptied layer collapses mid-fade.
     /// Photon fence: the overlay animator (native snaps until it lands).
     /// </summary>
-    public TransitionSpec? Motion { get; init; }
+    public TransitionSpec? Motion { get; }
 
     // WEB FENCE (no portal, v1): the layer is `position: fixed` where it sits in the tree, so an
     // ANCESTOR that creates a stacking context (a Stack cell's paint-order z-index, a transform, a

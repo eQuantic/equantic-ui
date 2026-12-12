@@ -483,12 +483,10 @@ public class WikiClaimsCompile
 
         /// <summary>The blocks under it: a target under an anchored panel opened at the request's point.</summary>
         public VisualNode OwnPanel(VisualNode panel) =>
-            new Anchored(ContextTarget(FileCard(file), request => SetState(() => (_at, _open) = (request.At, true))), panel)
-            {
-                At = _at,
-                Open = _open,
-                OnDismiss = () => SetState(() => _open = false),
-            };
+            new Anchored(ContextTarget(FileCard(file), request => SetState(() => (_at, _open) = (request.At, true))), panel,
+                at: _at,
+                open: _open,
+                onDismiss: () => SetState(() => _open = false));
     }
 
     /// <summary>Components, "Sortable: lists a pointer puts in order" (preview.69, #1535): a board's column.</summary>

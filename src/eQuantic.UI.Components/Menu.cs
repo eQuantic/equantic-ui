@@ -79,17 +79,15 @@ public sealed class Menu : StatefulComponent
     {
         var panel = MenuPanel.Build(context, Items, _open, _highlight, Choose, Style, ItemBuilder);
 
-        VisualNode menu = new Anchored(new Pressable(Trigger, Toggle) { Expanded = _open }, panel)
-        {
-            Placement = Placement,
-            Open = _open,
-            OnDismiss = () => SetState(() => _open = false),
+        VisualNode menu = new Anchored(new Pressable(Trigger, Toggle) { Expanded = _open }, panel,
+            placement: Placement,
+            open: _open,
+            onDismiss: () => SetState(() => _open = false),
             // The full ARIA menu pattern: role=menu + numbered menuitem rows on the panel,
             // haspopup/controls on the trigger, and the keyboard highlight as
             // aria-activedescendant — stated, not merely painted.
-            PanelRole = AnchorPanelRole.Menu,
-            ActiveIndex = _open ? _highlight : -1,
-        };
+            panelRole: AnchorPanelRole.Menu,
+            activeIndex: _open ? _highlight : -1);
 
         return MenuPanel.WithKeys(menu, _open && Items.Count > 0,
             () => SetState(() => _highlight = MenuPanel.Step(Items, _highlight, +1)),

@@ -266,12 +266,10 @@ public class NodeStateTests
     [Fact]
     public void AnOverlayThatCloses_ShowsItsPresencesExitInTheFrameItClosed()
     {
-        var open = new Overlay(Shown(FirstColor)) { Motion = TransitionSpec.Of(StyleChannels.Opacity, Motion.State) };
-        var closed = new Overlay(Shown(FirstColor))
-        {
-            Motion = TransitionSpec.Of(StyleChannels.Opacity, Motion.State),
-            Open = false,
-        };
+        var open = new Overlay(Shown(FirstColor), motion: TransitionSpec.Of(StyleChannels.Opacity, Motion.State));
+        var closed = new Overlay(Shown(FirstColor),
+            motion: TransitionSpec.Of(StyleChannels.Opacity, Motion.State),
+            open: false);
         var keyed = new Keyed(key => key == "a" ? open : closed);
         var host = Open(keyed);
         host.RenderFrame(new DisplayListBuilder(), 1000);
@@ -335,8 +333,8 @@ public class NodeStateTests
         var keyed = new Keyed(key =>
         {
             var page = new Stack();
-            page.Add(new Overlay(Shown(FirstColor)) { Motion = motion, Open = key == "a" });
-            page.Add(new Overlay(Shown(SecondColor)) { Motion = motion, Open = key == "a" });
+            page.Add(new Overlay(Shown(FirstColor), motion: motion, open: key == "a"));
+            page.Add(new Overlay(Shown(SecondColor), motion: motion, open: key == "a"));
             return page;
         });
         var host = Open(keyed);

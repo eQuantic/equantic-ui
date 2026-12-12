@@ -83,7 +83,7 @@ public class ElementHostTests
         public void Toggle() => SetState(() => _open = !_open);
 
         public override VisualNode Build(ComponentContext context) =>
-            new Anchored(new Text("anchor", TypeRole.BodyM), new Leaf("panel", log)) { Open = _open };
+            new Anchored(new Text("anchor", TypeRole.BodyM), new Leaf("panel", log), open: _open);
     }
 
     /// <summary>A panel's component lives while the panel is shown: once mounted however many frames
@@ -128,8 +128,8 @@ public class ElementHostTests
         {
             var column = new Column(gap: 0);
             column.Add(root);
-            column.Add(new Overlay(tally) { Modal = false });
-            column.Add(new Anchored(new Text("anchor", TypeRole.BodyM), new Leaf("panel", log)) { Open = true });
+            column.Add(new Overlay(tally, modal: false));
+            column.Add(new Anchored(new Text("anchor", TypeRole.BodyM), new Leaf("panel", log), open: true));
             return column;
         }
     }
@@ -170,7 +170,7 @@ public class ElementHostTests
         public void Close() => SetState(() => _open = false);
 
         public override VisualNode Build(ComponentContext context) =>
-            new Overlay(new Leaf("dialog", log)) { Open = _open, Motion = Fade, Label = "Dialog" };
+            new Overlay(new Leaf("dialog", log), open: _open, motion: Fade, label: "Dialog");
     }
 
     /// <summary>A layer closed with motion is realized nowhere (#252), and what it held leaves the
@@ -414,7 +414,7 @@ public class ElementHostTests
         {
             var content = new Labelled(_label, log);
             Content ??= content;
-            return new Overlay(content) { Open = _open, Motion = Fade, Label = "Shelf" };
+            return new Overlay(content, open: _open, motion: Fade, label: "Shelf");
         }
     }
 

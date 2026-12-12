@@ -69,13 +69,11 @@ internal static class CodeGoToView
             Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
             Shadow = theme.Elevation(2),
         }, field);
-        return new Box(new BoxStyle { Width = width }, new Anchored(coated, panel)
-        {
-            Open = true,
-            PanelRole = listed ? AnchorPanelRole.Listbox : AnchorPanelRole.None,
-            ActiveIndex = listed ? goTo.Selected - top : -1,
-            MatchAnchorWidth = true,
-        });
+        return new Box(new BoxStyle { Width = width }, new Anchored(coated, panel,
+            open: true,
+            panelRole: listed ? AnchorPanelRole.Listbox : AnchorPanelRole.None,
+            activeIndex: listed ? goTo.Selected - top : -1,
+            matchAnchorWidth: true));
     }
 
     /// <summary>

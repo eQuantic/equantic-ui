@@ -40,7 +40,7 @@ public class NamingPartsDescribeASelfNamedControlTests
     {
         var column = new Column(gap: 8);
         foreach (var child in children) column.Add(child);
-        return new Overlay(column) { Modal = true, Open = true };
+        return new Overlay(column, modal: true, open: true);
     }
 
     [Fact]

@@ -217,18 +217,16 @@ public sealed class Select : StatefulComponent
             Label = named ? SemanticLabel : null,
         };
 
-        VisualNode select = new Anchored(trigger, panel)
-        {
-            Open = _open && !Disabled,
-            OnDismiss = () => SetState(() => _open = false),
-            MatchAnchorWidth = true,
+        VisualNode select = new Anchored(trigger, panel,
+            open: _open && !Disabled,
+            onDismiss: () => SetState(() => _open = false),
+            matchAnchorWidth: true,
             // The combobox pattern, whole: the FIELD becomes role=combobox with haspopup/controls,
             // the panel a role=listbox of numbered options, and the keyboard highlight rides
             // aria-activedescendant off the field — stated, not merely painted.
-            PanelRole = AnchorPanelRole.Listbox,
+            panelRole: AnchorPanelRole.Listbox,
             // No option, no active one: an empty listbox names nothing.
-            ActiveIndex = _open && _choices.Count > 0 ? _highlight : -1,
-        };
+            activeIndex: _open && _choices.Count > 0 ? _highlight : -1);
 
         // The title above the field, as a TextInput draws its own, and only when the form has not drawn one itself. It
         // names the combobox through its part, the two in one column, unless a semantic label names it (#2061).

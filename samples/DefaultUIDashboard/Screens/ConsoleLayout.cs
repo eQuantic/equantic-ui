@@ -167,10 +167,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
     /// </summary>
     private VisualNode Navigation(IAppTheme theme, string lit) =>
         AdaptiveNode(
-            new Drawer(SidebarContent(theme, lit), _navOpen, () => SetState(() => _navOpen = !_navOpen))
-            {
-                Width = 264,
-            },
+            new Drawer(SidebarContent(theme, lit), _navOpen, () => SetState(() => _navOpen = !_navOpen), width: 264),
             expanded: Sidebar(theme, lit));
 
     // ---- Toolbar ---------------------------------------------------------------------------

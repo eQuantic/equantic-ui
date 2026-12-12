@@ -512,11 +512,7 @@ public class EscapeDismissTests
     public void AnAnchoredPanelClosesToo()
     {
         var closed = 0;
-        var anchored = new Anchored(new Button("Menu"), new Text("Item"))
-        {
-            Open = true,
-            OnDismiss = () => closed++,
-        };
+        var anchored = new Anchored(new Button("Menu"), new Text("Item"), open: true, onDismiss: () => closed++);
         var host = Open(anchored);
 
         host.KeyDown("Escape").Should().BeTrue();

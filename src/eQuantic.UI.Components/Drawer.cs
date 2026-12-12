@@ -22,8 +22,11 @@ public enum DrawerEdge : byte
 /// </summary>
 public sealed class Drawer : StatelessComponent
 {
-    public Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null)
+    public Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null,
+        DrawerEdge edge = DrawerEdge.Start, float width = 320)
     {
+        Edge = edge;
+        Width = width;
         Content = content;
         Open = open;
         OnDismiss = onDismiss;
@@ -33,10 +36,10 @@ public sealed class Drawer : StatelessComponent
     public VisualNode Content { get; init; }
     public bool Open { get; init; }
     public Action? OnDismiss { get; init; }
-    public DrawerEdge Edge { get; init; } = DrawerEdge.Start;
+    public DrawerEdge Edge { get; }
 
     /// <summary>Panel width in dp (spec: 320 fits a nav list with 48dp rows).</summary>
-    public float Width { get; init; } = 320;
+    public float Width { get; }
 
     /// <summary>
     /// This drawer's own style, member by member ahead of the theme's <see cref="IAppTheme.Modal"/> slot: a

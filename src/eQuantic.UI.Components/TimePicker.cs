@@ -187,16 +187,14 @@ public sealed class TimePicker : StatefulComponent
                 Label = named ? SemanticLabel : title is null ? SdkStrings.ChooseTime : null,
                 Expanded = _open && !Disabled,
             },
-            panel)
-        {
-            Open = open,
-            OnDismiss = Close,
-            MatchAnchorWidth = true,
-            PanelRole = AnchorPanelRole.Listbox,
+            panel,
+            open: open,
+            onDismiss: Close,
+            matchAnchorWidth: true,
+            panelRole: AnchorPanelRole.Listbox,
             // The half of the combobox pattern a painted highlight cannot supply: the options are
             // reachable by pointer only until the trigger SAYS which one the keyboard is on.
-            ActiveIndex = open ? highlight : -1,
-        };
+            activeIndex: open ? highlight : -1);
 
         // The keyboard, exactly while the panel is up — a closed picker owns no keys at all.
         // Without this a keyboard user could open the list and then not move in it: the rows are

@@ -54,7 +54,7 @@ public class ModalFocusTrapTests
         return host;
     }
 
-    private static Overlay Dialog(params VisualNode[] controls) => new(Controls(controls)) { Label = "Dialog" };
+    private static Overlay Dialog(params VisualNode[] controls) => new(Controls(controls), label: "Dialog");
 
     /// <summary>The labels Tab lands on, <paramref name="presses"/> times, from where the focus is.</summary>
     private static List<string?> Walk(PhotonHost host, int presses, KeyModifiers modifiers = KeyModifiers.None)
@@ -89,7 +89,7 @@ public class ModalFocusTrapTests
     [Fact]
     public void ANonModalLayer_TrapsNothing()
     {
-        var host = Page(new Overlay(Controls(Button("Toast"))) { Modal = false });
+        var host = Page(new Overlay(Controls(Button("Toast")), modal: false));
 
         Walk(host, 3).Should().Equal(["Behind", "Toast", "Behind"], "a toast is no dialog, and the web traps none");
     }
@@ -106,7 +106,8 @@ public class ModalFocusTrapTests
     [Fact]
     public void ToastsOverADialog_StayOutOfItsWalk()
     {
-        var host = Page(Dialog(Button("First"), Button("Second")), new Overlay(Controls(Button("Toast"))) { Modal = false });
+        var host = Page(Dialog(Button("First"), Button("Second")), new Overlay(Controls(Button("Toast")),
+            modal: false));
 
         Walk(host, 3).Should().Equal(["Second", "First", "Second"], "the web's trap holds the dialog's controls alone");
     }
@@ -116,7 +117,7 @@ public class ModalFocusTrapTests
     {
         // Photon builds the menu's panel in a layer of its own, which the web never does (its panel sits in
         // the dialog): the panel's layer is built under the dialog's, so the trap holds it.
-        var menu = new Anchored(Button("Pick"), Controls(Button("Option"))) { Open = true };
+        var menu = new Anchored(Button("Pick"), Controls(Button("Option")), open: true);
         var host = Page(Dialog(Button("First"), menu));
 
         Walk(host, 4).Should().Equal(["Pick", "Option", "First", "Pick"]);

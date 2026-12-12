@@ -7,12 +7,14 @@ export class Tooltip extends StatelessComponent {
     declare placement: $AnchorPlacementValue;
     declare style: any;
 
-    constructor(child?: any, message?: any, style: any = null, props?: any) {
+    constructor(child?: any, message?: any, style: any = null, placement: any = 'topCenter', props?: any) {
         super();
         if (child !== undefined) this.child = child;
         if (message !== undefined) this.message = message;
         if (style !== undefined) this.style = style;
-        if (this.placement === undefined) this.placement = 'topCenter';
+        if (placement !== undefined) this.placement = placement;
+        if (this.placement === undefined) this.placement = 'bottomStart';
+        this.placement = placement;
         this.child = child;
         this.message = message;
         this.style = style;
@@ -23,7 +25,7 @@ export class Tooltip extends StatelessComponent {
         let theme = context.theme;
         let slot = MenuTheme.merge(theme.menu, this.style);
         let pill = new Box(new BoxStyle({ background: slot?.tooltipFill ?? theme.textPrimary, cornerRadius: new CornerRadii(theme.shape(slot?.tooltipShape ?? 'small')), padding: slot?.tooltipPadding ?? EdgeInsets.symmetric(8, 4), foreground: slot?.tooltipText ?? theme.textInverse, content: new ContentStyle({ role: 'caption', maxLines: 1 }) }), this.message);
-        return new Anchored(this.child, pill, { placement: this.placement, openOnHover: true, describesAnchor: true });
+        return new Anchored(this.child, pill, this.placement, null, 4, false, null, false, true, 'none', -1, true);
     }
 }
 

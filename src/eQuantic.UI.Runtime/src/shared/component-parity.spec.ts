@@ -563,10 +563,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       ),
     ),
     'anchored-at': still(
-      new Anchored(new Box(new BoxStyle({ width: 200, height: 40 })), new Box(new BoxStyle({ width: 120, height: 80 })), {
-        at: new Point(120, 30),
-        open: true,
-      }),
+      new Anchored(new Box(new BoxStyle({ width: 200, height: 40 })), new Box(new BoxStyle({ width: 120, height: 80 })), 'bottomStart', new Point(120, 30), 4, true),
     ),
     'pinned-scrolled': still(
       new Pinned(new Box(new BoxStyle({ height: 40 })), 0, {
@@ -929,9 +926,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           8,
           new LabelPart(new Text('Rename file', 'title', photonTheme.textPrimary)),
           new Text('The name is shared.', 'bodyM', photonTheme.textPrimary),
-        ),
-        { label: 'Settings' },
-      ),
+        ), true, 'Settings'),
     ),
     'part-outside-every-layer': still(new LabelPart(new Text('Orders', 'bodyM', photonTheme.textPrimary))),
     'layer-titled-by-a-part-inside-a-part': still(

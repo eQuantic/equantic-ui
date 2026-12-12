@@ -26,7 +26,7 @@ class Words extends StatefulComponent {
 const trigger = (name: string) => new Pressable(new Text(name, 'label'), () => {}, { label: name });
 
 const tooltip = (name: string, message: unknown) =>
-  new Anchored(trigger(name), message as never, { openOnHover: true, describesAnchor: true });
+  new Anchored(trigger(name), message as never, 'bottomStart', null, 4, false, null, false, true, 'none', -1, true);
 
 /** The tooltip's host, its anchor and its panel. */
 function lowered(node: unknown): { anchor: HtmlNode; panel: HtmlNode } {

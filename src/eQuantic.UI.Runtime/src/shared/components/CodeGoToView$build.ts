@@ -18,6 +18,6 @@ export function CodeGoToView$build(context: BuildContext, editor: CodeEditorCont
     } });
     let panel = listed ? CodeGoToView$list(theme, metrics, goTo, width, top, pick) : CodeGoToView$said(theme, metrics, CodeGoToView$saying(editor));
     let coated = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('medium')), padding: EdgeInsets.symmetric(8, 4), shadow: theme.elevation(2) }), field);
-    return new Box(new BoxStyle({ width: width }), new Anchored(coated, panel, { open: true, panelRole: listed ? 'listbox' : 'none', activeIndex: listed ? goTo.selected - top | 0 : -1, matchAnchorWidth: true }));
+    return new Box(new BoxStyle({ width: width }), new Anchored(coated, panel, 'bottomStart', null, 4, true, null, true, false, listed ? 'listbox' : 'none', listed ? goTo.selected - top | 0 : -1));
 }
 

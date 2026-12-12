@@ -47,12 +47,10 @@ public class EditableComboBoxTests
                 });
             }
 
-            return new Anchored(new Box(new BoxStyle { Width = 240 }, field), list)
-            {
-                Open = _open,
-                PanelRole = role,
-                ActiveIndex = _active,
-            };
+            return new Anchored(new Box(new BoxStyle { Width = 240 }, field), list,
+                open: _open,
+                panelRole: role,
+                activeIndex: _active);
         }
     }
 
@@ -178,7 +176,7 @@ public class EditableComboBoxTests
             anchor.Add(new Text("Find", TypeRole.BodyM));
             anchor.Add(new TextEntry("al", _ => { }) { Label = "Place" });
             anchor.Add(new TextEntry("", _ => { }) { Label = "Note" });
-            return new Anchored(anchor, list) { Open = true, PanelRole = AnchorPanelRole.Listbox, ActiveIndex = _active };
+            return new Anchored(anchor, list, open: true, panelRole: AnchorPanelRole.Listbox, activeIndex: _active);
         }
     }
 

@@ -329,12 +329,19 @@ public static class UI
         new Pinned(child, offset);
 
     /// <summary>The viewport layer: the child escapes the page flow and paints above it.</summary>
-    public static Overlay Overlay(VisualNode child) =>
-        new Overlay(child);
+    public static Overlay Overlay(VisualNode child, bool modal = true, string? label = null, bool alert = false,
+        bool open = true, TransitionSpec? motion = null) =>
+        new Overlay(child, modal, label, alert, open, motion);
 
     /// <summary>Floating panel positioned relative to its in-flow anchor (menus, popovers).</summary>
-    public static Anchored Anchored(VisualNode anchor, VisualNode panel) =>
-        new Anchored(anchor, panel);
+    public static Anchored Anchored(VisualNode anchor, VisualNode panel,
+        AnchorPlacement placement = AnchorPlacement.BottomStart, Point? at = null,
+        float gap = Primitives.Anchored.DefaultGap, bool open = false, Action? onDismiss = null,
+        bool matchAnchorWidth = false, bool openOnHover = false,
+        AnchorPanelRole panelRole = AnchorPanelRole.None, int activeIndex = -1, bool describesAnchor = false,
+        BoxStyle? scrimStyle = null, TransitionSpec? motion = null) =>
+        new Anchored(anchor, panel, placement, at, gap, open, onDismiss, matchAnchorWidth, openOnHover, panelRole,
+            activeIndex, describesAnchor, scrimStyle, motion);
 
     /// <summary>Pointer-presence callback (spec S5): true on enter, false on leave.</summary>
     public static Hoverable Hoverable(VisualNode child, Action<bool> onChanged) =>
@@ -635,8 +642,9 @@ public static class UI
 
     /// <summary>Inline status banner.</summary>
     public static Banner Banner(Variant status, VisualNode title, VisualNode? content = null,
-        NoticeTheme? style = null) =>
-        new Banner(status, title, content, style);
+        NoticeTheme? style = null, Button? primaryAction = null, Button? secondaryAction = null,
+        Action? onDismiss = null) =>
+        new Banner(status, title, content, style, primaryAction, secondaryAction, onDismiss);
 
     /// <summary>A check, with the tail a form row needs: the title beside the box, which names it, and the
     /// disabled bit a batch operation turns on across a whole list.</summary>
@@ -843,8 +851,9 @@ public static class UI
         new NavigationRail(items, selected, onSelect, style, destinationBuilder, leading);
 
     /// <summary>The sliding panel for everything past a rail's worth of destinations.</summary>
-    public static Drawer Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null) =>
-        new Drawer(content, open, onDismiss, style);
+    public static Drawer Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null,
+        DrawerEdge edge = DrawerEdge.Start, float width = 320) =>
+        new Drawer(content, open, onDismiss, style, edge, width);
 
     /// <summary>The bar across the top of a screen (spec B3): its title, leading slot and actions are nodes, and the
     /// title is the screen's one level-1 heading.</summary>
@@ -940,8 +949,9 @@ public static class UI
         new Toast(content, status, action, onAction, style);
 
     /// <summary>Hover hint anchored to its child.</summary>
-    public static Tooltip Tooltip(VisualNode child, VisualNode message, MenuTheme? style = null) =>
-        new Tooltip(child, message, style);
+    public static Tooltip Tooltip(VisualNode child, VisualNode message, MenuTheme? style = null,
+        AnchorPlacement placement = AnchorPlacement.TopCenter) =>
+        new Tooltip(child, message, style, placement);
 
     /// <summary>Loading placeholder (spec B16).</summary>
     public static Skeleton Skeleton(SkeletonShape shape, float width, float height = 0,
@@ -1114,8 +1124,8 @@ public static class UI
     /// <paramref name="open"/>, a tap outside it handed to <paramref name="onDismiss"/>.
     /// </summary>
     public static Popover Popover(VisualNode trigger, VisualNode content, bool open, Action? onDismiss = null,
-        MenuTheme? style = null) =>
-        new Popover(trigger, content, open, onDismiss, style);
+        MenuTheme? style = null, AnchorPlacement placement = AnchorPlacement.BottomStart) =>
+        new Popover(trigger, content, open, onDismiss, style, placement);
 
     /// <summary>
     /// A modal sheet of <paramref name="content"/> risen from the bottom edge, a tap on its scrim handed to

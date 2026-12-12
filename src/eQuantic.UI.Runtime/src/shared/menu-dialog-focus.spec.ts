@@ -41,7 +41,7 @@ class Page extends StatefulComponent {
           { label: 'Cancel', initialFocus: true },
         ) as never,
       );
-      page.add(new Overlay(actions, { label: 'Delete the row?' }) as never);
+      page.add(new Overlay(actions, true, 'Delete the row?') as never);
     }
     return page as never;
   }

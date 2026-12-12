@@ -9,15 +9,17 @@ export class Popover extends StatelessComponent {
     declare placement: $AnchorPlacementValue;
     declare style: any;
 
-    constructor(trigger?: any, content?: any, open?: any, onDismiss: any = null, style: any = null, props?: any) {
+    constructor(trigger?: any, content?: any, open?: any, onDismiss: any = null, style: any = null, placement: any = 'bottomStart', props?: any) {
         super();
         if (trigger !== undefined) this.trigger = trigger;
         if (content !== undefined) this.content = content;
         if (open !== undefined) this.open = open;
         if (onDismiss !== undefined) this.onDismiss = onDismiss;
         if (style !== undefined) this.style = style;
+        if (placement !== undefined) this.placement = placement;
         if (this.open === undefined) this.open = false;
         if (this.placement === undefined) this.placement = 'bottomStart';
+        this.placement = placement;
         this.trigger = trigger;
         this.content = content;
         this.open = open;
@@ -31,7 +33,7 @@ export class Popover extends StatelessComponent {
         let slot = MenuTheme.merge(theme.menu, this.style);
         let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: new CornerRadii(theme.shape(slot?.panelShape ?? 'medium')), borderWidth: slot?.panelBorderWidth ?? 1, borderColor: theme.border, elevation: slot?.panelElevation ?? 2, padding: slot?.popoverPadding ?? EdgeInsets.all(12) }), this.content);
         if (context.inFlow) return panel;
-        return new Anchored(this.trigger, panel, { placement: this.placement, open: this.open, onDismiss: this.onDismiss });
+        return new Anchored(this.trigger, panel, this.placement, null, 4, this.open, this.onDismiss);
     }
 }
 

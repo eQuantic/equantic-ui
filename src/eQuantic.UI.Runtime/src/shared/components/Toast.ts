@@ -39,7 +39,7 @@ export class Toast extends StatelessComponent {
         let anchor = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'end', cross: 'center', padding: slot?.toastMargin ?? EdgeInsets.symmetric(16, 24) });
         let announced = new LiveRegion(pill);
         anchor.add(new Presence(announced, 'slideUp'));
-        return new Overlay(anchor, { modal: false });
+        return new Overlay(anchor, false);
     }
 }
 

@@ -577,7 +577,7 @@ describe('§10 through a page’s own render and write', () => {
             initialFocus: true,
           }) as never,
         );
-        page.add(new Overlay(actions, { label: 'Delete the row?' }) as never);
+        page.add(new Overlay(actions, true, 'Delete the row?') as never);
       }
       return page as never;
     }
@@ -603,7 +603,7 @@ describe('§10 through a page’s own render and write', () => {
             initialFocus: true,
           }) as never,
         );
-        page.add(new Overlay(new Presence(actions, 'slideUp') as never, { label: 'Delete the row?' }) as never);
+        page.add(new Overlay(new Presence(actions, 'slideUp') as never, true, 'Delete the row?') as never);
       }
       return page as never;
     }

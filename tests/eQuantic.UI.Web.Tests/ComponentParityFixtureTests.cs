@@ -163,11 +163,9 @@ public class ComponentParityFixtureTests
             new Box(new BoxStyle { Width = 120, Height = 80 })), NoPresses),
         ("opacity-mask-hard-step", new OpacityMask(new LinearOpacityGradient(200.5f, [new(0, 1), new(0.5f, 0.75f), new(0.5f, 0.25f), new(1, 0)]),
             new Box(new BoxStyle { Width = 120, Height = 80 })), NoPresses),
-        ("anchored-at", new Anchored(new Box(new BoxStyle { Width = 200, Height = 40 }), new Box(new BoxStyle { Width = 120, Height = 80 }))
-        {
-            At = new Point(120, 30),
-            Open = true,
-        }, NoPresses),
+        ("anchored-at", new Anchored(new Box(new BoxStyle { Width = 200, Height = 40 }), new Box(new BoxStyle { Width = 120, Height = 80 }),
+            at: new Point(120, 30),
+            open: true), NoPresses),
         // A pinned header's scrolled diff with every member (#506), through the builder a box's
         // states use, over the header's base, whose border is its bottom edge.
         ("pinned-scrolled", new Pinned(new Box(new BoxStyle { Height = 40 }))
@@ -425,7 +423,8 @@ public class ComponentParityFixtureTests
         // takes no id.
         ("layer-titled-by-its-part", new Overlay(Stack(8,
             new LabelPart(new Text("Rename file", TypeRole.Title, Theme.TextPrimary)),
-            new Text("The name is shared.", TypeRole.BodyM, Theme.TextPrimary))) { Label = "Settings" }, NoPresses),
+            new Text("The name is shared.", TypeRole.BodyM, Theme.TextPrimary)),
+            label: "Settings"), NoPresses),
         ("part-outside-every-layer", new LabelPart(new Text("Orders", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
         // A part inside a part is words of the outer one, so the layer lists the outer part alone.
         ("layer-titled-by-a-part-inside-a-part", new Overlay(new LabelPart(Line(false,

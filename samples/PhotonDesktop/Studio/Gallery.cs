@@ -609,20 +609,16 @@ public static partial class Gallery
         // compared at a glance (each is background + on-background from the SAME variant).
         var banners = Column(Space.S3);
         banners.Add(new Banner(Variant.Info, "Statement ready",
-            "Your April statement is available for download.")
-        {
-            OnDismiss = () => { },
-        });
+            "Your April statement is available for download.",
+            onDismiss: () => { }));
         banners.Add(new Banner(Variant.Success, "Transfer completed",
             "R$ 1.200,00 sent to Marcos Ribeiro."));
         banners.Add(new Banner(Variant.Warning, "Limit almost reached",
-            "You have used 92% of this month's transfer limit.")
-        {
-            PrimaryAction = new Button("Raise limit", Variant.Link, SizeVariant.Small)
+            "You have used 92% of this month's transfer limit.",
+            primaryAction: new Button("Raise limit", Variant.Link, SizeVariant.Small)
             {
                 OnPressed = () => { },
-            },
-        });
+            }));
         banners.Add(new Banner(Variant.Destructive, "Payment failed",
             "The card issuer declined this charge. Try another card."));
 

@@ -10,8 +10,12 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Banner : StatelessComponent
 {
-    public Banner(Variant status, VisualNode title, VisualNode? content = null, NoticeTheme? style = null)
+    public Banner(Variant status, VisualNode title, VisualNode? content = null, NoticeTheme? style = null,
+        Button? primaryAction = null, Button? secondaryAction = null, Action? onDismiss = null)
     {
+        PrimaryAction = primaryAction;
+        SecondaryAction = secondaryAction;
+        OnDismiss = onDismiss;
         Status = status;
         Title = title;
         Content = content;
@@ -35,12 +39,12 @@ public sealed class Banner : StatelessComponent
     public VisualNode? Content { get; init; }
 
     /// <summary>Up to two text actions (spec) — rendered as Link buttons in the status tint.</summary>
-    public Button? PrimaryAction { get; init; }
-    public Button? SecondaryAction { get; init; }
+    public Button? PrimaryAction { get; }
+    public Button? SecondaryAction { get; }
 
     /// <summary>Dismiss affordance (spec: 20dp close, 48dp hit) — fires when the user closes the banner;
     /// the OWNER removes it from the tree (banners hold no internal state).</summary>
-    public Action? OnDismiss { get; init; }
+    public Action? OnDismiss { get; }
 
     /// <summary>
     /// This banner's own style, member by member ahead of the theme's <see cref="IAppTheme.Notice"/> slot: a

@@ -10,15 +10,19 @@ export class Drawer extends StatelessComponent {
     declare width: number;
     declare style: any;
 
-    constructor(content?: any, open?: any, onDismiss: any = null, style: any = null, props?: any) {
+    constructor(content?: any, open?: any, onDismiss: any = null, style: any = null, edge: any = 'start', width: any = 320, props?: any) {
         super();
         if (content !== undefined) this.content = content;
         if (open !== undefined) this.open = open;
         if (onDismiss !== undefined) this.onDismiss = onDismiss;
         if (style !== undefined) this.style = style;
+        if (edge !== undefined) this.edge = edge;
+        if (width !== undefined) this.width = width;
         if (this.open === undefined) this.open = false;
         if (this.edge === undefined) this.edge = 'start';
-        if (this.width === undefined) this.width = 320;
+        if (this.width === undefined) this.width = 0;
+        this.edge = edge;
+        this.width = width;
         this.content = content;
         this.open = open;
         this.onDismiss = onDismiss;

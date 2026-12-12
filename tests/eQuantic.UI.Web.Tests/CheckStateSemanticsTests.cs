@@ -258,12 +258,10 @@ public class CheckStateSemanticsTests
         panel.Add(new Pressable(new Text("Balance", TypeRole.Label), () => { }) { Role = PressableRole.Option, Selected = true });
         var field = new Box(new BoxStyle { Width = SizeValue.Fill }, new TextEntry("@") { Label = "Go to" });
 
-        var nodes = Walk(Render(new Anchored(field, panel)
-        {
-            Open = true,
-            PanelRole = AnchorPanelRole.Listbox,
-            ActiveIndex = 1,
-        })).ToList();
+        var nodes = Walk(Render(new Anchored(field, panel,
+            open: true,
+            panelRole: AnchorPanelRole.Listbox,
+            activeIndex: 1))).ToList();
 
         var combobox = nodes.Single(node => node.Attributes.GetValueOrDefault("role") == "combobox");
         var listbox = nodes.Single(node => node.Attributes.GetValueOrDefault("role") == "listbox");
@@ -272,7 +270,7 @@ public class CheckStateSemanticsTests
         combobox.Attributes["aria-controls"].Should().Be(listbox.Attributes["id"]);
         combobox.Attributes["aria-activedescendant"].Should().Be($"{listbox.Attributes["id"]}-1");
         combobox.Attributes["aria-expanded"].Should().Be("true", "a combobox says whether its list shows (Copilot on #1091)");
-        Walk(Render(new Anchored(field, panel) { PanelRole = AnchorPanelRole.Listbox }))
+        Walk(Render(new Anchored(field, panel, panelRole: AnchorPanelRole.Listbox)))
             .Single(node => node.Attributes.GetValueOrDefault("role") == "combobox")
             .Attributes["aria-expanded"].Should().Be("false");
     }

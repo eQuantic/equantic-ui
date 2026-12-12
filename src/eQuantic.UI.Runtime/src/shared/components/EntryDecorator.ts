@@ -22,7 +22,7 @@ export class EntryDecorator {
         let field = new Box(new BoxStyle({ width: width, height: SizeValue.fixed(Math.fround(height + 2)), background: palette.cellBackground, borderColor: invalid ? destructive.base : palette.gridline, borderWidth: invalid ? 2 : 1, clip: true }), new ScrollView(surface, 'horizontal', { width: SizeValue.fill, onViewportChanged: $eq.delegates.bound(this, this.resized).bind(this) }));
         let words: any; 
         let message: VisualNode = (words = problem) != null ? new Box(new BoxStyle({ background: destructive.subtle, borderColor: destructive.base, borderWidth: 1, cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(8, 4), foreground: destructive.onSubtle, content: new ContentStyle({ role: 'caption', maxLines: 1 }) }), new Text(words)) : new Box();
-        return new Anchored(field, new LiveRegion(message), { open: true, placement: 'bottomStart' });
+        return new Anchored(field, new LiveRegion(message), 'bottomStart', null, 4, true);
     }
 
     resized(width: number) {

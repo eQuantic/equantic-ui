@@ -299,8 +299,8 @@ public class ComponentBoundaryTests
         // component position that holds the layer's holder: the same chain, reached another way.
         var column = new Column(gap: 8);
         column.Add(new Text("page", TypeRole.BodyM));
-        column.Add(new Overlay(new OuroborosCard()) { Modal = false });
-        column.Add(new Overlay(new MirrorCard()) { Modal = false });
+        column.Add(new Overlay(new OuroborosCard(), modal: false));
+        column.Add(new Overlay(new MirrorCard(), modal: false));
 
         var rendered = Rendered(door, column);
 
