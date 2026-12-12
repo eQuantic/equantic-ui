@@ -29,11 +29,8 @@ public sealed class CodeEditor : StatefulComponent
     // How far the code has scrolled sideways: where the completion list's and the card's right edges
     // have to stop.
     private float _scrollX;
-    // The completion list's first row in view, the most columns it has needed since it opened, and
-    // the list of entries those columns were last measured over.
-    private int _listTop;
-    private int _listColumns;
-    private IReadOnlyList<CodeCompletionMatch>? _measured;
+    // What the editor offers and explains at its caret, with the list's state across builds.
+    private readonly CodeOffers _offers = new CodeOffers();
     // The go-to field's first row in view (#1083).
     private int _goToTop;
 
@@ -810,14 +807,6 @@ public sealed class CodeEditor : StatefulComponent
             WidestLine = editor.WidestLine,
         };
 
-        // The completion list, while one shows: drawn by the surface at the word it completes, in the
-        // code's own coordinates, so it moves with the code (docs/CODE-EDITOR-PLAN.md, §7).
-        var completion = editor.Completion;
-        VisualNode? offered = null;
-        var offeredAt = Point.Zero;
-        var highlighted = -1;
-        // Which side of its line the list stands on, while one shows: the panel of a call takes the other.
-        bool? listAbove = null;
         // The room over the code, in the surface's coordinates: the viewport, inside the surface, since the
         // scrollers around the surface clip whatever leaves it.
         var codeHeight = 2 * metrics.ContentTop + rowCount * metrics.LineHeight;
@@ -825,87 +814,10 @@ public sealed class CodeEditor : StatefulComponent
         var viewTop = windowed ? _offset : 0;
         var viewBottom = windowed && _viewport > 0 ? MathF.Min(_offset + _viewport, surfaceHeight) : surfaceHeight;
         ReportView(editor, windowed);
-        if (completion.IsOpen && completion.Selected >= 0)
-        {
-            var items = completion.Items;
-            // The list only widens while it shows, so it never narrows under the pointer as the
-            // word filters it. Measured once for each list the completion holds (a keystroke's filter
-            // makes a new one), and for the selected entry on every build, the one a resolve fills
-            // in where it stands: a language service's thousands of entries were walked on every
-            // arrow key (found by Copilot reviewing #653).
-            if (!ReferenceEquals(items, _measured))
-            {
-                _measured = items;
-                _listColumns = Math.Max(_listColumns, CodeCompletionView.ColumnsOf(items));
-            }
-            _listColumns = Math.Max(_listColumns, CodeCompletionView.EntryColumns(items[completion.Selected].Item));
-            var width = CodeCompletionView.WidthOf(metrics, _listColumns);
-            if (_viewportWidth > 0) width = MathF.Min(width, _viewportWidth);
-            var documentation = items[completion.Selected].Item.Documentation;
-            var documentationLines = documentation is { Length: > 0 }
-                ? CodeCompletionView.DocumentationLinesOf(context, metrics, documentation, width)
-                : 0;
-
-            var (x, y, rows, above, documentationShown) = CodeCompletionView.Place(metrics,
-                editor.CaretRect(completion.Start), viewTop, viewBottom, _scrollX, _viewportWidth,
-                Math.Min(CodeCompletionView.PageRows, items.Count), width, documentationLines,
-                CodeCompletionView.DocumentationLineOf(context, metrics));
-
-            // The page follows the selection past either end, and PageUp and PageDown step by it.
-            var selected = completion.Selected;
-            if (selected < _listTop) _listTop = selected;
-            if (selected >= _listTop + rows) _listTop = selected - rows + 1;
-            _listTop = Math.Max(0, Math.Min(_listTop, items.Count - rows));
-            completion.PageSize = rows;
-
-            offered = CodeCompletionView.Build(context, completion, metrics, _listTop, rows, width, above,
-                documentation, documentationShown, index => Pick(editor, index));
-            offeredAt = new Point(x, y);
-            highlighted = selected - _listTop;
-            listAbove = above;
-        }
-        else
-        {
-            _listTop = 0;
-            _listColumns = 0;
-            _measured = null;
-        }
-
-        // The card, while one shows and no list does: drawn by the surface over what it explains, in the
-        // code's own coordinates, so it moves with the code (docs/CODE-EDITOR-PLAN.md, §7), above the
-        // line it explains and below it when the view has no room above.
-        var notes = new List<Positioned>();
-        var hover = editor.Hover;
-        if (hover.IsOpen && offered is null)
-        {
-            var (card, cardWidth, cardHeight) = CodeHoverCard.Build(context, hover, metrics, _viewportWidth);
-            if (CodeNoteBuilder.Place(editor.CaretRect(hover.Range.Start), viewTop, viewBottom, _scrollX, _viewportWidth,
-                    cardWidth, cardHeight, aboveTaken: null) is { } at)
-                notes.Add(new Positioned(card, top: at.Y, start: at.X));
-        }
-
-        // What was said about nothing found where the person asked, at the caret where it was asked, while no card
-        // shows, as VS Code's message stands there (#1084).
-        if (editor.GoTo.NotFound is { } nothing && !hover.IsOpen && offered is null)
-        {
-            var (said, saidWidth, saidHeight) = CodeHoverCard.Message(context, metrics, CodeGoToView.NotFoundText(nothing),
-                _viewportWidth);
-            if (CodeNoteBuilder.Place(editor.CaretRect(nothing.At), viewTop, viewBottom, _scrollX, _viewportWidth,
-                    saidWidth, saidHeight, aboveTaken: null) is { } at)
-                notes.Add(new Positioned(said, top: at.Y, start: at.X));
-        }
-
-        // The panel of the call being written, while one shows and no card does (the card is what the person
-        // asked for last): over the caret's line, under it when the view has no room above, and on the other
-        // side of a list showing, or nowhere when that side has no room.
-        var signatures = editor.SignatureHelp;
-        if (signatures.IsOpen && signatures.Signature is not null && !hover.IsOpen)
-        {
-            var (panel, panelWidth, panelHeight) = CodeSignatureCard.Build(context, signatures, metrics, _viewportWidth);
-            if (CodeNoteBuilder.Place(editor.CaretRect(editor.Caret), viewTop, viewBottom, _scrollX, _viewportWidth,
-                    panelWidth, panelHeight, aboveTaken: listAbove) is { } at)
-                notes.Add(new Positioned(panel, top: at.Y, start: at.X));
-        }
+        // The list and the notes, drawn by the surface over the code, in its own coordinates, so they move with the
+        // code (docs/CODE-EDITOR-PLAN.md, §7): a note over the line it explains, under it when the view has no room above.
+        var offers = _offers.Build(context, editor, metrics, viewTop, viewBottom, _scrollX, _viewportWidth,
+            notesAbove: true, index => Pick(editor, index));
 
         VisualNode surface = new CodeSurface(block, editor)
         {
@@ -916,10 +828,10 @@ public sealed class CodeEditor : StatefulComponent
             // The controller mutates outside the tree, so the rebuild has to be asked for. This is
             // the seam: everything the surface does ends here, and here is where the app hears it.
             OnChanged = () => SetState(() => Notify(editor)),
-            Options = offered,
-            OptionsOrigin = offeredAt,
-            HighlightedOption = highlighted,
-            Notes = notes,
+            Options = offers.Options,
+            OptionsOrigin = offers.OptionsOrigin,
+            HighlightedOption = offers.HighlightedOption,
+            Notes = offers.Notes,
         };
 
         // The viewport lives OUT HERE, around the surface, rather than inside the block. One

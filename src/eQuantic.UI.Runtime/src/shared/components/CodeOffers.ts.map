@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CodeOffers.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/CodeOffers.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;;IAiBA;QAIgB;QACA;QACgC;;;IAFhC;IACA;IACgC;;IAU5C;QAMI;QACA;QACA;QACA;QAEA;QACA;YAEI;YAMA;gBAEI;gBACA;;YAEJ;YACA;YACA,mBAAmB;YACnB;YACA;YAIA;YAMA;YACA,8BAAyB;YACzB,4CAAiC;YACjC;YACA;YAEA;YAEA;YACA;YACA;eAEC;QAKL;QACA;QACA;YAEI;YACA;YAAA,kKAEI;;QAKR;QAAA;YAEI;YAEA;YAAA,2JAEI;;QAMR;QACA;YAEI;YACA;YAAA,oKAEI;;QAGR;;;IAKJ;QAEI;QACA;QACA;;;IAlHR"
+}
