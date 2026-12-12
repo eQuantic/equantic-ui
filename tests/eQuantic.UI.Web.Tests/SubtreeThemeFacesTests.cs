@@ -366,11 +366,29 @@ public class SubtreeThemeFacesTests
         HtmlRenderer.RenderNode(root).Should().NotContain("eq-face-scope");
     }
 
-    /// <summary><paramref name="node"/> drawn by a bridge in <paramref name="theme"/>, in a render whose document is
-    /// <see cref="App"/>'s, with the render's atomic sheet.</summary>
-    private static (HtmlNode Root, string Css) Bridge(VisualNode node, IAppTheme theme)
+    /// <summary>
+    /// A bridge with no theme of its own, in a document whose faces are not Photon's, is drawn in the document's theme,
+    /// as the browser draws it in the page's: it writes no scope, and a section inside it is compared with the
+    /// document's faces (review of #2315).
+    /// </summary>
+    [Fact]
+    public void ABridgeWithNoThemeOfItsOwn_IsDrawnInTheDocumentsFaces_AndWritesNothing()
     {
-        var channels = new RenderChannels { Theme = App };
+        var same = new SubtreeFacesTheme(PhotonTheme.Instance, App.TextFamily, App.MonoFamily);
+
+        var (plain, _) = Bridge(Section(), theme: null);
+        var (holding, _) = Bridge(new Theme(same, Section()), theme: null);
+
+        HtmlRenderer.RenderNode(plain).Should().NotContain("eq-face-scope");
+        HtmlRenderer.RenderNode(holding).Should().NotContain("eq-face-scope",
+            "a section with the document's faces, in a bridge drawn in the document's theme, writes nothing");
+    }
+
+    /// <summary><paramref name="node"/> drawn by a bridge in <paramref name="theme"/>, or in none of its own, in a render
+    /// whose document is <see cref="App"/>'s, with the render's atomic sheet.</summary>
+    private static (HtmlNode Root, string Css) Bridge(VisualNode node, IAppTheme? theme)
+    {
+        var channels = new RenderChannels(App);
         using (RenderChannels.BridgeWith(channels))
             return (new VisualNodeComponent(node, theme).Render(), channels.Styles.Css);
     }
@@ -395,7 +413,7 @@ public class SubtreeThemeFacesTests
             var sink = new StyleSink();
             return (WebRealizer.Lower(node, App, 1f, sink).Render(), sink.Css, []);
         }
-        var channels = new RenderChannels();
+        var channels = new RenderChannels(App);
         if (framed)
         {
             var host = new MarkupHost(App);

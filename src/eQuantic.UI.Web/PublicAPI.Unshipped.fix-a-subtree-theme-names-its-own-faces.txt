@@ -1,3 +1,4 @@
 #nullable enable
 eQuantic.UI.Web.RenderChannels.Theme.get -> eQuantic.UI.Primitives.IAppTheme?
-eQuantic.UI.Web.RenderChannels.Theme.init -> void
+*REMOVED*eQuantic.UI.Web.RenderChannels.RenderChannels(eQuantic.UI.Web.ComponentExpansionScope? expansion = null, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, System.Func<string!, string!>? linkPolicy = null, eQuantic.UI.Primitives.RouteValues? route = null, eQuantic.UI.Primitives.ComponentBoundary? boundary = null) -> void
+eQuantic.UI.Web.RenderChannels.RenderChannels(eQuantic.UI.Primitives.IAppTheme? theme, eQuantic.UI.Web.ComponentExpansionScope? expansion = null, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, System.Func<string!, string!>? linkPolicy = null, eQuantic.UI.Primitives.RouteValues? route = null, eQuantic.UI.Primitives.ComponentBoundary? boundary = null) -> void

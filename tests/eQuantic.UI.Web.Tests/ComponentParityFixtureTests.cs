@@ -886,19 +886,26 @@ public class ComponentParityFixtureTests
     /// whose code face differs from the document's carries the scope on its root, a styled list inside one is scoped
     /// once, and one whose faces are the document's writes nothing. The twin renders its own bridge in the same theme.
     /// </summary>
-    private static IEnumerable<(string Name, VisualNode Node, IAppTheme Theme)> BridgeCases() =>
+    private static IEnumerable<(string Name, VisualNode Node, IAppTheme? Theme, IAppTheme? Document)> BridgeCases() =>
     [
-        ("bridge-faces-differ", FacedLines(), new SubtreeFacesTheme(Theme, text: null, SubtreeFacesTheme.VictorMono)),
-        ("bridge-faces-equal", FacedLines(), new SubtreeFacesTheme(Theme, text: null, mono: null)),
+        ("bridge-faces-differ", FacedLines(), new SubtreeFacesTheme(Theme, text: null, SubtreeFacesTheme.VictorMono), null),
+        ("bridge-faces-equal", FacedLines(), new SubtreeFacesTheme(Theme, text: null, mono: null), null),
         ("bridge-styled-list", new List([new ListItem("Inbox")], style: new ListTheme { ItemHeight = 61 }),
-            new SubtreeFacesTheme(Theme, text: null, SubtreeFacesTheme.VictorMono)),
+            new SubtreeFacesTheme(Theme, text: null, SubtreeFacesTheme.VictorMono), null),
+        // A bridge with no theme of its own, in a document whose text face is not Photon's, holding a section with
+        // the document's faces: both producers draw the bridge in the document's theme, and the section writes nothing.
+        ("bridge-themeless-in-a-faced-document", new Primitives.Theme(FacedDocument, FacedLines()), null, FacedDocument),
     ];
 
-    /// <summary><paramref name="node"/> drawn by a bridge in <paramref name="theme"/>, in a render whose document is
-    /// <see cref="Theme"/>'s, atomized as the server writes it.</summary>
-    private static HtmlNode Bridged(VisualNode node, IAppTheme theme)
+    /// <summary>A document whose text face is its own: Photon's theme with "Atkinson Hyperlegible Next".</summary>
+    private static readonly IAppTheme FacedDocument =
+        new SubtreeFacesTheme(Theme, new FontFamily("Atkinson Hyperlegible Next"), mono: null);
+
+    /// <summary><paramref name="node"/> drawn by a bridge in <paramref name="theme"/>, or in none of its own, in a render
+    /// whose document is <paramref name="document"/>'s, or <see cref="Theme"/>'s, atomized as the server writes it.</summary>
+    private static HtmlNode Bridged(VisualNode node, IAppTheme? theme, IAppTheme? document)
     {
-        using (RenderChannels.BridgeWith(new RenderChannels { Theme = Theme }))
+        using (RenderChannels.BridgeWith(new RenderChannels(document ?? Theme)))
             return new VisualNodeComponent(node, theme).Render();
     }
 
@@ -943,8 +950,8 @@ public class ComponentParityFixtureTests
                 json[name] = JsonValue.List(Frames(node, presses, linkPolicy).Select(Canonical));
             }
             // A bridge drawn in a theme of its own, in a render whose document is Photon's (#2300, review of #2315).
-            foreach (var (name, node, theme) in BridgeCases())
-                json[name] = JsonValue.List([Canonical(Bridged(node, theme))]);
+            foreach (var (name, node, theme, document) in BridgeCases())
+                json[name] = JsonValue.List([Canonical(Bridged(node, theme, document))]);
         }
         finally
         {
@@ -998,7 +1005,7 @@ public class ComponentParityFixtureTests
 
                 var host = new MarkupHost(Theme);
                 host.Build(framed);
-                var frame = HtmlRenderer.RenderNode(host.Lower(new RenderChannels()).Render());
+                var frame = HtmlRenderer.RenderNode(host.Lower(new RenderChannels(Theme)).Render());
                 host.EndFrame();
                 host.Owner.UnmountAll();
 
@@ -1026,7 +1033,7 @@ public class ComponentParityFixtureTests
         HtmlElement Lower()
         {
             if (linkPolicy is null) return WebRealizer.Lower(node, Theme, 1f, new StyleSink());
-            var channels = new RenderChannels(linkPolicy: linkPolicy);
+            var channels = new RenderChannels(Theme, linkPolicy: linkPolicy);
             var lowered = MarkupHost.DrawOnce(node, Theme, 1f, channels);
             // A render declares its paint servers beside the page, where the twin writes them inline:
             // a case in a language compares its links, so it paints with none.

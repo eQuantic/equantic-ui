@@ -159,7 +159,9 @@ const lower = (node: unknown): HtmlNode =>
   // A bridge renders itself, in its own theme, as the C# `VisualNodeComponent.Render` does (review of #2315).
   node instanceof VisualNodeComponent
     ? node.render()
-    : lowerVisualNode(node as never, {
+    : node instanceof InDocument
+      ? node.render()
+      : lowerVisualNode(node as never, {
     textPrimary: photonTheme.textPrimary,
     // The runtime's own measurer, as every page's context carries it: a spreadsheet sizes its row
     // numbers with it (happy-dom has no canvas, so it answers 0 and the column keeps its floor).
@@ -1212,6 +1214,9 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       new VisualNodeComponent(facedLines() as never, { ...photonTheme, monoFamily: new FontFamily('Victor Mono') } as AppTheme),
     ),
     'bridge-faces-equal': still(new VisualNodeComponent(facedLines() as never, { ...photonTheme } as AppTheme)),
+    'bridge-themeless-in-a-faced-document': still(
+      new InDocument(facedDocument(), new VisualNodeComponent(new Theme(facedDocument(), facedLines()) as never)),
+    ),
     'bridge-styled-list': still(
       new VisualNodeComponent(
         new List([new ListItem(VisualNode.fromString('Inbox'))], true, new ListTheme({ itemHeight: 61 })) as never,
@@ -1256,6 +1261,28 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ),
     ),
   };
+}
+
+/** A bridge rendered in a document of another theme (C# twin: `Bridged`'s `document`), the page's put back after it. */
+class InDocument {
+  constructor(
+    readonly document: AppTheme,
+    readonly bridge: VisualNodeComponent,
+  ) {}
+
+  render(): HtmlNode {
+    setPhotonTheme(this.document);
+    try {
+      return this.bridge.render();
+    } finally {
+      setPhotonTheme(photonTheme);
+    }
+  }
+}
+
+/** A document whose text face is its own (C# twin: `FacedDocument`). */
+function facedDocument(): AppTheme {
+  return { ...photonTheme, textFamily: new FontFamily('Atkinson Hyperlegible Next') } as AppTheme;
 }
 
 /** The section the face cases place, Photon's theme with its own faces (C# twin: `SubtreeFacesTheme.Section`). */

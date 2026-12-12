@@ -43,6 +43,51 @@ public class SubtreeThemeFacesTests
         bare.Should().NotContain("\"Fraunces\"", "the same page without the section declares nothing extra");
     }
 
+    /// <summary>An app whose theme names faces of its own: Atkinson for text and JetBrains Mono for code.</summary>
+    private static readonly IAppTheme FacedApp = new SubtreeFacesTheme(PhotonTheme.Instance,
+        new FontFamily("Atkinson Hyperlegible Next"), new FontFamily("JetBrains Mono"));
+
+    /// <summary>An escape-hatch page holding a bridge drawn in a theme of its own, whose code face is "Victor Mono".</summary>
+    public sealed class BrandedBridgePage : eQuantic.UI.Web.HtmlElement
+    {
+        public BrandedBridgePage() => AddChild(new eQuantic.UI.Web.VisualNodeComponent(new Text("let x = 1;", TypeRole.BodyM, mono: true),
+            new SubtreeFacesTheme(PhotonTheme.Instance, new FontFamily("Atkinson Hyperlegible Next"), SubtreeFacesTheme.VictorMono)));
+
+        public override eQuantic.UI.Web.HtmlNode Render() => new() { Tag = "div", Children = Children.Select(child => child.Render()).ToList() };
+    }
+
+    /// <summary>An escape-hatch page holding a bridge with no theme of its own.</summary>
+    public sealed class PlainBridgePage : eQuantic.UI.Web.HtmlElement
+    {
+        public PlainBridgePage() => AddChild(new eQuantic.UI.Web.VisualNodeComponent(new Text("let x = 1;", TypeRole.BodyM, mono: true)));
+
+        public override eQuantic.UI.Web.HtmlNode Render() => new() { Tag = "div", Children = Children.Select(child => child.Render()).ToList() };
+    }
+
+    /// <summary>
+    /// A bridge drawn in a theme of its own is a themed subtree, through the path the server draws an escape-hatch page
+    /// with (review of #2315): in an app whose theme names other faces, its root carries the scope of the bridge's
+    /// faces, whose rule is in the page's atomic sheet. A bridge with no theme of its own is drawn in the app's and
+    /// writes nothing.
+    /// </summary>
+    [Fact]
+    public async Task ABridgeDrawnInAThemeOfItsOwn_IsScopedOnAnEscapeHatchPage_AndOneWithoutIsNot()
+    {
+        await using var app = await Serve(FacedApp, served => served
+            .MapPage<BrandedBridgePage>("/subtree-faces-branded-bridge")
+            .MapPage<PlainBridgePage>("/subtree-faces-plain-bridge"));
+        var client = app.GetTestClient();
+
+        var branded = await client.GetStringAsync("/subtree-faces-branded-bridge");
+        var plain = await client.GetStringAsync("/subtree-faces-plain-bridge");
+
+        const string victorMono = "--eq-font-mono:\"Victor Mono\", ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace";
+        branded.Should().Contain("class=\"eq-face-scope ", "the bridge's root carries the scope of its theme's faces");
+        Element(Head(branded), "eq-atomic").Should().Contain(victorMono, "the scope's code face is a rule of the page's atomic sheet");
+        // Read in the markup: the theme's stylesheet, written in the document, names the class in its own rule.
+        plain.Should().NotContain("class=\"eq-face-scope", "a bridge with no theme of its own is drawn in the app's faces");
+    }
+
     private static string Head(string page) => page[..page.IndexOf("</head>", StringComparison.Ordinal)];
 
     /// <summary>The style element of <paramref name="head"/> whose id is <paramref name="id"/>, or the empty string.</summary>
@@ -52,12 +97,13 @@ public class SubtreeThemeFacesTests
         return start < 0 ? "" : head[start..head.IndexOf("</style>", start, StringComparison.Ordinal)];
     }
 
-    private static async Task<WebApplication> Serve()
+    private static async Task<WebApplication> Serve(IAppTheme? theme = null, Action<WebApplication>? map = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
-        builder.Services.AddUI(options => options.ScanAssembly(System.Reflection.Assembly.GetExecutingAssembly()).UseTheme(PhotonTheme.Instance));
+        builder.Services.AddUI(options => options.ScanAssembly(System.Reflection.Assembly.GetExecutingAssembly()).UseTheme(theme ?? PhotonTheme.Instance));
         var app = builder.Build();
+        map?.Invoke(app);
         app.MapUI();
         await app.StartAsync();
         return app;
