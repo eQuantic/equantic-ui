@@ -22,6 +22,7 @@
 
 import { cancelAfterWrite } from '../shared/after-write';
 import { focusablesUnder, onScreen } from './focusables';
+import { installFocusDriver } from './focus-commit';
 
 /** The layers trapped as of the last committed pass, in DOM order (topmost last). */
 let active: Element[] = [];
@@ -152,7 +153,12 @@ export function commitFocusTraps(): void {
   }
 
   active = marked;
-  if (opened.length > 0) install();
+  if (opened.length > 0) {
+    install();
+    // The layer's Tab walk is the focus manager's closed-loop scope (#1897), whatever wrote its marker: the browser's
+    // lowering, the server's, or markup the SDK does not own.
+    installFocusDriver();
+  }
 
   // Restore before focusing into anything new: closing one dialog to open another must not leave
   // focus on the old invoker. Of layers that closed together, the bottommost's invoker is the one

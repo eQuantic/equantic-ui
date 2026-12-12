@@ -682,3 +682,30 @@ describe('§10 through a page’s own render and write', () => {
     }
   });
 });
+
+describe('§10 a layer whose marker no lowering of the page wrote', () => {
+  // The modal layer's Tab walk is the focus manager's closed-loop scope (#1897). The browser's lowering is not the only
+  // writer of the marker: the server writes it too, and so can markup the SDK does not own. The layer installs the driver
+  // when it opens, through the installer the runtime's aggregator hands the traps once the driver has loaded.
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    resetFocusTraps();
+    resetFocusManager();
+  });
+
+  afterEach(() => resetFocusManager());
+
+  it('installs the driver when it opens, so Tab cycles inside it', async () => {
+    await import('../shared/runtime-exports');
+    document.body.appendChild(button('Behind'));
+    const first = button('Cancel');
+    const last = button('Confirm');
+    document.body.appendChild(layer(first, last));
+    commitFocusTraps();
+
+    last.focus();
+    const forward = tab();
+    expect(forward.defaultPrevented, 'the page behind must not be reachable').toBe(true);
+    expect(document.activeElement, 'Tab wraps to the first focusable').toBe(first);
+  });
+});

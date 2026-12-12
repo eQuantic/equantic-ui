@@ -281,6 +281,11 @@ import { registerValidationRefusal } from '../core/server-actions';
 registerValidationRefusal(
   (title, errors) => new ServerValidationException(title, errors.map(([path, message]) => new FieldError(path, message))),
 );
+// The focus manager's driver runs the transpiled `FocusManager`, so it loads here, beside the twins it reads, and hands its
+// installer to the light module the modal traps' reconciliation calls (#1897): a modal layer's Tab walk is the driver's.
+import { installFocusManager } from '../dom/focus-manager';
+import { setFocusDriverInstaller } from '../dom/focus-commit';
+setFocusDriverInstaller(installFocusManager);
 
 // ---- Device capabilities ---------------------------------------------------------------------
 // A capability is a service on both sides: C# takes it through a constructor, and here it is
