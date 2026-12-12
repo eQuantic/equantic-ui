@@ -1,11 +1,11 @@
 ## Primary · Comfortable
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-1k117pa eq-bo3n4y eq-g7fowl">
+<div class="eq-box eq-17a2pwz eq-1cutupo eq-1k117pa eq-bo3n4y">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -18,7 +18,6 @@
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-17a2pwz{border-radius:999px}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1k117pa{background-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
@@ -27,7 +26,6 @@
 .eq-bo3n4y{flex-shrink:0}
 .eq-cxods1{flex:300 1 0%}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -48,11 +46,11 @@ ProgressBar 0 0 480x4
 ## Primary · Compact
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-1k117pa eq-bo3n4y eq-g7fowl">
+<div class="eq-box eq-17a2pwz eq-1cutupo eq-1k117pa eq-bo3n4y">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -65,7 +63,6 @@ ProgressBar 0 0 480x4
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-17a2pwz{border-radius:999px}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1k117pa{background-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
@@ -74,7 +71,6 @@ ProgressBar 0 0 480x4
 .eq-bo3n4y{flex-shrink:0}
 .eq-cxods1{flex:300 1 0%}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -95,11 +91,11 @@ ProgressBar 0 0 480x4
 ## Secondary · Comfortable
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-ymfs57">
+<div class="eq-box eq-17a2pwz eq-1cutupo eq-bo3n4y eq-ymfs57">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -112,7 +108,6 @@ ProgressBar 0 0 480x4
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-17a2pwz{border-radius:999px}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
@@ -120,7 +115,6 @@ ProgressBar 0 0 480x4
 .eq-bo3n4y{flex-shrink:0}
 .eq-cxods1{flex:300 1 0%}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -142,11 +136,11 @@ ProgressBar 0 0 480x4
 ## Secondary · Compact
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-ymfs57">
+<div class="eq-box eq-17a2pwz eq-1cutupo eq-bo3n4y eq-ymfs57">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -159,7 +153,6 @@ ProgressBar 0 0 480x4
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-17a2pwz{border-radius:999px}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
@@ -167,7 +160,6 @@ ProgressBar 0 0 480x4
 .eq-bo3n4y{flex-shrink:0}
 .eq-cxods1{flex:300 1 0%}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -189,11 +181,11 @@ ProgressBar 0 0 480x4
 ## Destructive · Comfortable
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-bo3n4y eq-d0pl63 eq-g7fowl">
+<div class="eq-box eq-17a2pwz eq-1cutupo eq-bo3n4y eq-d0pl63">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -206,7 +198,6 @@ ProgressBar 0 0 480x4
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-17a2pwz{border-radius:999px}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
@@ -215,7 +206,6 @@ ProgressBar 0 0 480x4
 .eq-cxods1{flex:300 1 0%}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -236,11 +226,11 @@ ProgressBar 0 0 480x4
 ## Destructive · Compact
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-bo3n4y eq-d0pl63 eq-g7fowl">
+<div class="eq-box eq-17a2pwz eq-1cutupo eq-bo3n4y eq-d0pl63">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -253,7 +243,6 @@ ProgressBar 0 0 480x4
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-17a2pwz{border-radius:999px}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
@@ -262,7 +251,6 @@ ProgressBar 0 0 480x4
 .eq-cxods1{flex:300 1 0%}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -283,11 +271,11 @@ ProgressBar 0 0 480x4
 ## Outline · Comfortable
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-15b7nbg eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-bo3n4y eq-g7fowl">
+<div class="eq-box eq-15b7nbg eq-17a2pwz eq-1cutupo eq-bo3n4y">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -301,7 +289,6 @@ ProgressBar 0 0 480x4
 .eq-15b7nbg{background-color:#00000000}
 .eq-17a2pwz{border-radius:999px}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
@@ -309,7 +296,6 @@ ProgressBar 0 0 480x4
 .eq-bo3n4y{flex-shrink:0}
 .eq-cxods1{flex:300 1 0%}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -330,11 +316,11 @@ ProgressBar 0 0 480x4
 ## Outline · Compact
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-15b7nbg eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-bo3n4y eq-g7fowl">
+<div class="eq-box eq-15b7nbg eq-17a2pwz eq-1cutupo eq-bo3n4y">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -348,7 +334,6 @@ ProgressBar 0 0 480x4
 .eq-15b7nbg{background-color:#00000000}
 .eq-17a2pwz{border-radius:999px}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
@@ -356,7 +341,6 @@ ProgressBar 0 0 480x4
 .eq-bo3n4y{flex-shrink:0}
 .eq-cxods1{flex:300 1 0%}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -377,11 +361,11 @@ ProgressBar 0 0 480x4
 ## Ghost · Comfortable
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-15b7nbg eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-bo3n4y eq-g7fowl">
+<div class="eq-box eq-15b7nbg eq-17a2pwz eq-1cutupo eq-bo3n4y">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -395,7 +379,6 @@ ProgressBar 0 0 480x4
 .eq-15b7nbg{background-color:#00000000}
 .eq-17a2pwz{border-radius:999px}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
@@ -403,7 +386,6 @@ ProgressBar 0 0 480x4
 .eq-bo3n4y{flex-shrink:0}
 .eq-cxods1{flex:300 1 0%}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -424,11 +406,11 @@ ProgressBar 0 0 480x4
 ## Ghost · Compact
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-15b7nbg eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-bo3n4y eq-g7fowl">
+<div class="eq-box eq-15b7nbg eq-17a2pwz eq-1cutupo eq-bo3n4y">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -442,7 +424,6 @@ ProgressBar 0 0 480x4
 .eq-15b7nbg{background-color:#00000000}
 .eq-17a2pwz{border-radius:999px}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
@@ -450,7 +431,6 @@ ProgressBar 0 0 480x4
 .eq-bo3n4y{flex-shrink:0}
 .eq-cxods1{flex:300 1 0%}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -471,11 +451,11 @@ ProgressBar 0 0 480x4
 ## Link · Comfortable
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-1fh5had eq-bo3n4y eq-g7fowl">
+<div class="eq-box eq-17a2pwz eq-1cutupo eq-1fh5had eq-bo3n4y">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -488,7 +468,6 @@ ProgressBar 0 0 480x4
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-17a2pwz{border-radius:999px}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1fh5had{background-color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
@@ -497,7 +476,6 @@ ProgressBar 0 0 480x4
 .eq-bo3n4y{flex-shrink:0}
 .eq-cxods1{flex:300 1 0%}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -518,11 +496,11 @@ ProgressBar 0 0 480x4
 ## Link · Compact
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-1fh5had eq-bo3n4y eq-g7fowl">
+<div class="eq-box eq-17a2pwz eq-1cutupo eq-1fh5had eq-bo3n4y">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -535,7 +513,6 @@ ProgressBar 0 0 480x4
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-17a2pwz{border-radius:999px}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1fh5had{background-color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
@@ -544,7 +521,6 @@ ProgressBar 0 0 480x4
 .eq-bo3n4y{flex-shrink:0}
 .eq-cxods1{flex:300 1 0%}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -565,11 +541,11 @@ ProgressBar 0 0 480x4
 ## Success · Comfortable
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-32r373 eq-bo3n4y eq-g7fowl">
+<div class="eq-box eq-17a2pwz eq-1cutupo eq-32r373 eq-bo3n4y">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -582,7 +558,6 @@ ProgressBar 0 0 480x4
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-17a2pwz{border-radius:999px}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
@@ -591,7 +566,6 @@ ProgressBar 0 0 480x4
 .eq-bo3n4y{flex-shrink:0}
 .eq-cxods1{flex:300 1 0%}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -612,11 +586,11 @@ ProgressBar 0 0 480x4
 ## Success · Compact
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-32r373 eq-bo3n4y eq-g7fowl">
+<div class="eq-box eq-17a2pwz eq-1cutupo eq-32r373 eq-bo3n4y">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -629,7 +603,6 @@ ProgressBar 0 0 480x4
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-17a2pwz{border-radius:999px}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
@@ -638,7 +611,6 @@ ProgressBar 0 0 480x4
 .eq-bo3n4y{flex-shrink:0}
 .eq-cxods1{flex:300 1 0%}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -659,11 +631,11 @@ ProgressBar 0 0 480x4
 ## Warning · Comfortable
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-sws4m">
+<div class="eq-box eq-17a2pwz eq-1cutupo eq-bo3n4y eq-sws4m">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -676,7 +648,6 @@ ProgressBar 0 0 480x4
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-17a2pwz{border-radius:999px}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
@@ -684,7 +655,6 @@ ProgressBar 0 0 480x4
 .eq-bo3n4y{flex-shrink:0}
 .eq-cxods1{flex:300 1 0%}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -706,11 +676,11 @@ ProgressBar 0 0 480x4
 ## Warning · Compact
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-bo3n4y eq-g7fowl eq-sws4m">
+<div class="eq-box eq-17a2pwz eq-1cutupo eq-bo3n4y eq-sws4m">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -723,7 +693,6 @@ ProgressBar 0 0 480x4
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-17a2pwz{border-radius:999px}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
@@ -731,7 +700,6 @@ ProgressBar 0 0 480x4
 .eq-bo3n4y{flex-shrink:0}
 .eq-cxods1{flex:300 1 0%}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -753,11 +721,11 @@ ProgressBar 0 0 480x4
 ## Info · Comfortable
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-17a2pwz eq-17wyma7 eq-1cutupo eq-1eb13m5 eq-bo3n4y eq-g7fowl">
+<div class="eq-box eq-17a2pwz eq-17wyma7 eq-1cutupo eq-bo3n4y">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -771,7 +739,6 @@ ProgressBar 0 0 480x4
 .eq-17a2pwz{border-radius:999px}
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
@@ -779,7 +746,6 @@ ProgressBar 0 0 480x4
 .eq-bo3n4y{flex-shrink:0}
 .eq-cxods1{flex:300 1 0%}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -800,11 +766,11 @@ ProgressBar 0 0 480x4
 ## Info · Compact
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-17a2pwz eq-17wyma7 eq-1cutupo eq-1eb13m5 eq-bo3n4y eq-g7fowl">
+<div class="eq-box eq-17a2pwz eq-17wyma7 eq-1cutupo eq-bo3n4y">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -818,7 +784,6 @@ ProgressBar 0 0 480x4
 .eq-17a2pwz{border-radius:999px}
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
@@ -826,7 +791,6 @@ ProgressBar 0 0 480x4
 .eq-bo3n4y{flex-shrink:0}
 .eq-cxods1{flex:300 1 0%}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -847,11 +811,11 @@ ProgressBar 0 0 480x4
 ## Tertiary · Comfortable
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-17a2pwz eq-17wyma7 eq-1cutupo eq-1eb13m5 eq-bo3n4y eq-g7fowl">
+<div class="eq-box eq-17a2pwz eq-17wyma7 eq-1cutupo eq-bo3n4y">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -865,7 +829,6 @@ ProgressBar 0 0 480x4
 .eq-17a2pwz{border-radius:999px}
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
@@ -873,7 +836,6 @@ ProgressBar 0 0 480x4
 .eq-bo3n4y{flex-shrink:0}
 .eq-cxods1{flex:300 1 0%}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -894,11 +856,11 @@ ProgressBar 0 0 480x4
 ## Tertiary · Compact
 ### web
 <div class="eq-akjizx" role="progressbar">
-<div class="eq-12ve49g eq-17a2pwz eq-1cutupo eq-1eb13m5 eq-5ew4ww eq-akjizx eq-bo3n4y eq-g7fowl eq-mbtjfn">
+<div class="eq-box eq-12ve49g eq-17a2pwz eq-1cutupo eq-5ew4ww eq-akjizx eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -35%; --eq-loop-to: 105%" class="eq-loop eq-zoyhx2">
-<div class="eq-1cutupo eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1cutupo eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-5ew4ww eq-cxods1">
-<div class="eq-17a2pwz eq-17wyma7 eq-1cutupo eq-1eb13m5 eq-bo3n4y eq-g7fowl">
+<div class="eq-box eq-17a2pwz eq-17wyma7 eq-1cutupo eq-bo3n4y">
 </div>
 </div>
 <div aria-hidden="true" class="eq-1lz35b1">
@@ -912,7 +874,6 @@ ProgressBar 0 0 480x4
 .eq-17a2pwz{border-radius:999px}
 .eq-17wyma7{background-color:var(--eq-color-info-base, light-dark(#0c6c86, #4dc4df))}
 .eq-1cutupo{height:4px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1lz35b1{flex:700 1 0%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
@@ -920,7 +881,6 @@ ProgressBar 0 0 480x4
 .eq-bo3n4y{flex-shrink:0}
 .eq-cxods1{flex:300 1 0%}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}

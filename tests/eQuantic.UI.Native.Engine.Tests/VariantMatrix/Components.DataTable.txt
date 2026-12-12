@@ -1,7 +1,7 @@
 ## Comfortable
 ### web
-<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-12ve49g eq-1aoicmy eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl">
+<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-12ve49g eq-1aoicmy eq-5ew4ww eq-akjizx">
 <div class="eq-1avhl7d eq-1eb13m5 eq-akjizx eq-ax7sge">
 </div>
 </div>
@@ -16,7 +16,6 @@
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-ax7sge{grid-template-columns:}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
@@ -29,8 +28,8 @@ DataTable 0 0 480x2
 
 ## Compact
 ### web
-<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-12ve49g eq-1aoicmy eq-1eb13m5 eq-5ew4ww eq-akjizx eq-g7fowl">
+<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-12ve49g eq-1aoicmy eq-5ew4ww eq-akjizx">
 <div class="eq-1avhl7d eq-1eb13m5 eq-akjizx eq-ax7sge">
 </div>
 </div>
@@ -45,7 +44,6 @@ DataTable 0 0 480x2
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-ax7sge{grid-template-columns:}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}

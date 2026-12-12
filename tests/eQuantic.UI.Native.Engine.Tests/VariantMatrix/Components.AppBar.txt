@@ -1,9 +1,9 @@
 ## Comfortable
 ### web
-<div class="eq-17gcljg eq-1eb13m5 eq-1fdhaeb eq-5ew4ww eq-7gvrt4 eq-akjizx eq-bo3n4y eq-g7fowl">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-17gcljg eq-1fdhaeb eq-5ew4ww eq-7gvrt4 eq-akjizx eq-bo3n4y">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-5ew4ww">
-<div class="eq-1eb13m5 eq-1mkosml eq-1p0bb5o eq-g7fowl">
+<div class="eq-box eq-1mkosml eq-1p0bb5o">
 <h1 class="eq-18plna0 eq-1jixn86" aria-labelledby="eq-merge-pg72tx-0">
 <span class="eq-type-title eq-114sn1y eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-mxq5ld eq-pbx3g3 eq-y9mhin" id="eq-merge-pg72tx-0" aria-hidden="true">x</span>
 </h1>
@@ -18,7 +18,6 @@
 .eq-16x7aca{display:block}
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-18plna0{max-width:100%}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1fdhaeb{height:56px}
 .eq-1gudvpj{min-height:0}
 .eq-1jixn86{width:fit-content}
@@ -32,7 +31,6 @@
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
@@ -53,10 +51,10 @@ AppBar 0 0 480x56
 
 ## Compact
 ### web
-<div class="eq-17gcljg eq-1eb13m5 eq-1fdhaeb eq-5ew4ww eq-7gvrt4 eq-akjizx eq-bo3n4y eq-g7fowl">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-17gcljg eq-1fdhaeb eq-5ew4ww eq-7gvrt4 eq-akjizx eq-bo3n4y">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-5ew4ww">
-<div class="eq-1eb13m5 eq-1mkosml eq-1p0bb5o eq-g7fowl">
+<div class="eq-box eq-1mkosml eq-1p0bb5o">
 <h1 class="eq-18plna0 eq-1jixn86" aria-labelledby="eq-merge-pg72tx-0">
 <span class="eq-type-title eq-114sn1y eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-mxq5ld eq-pbx3g3 eq-y9mhin" id="eq-merge-pg72tx-0" aria-hidden="true">x</span>
 </h1>
@@ -71,7 +69,6 @@ AppBar 0 0 480x56
 .eq-16x7aca{display:block}
 .eq-17gcljg{padding:0 4px 0 4px}
 .eq-18plna0{max-width:100%}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1fdhaeb{height:56px}
 .eq-1gudvpj{min-height:0}
 .eq-1jixn86{width:fit-content}
@@ -85,7 +82,6 @@ AppBar 0 0 480x56
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
