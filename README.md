@@ -402,11 +402,11 @@ where Blazor wins, it is in the table.
 <!-- eq:bench-summary -->
 |  | Total bytes to interactive on `/` (cold) | Time to the first working click on `/` |
 |---|---|---|
-| eQuantic.UI | ‹pending› | ‹pending› |
-| Blazor Server | ‹pending› | ‹pending› |
-| Blazor WebAssembly | ‹pending› | ‹pending› |
+| eQuantic.UI | 326.7 KB | 2,243 ms |
+| Blazor Server | 148.8 KB | 1,736 ms |
+| Blazor WebAssembly | 2,209.7 KB | 14,415 ms |
 
-Cold load on a weak 4G (1.6 Mbps down, 750 Kbps up, 150 ms RTT and a 4x slower CPU), over HTTP/2 behind one proxy, median of the counted rounds. Run ‹pending›, commit ‹pending›.
+Cold load on a weak 4G (1.6 Mbps down, 750 Kbps up, 150 ms RTT and a 4x slower CPU), over HTTP/2 behind one proxy, median of the counted rounds. Run 20261212-193053-62f1faf7, commit 62f1faf7f320adebfe61d569d54235bd5e36f57c.
 The method, every figure and the raw data are in [benchmarks/REPORT.md](benchmarks/REPORT.md); the fairness rules are in [benchmarks/README.md](benchmarks/README.md).
 <!-- /eq:bench-summary -->
 

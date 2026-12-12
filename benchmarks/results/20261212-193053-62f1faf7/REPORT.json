@@ -1,0 +1,1791 @@
+{
+  "schema": 1,
+  "state": "measured",
+  "run": {
+    "id": "20261212-193053-62f1faf7",
+    "startedAt": "2026-12-12T19:30:53.2558594+00:00",
+    "commit": "62f1faf7f320adebfe61d569d54235bd5e36f57c",
+    "release": null,
+    "quick": false,
+    "rounds": 16,
+    "detailRounds": 3,
+    "seed": 20260101,
+    "machine": "GitHub-hosted runner (Linux X64): AMD EPYC 9V74 80-Core Processor, 4 cores, 15 GB, Ubuntu 26.04.1 LTS",
+    "folder": "results/20261212-193053-62f1faf7"
+  },
+  "profile": {
+    "name": "weak-4g",
+    "description": "1.6 Mbps down, 750 Kbps up, 150 ms RTT and a 4x slower CPU",
+    "latencyMs": 150,
+    "downKbps": 1600,
+    "upKbps": 750,
+    "cpuSlowdown": 4
+  },
+  "frameworks": [
+    {
+      "id": "equantic-ui",
+      "name": "eQuantic.UI"
+    },
+    {
+      "id": "blazor-server",
+      "name": "Blazor Server"
+    },
+    {
+      "id": "blazor-webassembly",
+      "name": "Blazor WebAssembly"
+    }
+  ],
+  "routes": [
+    "/",
+    "/grid",
+    "/form"
+  ],
+  "headline": [
+    {
+      "framework": "equantic-ui",
+      "bytes": {
+        "state": "measured",
+        "value": 334497,
+        "unit": "bytes",
+        "failed": null,
+        "of": null
+      },
+      "firstClick": {
+        "state": "measured",
+        "value": 2242.6999999997206,
+        "unit": "milliseconds",
+        "failed": null,
+        "of": null
+      }
+    },
+    {
+      "framework": "blazor-server",
+      "bytes": {
+        "state": "measured",
+        "value": 152415,
+        "unit": "bytes",
+        "failed": null,
+        "of": null
+      },
+      "firstClick": {
+        "state": "measured",
+        "value": 1736,
+        "unit": "milliseconds",
+        "failed": null,
+        "of": null
+      }
+    },
+    {
+      "framework": "blazor-webassembly",
+      "bytes": {
+        "state": "measured",
+        "value": 2262686,
+        "unit": "bytes",
+        "failed": null,
+        "of": null
+      },
+      "firstClick": {
+        "state": "measured",
+        "value": 14415,
+        "unit": "milliseconds",
+        "failed": null,
+        "of": null
+      }
+    }
+  ],
+  "parity": {
+    "steps": {
+      "state": "measured",
+      "value": 35,
+      "unit": "count",
+      "failed": null,
+      "of": null
+    },
+    "differences": {
+      "state": "measured",
+      "value": 0,
+      "unit": "count",
+      "failed": null,
+      "of": null
+    },
+    "passed": {
+      "state": "measured",
+      "value": true
+    }
+  },
+  "bytes": [
+    {
+      "framework": "equantic-ui",
+      "routes": [
+        {
+          "route": "/",
+          "cold": {
+            "state": "measured",
+            "value": 334497,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "measured",
+            "value": 334384,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "encodings": {
+            "state": "measured",
+            "text": "br 21, none 1"
+          }
+        },
+        {
+          "route": "/grid",
+          "cold": {
+            "state": "measured",
+            "value": 1539576,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "measured",
+            "value": 1539460,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "encodings": {
+            "state": "measured",
+            "text": "br 26, none 1"
+          }
+        },
+        {
+          "route": "/form",
+          "cold": {
+            "state": "measured",
+            "value": 263957,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "measured",
+            "value": 263817,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "encodings": {
+            "state": "measured",
+            "text": "br 24, none 1"
+          }
+        }
+      ],
+      "protocols": {
+        "state": "measured",
+        "text": "h2"
+      }
+    },
+    {
+      "framework": "blazor-server",
+      "routes": [
+        {
+          "route": "/",
+          "cold": {
+            "state": "measured",
+            "value": 152415,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "measured",
+            "value": 151628,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "encodings": {
+            "state": "measured",
+            "text": "br 4, none 3"
+          }
+        },
+        {
+          "route": "/grid",
+          "cold": {
+            "state": "measured",
+            "value": 1441076,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "measured",
+            "value": 1440309,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "encodings": {
+            "state": "measured",
+            "text": "br 4, none 3"
+          }
+        },
+        {
+          "route": "/form",
+          "cold": {
+            "state": "measured",
+            "value": 72976,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "measured",
+            "value": 72551,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "encodings": {
+            "state": "measured",
+            "text": "br 4, none 3"
+          }
+        }
+      ],
+      "protocols": {
+        "state": "measured",
+        "text": "h2"
+      }
+    },
+    {
+      "framework": "blazor-webassembly",
+      "routes": [
+        {
+          "route": "/",
+          "cold": {
+            "state": "measured",
+            "value": 2262686,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "measured",
+            "value": 2262367,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "encodings": {
+            "state": "measured",
+            "text": "br 42, gzip 1, none 1"
+          }
+        },
+        {
+          "route": "/grid",
+          "cold": {
+            "state": "measured",
+            "value": 2567136,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "measured",
+            "value": 2566811,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "encodings": {
+            "state": "measured",
+            "text": "br 42, gzip 1, none 1"
+          }
+        },
+        {
+          "route": "/form",
+          "cold": {
+            "state": "measured",
+            "value": 2240175,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "measured",
+            "value": 2239865,
+            "unit": "bytes",
+            "failed": null,
+            "of": null
+          },
+          "encodings": {
+            "state": "measured",
+            "text": "br 42, gzip 1, none 1"
+          }
+        }
+      ],
+      "protocols": {
+        "state": "measured",
+        "text": "h2"
+      }
+    }
+  ],
+  "firstClick": [
+    {
+      "framework": "equantic-ui",
+      "routes": [
+        {
+          "route": "/",
+          "median": {
+            "state": "measured",
+            "value": 2242.6999999997206,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "p95": {
+            "state": "measured",
+            "value": 2284.5,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "fcp": {
+            "state": "measured",
+            "value": 300,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "lcp": {
+            "state": "measured",
+            "value": 300,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "measured",
+            "value": 2176.899999999907,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          }
+        },
+        {
+          "route": "/grid",
+          "median": {
+            "state": "measured",
+            "value": 10623.700000000186,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "p95": {
+            "state": "measured",
+            "value": 10737.299999999814,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "fcp": {
+            "state": "measured",
+            "value": 300,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "lcp": {
+            "state": "measured",
+            "value": 300,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "measured",
+            "value": 9843.5,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          }
+        },
+        {
+          "route": "/form",
+          "median": {
+            "state": "measured",
+            "value": 1797.8999999999069,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "p95": {
+            "state": "measured",
+            "value": 1826.5,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "fcp": {
+            "state": "measured",
+            "value": 300,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "lcp": {
+            "state": "measured",
+            "value": 300,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "measured",
+            "value": 1772.7000000001863,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          }
+        }
+      ]
+    },
+    {
+      "framework": "blazor-server",
+      "routes": [
+        {
+          "route": "/",
+          "median": {
+            "state": "measured",
+            "value": 1736,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "p95": {
+            "state": "measured",
+            "value": 1752,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "fcp": {
+            "state": "measured",
+            "value": 392,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "lcp": {
+            "state": "measured",
+            "value": 392,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "measured",
+            "value": 1722.1000000005588,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          }
+        },
+        {
+          "route": "/grid",
+          "median": {
+            "state": "measured",
+            "value": 9184.200000000186,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "p95": {
+            "state": "measured",
+            "value": 9318.200000000186,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "fcp": {
+            "state": "measured",
+            "value": 440,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "lcp": {
+            "state": "measured",
+            "value": 440,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "measured",
+            "value": 9177.299999999814,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          }
+        },
+        {
+          "route": "/form",
+          "median": {
+            "state": "measured",
+            "value": 1310,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "p95": {
+            "state": "measured",
+            "value": 1323.4000000003725,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "fcp": {
+            "state": "measured",
+            "value": 372,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "lcp": {
+            "state": "measured",
+            "value": 372,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "measured",
+            "value": 1309.4000000003725,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          }
+        }
+      ]
+    },
+    {
+      "framework": "blazor-webassembly",
+      "routes": [
+        {
+          "route": "/",
+          "median": {
+            "state": "measured",
+            "value": 14415,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "p95": {
+            "state": "measured",
+            "value": 14591.200000000186,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "fcp": {
+            "state": "measured",
+            "value": 396,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "lcp": {
+            "state": "measured",
+            "value": 396,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "measured",
+            "value": 14447.399999999907,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          }
+        },
+        {
+          "route": "/grid",
+          "median": {
+            "state": "measured",
+            "value": 17404.899999999907,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "p95": {
+            "state": "measured",
+            "value": 17924.799999999814,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "fcp": {
+            "state": "measured",
+            "value": 444,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "lcp": {
+            "state": "measured",
+            "value": 444,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "measured",
+            "value": 17480.799999999814,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          }
+        },
+        {
+          "route": "/form",
+          "median": {
+            "state": "measured",
+            "value": 14269.200000000186,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "p95": {
+            "state": "measured",
+            "value": 14474.799999999814,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "fcp": {
+            "state": "measured",
+            "value": 384,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "lcp": {
+            "state": "measured",
+            "value": 384,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          },
+          "warm": {
+            "state": "measured",
+            "value": 14217.69999999972,
+            "unit": "milliseconds",
+            "failed": null,
+            "of": null
+          }
+        }
+      ]
+    }
+  ],
+  "latency": [
+    {
+      "profile": {
+        "name": "weak-4g",
+        "description": "1.6 Mbps down, 750 Kbps up, 150 ms RTT and a 4x slower CPU",
+        "latencyMs": 150,
+        "downKbps": 1600,
+        "upKbps": 750,
+        "cpuSlowdown": 4
+      },
+      "gestures": [
+        {
+          "gesture": "toggle",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "measured",
+                "value": 26.300000000104774,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 37.39999999990687,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "measured",
+                "value": 47.75,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 49.699999999953434,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "measured",
+                "value": 17.5,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 40.299999999813735,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "filter typing",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "measured",
+                "value": 26.20000000006985,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 32.199999999953434,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "measured",
+                "value": 64.69999999995343,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 66.5,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "measured",
+                "value": 15.65000000008149,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 25.100000000093132,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "route change",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "measured",
+                "value": 1570.8499999999767,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 1683.6000000000931,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "measured",
+                "value": 4914.949999999953,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 5000.300000000279,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "measured",
+                "value": 660.6999999999534,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 790.6000000000931,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "sort 1,000 rows",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "measured",
+                "value": 827.8000000000466,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 978.8999999999069,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "measured",
+                "value": 1008.8500000000931,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 1111.5999999996275,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "measured",
+                "value": 466.8000000002794,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 612.3000000000466,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "inline edit",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "measured",
+                "value": 513.2999999998719,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 597.5,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "measured",
+                "value": 2043.5500000000466,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 2090.2999999998137,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "measured",
+                "value": 273.79999999993015,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 329.80000000004657,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "form submit",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "measured",
+                "value": 177.25,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 186.1999999997206,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "measured",
+                "value": 16.600000000209548,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 24.800000000279397,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "measured",
+                "value": 183.94999999995343,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 197.30000000004657,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "profile": {
+        "name": "unthrottled",
+        "description": "0 Mbps down, 0 Kbps up, 0 ms RTT and a 1x slower CPU",
+        "latencyMs": 0,
+        "downKbps": 0,
+        "upKbps": 0,
+        "cpuSlowdown": 1
+      },
+      "gestures": [
+        {
+          "gesture": "toggle",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "measured",
+                "value": 15.799999999813735,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 16,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "measured",
+                "value": 15.800000000046566,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 16,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "measured",
+                "value": 15.899999999906868,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 17.5,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "filter typing",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "measured",
+                "value": 15.699999999953434,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 16.199999999720603,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "measured",
+                "value": 15.700000000186265,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 16,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "measured",
+                "value": 15.800000000046566,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 16.5,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "route change",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "measured",
+                "value": 304.25,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 349.10000000009313,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "measured",
+                "value": 181.4000000001397,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 202.60000000009313,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "measured",
+                "value": 132.04999999981374,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 171.4000000001397,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "sort 1,000 rows",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "measured",
+                "value": 181.75,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 227,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "measured",
+                "value": 104.35000000009313,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 125.79999999981374,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "measured",
+                "value": 105.30000000004657,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 148.0999999998603,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "inline edit",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "measured",
+                "value": 109.39999999990687,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 150.40000000037253,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "measured",
+                "value": 56.5999999998603,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 69.69999999995343,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "measured",
+                "value": 60.95000000006985,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 75.9000000001397,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        },
+        {
+          "gesture": "form submit",
+          "frameworks": [
+            {
+              "framework": "equantic-ui",
+              "median": {
+                "state": "measured",
+                "value": 15.800000000162981,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 16,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-server",
+              "median": {
+                "state": "measured",
+                "value": 15.75,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 16,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            },
+            {
+              "framework": "blazor-webassembly",
+              "median": {
+                "state": "measured",
+                "value": 15.800000000279397,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "p95": {
+                "state": "measured",
+                "value": 16,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "memory": {
+    "heap": [
+      {
+        "label": "after loading /",
+        "frameworks": [
+          {
+            "framework": "equantic-ui",
+            "value": {
+              "state": "measured",
+              "value": 4288500,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-server",
+            "value": {
+              "state": "measured",
+              "value": 2087296,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-webassembly",
+            "value": {
+              "state": "measured",
+              "value": 3955228,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          }
+        ]
+      },
+      {
+        "label": "after loading /grid",
+        "frameworks": [
+          {
+            "framework": "equantic-ui",
+            "value": {
+              "state": "measured",
+              "value": 17466800,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-server",
+            "value": {
+              "state": "measured",
+              "value": 4858104,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-webassembly",
+            "value": {
+              "state": "measured",
+              "value": 6784280,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          }
+        ]
+      },
+      {
+        "label": "after loading /form",
+        "frameworks": [
+          {
+            "framework": "equantic-ui",
+            "value": {
+              "state": "measured",
+              "value": 3370168,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-server",
+            "value": {
+              "state": "measured",
+              "value": 1960604,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-webassembly",
+            "value": {
+              "state": "measured",
+              "value": 3790368,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          }
+        ]
+      },
+      {
+        "label": "after 10 rounds of navigating the three routes",
+        "frameworks": [
+          {
+            "framework": "equantic-ui",
+            "value": {
+              "state": "measured",
+              "value": 5471060,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-server",
+            "value": {
+              "state": "measured",
+              "value": 2266656,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-webassembly",
+            "value": {
+              "state": "measured",
+              "value": 4515848,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          }
+        ]
+      }
+    ],
+    "sessions": [
+      {
+        "sessions": 1,
+        "frameworks": [
+          {
+            "framework": "equantic-ui",
+            "value": {
+              "state": "measured",
+              "value": 16429056,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-server",
+            "value": {
+              "state": "measured",
+              "value": 12181504,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-webassembly",
+            "value": {
+              "state": "measured",
+              "value": 10207232,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          }
+        ]
+      },
+      {
+        "sessions": 10,
+        "frameworks": [
+          {
+            "framework": "equantic-ui",
+            "value": {
+              "state": "measured",
+              "value": 3282534.4,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-server",
+            "value": {
+              "state": "measured",
+              "value": 3423027.2,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-webassembly",
+            "value": {
+              "state": "measured",
+              "value": 1628569.6,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          }
+        ]
+      },
+      {
+        "sessions": 50,
+        "frameworks": [
+          {
+            "framework": "equantic-ui",
+            "value": {
+              "state": "measured",
+              "value": 866549.76,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-server",
+            "value": {
+              "state": "measured",
+              "value": 1681817.6,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          },
+          {
+            "framework": "blazor-webassembly",
+            "value": {
+              "state": "measured",
+              "value": 791511.04,
+              "unit": "bytes",
+              "failed": null,
+              "of": null
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "context": [
+    {
+      "framework": "equantic-ui",
+      "publishedBytes": {
+        "state": "measured",
+        "value": 10279774,
+        "unit": "bytes",
+        "failed": null,
+        "of": null
+      },
+      "codeLines": {
+        "state": "measured",
+        "value": 295,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      },
+      "cleanBuildSeconds": {
+        "state": "measured",
+        "value": 34.3,
+        "unit": "seconds",
+        "failed": null,
+        "of": null
+      },
+      "worksOffline": {
+        "state": "measured",
+        "value": true
+      },
+      "countedRounds": {
+        "state": "measured",
+        "value": 15,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      },
+      "failedRounds": {
+        "state": "measured",
+        "value": 0,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      },
+      "failedLoads": {
+        "state": "measured",
+        "value": 0,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      }
+    },
+    {
+      "framework": "blazor-server",
+      "publishedBytes": {
+        "state": "measured",
+        "value": 793156,
+        "unit": "bytes",
+        "failed": null,
+        "of": null
+      },
+      "codeLines": {
+        "state": "measured",
+        "value": 254,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      },
+      "cleanBuildSeconds": {
+        "state": "measured",
+        "value": 4,
+        "unit": "seconds",
+        "failed": null,
+        "of": null
+      },
+      "worksOffline": {
+        "state": "measured",
+        "value": false
+      },
+      "countedRounds": {
+        "state": "measured",
+        "value": 15,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      },
+      "failedRounds": {
+        "state": "measured",
+        "value": 0,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      },
+      "failedLoads": {
+        "state": "measured",
+        "value": 0,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      }
+    },
+    {
+      "framework": "blazor-webassembly",
+      "publishedBytes": {
+        "state": "measured",
+        "value": 24598473,
+        "unit": "bytes",
+        "failed": null,
+        "of": null
+      },
+      "codeLines": {
+        "state": "measured",
+        "value": 271,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      },
+      "cleanBuildSeconds": {
+        "state": "measured",
+        "value": 20.7,
+        "unit": "seconds",
+        "failed": null,
+        "of": null
+      },
+      "worksOffline": {
+        "state": "measured",
+        "value": true
+      },
+      "countedRounds": {
+        "state": "measured",
+        "value": 15,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      },
+      "failedRounds": {
+        "state": "measured",
+        "value": 0,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      },
+      "failedLoads": {
+        "state": "measured",
+        "value": 0,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      }
+    }
+  ]
+}
