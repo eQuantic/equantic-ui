@@ -10,9 +10,12 @@
  * tree it lowered, so it never takes away what it never wrote, and a re-render keeps the state. It
  * lived on `<html>` as one class for the whole page, which a header inside a scrolling panel could
  * not use: the window does not move when the panel does, and the header never frosted.
+ *
+ * The same pass publishes how far a COLLAPSING header has collapsed (`--eq-collapse`, #1558), which the
+ * boxes inside it blend their `Collapsed` look by: one property write on the header, with nothing built again.
  */
 
-import { PINNED_MARKER, SCROLLED_MARKER } from './markers';
+import { COLLAPSE_MARKER, PINNED_MARKER, SCROLLED_MARKER } from './markers';
 
 /** `Pinned.ScrolledThreshold`, in dp: how far a header's surface scrolls before it is scrolled. */
 export const SCROLLED_THRESHOLD = 8;
@@ -64,31 +67,73 @@ export function scheduleScrolledSync(): void {
   queueMicrotask(syncScrolledPinned);
 }
 
-/** Sets every pinned header from the surface it pins to. Writes only when the answer changed. */
+/**
+ * Sets every pinned header from the surface it pins to: scrolled or not, and, for a header that collapses, how far
+ * it has. Writes only when an answer changed.
+ *
+ * Everything is READ before anything is written, so a frame with many headers measures layout once and never
+ * dirties it between two reads.
+ */
 export function syncScrolledPinned(): void {
   if (typeof document === 'undefined') return;
-  for (const header of document.querySelectorAll<HTMLElement>(`[${PINNED_MARKER}]`)) {
-    const scrolled = surfaceOffset(header) > SCROLLED_THRESHOLD;
+  const headers = Array.from(document.querySelectorAll<HTMLElement>(`[${PINNED_MARKER}]`));
+  const states = headers.map((header) => {
+    const surface = surfaceOf(header);
+    return { header, scrolled: surface.offset > SCROLLED_THRESHOLD, collapse: collapseOf(header, surface.element) };
+  });
+  for (const { header, scrolled, collapse } of states) {
     if (header.hasAttribute(SCROLLED_MARKER) !== scrolled) header.toggleAttribute(SCROLLED_MARKER, scrolled);
+    // The property is the runtime's alone: the lowering never writes it, so the reconciler, which diffs the tree it
+    // lowered, never takes it away and a render of the page keeps it.
+    if (collapse !== null && header.style.getPropertyValue(COLLAPSE_VARIABLE) !== collapse)
+      header.style.setProperty(COLLAPSE_VARIABLE, collapse);
   }
 }
 
 /**
- * How far the surface a header pins to has scrolled, along the axis a header pins on. The surface is
- * the nearest ancestor that scrolls on EITHER axis, which is what a ScrollView lowers to (`auto` on
- * the axis it scrolls), or the page when there is none. A horizontal one is a surface too, the one
- * `position: sticky` pins to and Photon's nearest scroll view, and it never scrolls vertically, so a
- * header inside it is never scrolled, whatever the page under it does (found by Copilot on #688). A
- * box that only clips is hidden on both axes, and is not one.
+ * The property a collapsing header carries and the boxes inside it inherit: how far it has collapsed, 0 to 1 (C#
+ * `StyleSink.CollapseVariable`). Only a COLLAPSING header writes it, so a box inherits its nearest collapsing
+ * header's, and a header that collapses nothing, nested in one that does, passes it through (#1558).
  */
-function surfaceOffset(header: HTMLElement): number {
+export const COLLAPSE_VARIABLE = '--eq-collapse';
+
+/**
+ * How far a header that collapses has collapsed, as the text the property carries, or null for a header that
+ * collapses nothing: `clamp((Offset - drawnTop) / extent, 0, 1)`, with `drawnTop` where the header is drawn from the
+ * start of its surface, and `Offset - extent` the `top` the lowering wrote, so a header at rest (drawn at its
+ * Offset) is at 0, a pinned one (drawn at `Offset - extent`) is at 1, and one released past its parent's end stays
+ * at 1. Photon computes the same number from the layout it just wrote.
+ *
+ * Four decimals, as the lowering writes a number: a sub-pixel the eye cannot read would otherwise write a frame.
+ */
+function collapseOf(header: HTMLElement, surface: HTMLElement | null): string | null {
+  const extent = Number(header.getAttribute(COLLAPSE_MARKER));
+  if (!(extent > 0)) return null;
+  const pinned = parseFloat(getComputedStyle(header).top);
+  if (Number.isNaN(pinned)) return null;
+  // The scrollport's edge, which `position: sticky` measures its `top` from: inside the border, and the page's is the viewport's.
+  const start = surface ? surface.getBoundingClientRect().top + surface.clientTop : 0;
+  const drawnTop = header.getBoundingClientRect().top - start;
+  const fraction = Math.min(1, Math.max(0, (pinned + extent - drawnTop) / extent));
+  return String(Number(fraction.toFixed(4)));
+}
+
+/**
+ * The surface a header pins to: the nearest ancestor that scrolls on EITHER axis, which is what a ScrollView lowers
+ * to (`auto` on the axis it scrolls), or the page when there is none (`element` null). Its `offset` is how far it
+ * has scrolled along the axis a header pins on. A horizontal one is a surface too, the one `position: sticky` pins
+ * to and Photon's nearest scroll view, and it never scrolls vertically, so a header inside it is never scrolled,
+ * whatever the page under it does (found by Copilot on #688). A box that only clips is hidden on both axes, and is
+ * not one.
+ */
+function surfaceOf(header: HTMLElement): { element: HTMLElement | null; offset: number } {
   for (let element = header.parentElement; element; element = element.parentElement) {
     if (element === document.body || element === document.documentElement) break;
     const style = getComputedStyle(element);
     const vertical = scrolls(style.overflowY);
-    if (vertical || scrolls(style.overflowX)) return vertical ? element.scrollTop : 0;
+    if (vertical || scrolls(style.overflowX)) return { element, offset: vertical ? element.scrollTop : 0 };
   }
-  return window.scrollY;
+  return { element: null, offset: window.scrollY };
 }
 
 const scrolls = (overflow: string): boolean => overflow === 'auto' || overflow === 'scroll';

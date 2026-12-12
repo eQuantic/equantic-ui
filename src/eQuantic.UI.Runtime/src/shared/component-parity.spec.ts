@@ -246,6 +246,47 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     return node;
   };
   const still = (node: unknown) => ({ node, presses: [] });
+  // The C# CollapsedBoxes: a collapsing header over a box that names every member a collapsed look can, over a resting
+  // look of its own and a transition that must leave the named members out, and a fill with a hover.
+  const collapsedBoxes = (simulated: boolean) => {
+    const header = new Pinned(
+      column(
+        0,
+        new Box(
+          new BoxStyle({
+            width: 96,
+            height: 96,
+            opacity: 0.8,
+            background: photonTheme.surface,
+            transition: new TransitionSpec(StyleChannels.colors | StyleChannels.opacity | StyleChannels.transform),
+            shadows: [new ShadowSpec(2, 4, 0, photonTheme.border)],
+            scrolled: new StyleDiff({ opacity: 0.3 }),
+            collapsed: new StyleDiff({
+              opacity: 0,
+              background: photonTheme.surfaceSubtle,
+              foreground: photonTheme.textPrimary,
+              borderColor: photonTheme.border,
+              backdropBlur: 12,
+              transform: new Transform2D(0, -8, 90, 0.5, 0.5),
+              shadows: [new ShadowSpec(4, 8, 0, photonTheme.focusRing), new ShadowSpec(1, 2, 3, photonTheme.border)],
+            }),
+          }),
+        ),
+        new Box(
+          new BoxStyle({
+            width: 80,
+            height: 32,
+            background: photonTheme.surfaceSubtle,
+            collapsed: new StyleDiff({ background: photonTheme.surface, elevation: 2 }),
+            hover: new StyleDiff({ background: photonTheme.surfaceHighlight }),
+          }),
+        ),
+      ),
+      0,
+      { collapseExtent: 144 },
+    );
+    return simulated ? new Simulated(1, header) : header;
+  };
   // The C# ControlStates: a raised surface with a hover, a focus and a press, and its pressed fill.
   const controlStates = () =>
     new Pressable(
@@ -590,6 +631,11 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ),
       ),
     ),
+    'pinned-collapsing': still(
+      new Pinned(new Box(new BoxStyle({ height: 200 })), 56, { collapseExtent: 144 }),
+    ),
+    'header-collapsed-boxes': still(collapsedBoxes(false)),
+    'header-collapsed-boxes-simulated': still(collapsedBoxes(true)),
     'box-hover-border-edge': still(
       new Box(
         new BoxStyle({

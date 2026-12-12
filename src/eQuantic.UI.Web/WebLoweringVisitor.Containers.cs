@@ -660,6 +660,10 @@ internal sealed partial class WebLoweringVisitor
     /// pinned at <c>Offset</c> from the viewport start (CSS <c>position: sticky</c>; v1 vertical).</summary>
     private HtmlElement LowerPinned(Pinned pinned)
     {
+        // A COLLAPSING header scrolls away by its collapse range before it sticks, so it pins that much above its
+        // Offset: a negative `top`, which a sticky box honours (#1558). A floating header is fixed to the viewport and
+        // scrolls nowhere, so it has nothing to give up. The TypeScript twin is `lowerPinned`.
+        var collapses = !pinned.Float && pinned.CollapseExtent > 0;
         var element = new RealizedElement("div")
         {
             Style = new HtmlStyle
@@ -667,7 +671,7 @@ internal sealed partial class WebLoweringVisitor
                 // FLOATING chrome (the fixed header) paints above the page and takes no layout
                 // space; plain pinned stays in flow and pins when scrolling reaches it.
                 Position = pinned.Float ? Position.Fixed : Position.Sticky,
-                Top = TokenCss.Px(pinned.Offset),
+                Top = TokenCss.Px(collapses ? pinned.Offset - pinned.CollapseExtent : pinned.Offset),
                 Left = pinned.Float ? "0" : null,
                 Right = pinned.Float ? "0" : null,
                 // CHROME, above anything the CONTENT can reach. Plain pinned used to sit at 1, one
@@ -698,6 +702,8 @@ internal sealed partial class WebLoweringVisitor
         // chrome that would cover it, and the height of a content-sized bar is not knowable here.
         // Emitted by SSR too, or the hydrated DOM would differ from this one by an attribute.
         (element.DataAttributes ??= new Dictionary<string, string>())["eq-pinned"] = "1";
+        // And how far it collapses, for the runtime to publish the fraction the boxes inside blend by (#1558).
+        if (collapses) element.DataAttributes["eq-collapse"] = TokenCss.Number(pinned.CollapseExtent);
 
         return element;
     }
@@ -921,6 +927,7 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement LowerBox(Box box)
     {
         var style = box.Style;
+        var collapsed = CollapsedLookOf(style);
         var element = new RealizedElement("div")
         {
             Style = new HtmlStyle
@@ -999,7 +1006,10 @@ internal sealed partial class WebLoweringVisitor
                 AspectRatio = style.AspectRatio > 0 ? TokenCss.Number(style.AspectRatio) : null,
                 // Spec S6 — changes to the covered channels GLIDE (hover diffs, the scrolled
                 // variant, re-rendered values). Native fence: the style interpolator (snap).
-                Transition = style.Transition is { } transition ? TokenCss.Transition(transition) : null,
+                // What the box's collapsed look names is left out: it follows the scroll exactly (#1558).
+                Transition = style.Transition is { } transition
+                    ? collapsed is null ? TokenCss.Transition(transition) : TokenCss.TransitionExcept(transition, collapsed.Properties)
+                    : null,
                 // The CSS cursor mirror (Photon twin: a cursor region the host answers from).
                 Cursor = style.Cursor != PointerCursor.Default ? TokenCss.Cursor(style.Cursor) : null,
                 // "Draw nothing" means intercept nothing — see PaintsNothing. And the other
@@ -1072,6 +1082,11 @@ internal sealed partial class WebLoweringVisitor
                 headerScrolled = LaidOver(headerScrolled, shownPress);
             AppendDiff(element, StyleSink.HeaderScrolled, headerScrolled, box.Style);
         }
+        // The HEADER's collapse (#1558), over its scroll and under the states above: ordinary rules that blend the
+        // box into its collapsed look as the header the box is in publishes how far it has collapsed.
+        if (collapsed is not null)
+            foreach (var (property, value) in collapsed.Declarations())
+                element.PseudoDeclarations.Add((StyleSink.HeaderCollapsed, property, value));
 
         if (box.Child is not null && LowerUnderItsLook(box) is { } child)
         {

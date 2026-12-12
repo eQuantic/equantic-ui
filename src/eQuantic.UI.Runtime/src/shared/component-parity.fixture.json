@@ -1372,6 +1372,103 @@
       ]
     }
   ],
+  "pinned-collapsing": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1yhij0h eq-2jl817 eq-ipveud",
+        "data-eq-collapse": "144",
+        "data-eq-pinned": "1"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1eb13m5 eq-1uxs8ty eq-bo3n4y eq-kngwsg"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "header-collapsed-boxes": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1yhij0h eq-2jl817 eq-ff4ib8",
+        "data-eq-collapse": "144",
+        "data-eq-pinned": "1"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-11yg588 eq-1eb13m5 eq-aexooi eq-kngwsg eq-m92pvu eq-mc2xdp"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1101vyj eq-14ryg0 eq-17mminu eq-1a36kfj eq-1eb13m5 eq-1l7p381 eq-1lo0c6t eq-1o3wr0r eq-1yxcnfo eq-3dgspv eq-5hocaj eq-896ur4 eq-8duhgr eq-bo3n4y eq-g7fowl eq-ky8syl eq-mhh7oh"
+              },
+              "events": [],
+              "children": []
+            },
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-12ve49g eq-1eb13m5 eq-1eoeorz eq-1l5cx3h eq-1su9m49 eq-65f6jb eq-bo3n4y eq-g7fowl eq-gvrheo"
+              },
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "header-collapsed-boxes-simulated": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1yhij0h eq-2jl817 eq-ff4ib8",
+        "data-eq-collapse": "144",
+        "data-eq-pinned": "1"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-11yg588 eq-1eb13m5 eq-aexooi eq-kngwsg eq-m92pvu eq-mc2xdp"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1101vyj eq-14ryg0 eq-17mminu eq-1a36kfj eq-1eb13m5 eq-1l7p381 eq-1lo0c6t eq-1o3wr0r eq-1yxcnfo eq-3dgspv eq-5hocaj eq-896ur4 eq-8duhgr eq-bo3n4y eq-g7fowl eq-ky8syl eq-mhh7oh"
+              },
+              "events": [],
+              "children": []
+            },
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1eb13m5 eq-1eoeorz eq-1jfrp4e eq-1l5cx3h eq-1su9m49 eq-bo3n4y eq-g7fowl"
+              },
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "box-hover-border-edge": [
     {
       "tag": "div",
