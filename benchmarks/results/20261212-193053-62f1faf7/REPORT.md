@@ -18,11 +18,11 @@
 
 ## The headline
 
-|  | Total bytes to interactive on `/` (cold) | Time to the first working click on `/` |
-|---|---|---|
-| eQuantic.UI | 326.7 KB | 2,243 ms |
-| Blazor Server | 148.8 KB | 1,736 ms |
-| Blazor WebAssembly | 2,209.7 KB | 14,415 ms |
+|  | Total bytes to interactive on `/` (cold) | Time to the first working click on `/` | First paint (FCP) on `/` |
+|---|---|---|---|
+| eQuantic.UI | 326.7 KB | 2,243 ms | 300 ms |
+| Blazor Server | 148.8 KB | 1,736 ms | 392 ms |
+| Blazor WebAssembly | 2,209.7 KB | 14,415 ms | 396 ms |
 
 ## Parity
 

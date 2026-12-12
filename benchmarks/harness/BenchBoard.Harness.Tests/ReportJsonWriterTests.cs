@@ -73,6 +73,9 @@ public sealed class ReportJsonWriterTests
         Assert.Equal(99_000, headline.GetProperty("bytes").GetProperty("value").GetDouble());
         Assert.Equal(2_250, headline.GetProperty("firstClick").GetProperty("value").GetDouble());
         Assert.Equal("milliseconds", headline.GetProperty("firstClick").GetProperty("unit").GetString());
+        // The first paint of the same cold loads of /: the median of 400 and 800 ms.
+        Assert.Equal(600, headline.GetProperty("firstPaint").GetProperty("value").GetDouble());
+        Assert.Equal("milliseconds", headline.GetProperty("firstPaint").GetProperty("unit").GetString());
         var run = root.GetProperty("run");
         Assert.Equal("20261231-120000-abcdef12", run.GetProperty("id").GetString());
         Assert.Equal("abcdef1234567890", run.GetProperty("commit").GetString());
@@ -107,7 +110,7 @@ public sealed class ReportJsonWriterTests
         var json = new ReportJsonWriter(_catalog).Render(new RunSummary(data with { Rounds = rounds }), null);
 
         using var document = JsonDocument.Parse(json);
-        foreach (var figure in new[] { "bytes", "firstClick" })
+        foreach (var figure in new[] { "bytes", "firstClick", "firstPaint" })
         {
             var failed = Headline(document.RootElement, "blazor-server").GetProperty(figure);
             Assert.Equal("failed", failed.GetProperty("state").GetString());

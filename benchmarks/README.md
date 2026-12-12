@@ -87,7 +87,8 @@ the pending file before any run is. A test fails when the committed file is not 
   `quick`, `rounds`, `detailRounds`, `seed`, `machine`, and `folder`, where its raw data is, relative to `benchmarks/`.
 - `profile` is the main network and CPU profile, in words and in numbers; `frameworks` and `routes` are listed in the
   order every table uses.
-- The tables of the report: `headline`, `parity`, `bytes` (per framework, route and cache, with each cold load's
+- The tables of the report: `headline` (per framework, over the cold loads of `/`: `bytes`, `firstClick` and
+  `firstPaint`, the FCP of the same loads), `parity`, `bytes` (per framework, route and cache, with each cold load's
   encodings and the protocols), `firstClick` (median, p95, FCP, LCP and a warm load's click, per route), `latency` (per
   profile and gesture, median and p95), `memory` (`heap` and `sessions`) and `context`.
 - Every value says what it is, as a cell of `REPORT.md` does. A number is

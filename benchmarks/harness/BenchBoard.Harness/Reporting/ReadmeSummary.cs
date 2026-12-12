@@ -3,8 +3,8 @@ using BenchBoard.Harness.Frameworks;
 namespace BenchBoard.Harness.Reporting;
 
 /// <summary>
-/// The headline of the benchmark: the total bytes until the first working click on <c>/</c> and the time to
-/// that click, for the three. It is written into the report and, between its markers, into the root README.
+/// The headline of the benchmark, over the cold loads of <c>/</c>: the total bytes until the first working click,
+/// the time to that click and the first paint (FCP) of the same loads, for the three. It is written into the report and, between its markers, into the root README.
 /// </summary>
 public sealed class ReadmeSummary(FrameworkCatalog catalog)
 {
@@ -14,12 +14,14 @@ public sealed class ReadmeSummary(FrameworkCatalog catalog)
     public string Table(RunSummary summary)
     {
         var figures = new Figures(summary);
-        var table = new MarkdownTable("", "Total bytes to interactive on `/` (cold)", "Time to the first working click on `/`");
+        var table = new MarkdownTable("", "Total bytes to interactive on `/` (cold)", "Time to the first working click on `/`",
+            "First paint (FCP) on `/`");
         foreach (var framework in catalog.All)
         {
             table.Row(framework.Name,
                 Headline(summary, figures, framework.Id, figures.Bytes(summary.Bytes(framework.Id, Route.Items.Path, "cold").Median)),
-                Headline(summary, figures, framework.Id, figures.Millis(summary.FirstClick(framework.Id, Route.Items.Path, "cold").Median)));
+                Headline(summary, figures, framework.Id, figures.Millis(summary.FirstClick(framework.Id, Route.Items.Path, "cold").Median)),
+                Headline(summary, figures, framework.Id, figures.Millis(summary.Fcp(framework.Id, Route.Items.Path).Median)));
         }
 
         return table.ToString();
