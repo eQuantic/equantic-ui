@@ -1,4 +1,13 @@
-import { $eq, CancellationToken, CancellationTokenSource, CodeChange, CodeDiagnostic, CodeDocument, CodeEdit, CodeEditorController, CodePosition, CodeRange, ProviderRequest, TimeSpan, UiThread } from "../runtime-exports";
+import { $eq, CancellationToken, CancellationTokenSource, TimeSpan } from "../runtime-exports";
+import { CodeChange } from "./CodeChange";
+import { CodeDiagnostic } from "./CodeDiagnostic";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEdit } from "./CodeEdit";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
+import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
+import { UiThread$run } from "./UiThread$run";
 
 export class CodeDiagnostics {
     constructor(editor: CodeEditorController) {
@@ -92,7 +101,7 @@ export class CodeDiagnostics {
 
     async ask(wait: boolean) {
         let generation = this._generation = this._generation + 1 | 0;
-        ProviderRequest.cancel(this._request, this.failed);
+        ProviderRequest$cancel(this._request, this.failed);
         this._request = null;
         if ($eq.collections.count(this.providers) === 0) {
             this.gather();
@@ -112,7 +121,7 @@ export class CodeDiagnostics {
                     throw $e;
                 }
             }
-            UiThread.run(() => {
+            UiThread$run(() => {
                 this._waiting = this._waiting - 1 | 0;
                 if (waited && generation === this._generation) this.askEvery(generation, request.token);
             });
@@ -138,7 +147,7 @@ export class CodeDiagnostics {
                 failure = error;
             }
         }
-        UiThread.run(() => {
+        UiThread$run(() => {
             this._waiting = this._waiting - 1 | 0;
             if (!(failure == null)) {
                 this.failed?.(failure);

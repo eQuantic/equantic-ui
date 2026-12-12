@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SpreadsheetsUI$statusBar.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Spreadsheets/SpreadsheetsUI.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA+BI;IAA8E"
+}

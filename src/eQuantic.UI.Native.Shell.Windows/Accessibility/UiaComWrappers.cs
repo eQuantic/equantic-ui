@@ -27,7 +27,7 @@ internal sealed unsafe class UiaComWrappers : ComWrappers
     /// owns, or zero for no provider. An element handed to COM is remembered as such, so it is disconnected when
     /// its node leaves the tree.
     /// </summary>
-    public static IntPtr Interface(UiaProvider? provider, Guid iid)
+    public static IntPtr Interface(object? provider, Guid iid)
     {
         if (provider is null) return IntPtr.Zero;
         if (provider is UiaElement element) element.Connected = true;
@@ -50,6 +50,8 @@ internal sealed unsafe class UiaComWrappers : ComWrappers
     protected override ComInterfaceEntry* ComputeVtables(object obj, CreateComInterfaceFlags flags, out int count)
     {
         if (obj is UiaProvider provider) return provider.ComEntries(out count);
+        // A text range is no fragment: only its own interface (#2180).
+        if (obj is UiaTextRange) return UiaVtables.RangeEntries(out count);
         count = 0;
         return null;
     }

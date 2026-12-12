@@ -48,9 +48,10 @@ public readonly record struct Tiling(Point Origin, Size Period, Size Extent, boo
     /// between the four texels around it in PREMULTIPLIED linear light, so a transparent texel lends its
     /// neighbour no colour. An axis that wraps reads past its edge into the texture's other edge; one
     /// that does not holds its edge texel. <paramref name="texture"/> is <see cref="TextureFormat.Rgba8"/>,
-    /// straight sRGB.
+    /// straight sRGB. The filtered value is encoded before it blends (<see cref="PremultipliedColor.FromLinear"/>),
+    /// so the image keeps the look its linear filter gives it while it blends as the web blends (#1953).
     /// </summary>
-    public LinearColor Sample(TextureData texture, float x, float y)
+    public PremultipliedColor Sample(TextureData texture, float x, float y)
     {
         var fx = x - 0.5f;
         var fy = y - 0.5f;
@@ -64,7 +65,8 @@ public readonly record struct Tiling(Point Origin, Size Period, Size Extent, boo
         var bottom = Index((int)y0 + 1, texture.Height, WrapsY);
         var above = Lerp(Texel(texture, left, top), Texel(texture, right, top), ax);
         var below = Lerp(Texel(texture, left, bottom), Texel(texture, right, bottom), ax);
-        return Lerp(above, below, ay);
+        var filtered = Lerp(above, below, ay);
+        return PremultipliedColor.FromLinear(filtered.R, filtered.G, filtered.B, filtered.A);
     }
 
     /// <summary>One axis of <see cref="TryTexel"/>: the cell, the position inside it, and the texel.</summary>
@@ -88,20 +90,32 @@ public readonly record struct Tiling(Point Origin, Size Period, Size Extent, boo
     }
 
     /// <summary>A texel index on an axis of <paramref name="size"/>: wrapped, or held at the edge.</summary>
+    /// <remarks>The shader's twin, <c>tileIndex</c> in <c>Sdf.slang</c>, gives the same index in another form: it takes
+    /// the remainder of a non-negative index only, because an NVIDIA GTX 1070's Vulkan driver answered the remainder
+    /// of -1 wrongly (#2175). Neither copies the other's form: the value is what the two share.</remarks>
     private static int Index(int index, int size, bool wraps) => wraps
         ? ((index % size) + size) % size
         : Math.Clamp(index, 0, size - 1);
 
-    private static LinearColor Texel(TextureData texture, int x, int y)
+    /// <summary>A texel in premultiplied LINEAR light, where the filter runs.</summary>
+    private static LinearTexel Texel(TextureData texture, int x, int y)
     {
         var i = (y * texture.Width + x) * 4;
         var pixels = texture.Alpha;
-        return ColorSpace.ToPremultipliedLinear(new Color(pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]));
+        var a = pixels[i + 3] / 255f;
+        return new LinearTexel(
+            ColorSpace.SrgbToLinear(pixels[i]) * a,
+            ColorSpace.SrgbToLinear(pixels[i + 1]) * a,
+            ColorSpace.SrgbToLinear(pixels[i + 2]) * a,
+            a);
     }
 
-    private static LinearColor Lerp(LinearColor a, LinearColor b, float t) => new(
+    private static LinearTexel Lerp(LinearTexel a, LinearTexel b, float t) => new(
         a.R + (b.R - a.R) * t,
         a.G + (b.G - a.G) * t,
         a.B + (b.B - a.B) * t,
         a.A + (b.A - a.A) * t);
+
+    /// <summary>A premultiplied value in linear light, where an image is filtered.</summary>
+    private readonly record struct LinearTexel(float R, float G, float B, float A);
 }

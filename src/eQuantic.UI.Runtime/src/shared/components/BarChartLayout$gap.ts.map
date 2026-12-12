@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "BarChartLayout$gap.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Charts/BarChartLayout.cs"
+    ],
+    "names" : [],
+    "mappings" : "AA4CuB"
+}

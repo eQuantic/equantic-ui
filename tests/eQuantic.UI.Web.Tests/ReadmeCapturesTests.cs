@@ -60,33 +60,46 @@ public class ReadmeCapturesTests
             .Distinct()
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToList();
-        var recorded = Captures(root).Select(capture => capture.Picture).OrderBy(name => name, StringComparer.Ordinal).ToList();
+        var captures = Captures(root);
+        var recorded = captures.Select(capture => capture.Picture).OrderBy(name => name, StringComparer.Ordinal).ToList();
         var files = Pictures(root);
+        var stills = captures.Where(capture => capture.Still is not null).Select(capture => capture.Still!);
 
         shown.Count.Should().BeGreaterThanOrEqualTo(FewestPictures,
             $"README.md shows its samples through the pictures in {Folder}");
         recorded.Should().Equal(shown,
             $"{Record} holds one entry for each picture README.md shows, and none it does not show");
-        files.Should().Equal(recorded, $"{Folder} holds the pictures on record and no other file");
+        files.Should().Equal(recorded.Concat(stills).OrderBy(name => name, StringComparer.Ordinal),
+            $"{Folder} holds the pictures on record, the still of each one that moves, and no other file");
     }
 
     /// <summary>
-    /// Every picture is still. One that moves starts by itself and goes on, and nuget.org gives an
-    /// animated image no control to stop it, which fails the pause rule of WCAG 2.2.2 for anything
-    /// that moves for more than five seconds. GitHub does give one, so the README looked fine there:
-    /// the tour of the dashboard's pages was a GIF that looped for good until that was read. A PNG
-    /// moves when it carries an animation chunk, <c>acTL</c>, before its first image data.
+    /// Every picture is still, or it moves only on GitHub. One that moves starts by itself and goes on,
+    /// and nuget.org gives an animated image no control to stop it, which fails the pause rule of
+    /// WCAG 2.2.2 for anything that moves for more than five seconds. GitHub does give one: the tour
+    /// of the dashboard's pages was a GIF that looped for good until that was read, and the hero of
+    /// #2193 is one that stays (#2200). So a picture that moves is a GIF whose record names its still,
+    /// the PNG of the same name, which every package's readme shows in its place. A PNG moves when it
+    /// carries an animation chunk, <c>acTL</c>, before its first image data.
     /// </summary>
     [Fact]
-    public void EveryPictureIsStill()
+    public void EveryPictureIsStill_OrAGifWhoseStillEveryPackageShows()
     {
         var root = SdkProbe.RepoRoot();
 
-        Pictures(root)
-            .Where(name => !IsStillPng(Path.Combine(root, Folder, name)))
+        Captures(root)
+            .Where(capture => !IsStillPng(Path.Combine(root, Folder, capture.Picture)))
+            .Where(capture => !(capture.Picture.EndsWith(".gif", StringComparison.Ordinal)
+                && capture.Still == Path.ChangeExtension(capture.Picture, ".png")
+                && IsStillPng(Path.Combine(root, Folder, capture.Still))))
+            .Select(capture => capture.Picture)
             .Should().BeEmpty(
-                $"every picture in {Folder} is a PNG that does not move: an animated one starts by itself, "
-                + "and on nuget.org nothing stops it");
+                $"every picture in {Folder} is a PNG that does not move, or a GIF whose record names its still, "
+                + "the PNG of the same name: an animated one starts by itself, and on nuget.org nothing stops it");
+        Captures(root)
+            .Where(capture => capture.Still is not null && !IsStillPng(Path.Combine(root, Folder, capture.Still)))
+            .Select(capture => capture.Still)
+            .Should().BeEmpty("a still is a PNG that does not move");
     }
 
     /// <summary>
@@ -127,19 +140,26 @@ public class ReadmeCapturesTests
         try
         {
             var written = Path.Combine(scratch, "README.md");
+            // The project is the checkout's own, so its outputs go to the case's own folder (#2011).
             SdkProbe.Dotnet(null, null, "msbuild",
                 Path.Combine("src", "eQuantic.UI.Primitives", "eQuantic.UI.Primitives.csproj"),
                 "-nologo", "-v:m", "-t:WritePackageReadme",
-                "-p:Version=9.9.9-probe", $"-p:EqPackageReadme={written}");
+                "-p:Version=9.9.9-probe", $"-p:EqPackageReadme={written}",
+                $"-p:ArtifactsPath={Path.Combine(scratch, "artifacts")}");
 
             var readme = File.ReadAllText(Path.Combine(root, "README.md"));
             var expected = (File.ReadAllText(Path.Combine(root, "assets", "package-head.md")).TrimEnd()
                 + readme[(readme.IndexOf(HeadEnds, StringComparison.Ordinal) + HeadEnds.Length)..]).Replace(
                 "](assets/readme/",
                 "](https://raw.githubusercontent.com/eQuantic/equantic-ui/v9.9.9-probe/assets/readme/");
+            // Where the README shows a GIF, the package shows its still: nuget.org cannot stop one that moves.
+            expected = Regex.Replace(expected,
+                @"\]\((?<at>https://raw\.githubusercontent\.com/eQuantic/equantic-ui/v9\.9\.9-probe/assets/readme/[A-Za-z0-9._-]+)\.gif\)",
+                match => "](" + match.Groups["at"].Value + ".png)");
 
             File.ReadAllText(written).Should().Be(expected,
-                "a package's readme is README.md with each picture at the address of its release's tag");
+                "a package's readme is README.md with each picture at the address of its release's tag, and each GIF's still in its place");
+            File.ReadAllText(written).Should().NotContain(".gif)", "a package's readme shows no picture that moves");
             File.ReadAllBytes(written).AsSpan().SequenceEqual(Encoding.UTF8.GetBytes(expected)).Should().BeTrue(
                 "the package's readme holds the README's own bytes, with no mark in front of them");
         }
@@ -162,7 +182,8 @@ public class ReadmeCapturesTests
             var (exitCode, output, error) = SdkProbe.Run(null, null, "msbuild",
                 Path.Combine("src", "eQuantic.UI.Primitives", "eQuantic.UI.Primitives.csproj"),
                 "-nologo", "-v:m", "-t:WritePackageReadme", "-p:Version=9.9.9-probe",
-                $"-p:EqRepositoryReadme={readme}", $"-p:EqPackageReadme={Path.Combine(scratch, "written.md")}");
+                $"-p:EqRepositoryReadme={readme}", $"-p:EqPackageReadme={Path.Combine(scratch, "written.md")}",
+                $"-p:ArtifactsPath={Path.Combine(scratch, "artifacts")}");
 
             exitCode.Should().NotBe(0, "a readme with no end to its head is no package's readme");
             (output + error).Should().Contain("does not say where its head ends");
@@ -232,7 +253,7 @@ public class ReadmeCapturesTests
             + "files as they are with EQ_UPDATE_README_CAPTURES=1 on this test");
     }
 
-    private sealed record Capture(string Picture, string Target, IReadOnlyList<(string Source, string Digest)> Sources);
+    private sealed record Capture(string Picture, string Target, string? Still, IReadOnlyList<(string Source, string Digest)> Sources);
 
     /// <summary>The files of the folder but the record. A hidden file is the system's, not the
     /// repository's: a Mac writes .DS_Store into a folder somebody opened, and git ignores it.</summary>
@@ -269,6 +290,7 @@ public class ReadmeCapturesTests
             .Select(entry => new Capture(
                 entry.Key,
                 entry.Value!["target"]!.GetValue<string>(),
+                entry.Value["still"]?.GetValue<string>(),
                 entry.Value["sources"]!.AsObject()
                     .Select(source => (source.Key, source.Value!.GetValue<string>()))
                     .ToList()))

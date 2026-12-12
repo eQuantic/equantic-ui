@@ -16,7 +16,7 @@ internal sealed partial class WebLoweringVisitor
     /// Spec B9/B10 primitive: a REAL chrome-less &lt;input&gt; — the browser owns caret/selection/
     /// IME. The type role rides the generated .eq-type-* class; color/reset styles are inline;
     /// outline and ::placeholder mechanics live in the generated stylesheet (.eq-entry). The
-    /// composing component owns the container chrome. Handlers attach on the client (lowering.ts —
+    /// composing component owns the container chrome. Handlers attach on the client (lowering/text.ts —
     /// SSR emits no events; hydration wires them). The entry lowers inside a STABLE
     /// .eq-field shell that always carries the hidden description twin (.eq-desc) — presence
     /// flipping with the description would REPLACE the input and drop focus mid-edit.
@@ -103,7 +103,7 @@ internal sealed partial class WebLoweringVisitor
     /// <c>inputmode="text"</c>: no <c>inputmode</c> opens a pad with a minus on an iPhone (the digits and the
     /// decimal pads have none, and a phone's pad would offer the telephone's autofill), and the text keyboard's
     /// numbers page has the minus on iOS and Android alike. An obscured entry keeps its keyboard and offers no
-    /// autofill of the kind. Written in the order the client twin writes it (lowering.ts).
+    /// autofill of the kind. Written in the order the client twin writes it (lowering/text.ts).
     /// </summary>
     private static void WriteKind(Dictionary<string, string> attributes, TextEntry entry)
     {
@@ -246,7 +246,7 @@ internal sealed partial class WebLoweringVisitor
         };
 
     /// <summary>
-    /// An editable code surface, as the client builds it (lowering.ts, <c>lowerCodeSurface</c>):
+    /// An editable code surface, as the client builds it (lowering/code-surface.ts, <c>lowerCodeSurface</c>):
     /// the surface, its child in a stacking context of its own, the carets the MODEL answers, and
     /// the input the keyboard types through, at the primary caret. A caret written here is never
     /// seen early: the generated sheet hides it until the surface holds the keyboard
@@ -369,6 +369,24 @@ internal sealed partial class WebLoweringVisitor
         foreach (var text in (ReadOnlySpan<string>)["beforeinput", "compositionupdate", "compositionend"])
             door.CustomEvents[text] = ClientDispatches;
         element.Children.Add(door);
+        // Invalid, and why (#1078, TS twin: lowerCodeSurface): a state, and the description a text entry's
+        // twin gives (LowerTextEntry), hidden, named by the door's aria-describedby and present from the first
+        // paint, so a description that appears changes attributes rather than the surface's shape. The
+        // component that shows the words announces them itself.
+        if (surface.Invalid) input["aria-invalid"] = "true";
+        var description = new RealizedElement("span")
+        {
+            ClassName = "eq-desc",
+            RawAttributes = new Dictionary<string, string> { ["hidden"] = "" },
+        };
+        if (surface.Description is { Length: > 0 } words)
+        {
+            var descriptionId = $"eq-desc-{StyleAtomizer.Hash(words)}";
+            description.RawAttributes["id"] = descriptionId;
+            description.InnerHtml = words;
+            input["aria-describedby"] = descriptionId;
+        }
+        element.Children.Add(description);
         // What the surface EXPLAINS (TS twin: lowerCodeSurface): each note over the code and the caret,
         // at its start and top in the surface's coordinates. A card shows as a pointer rests or a key
         // asks, so a page rarely carries one from the server; written when it does, as the list is. Its

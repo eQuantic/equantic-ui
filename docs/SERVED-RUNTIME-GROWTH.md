@@ -341,3 +341,16 @@ The base went from 421,881 to 424,700 bytes gzipped, every delta recorded since 
 |---|---|---:|---|
 | `feat-a-block-lands-where-it-is-dropped` | #2121 | +2,810 | DropZone and DragItem (#2117): the zone controller that carries a block over a grid by pointer, finger and keyboard, the zone lowering, the transpiled ZonePlacement, and keeping a carried item dimmed across the app's builds |
 | `fix-a-field-that-takes-a-negative-always-opens-the-minus` | #2116 | +9 | autocorrect off on every value field, and the inputs' sign read from a minimum of zero or more (#2115) |
+
+## The deltas 0.2.0-preview.80 folded
+
+The base went from 424,700 to 426,283 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-part-takes-a-name-as-flutters-semantics` | #2162 | +108 | a part named by its author (#1935): the Semantics twin, its lowering to an img host named by its label, and a merge that reads a part named by its author as one part |
+| `feat-a-sliver-protocol-runs-a-scroll-view` | #2154 | +1,360 | a scroll view composed of slivers: the sliver protocol, CustomScrollView and SliverList, on which ListView is rebuilt (#2065) |
+| `feat-dialogs-and-notices-take-the-developers-content` | #2104 | +177 | dialogs, notices, the empty state, the avatar and the tooltip draw the developer's own node in boxes that state the look their text had, a dialog's title is the part that names it, and a tooltip's description follows the words of its lowered panel (#1613) |
+| `feat-navigation-takes-the-developers-content` | #2157 | -160 | Navigation takes the developer's own content (#1611): the bar, the rail and the app bar stop building their own glyph and title text and stop refusing a fourth action, which costs less than the heading merge's phrasing check and level guard add |
+| `fix-an-atomic-class-is-never-a-gate` | #2134 | +121 | An atomic class is never named as an adaptive gate's, and the runtime reads a gate's name only as the writers spell one, so a style whose hash starts vc, vm or vx no longer breaks hydration or hides its element (#2133). |
+| `fix-the-shortcut-factory-reaches-every-knob` | #2155 | -23 | Saved: the components that set a shortcut's focus scope or enabled pass them as constructor arguments, where each call built a config object (#2074). |

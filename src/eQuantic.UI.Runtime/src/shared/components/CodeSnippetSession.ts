@@ -1,4 +1,9 @@
-import { $eq, CodeChange, CodeEditorController, CodePosition, CodeRange, CodeSnippetStop } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeChange } from "./CodeChange";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
+import { CodeSnippetStop } from "./CodeSnippetStop";
 
 export class CodeSnippetSession {
     constructor(editor: CodeEditorController) {

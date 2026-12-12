@@ -280,6 +280,30 @@ public static class SdkStrings
     /// <summary>The name box's accessible name.</summary>
     public static string NameBox => SdkResources.NameBox;
 
+    /// <summary>What the name box says when Go To names nothing in the grid, as Excel's "Reference isn't valid"
+    /// (#1078).</summary>
+    public static string InvalidReference => SdkResources.InvalidReference;
+
+    /// <summary>What a cell's entry says when its formula has something missing or out of place: the entry stays open
+    /// and is marked invalid with these words (#989).</summary>
+    public static string FormulaProblemMisplaced => SdkResources.FormulaProblemMisplaced;
+
+    /// <summary>What a cell's entry says when the parentheses of its formula do not match.</summary>
+    public static string FormulaProblemParentheses => SdkResources.FormulaProblemParentheses;
+
+    /// <summary>What a cell's entry says when a text in its formula is never closed.</summary>
+    public static string FormulaProblemText => SdkResources.FormulaProblemText;
+
+    /// <summary>What a cell's entry says when its formula is longer or nested deeper than Excel allows.</summary>
+    public static string FormulaProblemSize => SdkResources.FormulaProblemSize;
+
+    /// <summary>The word a spreadsheet cell reads as true and shows for it, Excel's in the app's language ("TRUE",
+    /// "VERDADEIRO") (#987).</summary>
+    public static string SheetTrue => SdkResources.SheetTrue;
+
+    /// <summary>The word a spreadsheet cell reads as false and shows for it ("FALSE", "FALSO").</summary>
+    public static string SheetFalse => SdkResources.SheetFalse;
+
     /// <summary>The size of the range a drag is drawing, as the name box shows it while it lasts: rows by
     /// columns, in the letters Excel uses in the app's language ("5R x 3C").</summary>
     public static string RangeSize(int rows, int columns) =>
@@ -310,6 +334,11 @@ public static class SdkStrings
 
     /// <summary>The status bar's count of the cells in use selected.</summary>
     public static string Count(int count) => string.Format(CultureInfo.CurrentCulture, SdkResources.StatusCount, count);
+
+    /// <summary>What the status bar says, and the sheet announces once, when a cell is on a circular reference: the
+    /// address of one cell of the cycle.</summary>
+    public static string CircularReference(string address) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.StatusCircular, address);
 
     /// <summary>What the status bar says while Excel's add mode (Shift+F8) is on.</summary>
     public static string AddToSelection => SdkResources.AddToSelection;

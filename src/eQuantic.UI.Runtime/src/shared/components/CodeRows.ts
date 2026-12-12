@@ -1,4 +1,7 @@
-import { $CodeRowKindValue, $eq, CodeCollapse, CodeFiller, CodeRow } from "../runtime-exports";
+import { $CodeRowKindValue, $eq } from "../runtime-exports";
+import { CodeCollapse } from "./CodeCollapse";
+import { CodeFiller } from "./CodeFiller";
+import { CodeRow } from "./CodeRow";
 
 export class CodeRows {
     constructor(lineCount: number, fillers: CodeFiller[], collapses: CodeCollapse[]) {

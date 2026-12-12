@@ -93,6 +93,10 @@ public sealed class PhotonWindow
     private readonly float _minHeight;
     private readonly bool _smoothScroll;
 
+    /// <summary>Where the window reports the app's lifecycle: the application active or not, hidden or not, the window
+    /// miniaturized, occluded or closed, as <see cref="MacWindowLifecycle"/> reads them (#1566). Null reports nothing.</summary>
+    public AppLifecycleRelay? Lifecycle { get; set; }
+
     /// <summary>Frames actually presented — the self-test's exit evidence.</summary>
     public int FramesPresented { get; private set; }
 
@@ -140,7 +144,7 @@ public sealed class PhotonWindow
 
         var layer = Send(objc_getClass("CAMetalLayer"), Sel("layer"));
         SendVoid(layer, Sel("setDevice:"), backend.DeviceHandle);
-        SendVoid(layer, Sel("setPixelFormat:"), MetalBackend.PixelFormatBgra8UnormSrgb);
+        SendVoid(layer, Sel("setPixelFormat:"), MetalBackend.PixelFormatBgra8Unorm);
         SendVoid(layer, Sel("setFramebufferOnly:"), true);
         // The frame and the layer's size change in ONE transaction — see MetalCommandList.Submit.
         SendVoid(layer, Sel("setPresentsWithTransaction:"), true);
@@ -172,6 +176,10 @@ public sealed class PhotonWindow
         // Saying YES to acceptsFirstResponder only makes the view ELIGIBLE; someone still has to
         // hand it the keyboard. Without this the window opens deaf.
         SendVoid(window, Sel("makeFirstResponder:"), contentView);
+
+        // Observed from the moment the window is ordered front, and let go with the run. The app says nothing until
+        // the window has appeared in view, and the window's close ends it.
+        using var lifecycle = Lifecycle is { } relay ? new MacLifecycleObserver(new MacWindowLifecycle(relay), app, window) : null;
 
         // W4: CoreText serves BOTH measuring (layout breaks) and rasterizing (A8 coverage) —
         // real glyphs in the window, breaks identical by construction.
@@ -240,7 +248,7 @@ public sealed class PhotonWindow
             // Where the keyboard went, if it moved: an event too, told once the frame that moved it drew.
             PhotonAccessibility.FocusMoved(contentView);
             backend.RenderToDrawable(builder.Build(), Send(drawable, Sel("texture")),
-                MetalBackend.PixelFormatBgra8UnormSrgb, drawable);
+                MetalBackend.PixelFormatBgra8Unorm, drawable);
             FramesPresented++;
         }
 
@@ -374,7 +382,11 @@ public sealed class PhotonWindow
                 until = distantPast; // only the first wait blocks
             }
 
-            if (!SendBool(window, Sel("isVisible"))) break;
+            // The window is gone: closed, and not merely out of sight. A window is not VISIBLE while its application is
+            // hidden (Command-H) or while it is miniaturized to the Dock, and the loop ended there, taking the process
+            // with it, until a real window was driven through each for the lifecycle (#1566).
+            if (!SendBool(window, Sel("isVisible")) && !SendBool(app, Sel("isHidden"))
+                && !SendBool(window, Sel("isMiniaturized"))) break;
 
             // W5 resize: poll the content size each cycle (no ObjC delegate class needed) — on a
             // change, resize the drawable and the HOST (state survives; layout adopts next frame).

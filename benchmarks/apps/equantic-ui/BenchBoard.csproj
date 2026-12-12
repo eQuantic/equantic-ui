@@ -1,0 +1,18 @@
+<Project>
+    <!-- `<Project Sdk="eQuantic.UI.Sdk">`, spelled as the two imports that attribute expands to, because this
+         tree is the SDK: the samples resolve it the same way, so what is measured is the build of this commit. -->
+    <Import Project="../../../src/eQuantic.UI.Sdk/Sdk/Sdk.props" />
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <RootNamespace>BenchBoard</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../shared-data/BenchBoard.Data.csproj" />
+    </ItemGroup>
+
+    <Import Project="../../../src/eQuantic.UI.Sdk/Sdk/Sdk.targets" />
+</Project>

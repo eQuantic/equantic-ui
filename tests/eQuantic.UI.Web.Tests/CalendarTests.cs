@@ -83,8 +83,8 @@ public class CalendarTests
 
         var grid = Walk(tree).Single(n => n.Attributes.GetValueOrDefault("role") == "grid");
         grid.Attributes["aria-label"].Should().Be("July 2026");
-        // The host .NET's shortest names: CLDR's short width on macOS and Linux, its narrow one on Windows.
-        Headers(tree).Should().Equal(Culture.DateTimeFormat.ShortestDayNames);
+        // CLDR's short width, from the table the SDK carries, on every host (#2032).
+        Headers(tree).Should().Equal(CalendarNames.DayNamesShortFor(Culture));
         // Six weeks always: a five-week month must not change the grid's height as the user pages.
         Walk(tree).Count(n => n.Attributes.GetValueOrDefault("role") == "row").Should().Be(7);
     }
@@ -114,9 +114,9 @@ public class CalendarTests
     public void TheWeekStartsWhereTheCultureSaysItDoes()
     {
         // en-US starts on Sunday, fr-FR on Monday — the same array, rotated exactly once.
-        Headers(Render(new Calendar(July17))).First().Should().Be(Culture.DateTimeFormat.ShortestDayNames[0]);
+        Headers(Render(new Calendar(July17))).First().Should().Be(CalendarNames.DayNamesShortFor(Culture)[0]);
         Headers(Render(new Calendar(July17), "fr-FR")).First()
-            .Should().Be(new CultureInfo("fr-FR").DateTimeFormat.ShortestDayNames[1]);
+            .Should().Be(CalendarNames.DayNamesShortFor(new CultureInfo("fr-FR"))[1]);
         Headers(Render(new Calendar(July17), "fr-FR")).Should().HaveCount(7);
     }
 
@@ -128,9 +128,8 @@ public class CalendarTests
     [Fact]
     public void APtPtCalendar_HeadsItsColumnsWithTheShortNames_AndStartsWhereTheAppSays()
     {
-        // The host .NET's shortest names, which `CalendarNamesFixtureTests` pins: "dom." on macOS and Linux, "D"
-        // on Windows.
-        var names = new CultureInfo("pt-PT").DateTimeFormat.ShortestDayNames;
+        // CLDR's short width, which `CalendarNamesFixtureTests` pins: "dom.", "seg.", on every host (#2032).
+        var names = CalendarNames.DayNamesShortFor(new CultureInfo("pt-PT")).ToArray();
         var december = new DateOnly(2026, 12, 1);
         Headers(Render(new Calendar(december), "pt-PT")).Should().Equal(names);
 

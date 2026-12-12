@@ -58,9 +58,9 @@ public class ValueShapeCollisionTests
     private static readonly Dictionary<string, (string[] Types, string Reason)> Known = new()
     {
         ["Single,Single,Single,Single"] = (
-            ["CornerRadii", "Curve", "EdgeInsets", "LinearColor", "Rect"],
+            ["CornerRadii", "Curve", "EdgeInsets", "PremultipliedColor", "Rect"],
             "four floats, five unrelated meanings: four corners, a cubic-bezier's two control "
-            + "points, four insets, premultiplied linear RGBA, and a box's origin and extent. "
+            + "points, four insets, premultiplied encoded RGBA, and a box's origin and extent. "
             + "Nothing here composes with anything else here."),
         ["Single,Single"] = (
             ["FrameTick", "OpacityStop", "Point", "Size"],
@@ -81,10 +81,12 @@ public class ValueShapeCollisionTests
             "a code view's cell and a table's rectangle of cells: one is a place in a run of text, the "
             + "other a span of rows and columns in a grid. Nothing here converts one into the other."),
         ["Int32,Int32"] = (
-            ["CellRef", "CodePosition"],
+            ["CellRef", "CodePosition", "TextSelection"],
             "a spreadsheet cell is (row, column) and a caret is (line, character). They look alike "
             + "and are never interchanged: one indexes a grid, the other a text buffer, and one of "
-            + "them is 1-based to its user."),
+            + "them is 1-based to its user. A selection a reader is told (#2180) is two offsets into "
+            + "ONE flat string, an anchor and a caret, with no line in it: a code surface's caret is "
+            + "a CodePosition in its document and a TextSelection in the lines it hands a reader."),
         ["Single,Boolean"] = (
             ["MeasuredLine", "TileLength"],
             "a laid-out line's width and whether it was cut short, and one side of a tile (#1937): a number and "

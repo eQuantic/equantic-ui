@@ -268,6 +268,13 @@ public class InvocationStrategy : IExpressionIrStrategy
         // 4. General Method Call (Fallback)
         if (methodExpression is MemberAccessExpressionSyntax genAccess)
         {
+            // A method of a static class that crosses as functions is the call of its function (#2196), which the
+            // class it was written on is not part of: nothing of the class is named, so nothing of it is imported.
+            if (symbol is { ReducedFrom: null } && symbol.HasFunction(context))
+            {
+                ReportIfUntranslatable(symbol, methodName, invocation, context);
+                return JsExpr.Call(symbol.Reach(context), argIrs);
+            }
             var callerIr = context.Converter.ConvertIr(genAccess.Expression);
             var caller = JsExprWriter.WriteIn(callerIr, JsPrecedence.Call);
 
@@ -367,6 +374,8 @@ public class InvocationStrategy : IExpressionIrStrategy
                 return JsExpr.Literal("undefined");
             // A nested type whose owner never crosses has no twin to call (EQ2010).
             if (declaring.ReportIfKeptOut(invocation, context)) return JsExpr.Literal("undefined");
+            // A method of a static class that crosses as functions is its function (#2196).
+            if (symbol.Function(context) is { } function) return JsExpr.Call(function, argIrs);
             // One name for the import and the call (#584): a nested type's twin, or the name a top-level
             // type and a hand-written runtime twin keep. From the runtime where the SYMBOL says so, its
             // owners included: read from the namespace alone, a nested type of a [RuntimeProvided] owner
@@ -394,8 +403,10 @@ public class InvocationStrategy : IExpressionIrStrategy
             && HasFactoryUsingStatic(invocation)
             && !EnclosingTypeDeclares(invocation, methodName))
         {
-            context.UsedRuntimeTypes.Add("UI");
-            return JsExpr.Call(JsExpr.Identifier("UI." + methodName.ToCamelCase()), argIrs);
+            // The SDK's factory class crosses as one function per factory (#2196): the function this call reaches.
+            var factory = TwinName.OfNested("UI", methodName.ToCamelCase());
+            context.UsedRuntimeTypes.Add(factory);
+            return JsExpr.Call(JsExpr.Identifier(factory), argIrs);
         }
 
         // Use semantic resolution if available. Local functions are NOT members of `this` even
@@ -467,6 +478,10 @@ public class InvocationStrategy : IExpressionIrStrategy
                 ? JsExpr.Call(JsExpr.Member(receiver, methodName.ToCamelCase()), arguments)
                 : null;
         }
+        // The home of a reduced extension that crosses as functions has no class to call it on: the function takes
+        // the receiver first (#2196).
+        if (symbol?.ReducedFrom is { } reduced && reduced.HasFunction(context))
+            return JsExpr.Call(reduced.Reach(context), extension.TakesReceiver ? [receiver, .. arguments] : arguments);
         var caller = JsExprWriter.WriteIn(receiver, JsPrecedence.Call);
         var args = string.Join(", ", arguments.Select(a => JsExprWriter.WriteIn(a, JsPrecedence.Assignment)));
         var homeArgs = !extension.TakesReceiver ? args

@@ -1,4 +1,19 @@
-import { $eq, $SheetAxisValue, $TypeRoleValue, Box, BoxStyle, BuildContext, CellRef, Column, Draggable, EdgeInsets, EntryLines, LeadingSpans, Motion, Point, Positioned, SdkStrings, SheetController, SheetDocument, SheetGrid, SheetPalette, SheetRange, SheetSurface, Size, SizeValue, Stack, StatefulComponent, TableOffset, TableRange, TableScroll, TableScrollRequest, TableView, TableViewCell, Text, UiComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $SheetAxisValue, $SheetValueKindValue, $TypeRoleValue, Box, BoxStyle, BuildContext, Column, Draggable, EdgeInsets, ExcludeSemantics, Motion, Point, Positioned, Row, Size, SizeValue, Stack, StatefulComponent, TableOffset, TableRange, TableScrollRequest, Text, UiComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { CellRef } from "./CellRef";
+import { EntryLines } from "./EntryLines";
+import { LeadingSpans } from "./LeadingSpans";
+import { SdkStrings } from "./SdkStrings";
+import { SheetController } from "./SheetController";
+import { SheetDocument } from "./SheetDocument";
+import { SheetGrid } from "./SheetGrid";
+import { SheetPalette } from "./SheetPalette";
+import { SheetRange } from "./SheetRange";
+import { SheetSubscription } from "./SheetSubscription";
+import { SheetValueReader } from "./SheetValueReader";
+import { TableScroll } from "./TableScroll";
+import { TableView } from "./TableView";
+import { SheetSurface } from "../sheet-surface-node";
+import { TableViewCell } from "../table-nodes";
 
 export class Spreadsheet extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Spreadsheets.Spreadsheet';
@@ -9,8 +24,7 @@ export class Spreadsheet extends StatefulComponent {
     _document: any = null;
     _digits: number = 1;
     _config: Spreadsheet;
-    _rebuild: () => void;
-    _listening: any = null;
+    _subscription: SheetSubscription;
     static headerWidth: number = 44;
     static headerHeight: number = 26;
     static numberPadding: number = 8;
@@ -20,6 +34,11 @@ export class Spreadsheet extends StatefulComponent {
     static grip: number = 6;
     static fillHandle: number = 7;
     _resizeBase: number = -1;
+    _runs: any = $eq.collections.dictionary<bigint, number>();
+    _before: any = $eq.collections.dictionary<bigint, number>();
+    _reader: any = null;
+    _measure: ((value: string) => number) | null = null;
+    static runReach: number = 256;
     static cursorKey: string = 'cursor';
     declare controller: SheetController;
     declare width: SizeValue;
@@ -30,13 +49,17 @@ export class Spreadsheet extends StatefulComponent {
         return EdgeInsets.symmetric(6, 4);
     }
 
+    static get inset() {
+        return Math.fround(Spreadsheet.cellPadding.start + Spreadsheet.cellPadding.end);
+    }
+
     constructor(controller?: any, props?: any) {
         super();
         if (controller !== undefined) this.controller = controller;
         if (this.overscan === undefined) this.overscan = 3;
         this.controller = controller;
         this._config = this;
-        this._rebuild = () => this.setState(() => {});
+        this._subscription = new SheetSubscription(() => this.setState(() => {}));
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -52,36 +75,39 @@ export class Spreadsheet extends StatefulComponent {
             this._columns = new LeadingSpans(document.columnSpans, numbers);
         }
         let cellType = theme.type(Spreadsheet.cellType);
+        let measure = (text: string) => context.measureText(text, cellType);
+        this._measure = measure;
+        this._runs.clear();
+        this._before.clear();
+        let reader = document.reader;
+        let ours = (reader === this._reader) || (reader === SheetValueReader.default);
+        if (ours && (reader.trueWord !== SdkStrings.sheetTrue || reader.falseWord !== SdkStrings.sheetFalse)) {
+            this._reader = new SheetValueReader(SdkStrings.sheetTrue, SdkStrings.sheetFalse);
+            document.reader = this._reader;
+        }
         let $n0: SheetGrid; 
-        this.controller.grid = ($n0 = new SheetGrid(this._scroll, numbers, Spreadsheet.headerHeight), $n0.measure = (text: string) => context.measureText(text, cellType), $n0.lineHeight = cellType.lineHeight, $n0.cellPadding = Spreadsheet.cellPadding, $n0.resizeGrip = Spreadsheet.grip, $n0);
+        this.controller.grid = ($n0 = new SheetGrid(this._scroll, numbers, Spreadsheet.headerHeight), $n0.measure = measure, $n0.lineHeight = cellType.lineHeight, $n0.cellPadding = Spreadsheet.cellPadding, $n0.resizeGrip = Spreadsheet.grip, $n0);
         let revealed = this.controller.revealCell;
         let ranges = this.controller.ranges;
         let active = this.controller.activeCell;
-        let table = new TableView(this._rows, this._columns, (row: number, column: number) => this.cell(row, column, document, palette, numbers), { pinnedRows: 1, pinnedColumns: 1, overscan: this._config.overscan, width: SizeValue.fill, height: SizeValue.fill, scroll: this._scroll, marks: this.marks(palette), request: new TableScrollRequest(this.controller.revealVersion, { reveal: new TableRange(revealed.row + 1 | 0, revealed.col + 1 | 0) }), onScrolled: $eq.delegates.bound(this, this.scrolled).bind(this), onViewportChanged: $eq.delegates.bound(this, this.viewportChanged).bind(this), canRequestFocus: false, role: 'grid', label: SdkStrings.spreadsheet, cellRole: (row: number, column: number) => Spreadsheet.cellRoleAt(row, column), selected: (row: number, column: number) => row > 0 && column > 0 && Spreadsheet.inAny(ranges, new CellRef(row - 1 | 0, column - 1 | 0)), current: new TableRange(active.row + 1 | 0, active.col + 1 | 0) });
+        let table = new TableView(this._rows, this._columns, (row: number, column: number) => this.cell(row, column, document, palette, numbers), { pinnedRows: 1, pinnedColumns: 1, overscan: this._config.overscan, width: SizeValue.fill, height: SizeValue.fill, scroll: this._scroll, marks: this.marks(palette, theme), request: new TableScrollRequest(this.controller.revealVersion, { reveal: new TableRange(revealed.row + 1 | 0, revealed.col + 1 | 0) }), onScrolled: $eq.delegates.bound(this, this.scrolled).bind(this), onViewportChanged: $eq.delegates.bound(this, this.viewportChanged).bind(this), canRequestFocus: false, role: 'grid', label: SdkStrings.spreadsheet, cellRole: (row: number, column: number) => Spreadsheet.cellRoleAt(row, column), selected: (row: number, column: number) => row > 0 && column > 0 && Spreadsheet.inAny(ranges, new CellRef(row - 1 | 0, column - 1 | 0)), current: new TableRange(active.row + 1 | 0, active.col + 1 | 0) });
         return new Box(new BoxStyle({ width: this._config.width, height: this._config.height, borderColor: palette.gridline, borderWidth: 1, clip: true }), new SheetSurface(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }), table), this.controller, { onChanged: () => this.controller.refresh(), label: SdkStrings.spreadsheet, caretColor: palette.cellText, announcement: this.announcement(document) }));
     }
 
     adoptConfig(next: UiComponent) {
         let fresh: any; 
         if (!((next instanceof Spreadsheet && (fresh = next, true)))) return;
-        if (!(this._listening == null)) this.listen(fresh.controller);
+        this._subscription.follow(fresh.controller);
         this.controller = fresh.controller;
         this._config = fresh;
     }
 
     onMount() {
-        return this.listen(this.controller);
+        return this._subscription.listen(this.controller);
     }
 
     onUnmount() {
-        return this.listen(null);
-    }
-
-    listen(controller: any) {
-        if ((this._listening === controller)) return;
-        if (!(this._listening == null)) this._listening.refreshed = $eq.delegates.remove(this._listening.refreshed, this._rebuild);
-        this._listening = controller;
-        if (!(controller == null)) controller.refreshed = $eq.delegates.combine(controller.refreshed, this._rebuild);
+        return this._subscription.listen(null);
     }
 
     static cellRoleAt(row: number, column: number) {
@@ -95,10 +121,12 @@ export class Spreadsheet extends StatefulComponent {
 
     announcement(document: SheetDocument) {
         if (this.controller.editing) return '';
+        let circular: any; 
+        if (this.controller.circularNoticed && (circular = this.controller.circular) != null) return SdkStrings.circularReference(circular.toA1());
         let range = this.controller.selection;
         if (this.controller.moved === 'activeRange' && !range.isSingleCell) return SdkStrings.rangeAnnouncement(range.topLeft.toA1() + ':' + new CellRef(range.bottomRow, range.rightCol).toA1(), range.rowCount, range.colCount);
         let cell = this.controller.activeCell;
-        return SdkStrings.cellAnnouncement(cell.toA1(), document.getCell(cell));
+        return SdkStrings.cellAnnouncement(cell.toA1(), document.shown(cell));
     }
 
     digitsShown(document: SheetDocument) {
@@ -119,7 +147,7 @@ export class Spreadsheet extends StatefulComponent {
         if (row === 0 && column === 0) return Spreadsheet.headerCell('', palette);
         if (row === 0) return this.columnHeader(column - 1 | 0, palette);
         if (column === 0) return this.rowHeader(row - 1 | 0, palette, numbers);
-        return Spreadsheet.sheetCell(new CellRef(row - 1 | 0, column - 1 | 0), document, palette);
+        return this.sheetCell(new CellRef(row - 1 | 0, column - 1 | 0), document, palette);
     }
 
     static headerCell(label: string, palette: SheetPalette, selected: boolean = false, whole: boolean = false) {
@@ -190,20 +218,100 @@ export class Spreadsheet extends StatefulComponent {
         this.setState(() => {});
     }
 
-    static sheetCell(cell: CellRef, document: SheetDocument, palette: SheetPalette) {
-        let value = document.getCell(cell);
-        let content: VisualNode | null = null;
-        if (value.includes('\n')) {
-            let lines = new Column(0);
-            for (const line of $eq.text.split(value, '\n')) lines.add(new Text(line, Spreadsheet.cellType, palette.cellText, 1));
-            content = lines;
-        } else if (value.length > 0) {
-            content = new Text(value, Spreadsheet.cellType, palette.cellText, 1);
+    sheetCell(cell: CellRef, document: SheetDocument, palette: SheetPalette) {
+        let shown = document.shown(cell);
+        if (shown.length === 0) {
+            let before = this.before(cell, document);
+            if (before < 0) return Spreadsheet.cellBox(palette, 15, null);
+            let source = new CellRef(cell.row, before);
+            let reach = this.run(source, document);
+            if (reach < cell.col) return Spreadsheet.cellBox(palette, 15, null);
+            let through = reach === cell.col ? 1 | 4 | 2 : 1 | 4;
+            let slice = Spreadsheet.slice(source, cell, reach, document, new Text(document.shown(source), Spreadsheet.cellType, palette.cellText, 1));
+            return Spreadsheet.cellBox(palette, through, new ExcludeSemantics(slice));
         }
-        return new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: palette.cellBackground, borderColor: palette.gridline, borderWidth: 0.5, padding: Spreadsheet.cellPadding, clip: true }), content);
+        if (shown.includes('\n')) {
+            let lines = new Column(0);
+            for (const line of $eq.text.split(shown, '\n')) lines.add(new Text(line, Spreadsheet.cellType, palette.cellText, 1));
+            return Spreadsheet.cellBox(palette, 15, lines);
+        }
+        let value = document.getValue(cell);
+        let measure: any; 
+        if (value.isNumeric && (measure = this._measure) != null) {
+            let room = Math.fround(document.colWidth(cell.col) - Spreadsheet.inset);
+            if (measure(shown) > room) shown = Spreadsheet.hashes(room, measure);
+        }
+        let text = new Text(shown, Spreadsheet.cellType, palette.cellText, 1);
+        let run = this.run(cell, document);
+        if (run === cell.col) return Spreadsheet.cellBox(palette, 15, Spreadsheet.aligned(text, value.kind));
+        return Spreadsheet.cellBox(palette, 1 | 4 | 8, Spreadsheet.slice(cell, cell, run, document, text));
     }
 
-    marks(palette: SheetPalette) {
+    static slice(source: CellRef, cell: CellRef, run: number, document: SheetDocument, text: Text) {
+        let before = 0;
+        for (let col = source.col; col < cell.col; col = col + 1 | 0) before = Math.fround(before + document.colWidth(col));
+        let across = 0;
+        for (let col = source.col; col <= run; col = col + 1 | 0) across = Math.fround(across + document.colWidth(col));
+        let slice = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fill });
+        $eq.collections.listAdd(slice.children, new Positioned(Spreadsheet.aligned(text, 'text'), 0, Math.fround(Math.fround(before + document.colWidth(cell.col)) - across), 0, -before));
+        return slice;
+    }
+
+    static cellBox(palette: SheetPalette, sides: number, content: any) {
+        return new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: palette.cellBackground, borderColor: palette.gridline, borderWidth: 0.5, borderSides: sides, padding: Spreadsheet.cellPadding, clip: true }), content);
+    }
+
+    static aligned(text: Text, kind: $SheetValueKindValue) {
+        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, cross: 'start', main: (() => { const $s = kind; if (($s === 'number' || $s === 'date')) return 'end'; if (($s === 'boolean' || $s === 'error')) return 'center'; return 'start'; })() });
+        row.add(text);
+        return row;
+    }
+
+    static hashes(room: number, measure: (value: string) => number) {
+        let one = measure('#');
+        let count = one > 0 ? $eq.num.saturate(Math.floor(Math.fround(room / one))) : 1;
+        return '#'.repeat(Math.max(1, count));
+    }
+
+    run(cell: CellRef, document: SheetDocument) {
+        let known: any; 
+        if ((($0, $1) => ($0.has($1) ? ((known = $0.get($1)), true) : ((known = 0), false)))(this._runs, cell.key)) return known;
+        let run = cell.col;
+        let measure: any; 
+        if ((measure = this._measure) != null && document.getValue(cell).kind === 'text') {
+            let shown = document.shown(cell);
+            let needed = shown.includes('\n') ? 0 : Math.fround(measure(shown) + Spreadsheet.inset);
+            let width = document.colWidth(cell.col);
+            while (width < needed && (run - cell.col | 0) < Spreadsheet.runReach && (run + 1 | 0) < document.cols && !document.hasValue(new CellRef(cell.row, run + 1 | 0))) {
+                run = run + 1 | 0;
+                width = Math.fround(width + document.colWidth(run));
+            }
+        }
+        $eq.mapSet(this._runs, cell.key, run);
+        return run;
+    }
+
+    before(cell: CellRef, document: SheetDocument) {
+        let known: any; 
+        if ((($0, $1) => ($0.has($1) ? ((known = $0.get($1)), true) : ((known = 0), false)))(this._before, cell.key)) return known;
+        let found = -1;
+        for (let col = cell.col - 1 | 0; col >= 0 && (cell.col - col | 0) <= Spreadsheet.runReach; col = col - 1 | 0) {
+            let left = new CellRef(cell.row, col);
+            if (document.hasValue(left)) {
+                found = col;
+                break;
+            }
+            let asked: any; 
+            if ((($0, $1) => ($0.has($1) ? ((asked = $0.get($1)), true) : ((asked = 0), false)))(this._before, left.key)) {
+                found = asked >= 0 && (cell.col - asked | 0) <= Spreadsheet.runReach ? asked : -1;
+                break;
+            }
+        }
+        $eq.mapSet(this._before, cell.key, found);
+        return found;
+    }
+
+    marks(palette: SheetPalette, theme: any) {
         let marks: TableViewCell[] = [];
         let selection = this.controller.selection;
         let focused = this.controller.hasKeyboard;
@@ -221,8 +329,12 @@ export class Spreadsheet extends StatefulComponent {
         if ((preview = this.controller.fillTarget) != null) {
             $eq.collections.listAdd(marks, Spreadsheet.mark(preview, new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, borderColor: palette.fillPreview, borderWidth: 1.5 }))));
         }
+        let cleared: any; 
+        if ((cleared = this.controller.fillClear) != null) {
+            $eq.collections.listAdd(marks, Spreadsheet.mark(cleared, new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: palette.dimmedOutline.withOpacity(Math.fround(0.45)) }))));
+        }
         if (this.controller.editing) {
-            $eq.collections.listAdd(marks, Spreadsheet.mark(this.controller.editorRange, this.editor(palette)));
+            $eq.collections.listAdd(marks, Spreadsheet.mark(this.controller.editorRange, this.editor(palette, theme)));
             return marks;
         }
         $eq.collections.listAdd(marks, Spreadsheet.mark(new SheetRange(this.controller.activeCell), new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, borderColor: focused ? palette.activeOutline : palette.dimmedOutline, borderWidth: 2 })), Spreadsheet.cursorKey, Motion.state));
@@ -233,10 +345,10 @@ export class Spreadsheet extends StatefulComponent {
         return marks;
     }
 
-    editor(palette: SheetPalette) {
+    editor(palette: SheetPalette, theme: any) {
         let grid = this.controller.cellEditorGrid;
         let bounds = this.controller.editorBounds;
-        return new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: palette.cellBackground, borderColor: palette.activeOutline, borderWidth: 2, clip: true }), new EntryLines(this.controller.entry, grid, new Point(bounds.x, bounds.y), Spreadsheet.cellType, palette, this.controller.entryView === 'cell'));
+        return new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: palette.cellBackground, borderColor: this.controller.entryProblem === 'none' ? palette.activeOutline : theme.colors('destructive').base, borderWidth: 2, clip: true }), new EntryLines(this.controller.entry, grid, new Point(bounds.x, bounds.y), Spreadsheet.cellType, palette, this.controller.entryView === 'cell'));
     }
 
     static around(range: SheetRange, hole: any) {

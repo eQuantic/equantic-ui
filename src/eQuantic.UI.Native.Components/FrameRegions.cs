@@ -63,12 +63,26 @@ internal sealed class FrameRegions
         Canvases.Clear();
         _lives?.Clear();
         _contexts?.Clear();
+        _drops?.Clear();
         _pointer?.Clear();
         _pointerStarted = false;
         _sorts?.Clear();
         _transformed?.Clear();
         _notes?.Clear();
         return this;
+    }
+
+    /// <summary>Moves the entries of <paramref name="list"/> from <paramref name="from"/> to its end so they stand at
+    /// <paramref name="to"/>, in their order, and answers how many moved: a subtree emitted later than its place
+    /// returning what it registered there (<see cref="InputSink.ReturnToDocument"/>).</summary>
+    internal static int MoveTail<T>(List<T> list, int from, int to)
+    {
+        var count = list.Count - from;
+        if (count <= 0 || from == to) return Math.Max(count, 0);
+        var tail = list.GetRange(from, count);
+        list.RemoveRange(from, count);
+        list.InsertRange(to, tail);
+        return count;
     }
 
     public List<HitRegion> Hits { get; }
@@ -112,6 +126,16 @@ internal sealed class FrameRegions
         (IReadOnlyList<ContextRegion>?)_contexts ?? Array.Empty<ContextRegion>();
 
     private List<ContextRegion>? _contexts;
+
+    /// <summary>Where files may be dropped (#1216), in tree order, an outer target before what it holds. LAZY like the
+    /// context regions: a frame with no target allocates nothing for it.</summary>
+    public List<DropRegion> Drops => _drops ??= [];
+
+    /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
+    public IReadOnlyList<DropRegion> DropsOrEmpty =>
+        (IReadOnlyList<DropRegion>?)_drops ?? Array.Empty<DropRegion>();
+
+    private List<DropRegion>? _drops;
 
     /// <summary>
     /// The nodes the listeners' hit test reads (#1562), from the first listener the walk meets. LAZY like the

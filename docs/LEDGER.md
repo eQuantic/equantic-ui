@@ -7236,6 +7236,247 @@ record of a release, the wiki's Upgrading page is the distillate.
   ([#2125](https://github.com/eQuantic/equantic-ui/issues/2125), under
   [#2069](https://github.com/eQuantic/equantic-ui/issues/2069)). Proposed and archived through OpenSpec
   (`openspec/specs/layout`).
+- **2026-11-15 · Every accessor and indexer reaches its twin, and an accessor is never a server action**: a
+  default interface event was dropped in silence where a default property and method crossed
+  ([#1511](https://github.com/eQuantic/equantic-ui/issues/1511)), the server registered an accessor
+  marked `[ServerAction]` and the twin wrote or dropped it in silence, a `[ServerOnly]` accessor of a
+  property or an indexer crossed with its server code, and a subscription through an interface that
+  fulfils a server-only accessor reached the browser
+  ([#1512](https://github.com/eQuantic/equantic-ui/issues/1512)), and an indexer or a computed property
+  of an abstract base or a primitive component, and its ordered statics, were never written
+  ([#1513](https://github.com/eQuantic/equantic-ui/issues/1513)). One dispatch, `DefaultMemberWriter`,
+  now writes the defaults of a class and of a record, the component's members are written on every path,
+  the server skips every accessor (`IsSpecialName`), and EQ2019 refuses a `[ServerAction]` on any
+  accessor and a `[ServerOnly]` on a property's or an indexer's. Proposed and archived through OpenSpec
+  (`openspec/specs/transpiler-interfaces`, `openspec/specs/client-boundary`).
+- **2026-12-01 · A sliver protocol runs a scroll view, and a list is its first sliver**: `CustomScrollView` lays its
+  slivers out in order from its scroll view's offset and viewport, each handed a `SliverConstraints` and answering a
+  `SliverGeometry`, and each builds only what it shows with the cache extent around it, so a list after a list in one
+  scroll view builds its own window. `SliverList` takes its items' extent fixed or from an extent builder, and finds
+  its window by arithmetic. An app writes its own sliver by deriving from `Sliver`. `ListView` is a scroll view of one
+  list. The protocol runs in the build pass, where the catalog's windowed lists already ran, and the `RenderSliver`
+  row of the parity table reads SAME with that difference
+  ([#2065](https://github.com/eQuantic/equantic-ui/issues/2065), the first slice of
+  [#1557](https://github.com/eQuantic/equantic-ui/issues/1557)).
+- **2026-12-05 · Dialogs, notices, the empty state, the tooltip, the avatar and the consent card take the developer's own content**: a
+  Task under #1550 ([#1613](https://github.com/eQuantic/equantic-ui/issues/1613)), the content half of the family
+  whose style half is #1612. A dialog's title, content and actions, a banner's title and content, a toast's content
+  and action, an empty state's icon, title and body, a tooltip's message, an avatar's child and the consent card's five
+  texts were `string`s, and the empty state's icon an `Icon` whose glyph alone travelled. They are nodes, drawn in the
+  look each component always gave its text, and a node that names its own look keeps it. The names follow #1580's
+  decision 1: `Dialog.Body`, `Banner.Body`, `EmptyState.Body` and `Toast.Message` are `Content`, `DialogAction.Label` is `Child`,
+  `Toast.ActionLabel` is `Action`, `Tooltip.Text` is `Message`, `Avatar.Initials` is `Child`, and the consent card's
+  texts move from `init` members into the constructor. A dialog's title names it through a `LabelPart` that names
+  only the dialog (`LabelPart.NamesContainer`, Flutter's `Semantics(namesRoute: true)`), so a title that is a
+  component still names it and a field in the content never takes it. A tooltip's description follows the words of
+  its lowered panel, so two tooltips whose messages are components describe their own anchors. An avatar draws its
+  child whole, and one whose child is not a string takes the palette's first tint unless it is given a `name`. The
+  family's seventeen content entries left the catalog guard's baseline. Proposed and archived through OpenSpec
+  (`openspec/specs/catalog-customization`); the wiki's Components and Analytics pages in five languages and the
+  Upgrading page in two carry it.
+- **2026-12-07 · 0.2.0-preview.79 released** from `7e7bf0ed8`. It ships a block dragged freely over a grid that lands
+  where it is dropped, by pointer, touch and keyboard, on the web and on Photon, `DropZone` and `DragItem` (#2117), a
+  field that takes a negative value always opening the minus, with a value field never autocorrected on the web
+  (#2115), and a box anchored at both edges of a stack spanning them on Photon as on the web (#2125). The release folded
+  two per-change API files, four ledger entries and two runtime deltas, for a base of 424,700 bytes, and its breaks,
+  `DropZone` and `DragItem` in scope in every file and a number field with no `min` opening the minus, are on the
+  Upgrading page, which the release wrote since none of the three had. Its merge queue runs could not finish: two
+  failed to start on an error of GitHub's, and two lost a macOS job no runner took, so the owner merged it. The tag's
+  run lost its macOS tests and samples the same way, passed when they ran again, and published 55 packages at 22:00Z.
+  An app restores at 0.2.0-preview.79 from nuget.org, measured on a fresh app and an empty package cache
+  ([#2128](https://github.com/eQuantic/equantic-ui/issues/2128),
+  *[v0.2.0-preview.79](https://github.com/eQuantic/equantic-ui/releases/tag/v0.2.0-preview.79)*).
+- **2026-12-07 · A shortcut's focus scope is a factory argument, and every factory knob is held**: `Shortcut`'s
+  `focusScoped` and `enabled` are constructor arguments its factory mirrors, where a screen set them in an
+  initializer, against the rule that trees are written with factories. The factory contract's test now fails on an
+  init-only knob a factory's type takes that its factory does not reach, the gap that let this one through; the 161
+  knobs it measured when it arrived are a baseline that may only shrink, drained by
+  [#2122](https://github.com/eQuantic/equantic-ui/issues/2122)
+  ([#2074](https://github.com/eQuantic/equantic-ui/issues/2074), under
+  [#2069](https://github.com/eQuantic/equantic-ui/issues/2069)).
+- **2026-12-07 · A part takes a name of its own, as Flutter's Semantics(label:)**: a Task under #1545
+  ([#1935](https://github.com/eQuantic/equantic-ui/issues/1935)). A composite with no words of its own, a glyph and a
+  decoration a builder draws for a breadcrumb's current crumb, could be merged or excluded and never named. `Semantics`
+  names it: one stop, a picture named by its `Label`, with nothing it draws heard besides, on a `role="img"` host on the
+  web, since an `aria-label` on a generic element is read by no one, and as an image stop on Photon. An empty label
+  names nothing. Proving it inside a merge found that the web's merge reading walked into every element holding
+  something hidden, so a part named by its author over a decorative glyph lost its name there; an element named by its
+  author is now one part whatever it hides, in the realizer and the browser's twin. A control named by its content that
+  holds a labelled graphic is read differently by the browser than by Photon and the harness, an older gap filed as
+  [#2096](https://github.com/eQuantic/equantic-ui/issues/2096).
+- **2026-12-07 · Narrator reads a Photon window on Windows, through UI Automation over the one semantics tree**: a
+  User Story under #307 ([#310](https://github.com/eQuantic/equantic-ui/issues/310)). The Windows shell landed with
+  the semantics tree built and nothing on Windows reading it. The window now answers `WM_GETOBJECT` with a fragment
+  root whose children are the tree's nodes, one element per node kept by its id, with a control type pinned beside
+  AppKit's, UIKit's and Android's words in `NativeRole` (`UiaControlType`, the words Chromium's Windows provider
+  gives the same roles) and the patterns its state gives it: a check is Toggle and never Invoke beside it, a radio and
+  a pick are SelectionItem, a tab carries no Invoke, a field is Value, a slider RangeValue, a disclosure
+  ExpandCollapse and a table's cell a GridItem, so a reader is never handed two ways to press one thing. Focus moves,
+  each pattern's new state and the live regions (`UiaRaiseNotificationEvent`, assertive as the most important) are
+  raised after the frame that changed them, and only once a reader has asked and still listens; a position that comes
+  to hold another kind of node is another element, as on the Mac. The providers are .NET's own `ComWrappers` over
+  vtables laid in the Win32 metadata's order, answering on the window's thread so a reader never races a frame. That
+  thread had never been a single-threaded apartment: .NET puts a `Main` that declares none in the multithreaded one,
+  so the shell's own request for one was refused, and UI Automation would have stayed off in every real app. The
+  `Main` the native SDK writes now says `[STAThread]`, as WinForms' and WPF's do, and a window whose thread is still
+  not one says UI Automation is off rather than answer from another thread. `PhotonHost.LandOn` focuses a stop
+  without pressing it, which `SetFocus` needs. The pattern and property rules are tested on every OS, each against
+  its most plausible wrong rule; `UiaClientTests` asks UI Automation itself, on Windows, what it reads in a real
+  window. Narrator heard by a person on the wallet sample's desktop head is still owed. Proposed and archived through
+  OpenSpec (`openspec/specs/native-accessibility`).
+- **2026-12-07 · Photon blends translucency in sRGB-encoded values, as the web does**: every target Photon drew into
+  was `*_sRGB`, so the hardware blended in linear light and a translucent paint came out lighter than on the web: white
+  at half alpha over black read 188 on the Reference backend, Metal and Vulkan, where Chromium 156 reads 128. Every
+  target, layer and window is 8-bit UNORM now and the shaders write encoded, premultiplied colours, so the hardware
+  blends as the browsers and Flutter do. An image keeps its sRGB view and its look, filtered in linear light and encoded
+  before it blends. Text keeps its weight: a glyph's coverage takes Skia's mask gamma with the contrast at zero, so
+  its edges blend where the linear blend put them, within 2/255 on Material's surfaces, while an icon blends as an SVG.
+  #1938's dark slabs join the cross-target golden. `PremultipliedColor` replaces `LinearColor` on the experimental
+  native surface ([#1953](https://github.com/eQuantic/equantic-ui/issues/1953)). Proposed and archived through
+  OpenSpec (`openspec/specs/blend-space`).
+- **2026-12-08 · A Photon stop is described as the web describes it, and a sortable item's and a block's say their
+  keys**: #1916 gave Photon's semantics tree a `Description`, the `aria-describedby` of the tree, but no shell handed it
+  to its platform, so VoiceOver and TalkBack said nothing of a field's helper or error, and the keys of a sortable item
+  or of a zone's block, which the web appends to the focused control's description, were nowhere. The macOS bridge now
+  sets it as the element's `accessibilityHelp`, where WebKit puts `aria-describedby`, iOS as its `accessibilityHint`,
+  and Android as a text field's hint after its label and any other node's tooltip from API 28
+  ([#1920](https://github.com/eQuantic/equantic-ui/issues/1920)). The semantics walk describes every keyboard stop
+  inside an enabled `SortableItem` with its list's instructions, and inside an enabled `DragItem` of an enabled
+  `DropZone` with its zone's, after what describes it already; a field keeps its own keys and is not described
+  ([#1596](https://github.com/eQuantic/equantic-ui/issues/1596)). A first draft added a `SemanticNode.Hint` for the
+  keys, and gave it up once `Description` landed: the web says the keys through the same channel. Proposed and
+  archived through OpenSpec (`openspec/specs/screen-reader-parity`, `sortable-lists`, `drop-zones`).
+- **2026-12-09 · A build a test starts keeps every project's outputs out of the checkout**: a Bug under #2069
+  ([#2011](https://github.com/eQuantic/equantic-ui/issues/2011)). The merge queue's macOS job once read the reference
+  assembly of `src/eQuantic.UI.Primitives` while another build was still writing it (`CS0009`). The binary logs of 20
+  local rounds under load showed why: `ReleaseContractTests` built a probe against `src/eQuantic.UI.Native.Engine`,
+  which compiled the engine and the vocabulary into the checkout's own `obj` and `bin`, in the same second as another
+  test's build, and nothing kept two of them from writing the same files. Every `dotnet` a test starts now runs with a
+  recorder MSBuild imports into each project it builds, reading from the project's own evaluation where it keeps its
+  outputs, and `ChildProcess.Dotnet` fails when one of them lies inside the checkout, naming the project and the path.
+  It failed eleven cases on the tree before the fix. Those cases now hand the build `-p:ArtifactsPath=` with a folder of
+  their own. The same job's failure on a test's own temporary projects is not explained by this and is kept as
+  [#2094](https://github.com/eQuantic/equantic-ui/issues/2094). Proposed and archived through OpenSpec, with no
+  requirement of the product moving.
+- **2026-12-09 · A Photon window on Windows takes the files a person drops on it and chooses**: the Windows half of a
+  Task under #1212 ([#1216](https://github.com/eQuantic/equantic-ui/issues/1216)). On Photon a page that took files in
+  a browser took none: `IFilePicker` resolved to `null`, and a `DropTarget` drew its child behind a door `EmitVisitor`
+  left open. The door is closed for every shell: each `DropTarget` is registered where it was drawn (`DropRegion`), and
+  `PhotonHost` answers `DragFilesOver`, `DragFilesLeft` and `DropFiles` by the rules the browser's half keeps (every
+  target under the files is over them, the innermost takes the drop, a disabled one refuses it and nothing around it
+  takes it). On Windows the window registers an OLE `IDropTarget` (through `ComWrappers`, as the UI Automation bridge
+  does) that hands the host the CF_HDROP paths of a drag from the file manager, and `IFilePicker` is answered by
+  `DialogFilePicker` over the native open dialog, each file a `PathPickedFile` that reads its content when asked,
+  typed as Windows types its extension and never exposing its path. Proved through the real `IDropTarget` with a shell
+  data object, and by the desktop sample on Windows 11, where OLE took the window's target. macOS stays open on #1216.
+- **2026-12-09 · On Windows a link that arrives while the app runs is no longer its launch link**: the Windows half of a
+  Bug under #196 ([#874](https://github.com/eQuantic/equantic-ui/issues/874)). `WindowsPhotonRunner` only OFFERED the
+  launch URL to the deep-link relay, and a relay that is only offered URLs takes the first it sees for the launch, so an
+  app started from its icon answered `IDeepLinks.Launch` with a link that a second instance forwarded through
+  `WM_COPYDATA` an hour later. The runner now tells the relay what the start came with, the URL among its arguments or
+  nothing (`DeepLinkRelay.StartedWith`, as the phones do since #777), through `WindowsDeepLinks.Start`, which also keeps
+  the forward to a running instance first. An app started by a link still answers it, and a later link is still heard.
+  The Mac half stays open on #874: its shell calls `finishLaunching` by hand and runs its own loop, and which side of
+  that line the launch AppleEvent lands on is to be measured on a Mac before the shell says `StartedWith`.
+- **2026-12-09 · A pinned header is above the rows under it on Photon**: a pinned header painted under the rows
+  scrolled below it and lost its presses to them, because Photon painted a surface's children in child order and a
+  header is the first. A node's children are now emitted in paint order, its pinned ones after the rest and its
+  floating ones after those, as the web's sticky header sits at z-index 100 and floating chrome at 110; measured in a
+  browser with the same tree, the header is on top. Its focus stops, shortcuts and live regions keep their place in
+  the document, so Tab, a chord's precedence and the order a reader hears two changes in do not move
+  ([#2160](https://github.com/eQuantic/equantic-ui/issues/2160), under
+  [#2069](https://github.com/eQuantic/equantic-ui/issues/2069)).
+- **2026-12-09 · A declaration's class is never named as an adaptive gate's**: `height:38px` hashed to `vc191n`,
+  and the browser read `eq-vc191n` as a compact gate's name, so a `Pressable`'s content was lifted in the browser
+  and not on the server, and the page failed to hydrate as served. Both atomizers now write a hash that starts
+  `vc`, `vm` or `vx` after an underscore (`eq-_vc191n`), and the runtime reads a class as a gate only when it is a
+  gate's name as the producers spell one ([#2133](https://github.com/eQuantic/equantic-ui/issues/2133)).
+  Proposed and archived through OpenSpec (`openspec/specs/adaptive-layout`).
+- **2026-12-09 · CI installs the mobile workloads from one pinned set**: a Bug under #2069
+  ([#2151](https://github.com/eQuantic/equantic-ui/issues/2151)). The macOS jobs installed the iOS and Android workloads
+  with no version, so the newest set of the SDK's band arrived under an unchanged tree: 10.0.405.1 replaced 10.0.404
+  (`microsoft.net.sdk.ios` 27.2.10029 for 27.2.10000) and every macOS samples build failed the iOS simulator head's code
+  signing, which stopped the merge queue. The three installs now take `--version` from `EQ_WORKLOAD_SET`, written once at
+  the top of `ci.yml`. global.json's `workloadVersion` was measured and left out: it fails every build on a machine
+  without exactly that set installed (MSB4242). The newer set's failure is kept as
+  [#2152](https://github.com/eQuantic/equantic-ui/issues/2152). Proposed and archived through OpenSpec, with no
+  requirement of the product moving.
+- **2026-12-09 · DirectWrite ends a cut line in a trailing ellipsis, inside the width it measures**: a Feature under
+  #159 ([#170](https://github.com/eQuantic/equantic-ui/issues/170)). The last of four targets: a `Text` cut to its
+  `MaxLines` on a Photon window on Windows ended where the wrap stopped, with no mark, while CoreText, Android and the
+  web drew one, and `TruncationContractTests` carried DirectWrite as withholding. The last line a cut block shows is
+  now laid out again from where it starts to the end of its paragraph, on one line, and DirectWrite's own trimming
+  (`SetTrimming`, character granularity, with the ellipsis sign `CreateEllipsisTrimmingSign` makes in the line's
+  face) cuts it at a character and puts the mark inside the box; `Measure` and `Rasterize` take that line from one
+  helper, so the width measured and the glyphs drawn are one line. The first thing DirectWrite offered, trimming the
+  wrapped block by its height, was measured and refused: it sets the mark after the last whole word (133.09 in a 160
+  box, where the rebuilt line runs to 148.24), which the contract's assertions could not tell from a truncation, so a
+  DirectWrite case now asks that the text before the mark runs past the wrap. A line that ends its paragraph is not
+  cut and draws no mark, as the stand-in measurer stops at a hard break, and the paragraph after it is no longer
+  drawn into it. The withholding case and the roster's flag are gone, and the raster case reads the ink on every
+  rasterizer. Pixel goldens of truncated text on Windows move once. Proposed and archived through OpenSpec
+  (`openspec/specs/text-measurement`).
+- **2026-12-09 · Windows sets a shipped variable face at the weight on its axis**: the Windows half of a Feature
+  ([#1061](https://github.com/eQuantic/equantic-ui/issues/1061)). A variable file a theme ships was drawn by DirectWrite
+  at its default instance for every weight, where the web and, since #1101, the Apple shell set each weight on its
+  `wght` axis. `DirectWriteTextService` now sets the axis of a variable file's text format
+  (`IDWriteTextFormat3::SetFontAxisValues`) at the weight asked, clamped to the file's range, and the Windows tests
+  read the Mac's table of widths along the axis. Measured on Windows 11: without the axis five of six weights drew
+  at the default; asked for the file's own instance or for the weight, the widths and the coverage are the same once
+  the axis is set, so nothing more is asked of DirectWrite. Android's half stays open on #1061.
+- **2026-12-09 · Navigation takes the developer's own content**: an `AppBar` took a string as its title and at most
+  three `IconButton`s as its actions, and a `NavItem` took one of the twenty-five curated `Icons`, so no icon pack's
+  glyph, avatar or logo could sit in a bar or a destination. `AppBar`'s title, leading and actions are now nodes, with
+  no cap on the actions, and `NavItem`'s `Icon` and `SelectedIcon` are nodes; the bar and the rail hand the content the
+  ink and the icon size they used to stamp on their own glyphs. The title stays the screen's level-1 heading through its
+  box: the bar wraps it in `MergeSemantics(title, headingLevel: 1)`, a parameter `MergeSemantics` gains, which the web
+  writes as an `h1` for a title that is phrasing content and as a `div` with `role="heading"` for one that holds a
+  box, and Photon writes as a heading stop. `NavigationRail` takes `leading` in its constructor. No conversion to a node
+  is kept beside the old shapes, so `Icons.Mail` becomes `Icon(Icons.Mail)` at every `NavItem`
+  ([#1611](https://github.com/eQuantic/equantic-ui/issues/1611), of #1549), and the catalog guard's navigation baseline
+  loses the `glyph` entries #2001 listed for it. The route-naming half of Flutter's `namesRoute` is #2003. Proposed and
+  archived through OpenSpec (`openspec/specs/catalog-customization`, `openspec/specs/screen-reader-parity`).
+- **2026-12-09 · The build lock ends with its command**: a Bug under #160
+  ([#1570](https://github.com/eQuantic/equantic-ui/issues/1570)). `scripts/one-build-at-a-time.py` handed the locked file
+  to the command it ran, so the compiler server and the reusable MSBuild nodes a build leaves running inherited it and
+  kept the lock after the build had ended, under parent 1, until someone killed them: six to eight builds of the
+  sessions stalled behind one on 2026-12-02, 2026-12-05 and 2026-12-07. The wrapper now runs a holder that keeps the
+  locked file for exactly the command's run and starts the command with every other descriptor closed. Measured with a
+  real `dotnet build` and neither `MSBUILDDISABLENODEREUSE` nor `UseSharedCompilation=false`: on main's wrapper `lsof`
+  named a node with parent 1 holding the lock once the build had ended, and on the fixed one nothing did, the node still
+  running. The self-test's new case, a command that leaves a detached process behind, fails on main's wrapper. Proposed
+  and archived through OpenSpec (`openspec/specs/session-pipelines`).
+- **2026-12-09 · A calendar names its days from one CLDR, the same on every host**: a Bug under #202
+  ([#2032](https://github.com/eQuantic/equantic-ui/issues/2032)). #2019 headed a calendar's columns with .NET's
+  `ShortestDayNames`, which is the host's table: CLDR's short width on macOS and Linux and its narrow width on Windows,
+  so an app served from Windows, and a Photon app there, headed its days with single letters ("S M T W T F S", "D S T
+  Q Q S S") where Linux read "Su Mo Tu" and "dom. seg. ter.". The SDK now carries CLDR 49.0.0's short day names
+  (`CldrDayNames`, 307 locales, the gregorian format context .NET's ICU path reads), written by
+  `scripts/generate-day-names.cs` from npm's `cldr-dates-full` and `cldr-core` pinned by version and sha512, and
+  `CalendarNames.DayNamesShortFor(CultureInfo)`, the one new member, looks a culture up by its name and its parents;
+  zh-TW, which CLDR files as zh-Hant-TW, is listed by its likely script. The server's format data sends the same names,
+  so the browser follows, and the host-split test attribute and its Windows case are gone. Proved on Windows: with the
+  host's names six header cases fail, and without the zh-TW entry its case fails. Proposed and archived through
+  OpenSpec (`openspec/specs/month-grid`).
+- **2026-12-10 · A test reads git's output as the UTF-8 git writes, on Windows too**: a Bug under #2069
+  ([#2172](https://github.com/eQuantic/equantic-ui/issues/2172)). On a Windows host five cases of `CodeDiffSourceTests`
+  and `CodePatchTests` failed: `ChildProcess.Run`, handed no encoding, read git's output in the console's code page
+  (437), so a file's "—" arrived as "ΓÇö", and the cases that diff what git showed them read the patch mangled twice.
+  CI's Windows job skips those cases, its checkout too shallow to hold the commits they read. `ChildProcess.Git` now runs
+  git with both streams read as UTF-8, every one of the fourteen git calls in the suites goes through it, and
+  `ChildProcessTests` fails on a test that runs git any other way. `scripts/roadmap_board.py` stopped on the same host
+  for the same reason, reading `gh` in cp1252, and now reads `gh` and `git` as UTF-8. Proposed and archived through
+  OpenSpec, with no requirement of the product moving.
+- **2026-12-10 · The Slang toolchain resolves on Windows and Linux x86_64, not on a Mac alone**: a Task under #1649
+  ([#2173](https://github.com/eQuantic/equantic-ui/issues/2173)). `scripts/slang-toolchain.sh` pinned the macOS arm64
+  archive alone, so `./scripts/generate-shaders.sh` stopped on Windows ("unsupported OS") and on Linux x86_64 ("No
+  pinned SHA-256"). It now pins both by SHA-256, each equal to the digest GitHub lists, reads Git for Windows' bash as
+  `windows` and runs `slangc.exe` there. Windows' `slangc` writes the Metal text with CRLF, so the generator writes it
+  as LF. Run on a Windows 11 host, the generator downloaded, verified and extracted the
+  compiler and wrote `Sdf.metal` byte for byte, as Ubuntu 24.04 did; a wrong pin was refused. The Linux and Windows
+  `slangc` write the same bytes, and number the vertex stage's `VertexIndex` and `BaseVertex` the other way from the Mac's, so two SPIR-V modules come out with two ids swapped and
+  the same program: the committed files are kept, and `CLAUDE.md` says to commit them only with a shader change.
+  Proposed and archived through OpenSpec, with no requirement of the product moving.
 
 ## Retired documents
 

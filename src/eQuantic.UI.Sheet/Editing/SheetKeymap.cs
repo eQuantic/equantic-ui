@@ -88,13 +88,14 @@ public static class SheetKeymap
             case "Enter" when modifiers == KeyModifiers.Command:
                 sheet.FillSelectionWithEntry();
                 return true;
+            // A commit the calculator refuses leaves the entry open, and the key moves nowhere.
             case "Enter" when plain:
                 sheet.CommitEdit();
-                sheet.Step(shift ? -1 : 1, 0);
+                if (!sheet.Editing) sheet.Step(shift ? -1 : 1, 0);
                 return true;
             case "Tab" when plain:
                 sheet.CommitEdit();
-                sheet.Step(0, shift ? -1 : 1);
+                if (!sheet.Editing) sheet.Step(0, shift ? -1 : 1);
                 return true;
             case "Escape":
                 sheet.CancelEdit();
@@ -108,7 +109,7 @@ public static class SheetKeymap
         if (sheet.EditMode == SheetEditMode.Enter && plain && (dRow != 0 || dCol != 0))
         {
             sheet.CommitEdit();
-            sheet.Move(dRow, dCol, SheetMotion.Cell, shift);
+            if (!sheet.Editing) sheet.Move(dRow, dCol, SheetMotion.Cell, shift);
             return true;
         }
 
@@ -153,7 +154,7 @@ public static class SheetKeymap
                 return sheet.MovePageAcross(-1, shift);
             case "PageDown" when (modifiers & KeyModifiers.Alt) != 0 && !command:
                 return sheet.MovePageAcross(1, shift);
-            case "F2": sheet.BeginEdit(sheet.Document.GetCell(sheet.ActiveCell), SheetEditMode.Edit); return true;
+            case "F2": sheet.BeginEdit(sheet.Document.Entered(sheet.ActiveCell), SheetEditMode.Edit); return true;
             case "ArrowUp": sheet.Move(-1, 0, motion, shift); return true;
             case "ArrowDown": sheet.Move(1, 0, motion, shift); return true;
             case "ArrowLeft": sheet.Move(0, -1, motion, shift); return true;
@@ -182,6 +183,7 @@ public static class SheetKeymap
                     sheet.AddingRanges = false;
                     return true;
                 }
+                sheet.EndCopy();
                 sheet.TabReleased = true;
                 return false;
             case "F8" when modifiers == KeyModifiers.Shift:

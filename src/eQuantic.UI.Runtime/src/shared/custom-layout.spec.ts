@@ -8,7 +8,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
-import { Column, CustomMultiChildLayout, LayoutId, Text } from './vocabulary';
+import { Column, LayoutId, Text } from './vocabulary';
+import { CustomMultiChildLayout } from './custom-layout-nodes';
 import { BoxConstraints, Point, Size } from './value-types';
 import { MultiChildLayoutDelegate, SingleChildLayout, SingleChildLayoutDelegate, type LayoutChildren } from './layout-delegates';
 import type { VisualNodeValue } from './nodes';

@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CodePatch$readHunk.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Code/Diff/CodePatch.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAuGI;IAII;IACA;IACA;IACA;IACA;QAEI;QACA;YAA6B;YAAK;;QAElC;QACA;QACA;YAAmB;YAAiE;eAC/E;YAAmB;YAA+D;eAClF;YAAmB;YAAiE;YAAY;eAChG;QACL;;IAEJ,sDAAsD;IAEtD;IAAA;IAIA"
+}

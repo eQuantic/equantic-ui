@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace eQuantic.UI.Server.Tests;
@@ -12,7 +13,7 @@ namespace eQuantic.UI.Server.Tests;
 /// handed everyone else's bytes: #1913, whose own growth was 106 bytes, met a ceiling 3,907 bytes of others' growth
 /// had brought down to it.
 /// </summary>
-internal static class ChangeGrowth
+internal static partial class ChangeGrowth
 {
     private const string Runtime = "src/eQuantic.UI.Runtime";
     private const string Resources = "src/eQuantic.UI.Sdk/Resources";
@@ -32,8 +33,13 @@ internal static class ChangeGrowth
         return Commit(root, "HEAD^1");
     }
 
-    /// <summary>The bundle of <paramref name="commit"/>'s runtime, built as the Server's BundleRuntime builds it.</summary>
-    public static byte[] BundleAt(string root, string commit)
+    /// <summary>
+    /// The files a page downloads of <paramref name="commit"/>'s runtime, built as the Server's BundleRuntime builds it: its one
+    /// <c>runtime.js</c> where the commit bundles the runtime whole, and the core's closure, the entry and the chunks it imports,
+    /// where the commit holds the runtime's set (#2196). The set is built by the commit's OWN eqc (<see cref="EqcAt"/>), as it is
+    /// bundled by the commit's own bun: a change to how eqc builds the set is a change to the runtime, measured like any other.
+    /// </summary>
+    public static IReadOnlyList<byte[]> BundleAt(string root, string commit)
     {
         var work = Directory.CreateTempSubdirectory("eq-runtime-base-").FullName;
         try
@@ -43,7 +49,7 @@ internal static class ChangeGrowth
             var zip = EmbeddedBun.Archive(root);
             zip.Should().NotBeNull("the SDK ships a bun for this machine, which bundles the base as it bundles the runtime");
             var archive = Path.Combine(work, "sources.zip");
-            var (archived, _, archiveError) = ChildProcess.Run("git",
+            var (archived, _, archiveError) = ChildProcess.Git(
                 ["-C", root, "archive", "--format=zip", "-o", archive, commit, Runtime, Resources, Server,
                     Path.GetRelativePath(root, zip!).Replace('\\', '/')], TimeSpan.FromMinutes(2));
             archived.Should().Be(0, $"git archives {commit}'s runtime and its bun: {archiveError}");
@@ -52,15 +58,118 @@ internal static class ChangeGrowth
             var bun = EmbeddedBun.Program(work);
             bun.Should().NotBeNull($"{commit} carries this machine's bun");
             var server = Path.Combine(work, Path.GetDirectoryName(Server)!);
+            if (File.Exists(Path.Combine(work, Runtime, "src", "shared", "components", "modules.generated.json")))
+                return SetClosureAt(root, work, bun!, commit);
             var (code, output, error) = ChildProcess.Run(bun!, BundleArguments(Path.Combine(work, Server)),
                 TimeSpan.FromMinutes(5), workingDirectory: server);
             code.Should().Be(0, $"bun bundles {commit}'s runtime: {output}{error}");
-            return File.ReadAllBytes(Path.Combine(server, "wwwroot", "runtime.js"));
+            return [File.ReadAllBytes(Path.Combine(server, "wwwroot", "runtime.js"))];
         }
         finally
         {
             Directory.Delete(work, recursive: true);
         }
+    }
+
+    /// <summary>The core's closure of the set the commit's own eqc builds from the sources extracted into <paramref name="work"/>.</summary>
+    private static IReadOnlyList<byte[]> SetClosureAt(string root, string work, string bun, string commit)
+    {
+        var eqc = EqcAt(root, work, commit);
+        var output = Path.Combine(work, "set");
+        var source = Path.Combine(work, Runtime, "src");
+        var (code, said, error) = ChildProcess.Run("dotnet",
+            [eqc!, "runtime-set", "--bun", bun, "--runtime-source", source, "--boot", Path.Combine(work, Resources, "boot.ts"),
+                "--boot-dev", Path.Combine(work, Resources, "boot.dev.ts"), "--modules", Path.Combine(source, "shared", "components", "modules.generated.json"),
+                "--output", output, "--scratch", Path.Combine(work, Runtime, "obj", "runtime-set"), "--names-from", Path.Combine(work, "src")],
+            TimeSpan.FromMinutes(5));
+        code.Should().Be(0, $"eqc builds {commit}'s runtime set: {said}{error}");
+        using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(output, "runtime.modules.json")));
+        return manifest.RootElement.GetProperty("closure").EnumerateArray()
+            .Select(file => File.ReadAllBytes(Path.Combine(output, file.GetString()!))).ToList();
+    }
+
+    /// <summary>The project eqc is built from.</summary>
+    private const string EqcProject = "src/eQuantic.Build/eQuantic.Build.csproj";
+
+    /// <summary>
+    /// The eqc of <paramref name="commit"/>: this checkout's, when the files it is built from are the commit's, and otherwise the
+    /// commit's own, built from the commit's files under <paramref name="work"/>. With this checkout's eqc on both sides, a change
+    /// to how eqc builds the set measured the commit's sources as a set the commit never served: the third change of #2196 builds
+    /// no barrel, and main's sources, which still had one, measured 371,440 bytes against the 366,910 main serves, so no delta
+    /// satisfied both this guard and the budget.
+    /// </summary>
+    private static string EqcAt(string root, string work, string commit)
+    {
+        var files = EqcFiles(root, commit);
+        var (_, changed, _) = ChildProcess.Git(["-C", root, "status", "--porcelain", "--", .. files], TimeSpan.FromMinutes(1));
+        if (changed.Trim().Length == 0
+            && files.All(path => Git(root, "rev-parse", $"{commit}:{path}") == Git(root, "rev-parse", $"HEAD:{path}")))
+        {
+            var own = new[] { "Debug", "Release" }
+                .Select(configuration => Path.Combine(root, Path.GetDirectoryName(EqcProject)!, "bin", configuration, "net10.0", "eqc.dll"))
+                .Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+            own.Should().NotBeNull("the Server's build built eqc, which builds the runtime's set");
+            return own!;
+        }
+
+        var tree = Path.Combine(work, "eqc");
+        var archive = Path.Combine(work, "eqc.zip");
+        var (archived, _, archiveError) = ChildProcess.Git(["-C", root, "archive", "--format=zip", "-o", archive, commit, .. files],
+            TimeSpan.FromMinutes(2));
+        archived.Should().Be(0, $"git archives the files {commit}'s eqc is built from: {archiveError}");
+        ZipFile.ExtractToDirectory(archive, tree);
+        var project = Path.Combine(tree, EqcProject);
+        var (built, output, error) = ChildProcess.Dotnet(["build", project, "-c", "Release", "-nologo", "-v:q"], TimeSpan.FromMinutes(5));
+        built.Should().Be(0, $"{commit}'s eqc builds: {output}{error}");
+        return Path.Combine(Path.GetDirectoryName(project)!, "bin", "Release", "net10.0", "eqc.dll");
+    }
+
+    /// <summary>
+    /// The paths <paramref name="commit"/>'s eqc is built from, read from the commit: the files at the repository's root (the
+    /// build's props and targets, the SDK's version, the package sources), the folder of every project eqc's project reaches by
+    /// reference, and every folder outside its own that one of them takes a file from.
+    /// </summary>
+    private static IReadOnlyList<string> EqcFiles(string root, string commit)
+    {
+        var (listed, top, listError) = ChildProcess.Git(["-C", root, "ls-tree", commit], TimeSpan.FromMinutes(1));
+        listed.Should().Be(0, $"git lists {commit}'s root: {listError}");
+        var paths = top.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.Split('\t'))
+            .Where(entry => entry[0].Contains(" blob ", StringComparison.Ordinal)).Select(entry => entry[1])
+            .ToHashSet(StringComparer.Ordinal);
+        var pending = new Stack<string>([EqcProject]);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        while (pending.Count > 0)
+        {
+            var project = pending.Pop();
+            if (!seen.Add(project)) continue;
+            var folder = Path.GetDirectoryName(project)!.Replace('\\', '/');
+            paths.Add(folder);
+            var text = Git(root, "show", $"{commit}:{project}");
+            text.Should().NotBeNull($"{commit} holds {project}");
+            foreach (System.Text.RegularExpressions.Match include in OutsideInclude().Matches(text!))
+            {
+                var path = WithoutParentSteps(folder + "/" + include.Groups["path"].Value.Replace('\\', '/'));
+                if (path.EndsWith(".csproj", StringComparison.Ordinal)) pending.Push(path);
+                else paths.Add(Path.GetDirectoryName(path)!.Replace('\\', '/'));
+            }
+        }
+        return paths.Order(StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>An item a project names by a path that leaves its own folder.</summary>
+    [GeneratedRegex(@"Include=""(?<path>\.\.[/\\][^""]+)""", RegexOptions.CultureInvariant)]
+    private static partial Regex OutsideInclude();
+
+    /// <summary>A repository path with its <c>..</c> steps taken.</summary>
+    private static string WithoutParentSteps(string path)
+    {
+        var parts = new List<string>();
+        foreach (var part in path.Split('/'))
+        {
+            if (part == "..") parts.RemoveAt(parts.Count - 1);
+            else if (part is not ("" or ".")) parts.Add(part);
+        }
+        return string.Join('/', parts);
     }
 
     /// <summary>
@@ -132,7 +241,7 @@ internal static class ChangeGrowth
 
     private static string? Git(string root, params string[] arguments)
     {
-        var (code, output, _) = ChildProcess.Run("git", ["-C", root, .. arguments], TimeSpan.FromMinutes(1));
+        var (code, output, _) = ChildProcess.Git(["-C", root, .. arguments], TimeSpan.FromMinutes(1));
         return code == 0 && output.Trim() is { Length: > 0 } answer ? answer : null;
     }
 }

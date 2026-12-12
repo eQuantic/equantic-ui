@@ -122,13 +122,15 @@ public class PlainClassModuleTests
     };
 
     private static readonly string[] Modules =
-        ["Mute", "ChainBase", "Echo", "Message", "Ping", "Marker", "Filled", "Helpers", "Outer", "Card", "Split",
+        ["Mute", "ChainBase", "Echo", "Message", "Ping", "Marker", "Filled", "Outer", "Card", "Split",
          "FakeException", "Header", "Api", "Settings", "UserSettings", "ColorAttribute", "Shell", "Hollow",
          "NotFoundException", "Oops", "Failure", "Retry", "LastRetry"];
 
     private static readonly string[] NotModules =
         ["FooAttribute", "TaggedAttribute", "Stays", "Provided", "Inner",
-         "ServerBase", "OverServer", "OverOverServer", "Mark", "Underline", "Copy"];
+         "ServerBase", "OverServer", "OverOverServer", "Mark", "Underline", "Copy",
+         // A static class that holds no state is no module: its functions are (`Helpers$one`, #2196).
+         "Helpers"];
 
     [Fact]
     public void TheParserAndTheResolver_AnswerAlikeForEveryKindOfClass() =>
@@ -236,6 +238,9 @@ public class PlainClassModuleTests
 
             written.Should().Contain(modules);
             written.Should().NotContain(notModules);
+            // Each function a static class crosses as is a module the resolver answers for as well.
+            written.Where(name => name.Contains('$') && !resolver.IsModule(name))
+                .Should().BeEmpty("the parser and the resolver read one rule for a static class's functions too");
         }
         finally
         {

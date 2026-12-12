@@ -331,11 +331,22 @@ for (const script of scripts.filter((script) => script.getAttribute('type') === 
 // `import"./chunk.js"` for a chunk it imports for its side effects alone (#1804).
 const SPECIFIER = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(["'])([^"']+)\2/g;
 
+/** What the import map says a bare name resolves to, as a browser reads it: the name itself, or the longest key that ends
+ *  in a slash and begins the name, with the rest of the name after its target (the runtime's set is served that way, a
+ *  module of it imported as `@equantic/runtime/<Entry>.js`, #2196). */
+function mappedSpecifier(specifier: string): string {
+  if (specifier in importMap) return importMap[specifier];
+  const prefix = Object.keys(importMap)
+    .filter((key) => key.endsWith('/') && specifier.startsWith(key))
+    .sort((a, b) => b.length - a.length)[0];
+  return prefix === undefined ? specifier : importMap[prefix] + specifier.slice(prefix.length);
+}
+
 /** A module's text with each import a browser would resolve against the page written as the absolute path
  *  it resolves to: the import map applied to a bare name, a relative path resolved against the module. */
 function resolvedImports(source: string, moduleUrl: string): string {
   return source.replace(SPECIFIER, (whole, lead: string, quote: string, specifier: string) => {
-    const mapped = importMap[specifier] ?? specifier;
+    const mapped = mappedSpecifier(specifier);
     if (!mapped.startsWith('/') && !mapped.startsWith('.')) return whole;
     const resolved = new URL(mapped, moduleUrl);
     return resolved.origin === origin ? `${lead}${quote}${resolved.pathname}${resolved.search}${quote}` : whole;

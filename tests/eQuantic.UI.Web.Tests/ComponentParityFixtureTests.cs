@@ -370,6 +370,8 @@ public class ComponentParityFixtureTests
             new eQuantic.UI.Components.Calendar(new DateOnly(2026, 7, 17))), NoPresses),
         ("formula-bar", new eQuantic.UI.Spreadsheets.FormulaBar(Editing()), NoPresses),
         ("name-box", new eQuantic.UI.Spreadsheets.NameBox(Editing()), NoPresses),
+        // A Go To that named nothing (#1078): the box invalid and described, and the message in the panel's region.
+        ("name-box-invalid", new eQuantic.UI.Spreadsheets.NameBox(NamedNothing()), NoPresses),
         ("status-bar", new eQuantic.UI.Spreadsheets.StatusBar(Summing()), NoPresses),
         ("status-bar-general", new eQuantic.UI.Spreadsheets.StatusBar(Summing("123456789012", "1", "2")), NoPresses),
         ("status-bar-small", new eQuantic.UI.Spreadsheets.StatusBar(Summing("0.0000000001", "-0.0000000003", "text")), NoPresses),
@@ -396,6 +398,23 @@ public class ComponentParityFixtureTests
             new Text("Total", TypeRole.BodyM, Theme.TextPrimary),
             new ExcludeSemantics(new Text("JD", TypeRole.BodyM, Theme.TextPrimary)),
             new Text("42 EUR", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        // A merge that is a HEADING (#1611): the host is an h{level} while everything inside is phrasing and a div
+        // with role="heading" when it is not, and the two producers decide it alike, from the markup they wrote.
+        ("merge-a-heading-over-a-text", new MergeSemantics(new Text("Inbox", TypeRole.Title, Theme.TextPrimary), 1), NoPresses),
+        ("merge-a-heading-over-a-row", new MergeSemantics(Line(false,
+            new Text("Acme", TypeRole.Title, Theme.TextPrimary), new Text("beta", TypeRole.Caption, Theme.TextPrimary)), 1), NoPresses),
+        ("merge-a-heading-over-an-image", new MergeSemantics(new Image("/logo.png", 96, 24, label: "Acme"), 1), NoPresses),
+        ("merge-a-heading-keeps-a-control", new MergeSemantics(Line(false,
+            new Text("Inbox", TypeRole.Title, Theme.TextPrimary), new Pressable(new Text("Close", TypeRole.BodyM, Theme.TextPrimary), () => { })), 2), NoPresses),
+        // The navigation's content half (#1611): a title that is not a string, and destinations that are nodes.
+        ("app-bar-row-title", new AppBar(Line(false, new Text("Acme"), new Text("beta", TypeRole.Caption)),
+            actions: [new IconButton(new Icon(Icons.Search), "Search"), new Text("Help")]), NoPresses),
+        ("bottom-navigation-node-icons", new BottomNavigation(
+        [
+            new(new Icon(Icons.Person), "Home", new Icon(Icons.Heart)) { BadgeCount = 2 },
+            new(new Icon(new IconGlyph("pack", "M1 1h3v3H1z")), "Pack"),
+            new(new Icon(Icons.Mail, color: Theme.TextPrimary), "Mail"),
+        ], 0), NoPresses),
         ("exclude-a-subtree", Line(false,
             new ExcludeSemantics(new Text("Decoration", TypeRole.BodyM, Theme.TextPrimary)),
             new Text("Shown", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
@@ -428,6 +447,16 @@ public class ComponentParityFixtureTests
                 Selected = true,
             },
             new LabelPart(new Text("I accept", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        // A part named by its author (#1935): a host with role="img" and its label over a glyph and a dot, written alike
+        // by both producers; with no label, a host with no role; inside a merge, one part the stop is named by, its
+        // hidden glyph notwithstanding.
+        ("part-named-by-its-author", Line(false,
+            new Semantics(Line(false, new Icon(Icons.Mail), new Box(new BoxStyle { Width = 8, Height = 8 }))) { Label = "Inbox" },
+            new Text("Shown", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
+        ("part-with-no-name", new Semantics(new Text("Draft", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
+        ("merge-a-named-part", new MergeSemantics(Line(false,
+            new Semantics(Line(false, new Icon(Icons.Warning), new Box(new BoxStyle { Width = 8, Height = 8 }))) { Label = "Warning" },
+            new Text("Disk almost full", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         // A LIST A POINTER SORTS (#1535): no element of its own, its column marked, and the reports the
         // browser's controller dispatches declared by the server. Its words (#1564) are attributes both sides
         // write, escaped alike.
@@ -755,6 +784,18 @@ public class ComponentParityFixtureTests
 
     /// <summary>A sheet whose B2 is being edited from its value, with part of the entry selected: the cell's
     /// editor draws the entry, the band under the selection and the caret.</summary>
+    /// <summary>A sheet whose name box was given the keyboard, B0 typed into it and Enter pressed: a Go To that
+    /// names nothing, so the box keeps B0 and is invalid.</summary>
+    private static eQuantic.UI.Sheet.SheetController NamedNothing()
+    {
+        var sheet = new eQuantic.UI.Sheet.SheetController(rows: 30, cols: 6);
+        var box = (eQuantic.UI.Primitives.ICodeSurfaceModel)sheet.NameBox;
+        box.FocusChanged(true);
+        box.HandleText("B0");
+        box.HandleKey("Enter", KeyModifiers.None, eQuantic.UI.Primitives.KeyboardConvention.Standard, null);
+        return sheet;
+    }
+
     private static eQuantic.UI.Sheet.SheetController Editing()
     {
         var sheet = new eQuantic.UI.Sheet.SheetController(rows: 30, cols: 6);
@@ -835,19 +876,6 @@ public class ComponentParityFixtureTests
         return row;
     }
 
-    /// <summary>
-    /// en-US with its shortest day names fixed to CLDR's short width, the table macOS and Linux answer: a calendar's
-    /// header reads <c>ShortestDayNames</c>, which the Windows runner answers with the narrow width, and a fixture
-    /// that held the host's table would differ between the hosts that run it (#2019). The twin installs the same
-    /// names, from the calendar sample.
-    /// </summary>
-    private static CultureInfo FixedEnUs()
-    {
-        var culture = (CultureInfo)new CultureInfo("en-US").Clone();
-        culture.DateTimeFormat.ShortestDayNames = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-        return culture;
-    }
-
     [Fact]
     public void TheLoweredTrees_MatchTheSharedFixture()
     {
@@ -859,7 +887,7 @@ public class ComponentParityFixtureTests
         // pair before replaying.
         var previousCulture = CultureInfo.CurrentCulture;
         var previousUiCulture = CultureInfo.CurrentUICulture;
-        CultureInfo.CurrentCulture = FixedEnUs();
+        CultureInfo.CurrentCulture = new CultureInfo("en-US");
         CultureInfo.CurrentUICulture = new CultureInfo("en-US");
         try
         {
@@ -909,7 +937,7 @@ public class ComponentParityFixtureTests
     {
         var previousCulture = CultureInfo.CurrentCulture;
         var previousUiCulture = CultureInfo.CurrentUICulture;
-        CultureInfo.CurrentCulture = FixedEnUs();
+        CultureInfo.CurrentCulture = new CultureInfo("en-US");
         CultureInfo.CurrentUICulture = new CultureInfo("en-US");
         try
         {

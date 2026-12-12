@@ -29,10 +29,6 @@ import {
   Column,
   ContextTarget,
   Directionality,
-  Listener,
-  RawGestureDetector,
-  Sortable,
-  SortableItem,
   Draggable,
   Drawing,
   DropTarget,
@@ -55,6 +51,7 @@ import {
   OpacityMask,
   OpacityStop,
   MergeSemantics,
+  Semantics,
   ExcludeSemantics,
   VisualNode,
   Overlay,
@@ -71,7 +68,6 @@ import {
   Spacer,
   Stack,
   StyleDiff,
-  TableViewCell,
   Text,
   TextEntry,
   TextRun,
@@ -80,6 +76,10 @@ import {
   VectorPaint,
   VectorShape,
 } from './vocabulary';
+import { Listener } from './listener-node';
+import { RawGestureDetector } from './raw-gesture-detector-node';
+import { Sortable, SortableItem } from './sortable-nodes';
+import { TableViewCell } from './table-nodes';
 import { Color, ColorToken, EdgeInsets, Point, SizeValue, SortAnnouncements, StyleChannels, TableRange, Transform2D } from './value-types';
 import { Accordion } from './components/Accordion';
 import { AccordionItem } from './components/AccordionItem';
@@ -98,6 +98,10 @@ import { Pagination } from './components/Pagination';
 import { PageIndicator } from './components/PageIndicator';
 import { Tooltip } from './components/Tooltip';
 import { Tabs } from './components/Tabs';
+import { AppBar } from './components/AppBar';
+import { BottomNavigation } from './components/BottomNavigation';
+import { IconButton } from './components/IconButton';
+import { NavItem } from './components/NavItem';
 import { SearchField } from './components/SearchField';
 import { TextInput } from './components/TextInput';
 import { Currency } from './components/Currency';
@@ -164,6 +168,20 @@ const lower = (node: unknown): HtmlNode =>
  * same way. A component with no presses is one frame.
  */
 /** A sheet whose B2 is being edited from its value, with part of the entry selected (C# twin: Editing). */
+/** The C# `NamedNothing`: a name box given the keyboard, B0 typed into it and Enter pressed. */
+function namedNothing(): SheetController {
+  const sheet = new SheetController(30, 6);
+  const box = sheet.nameBox as unknown as {
+    focusChanged(focused: boolean): void;
+    handleText(text: string): boolean;
+    handleKey(key: string, modifiers: number, convention: string, clipboard: unknown): boolean;
+  };
+  box.focusChanged(true);
+  box.handleText('B0');
+  box.handleKey('Enter', 0, 'standard', null);
+  return sheet;
+}
+
 function editing(): SheetController {
   const sheet = new SheetController(30, 6);
   sheet.document.setCell(new CellRef(1, 1), 'Budget');
@@ -819,6 +837,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'two-calendars': still(column(8, new Calendar(dateOnly(2026, 7, 17)), new Calendar(dateOnly(2026, 7, 17)))),
     'formula-bar': still(new FormulaBar(editing())),
     'name-box': still(new NameBox(editing())),
+    'name-box-invalid': still(new NameBox(namedNothing())),
     'status-bar': still(new StatusBar(summing())),
     'status-bar-general': still(new StatusBar(summing('123456789012', '1', '2'))),
     'status-bar-small': still(new StatusBar(summing('0.0000000001', '-0.0000000003', 'text'))),
@@ -844,6 +863,44 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'merge-a-checkbox-and-its-description': still(
       new MergeSemantics(
         line(false, new Checkbox(true, null, VisualNode.fromString('Agree')), new Text('to the terms', 'bodyM', photonTheme.textPrimary)),
+      ),
+    ),
+    // A merge that is a HEADING (#1611), and the navigation's content half: the C# fixture's cases, written alike.
+    'merge-a-heading-over-a-text': still(new MergeSemantics(new Text('Inbox', 'title', photonTheme.textPrimary), 1)),
+    'merge-a-heading-over-a-row': still(
+      new MergeSemantics(
+        line(false, new Text('Acme', 'title', photonTheme.textPrimary), new Text('beta', 'caption', photonTheme.textPrimary)),
+        1,
+      ),
+    ),
+    'merge-a-heading-over-an-image': still(new MergeSemantics(new Image('/logo.png', 96, 24, 'cover', 'Acme'), 1)),
+    'merge-a-heading-keeps-a-control': still(
+      new MergeSemantics(
+        line(
+          false,
+          new Text('Inbox', 'title', photonTheme.textPrimary),
+          new Pressable(new Text('Close', 'bodyM', photonTheme.textPrimary), () => {}),
+        ),
+        2,
+      ),
+    ),
+    'app-bar-row-title': still(
+      new AppBar(line(false, new Text('Acme'), new Text('beta', 'caption')), null, [
+        new IconButton(new Icon(IconGlyph.fromIcons('search')), 'Search'),
+        new Text('Help'),
+      ]),
+    ),
+    'bottom-navigation-node-icons': still(
+      new BottomNavigation(
+        [
+          Object.assign(
+            new NavItem(new Icon(IconGlyph.fromIcons('person')), 'Home', new Icon(IconGlyph.fromIcons('heart'))),
+            { badgeCount: 2 },
+          ),
+          new NavItem(new Icon(new IconGlyph('pack', 'M1 1h3v3H1z')), 'Pack'),
+          new NavItem(new Icon(IconGlyph.fromIcons('mail'), null, photonTheme.textPrimary), 'Mail'),
+        ],
+        0,
       ),
     ),
     'merge-read-content': still(
@@ -910,6 +967,29 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         false,
         new Pressable(new Box(new BoxStyle({ width: 22, height: 22 })), () => {}, { role: 'checkbox', selected: true }),
         new LabelPart(new Text('I accept', 'bodyM', photonTheme.textPrimary)),
+      ),
+    ),
+    'part-named-by-its-author': still(
+      line(
+        false,
+        new Semantics(
+          line(false, new Icon(IconGlyph.fromIcons('mail')), new Box(new BoxStyle({ width: 8, height: 8 }))),
+          { label: 'Inbox' },
+        ),
+        new Text('Shown', 'bodyM', photonTheme.textPrimary),
+      ),
+    ),
+    'part-with-no-name': still(new Semantics(new Text('Draft', 'bodyM', photonTheme.textPrimary))),
+    'merge-a-named-part': still(
+      new MergeSemantics(
+        line(
+          false,
+          new Semantics(
+            line(false, new Icon(IconGlyph.fromIcons('warning')), new Box(new BoxStyle({ width: 8, height: 8 }))),
+            { label: 'Warning' },
+          ),
+          new Text('Disk almost full', 'bodyM', photonTheme.textPrimary),
+        ),
       ),
     ),
     'sortable-column': still(
@@ -1285,9 +1365,11 @@ function canonical(node: HtmlNode): unknown {
   const result: Record<string, unknown> = { tag: node.tag };
   // A code surface's door is keyed by the surface's position id (#1012, #1454), so the reconciler
   // keeps the one element the keyboard is in whatever carets and notes stand around it: an id, like
-  // the surface's own data-eq-code above, that only the client has. The server writes none.
-  const idKeyedDoor = node.tag === 'textarea' && node.attributes?.['class'] === 'eq-code-input'
-    && typeof node.key === 'string' && node.key.endsWith('/input');
+  // the surface's own data-eq-code above, that only the client has. The server writes none. Its
+  // description twin is keyed beside it for the same reason (#1078).
+  const idKeyedDoor = typeof node.key === 'string'
+    && ((node.tag === 'textarea' && node.attributes?.['class'] === 'eq-code-input' && node.key.endsWith('/input'))
+      || (node.tag === 'span' && node.attributes?.['class'] === 'eq-desc' && node.key.endsWith('/description')));
   if (node.key !== undefined && node.key !== null && !idKeyedDoor) result.key = node.key;
   if (node.textContent !== undefined && node.textContent !== null) result.text = node.textContent;
   result.attrs = attrs;

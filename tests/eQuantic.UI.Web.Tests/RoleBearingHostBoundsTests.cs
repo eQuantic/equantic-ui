@@ -52,8 +52,8 @@ public class RoleBearingHostBoundsTests
 
     private static Box FillDownTrack() => new(new BoxStyle { Width = 120, Height = SizeValue.Fill });
 
-    /// <summary>Every wrapper the semantics host writes: the width contract holds for all six, the role
-    /// only for the four that bear one.</summary>
+    /// <summary>Every wrapper the semantics host writes: the width contract holds for all seven, the role
+    /// only for the five that bear one.</summary>
     public static TheoryData<string, Func<VisualNode, VisualNode>> HostWrappers() => new()
     {
         { "Progress", child => new Progress(child) { Label = "Uploading" } },
@@ -62,6 +62,7 @@ public class RoleBearingHostBoundsTests
         { "Group", child => new Group(child) { Label = "Shipping" } },
         { "MergeSemantics", child => new MergeSemantics(child) },
         { "ExcludeSemantics", child => new ExcludeSemantics(child) },
+        { "Semantics", child => new Semantics(child) { Label = "Rated 3 of 5" } },
     };
 
     public static TheoryData<string, VisualNode, VisualNode> RoleBearingWrappers() => new()
@@ -73,6 +74,8 @@ public class RoleBearingHostBoundsTests
         // than found on a page later, which is what the two above cost.
         { "LiveRegion", new LiveRegion(HugTrack()) { Label = "Upload status" }, new LiveRegion(FillTrack()) },
         { "Group", new Group(HugTrack()) { Label = "Shipping" }, new Group(FillTrack()) { Label = "Shipping" } },
+        // A part named by its author is a picture a reader outlines at the part's box (#1935).
+        { "Semantics", new Semantics(HugTrack()) { Label = "Rated 3 of 5" }, new Semantics(FillTrack()) { Label = "Rated 3 of 5" } },
     };
 
     [Theory]
@@ -133,6 +136,7 @@ public class RoleBearingHostBoundsTests
     [InlineData("Adjustable", "role,tabindex,aria-label")]
     [InlineData("LiveRegion", "role,aria-live,aria-atomic,aria-label")]
     [InlineData("Group", "role,aria-label")]
+    [InlineData("Semantics", "role,aria-label")]
     public void TheHostWritesTheRolesAttributesThenTheAccessibleName(string name, string order)
     {
         VisualNode node = name switch
@@ -140,6 +144,7 @@ public class RoleBearingHostBoundsTests
             "Progress" => new Progress(HugTrack()) { Label = "Uploading" },
             "Adjustable" => new Adjustable(HugTrack(), _ => { }) { Label = "Volume" },
             "LiveRegion" => new LiveRegion(HugTrack()) { Label = "Upload status" },
+            "Semantics" => new Semantics(HugTrack()) { Label = "Rated 3 of 5" },
             _ => new Group(HugTrack()) { Label = "Shipping" },
         };
 

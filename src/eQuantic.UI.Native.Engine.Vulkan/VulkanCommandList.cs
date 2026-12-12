@@ -24,7 +24,7 @@ internal sealed unsafe class VulkanCommandList : IRhiCommandList
 
     public void SetPipeline(RhiPipelineKind kind) =>
         Vk.vkCmdBindPipeline(_commandBuffer, 0 /* GRAPHICS */,
-            _device.Pipeline(VulkanDevice.FormatR8G8B8A8Srgb, kind));
+            _device.Pipeline(VulkanDevice.FormatR8G8B8A8Unorm, kind));
 
     public void BindTexture(int slot, IRhiTexture texture, RhiFilter filter = RhiFilter.Nearest)
     {

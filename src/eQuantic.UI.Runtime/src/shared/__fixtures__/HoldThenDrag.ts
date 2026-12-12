@@ -1,4 +1,5 @@
-import { GestureRecognizer, Point, PointerEvent } from "@equantic/runtime";
+import { Point, PointerEvent } from "@equantic/runtime";
+import { GestureRecognizer } from "../components/GestureRecognizer";
 
 export class HoldThenDrag extends GestureRecognizer {
     static $interfaces = ['eQuantic.UI.Primitives.IGestureArenaMember'];

@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace eQuantic.UI.Tests;
@@ -53,16 +55,164 @@ internal static class ChildProcess
 
     /// <summary>
     /// <c>dotnet</c> with <paramref name="arguments"/>, as <see cref="Run"/> starts a program, under
-    /// <see cref="OwnBuild"/> and then <paramref name="environment"/>, so that a caller's own setting of
-    /// any of those variables wins.
+    /// <see cref="OwnBuild"/>, then the recording <see cref="Recording"/> sets up, then
+    /// <paramref name="environment"/>, so that a caller's own setting of any of those variables wins.
+    /// <para>
+    /// Whatever the build answers, the run fails when a project the build ran a target on keeps its
+    /// outputs inside this checkout (#2011). Those outputs are the checkout's own, and every other
+    /// test's build that reaches the same project writes them too: two builds compiling
+    /// <c>src/eQuantic.UI.Primitives</c> into its <c>obj</c> at once is how the macOS job read its
+    /// reference assembly half written. A test that builds a project of the checkout hands the build a
+    /// folder of its own with <c>-p:ArtifactsPath=</c>, which takes every project's <c>obj</c>, <c>bin</c>
+    /// and restore output there.
+    /// </para>
     /// </summary>
     public static (int ExitCode, string Output, string Error) Dotnet(
         IReadOnlyList<string> arguments,
         TimeSpan deadline,
         string? workingDirectory = null,
-        IReadOnlyDictionary<string, string>? environment = null) =>
-        Run("dotnet", arguments, deadline, workingDirectory,
-            [.. OwnBuild, .. environment?.Select(setting => KeyValuePair.Create(setting.Key, (string?)setting.Value)) ?? []]);
+        IReadOnlyDictionary<string, string>? environment = null)
+    {
+        var record = Directory.CreateTempSubdirectory("eq-outputs-");
+        try
+        {
+            var ran = Run("dotnet", arguments, deadline, workingDirectory,
+                [.. OwnBuild, .. Recording(record.FullName),
+                 .. environment?.Select(setting => KeyValuePair.Create(setting.Key, (string?)setting.Value)) ?? []]);
+            if (SharedOutputs(record.FullName) is { Count: > 0 } shared)
+                throw new InvalidOperationException(
+                    $"dotnet {string.Join(' ', arguments)} ran a target on a project that keeps its outputs inside the "
+                    + "checkout, where every other test's build that reaches it writes them too, and two builds writing the "
+                    + "same obj at once is how a reference assembly was read half written (#2011). Hand the build a folder "
+                    + "of the test's own with -p:ArtifactsPath=<folder>, which takes every project's obj, bin and restore "
+                    + "output there.\n" + string.Join('\n', shared));
+            return ran;
+        }
+        finally
+        {
+            try { record.Delete(recursive: true); }
+            catch (IOException) { /* a temporary folder */ }
+        }
+    }
+
+    /// <summary>
+    /// <c>git</c> with <paramref name="arguments"/>, as <see cref="Run"/> starts a program, both of its
+    /// streams read as UTF-8 (#2172).
+    /// <para>
+    /// Git writes what it holds as bytes: a file's content as the file holds it, and paths and commit
+    /// messages in UTF-8, its default for both. Handed no encoding, .NET reads a program's streams on
+    /// Windows in the console's code page, 437 on the Windows 11 host that measured it, where Linux and
+    /// macOS read UTF-8. So "—" arrived as "ΓÇö" there, and the cases that write what git showed them and
+    /// diff it again read the patch mangled twice and failed on lines that are equal. Every test that
+    /// runs git goes through here, and <c>ChildProcessTests</c> fails on one that does not.
+    /// </para>
+    /// </summary>
+    public static (int ExitCode, string Output, string Error) Git(
+        IReadOnlyList<string> arguments,
+        TimeSpan deadline,
+        string? workingDirectory = null) =>
+        Run("git", arguments, deadline, workingDirectory, encoding: GitText);
+
+    /// <summary>What git writes, read without the byte-order mark a decoder never needs.</summary>
+    private static readonly Encoding GitText = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+
+    /// <summary>
+    /// What MSBuild imports into every project it evaluates for a <c>dotnet</c> a test starts: a target
+    /// it runs before any other target of the project, which writes the project's path and where it
+    /// keeps its outputs into a file of its own in the folder <c>EqTestOutputsRecord</c> names. The
+    /// values are the project's own evaluation, read at the moment it builds, so no list of folders is
+    /// written here by hand. A project MSBuild only evaluates, for <c>-getProperty</c>, runs no target
+    /// and writes nothing, and records nothing either.
+    /// </summary>
+    private const string OutputsRecorder = """
+        <Project InitialTargets="_EqTestRecordOutputs">
+          <Target Name="_EqTestRecordOutputs" Condition="'$(EqTestOutputsRecord)' != ''">
+            <WriteLinesToFile
+              File="$(EqTestOutputsRecord)/$([System.Guid]::NewGuid().ToString('n')).txt"
+              Lines="$(MSBuildProjectFullPath);BaseIntermediateOutputPath=$(BaseIntermediateOutputPath);IntermediateOutputPath=$(IntermediateOutputPath);MSBuildProjectExtensionsPath=$(MSBuildProjectExtensionsPath);BaseOutputPath=$(BaseOutputPath);OutDir=$(OutDir)" />
+          </Target>
+        </Project>
+
+        """;
+
+    /// <summary>
+    /// <see cref="OutputsRecorder"/> on disk, written once and named by its content, so two test hosts
+    /// running at once share the one file and an older recorder is never read for a newer one. It is
+    /// written beside its final name and moved there, so a build never reads it half written, and a move
+    /// that finds the name taken leaves it alone: another host moved the same bytes there first, and
+    /// replacing a file a build of that host has open fails on Windows.
+    /// </summary>
+    private static readonly Lazy<string> RecorderFile = new(() =>
+    {
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(OutputsRecorder)))[..16];
+        var path = Path.Combine(Path.GetTempPath(), $"eq-outputs-recorder-{hash}.targets");
+        if (!File.Exists(path))
+        {
+            var staged = $"{path}.{Guid.NewGuid():n}";
+            File.WriteAllText(staged, OutputsRecorder);
+            try { File.Move(staged, path); }
+            catch (IOException) when (File.Exists(path)) { File.Delete(staged); }
+        }
+        return path;
+    });
+
+    /// <summary>
+    /// The variables that make MSBuild run <see cref="OutputsRecorder"/> in every project, the inner
+    /// builds and the outer build of one that targets several frameworks alike, writing into
+    /// <paramref name="record"/>. MSBuild reads each variable as a property. The web SDK hands
+    /// <c>CustomAfterMicrosoftCommonTargets</c> to the projects it reads the sources of, so the
+    /// recorder takes the import that comes before.
+    /// </summary>
+    private static KeyValuePair<string, string?>[] Recording(string record) =>
+    [
+        new("CustomBeforeMicrosoftCommonTargets", RecorderFile.Value),
+        new("CustomBeforeMicrosoftCommonCrossTargetingTargets", RecorderFile.Value),
+        new("EqTestOutputsRecord", record),
+    ];
+
+    /// <summary>
+    /// This checkout's root, from this file's place in it, ending in a separator. It holds the
+    /// repository's <c>global.json</c>, or the source path this file was compiled under is not the
+    /// checkout's (a build that maps it, as a deterministic one does), and every output would read as
+    /// outside it: that fails here, at the first start, rather than letting every build through.
+    /// </summary>
+    private static readonly string Checkout = CheckoutRoot();
+
+    private static string CheckoutRoot()
+    {
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Here())!, "..", "..")));
+        if (!File.Exists(Path.Combine(root, "global.json")))
+            throw new InvalidOperationException(
+                $"'{root}', the checkout this file was compiled in, holds no global.json, so the guard of #2011 cannot "
+                + "tell a build's outputs inside it from those outside.");
+        return root + Path.DirectorySeparatorChar;
+    }
+
+    private static string Here([CallerFilePath] string path = "") => path;
+
+    /// <summary>
+    /// Every output a project recorded in <paramref name="record"/> keeps inside <see cref="Checkout"/>,
+    /// once each, as "project: property = path". A record is the project's full path on its first line,
+    /// then one property a line, read against the project's folder as MSBuild reads it.
+    /// </summary>
+    private static List<string> SharedOutputs(string record)
+    {
+        var comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        var shared = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var file in Directory.EnumerateFiles(record))
+        {
+            var lines = File.ReadAllLines(file);
+            var folder = Path.GetDirectoryName(lines[0])!;
+            foreach (var line in lines.Skip(1))
+            {
+                var at = line.IndexOf('=');
+                if (at < 0 || at == line.Length - 1) continue;
+                var path = Path.GetFullPath(Path.Combine(folder, line[(at + 1)..]));
+                if (path.StartsWith(Checkout, comparison)) shared.Add($"{lines[0]}: {line[..at]} = {path}");
+            }
+        }
+        return [.. shared];
+    }
 
     /// <summary>
     /// Runs <paramref name="program"/> with <paramref name="arguments"/> in
@@ -105,7 +255,10 @@ internal static class ChildProcess
         {
             try { process.Kill(entireProcessTree: true); }
             catch (InvalidOperationException) { /* it exited between the deadline and the kill */ }
-            throw new TimeoutException($"{Command(process.StartInfo)} did not finish within {late}, and was killed with every process it started.");
+            // What it said before it was stopped is what says WHERE it stopped: a timeout with no output is a failure
+            // nobody can read, as the Mac's real-window test was on its first GitHub runner (#2234).
+            throw new TimeoutException($"{Command(process.StartInfo)} did not finish within {late}, and was killed with every process it started."
+                + Said("stdout", output) + Said("stderr", error));
         }
         if (!output.Wait(Left()) || !error.Wait(Left()))
             throw new TimeoutException(
@@ -114,6 +267,18 @@ internal static class ChildProcess
         return (process.ExitCode, output.Result, error.Result);
 
         TimeSpan Left() => deadline - Stopwatch.GetElapsedTime(started) is var left && left > TimeSpan.Zero ? left : TimeSpan.Zero;
+    }
+
+    /// <summary>The last lines a stopped process wrote to one of its streams, for the message that says it was
+    /// stopped; nothing when the stream did not end in a few seconds or said nothing.</summary>
+    private static string Said(string stream, Task<string> text)
+    {
+        // A read that failed (a pipe broken by the kill) says nothing rather than taking the timeout's place.
+        try { if (!text.Wait(TimeSpan.FromSeconds(5))) return ""; }
+        catch (AggregateException) { return ""; }
+        if (text.Result.Length == 0) return "";
+        var lines = text.Result.TrimEnd('\n').Split('\n');
+        return $"\nIts {stream}, last {Math.Min(lines.Length, 40)} lines:\n" + string.Join('\n', lines.TakeLast(40));
     }
 
     /// <summary>

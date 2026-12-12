@@ -1,4 +1,9 @@
-import { AdaptiveNode, AppBar, AppThemeExtensions, Box, BoxStyle, BuildContext, Column, Divider, EmptyState, Flexible, Icon, IconButton, IconGlyph, KeyChord, ListTheme, Row, SdkStrings, Shortcut, SizeValue, StatelessComponent, Theme, VisualNode } from "../runtime-exports";
+import { AdaptiveNode, AppThemeExtensions, Box, BoxStyle, BuildContext, Column, Flexible, Icon, IconGlyph, KeyChord, ListTheme, Row, Shortcut, SizeValue, StatelessComponent, Theme, VisualNode } from "../runtime-exports";
+import { AppBar } from "./AppBar";
+import { Divider } from "./Divider";
+import { EmptyState } from "./EmptyState";
+import { IconButton } from "./IconButton";
+import { SdkStrings } from "./SdkStrings";
 
 export class ListDetail extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.ListDetail';
@@ -30,7 +35,7 @@ export class ListDetail extends StatelessComponent {
     build(context: BuildContext) {
         const pane = (title: string | null, body: VisualNode, leading?: IconButton | null): VisualNode => {
             let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fill });
-            if (!(title == null)) column.add(new AppBar(title, null, { leading: leading }));
+            if (!(title == null)) column.add(new AppBar(VisualNode.fromString(title), leading));
             column.add(new Flexible(body));
             return column;
         };
