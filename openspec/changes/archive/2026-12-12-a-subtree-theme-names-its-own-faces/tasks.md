@@ -156,5 +156,5 @@ case.
   replay question (design.md, "Open questions"). Cite them in the pull request. (filed: #2310 roles and default ink, #2311 focus ring, scrollbars, selection, elevation and radii; the direction replay is #2309)
 - [x] 7.5 Check: the docs guards with `EQ_WIKI_DIR` pointed at a worktree of the wiki branch,
   `LedgerTests`, and `./scripts/check-openspec.sh`.
-- [ ] 7.6 `openspec archive a-subtree-theme-names-its-own-faces --yes` inside the pull request, before it merges.
+- [x] 7.6 `openspec archive a-subtree-theme-names-its-own-faces --yes` inside the pull request, before it merges.
   Then `./scripts/check-openspec.sh` again.
