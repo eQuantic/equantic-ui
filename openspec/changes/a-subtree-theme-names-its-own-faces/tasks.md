@@ -110,12 +110,12 @@ case.
 
 ## 5. Photon
 
-- [ ] 5.1 `MeasureVisitor`: a `_faces` field (the theme whose faces are in effect, the host's at the root), set
+- [x] 5.1 `MeasureVisitor`: a `_faces` field (the theme whose faces are in effect, the host's at the root), set
   around a `Theme`'s child in `Visit(InheritedComponent)` and restored after it. `MeasureVisitor.Text.cs` and
   `.Intrinsics.cs` pass it to `Resolve`.
-- [ ] 5.2 `EmitState` gains `Faces`. `EmitVisitor.Visit(InheritedComponent)` descends with
+- [x] 5.2 `EmitState` gains `Faces`. `EmitVisitor.Visit(InheritedComponent)` descends with
   `s with { Faces = theme.Value }` for a `Theme`, and `EmitText`, `EmitEntry` and the runs pass it.
-- [ ] 5.3 `PhotonHost` (the field's caret and hit test, lines near 1102 and 1759): resolve the field's face
+- [x] 5.3 `PhotonHost` (the field's caret and hit test, lines near 1102 and 1759): resolve the field's face
   against the nearest `Theme` of the field's element, through its position's context.
 - [ ] 5.4 Check: 1.6 and the Photon half of 1.7 pass. Then the real thing: a golden of the PhotonDesktop sample
   (or the `Native.Testing` harness on the Metal backend) with a subtree theme naming a shipped family. Look at it,

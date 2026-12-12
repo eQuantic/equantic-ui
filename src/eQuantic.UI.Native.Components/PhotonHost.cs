@@ -1099,7 +1099,8 @@ public sealed partial class PhotonHost
         var value = TextOf(field);
         if (value.Length == 0 || localX <= 0) return 0;
         var measurer = _measurer ?? ApproximateTextMeasurer.Instance;
-        var style = entry.Resolve(_theme, _theme).AtWindow(this.Width);
+        // In the faces the field was measured and painted in, its nearest Theme's (#2300).
+        var style = entry.Resolve(_theme, field.Element.ThemeAbove() ?? _theme).AtWindow(this.Width);
 
         float Width(int count) => count <= 0 ? 0
             : measurer.Measure(Shown(entry, value[..count]), style, _typeScale, float.PositiveInfinity, 1)
@@ -1756,7 +1757,7 @@ public sealed partial class PhotonHost
             if (!ReferenceEquals(fields[i].Element, _textAt)) continue;
             var bounds = fields[i].Bounds;
             var entry = fields[i].Entry;
-            var style = entry.Resolve(_theme, _theme).AtWindow(this.Width);
+            var style = entry.Resolve(_theme, fields[i].Element.ThemeAbove() ?? _theme).AtWindow(this.Width);
             var text = TextOf(fields[i]);
             var caretInValue = Math.Min(CaretIndex, text.Length);
             var composed = _marked.Length > 0 ? text.Insert(caretInValue, _marked) : text;

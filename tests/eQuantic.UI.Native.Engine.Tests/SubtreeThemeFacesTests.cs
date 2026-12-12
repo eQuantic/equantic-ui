@@ -130,6 +130,20 @@ public class SubtreeThemeFacesTests
             .Should().NotBeEmpty().And.OnlyContain(family => family == "Victor Mono");
     }
 
+    /// <summary>
+    /// A layer shown from inside a section is laid out and painted on its own, after the page, and still in the
+    /// section's faces: the web lowers it in place, inside the section's scope.
+    /// </summary>
+    [Fact]
+    public void ALayerShownFromASection_IsMeasuredAndPaintedInItsFaces()
+    {
+        var (_, recorder) = Draw(new Theme(SubtreeFacesTheme.Section(PhotonTheme.Instance),
+            Column(new Text("Page", TypeRole.BodyM), new Overlay(new Text("Layer", TypeRole.BodyM)) { Modal = false })));
+
+        recorder.FamiliesOf("Layer").Should().NotBeEmpty().And.OnlyContain(family => family == "Fraunces");
+        recorder.FamiliesOf("Page").Should().NotBeEmpty().And.OnlyContain(family => family == "Fraunces");
+    }
+
     [Fact]
     public void NestedSections_TheNearestWins()
     {

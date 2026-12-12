@@ -55,9 +55,20 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     /// </summary>
     private ContentStyle? _content;
 
+    /// <summary>
+    /// The theme whose faces are in effect where the node being measured stands (#2300): the nearest
+    /// <see cref="Theme"/> above it, and the host's at the root. A text, a run or a field that names no face
+    /// is measured in this theme's, while its ROLE is cut by the host's (<see cref="LayoutContext.Theme"/>).
+    /// A field beside <see cref="_content"/>, for the same reasons: it changes only where a <see cref="Theme"/>
+    /// stands, it is set around that node's child and restored after it, and a root measured on its own
+    /// starts from the theme where it stands (<see cref="MeasureRoot"/>).
+    /// </summary>
+    private IAppTheme _faces;
+
     internal MeasureVisitor(LayoutContext context)
     {
         _ctx = context;
+        _faces = context.Theme;
         // Tallied on the context so a test can say "one pass, nine layers" — see PassesBuilt.
         context.CountPass();
     }
@@ -97,7 +108,12 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     internal LayoutNode MeasureRoot(VisualNode root, LayoutConstraints constraints, Element? at, ContentStyle? around)
     {
         var outer = _content;
+        var outerFaces = _faces;
         _content = around;
+        // The faces where the root stands, read from the element tree as Theme.of(context) is (#2300): a layer
+        // shown in a section is measured in the section's faces, where the web lowers it in place, inside the
+        // section's scope. The page's root stands under no Theme.
+        _faces = at?.ThemeAbove() ?? _ctx.Theme;
         try
         {
             return Measure(root, constraints, _ctx, at);
@@ -105,6 +121,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         finally
         {
             _content = outer;
+            _faces = outerFaces;
         }
     }
 
@@ -400,9 +417,22 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     /// </summary>
     public LayoutNode Visit(UiComponent node, MeasureState s) => MeasureComponent(node, s.Constraints, _ctx, s.At);
 
-    /// <summary>A value for a subtree measures as the wrapper it is.</summary>
-    public LayoutNode Visit(InheritedComponent node, MeasureState s) =>
-        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+    /// <summary>A value for a subtree measures as the wrapper it is. A <see cref="Theme"/> sets the faces its
+    /// subtree is measured in, and puts the ones around it back after it (#2300).</summary>
+    public LayoutNode Visit(InheritedComponent node, MeasureState s)
+    {
+        if (node is not Theme theme) return MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        var outer = _faces;
+        _faces = theme.Value;
+        try
+        {
+            return MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        }
+        finally
+        {
+            _faces = outer;
+        }
+    }
 
     // ---- what every wrapper does ----------------------------------------------------------------
 

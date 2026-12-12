@@ -14,7 +14,7 @@ internal sealed partial class EmitVisitor
     {
         // Under the look the boxes above it state (#1577), the one the measure pass measured it in.
         var align = text.Under(s.Content).Align;
-        EmitText(s.Node, text, s.Content, s.Ink(text.Color), s.Theme, s.Mode, s.Contrast, s.Builder, s.Motion);
+        EmitText(s.Node, text, s.Content, s.Ink(text.Color), s.Theme, s.Faces, s.Mode, s.Contrast, s.Builder, s.Motion);
         // A LINKED RUN is a navigation surface of its own: the layout knows which pixels the words
         // cover, and nothing else does on a target that draws its own glyphs. The POINTER registers
         // one region per piece, so a link that wraps is pressable on both its lines; the KEYBOARD
@@ -36,7 +36,7 @@ internal sealed partial class EmitVisitor
     // TextPrimary, empty shows the placeholder in the theme's Placeholder. Caret/selection/IME land at M4.
     private void EmitTextEntry(TextEntry entry, EmitState s)
     {
-        EmitEntry(s.Node, entry, s.Theme, s.Mode, s.Contrast, s.Builder, s.Input, s.Press, s.Motion);
+        EmitEntry(s.Node, entry, s.Theme, s.Faces, s.Mode, s.Contrast, s.Builder, s.Input, s.Press, s.Motion);
     }
 
     private void EmitCode(CodeSurface surface, EmitState s)
@@ -74,7 +74,7 @@ internal sealed partial class EmitVisitor
     /// assembly.
     /// </para>
     /// </summary>
-    private static void EmitText(LayoutNode node, Text text, ContentStyle? around, ColorToken ink, IAppTheme theme, ThemeMode mode, ContrastLevel contrast, DisplayListBuilder builder, MotionScope motion)
+    private static void EmitText(LayoutNode node, Text text, ContentStyle? around, ColorToken ink, IAppTheme theme, IAppTheme faces, ThemeMode mode, ContrastLevel contrast, DisplayListBuilder builder, MotionScope motion)
     {
         var look = text.Under(around);
         // A RICH paragraph is drawn PIECE BY PIECE — one raster per run per line, each in its own
@@ -109,7 +109,7 @@ internal sealed partial class EmitVisitor
         if (motion.TextRasterizer is { } rasterizer && node.Text is { } measured)
         {
             // At the window layout measured it against, so the raster is the box layout made.
-            var style = text.Resolve(theme, theme, around).AtWindow(motion.ViewportW);
+            var style = text.Resolve(theme, faces, around).AtWindow(motion.ViewportW);
         if (text.Italic) style = style with { Italic = true };
             var raster = (motion.TextCache ?? TextRasterCache.Shared).Get(
                 rasterizer, text.PlainContent, style, motion.TypeScale, node.Bounds.Width, look.MaxLines,
@@ -177,7 +177,7 @@ internal sealed partial class EmitVisitor
     /// what you typed is not a placeholder for a missing feature; it is a field nobody can use.
     /// </para>
     /// </summary>
-    private static void EmitEntry(LayoutNode node, TextEntry entry, IAppTheme theme, ThemeMode mode, ContrastLevel contrast,
+    private static void EmitEntry(LayoutNode node, TextEntry entry, IAppTheme theme, IAppTheme faces, ThemeMode mode, ContrastLevel contrast,
         DisplayListBuilder builder, InputSink input, PressScope press, MotionScope motion)
     {
         // Clickable even when empty and even without a rasterizer: the region is where the caret
@@ -198,7 +198,7 @@ internal sealed partial class EmitVisitor
         var effectiveCaret = Math.Min(caretInValue + marked.Length, value.Length);
         var shown = value.Length > 0 ? value : entry.Placeholder ?? "";
         var token = value.Length > 0 ? theme.TextPrimary : theme.Placeholder;
-        var style = entry.Resolve(theme, theme).AtWindow(motion.ViewportW);
+        var style = entry.Resolve(theme, faces).AtWindow(motion.ViewportW);
 
         var advance = 0f;
         var shift = 0f;
