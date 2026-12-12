@@ -86,8 +86,11 @@ None.
   `TokenCss.cs`): internal changes only. `TokenCss.FaceVariable` is internal. No `PublicAPI` line moves.
 - **The runtime** (`shared/lowering/tree.ts`, `registry.ts` for `LoweringContext.faces`, `style-atomizer.ts`,
   `photon-context.ts`, `lowering/text.ts`): the twins.
-- **Photon** (`Native.Framework` `MeasureVisitor`, `Native.Components` `EmitVisitor`, `EmitState`,
-  `PhotonHost`): experimental and internal, so no surface moves.
+- **Photon** (`Native.Framework` `MeasureVisitor`, `ElementThemes`, `Native.Components` `EmitVisitor`, `EmitState`,
+  `PhotonHost`, `PhotonRealizer`): experimental. One member is added to its surface, the public extension
+  `ElementThemes.ThemeAbove(this Element)` in `Native.Framework`, declared under `[EQX0001]` in its per-branch
+  `PublicAPI.Unshipped` file: a layer laid out on its own and a field the host measures read the nearest `Theme`
+  above their position through it.
 - **eQuantic.UI.Email**: no code change; a test pins the faces it already writes.
 - **eqc, the SDKs, the templates**: untouched. `developer-surface.baseline.txt` does not move.
 - **Break, preview**: `EffectiveTypeStyle.Resolve` gains a required parameter. Only realizers call it: no app in
