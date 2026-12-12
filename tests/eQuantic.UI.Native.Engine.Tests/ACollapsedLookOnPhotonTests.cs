@@ -278,7 +278,12 @@ public class ACollapsedLookOnPhotonTests
     [Fact]
     public void ABackdropBlur_InterpolatesFromNone()
     {
-        var box = new Box(new BoxStyle { Width = 80, Height = 32, Collapsed = new StyleDiff { BackdropBlur = 12 } });
+        // Lower in the header, so it is in view at the offset: a blur outside the viewport records nothing.
+        var box = new Column(gap: 0)
+        {
+            new Box(new BoxStyle { Width = SizeValue.Fill, Height = 120 }),
+            new Box(new BoxStyle { Width = 80, Height = 32, Collapsed = new StyleDiff { BackdropBlur = 12 } }),
+        };
 
         Frame(Page(Header(box), 72)).Where(c => c.Kind == DrawCommandKind.BackdropBlur)
             .Select(c => c.StrokeWidth).Should().ContainSingle().Which.Should().BeApproximately(6f, 1e-4f);
@@ -459,6 +464,10 @@ public class ACollapsedLookOnPhotonTests
         }
     }
 
+    /// <summary>The list is short enough to be built whole at rest and after the scroll (12 rows of 50 under the header's 200,
+    /// within the viewport and its cache), so that no range moves: a build here would be the collapse's. The header's box is
+    /// scrolled at that offset to a value that is not its resting one, so the blend that starts from the scrolled one (0.4)
+    /// and the one that applies in no header (a second layer) are told from the right one.</summary>
     [Fact]
     public void TheFrameAfterAScroll_PaintsTheBlend_WithNoBuildOfTheView()
     {
@@ -475,7 +484,12 @@ public class ACollapsedLookOnPhotonTests
             new CustomScrollView(
             [
                 header,
-                new SliverList(100, i => new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(50) }, new Text($"Item {i}")),
+                // The first row states a collapsed look too and is in no header: it keeps its resting one.
+                new SliverList(12, i => new Box(new BoxStyle
+                    {
+                        Width = SizeValue.Fill, Height = SizeValue.Fixed(50),
+                        Collapsed = i == 0 ? new StyleDiff { Opacity = 0 } : null,
+                    }, new Text($"Item {i}")),
                     itemExtent: 50),
             ]) { Height = SizeValue.Fixed(Viewport) },
             Theme, ThemeMode.Light, 600, Viewport)
@@ -493,7 +507,9 @@ public class ACollapsedLookOnPhotonTests
 
         layers.Should().Equal(0.5f);
         header.Builds.Should().Be(builds, "a collapse moves no built range and builds nothing");
-        host.NeedsRender.Should().BeFalse();
+        // And the frame after that one, which a host asking for another would show: still no build, still the blend.
+        Layers(Frame(host, 48)).Should().Equal(0.5f);
+        header.Builds.Should().Be(builds);
     }
 
     // ---- the background of a flexible space, by mode --------------------------------------------
