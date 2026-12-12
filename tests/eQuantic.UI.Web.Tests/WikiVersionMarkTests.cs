@@ -90,10 +90,12 @@ public class WikiVersionMarkTests
 
         // Every mark in one reading of the releases, never one search per mark (#999).
         var releases = FirstReleases.Read(root!, marks.Select(mark => mark.Symbol));
+        var building = ReleaseVersion.Of(typeof(WikiVersionMarkTests).Assembly);
+        var buildingReleased = Git(root!, "tag", "--list", $"v{building}").Length > 0;
         var wrong = marks
-            .Select(mark => (Mark: mark, Actual: releases.Of(mark.Symbol)))
-            .Where(entry => entry.Actual is not null && entry.Actual != entry.Mark.Claimed)
-            .Select(entry => $"{entry.Mark.Page}: `{entry.Mark.Symbol}` says {entry.Mark.Claimed}, shipped in {entry.Actual}")
+            .Select(mark => (Mark: mark, Mistake: Misclaim(mark.Claimed, releases.Of(mark.Symbol), building, buildingReleased)))
+            .Where(entry => entry.Mistake is not null)
+            .Select(entry => $"{entry.Mark.Page}: `{entry.Mark.Symbol}` says {entry.Mark.Claimed}, {entry.Mistake}")
             .ToList();
 
         // A guard that parses NOTHING passes, and that is the failure this whole file exists to
@@ -108,6 +110,50 @@ public class WikiVersionMarkTests
             "a version mark is the reader's answer to \"does my version have this\", and the site "
             + $"publishes it. Read from {WikiClone.Describe()}");
     }
+
+    /// <summary>
+    /// What is wrong with a mark that claims <paramref name="claimed"/>, or null when nothing is.
+    /// <para>
+    /// A symbol a release holds shipped in the first one that does (<paramref name="shipped"/>), and
+    /// its mark names exactly that. A symbol no release holds yet is a PROMISE, and a promise can be
+    /// wrong too: it names the next release, so on the release's own branch, where
+    /// <paramref name="building"/> is the version no tag carries yet, it names that version, and
+    /// between releases, where <paramref name="building"/> is a tag already, it names one after it.
+    /// Reading only the released marks let 0.3.0-preview.1's branch pass with 72 marks promising
+    /// 0.2.0-preview.81, a release Edgar chose not to cut, and every one of them would have failed
+    /// only after the tag, on main.
+    /// </para>
+    /// </summary>
+    internal static string? Misclaim(string claimed, string? shipped, string building, bool buildingReleased)
+    {
+        if (shipped is not null)
+            return claimed == shipped ? null : $"shipped in {shipped}";
+        if (ReleaseNumber.Parse(claimed) is not { } promised)
+            return "which is not a release's version";
+        if (ReleaseNumber.Parse(building) is not { } next)
+            return null;
+        if (buildingReleased)
+            return promised > next ? null : $"which is released, and this is not in it: it ships after {building}";
+        return claimed == building ? null : $"and it ships in {building}, the release this branch builds";
+    }
+
+    [Theory]
+    // Released: the mark names the first release that holds it, whatever is being built.
+    [InlineData("0.2.0-preview.16", "0.2.0-preview.16", "0.3.0-preview.1", false, true)]
+    [InlineData("0.2.0-preview.15", "0.2.0-preview.16", "0.3.0-preview.1", false, false)]
+    // The release's branch: an unreleased symbol ships in the version no tag carries yet.
+    [InlineData("0.3.0-preview.1", null, "0.3.0-preview.1", false, true)]
+    [InlineData("0.2.0-preview.81", null, "0.3.0-preview.1", false, false)]
+    [InlineData("0.3.0-preview.2", null, "0.3.0-preview.1", false, false)]
+    // Between releases: an unreleased symbol ships after the version the tree was last released at.
+    [InlineData("0.2.0-preview.81", null, "0.2.0-preview.80", true, true)]
+    [InlineData("0.3.0-preview.1", null, "0.2.0-preview.80", true, true)]
+    [InlineData("0.2.0-preview.80", null, "0.2.0-preview.80", true, false)]
+    [InlineData("0.2.0-preview.9", null, "0.2.0-preview.80", true, false)]
+    [InlineData("1.0", null, "0.2.0-preview.80", true, false)]
+    public void AMark_NamesTheReleaseItShipsIn_ReleasedOrPromised(
+        string claimed, string? shipped, string building, bool buildingReleased, bool right) =>
+        (Misclaim(claimed, shipped, building, buildingReleased) is null).Should().Be(right);
 
     /// <summary>
     /// A mark with no symbol cannot be checked, so it must not exist. Without this the guard is

@@ -87,7 +87,7 @@ the GPU by Photon. The same components and the same theme, dark and light.
 | | Blazor WASM | JavaScript frameworks | **eQuantic.UI** |
 |---|---|---|---|
 | **Language** | C# | JavaScript / TypeScript | **C#, end to end** |
-| **Web payload** | the .NET runtime, downloaded | varies | **plain JavaScript and a small runtime**, whose gzipped size is a budget the test suite pins, and per-page code splitting |
+| **Web payload** | the .NET runtime, downloaded | varies | **plain JavaScript: a runtime core every page shares, and only the components each page uses**. The core's gzipped size is a budget the test suite pins, and what each page downloads is measured in [docs/SERVED-RUNTIME-GROWTH.md](docs/SERVED-RUNTIME-GROWTH.md#measured-again-after-2196-2240) |
 | **Native apps** | a separate MAUI codebase | a separate React Native / Electron app | **the same components**, rendered by Photon on macOS, iOS, Android and Windows |
 | **Styling** | CSS / Razor | CSS-in-JS / utility classes | **typed C#, no CSS authored**, with atomic classes generated |
 | **Server calls** | SignalR setup | REST / GraphQL setup | **built-in RPC** (`[ServerAction]`) |

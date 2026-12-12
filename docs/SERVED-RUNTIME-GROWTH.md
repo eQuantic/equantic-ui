@@ -1,7 +1,8 @@
 # What each pull request added to the served runtime
 
 The runtime the Server embeds and every page loads first, measured before and after each merge on
-`main` since its budget was recorded with #1219, the way `ServedRuntimeBudgetTests` measures it. Written
+`main` since its budget was recorded with #1219 (since #2260 that runtime is the core, `runtime.js` and the chunks it
+imports statically: [the last section](#measured-again-after-2196-2240) measured every step again), the way `ServedRuntimeBudgetTests` measures it. Written
 for #1357, when `main` went over that budget and no merge had been stopped by it.
 
 ## How it was measured
@@ -354,3 +355,147 @@ The base went from 424,700 to 426,283 bytes gzipped, every delta recorded since 
 | `feat-navigation-takes-the-developers-content` | #2157 | -160 | Navigation takes the developer's own content (#1611): the bar, the rail and the app bar stop building their own glyph and title text and stop refusing a fourth action, which costs less than the heading merge's phrasing check and level guard add |
 | `fix-an-atomic-class-is-never-a-gate` | #2134 | +121 | An atomic class is never named as an adaptive gate's, and the runtime reads a gate's name only as the writers spell one, so a style whose hash starts vc, vm or vx no longer breaks hydration or hides its element (#2133). |
 | `fix-the-shortcut-factory-reaches-every-knob` | #2155 | -23 | Saved: the components that set a shortcut's focus scope or enabled pass them as constructor arguments, where each call built a config object (#2074). |
+
+## Measured again after #2196 (#2240)
+
+Since #2260 the runtime a page loads first is not one file. It is the CORE: `runtime.js` and the chunks it imports
+statically, the `closure` that `runtime.modules.json` lists beside it, seven files at `b0bda507e`. Every number below
+that names "the runtime" is that closure. Before #2260 it is the one `runtime.js`.
+
+### How it was measured
+
+On 2026-12-12, on macOS (arm64), from the tree of `b0bda507e` (the merge of #2271). Each commit's runtime was built as
+that commit's own Server built it:
+
+- before #2260, the one `runtime.js`, by the embedded bun (1.4.3, which no commit of the range changed) with the
+  arguments of that commit's `BundleRuntime` target: `--minify-syntax --minify-whitespace`, plus
+  `--minify-identifiers --keep-names` from #2199 on;
+- from #2260 on, the set that commit's own eqc builds (`eqc runtime-set`, eqc built from that commit in Release),
+  whose core is the `closure` its `runtime.modules.json` lists. `ChangeGrowth.BundleAt` builds a commit's runtime the
+  same way.
+
+Each file of a core was then measured alone and the sizes summed, since the server answers each file on its own: its
+raw bytes, `gzip -9 -n` (Apple gzip 487.40.2) and `brotli -q 11` (brotli 1.2.0). The method reproduces the release:
+the `runtime.js` that 0.2.0-preview.80 published (the package's `tools/runtime/runtime.js`) and the one rebuilt from
+its commit, `f10e964e5`, are the same 1,735,683 bytes, and they measure 425,369 gzip and 336,697 Brotli, the numbers
+#2194 recorded. The budget measures the same core with .NET's `GZipStream` at `SmallestSize`
+(`ServedRuntimeBudgetTests`), so its bytes differ from `gzip -9` by a few hundred: this table is for comparing the
+steps, and the budget is the guard.
+
+### The runtime at each step
+
+Each step is measured at its merge on `main` and at the commit before it, so its own change is the difference
+between the two rows. What moved the runtime between two steps is the other merges of the range.
+
+| Commit | What it is | Files | Raw | gzip -9 | Brotli -11 |
+|---|---|---:|---:|---:|---:|
+| `f10e964e5` | 0.2.0-preview.80, as published | 1 | 1,735,683 | 425,369 | 336,697 |
+| `de7ea0afd` | before #2199 | 1 | 1,736,844 | 425,531 | 336,899 |
+| `17f6821ec` | #2199: every local named short, every class and function keeping its name | 1 | 1,300,896 | 363,988 | 292,751 |
+| `c446e76e9` | before #2205 (#2187's lifecycle and #2206's typed cells came between) | 1 | 1,321,590 | 370,015 | 297,410 |
+| `284025933` | #2205: a lowering strategy per node kind | 1 | 1,324,662 | 371,352 | 298,124 |
+| `f8b2ad129` | before #2236 (#2231's formulas came between) | 1 | 1,334,929 | 373,680 | 300,046 |
+| `14e1e7fb3` | #2236: one concept written once | 1 | 1,333,962 | 371,587 | 299,713 |
+| `b17a1d79e` | #2242, #2196's first slice: a stateless static class crosses as functions | 1 | 1,335,898 | 372,376 | 300,676 |
+| `6902143ae` | before #2260 | 1 | 1,336,469 | 372,604 | 300,985 |
+| `784b53c9c` | #2260, the second slice: the runtime is a set, and the code editor's family leaves the core | 4 | 1,311,335 | 365,471 | 301,800 |
+| `413918e2c` | #2270, the third slice: the component library leaves the core | 7 | 574,475 | 179,679 | 155,025 |
+| `b0bda507e` | #2271, the fourth slice: the document preloads its graph | 7 | 574,475 | 179,689 | 155,027 |
+
+Each step's own change: #2199 −61,543 gzip (−44,148 Brotli), #2205 +1,337 (+714), #2236 −2,093 (−333), #2242 +789
+(+963), #2260 −7,133 (+815: four files compressed apart lose more to Brotli than the 25,134 raw bytes it took out),
+#2270 −185,792 (−146,775), and #2271 none: it changes the document, not the runtime. The 10 gzip bytes between
+`413918e2c` and `b0bda507e` are #2267's, which renamed the core's chunks without changing a raw byte.
+
+From 0.2.0-preview.80 to `b0bda507e`, the runtime a page loads first went from 1,735,683 to 574,475 bytes raw
+(−66.9%), from 425,369 to 179,689 gzip (−57.8%) and from 336,697 to 155,027 Brotli (−54.0%).
+
+### What a page downloads
+
+`scripts/measure-page-downloads.py http://127.0.0.1:<port> --check-preloads --json <file>` against
+`samples/DefaultUIDashboard`, built in Release and run with `dotnet run --no-build --no-launch-profile` and
+`ASPNETCORE_ENVIRONMENT=Production` (without `--no-launch-profile`, `dotnet run` takes the launch profile's
+Development). The script follows the static import graph the browser follows and fetches each module once per
+encoding, so its sizes are the bytes the server answers, and the core is part of every first load. The before is
+`147d61f9a`, `main` before #2196, measured by #2242 the same way
+([its design](../openspec/changes/archive/2026-12-11-sdk-components-1-a-stateless-static-class-crosses-as-functions/design.md)).
+Navigation is what the page adds when the browser arrives from `/`.
+
+| Route | First load before: raw, gzip, Brotli, modules | First load at `b0bda507e` | Navigation from `/` before | Navigation at `b0bda507e` |
+|---|---|---|---|---|
+| `/` | 1,362,548 · 551,102 · 454,790 · 4 | 721,708 · 323,601 · 272,339 · 65 | 0 | 0 |
+| `/code` | 1,356,450 · 549,662 · 453,370 · 4 | 947,311 · 402,433 · 336,328 · 50 | 22,324 · 8,787 · 8,025 · 1 | 327,588 · 129,260 · 107,957 · 20 |
+| `/sheet` | 1,336,543 · 542,112 · 446,401 · 4 | 1,049,362 · 437,683 · 366,268 · 52 | 2,417 · 1,237 · 1,056 · 1 | 429,920 · 164,730 · 138,113 · 23 |
+| `/markdown` | 1,338,641 · 543,571 · 447,567 · 4 | 713,621 · 316,956 · 266,395 · 64 | 4,515 · 2,696 · 2,222 · 1 | 89,145 · 40,880 · 35,468 · 29 |
+| `/azulejo` | 1,357,038 · 548,063 · 451,772 · 6 | 641,198 · 279,171 · 233,733 · 30 | 22,912 · 7,188 · 6,427 · 3 | 21,756 · 6,218 · 5,578 · 1 |
+
+A first load is lighter on every route, by 41% gzip on `/` and `/markdown`, 49% on `/azulejo`, 27% on `/code` and
+19% on `/sheet`, the page that builds the spreadsheet and the formula editor's engine. Navigation costs more where a
+page reaches what `/` does not, because `/` no longer downloads the whole library ahead of it; a visit that lands on
+`/` and then opens `/sheet` downloads 488,331 bytes gzip in all, less than `/` alone before #2196 (551,102). All 32
+routes preload exactly their first load's modules (`--check-preloads`).
+
+The tables #2196's four slices wrote in that design agree with this measurement. On 30 of the 32 routes every raw
+size is the same byte for byte, and gzip and Brotli move by at most 13 and 24 bytes, the server compressing renamed
+chunks. `/sheet` (+7,939 raw, two more modules) and `/table` (+2,130 raw) are larger because #2267 (`b0bb7040c`)
+merged after the fourth slice was measured on its branch: it grew the sheet engine's module from 67,111 to 68,934
+bytes, added four of its modules, and changed the formula bar, the name box, the status bar and the spreadsheet, which
+both routes reach.
+
+### Blazor's first script, measured the same day
+
+A Blazor Web App with Server interactivity (`dotnet new blazor --interactivity Server`, published with
+`dotnet publish -c Release`), built with the SDK this repository's `global.json` selects: `10.0.101` rolled forward to
+10.0.301 on this machine, whose `Microsoft.AspNetCore.App.Internal.Assets` is 10.0.9. Measured as the runtime above:
+
+| File | Raw | gzip -9 | Brotli -11 |
+|---|---:|---:|---:|
+| `blazor.web.js` (10.0.9) | 200,538 | 54,980 | 47,537 |
+| `blazor.server.js` (10.0.9) | 165,098 | 44,131 | 38,548 |
+
+#2194 recorded 246,229, 67,142 and 58,019 for `blazor.web.js` on 2026-12-10. That is the file of .NET 11.0.0
+(`Microsoft.AspNetCore.App.Internal.Assets` 11.0.0, measured again today: the same three numbers), which an SDK outside
+`global.json`'s pin selects; the .NET 10 the repository pins ships the smaller file above. These are the sizes of one
+script each. What a whole page costs against Blazor, the bytes to interactive and the first working click, is the
+benchmark's (`benchmarks/`), not this page's.
+
+### The Native AOT row and the app lifecycle, on `main`
+
+Read from CI's run of `b0bda507e` on `main` (run 48907303377, green):
+
+- **Native AOT, Windows** (`aot-windows`): `samples/PhotonDesktop` published with
+  `dotnet publish -r win-x64 -c Release -p:PublishAot=true`, through `eQuantic.UI.Sdk.Native` and the Win32 shell
+  (`eQuantic.UI.Native.Shell.Windows`). `scripts/check-aot-warnings.cs` counted 0 `IL2xxx`/`IL3xxx` warnings in the
+  publish's log, against a baseline (`scripts/aot-warnings.baseline.txt`) that holds no entry. The image then ran:
+  it presented 120 frames through the Reference backend (the runner has no Vulkan driver), built 124 accessibility
+  elements and exited 0 in 12 s (`scripts/check-aot-image.cs`).
+- **The app lifecycle** (#1566, #2232), one relay whose walk `AppLifecycleRelayTests` holds on every runner, and each
+  target reporting into it:
+
+| Target | What it reads | What CI runs on `main` |
+|---|---|---|
+| Web | the page's visibility, focus, freeze and the back-forward cache | `app-lifecycle.spec.ts` (`test-runtime`), `AppLifecycleFixtureTests` (the twin answers as the C# relay) |
+| Windows | `WM_SHOWWINDOW`, `WM_SIZE`, `WM_ACTIVATE`, `WM_DESTROY` | `WindowLifecycleTests`, 7 cases, one a real window minimized and restored (`test (windows-latest, rest)`) |
+| macOS | the application's activation, hiding and termination, the window's miniaturizing and occlusion | `MacWindowLifecycleTests`, and `MacRealWindowLifecycleTests`: a real window miniaturized, hidden and put behind another app, and a real app quit (`test (macos-latest)`) |
+| iOS | the scene's connect, activation, resign, background, foreground and disconnect | `AppleSceneLifecycleTests` on every runner; a simulator run is not in CI (verified by hand on an iOS 27 simulator, #2232) |
+| Android | the activity's start, resume, pause, stop and destroy | the relay only; the activity's callbacks are not run in CI (verified by hand on an Android 15 emulator, #1566) |
+| Server rendering | nothing: the markup is rendered as the app in front, `Resumed`, and the browser reads the real state when it hydrates | no test of its own (`AbsentCapabilities.AppLifecycle`) |
+
+## The deltas 0.3.0-preview.1 folded
+
+The base went from 426,283 to 180,487 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-cell-holds-the-value-it-means` | #2206 | +6,011 | A spreadsheet cell's typed value and its reader, the calculator seam, the fill handle's series and AutoComplete (#987) |
+| `feat-a-code-surface-says-what-it-holds` | #2183 | +150 | #1078: a code surface's invalid state and description twin, and the name box's message for a Go To that names nothing |
+| `feat-a-component-hears-the-app-lifecycle` | #2187 | +587 | IAppLifecycle on the web (#1566): the relay's walk and WebAppLifecycle, which reads the page's visibility, focus, freeze and back-forward cache |
+| `feat-a-sheet-calculates-its-formulas` | #2231 | +2,274 | The sheet's calculator seam: an entry a calculator stores and shows in the culture's form, one recalculation per step, the cells a change reaches, a cycle named on the status bar, and a fill that copies a formula; the culture's list separator read as .NET reads it (#2207, #2208) |
+| `feat-a-stateless-static-class-crosses-as-functions` | #2242 | +770 | every function of a stateless static class is a module of its own: a barrel line and a function header each (#2196), which the module set of the next change takes out of the core |
+| `feat-references-follow-the-grid` | #2267 | -192 | The sheet's repeated code folded into one implementation each: one shift of rows or columns, one write that records its undo, one listening to the controller and one entry field for the bars (#2239) |
+| `feat-the-library-leaves-the-core` | #2270 | -186,231 | Saved: the component library leaves the core: the barrel of the twins is gone and the runtime re-exports none of them but the classes that extend Element, so every component, engine and deferred owner module is a module of the set a page loads where it reaches it (#2196) |
+| `feat-the-sdk-ships-a-module-set-and-the-code-family-loads-as-reached` | #2260 | -7,428 | the code editor's engine and the components built on it leave the barrel, and the runtime is measured as the core's closure, the entry and the chunks it imports, each gzipped as the server answers it: the barrel still reaches the part of the family the sheet engine and the markdown renderer use, which the next change takes out of the core |
+| `perf-the-served-runtime-names-its-locals-short` | #2199 | -60,888 | Saved: every local of the bundle renamed short, with every class and function keeping its name (#2195) |
+| `refactor-an-input-and-a-picker-share-what-they-repeat` | #2245 | +266 | a number field's typing rules are one NumberEntry, a type of its own in the bundle, where each component carried its copy, and the int field widens to the entry's long |
+| `refactor-one-concept-is-written-once` | #2236 | -2,173 | the runtime's entry and its internal aggregator list the exports once, a node's config type is its wire shape's, and the sortable list and the drop zone carry an item by one module |
+| `refactor-the-web-realizer-lowers-each-node-through-its-own-strategy` | #2205 | +1,058 | a strategy per node kind, the deferred kinds riding their node class (#2197) |
