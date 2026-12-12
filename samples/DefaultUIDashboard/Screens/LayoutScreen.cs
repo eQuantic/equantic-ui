@@ -1,3 +1,4 @@
+using eQuantic.Samples;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.Console;

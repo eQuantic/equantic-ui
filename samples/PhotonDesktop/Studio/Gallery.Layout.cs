@@ -25,7 +25,7 @@ public static partial class Gallery
         column.Add(Caption(theme,
             "A ring of the app's own moves its sweep to its progress: an AnimatedBuilder hands a Canvas the value on "
             + "its way, frame by frame, from the same C# file the web dashboard draws."));
-        column.Add(new eQuantic.Console.SweepRing());
+        column.Add(new eQuantic.Samples.SweepRing());
         return Section(theme, "Custom layout", column);
     }
 

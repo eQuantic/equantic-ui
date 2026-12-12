@@ -1,11 +1,11 @@
 using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 
-namespace eQuantic.Console;
+namespace eQuantic.Samples;
 
 /// <summary>
 /// A progress ring of the sample's own (#1559): its sweep and its percentage move to the progress on a curve, built
-/// in C# from an <see cref="AnimatedBuilder"/> and a <see cref="Canvas"/>, with no line of JavaScript. Each press of
+/// in C# from an <c>AnimatedBuilder</c> and a <c>Canvas</c>, with no line of JavaScript. Each press of
 /// Advance moves the target a quarter on, and the ring sets off from where it is, even mid-run.
 /// <para>
 /// Written once: the dashboard transpiles this file for its <c>/layout</c> page and the desktop sample compiles the
