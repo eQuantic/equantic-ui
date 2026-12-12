@@ -55,6 +55,9 @@ are CSS facts that were not measured here. The e2e check in task 3.6 reads the c
   same face as drawing. SSR, hydration and a browser re-render agree byte for byte.
 - Non-goal: a role's size, weight, line height and tracking, the default ink, the document colours. They are
   listed below with evidence, and none of them comes free with this mechanism.
+- Non-goal: two families of one name with different files. Faces compare by the name a page spells, so a section
+  that names an app's family over other files writes no scope and declares none of them: a family name names one
+  family.
 
 ## Decisions
 

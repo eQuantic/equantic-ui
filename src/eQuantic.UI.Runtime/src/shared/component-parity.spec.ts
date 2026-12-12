@@ -1203,6 +1203,21 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       ),
     ),
     'theme-faces-mono-child': still(new Theme(section(), new Text('let x = 1;', 'bodyM', photonTheme.textPrimary, null, null, true))),
+    // Sections on different elements (C# twin, #2300).
+    'theme-faces-nested-apart': still(
+      new Theme(
+        section(),
+        column(
+          8,
+          new Theme(
+            { ...photonTheme, textFamily: undefined, monoFamily: undefined } as AppTheme,
+            column(8, new Text('inside', 'bodyM', photonTheme.textPrimary)),
+          ),
+          new Text('after', 'bodyM', photonTheme.textPrimary),
+          new Theme(section(), new Text('again', 'bodyM', photonTheme.textPrimary)),
+        ),
+      ),
+    ),
     'shifted-centre': still(
       new Stack()
         .with(new Box(new BoxStyle({ width: 200, height: 100 })))

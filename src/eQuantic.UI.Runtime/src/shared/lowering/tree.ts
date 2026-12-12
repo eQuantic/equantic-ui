@@ -46,7 +46,8 @@ export const FACE_SCOPE = 'eq-face-scope';
  * A `Theme`'s subtree, lowered under the theme's faces (C# `WebLoweringVisitor.LowerTheme`, #2300): where they
  * differ from the faces in effect above it, the theme writes a face scope on its child's own element, the
  * marker class and both face variables as atomic classes, WHOLE, and nothing where the faces are the ones in
- * effect. Deciding reads what the child lowered to, whether a nearer section already scoped it, so the child is
+ * effect, so the markup of a page whose sections name no other faces does not change. Faces compare by the names
+ * a page spells (`sameFaces`): a family name names one family. Deciding reads what the child lowered to, whether a nearer section already scoped it, so the child is
  * never lowered again alone past a decision its own lowering fed (`reachedInto`): a child that gains a section
  * of its own would carry both. A family of the theme that ships its files is declared in the document.
  */

@@ -448,9 +448,11 @@ internal sealed partial class WebLoweringVisitor(
     /// variables, which the atomizer makes classes of (<see cref="StyleAtomizer.ThemeFaceVariables"/>). The scope is
     /// written WHOLE, the face that did not change included, so an outer section that finds one already on the
     /// element leaves it to the nearer section; and NOT AT ALL where the faces are the ones in effect, so a list's
-    /// theme over its rows writes nothing and no page that names no section's faces changes by a byte. A family of
-    /// the theme that ships its files is declared in the head of the page the server renders, as a family a text
-    /// names is (#1056). TS twin: <c>lowerInherited</c>.
+    /// theme over its rows writes nothing and the markup of a page whose sections name no other faces does not change
+    /// by a byte (the theme's stylesheet carries the scope's one rule on every page). Faces compare by the names a page
+    /// spells: a family name names one family, so a section that names an app's family over other files declares none
+    /// of them. A family of the theme that ships its files is declared in the head of the page the server renders, as
+    /// a family a text names is (#1056). TS twin: <c>lowerInherited</c>.
     /// </summary>
     private HtmlElement? LowerTheme(Theme theme, bool? horizontalAxis)
     {

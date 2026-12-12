@@ -233,6 +233,14 @@ public class ComponentParityFixtureTests
                 new Text("Pricing", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         ("theme-faces-mono-child", new Primitives.Theme(SubtreeFacesTheme.Section(Theme),
             new Text("let x = 1;", TypeRole.BodyM, Theme.TextPrimary, mono: true)), NoPresses),
+        // Sections on different elements (#2300): one going back to the app's faces inside a branded one writes its
+        // scope back to them, and after it the branded faces are in effect again, so a section naming them writes nothing.
+        ("theme-faces-nested-apart", new Primitives.Theme(SubtreeFacesTheme.Section(Theme), Stack(Space.S2,
+            new Primitives.Theme(new SubtreeFacesTheme(Theme, text: null, mono: null),
+                Stack(Space.S2, new Text("inside", TypeRole.BodyM, Theme.TextPrimary))),
+            new Text("after", TypeRole.BodyM, Theme.TextPrimary),
+            new Primitives.Theme(SubtreeFacesTheme.Section(Theme), new Text("again", TypeRole.BodyM, Theme.TextPrimary)))),
+            NoPresses),
         // A child centred by a start at half the stack and a shift of half itself back: the shift moves
         // toward the end through the token sheet's --eq-inline, so it stays centred in both directions.
         ("shifted-centre", ShiftedCentre(), NoPresses),
