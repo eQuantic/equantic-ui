@@ -328,8 +328,14 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         // to a header nested in it, which sets its own.
         var outerScrolledHeader = s.Press.InScrolledHeader;
         s.Press.InScrolledHeader = s.Press.SurfaceScrolled;
+        // How far a header that COLLAPSES has gone reaches the boxes under it, which blend into their Collapsed look (#1558).
+        // One that collapses nothing publishes none and leaves the one around it in force: the toolbar of a bar is such a
+        // header, and its boxes follow the bar.
+        var outerCollapse = s.Press.CollapseFraction;
+        if (s.Node.CollapseFraction is { } collapse) s.Press.CollapseFraction = collapse;
         // The scrolled diff's foreground descends like a box's, as the web writes it as `color` (#614).
         Descend(chrome?.Foreground is { } foreground ? s with { Foreground = foreground } : s);
+        s.Press.CollapseFraction = outerCollapse;
         s.Press.InScrolledHeader = outerScrolledHeader;
         return Nothing.Value;
     }

@@ -162,4 +162,14 @@ internal sealed class PressScope
     /// The web twin is the header-scrolled family's selector.
     /// </summary>
     public bool InScrolledHeader { get; set; }
+
+    /// <summary>
+    /// How far the nearest COLLAPSING header around the subtree being drawn has collapsed, 0 to 1, or null where none is
+    /// around it: the boxes in it blend into their <see cref="BoxStyle.Collapsed"/> look by it (#1558). Set by a header's visit
+    /// from the fraction layout published for it (<see cref="LayoutNode.CollapseFraction"/>) and restored after. A header
+    /// that collapses nothing publishes none and leaves the one around it in force, so the NEAREST COLLAPSING header decides,
+    /// where <see cref="InScrolledHeader"/> is the nearest header's. The web twin is the <c>--eq-collapse</c> a collapsing
+    /// header writes, which a box inherits.
+    /// </summary>
+    public float? CollapseFraction { get; set; }
 }
