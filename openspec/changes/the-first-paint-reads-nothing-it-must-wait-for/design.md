@@ -39,10 +39,12 @@ later than the inline sheet's paint, before the bandwidth shared with the module
 3. **The cookie says which file, not who.** `eq-shell` holds the 16-hex hash of the sheet, `HttpOnly`, `SameSite=Lax`,
    at the app's path base, for the year the file is cached. A request whose cookie names another file (another theme,
    another mode, another release) is a first visit for the sheet it paints from now.
-4. **The fetch is a stylesheet that matches no medium.** `<link rel="stylesheet" media="not all">` after the content is
-   fetched by every engine at the lowest priority, applies to nothing, blocks nothing, and is the same request the
-   later link makes, so the cache answers it. `rel="prefetch"` would be the plain word, and Safari does not implement
-   it. A cookie set without the fetch would claim a file the browser never received.
+4. **The fetch is a stylesheet that matches no medium.** `<link rel="stylesheet" media="not all">` after the content
+   applies to nothing and blocks nothing. It is the same request the later link makes, so the cache answers that link.
+   Measured: Chromium fetches it at `VeryLow` priority once the document is read (at 1,629 ms on `/`, behind every
+   module), and Firefox fetches it and lists it in `document.styleSheets` with the medium `not all`. WebKit was not
+   measured here. `rel="prefetch"` would be the plain word, and Safari does not implement it. A cookie set without the
+   fetch would claim a file the browser never received.
 5. **Consent is the app's.** Under a cookie policy that has not been given consent (`ITrackingConsentFeature.CanTrack`
    false), no cookie and no fetch are written. Every page carries the sheet, which is correct and as fast to paint.
 6. **Rejected, with numbers.** A preload of the sheet, or a `Link: rel=preload` header, starts the request no earlier
