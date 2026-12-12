@@ -8,7 +8,7 @@ The same app in three execution models, measured in the open:
 
 The obvious question about eQuantic.UI is what its model buys against Blazor. That question deserves numbers anyone can rerun, not a pitch. They live here, beside the code they measure, so each release can measure them again.
 
-> **Status: the harness is built, and no result is published yet.** The fairness rules below were committed before any measurement ran, on purpose. Results land in `results/` with raw JSON, and `REPORT.md` is written from the latest one by the harness's report writer, never by hand. Until the first published run (after the runtime work of #2196), every value in `REPORT.md` and in the root README's benchmark section reads `‹pending›`, and there is no number here to quote.
+> **Status: the harness is built, and no result is published yet.** The fairness rules below were committed before any measurement ran, on purpose. Results land in `results/` with raw JSON, and `REPORT.md` and `REPORT.json` are written from the latest one by the harness's report writer, never by hand. Until the first published run (after the runtime work of #2196), every value in `REPORT.md` and in the root README's benchmark section reads `‹pending›`, every value of `REPORT.json` is `pending`, and there is no number here to quote.
 
 ## The app
 
@@ -64,15 +64,39 @@ No implementation uses a third-party component library. All three use the system
 ## Run it
 
 ```bash
-./benchmarks/run.sh            # the main run: builds, serves, measures, writes results/<run>/ and REPORT.md
+./benchmarks/run.sh            # the main run: builds, serves, measures, writes results/<run>/, REPORT.md and REPORT.json
 ./benchmarks/run.sh --quick    # a smoke run of two rounds, under benchmarks/.smoke/, never published
 ```
 
 It needs the .NET SDK `global.json` pins, `cloc` (for the lines of code) and the browser the harness installs itself. It
-commits nothing: the run's raw JSON, its `ENVIRONMENT.md`, `REPORT.md` and the README's benchmark section are files in
+commits nothing: the run's raw JSON, its `ENVIRONMENT.md`, `REPORT.md`, `REPORT.json` and the README's benchmark section are files in
 the working tree for a person to read before committing them. The harness's tests (`dotnet test
 benchmarks/harness/BenchBoard.Harness.Tests`) include the report writer's: a sample result must fill every placeholder
-and leave none behind, and the committed `REPORT.md` must be the writer's own output.
+and leave none behind, and the committed `REPORT.md` and `REPORT.json` must be the writer's own output.
+
+## `REPORT.json`
+
+The same figures as `REPORT.md`, for a program to read: the site's benchmark page, at
+[ui.equantic.tech/benchmarks](https://ui.equantic.tech/benchmarks), is built from it. The report writer writes it beside
+`REPORT.md` every time it writes that file: into a run's own folder, into `benchmarks/` when a run is published, and as
+the pending file before any run is. A test fails when the committed file is not the writer's output.
+
+- `schema` is the version of the shape, which moves when a member is renamed or removed; `state` is `pending` before the
+  first published run and `measured` after it.
+- `run` says which run it is: its `id`, `startedAt`, `commit`, `release` (null when the commit is not a release tag),
+  `quick`, `rounds`, `detailRounds`, `seed`, `machine`, and `folder`, where its raw data is, relative to `benchmarks/`.
+- `profile` is the main network and CPU profile, in words and in numbers; `frameworks` and `routes` are listed in the
+  order every table uses.
+- The tables of the report: `headline`, `parity`, `bytes` (per framework, route and cache, with each cold load's
+  encodings and the protocols), `firstClick` (median, p95, FCP, LCP and a warm load's click, per route), `latency` (per
+  profile and gesture, median and p95), `memory` (`heap` and `sessions`) and `context`.
+- Every value says what it is, as a cell of `REPORT.md` does. A number is
+  `{ "state", "value", "unit", "failed", "of" }`, with `value` raw in its `unit` (`bytes`, `milliseconds`, `seconds`,
+  `count`: bytes are never KB). Its `state` is `pending` (`‹pending›`), `missing` (no round produced it, "no data"),
+  `failed` (every load behind a headline figure failed, `failed (n of m)`, with `failed` and `of` and no value) or
+  `measured`; a measured headline figure some of whose loads failed carries `failed` and `of` too. Words (an encoding
+  mix, the protocols) are `{ "state", "text" }`, and a yes or no (parity passed, works offline) is
+  `{ "state", "value" }`.
 
 ## How a run works
 
@@ -96,10 +120,11 @@ benchmarks/
   infra/                  the HTTP/2 reverse proxy shared by the three apps
   results/                one folder per published run: raw JSON and its report
   REPORT.md               the latest run, and the history
+  REPORT.json             the latest run's figures, for a program to read
   run.sh                  build, serve, measure, report
   benchmarks.sln          the benchmark's own solution
 ```
 
-This folder has its own solution and its own workflow. It is not part of the repository's main build, so a pull request's CI does not pay for the measurement, which runs by hand and on each release tag. The harness's tests are the exception: CI's `benchmark-harness` job runs them whenever a change touches `benchmarks/`, the root `README.md`, `global.json` or the CI workflow, so a hand edit to `REPORT.md` or to the README's section fails the pull request.
+This folder has its own solution and its own workflow. It is not part of the repository's main build, so a pull request's CI does not pay for the measurement, which runs by hand and on each release tag. The harness's tests are the exception: CI's `benchmark-harness` job runs them whenever a change touches `benchmarks/`, the root `README.md`, `global.json` or the CI workflow, so a hand edit to `REPORT.md`, `REPORT.json` or the README's section fails the pull request.
 
 MIT licensed, as eQuantic.UI is.
