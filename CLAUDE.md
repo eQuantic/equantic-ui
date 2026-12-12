@@ -815,9 +815,10 @@ request):
 4. **strings/`<culture>`.json** — the culture catalogs, when the app has `.resx`
 5. **icons/** — the app icon sizes, the tab's `favicon.ico` (answered at `/favicon.ico` too) and the web manifest, when an `AppIcon` is declared
 
-The styles are not a file: the token sheet and the atomic classes are written inline by the server
-(`<style id="eq-atomic">` among them). A base stylesheet was copied here until #335, and no page had
-ever linked it.
+The styles are not a file of the build: the server writes them. A page's atomic classes are written inline
+(`<style id="eq-atomic">`), and the shell's frame, the theme's faces and its token sheet, the same for every
+page, are one file per theme mode the head links, `/_equantic/shell/<hash>.css`, cached and compressed
+(`ShellResources`, #2283). A base stylesheet was copied here until #335, and no page had ever linked it.
 
 ## Component Attributes
 

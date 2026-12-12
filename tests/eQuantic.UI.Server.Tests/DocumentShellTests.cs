@@ -154,6 +154,43 @@ public class DocumentShellTests
         own.Should().BeLessThan(tags);
     }
 
+    /// <summary>
+    /// The template explains itself in comments that stay in it (#2283): a comment of the template's, written as HTML,
+    /// reached every visitor on every page, and so did a development flag that is false.
+    /// </summary>
+    [Fact]
+    public async Task AServedPage_CarriesNoCommentOfTheTemplates_NorAFlagThatIsFalse()
+    {
+        var page = await PageOf(_ => { });
+
+        page.Should().NotContain("<!--", "the template's comments are the template's");
+        page.Should().NotContain("/*", "and so are the ones its styles carried");
+        page.Should().NotContain("__EQ_DEV__", "a page outside Development is not told it is not in it");
+        page.Should().NotContain("class=\"\"", "an empty attribute says nothing");
+    }
+
+    [Fact]
+    public void ATemplatesComment_NeverReachesWhatItRenders() =>
+        new HtmlTemplateEngine("<p>\n  {{!-- why the paragraph, {{A}} --}}\n  {{A}}{{!-- inline --}}</p>")
+            .Render((TemplateContext ctx) => ctx.Set("A", "a"))
+            .Should().Be("<p>\n  a</p>", "a comment, and the line it stands on alone, are the template's");
+
+    /// <summary>An address under the shell's folder that no instance of the app writes is not found.</summary>
+    [Fact]
+    public async Task AShellAddressNothingWrote_IsNotFound()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddUI(options => options.ScanAssembly(Assembly.GetExecutingAssembly()));
+        await using var app = builder.Build();
+        app.MapUI();
+        await app.StartAsync();
+
+        using var response = await app.GetTestClient().GetAsync("/_equantic/shell/0123456789abcdef.css");
+
+        response.StatusCode.Should().Be(System.Net.HttpStatusCode.NotFound);
+    }
+
     [Fact]
     public async Task AddStyles_Appends_InTheOrderItWasCalled()
     {
