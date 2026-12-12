@@ -1171,14 +1171,24 @@ public static class UIExtensions
         // (#526); a `</script>` closed the element, and the theme cookie's name went in raw. The
         // serializer's default encoder escapes every code unit a script cannot carry, `<` among them,
         // and JSON is a JavaScript expression.
+        // The page's MODULE, which the build names after the type and the types it is nested in
+        // (TwinName.OfType, #584), so a page declared inside a class loads the module eqc wrote.
+        var pageModule = page is null ? null : TwinName.OfType(page);
+        // The layout's module, named as a page's is, on every document of an app that declared
+        // one: the browser shows each write-once page inside it, the one it hydrates and every one
+        // it navigates to, and a page written as DOM without it, as the server renders them.
+        var layoutModule = options.Layout is { } layout ? TwinName.OfType(layout) : null;
+        var devLoop = ServesDevLoop(context);
+
+        // The modules the boot reaches, fetched from the head at once rather than found one import at a time (#2196):
+        // the core's closure, the layout's graph and the page's, each by the URL the browser then imports it by.
+        var modulePreloads = ServedModuleGraph
+            .Of(context.RequestServices.GetService<IWebHostEnvironment>()?.WebRootFileProvider)
+            .Preloads(ServedRuntimeSet.Current, devLoop, BuildId, layoutModule, pageModule);
+
         var configJson = JsonSerializer.Serialize(new ClientConfig(
-            // The page's MODULE, which the build names after the type and the types it is nested in
-            // (TwinName.OfType, #584), so a page declared inside a class loads the module eqc wrote.
-            Page: page is null ? null : TwinName.OfType(page),
-            // The layout's module, named as a page's is, on every document of an app that declared
-            // one: the browser shows each write-once page inside it, the one it hydrates and every one
-            // it navigates to, and a page written as DOM without it, as the server renders them.
-            Layout: options.Layout is { } layout ? TwinName.OfType(layout) : null,
+            Page: pageModule,
+            Layout: layoutModule,
             Version: BuildId,
             Ssr: ssrEnabled,
             // Whether this server streams rebuilds, so the page listens exactly when there is a stream.
@@ -1229,7 +1239,9 @@ public static class UIExtensions
                .Set("BuildId", BuildId)
                // The runtime's set, in a folder its hash names: the import map points the core and the prefix at it.
                .Set("RuntimeSet", ServedRuntimeSet.Current.Hash)
-               .Set("RuntimeFile", ServedRuntimeSet.CoreFile(ServesDevLoop(context)))
+               .Set("RuntimeFile", ServedRuntimeSet.CoreFile(devLoop))
+               .SetOrEmpty("ModulePreloads", string.Join("\n        ",
+                   modulePreloads.Select(url => HtmlTag.Link("modulepreload", url).Render(nonce))))
                // A style element's text, which nothing in it can end (#1295).
                .Set("ThemeStyles", StyleElementText.Of(themeStyles))
                // One element per AddStyles call, so a malformed chunk cannot swallow the next one.

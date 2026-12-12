@@ -896,6 +896,11 @@ public sealed class AppBuild
                     _errors.WriteLine(bunError);
                     return true;
                 }
+
+                // The graph of each page and the layout, which the server preloads with the page (#2196). Written only when
+                // its text changed, as a module is, so a save that moves no import leaves it as it was.
+                OutputFile.Write(Path.Combine(outputDir, PageModuleGraph.FileName),
+                    new PageModuleGraph(bundler.Graph, _compiler.RuntimeModules, pageEntries).Write());
             }
 
             _output.WriteLine($"✅ Built at {DateTime.Now:HH:mm:ss}");

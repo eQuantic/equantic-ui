@@ -8,8 +8,10 @@
 // files whose text is what is already there.
 //
 // A request: { entrypoints, root, outdir, sourcemap: "none" | "linked" | "external" }.
-// An answer: { ok: true, outputs: [{ path, written }] } or { ok: false, error }. eqc composes every map
-// written, whose sources are named from the folder it is written to, where the composition reads them.
+// An answer: { ok: true, outputs: [{ path, written, imports? }] } or { ok: false, error }. eqc composes every
+// map written, whose sources are named from the folder it is written to, where the composition reads them.
+// A module's `imports` are the specifiers it imports statically, as written in it: what the document
+// preloads of the page's graph (#2196).
 import { createInterface } from "node:readline";
 import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
@@ -19,6 +21,18 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 // written again when bun's text changed or a map it composes with did (the TypeScript of a C# file whose
 // lines moved is the same text with another map), never by comparing it with the file.
 const lastMaps = new Map();
+
+// The specifiers a module imports statically, read by bun's own parser from the text the browser parses.
+// Read from the output and not from the metafile: bun's record of an output names the chunks it imports and
+// leaves out an external one, `@equantic/runtime/<Entry>.js` among them, which the page's graph needs.
+const scanner = new Bun.Transpiler({ loader: "js" });
+function staticImports(text) {
+  const imports = [];
+  for (const { kind, path } of scanner.scanImports(text)) {
+    if (kind === "import-statement" && !imports.includes(path)) imports.push(path);
+  }
+  return imports;
+}
 
 // What each source of a map composes with: the map beside it, as eqc writes a TypeScript's.
 function composedWith(folder, sources) {
@@ -71,7 +85,7 @@ async function bundle(request) {
     }
     const unchanged = existsSync(path) && readFileSync(path, "utf8") === text;
     if (!unchanged) write(path, text);
-    outputs.push({ path, written: !unchanged });
+    outputs.push({ path, written: !unchanged, ...(path.endsWith(".js") ? { imports: staticImports(text) } : {}) });
   }
   // A map this bundle did not produce is gone from the folder, so it is forgotten here too: a served
   // eqc would otherwise keep the text of every chunk map it ever wrote for the life of the server.

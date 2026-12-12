@@ -807,8 +807,13 @@ request):
    graph. eqc runs bun with `--splitting`, so what two or more modules share is a chunk named after
    one of them with a hash: `ChartsScreen-<hash>.js` in the dashboard sample holds the clock its
    two time screens share, not a second type of that name. There is no `pages/` folder
-3. **strings/`<culture>`.json** — the culture catalogs, when the app has `.resx`
-4. **icons/** — the app icon sizes, the tab's `favicon.ico` (answered at `/favicon.ico` too) and the web manifest, when an `AppIcon` is declared
+3. **modules.graph.json** — for each page and the layout, the app's modules it reaches by static import and the
+   modules of the set behind them (bun's parse of each output, and the manifest's `imports`, the set's metafile). The
+   server preloads the core's closure and that graph with one `<link rel="modulepreload">` each, with the page's nonce,
+   after the import map, each by the URL the page then imports it by, so a first load fetches its graph in one round
+   and each module once (#2196)
+4. **strings/`<culture>`.json** — the culture catalogs, when the app has `.resx`
+5. **icons/** — the app icon sizes, the tab's `favicon.ico` (answered at `/favicon.ico` too) and the web manifest, when an `AppIcon` is declared
 
 The styles are not a file: the token sheet and the atomic classes are written inline by the server
 (`<style id="eq-atomic">` among them). A base stylesheet was copied here until #335, and no page had

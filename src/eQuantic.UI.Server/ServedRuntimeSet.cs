@@ -22,13 +22,18 @@ internal sealed class ServedRuntimeSet
     private readonly Assembly _assembly;
     private readonly HashSet<string> _files;
     private readonly HashSet<string> _devOnly;
+    private readonly IReadOnlyList<string> _closure;
+    private readonly IReadOnlyList<string> _devClosure;
 
-    private ServedRuntimeSet(Assembly assembly, string hash, HashSet<string> files, HashSet<string> devOnly)
+    private ServedRuntimeSet(Assembly assembly, string hash, HashSet<string> files, IReadOnlyList<string> closure,
+        IReadOnlyList<string> devClosure)
     {
         _assembly = assembly;
         Hash = hash;
         _files = files;
-        _devOnly = devOnly;
+        _closure = closure;
+        _devClosure = devClosure;
+        _devOnly = devClosure.Except(closure, StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
     }
 
     /// <summary>The set this assembly embeds.</summary>
@@ -42,6 +47,12 @@ internal sealed class ServedRuntimeSet
 
     /// <summary>The file of the runtime a page imports as <c>@equantic/runtime</c>: the core, or the core with the dev loop.</summary>
     public static string CoreFile(bool devLoop) => devLoop ? "runtime.dev.js" : "runtime.js";
+
+    /// <summary>
+    /// The files a page imports of the set before anything of its own: the core's file (<see cref="CoreFile"/>) and every
+    /// chunk it imports statically, in the order the browser meets them, as the build that wrote the set recorded them.
+    /// </summary>
+    public IReadOnlyList<string> CoreClosure(bool devLoop) => devLoop ? _devClosure : _closure;
 
     /// <summary>The embedded files, by their path under the set's folder.</summary>
     public IReadOnlyCollection<string> Files => _files;
@@ -72,11 +83,10 @@ internal sealed class ServedRuntimeSet
             ?? throw new InvalidOperationException("The runtime's set was not embedded: runtime.modules.json is missing.");
         using var document = JsonDocument.Parse(manifest);
         var root = document.RootElement;
-        var production = root.GetProperty("closure").EnumerateArray().Select(file => file.GetString()!).ToHashSet(StringComparer.Ordinal);
-        var devOnly = root.GetProperty("devClosure").EnumerateArray().Select(file => file.GetString()!)
-            .Where(file => !production.Contains(file)).ToHashSet(StringComparer.Ordinal);
+        var closure = root.GetProperty("closure").EnumerateArray().Select(file => file.GetString()!).ToList();
+        var devClosure = root.GetProperty("devClosure").EnumerateArray().Select(file => file.GetString()!).ToList();
         // The manifest and the bundler's own records are not served: eqc reads the manifest from the package.
         files.Remove("runtime.modules.json");
-        return new ServedRuntimeSet(assembly, root.GetProperty("set").GetString()!, files, devOnly);
+        return new ServedRuntimeSet(assembly, root.GetProperty("set").GetString()!, files, closure, devClosure);
     }
 }
