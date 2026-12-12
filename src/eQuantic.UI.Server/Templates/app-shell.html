@@ -10,11 +10,13 @@ never reaches a browser (#2283): a comment here was sent with every page. --}}
 {{!-- The text face's files, fetched from here rather than when the sheet below asks for them. --}}
 {{?FontPreloads}}{{FontPreloads}}
 {{/FontPreloads}}
-{{!-- The shell's frame, the faces and the theme's stylesheet, linked by the hash of their text and
-cached once for every page (ShellResources). Before the app's own CSS, so an app's rule wins every tie
-with the SDK's. --}}
-<link rel="stylesheet" href="{{ShellStylesheet}}"{{NonceAttribute}}>
-{{?AppStyles}}{{AppStyles}}
+{{!-- The shell's frame, the faces and the theme's stylesheet: written here for a browser that does not
+have the file yet, so the first paint waits for nothing the document does not carry, and linked by the
+hash of their text for one whose cache holds it (ShellResources, #2298). Before the app's own CSS, so an
+app's rule wins every tie with the SDK's. --}}
+{{?ShellStyle}}<style{{NonceAttribute}}>{{ShellStyle}}</style>
+{{/ShellStyle}}{{?ShellStylesheet}}<link rel="stylesheet" href="{{ShellStylesheet}}"{{NonceAttribute}}>
+{{/ShellStylesheet}}{{?AppStyles}}{{AppStyles}}
 {{/AppStyles}}{{HeadTags}}
 {{!-- The import map for the bare modules, then the modules the boot reaches, the core's and the page's
 graph, fetched at once. After the map: a module fetched before it would have the browser ignore the map. --}}
@@ -58,7 +60,10 @@ window._dotnet_watch_ws_injected = true;
 {{/InitialState}}
 </script>
 <script type="module"{{NonceAttribute}}>import { boot } from "@equantic/runtime"; boot();</script>
-{{#if IsDevelopment}}
+{{!-- The file the head's style element came from, fetched behind everything the page needs and applied to
+nothing, so the next page links it from the cache. --}}
+{{?ShellStylesheetFetched}}<link rel="stylesheet" href="{{ShellStylesheetFetched}}" media="not all"{{NonceAttribute}}>
+{{/ShellStylesheetFetched}}{{#if IsDevelopment}}
 <script{{NonceAttribute}}>
 window.__EQ_DEBUG = {
     getState: () => window.__INITIAL_STATE__,

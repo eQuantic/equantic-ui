@@ -11,8 +11,8 @@ namespace eQuantic.UI.Server.Tests;
 /// <summary>
 /// The document a served page draws, read from the page itself (#1038): the theme's stylesheet on
 /// every page, before the app's own CSS, and the app's own CSS before its head tags. The theme's
-/// stylesheet is linked rather than carried, the same file for every page (#2283), so it is read where
-/// the page links it.
+/// stylesheet is the same file for every page (#2283): a first visit carries its text in the head, and a later
+/// page links it (#2298), so it is read where the page links it.
 /// <para>
 /// Before, the theme's stylesheet was appended after the app's head tags, so the SDK's rule won a
 /// tie with the app's, and a page whose app chose no theme carried none at all, so the variables its
@@ -83,7 +83,7 @@ public class DocumentShellTests
             "the variables the lowered markup names are defined on every page");
         sheet.Should().Contain("body { margin: 0; background: var(--eq-color-background);",
             "the document is the theme's, not the browser's");
-        HeadOf(page).Should().NotContain(ThemeSheet, "the sheet is linked, not carried in every document (#2283)");
+        HeadOf(page).Should().Contain(sheet, "a first visit paints from its document, and a later page links the file (#2298, FirstPaintTests)");
         page.Should().NotContain("window.__EQ_THEME__",
             "the runtime already carries Photon's theme, so no data crosses for it");
         LinkedShell.ThemeDataUrl(page).Should().BeNull("nor is any linked for it");
@@ -145,7 +145,7 @@ public class DocumentShellTests
 
         sheet.IndexOf("#app { height", StringComparison.Ordinal).Should().BeGreaterThanOrEqualTo(0)
             .And.BeLessThan(sheet.IndexOf(ThemeSheet, StringComparison.Ordinal), "the frame's rules come before the theme's");
-        var theme = head.IndexOf(LinkedShell.StylesheetUrl(page), StringComparison.Ordinal);
+        var theme = head.IndexOf(ThemeSheet, StringComparison.Ordinal);
         var own = head.IndexOf("body { background: white; }", StringComparison.Ordinal);
         var tags = head.IndexOf("https://example.com/app.css", StringComparison.Ordinal);
 
@@ -161,7 +161,10 @@ public class DocumentShellTests
     [Fact]
     public async Task AServedPage_CarriesNoCommentOfTheTemplates_NorAFlagThatIsFalse()
     {
-        var page = await PageOf(_ => { });
+        // The shell's stylesheet, which a first visit carries (#2298), is the linked file byte for byte, generator's banner
+        // included: what is read here is everything else.
+        var (served, sheet) = await ServedOf(_ => { });
+        var page = served.Replace(sheet, "", StringComparison.Ordinal);
 
         page.Should().NotContain("<!--", "the template's comments are the template's");
         page.Should().NotContain("/*", "and so are the ones its styles carried");
@@ -198,7 +201,7 @@ public class DocumentShellTests
             .AddStyles(".first { color: red; }")
             .AddStyles(".second { color: blue; }"))));
 
-        head.IndexOf(".first", StringComparison.Ordinal).Should().BeGreaterThan(head.IndexOf(LinkedShell.StylesheetUrl(head), StringComparison.Ordinal))
+        head.IndexOf(".first", StringComparison.Ordinal).Should().BeGreaterThan(head.IndexOf(ShellResources.FrameRules, StringComparison.Ordinal))
             .And.BeLessThan(head.IndexOf(".second", StringComparison.Ordinal));
         head.Should().Contain("<style>.first { color: red; }</style>").And.Contain("<style>.second { color: blue; }</style>",
             "each call is an element of its own, so a malformed chunk cannot swallow the next one");

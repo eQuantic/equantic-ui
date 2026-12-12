@@ -966,8 +966,8 @@ public static class UIExtensions
         // every variable the lowered markup names, so a page whose app chose no theme is drawn from
         // one rather than left to the browser's defaults with variables nothing defines. The
         // template links it before the app's own CSS, so an app's rule wins every tie with it. It is
-        // the same for every page and every visitor, so the page links it rather than carrying it
-        // (ShellResources, #2283).
+        // the same for every page and every visitor, so a page links it rather than carrying it once
+        // the browser has it (ShellResources, #2283, #2298).
         //
         // The mode THIS request paints in: what the visitor last chose, or the app's declared
         // default when they have not chosen. The cookie is written by the browser's own controller
@@ -979,6 +979,9 @@ public static class UIExtensions
         // The faces the theme and the app's catalogs ship are declared in it, and their files preloaded here.
         var fonts = context.RequestServices.GetRequiredService<ServedFonts>();
         var resources = context.RequestServices.GetRequiredService<ShellResources>();
+        // In the head for a browser that does not have the file, so its first paint waits for nothing; linked for one
+        // whose cookie says its cache holds it (#2298).
+        var style = resources.StyleFor(context, requestedMode);
 
         // A CHOSEN theme also crosses as data, into window.__EQ_THEME__, so boot can setPhotonTheme
         // before hydration and the client's re-renders resolve the colours and shapes the server
@@ -1253,7 +1256,9 @@ public static class UIExtensions
                .Set("RuntimeFile", ServedRuntimeSet.CoreFile(devLoop))
                .SetOrEmpty("ModulePreloads", string.Join("\n        ",
                    modulePreloads.Select(url => HtmlTag.Link("modulepreload", url).Render(nonce))))
-               .Set("ShellStylesheet", resources.StylesheetUrl(requestedMode))
+               .SetOrEmpty("ShellStyle", style.Inline)
+               .SetOrEmpty("ShellStylesheet", style.Linked)
+               .SetOrEmpty("ShellStylesheetFetched", style.Fetched)
                // One element per AddStyles call, so a malformed chunk cannot swallow the next one.
                .SetOrEmpty("AppStyles", string.Join("\n        ",
                    shell.Styles.Select(css => $"<style{ShellNonce.Attribute(nonce)}>{StyleElementText.Of(css)}</style>")))
