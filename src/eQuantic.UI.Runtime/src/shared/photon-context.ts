@@ -199,26 +199,37 @@ export class ComponentContext {
    * which is what a code editor mapping a click to a column depends on. A position measures with its
    * owner's frame, as every build of it does.
    *
-   * In the face the same text is drawn in (#2300): a style that names no family takes this context's
-   * theme's face, the nearest `Theme` above the position, before any measurer reads it, and the stack
-   * behind it is the one the lowering writes where that theme's faces are in effect. Resolved HERE, never
-   * in the owner's context, which answers the page's theme.
+   * In the face the same text is drawn in (#2300): under a `Theme`, the nearest one above the position, a
+   * style that names no family takes that theme's face before any measurer reads it, and the stack behind it
+   * is the one the theme's scope declares. Resolved HERE, never in the owner's context, which answers the
+   * page's theme. With no `Theme` above, the text is drawn in the faces the document declares, a bridge's
+   * own theme included, whose root the lowering scopes nothing on (review of #2315), so the style is measured
+   * as it is, in the document's stack. The C# twin resolves against its frame's theme there: Photon draws in
+   * it, and the server measures nothing.
    */
   measureText(text: string, style: TypeStyleValue): number {
-    const faces = this.theme;
-    return this.measureResolved(text, withThemeFace(style, faces), faces);
+    const node = themeNode;
+    const section = node && this._position
+      ? (this._position.dependOn((value) => value instanceof node) as { value: AppTheme } | null)?.value
+      : undefined;
+    return section
+      ? this.measureResolved(text, withThemeFace(style, section), section)
+      : this.measureResolved(text, style, activeTheme);
   }
 
   /**
    * `text` in `resolved`, a style whose face was resolved where it was asked for, under `faces`, by the
    * measurer of this context's frame (the C# private `Measure`): a position measures with its owner's, and
-   * nothing on the way resolves the face again. An owner whose context is a plain object measures as it does.
+   * nothing on the way resolves the face again. An owner whose context is a plain object measures as it does,
+   * handed the faces too.
    */
   private measureResolved(text: string, resolved: TypeStyleValue, faces: AppTheme): number {
     const position = this._position;
     if (!position) return measurePhotonText(text, resolved, this._typeScale, faces);
     const owner = position.owner.context;
-    return owner instanceof ComponentContext ? owner.measureResolved(text, resolved, faces) : owner.measureText(text, resolved);
+    return owner instanceof ComponentContext
+      ? owner.measureResolved(text, resolved, faces)
+      : owner.measureText(text, resolved, faces);
   }
 
   /**

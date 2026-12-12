@@ -134,6 +134,13 @@ function scopeClasses(container: HTMLElement): string[] {
     .filter(Boolean);
 }
 
+/** A component whose build returns another, so the two share one root (review of #2315). */
+class Outer extends StatefulComponent {
+  build(): VisualNodeValue {
+    return new Rebrands() as unknown as VisualNodeValue;
+  }
+}
+
 /** A component beside the section that never changes: it lowers only when the whole page does. */
 class Still extends StatefulComponent {
   build(): VisualNodeValue {
@@ -197,6 +204,23 @@ describe('a section keeps its faces through the renders the page makes', () => {
     expect(classes, 'the inner section is the nearest').not.toContain(
       variable('--eq-font-family', FRAUNCES),
     );
+  });
+
+  it('does not patch alone a child the section reached through another component that shares its root', async () => {
+    const page = new Page(() => column(new Theme(faced('Fraunces'), new Outer()), new Still()));
+    const container = mount(page);
+
+    const { lowered, patched, whole } = await pressAndCompare(page, container);
+
+    expect(
+      lowered,
+      'both components that share the root were reached, so the page lowered whole',
+    ).toBe(3);
+    expect(patched).toBe(whole);
+    const classes = scopeClasses(container);
+    expect(classes.filter((name) => name === 'eq-face-scope')).toHaveLength(1);
+    expect(classes).toContain(variable('--eq-font-family', NEWSREADER));
+    expect(classes).not.toContain(variable('--eq-font-family', FRAUNCES));
   });
 });
 
@@ -352,5 +376,65 @@ describe('a section measures in its faces', () => {
 
     document.documentElement.style.removeProperty('--eq-font-mono');
     expect(fonts).toEqual([`400 13px ${MONO_FALLBACK}`]);
+  });
+  it("measures a bridge drawn in a theme of its own in the page's faces, which it is drawn in", async () => {
+    const fonts: string[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      set font(value: string) {
+        fonts.push(value);
+      },
+      measureText: (text: string) => ({ width: text.length * 7 }),
+    } as unknown as CanvasRenderingContext2D);
+    await import('./runtime-exports');
+    const values = await import('./value-types');
+    const { VisualNodeComponent } = await import('./visual-node-component');
+    const { CodeBlock } = await import('./components/CodeBlock');
+    const { photonTheme: theme } = await import('./design-system.generated');
+    const brand = { ...theme, monoFamily: new values.FontFamily('Victor Mono') } as AppTheme;
+
+    const drawn = new VisualNodeComponent(
+      new CodeBlock('let x = 1;', 'csharp') as never,
+      brand,
+    ).render();
+
+    expect(
+      drawn.attributes['class'] ?? '',
+      'the lowering writes no scope for a bridge',
+    ).not.toContain('eq-face-scope');
+    expect(fonts.length).toBeGreaterThan(0);
+    for (const font of fonts)
+      expect(font, 'measured in the face it is drawn in').not.toContain('Victor Mono');
+  });
+
+  it("hands a plain owner's measurer the section's theme with the style it resolved", async () => {
+    await import('./runtime-exports');
+    const { lowerVisualNode } = await import('./lowering');
+    const vocabulary = await import('./vocabulary');
+    const values = await import('./value-types');
+    const { CodeBlock } = await import('./components/CodeBlock');
+    const { photonTheme: theme } = await import('./design-system.generated');
+    const section = { ...theme, monoFamily: new values.FontFamily('Victor Mono') } as AppTheme;
+    const asked: unknown[][] = [];
+    const owner = {
+      theme,
+      typeScale: 1,
+      density: 'comfortable',
+      measureText: (...args: unknown[]) => {
+        asked.push(args);
+        return 70;
+      },
+      monoAdvance: () => 7,
+    };
+
+    lowerVisualNode(new vocabulary.Theme(section, new CodeBlock('let x = 1;', 'csharp')) as never, {
+      textPrimary: theme.textPrimary,
+      componentContext: owner,
+    });
+
+    expect(asked.length).toBeGreaterThan(0);
+    for (const [, style, faces] of asked) {
+      expect((style as { family?: { name: string } }).family?.name).toBe('Victor Mono');
+      expect(faces, 'the faces the stack behind the family is read from').toBe(section);
+    }
   });
 });
