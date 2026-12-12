@@ -14,8 +14,10 @@ namespace eQuantic.UI.Web.Tests.Coverage;
 /// precedent the rule generalises. Flutter takes what the developer builds in each of those places, and a
 /// <c>ButtonStyle</c> beside it.
 /// <para>
-/// So this test reads every component of the catalog, and every item type a component takes (an option, a
-/// column, a destination), and names three things: a member that carries text (a <c>string</c>, a list of
+/// So this test reads every component of the catalog, every <see cref="Sliver"/> beside them (a sliver is no
+/// component, a protocol object a scroll view is composed of, and it takes a title, a leading slot and a style as
+/// a component does, #1558), and every item type either takes (an option, a column, a destination), and names
+/// three things: a member that carries text (a <c>string</c>, a list of
 /// them, or a delegate that answers one), a member that carries only a glyph (an <c>Icons</c>, an
 /// <c>IconGlyph</c>, an <c>Icon</c> node or an <c>IconButton</c>, alone or in a list), and a component without
 /// its own style (a constructor parameter <c>style</c> and a property <c>Style</c>, of one of the theme's slot
@@ -58,7 +60,7 @@ public class CatalogCustomizationTests
             catch (BadImageFormatException) { continue; }
             catch (FileLoadException) { continue; }
             if (assembly.GetReferencedAssemblies().Any(reference => reference.Name == vocabulary)
-                && Census.ComponentsOf(assembly).Any())
+                && Census.MeasuredOf(assembly).Any())
                 found.Add(assembly);
         }
 
@@ -69,7 +71,7 @@ public class CatalogCustomizationTests
     public void TheCatalog_TakesNoNewTextOrGlyph_AndEveryComponentItsOwnStyle()
     {
         var census = new Census(Catalog);
-        foreach (var component in Catalog.SelectMany(Census.ComponentsOf)) census.Measure(component);
+        foreach (var measured in Catalog.SelectMany(Census.MeasuredOf)) census.Measure(measured);
         census.Collisions.Should().BeEmpty("an entry names its type by its short name, so two measured types "
             + "of one name would share entries");
 
@@ -142,6 +144,11 @@ public class CatalogCustomizationTests
         Catalog.Select(assembly => assembly.GetName().Name).Should().Contain(
             ["eQuantic.UI.Components", "eQuantic.UI.Charts", "eQuantic.UI.Spreadsheets"]);
         Catalog.SelectMany(Census.ComponentsOf).Should().HaveCountGreaterThan(55);
+        Catalog.SelectMany(Census.SliversOf).Should().Contain(
+            [typeof(SliverAppBar), typeof(SliverList), typeof(SliverMainAxisGroup), typeof(SliverPersistentHeader)],
+            "the slivers of the catalog are read as its components are, so the set is derived and holds what it must");
+        Census.SliversOf(typeof(Sliver).Assembly).Should().NotContain(typeof(Sliver),
+            "the protocol's base is abstract and is no sliver an app draws");
         Census.SlotRecords.Should().Contain([typeof(ButtonTheme), typeof(InputTheme), typeof(MarkdownTheme)],
             "a style of the component's own is one of the theme's slot records, each with its Merge");
         Census.SlotRecords.Should().NotContain(typeof(DataPalette), "the data palette has no Merge to lay an "
@@ -172,6 +179,29 @@ public class CatalogCustomizationTests
         census.Entries["ProbeItem.Name  text"].Should().Be("ProbeItem", "an item's entry belongs to the item's type");
         census.Entries["ProbeMark.Glyph  glyph"].Should().Be("ProbeMark", "an item that carries only a glyph is an item");
         census.Owned.Should().BeEquivalentTo("Probe", "ProbeItem", "ProbeMark", "Unstyled", "InitStyled");
+    }
+
+    /// <summary>
+    /// A sliver that takes its title as a <c>string</c> is named, as a component that does is: the set the census
+    /// reads holds the slivers beside the components, derived by reflection from the public, non-abstract types
+    /// that are one. A sliver that takes its title, its leading slot and its actions as nodes, and its slot record
+    /// as <c>style</c>, is named for nothing; and one that takes no style is named for that, as a component is.
+    /// </summary>
+    [Fact]
+    public void ASliverThatTakesItsTitleAsAString_IsNamed_AsAComponentThatDoesIs()
+    {
+        var measured = Census.MeasuredOf(typeof(Probe).Assembly).ToList();
+        measured.Should().Contain([typeof(StringTitledSliver), typeof(NodeTitledSliver)],
+            "the census reads the slivers beside the components");
+        measured.Should().NotContain(typeof(Sliver));
+
+        var census = new Census([typeof(Probe).Assembly]);
+        foreach (var type in measured.Where(type => typeof(Sliver).IsAssignableFrom(type))) census.Measure(type);
+
+        census.Entries.Keys.Should().BeEquivalentTo(
+            "StringTitledSliver(title)  text", "StringTitledSliver(actions)  text", "StringTitledSliver.Subtitle  text",
+            "StringTitledSliver  style", "NodeTitledSliver  style");
+        census.Owned.Should().BeEquivalentTo("StringTitledSliver", "NodeTitledSliver");
     }
 
     /// <summary>A reason is decided from its first character: an issue that removes the entry, or
@@ -252,6 +282,21 @@ public class CatalogCustomizationTests
             return types.Where(type => type.IsPublic && !type.IsAbstract && typeof(UiComponent).IsAssignableFrom(type))
                 .OrderBy(type => type.FullName, StringComparer.Ordinal);
         }
+
+        /// <summary>The slivers a library ships: its visible (public, nested ones too), non-abstract types that derive from
+        /// <see cref="Sliver"/>, derived as the components are and never listed.</summary>
+        public static IEnumerable<Type> SliversOf(Assembly assembly)
+        {
+            Type[] types;
+            try { types = assembly.GetTypes(); }
+            catch (ReflectionTypeLoadException partial) { types = partial.Types.OfType<Type>().ToArray(); }
+            return types.Where(type => type.IsVisible && !type.IsAbstract && typeof(Sliver).IsAssignableFrom(type))
+                .OrderBy(type => type.FullName, StringComparer.Ordinal);
+        }
+
+        /// <summary>What the census reads of a library: its components, then its slivers.</summary>
+        public static IEnumerable<Type> MeasuredOf(Assembly assembly) =>
+            ComponentsOf(assembly).Concat(SliversOf(assembly));
 
         public void Measure(Type component)
         {
@@ -523,6 +568,36 @@ public class CatalogCustomizationTests
         public ButtonTheme? Style { get; init; }
 
         public override VisualNode Build(ComponentContext context) => Child;
+    }
+
+    /// <summary>A sliver that takes its title as text, its actions as text and a subtitle as text: each is named.</summary>
+    public sealed class StringTitledSliver(string title, IReadOnlyList<string> actions) : Sliver
+    {
+        public string Title { get; } = title;
+
+        public IReadOnlyList<string> Actions { get; } = actions;
+
+        public string? Subtitle { get; init; }
+
+        public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context) => new(0, 0);
+
+        public override VisualNode Build(SliverConstraints constraints, SliverContext context) => new Text(Title);
+    }
+
+    /// <summary>A sliver that takes its title as a node and its slot record as <c>style</c>: named for nothing but
+    /// the style it lacks.</summary>
+    public sealed class NodeTitledSliver(VisualNode title, VisualNode? leading = null,
+        IReadOnlyList<VisualNode>? actions = null) : Sliver
+    {
+        public VisualNode Title { get; } = title;
+
+        public VisualNode? Leading { get; } = leading;
+
+        public IReadOnlyList<VisualNode>? Actions { get; } = actions;
+
+        public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context) => new(0, 0);
+
+        public override VisualNode Build(SliverConstraints constraints, SliverContext context) => Title;
     }
 
     public sealed class Unstyled(VisualNode child) : StatelessComponent
