@@ -14,14 +14,16 @@ export class CultureSwitcher extends StatelessComponent {
     declare icon: any;
     declare onChanged: ((string: string) => void) | null;
 
-    constructor(options?: any, style: any = null, props?: any) {
+    constructor(options?: any, style: any = null, icon: any = null, props?: any) {
         super();
         if (options !== undefined) this.options = options;
         if (style !== undefined) this.style = style;
+        if (icon !== undefined) this.icon = icon;
         if (this.size === undefined) this.size = 'small';
         if (this.shape === undefined) this.shape = 'auto';
         this.options = options;
         this.style = style;
+        this.icon = icon;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -49,7 +51,7 @@ export class CultureSwitcher extends StatelessComponent {
         }
         let chosen = $eq.collections.item(this.options, selected);
         let code: any; 
-        return new Menu(new Button(VisualNode.fromString((($0) => (($0 != null && $0.length > 0) && (code = $0, true)))(chosen.short) ? code : chosen.label), 'ghost', this.size, null, null, { leading: this.icon }), items, (index: number) => this.switch(controller, index));
+        return new Menu(new Button(VisualNode.fromString((($0) => (($0 != null && $0.length > 0) && (code = $0, true)))(chosen.short) ? code : chosen.label), 'ghost', this.size, null, null, this.icon), items, (index: number) => this.switch(controller, index));
     }
 
     switch(controller: any, index: number) {

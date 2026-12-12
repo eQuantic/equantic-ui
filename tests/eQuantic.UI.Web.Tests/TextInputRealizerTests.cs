@@ -147,7 +147,7 @@ public class TextInputRealizerTests
     public void TextInput_AtRest_CarriesTheB9Frame()
     {
         var node = Render(new TextInput("", title: "Email", placeholder: "you@company.com",
-            helper: "We never share it.", leading: Icons.Mail));
+            helper: "We never share it.", leading: new Icon(Icons.Mail)));
 
         var container = Find(node, n =>
             n.Tag == "div" && n.Attributes.TryGetValue("style", out var s) && s!.Contains("border:"))!;

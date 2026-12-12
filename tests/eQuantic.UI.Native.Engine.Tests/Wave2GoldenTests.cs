@@ -24,7 +24,7 @@ public class Wave2GoldenTests
 
         var iconRow = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
         iconRow.Add(new IconButton(new Icon(Icons.Search), "Search"));
-        iconRow.Add(new IconButton(new Icon(Icons.Heart), "Favorite", IconButtonKind.Tonal) { Selected = true, SelectedGlyph = new Icon(Icons.HeartFilled) });
+        iconRow.Add(new IconButton(new Icon(Icons.Heart), "Favorite", IconButtonKind.Tonal, selectedIcon: new Icon(Icons.HeartFilled)) { Selected = true });
         iconRow.Add(new IconButton(new Icon(Icons.Mail), "Mail", IconButtonKind.Filled));
         iconRow.Add(new IconButton(new Icon(Icons.Close), "Close", IconButtonKind.Outline));
         column.Add(iconRow);

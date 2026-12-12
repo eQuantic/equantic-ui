@@ -1,10 +1,10 @@
-import { $IconsValue, $VariantValue, Box, BoxStyle, BuildContext, Column, ContentStyle, Draggable, Icon, IconGlyph, ListTheme, Positioned, Pressable, SizeValue, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
+import { $VariantValue, Box, BoxStyle, BuildContext, Column, ContentStyle, Draggable, ListTheme, Positioned, Pressable, SizeValue, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
 
 export class SwipeableRow extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.SwipeableRow';
     declare child: VisualNode;
     declare actionTitle: VisualNode;
-    declare actionIcon: $IconsValue;
+    declare actionIcon: VisualNode;
     declare onAction: (() => void) | null;
     declare actionVariant: $VariantValue;
     declare open: boolean;
@@ -18,7 +18,6 @@ export class SwipeableRow extends StatelessComponent {
         if (actionIcon !== undefined) this.actionIcon = actionIcon;
         if (onAction !== undefined) this.onAction = onAction;
         if (style !== undefined) this.style = style;
-        if (this.actionIcon === undefined) this.actionIcon = 'search';
         if (this.actionVariant === undefined) this.actionVariant = 'destructive';
         if (this.open === undefined) this.open = false;
         this.child = child;
@@ -35,7 +34,7 @@ export class SwipeableRow extends StatelessComponent {
         let slot = ListTheme.merge(theme.list, this.style);
         let actionWidth = slot?.swipeActionWidth ?? 96;
         let actionContent = new Column(slot?.swipeActionGap ?? 3, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'center', cross: 'center' });
-        actionContent.add(new Icon(IconGlyph.fromIcons(this.actionIcon), slot?.swipeIconSize ?? 20, colors.onBase));
+        actionContent.add(new Box(new BoxStyle({ foreground: colors.onBase, content: new ContentStyle({ iconSize: slot?.swipeIconSize ?? 20 }) }), this.actionIcon));
         actionContent.add(new Box(new BoxStyle({ foreground: colors.onBase, content: new ContentStyle({ role: 'caption', maxLines: 1 }) }), this.actionTitle));
         let action = new Pressable(new Box(new BoxStyle({ width: actionWidth, height: SizeValue.fill, background: colors.base }), actionContent), this.onAction);
         let surface = new Box(new BoxStyle({ width: SizeValue.fill, background: slot?.swipeSurface ?? theme.surface }), this.child);
