@@ -10,7 +10,10 @@
   section's own element with no element added, by the server and by the runtime alike, so they survive hydration
   and a component re-rendered alone; a family that ships files is declared by the page that uses it, in the head of
   the served page and in the document by the runtime; a component measures in the face it draws in; and a section
-  that names the app's own faces writes nothing. The merge of a role, a node and a theme takes the faces apart from
+  that names the app's own faces writes nothing. A bridge drawn in a theme of its own
+  (`new VisualNodeComponent(node, brand)`) is a themed subtree on the web, as it is on Photon: where its theme's
+  faces differ from the page's, its root carries them and its text is set and measured in them, and a bridge with
+  no theme of its own is drawn in the page's theme. The merge of a role, a node and a theme takes the faces apart from
   the role (`EffectiveTypeStyle.Resolve`, breaking in preview). A section's role sizes and default colours still
   follow the app's theme, and a component re-rendered alone loses a section's `dir`, which is
   [#2309](https://github.com/eQuantic/equantic-ui/issues/2309). Proposed and archived through OpenSpec
