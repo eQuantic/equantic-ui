@@ -10,6 +10,7 @@ namespace eQuantic.UI.Testing.Tests;
 /// that hands the browser a theme the runtime does not carry, which it skipped, so the page hydrated with Photon's
 /// colours where the server drew the app's.
 /// </summary>
+[Collection(nameof(HydrationSiteDrawsCollection))]
 public class LinkedShellHydrationTests(TintedHydrationSiteFactory site) : IClassFixture<TintedHydrationSiteFactory>
 {
     [Fact]
