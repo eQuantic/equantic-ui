@@ -60,6 +60,7 @@ export interface MotionSpecValue {
 // Re-exported so every importer of './nodes' keeps the name it always had, and IMPORTED because a
 // re-export alone does not bring a name into this module's own scope.
 import type {
+  AnimationRepeatValue,
   BoxAreaValue,
   CrossAlignValue,
   ImageFitValue,
@@ -81,6 +82,7 @@ import type {
   VectorPaintKindValue,
 } from './enums.generated';
 import type { NodeKind } from './node-kinds.generated';
+import type { ValueAnimation } from './components/ValueAnimation';
 import type { SortableTheme } from './theme-slots';
 
 export type { NodeKind } from './node-kinds.generated';
@@ -226,6 +228,25 @@ export interface AdaptiveNodeValue {
   /** Custom thresholds in dp (default 600/840) — a design that switches elsewhere brings its own. */
   mediumFrom?: number;
   expandedFrom?: number;
+}
+
+/**
+ * Wire shape of the C# `AnimatedBuilder` (#1559): a child built from a value that moves. `start` and `update` hand
+ * the node's run (the transpiled `ValueAnimation`, which both targets follow) what the node holds.
+ */
+export interface AnimatedBuilderValue {
+  nodeKind: 'animatedBuilder';
+  key?: string | null;
+  value: number;
+  builder: (value: number) => VisualNodeValue;
+  motion: MotionSpecValue;
+  from: number | null;
+  repeat: AnimationRepeatValue;
+  onEnd: (() => void) | null;
+  /** The value the node appears at: what the server draws and the first frame hands the builder. */
+  readonly arrivalValue: number;
+  start(reduced: boolean, nowMs: number): ValueAnimation;
+  update(animation: ValueAnimation, reduced: boolean, nowMs: number): void;
 }
 
 /** Wire shape of the C# `LayoutBuilder` (#1555): a child built for the room its box has, which the

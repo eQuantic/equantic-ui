@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "ValueAnimation.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Motion/ValueAnimation.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;;IAgBA;QAGwB;QACL;QACF;QAmBb;QAGA;QAGA;QAGA;QAjBI;QACA;QACA;QACA;QACA;QAAA,4BAAuB;;;IAjBP;IACL;IACF;IAmBb;IAGA;IAGA;IAGA;;IAOA;QAGI;QACA;QACA,sDAA0C;QAC1C;QACA;QACA;QACA;;;IAIJ;QAEI;QAAA,kCAAyB;QACzB;QACA;;;IAIJ;QAEI;QAAA,kCAAyB;QACzB;QACA;;;IAIJ;QAAsC;QAAA;;;IAMtC;QAEI,4CAAkC;QAClC;QACA;QACA;;;IAGJ;QAEI;QACA;YAGI;YACA;YACA;;QAGJ;YAEI;YACA;YACA;;QAGJ;QACA;;;IAGJ;QAAwC;;;IAzG5C"
+}

@@ -18,6 +18,14 @@ export class WebFrameTicker {
   private handle: number | null = null;
   private readonly start = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
+  /**
+   * The frame clock's time now, in the milliseconds a tick carries: what a subscriber that starts a run between
+   * two frames reads, so its run and the frames that follow count from the same origin.
+   */
+  now(): number {
+    return (typeof performance !== 'undefined' ? performance.now() : Date.now()) - this.start;
+  }
+
   onFrame(onFrame: (tick: FrameTick) => void): { dispose(): void } {
     const subscriber: Subscriber = { onFrame, lastMs: null };
     this.subscribers.add(subscriber);

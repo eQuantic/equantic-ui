@@ -21,6 +21,8 @@ export type AnchorPanelRoleValue = 'none' | 'menu' | 'listbox' | 'dialog';
 export type AnchorPlacementValue =
   'bottomStart' | 'bottomEnd' | 'topStart' | 'topEnd' | 'bottomCenter' | 'topCenter';
 
+export type AnimationRepeatValue = 'none' | 'restart' | 'reverse';
+
 export type AppIconUseValue = 'launcher' | 'small';
 
 export type AppLifecycleStateValue = 'detached' | 'resumed' | 'inactive' | 'hidden' | 'paused';
@@ -278,6 +280,7 @@ export type {
     AlignmentValue as $AlignmentValue,
     AnchorPanelRoleValue as $AnchorPanelRoleValue,
     AnchorPlacementValue as $AnchorPlacementValue,
+    AnimationRepeatValue as $AnimationRepeatValue,
     AppIconUseValue as $AppIconUseValue,
     AppLifecycleStateValue as $AppLifecycleStateValue,
     BiometricResultValue as $BiometricResultValue,

@@ -291,6 +291,30 @@ function relowerRecord(record: LoweredRecord, frame: ElementFrame): HtmlNode | n
   }
 }
 
+/** What a node was lowered with, kept by a node that lowers something of its own again between renders. */
+export type LoweringStand = LoweringInputs;
+
+/** The stand the walk is at now, for `lowerAgain`: the context (without its frame), the axis, the path and the ambients. */
+export function standAt(context: LoweringContext, horizontalAxis: boolean | null, path: string): LoweringStand {
+  return inputsOf(context, horizontalAxis, path);
+}
+
+/**
+ * Lowers `node` again where `stand` was, in `frame`, outside any render: a node that moves a subtree of its own on a
+ * frame of the browser's, without a build of the component above it, lowers what it built so, and the caller
+ * reconciles the result (the C# twin has no such door: the server draws once).
+ */
+export function lowerAgain(stand: LoweringStand, frame: ElementFrame, node: VisualNodeValue, path: string): HtmlNode | null {
+  const outer = walkAmbients();
+  setWalkAmbients(stand.ambients);
+  try {
+    const context: LoweringContext = { ...stand.context, frame };
+    return runLoweringWalk(() => inPartsWalk(() => lowerNode(node, context, stand.horizontalAxis, path)));
+  } finally {
+    setWalkAmbients(outer);
+  }
+}
+
 // Registered here rather than imported by the page bases: see `setRootLowering`.
 setRootLowering((node) => lowerVisualNode(node, ambientLoweringContext()));
 

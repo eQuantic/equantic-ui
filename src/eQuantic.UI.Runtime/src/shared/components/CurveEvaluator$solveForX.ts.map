@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CurveEvaluator$solveForX.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Motion/CurveEvaluator.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA0EI;IAEI;IAEA;QAEI;QACA,qDAAuC;QACvC;QACA,gDAAkC;QAClC;;IAIJ;IAAA;IACA;IACA;QAEI;QACA,iEAAsC;QACtC,eAAe,cAAc;QAC7B;;IAEJ"
+}

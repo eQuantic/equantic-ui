@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CurveEvaluator$slope.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Motion/CurveEvaluator.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA0DI;IAEI,oBAAoB;IACpB,oDAAkD;IAElD;IACA;IACA;QAEI;QACA;;IAEJ"
+}

@@ -86,6 +86,22 @@ internal sealed partial class WebLoweringVisitor
         return wrapper;
     }
     /// <summary>
+    /// A value that moves (#1559): a wrapper that draws no box around the child built for the value the node appears
+    /// at, which the runtime keeps in step with the value by lowering the builder's answer again on each frame and
+    /// reconciling it under this element. The wrapper is always written, even around nothing, so a child that comes
+    /// and goes has an element to come and go in. The runtime stamps the marker it finds the wrapper by, as the
+    /// in-view observer's is stamped, so hydration is an attribute diff.
+    /// </summary>
+    private HtmlElement LowerAnimated(AnimatedBuilder node, bool? horizontalAxis)
+    {
+        var built = node.Builder(node.ArrivalValue);
+        var shown = _frame?.Show(node, built) ?? built;
+        var wrapper = new RealizedElement("div") { Style = new HtmlStyle { Display = Display.Contents } };
+        if (Lower(shown, horizontalAxis, LoweringPath.Child) is { } child) wrapper.Children.Add(child);
+        return wrapper;
+    }
+
+    /// <summary>
     /// Spec S8: the binding is MARKED on the child's root (<c>data-eq-shortcut</c>) and the runtime's
     /// window controller dispatches to it — SSR has no key events, so the marker is the whole
     /// server-side contract (and it keeps the SSR/hydration DOM identical to the TS lowering).
@@ -510,6 +526,8 @@ internal sealed partial class WebLoweringVisitor
         OpacityMask opacityMask => CapsAt(opacityMask.Child),
         InFlow inFlow => CapsAt(inFlow.Child),
         InView inView => CapsAt(inView.Child),
+        // A value that moves draws no box of its own: the cap is its child's, as the TypeScript `capsAt` walks it.
+        AnimatedBuilder animated => CapsAt(animated.Builder(animated.ArrivalValue)),
         // A value for a subtree draws nothing of its own, as the TypeScript `capsAt` walks it.
         InheritedComponent inherited => CapsAt(inherited.Child),
         _ => SizeValue.Hug,

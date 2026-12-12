@@ -2,6 +2,7 @@
   "entries": {
     "Accordion": "Accordion",
     "AccordionItem": "AccordionItem",
+    "AnimatedBuilder": "animated-builder-node",
     "AppBar": "AppBar",
     "Avatar": "Avatar",
     "Badge": "Badge",
@@ -212,6 +213,17 @@
     "CultureSwitcher": "CultureSwitcher",
     "CurlyBraceLanguage": "eQuantic.UI.Code",
     "Currency": "Currency",
+    "CurveEvaluator$bezier": "CurveEvaluator",
+    "CurveEvaluator$bezierSlope": "CurveEvaluator",
+    "CurveEvaluator$bisectionIterations": "CurveEvaluator",
+    "CurveEvaluator$ease": "CurveEvaluator",
+    "CurveEvaluator$newtonIterations": "CurveEvaluator",
+    "CurveEvaluator$newtonMinSlope": "CurveEvaluator",
+    "CurveEvaluator$precision": "CurveEvaluator",
+    "CurveEvaluator$slope": "CurveEvaluator",
+    "CurveEvaluator$slopeStep": "CurveEvaluator",
+    "CurveEvaluator$solveForX": "CurveEvaluator",
+    "CurveSimulation": "CurveSimulation",
     "CustomMultiChildLayout": "custom-layout-nodes",
     "CustomScrollView": "CustomScrollView",
     "CustomSingleChildLayout": "custom-layout-nodes",
@@ -417,6 +429,7 @@
     "SheetValue": "eQuantic.UI.Sheet",
     "SheetValueReader": "eQuantic.UI.Sheet",
     "SheetWrite": "eQuantic.UI.Sheet",
+    "Simulation": "Simulation",
     "Skeleton": "Skeleton",
     "Slider": "Slider",
     "Sliver": "Sliver",
@@ -484,6 +497,7 @@
     "UI$adaptiveNode": "UI",
     "UI$adjustable": "UI",
     "UI$anchored": "UI",
+    "UI$animatedBuilder": "animated-builder-node",
     "UI$appBar": "AppBar",
     "UI$avatar": "Avatar",
     "UI$badge": "Badge",
@@ -601,6 +615,7 @@
     "UI$webFrame": "web-frame-node",
     "UiThread$run": "eQuantic.UI.Code",
     "UniformTableSpans": "UniformTableSpans",
+    "ValueAnimation": "ValueAnimation",
     "ValueAxis": "ValueAxis",
     "ValueScale$fixed": "ValueTicks",
     "ValueScale$nice": "ValueTicks",
@@ -630,6 +645,13 @@
     "NodeElement"
   ],
   "owners": [
+    {
+      "module": "shared/animated-builder-node",
+      "entry": "animated-builder-node",
+      "exports": [
+        "AnimatedBuilder"
+      ]
+    },
     {
       "module": "shared/camera-preview-node",
       "entry": "camera-preview-node",

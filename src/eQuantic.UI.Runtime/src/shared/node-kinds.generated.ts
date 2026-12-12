@@ -11,14 +11,14 @@
  */
 
 export const NODE_KINDS = [
-  'adaptive', 'adjustable', 'anchored', 'box', 'cameraPreview', 'canvas', 'codeSurface', 'column',
-  'contextTarget', 'customMultiChildLayout', 'customSingleChildLayout', 'descriptionPart',
-  'dragDismiss', 'dragItem', 'draggable', 'drawing', 'dropTarget', 'dropZone', 'excludeSemantics',
-  'flexible', 'grid', 'group', 'hoverable', 'icon', 'image', 'inFlow', 'inView', 'labelPart',
-  'layoutBuilder', 'layoutId', 'link', 'listener', 'liveRegion', 'loopMotion', 'mergeSemantics',
-  'navigable', 'opacityMask', 'overlay', 'pinned', 'positioned', 'presence', 'pressable',
-  'progress', 'rawGestureDetector', 'row', 'safeArea', 'scrollView', 'semantics', 'sheetSurface',
-  'shortcut', 'simulated', 'sortable', 'sortableItem', 'spacer', 'spinner', 'stack',
+  'adaptive', 'adjustable', 'anchored', 'animatedBuilder', 'box', 'cameraPreview', 'canvas',
+  'codeSurface', 'column', 'contextTarget', 'customMultiChildLayout', 'customSingleChildLayout',
+  'descriptionPart', 'dragDismiss', 'dragItem', 'draggable', 'drawing', 'dropTarget', 'dropZone',
+  'excludeSemantics', 'flexible', 'grid', 'group', 'hoverable', 'icon', 'image', 'inFlow', 'inView',
+  'labelPart', 'layoutBuilder', 'layoutId', 'link', 'listener', 'liveRegion', 'loopMotion',
+  'mergeSemantics', 'navigable', 'opacityMask', 'overlay', 'pinned', 'positioned', 'presence',
+  'pressable', 'progress', 'rawGestureDetector', 'row', 'safeArea', 'scrollView', 'semantics',
+  'sheetSurface', 'shortcut', 'simulated', 'sortable', 'sortableItem', 'spacer', 'spinner', 'stack',
   'tableViewCell', 'tableViewport', 'text', 'textEntry', 'vector', 'webFrame', 'component',
   'inherited',
 ] as const;

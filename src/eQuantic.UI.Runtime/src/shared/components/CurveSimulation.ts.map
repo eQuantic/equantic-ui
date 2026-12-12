@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CurveSimulation.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Motion/CurveSimulation.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;;;IAWA;;QAkBI;QAEA;QAEA;QAEA;QAEA;QAfI;QACA;QACA;QACA;QACA;;;IAGJ;IAEA;IAEA;IAEA;IAEA;;IAEA;QAEI,0BAAqB;QACrB,8DAAiE;QACjE;;;IAGJ;QAEI,0BAAqB;QACrB,8DAAiE;QACjE;QACA;QACA;;;IAGJ;QACI;;;IAGJ;QAEI;QACA,gBAAgB;QAChB,4BAAoC;QACpC;QACA;QACA;;;IAIJ;QACI;;;IA5DR"
+}

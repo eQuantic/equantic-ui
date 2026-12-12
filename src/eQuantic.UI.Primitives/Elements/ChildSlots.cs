@@ -36,6 +36,9 @@ internal static class ChildSlots
         // the SAME slot it holds beside the others (#1783).
         "adaptive" => everyArm ? EveryArm((AdaptiveNode)node) : OneArm((AdaptiveNode)node, windowWidth),
         "adjustable" => NodeSlots.One(((Adjustable)node).Child),
+        // The child is what the builder answers for the value the node has at a frame, which only the realizer
+        // knows (#1559): the slot is built when the realizer shows it, as a layout builder's is.
+        "animatedBuilder" => NodeSlots.WithDeferred(NodeSlots.One(null), 0),
         // The panel is not a child of the anchor: the realizer shows it in a layer of its own, made when
         // the anchored node is painted and only while it is open, so that slot is built when it is shown.
         "anchored" => NodeSlots.WithDeferred(NodeSlots.Two(((Anchored)node).Anchor, null), 1),

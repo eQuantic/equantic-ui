@@ -319,11 +319,10 @@ internal sealed partial class WebLoweringVisitor(
     public HtmlElement? Visit(LayoutBuilder builder, bool? horizontalAxis) => LowerBox(UnbuiltBuilder);
 
     /// <summary>
-    /// A value that moves (#1559): the server draws the child built for the value the node appears at, and the
-    /// browser adopts it and moves on from there.
+    /// A value that moves (#1559): the server draws the child built for the value the node appears at, in a
+    /// wrapper that draws no box, and the browser adopts it and moves on from there.
     /// </summary>
-    public HtmlElement? Visit(AnimatedBuilder node, bool? horizontalAxis) =>
-        Lower(node.Builder(node.ArrivalValue), horizontalAxis, LoweringPath.Child);
+    public HtmlElement? Visit(AnimatedBuilder node, bool? horizontalAxis) => LowerAnimated(node, horizontalAxis);
 
     /// <summary>A builder's box with nothing built in it: a box that fills on both axes.</summary>
     private static readonly Box UnbuiltBuilder = new(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill });
@@ -534,6 +533,9 @@ internal sealed partial class WebLoweringVisitor(
         LayoutBuilder => (true, true),
         // A custom layout takes its room as a builder does.
         CustomMultiChildLayout or CustomSingleChildLayout => (true, true),
+        // A value that moves draws no box of its own and takes the size of what it built, as Photon lays it out:
+        // it asks for the fill of the child it appears with.
+        AnimatedBuilder animated => Fills(animated.Builder(animated.ArrivalValue)),
         // Every wrapper the vocabulary calls layout-transparent, by its one rule rather than a list.
         // A wrapper missing from a list does not fail — it answers (false, false), which reads as
         // "the child does not fill" and is indistinguishable from the truth until a child actually
