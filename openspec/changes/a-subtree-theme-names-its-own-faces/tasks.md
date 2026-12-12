@@ -98,9 +98,9 @@ case.
 
 ## 4. Measurement on the web
 
-- [ ] 4.1 `ComponentContext.measureText` and `monoAdvance` (`photon-context.ts`): the twin of 2.2. Resolve
+- [x] 4.1 `ComponentContext.measureText` and `monoAdvance` (`photon-context.ts`): the twin of 2.2. Resolve
   against `this.theme`, then measure through the owner's measurer without resolving again.
-- [ ] 4.2 `measurePhotonText(text, style, typeScale, faces)`: the stack behind a named family, and the whole
+- [x] 4.2 `measurePhotonText(text, style, typeScale, faces)`: the stack behind a named family, and the whole
   stack when none is named, is the `:root` value the document declares when `faces` is the active theme (as
   today, so an app's own `:root` override is still measured), and `faceVariable(faces…)` otherwise.
   `dependOnFamily` follows `faces`. The plain-literal context in `core/component.ts` passes the active theme.

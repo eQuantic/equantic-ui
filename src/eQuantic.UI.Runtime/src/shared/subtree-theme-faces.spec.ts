@@ -23,6 +23,7 @@ const nextFrame = () =>
 const FRAUNCES = '"Fraunces", system-ui, -apple-system, sans-serif';
 const NEWSREADER = '"Newsreader", system-ui, -apple-system, sans-serif';
 const VICTOR_MONO = '"Victor Mono", ui-monospace, \'SFMono-Regular\', Menlo, Consolas, monospace';
+const MONO_FALLBACK = "ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace";
 
 /** The atomic class one face variable's declaration is drawn by, as both producers hash it. */
 const variable = (name: string, value: string) => atomicClass(declarationFor(name, value));
@@ -325,5 +326,31 @@ describe('a section measures in its faces', () => {
     expect(fonts.length, 'the block measured its gutter and its column').toBeGreaterThan(0);
     for (const font of fonts)
       expect(font, 'measured in the code face').toMatch(/px "Victor Mono", /);
+  });
+  it("measures a section that names no code face in the platform's, under a page whose theme names one", async () => {
+    const fonts: string[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      set font(value: string) {
+        fonts.push(value);
+      },
+      measureText: (text: string) => ({ width: text.length * 7 }),
+    } as unknown as CanvasRenderingContext2D);
+    const { measurePhotonText, setPhotonTheme } = await import('./photon-context');
+    const values = await import('./value-types');
+    const { photonTheme: theme } = await import('./design-system.generated');
+    setPhotonTheme({ ...theme, monoFamily: new values.FontFamily('Probe Mono') } as AppTheme);
+    // What the page's theme stylesheet declares for its code face on `:root`.
+    document.documentElement.style.setProperty('--eq-font-mono', `"Probe Mono", ${MONO_FALLBACK}`);
+    const plain = { ...theme, textFamily: undefined, monoFamily: undefined } as AppTheme;
+
+    measurePhotonText(
+      'let x = 1;',
+      { size: 13, lineHeight: 20, weight: 'regular', tracking: 0, mono: true },
+      1,
+      plain,
+    );
+
+    document.documentElement.style.removeProperty('--eq-font-mono');
+    expect(fonts).toEqual([`400 13px ${MONO_FALLBACK}`]);
   });
 });
