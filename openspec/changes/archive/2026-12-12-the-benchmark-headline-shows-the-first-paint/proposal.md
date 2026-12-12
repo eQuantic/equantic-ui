@@ -5,11 +5,11 @@ headline this change widens.
 
 ## Why
 
-The site's benchmarks page opened with "Less to download. A sooner first click." above two cards where Blazor Server
-is marked best on both. The claim holds only against Blazor WebAssembly. The one figure of the cold load that
-eQuantic.UI wins in all three columns is its first paint, and the headline left it out. The first paint is measured on
-the same cold loads of `/` as the headline's two figures, and the method declares it under the same measure ("Time to
-the first working click ... plus FCP and LCP"), so it is not a figure picked after the run.
+The site's benchmarks page opened with "Less to download. A sooner first click." above two cards where Blazor Server is
+marked best on both. The claim holds only against Blazor WebAssembly. What eQuantic.UI wins of the cold load in all
+three columns is its first paint, with the largest paint that equals it in this run, and the headline left both out. The
+first paint is measured on the same cold loads of `/` as the headline's two figures, and the method declares it under
+the same measure ("Time to the first working click ... plus FCP and LCP"), so it is not a figure picked after the run.
 
 ## What Changes
 
