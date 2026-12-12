@@ -68,12 +68,16 @@ public class ServedRuntimeIsABuildOutputTests
     {
         var root = Repository.Root();
 
-        var tracked = Git(root, "ls-files", "--", WebRoot)
+        // Nothing under the Server's wwwroot is written by hand: every script and map there is a bundle,
+        // a module or a chunk of the runtime, whatever it is named.
+        var listed = ChildProcess.Git(["ls-files", "--", WebRoot], TimeSpan.FromMinutes(1), root);
+        listed.ExitCode.Should().Be(0, "an answer git failed to give is not an empty one: {0}", listed.Error);
+        var tracked = listed.Output
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Where(path => Path.GetFileName(path).StartsWith("runtime", StringComparison.Ordinal) || path.EndsWith(".map", StringComparison.Ordinal))
+            .Where(path => path.EndsWith(".js", StringComparison.Ordinal) || path.EndsWith(".map", StringComparison.Ordinal))
             .ToList();
         tracked.Should().BeEmpty(
-            "a bundle or a map under the Server's wwwroot is a build output wherever it stands, and #2267 committed the earlier layout's four while the folder's question passed (#2277)");
+            "a script or a map under the Server's wwwroot is a build output wherever it stands, and #2267 committed the earlier layout's four while the folder's question passed (#2277)");
 
         Git(root, ["check-ignore", "--", .. EarlierLayout]).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Should().BeEquivalentTo(EarlierLayout, ".gitignore keeps the earlier layout's bundles out of a `git add .` too");
