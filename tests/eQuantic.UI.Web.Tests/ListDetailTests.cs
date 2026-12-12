@@ -186,11 +186,9 @@ public class ListDetailTests
             return probe;
         }
 
-        WebRealizer.Lower(new ListDetail(Inbox, chosen ? () => new Text("The message body") : null)
-        {
-            ListTitle = () => Track(listTitles, "Inbox"),
-            Title = () => Track(detailTitles, "Message detail"),
-        }, Theme).Render();
+        WebRealizer.Lower(new ListDetail(Inbox, chosen ? () => new Text("The message body") : null,
+            listTitle: () => Track(listTitles, "Inbox"),
+            title: () => Track(detailTitles, "Message detail")), Theme).Render();
 
         listTitles.Concat(detailTitles).Should().OnlyContain(probe => probe.Builds == 1,
             "each shape mounts its own title, and mounts it once");
@@ -208,10 +206,8 @@ public class ListDetailTests
     [Fact]
     public void ATitleOfTheAppsOwn_IsTheBarsTitle_AndItsHeading_InEachShape()
     {
-        var html = Render(new ListDetail(Inbox)
-        {
-            ListTitle = () => new Row(gap: Space.S1) { new Icon(Icons.Mail), new Text("Inbox") },
-        });
+        var html = Render(new ListDetail(Inbox,
+            listTitle: () => new Row(gap: Space.S1) { new Icon(Icons.Mail), new Text("Inbox") }));
 
         var headings = Walk(html).Where(node => node.Attributes.GetValueOrDefault("role") == "heading").ToList();
 
@@ -227,7 +223,7 @@ public class ListDetailTests
     [Fact]
     public void AStringTitle_ThroughItsBuilder_IsAnH1_InEachShape()
     {
-        var html = Render(new ListDetail(Inbox) { ListTitle = () => "Inbox" });
+        var html = Render(new ListDetail(Inbox, listTitle: () => "Inbox"));
 
         var headings = Walk(html).Where(node => node.Tag == "h1").ToList();
 

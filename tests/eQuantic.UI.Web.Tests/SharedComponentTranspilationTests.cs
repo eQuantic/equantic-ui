@@ -910,10 +910,7 @@ public class SharedComponentTranspilationTests
             public class InboxPage : StatelessComponent
             {
                 public override IComponent Build(RenderContext context) =>
-                    new VisualNodeComponent(new ListDetail(() => new Text("The list"))
-                    {
-                        ListTitle = () => "Inbox",
-                    });
+                    new VisualNodeComponent(new ListDetail(() => new Text("The list"), listTitle: () => "Inbox"));
             }
             """, "InboxPage.cs");
 

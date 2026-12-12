@@ -141,7 +141,7 @@ public class ListDetailTests
             return probe;
         }
 
-        var texts = TextsAt(new ListDetail(Inbox) { ListTitle = NewTitle }, width);
+        var texts = TextsAt(new ListDetail(Inbox, listTitle: NewTitle), width);
 
         texts.Should().Contain("Inbox");
         titles.Should().HaveCount(2, "nothing is chosen, so both shapes show the list's bar, and each builds its title");
@@ -154,10 +154,9 @@ public class ListDetailTests
     [Fact]
     public void ATitleOfTheAppsOwn_IsTheScreensOneHeading()
     {
-        var host = new PhotonHost(new ListDetail(Inbox)
-        {
-            ListTitle = () => new Row(gap: Space.S1) { new Icon(Icons.Mail), new Text("Inbox") },
-        }, PhotonTheme.Instance, ThemeMode.Light, 390, 700);
+        var host = new PhotonHost(new ListDetail(Inbox,
+            listTitle: () => new Row(gap: Space.S1) { new Icon(Icons.Mail), new Text("Inbox") }),
+            PhotonTheme.Instance, ThemeMode.Light, 390, 700);
         host.RenderFrame(new DisplayListBuilder());
 
         var heading = host.Semantics().Where(node => node.HeadingLevel > 0).Should().ContainSingle().Subject;
@@ -169,7 +168,7 @@ public class ListDetailTests
     [Fact]
     public void AStringTitle_ThroughItsBuilder_IsTheScreensOneHeading()
     {
-        var host = new PhotonHost(new ListDetail(Inbox) { ListTitle = () => "Inbox" },
+        var host = new PhotonHost(new ListDetail(Inbox, listTitle: () => "Inbox"),
             PhotonTheme.Instance, ThemeMode.Light, 390, 700);
         host.RenderFrame(new DisplayListBuilder());
 
