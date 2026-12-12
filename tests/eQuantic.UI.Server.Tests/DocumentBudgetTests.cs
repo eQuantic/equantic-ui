@@ -24,9 +24,9 @@ namespace eQuantic.UI.Server.Tests;
 /// which the sample supports, so the culture of the machine running the test does not decide its size.
 /// </para>
 /// <para>
-/// Each route is asked for as a browser's first visit, with no cookie, so the record holds the shell's stylesheet that
-/// document carries (#2298) and everything a later page carries besides it: a later page's document is the same less the
-/// sheet, which it links, and <c>FirstPaintTests</c> holds that.
+/// The sample keeps the default, so every document carries the shell's stylesheet (#2298) and each record holds it. An app
+/// that links it (<c>UseLinkedShellStylesheet</c>) is sent a later page's document without it, which <c>FirstPaintTests</c>
+/// holds.
 /// </para>
 /// </summary>
 public class DocumentBudgetTests(DashboardSite site, ITestOutputHelper output) : IClassFixture<DashboardSite>

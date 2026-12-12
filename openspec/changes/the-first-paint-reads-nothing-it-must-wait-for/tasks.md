@@ -21,7 +21,7 @@
 
 ## 3. Proved against the real thing
 
-- [ ] 3.1 The waterfall and FCP of `/`, `/grid` and `/form` by default, cold, and a later page under the option with the
+- [x] 3.1 The waterfall and FCP of `/`, `/grid` and `/form` by default, cold, and a later page under the option with the
       cookie and the cache
 - [ ] 3.2 The benchmark's quick run (`--frameworks equantic-ui,blazor-server`) for FCP, the first click and the bytes
 - [ ] 3.3 Suites: Server, Web (with the wiki branch), Compiler, Conformance (`EQ_REQUIRE_JS=1`), TestRuntime, and every
@@ -30,7 +30,7 @@
 
 ## 4. Documentation
 
-- [ ] 4.1 The wiki's pages on the served document, in all five languages, on the branch named like this one: the
+- [x] 4.1 The wiki's pages on the served document, in all five languages, on the branch named like this one: the
       default and the option, with its trade-off
-- [ ] 4.2 One ledger entry citing #2298 under `docs/ledger/`
+- [x] 4.2 One ledger entry citing #2298 under `docs/ledger/`
 - [ ] 4.3 The change archived with `openspec archive --yes`

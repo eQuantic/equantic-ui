@@ -35,8 +35,9 @@ later than the inline sheet's paint, before the bandwidth shared with the module
    would paint unstyled.
 2. **By default every document carries it.** This is what Next.js's `inlineCss` and Astro's small-sheet inlining do. It
    costs every document about 15.6 KB with Photon's theme, and needs no cookie. The document stays the same for every
-   visitor of a page, so a cache in front of the app stores it as before. The first paint waits for nothing (measured:
-   `/` 428 ms, against 760 linked).
+   visitor of a page, so a cache in front of the app stores it as before. The first paint waits for nothing. Measured
+   cold: `/` at 424 ms, against 760 linked. A later page pays the sheet's bytes again: `/form` with the cache paints at
+   268 ms, against 200 under the option, whose document is 15,565 bytes lighter.
 3. **Linking after the first page is the app's choice** (`UseLinkedShellStylesheet()`), the cookie pattern Filament
    Group published. A cookie is the one signal a server receives about a browser's cache, since cache digests never
    shipped. It saves the sheet's bytes on every later document. Its costs are the app's to accept: a functional cookie
