@@ -18,7 +18,7 @@ public class FormulaEntryAssistConformanceTests
 {
     private static readonly string[] Cultures = ["en-US", "pt-PT", "pt-BR", "de-DE"];
 
-    private const string Reach = "AssistProbe.Run().Count.ToString()";
+    private const string Reach = "AssistProbe.Run().ToString()";
 
     /// <summary>The probe: each text in the culture's own punctuation (<c>{s}</c> stands for its list separator), asked
     /// of the assist at a caret or over a selection, and scripts of keys and presses over a controller.</summary>
@@ -27,6 +27,7 @@ public class FormulaEntryAssistConformanceTests
         using System.Collections.Generic;
         using System.Globalization;
         using System.Threading;
+        using System.Threading.Tasks;
         using eQuantic.UI.Code;
         using eQuantic.UI.Primitives;
         using eQuantic.UI.Sheet;
@@ -36,6 +37,9 @@ public class FormulaEntryAssistConformanceTests
 
         public static class AssistProbe
         {
+            // A field, so the probe crosses as the class its driver imports and not as functions apart (#2242).
+            private static readonly string[] Words = ["refs", "slot", "f4", "names", "hint"];
+
             private static string Separator()
             {
                 var decimalSeparator = CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator;
@@ -54,24 +58,26 @@ public class FormulaEntryAssistConformanceTests
                 return said;
             }
 
-            private static string Hint(ISheetEntryAssist assist, string text)
+            private static async Task<string> Hint(ISheetEntryAssist assist, string text)
             {
-                var help = assist.Signatures.SignatureHelpAsync(CodeDocument.FromText(text), new CodePosition(0, text.Length),
-                    new CodeSignatureContext(CodeSignatureTrigger.Invoked), CancellationToken.None).Result;
+                var help = await assist.Signatures.SignatureHelpAsync(CodeDocument.FromText(text), new CodePosition(0, text.Length),
+                    new CodeSignatureContext(CodeSignatureTrigger.Invoked), CancellationToken.None);
                 if (help is null) return "none";
                 var signature = help.Signatures[help.ActiveSignature];
                 var active = help.ActiveParameter;
                 return signature.Label + " @" + (active >= 0 && active < signature.Parameters.Count ? signature.Parameters[active].Label : "-");
             }
 
-            private static string Names(ISheetEntryAssist assist, string text)
+            private static async Task<string> Names(ISheetEntryAssist assist, string text)
             {
-                var list = assist.Completion.CompleteAsync(CodeDocument.FromText(text), new CodePosition(0, text.Length),
-                    new CodeCompletionContext(CodeCompletionTrigger.Invoked, new SheetEntryLanguage()), CancellationToken.None).Result;
-                var said = list.IsIncomplete ? "incomplete:" : "complete:";
+                var list = await assist.Completion.CompleteAsync(CodeDocument.FromText(text), new CodePosition(0, text.Length),
+                    new CodeCompletionContext(CodeCompletionTrigger.Invoked, new SheetEntryLanguage()), CancellationToken.None);
+                // In the labels' order: the session orders what a provider answers, so the provider's own order is none.
+                var offered = new List<string>();
                 foreach (var item in list.Items)
-                    said += " " + item.Label + "=" + item.InsertText + "@" + (item.Replacing is { } replacing ? replacing.Start.Column + "-" + replacing.End.Column : "?");
-                return said;
+                    offered.Add(" " + item.Label + "=" + item.InsertText + "@" + (item.Replacing is { } replacing ? replacing.Start.Column + "-" + replacing.End.Column : "?"));
+                offered.Sort((a, b) => string.CompareOrdinal(a, b));
+                return (list.IsIncomplete ? "incomplete:" : "complete:") + string.Join("", offered);
             }
 
             private static void Type(SheetController sheet, string text)
@@ -110,7 +116,7 @@ public class FormulaEntryAssistConformanceTests
                 return sheet;
             }
 
-            public static List<string> Run()
+            public static async Task<List<string>> Run()
             {
                 var answers = new List<string>();
                 var calculator = new FormulaCalculator();
@@ -119,7 +125,7 @@ public class FormulaEntryAssistConformanceTests
 
                 foreach (var text in new[] { "=A1+B2:C3+$A$1", "=SUM(A1{s}", "=A1+A2+A3+A4+A5+A6+A7+A8+A9+A1", "=A1:B2+B2:A1",
                              "=SUM(A:A)+SUM($C:B)+SUM(3:3)", "=A50+K1+B2", "A1+B1", "=\"A1\"&B1", "=SUM(A1{s}B2)" })
-                    answers.Add("refs " + Local(text) + " => " + Marks(assist.References(Local(text))));
+                    answers.Add(Words[0] + " " + Local(text) + " => " + Marks(assist.References(Local(text))));
 
                 foreach (var text in new[] { "=", "=SUM(1{s}2{s}3{s}", "=B2:B3+", "=SUM(", "=-", "=5", "=A", "=SUM(1{s}2)", "=\"ab", "=5%" })
                 {
@@ -143,11 +149,11 @@ public class FormulaEntryAssistConformanceTests
                 answers.Add("f4 mixed " + assist.CycleAnchor("=A1:$B$2", new CodeRange(new CodePosition(0, 1), new CodePosition(0, 8))).Text);
 
                 foreach (var text in new[] { "=co", "=um", "=su", "=1co", "co" })
-                    answers.Add("names " + text + " => " + Names(assist, text));
+                    answers.Add("names " + text + " => " + await Names(assist, text));
 
                 foreach (var text in new[] { "=SUM(", "=SUM(1{s}", "=SUM(1{s}2{s}", "=SUM(1{s}2{s}3{s}", "=SUM(1{s}2{s}3{s}4{s}",
                              "=IF(1{s}", "=SUM(1{s}IF(", "=SUM(1{s}(2+", "=NOPE(1{s}" })
-                    answers.Add("hint " + Local(text) + " => " + Hint(assist, Local(text)));
+                    answers.Add("hint " + Local(text) + " => " + await Hint(assist, Local(text)));
 
                 // The controller, through its keys and presses.
                 var arrows = Sheet("B1");
@@ -192,6 +198,8 @@ public class FormulaEntryAssistConformanceTests
 
                 var listed = Sheet("D5");
                 Type(listed, "=co");
+                // The session answers when the provider's task settles: at once in .NET, after the promise in the browser.
+                await Task.Delay(1);
                 answers.Add("list open " + listed.Entry.Completion.IsOpen + " " + listed.Entry.Completion.Items.Count);
                 Key(listed, "ArrowDown");
                 answers.Add("list selected " + listed.Entry.Completion.Selected + " " + State(listed));
