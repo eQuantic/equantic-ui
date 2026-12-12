@@ -1,0 +1,98 @@
+{
+  "runId": "20261212-193053-62f1faf7",
+  "startedAt": "2026-12-12T19:30:53.2558594+00:00",
+  "finishedAt": "2026-12-12T20:53:40.6844262+00:00",
+  "commit": "62f1faf7f320adebfe61d569d54235bd5e36f57c",
+  "releaseTag": null,
+  "quick": false,
+  "rounds": 16,
+  "detailRounds": 3,
+  "seed": 20260101,
+  "frameworks": [
+    "equantic-ui",
+    "blazor-server",
+    "blazor-webassembly"
+  ],
+  "orders": {
+    "1": [
+      "blazor-webassembly",
+      "equantic-ui",
+      "blazor-server"
+    ],
+    "2": [
+      "equantic-ui",
+      "blazor-webassembly",
+      "blazor-server"
+    ],
+    "3": [
+      "blazor-webassembly",
+      "equantic-ui",
+      "blazor-server"
+    ],
+    "4": [
+      "equantic-ui",
+      "blazor-server",
+      "blazor-webassembly"
+    ],
+    "5": [
+      "equantic-ui",
+      "blazor-server",
+      "blazor-webassembly"
+    ],
+    "6": [
+      "blazor-server",
+      "equantic-ui",
+      "blazor-webassembly"
+    ],
+    "7": [
+      "equantic-ui",
+      "blazor-server",
+      "blazor-webassembly"
+    ],
+    "8": [
+      "blazor-server",
+      "blazor-webassembly",
+      "equantic-ui"
+    ],
+    "9": [
+      "blazor-webassembly",
+      "blazor-server",
+      "equantic-ui"
+    ],
+    "10": [
+      "blazor-server",
+      "blazor-webassembly",
+      "equantic-ui"
+    ],
+    "11": [
+      "blazor-server",
+      "blazor-webassembly",
+      "equantic-ui"
+    ],
+    "12": [
+      "equantic-ui",
+      "blazor-webassembly",
+      "blazor-server"
+    ],
+    "13": [
+      "blazor-webassembly",
+      "equantic-ui",
+      "blazor-server"
+    ],
+    "14": [
+      "equantic-ui",
+      "blazor-webassembly",
+      "blazor-server"
+    ],
+    "15": [
+      "blazor-webassembly",
+      "equantic-ui",
+      "blazor-server"
+    ],
+    "16": [
+      "equantic-ui",
+      "blazor-server",
+      "blazor-webassembly"
+    ]
+  }
+}
