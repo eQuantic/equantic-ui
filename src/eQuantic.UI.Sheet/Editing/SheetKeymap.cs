@@ -74,12 +74,23 @@ public static class SheetKeymap
     /// an arrow in Enter mode commits and moves, Alt+Enter breaks the line and Command+Enter fills the
     /// selection. Everything else is the entry's: the code engine's keymap moves the caret, selects and
     /// deletes in the keyboard's own tradition, and undoes the entry's own edits, never the sheet's.
+    /// <para>
+    /// An entry a calculator assists (#989) adds Excel's formula keys: while the completion list shows, its keys
+    /// (↑, ↓, PageUp, PageDown, Tab and Escape) are the list's before any of the sheet's; F4, and ⌘T on Apple's
+    /// keyboards, cycles a reference's anchors; and an arrow where an operand may start points a reference from the
+    /// grid (<see cref="SheetEditMode.Point"/>), with Shift stretching it and Command moving it to the data's edge.
+    /// </para>
     /// </summary>
     private static bool HandleEntry(SheetController sheet, string key, KeyModifiers modifiers,
         KeyboardConvention convention)
     {
         var shift = (modifiers & KeyModifiers.Shift) != 0;
         var plain = (modifiers & ~KeyModifiers.Shift) == KeyModifiers.None;
+        // The list's keys while it shows: arrows move in it, Tab takes the selected name and Escape closes the list
+        // alone. Enter commits the cell, as at any time.
+        if (sheet.Entry.Completion.IsOpen && modifiers == KeyModifiers.None && ListCommand(key) is { } listed)
+            return sheet.Entry.Execute(listed);
+        if (IsCycleAnchor(key, modifiers, convention) && sheet.CycleAnchor()) return true;
         switch (key)
         {
             case "Enter" when modifiers == KeyModifiers.Alt:
@@ -106,6 +117,10 @@ public static class SheetKeymap
         }
 
         var (dRow, dCol) = Arrow(key);
+        var pointing = (modifiers & ~(KeyModifiers.Shift | KeyModifiers.Command)) == KeyModifiers.None;
+        if (pointing && (dRow != 0 || dCol != 0)
+            && sheet.PointByKey(dRow, dCol, shift, (modifiers & KeyModifiers.Command) != 0))
+            return true;
         if (sheet.EditMode == SheetEditMode.Enter && plain && (dRow != 0 || dCol != 0))
         {
             sheet.CommitEdit();
@@ -229,6 +244,26 @@ public static class SheetKeymap
         (key == "F5" && modifiers == KeyModifiers.None)
         || (key is "g" or "G"
             && modifiers == (convention == KeyboardConvention.Apple ? KeyModifiers.Control : KeyModifiers.Command));
+
+    /// <summary>The command a key is for the completion list while it shows, as the code engine's keymap binds it
+    /// (#989): the entry gives Tab back to the host as an indent it has no use for, so the list's keys are run as the
+    /// list's commands, not looked up again.</summary>
+    private static CodeCommand? ListCommand(string key) => key switch
+    {
+        "ArrowDown" => CodeCommand.CompletionNext,
+        "ArrowUp" => CodeCommand.CompletionPrevious,
+        "PageDown" => CodeCommand.CompletionNextPage,
+        "PageUp" => CodeCommand.CompletionPreviousPage,
+        "Tab" => CodeCommand.CompletionAccept,
+        "Escape" => CodeCommand.CompletionHide,
+        _ => null,
+    };
+
+    /// <summary>Excel's key that cycles a reference's anchors: F4 on every keyboard, and ⌘T on Apple's, where F4 is
+    /// often the system's.</summary>
+    private static bool IsCycleAnchor(string key, KeyModifiers modifiers, KeyboardConvention convention) =>
+        (key == "F4" && modifiers == KeyModifiers.None)
+        || (convention == KeyboardConvention.Apple && modifiers == KeyModifiers.Command && key is "t" or "T");
 
     private static bool IsUndoChord(string key, KeyModifiers modifiers) =>
         (modifiers & KeyModifiers.Command) != 0 && key is "z" or "Z" or "y" or "Y";

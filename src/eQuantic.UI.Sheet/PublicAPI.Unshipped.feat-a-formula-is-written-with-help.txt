@@ -3,3 +3,5 @@ eQuantic.UI.Sheet.SheetEditMode.Point = 2 -> eQuantic.UI.Sheet.SheetEditMode
 eQuantic.UI.Sheet.ISheetEntryAssist.CycleAnchor(string! text, eQuantic.UI.Code.CodeRange selection) -> (string! Text, eQuantic.UI.Code.CodeRange Selection)
 eQuantic.UI.Sheet.ISheetEntryAssist.ReferenceSlot(string! text, eQuantic.UI.Code.CodePosition caret) -> eQuantic.UI.Code.CodeRange?
 eQuantic.UI.Sheet.ISheetEntryAssist.References(string! text) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetReferenceMark>!
+eQuantic.UI.Sheet.SheetController.EntryReferences.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetReferenceMark>!
+eQuantic.UI.Sheet.SheetController.Pointed.get -> eQuantic.UI.Sheet.SheetRange?

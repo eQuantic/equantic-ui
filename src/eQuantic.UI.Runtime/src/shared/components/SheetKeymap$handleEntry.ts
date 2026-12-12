@@ -1,11 +1,16 @@
 import { $KeyboardConventionValue } from "../runtime-exports";
 import { SheetController } from "./SheetController";
 import { SheetKeymap$arrow } from "./SheetKeymap$arrow";
+import { SheetKeymap$isCycleAnchor } from "./SheetKeymap$isCycleAnchor";
 import { SheetKeymap$isUndoChord } from "./SheetKeymap$isUndoChord";
+import { SheetKeymap$listCommand } from "./SheetKeymap$listCommand";
 
 export function SheetKeymap$handleEntry(sheet: SheetController, key: string, modifiers: number, convention: $KeyboardConventionValue) {
     let shift = (modifiers & 1) !== 0;
     let plain = (modifiers & (~1 & 0xFF)) === 0;
+    let listed: any; 
+    if (sheet.entry.completion.isOpen && modifiers === 0 && (listed = SheetKeymap$listCommand(key)) != null) return sheet.entry.execute(listed);
+    if (SheetKeymap$isCycleAnchor(key, modifiers, convention) && sheet.cycleAnchor()) return true;
     {
         const $s = key;
         if (($s === 'Enter' && (modifiers === 2))) {
@@ -31,6 +36,8 @@ export function SheetKeymap$handleEntry(sheet: SheetController, key: string, mod
         }
     }
     let [dRow, dCol] = SheetKeymap$arrow(key);
+    let pointing = (modifiers & (~(1 | 4) & 0xFF)) === 0;
+    if (pointing && (dRow !== 0 || dCol !== 0) && sheet.pointByKey(dRow, dCol, shift, (modifiers & 4) !== 0)) return true;
     if (sheet.editMode === 'enter' && plain && (dRow !== 0 || dCol !== 0)) {
         sheet.commitEdit();
         if (!sheet.editing) sheet.move(dRow, dCol, 'cell', shift);

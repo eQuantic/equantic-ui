@@ -39,6 +39,16 @@ public sealed class SheetController : ISheetSurfaceModel
         Entry = new CodeEditorController("", new SheetEntryLanguage());
         // A cell's entry draws every line it holds (EntryLines), so nothing in it folds (#1119).
         Entry.Folding.Enabled = false;
+        // A formula's names complete and its calls are hinted by the calculator's assist (#989), which answers
+        // nothing for a text it does not claim, so a plain entry types as it always did. The two sessions answer
+        // later than the key that asked, and every view builds again when they do.
+        if (calculator?.Assist is { } assist)
+        {
+            Entry.Completion.Providers.Add(assist.Completion);
+            Entry.SignatureHelp.Providers.Add(assist.Signatures);
+        }
+        Entry.Completion.Changed += Refresh;
+        Entry.SignatureHelp.Changed += Refresh;
         FormulaBar = new SheetFormulaBar(this);
         NameBox = new SheetNameBox(this);
     }
@@ -679,8 +689,19 @@ public sealed class SheetController : ISheetSurfaceModel
     /// </summary>
     public CodeEditorController Entry { get; }
 
-    /// <summary>What the arrows do while editing: commit and move, or move the caret.</summary>
-    public SheetEditMode EditMode { get; private set; }
+    private SheetEditMode _editMode;
+
+    /// <summary>What the arrows do while editing: commit and move, move the caret, or move the reference being pointed.
+    /// Leaving <see cref="SheetEditMode.Point"/> forgets the reference pointed, whose text stays written.</summary>
+    public SheetEditMode EditMode
+    {
+        get => _editMode;
+        private set
+        {
+            _editMode = value;
+            if (value != SheetEditMode.Point) _pointSpan = null;
+        }
+    }
 
     /// <summary>Which view of the entry holds its caret: the cell's editor or the formula bar.</summary>
     public SheetEntryView EntryView { get; private set; }
@@ -744,10 +765,11 @@ public sealed class SheetController : ISheetSurfaceModel
     /// shows the size of while it lasts.</summary>
     public bool Selecting => _selecting && !_selection.IsSingleCell;
 
-    /// <summary>F2 while editing: Enter mode becomes Edit mode, and back.</summary>
+    /// <summary>F2 while editing: Enter mode becomes Edit mode, Edit mode Enter mode, and Point mode Edit mode, where the
+    /// next arrow moves the caret and writes nothing.</summary>
     public void ToggleEditMode()
     {
-        if (Editing) EditMode = EditMode == SheetEditMode.Enter ? SheetEditMode.Edit : SheetEditMode.Enter;
+        if (Editing) EditMode = EditMode == SheetEditMode.Edit ? SheetEditMode.Enter : SheetEditMode.Edit;
     }
 
     /// <summary>
@@ -822,10 +844,218 @@ public sealed class SheetController : ISheetSurfaceModel
     private void EndEdit()
     {
         EndCopy();
+        LeavePoint();
         Editing = false;
         _refusal = SheetEntryProblem.None;
         EntryView = SheetEntryView.Cell;
         Entry.Document = CodeDocument.FromText("");
+    }
+
+    // ---- a formula, written with help (#989, 7d) ----------------------------------------------------
+    //
+    // An entry the calculator claims is edited with its assist: each reference it holds is coloured and outlined
+    // (EntryReferences), an arrow or a press where an operand may start points a reference from the grid (Point mode,
+    // Pointed), F4 cycles a reference's anchors, and the entry's two sessions complete the catalogue's names and hint
+    // the call being typed. Every rule is here, so the web's door and Photon's host carry it with no code of their own.
+
+    /// <summary>What the calculator offers the entry, or null for a sheet with none.</summary>
+    private ISheetEntryAssist? Assist => Document.Calculator?.Assist;
+
+    /// <summary>Whether a cell is edited with text the calculator claims and helps with.</summary>
+    private bool Assisted =>
+        Editing && Document.Calculator is { } calculator && calculator.Assist is not null
+        && calculator.Claims(Entry.Document.Text);
+
+    /// <summary>The entry's document <see cref="EntryReferences"/> was last read for, and what it answered.</summary>
+    private CodeDocument? _referencesOf;
+    private IReadOnlyList<SheetReferenceMark> _references = [];
+
+    /// <summary>
+    /// The references of the entry being typed (#989): where each stands in the text, the range it names and its tint,
+    /// the same for the same range and in order of first appearance. What the cell's editor and the formula bar colour
+    /// and the grid outlines, read once per text. Empty while nothing is edited, for a text the calculator does not
+    /// claim, and for a sheet whose calculator offers no help.
+    /// </summary>
+    public IReadOnlyList<SheetReferenceMark> EntryReferences
+    {
+        get
+        {
+            if (!Editing || Assist is not { } assist) return [];
+            var document = Entry.Document;
+            if (!ReferenceEquals(document, _referencesOf))
+            {
+                _referencesOf = document;
+                _references = assist.References(document.Text);
+            }
+            return _references;
+        }
+    }
+
+    /// <summary>Where the pointed reference's text stands in the entry while one is pointed; null otherwise.</summary>
+    private CodeRange? _pointSpan;
+
+    /// <summary>The pointed range's fixed end and its moving end: a Shift+arrow, a Shift+press and a drag move the
+    /// second.</summary>
+    private CellRef _pointAnchor;
+    private CellRef _pointFocus;
+
+    /// <summary>Whole columns or whole rows when a header was pressed; null for cells.</summary>
+    private SheetAxis? _pointBand;
+
+    /// <summary>Whether the press in flight points a reference, so its drag stretches it.</summary>
+    private bool _pointing;
+
+    /// <summary>
+    /// The range being pointed while the entry is in <see cref="SheetEditMode.Point"/> mode (#989), which the grid
+    /// outlines dashed; null in any other mode.
+    /// </summary>
+    public SheetRange? Pointed =>
+        Editing && EditMode == SheetEditMode.Point && _pointSpan is not null ? PointedRange() : null;
+
+    private SheetRange PointedRange() => _pointBand switch
+    {
+        SheetAxis.Cols => ColumnBand(_pointAnchor.Col, _pointFocus.Col),
+        SheetAxis.Rows => RowBand(_pointAnchor.Row, _pointFocus.Row),
+        _ => new SheetRange(_pointAnchor, _pointFocus),
+    };
+
+    /// <summary>The pointed reference as it is written, relative and in A1: <c>B2</c>, <c>B2:B3</c>, <c>F:F</c>,
+    /// <c>3:3</c>.</summary>
+    private string PointedText()
+    {
+        var range = PointedRange();
+        var bottomRight = new CellRef(range.BottomRow, range.RightCol);
+        return _pointBand switch
+        {
+            SheetAxis.Cols => CellRef.ColumnName(range.LeftCol) + ":" + CellRef.ColumnName(range.RightCol),
+            SheetAxis.Rows => (range.TopRow + 1) + ":" + (range.BottomRow + 1),
+            _ => range.IsSingleCell ? range.TopLeft.ToA1() : range.TopLeft.ToA1() + ":" + bottomRight.ToA1(),
+        };
+    }
+
+    /// <summary>Writes the pointed reference over its span, the caret after it.</summary>
+    private void WritePointed()
+    {
+        var span = _pointSpan!.Value;
+        Entry.Apply(span, PointedText());
+        _pointSpan = new CodeRange(span.Start, Entry.Caret);
+    }
+
+    /// <summary>Points a reference into <paramref name="slot"/>, from <paramref name="anchor"/> to
+    /// <paramref name="focus"/>: the entry is in Point mode from now on.</summary>
+    private void StartPoint(CodeRange slot, CellRef anchor, CellRef focus, SheetAxis? band)
+    {
+        EditMode = SheetEditMode.Point;
+        _pointSpan = slot;
+        _pointAnchor = anchor;
+        _pointFocus = focus;
+        _pointBand = band;
+        WritePointed();
+    }
+
+    /// <summary>Point mode ends, the reference written: the cell's editor goes back to Enter mode, and the formula bar,
+    /// which is in Edit mode but while it points, to Edit mode.</summary>
+    private void LeavePoint()
+    {
+        if (EditMode == SheetEditMode.Point)
+            EditMode = EntryView == SheetEntryView.FormulaBar ? SheetEditMode.Edit : SheetEditMode.Enter;
+    }
+
+    /// <summary>The cell one step from <paramref name="from"/>, or the data's edge that way, held to the grid.</summary>
+    private CellRef Stepped(CellRef from, int dRow, int dCol, bool dataEdge) =>
+        Document.Clamp(dataEdge ? DataEdge(from, dRow, dCol) : new CellRef(from.Row + dRow, from.Col + dCol));
+
+    /// <summary>
+    /// An arrow while a formula is entered (#989), Excel's Point mode: in Enter mode with the caret where an operand may
+    /// start and no list open, it writes the reference of the cell one step from the EDITED cell at the caret, or with
+    /// <paramref name="extend"/> the range from the edited cell to it, and the entry is in Point mode; in Point mode it
+    /// moves the pointed cell, or with <paramref name="extend"/> stretches the range from its anchor, and rewrites the
+    /// reference. <paramref name="dataEdge"/> moves to the data's edge, as Ctrl does at rest. The grid reveals the pointed
+    /// cell. Answers false, doing nothing, where the arrow is not the point's.
+    /// </summary>
+    internal bool PointByKey(int dRow, int dCol, bool extend, bool dataEdge)
+    {
+        if (!Editing) return false;
+        if (EditMode == SheetEditMode.Point && _pointSpan is not null)
+        {
+            var landed = Stepped(_pointFocus, dRow, dCol, dataEdge);
+            _pointBand = null;
+            if (!extend) _pointAnchor = landed;
+            _pointFocus = landed;
+            WritePointed();
+        }
+        else
+        {
+            if (EditMode != SheetEditMode.Enter || !Assisted || Entry.Completion.IsOpen) return false;
+            if (Assist!.ReferenceSlot(Entry.Document.Text, Entry.Caret) is not { } slot) return false;
+            var edited = ActiveCell;
+            var first = Stepped(edited, dRow, dCol, dataEdge);
+            StartPoint(slot, extend ? edited : first, first, null);
+        }
+        RevealVersion++;
+        RevealCell = _pointFocus;
+        return true;
+    }
+
+    /// <summary>Whether a press on the grid points a reference into the entry rather than committing it: an assisted
+    /// entry in Point mode, or one whose caret stands where an operand may start, in any mode.</summary>
+    private bool PointsByPress() =>
+        Assisted && (EditMode == SheetEditMode.Point
+            || Assist!.ReferenceSlot(Entry.Document.Text, Entry.Caret) is not null);
+
+    /// <summary>
+    /// A press that points (#989): the pressed cell, or with <paramref name="band"/> its whole column or row, becomes
+    /// the pointed reference, written at the caret's slot when none was pointed and over the pointed one when one was;
+    /// with <paramref name="stretch"/> (Shift) the pointed one stretches to it from its anchor. The entry keeps the
+    /// keyboard, in whichever view held it.
+    /// </summary>
+    private void PointByPress(SheetAxis? band, CellRef cell, bool stretch)
+    {
+        if (EditMode != SheetEditMode.Point || _pointSpan is null)
+        {
+            StartPoint(Assist!.ReferenceSlot(Entry.Document.Text, Entry.Caret)!.Value, cell, cell, band);
+        }
+        else
+        {
+            if (!stretch || _pointBand != band)
+            {
+                _pointBand = band;
+                _pointAnchor = cell;
+            }
+            _pointFocus = cell;
+            WritePointed();
+        }
+        _pointing = true;
+        if (EntryView == SheetEntryView.FormulaBar) FormulaBar.RequestFocus();
+    }
+
+    /// <summary>
+    /// F4, and ⌘T on Apple's keyboards, while a formula is entered (#989): every cell reference the entry's selection
+    /// touches, or the one its caret is in or stands right after, or in Point mode the pointed one whole, cycles its
+    /// anchors, as ONE edit of the entry, which its own undo takes back; the references changed are left selected, so a
+    /// second F4 cycles them again and typing replaces them. Claimed only while an assisted entry is edited.
+    /// </summary>
+    internal bool CycleAnchor()
+    {
+        if (!Assisted) return false;
+        var before = Entry.Document.Text;
+        var pointed = EditMode == SheetEditMode.Point ? _pointSpan : null;
+        var (text, selected) = Assist!.CycleAnchor(before, pointed ?? Entry.Selection);
+        if (text == before) return true;
+        UseView();
+        // The edit covers what changed, from the first character that differs to the last.
+        var start = 0;
+        while (start < before.Length && start < text.Length && before[start] == text[start]) start++;
+        var end = 0;
+        while (end < before.Length - start && end < text.Length - start
+               && before[before.Length - 1 - end] == text[text.Length - 1 - end])
+            end++;
+        var document = Entry.Document;
+        Entry.Apply(new CodeRange(document.PositionOf(start), document.PositionOf(before.Length - end)),
+            text.Substring(start, text.Length - end - start));
+        Entry.Selection = selected;
+        if (pointed is not null) _pointSpan = selected;
+        return true;
     }
 
     /// <summary>The clock the date and time chords read. A test names its own moment.</summary>
@@ -1608,6 +1838,8 @@ public sealed class SheetController : ISheetSurfaceModel
         TabReleased = false;
         if (!Editing) BeginEdit("", SheetEditMode.Enter);
         UseCellView();
+        // Text typed after a pointed reference leaves it written, and Point mode for Enter mode.
+        LeavePoint();
         if (!Entry.HandleText(text)) return false;
         Complete();
         return true;
@@ -1680,6 +1912,7 @@ public sealed class SheetController : ISheetSurfaceModel
             BeginEdit("", SheetEditMode.Enter);
         }
         UseCellView();
+        if (text.Length > 0) LeavePoint();
         return Entry.SetComposition(text);
     }
 
@@ -1779,7 +2012,10 @@ public sealed class SheetController : ISheetSurfaceModel
             _entryKeysFor = convention;
         }
         UseView();
-        return Entry.HandleKey(key, modifiers, convention, null);
+        var claimed = Entry.HandleKey(key, modifiers, convention, null);
+        // A key the entry takes (Backspace, Delete, a move of the caret) ends Point mode, the reference written.
+        if (claimed) LeavePoint();
+        return claimed;
     }
 
     /// <summary>
@@ -1809,6 +2045,7 @@ public sealed class SheetController : ISheetSurfaceModel
                 _tapped = null;
                 _tappedHeader = null;
                 _entryPressed = false;
+                _pointing = false;
                 if (Filling) CancelFill();
                 var header = HeaderAt(position);
                 // The resize grip's press is the grip's: it resizes, and selects nothing.
@@ -1820,8 +2057,18 @@ public sealed class SheetController : ISheetSurfaceModel
                     else _tapped = CellAt(position);
                     return false;
                 }
+                var stretch = (modifiers & KeyModifiers.Shift) != 0;
                 if (onHeader)
                 {
+                    // A header pressed while a formula is pointed into writes its whole column or row (#989).
+                    if (header.Axis is { } band && PointsByPress())
+                    {
+                        PointByPress(band,
+                            band == SheetAxis.Cols ? new CellRef(0, header.Index) : new CellRef(header.Index, 0), stretch);
+                        _headerDrag = band;
+                        _dragAt = position;
+                        return true;
+                    }
                     if (!CloseEntry()) return true;
                     PressHeader(header.Axis, header.Index, header.Corner, modifiers);
                     _selecting = !header.Corner;
@@ -1837,6 +2084,13 @@ public sealed class SheetController : ISheetSurfaceModel
                     UseCellView();
                     _entryPressed = true;
                     Entry.HandlePointer(PointerPhase.Down, position, modifiers, clicks);
+                    return true;
+                }
+                // A cell pressed while a formula is pointed into writes its reference instead of committing (#989).
+                if (PointsByPress())
+                {
+                    PointByPress(null, CellAt(position), stretch);
+                    _dragAt = position;
                     return true;
                 }
                 if (!CloseEntry()) return true;
@@ -1863,7 +2117,7 @@ public sealed class SheetController : ISheetSurfaceModel
                     UseCellView();
                     return Entry.HandlePointer(PointerPhase.Move, position, modifiers, clicks);
                 }
-                if (!Filling && !_selecting) return false;
+                if (!Filling && !_selecting && !_pointing) return false;
                 // A drag along the headers reads only its own axis: the column headers stand over the cells,
                 // and their height would read as a pointer past the cells' top edge.
                 position = AlongTheHeaders(position);
@@ -1879,7 +2133,9 @@ public sealed class SheetController : ISheetSurfaceModel
             {
                 // A drag that drew a range ends here, and what shows its size changes with it.
                 var wasSelecting = Selecting;
+                var wasPointing = _pointing;
                 StopDrag();
+                if (wasPointing) return true;
                 if (_entryPressed)
                 {
                     _entryPressed = false;
@@ -1943,7 +2199,7 @@ public sealed class SheetController : ISheetSurfaceModel
     /// keeps reaching the cells that scroll in under it. Answers whether the selection or the fill's
     /// preview changed; with no drag in flight it changes nothing.
     /// </summary>
-    public bool Follow() => _dragAt is { } at && (Filling || _selecting) && Drag(at);
+    public bool Follow() => _dragAt is { } at && (Filling || _selecting || _pointing) && Drag(at);
 
     /// <summary>A press that selects: the cell, the active range stretched to it with Shift, the cell added as a
     /// range of its own with ⌘ or Ctrl or in add mode, and the second press of a double click editing it in
@@ -1965,6 +2221,20 @@ public sealed class SheetController : ISheetSurfaceModel
     private bool Drag(Point position)
     {
         var cell = CellAt(InsideTheCells(position));
+        if (_pointing)
+        {
+            // The pointed reference stretches from where the press began to the cell, or the column or row, under it.
+            var focus = _pointBand switch
+            {
+                SheetAxis.Cols => new CellRef(0, cell.Col),
+                SheetAxis.Rows => new CellRef(cell.Row, 0),
+                _ => cell,
+            };
+            if (focus == _pointFocus) return false;
+            _pointFocus = focus;
+            WritePointed();
+            return true;
+        }
         if (_headerDrag is { } axis)
         {
             // The band stretches from the anchor's row or column to the one under the pointer; the active
@@ -2069,6 +2339,7 @@ public sealed class SheetController : ISheetSurfaceModel
     private void StopDrag()
     {
         _selecting = false;
+        _pointing = false;
         _headerDrag = null;
         if (_dragAt is null) return;
         _dragAt = null;

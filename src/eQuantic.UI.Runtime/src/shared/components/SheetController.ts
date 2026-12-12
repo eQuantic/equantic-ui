@@ -18,6 +18,7 @@ import { SheetKeymap$handle } from "./SheetKeymap$handle";
 import { SheetNameBox } from "./SheetNameBox";
 import { SheetRange } from "./SheetRange";
 import { SheetReference$tryParse } from "./SheetReference$tryParse";
+import { SheetReferenceMark } from "./SheetReferenceMark";
 import { SheetSelection } from "./SheetSelection";
 import { SheetSeries } from "./SheetSeries";
 import { SheetSummary } from "./SheetSummary";
@@ -53,10 +54,17 @@ export class SheetController {
         this._lastInUse = CellRef.$zero();
         this.editing = false;
         this.entry = null!;
-        this.editMode = 'enter';
+        this._editMode = 'enter';
         this.entryView = 'cell';
         this._refused = '';
         this._refusal = 'none';
+        this._referencesOf = null;
+        this._references = [];
+        this._pointSpan = null;
+        this._pointAnchor = CellRef.$zero();
+        this._pointFocus = CellRef.$zero();
+        this._pointBand = null;
+        this._pointing = false;
         this.now = () => $eq.time.dateTime.now();
         this._copy = null;
         this.fillSource = null;
@@ -82,6 +90,13 @@ export class SheetController {
         this.document.calculator = calculator;
         this.entry = new CodeEditorController('', new SheetEntryLanguage());
         this.entry.folding.enabled = false;
+        let assist: any; 
+        if ((assist = (calculator?.assist ?? null)) != null) {
+            $eq.collections.add(this.entry.completion.providers, assist.completion);
+            $eq.collections.add(this.entry.signatureHelp.providers, assist.signatures);
+        }
+        this.entry.completion.changed = $eq.delegates.combine(this.entry.completion.changed, $eq.delegates.bound(this, this.refresh));
+        this.entry.signatureHelp.changed = $eq.delegates.combine(this.entry.signatureHelp.changed, $eq.delegates.bound(this, this.refresh));
         this.formulaBar = new SheetFormulaBar(this);
         this.nameBox = new SheetNameBox(this);
     }
@@ -111,10 +126,17 @@ export class SheetController {
     _lastInUse!: CellRef;
     editing!: boolean;
     entry!: CodeEditorController;
-    editMode!: $SheetEditModeValue;
+    _editMode!: $SheetEditModeValue;
     entryView!: $SheetEntryViewValue;
     _refused!: string;
     _refusal!: $SheetEntryProblemValue;
+    _referencesOf!: CodeDocument | null;
+    _references!: SheetReferenceMark[];
+    _pointSpan!: CodeRange | null;
+    _pointAnchor!: CellRef;
+    _pointFocus!: CellRef;
+    _pointBand!: $SheetAxisValue | null;
+    _pointing!: boolean;
     now!: () => DateTime;
     _copy!: SheetCopy | null;
     fillSource!: SheetRange | null;
@@ -211,12 +233,45 @@ export class SheetController {
         return this._summary;
     }
 
+    get editMode(): $SheetEditModeValue {
+        return this._editMode;
+    }
+
+    set editMode(value: $SheetEditModeValue) {
+        this._editMode = value;
+        if (value !== 'point') this._pointSpan = null;
+    }
+
     get selecting(): boolean {
         return this._selecting && !this._selection.isSingleCell;
     }
 
     get entryProblem(): $SheetEntryProblemValue {
         return this.editing && this._refusal !== 'none' && this._refused === this.entry.document.text ? this._refusal : 'none';
+    }
+
+    get assist(): any {
+        return (this.document.calculator?.assist ?? null);
+    }
+
+    get assisted(): boolean {
+        let calculator: any; 
+        return this.editing && (calculator = this.document.calculator) != null && !(calculator.assist == null) && calculator.claims(this.entry.document.text);
+    }
+
+    get entryReferences(): SheetReferenceMark[] {
+        let assist: any; 
+        if (!this.editing || !((assist = this.assist) != null)) return [];
+        let document = this.entry.document;
+        if (!(document === this._referencesOf)) {
+            this._referencesOf = document;
+            this._references = assist.references(document.text);
+        }
+        return this._references;
+    }
+
+    get pointed(): SheetRange | null {
+        return this.editing && this.editMode === 'point' && !(this._pointSpan == null) ? this.pointedRange() : null;
     }
 
     get filling(): boolean {
@@ -650,7 +705,7 @@ export class SheetController {
     }
 
     toggleEditMode() {
-        if (this.editing) this.editMode = this.editMode === 'enter' ? 'edit' : 'enter';
+        if (this.editing) this.editMode = this.editMode === 'edit' ? 'enter' : 'edit';
     }
 
     commitEdit() {
@@ -700,10 +755,102 @@ export class SheetController {
 
     endEdit() {
         this.endCopy();
+        this.leavePoint();
         this.editing = false;
         this._refusal = 'none';
         this.entryView = 'cell';
         this.entry.document = CodeDocument.fromText('');
+    }
+
+    pointedRange() {
+        return (() => { const $s = this._pointBand; if ($s === 'cols') return this.columnBand(this._pointAnchor.col, this._pointFocus.col); if ($s === 'rows') return this.rowBand(this._pointAnchor.row, this._pointFocus.row); return new SheetRange(this._pointAnchor, this._pointFocus); })();
+    }
+
+    pointedText() {
+        let range = this.pointedRange();
+        let bottomRight = new CellRef(range.bottomRow, range.rightCol);
+        return (() => { const $s = this._pointBand; if ($s === 'cols') return CellRef.columnName(range.leftCol) + ':' + CellRef.columnName(range.rightCol); if ($s === 'rows') return $eq.text.format(range.topRow + 1 | 0, null, undefined, undefined, 'int32') + ':' + $eq.text.format(range.bottomRow + 1 | 0, null, undefined, undefined, 'int32'); return range.isSingleCell ? range.topLeft.toA1() : range.topLeft.toA1() + ':' + bottomRight.toA1(); })();
+    }
+
+    writePointed() {
+        let span = $eq.nullable.value(this._pointSpan!);
+        this.entry.apply(span, this.pointedText());
+        this._pointSpan = new CodeRange(span.start, this.entry.caret);
+    }
+
+    startPoint(slot: CodeRange, anchor: CellRef, focus: CellRef, band: $SheetAxisValue | null) {
+        this.editMode = 'point';
+        this._pointSpan = slot;
+        this._pointAnchor = anchor;
+        this._pointFocus = focus;
+        this._pointBand = band;
+        this.writePointed();
+    }
+
+    leavePoint() {
+        if (this.editMode === 'point') this.editMode = this.entryView === 'formulaBar' ? 'edit' : 'enter';
+    }
+
+    stepped(from: CellRef, dRow: number, dCol: number, dataEdge: boolean) {
+        return this.document.clamp(dataEdge ? this.dataEdge(from, dRow, dCol) : new CellRef(from.row + dRow | 0, from.col + dCol | 0));
+    }
+
+    pointByKey(dRow: number, dCol: number, extend: boolean, dataEdge: boolean) {
+        if (!this.editing) return false;
+        if (this.editMode === 'point' && !(this._pointSpan == null)) {
+            let landed = this.stepped(this._pointFocus, dRow, dCol, dataEdge);
+            this._pointBand = null;
+            if (!extend) this._pointAnchor = landed;
+            this._pointFocus = landed;
+            this.writePointed();
+        } else {
+            if (this.editMode !== 'enter' || !this.assisted || this.entry.completion.isOpen) return false;
+            let slot: any; 
+            if (!((slot = (this.assist!).referenceSlot(this.entry.document.text, this.entry.caret)) != null)) return false;
+            let edited = this.activeCell;
+            let first = this.stepped(edited, dRow, dCol, dataEdge);
+            this.startPoint(slot, extend ? edited : first, first, null);
+        }
+        this.revealVersion = this.revealVersion + 1 | 0;
+        this.revealCell = this._pointFocus;
+        return true;
+    }
+
+    pointsByPress() {
+        return this.assisted && (this.editMode === 'point' || !((this.assist!).referenceSlot(this.entry.document.text, this.entry.caret) == null));
+    }
+
+    pointByPress(band: $SheetAxisValue | null, cell: CellRef, stretch: boolean) {
+        if (this.editMode !== 'point' || this._pointSpan == null) {
+            this.startPoint($eq.nullable.value((this.assist!).referenceSlot(this.entry.document.text, this.entry.caret)!), cell, cell, band);
+        } else {
+            if (!stretch || this._pointBand !== band) {
+                this._pointBand = band;
+                this._pointAnchor = cell;
+            }
+            this._pointFocus = cell;
+            this.writePointed();
+        }
+        this._pointing = true;
+        if (this.entryView === 'formulaBar') this.formulaBar.requestFocus();
+    }
+
+    cycleAnchor() {
+        if (!this.assisted) return false;
+        let before = this.entry.document.text;
+        let pointed = this.editMode === 'point' ? this._pointSpan : null;
+        let [text, selected] = (this.assist!).cycleAnchor(before, pointed ?? this.entry.selection);
+        if (text === before) return true;
+        this.useView();
+        let start = 0;
+        while (start < before.length && start < text.length && before[start] === text[start]) start = start + 1 | 0;
+        let end = 0;
+        while (end < (before.length - start | 0) && end < (text.length - start | 0) && before[(before.length - 1 | 0) - end | 0] === text[(text.length - 1 | 0) - end | 0]) end = end + 1 | 0;
+        let document = this.entry.document;
+        this.entry.apply(new CodeRange(document.positionOf(start), document.positionOf(before.length - end | 0)), $eq.text.substring(text, start, (text.length - end | 0) - start | 0));
+        this.entry.selection = selected;
+        if (!(pointed == null)) this._pointSpan = selected;
+        return true;
     }
 
     typeNow(time: boolean) {
@@ -730,8 +877,8 @@ export class SheetController {
                 }
             }
         }
-        let $n1: SheetEdit; 
-        let edit = ($n1 = new SheetEdit(), $n1.kind = 'setCells', $n1.before = [old], $n1.after = [this.document.snapshot(cell)], $n1.selectionBefore = selected, $n1.selectionAfter = selected, $n1);
+        let $n2: SheetEdit; 
+        let edit = ($n2 = new SheetEdit(), $n2.kind = 'setCells', $n2.before = [old], $n2.after = [this.document.snapshot(cell)], $n2.selectionBefore = selected, $n2.selectionAfter = selected, $n2);
         this.commit(edit);
         return true;
     }
@@ -777,8 +924,8 @@ export class SheetController {
     restructure(axis: $SheetAxisValue, at: number, delta: number) {
         this.endCopy();
         let inserting = delta > 0;
-        let $n2: SheetEdit; 
-        let edit = ($n2 = new SheetEdit(), $n2.kind = axis === 'rows' ? inserting ? 'insertRows' : 'deleteRows' : inserting ? 'insertCols' : 'deleteCols', $n2.at = at, $n2.count = $eq.num.abs(delta, 32), $n2.selectionBefore = this.selected(), $n2);
+        let $n3: SheetEdit; 
+        let edit = ($n3 = new SheetEdit(), $n3.kind = axis === 'rows' ? inserting ? 'insertRows' : 'deleteRows' : inserting ? 'insertCols' : 'deleteCols', $n3.at = at, $n3.count = $eq.num.abs(delta, 32), $n3.selectionBefore = this.selected(), $n3);
         {
             const $disposable = this.document.beginStep();
             try {
@@ -803,8 +950,8 @@ export class SheetController {
         if (Math.abs(Math.fround(old - size)) < Math.fround(0.01)) return;
         if (axis === 'rows') this.document.setRowHeight(index, size); else this.document.setColWidth(index, size);
         let selected = this.selected();
-        let $n3: SheetEdit; 
-        this.commit(($n3 = new SheetEdit(), $n3.kind = axis === 'rows' ? 'resizeRow' : 'resizeCol', $n3.at = index, $n3.oldSize = old, $n3.newSize = axis === 'rows' ? this.document.rowHeight(index) : this.document.colWidth(index), $n3.selectionBefore = selected, $n3.selectionAfter = selected, $n3));
+        let $n4: SheetEdit; 
+        this.commit(($n4 = new SheetEdit(), $n4.kind = axis === 'rows' ? 'resizeRow' : 'resizeCol', $n4.at = index, $n4.oldSize = old, $n4.newSize = axis === 'rows' ? this.document.rowHeight(index) : this.document.colWidth(index), $n4.selectionBefore = selected, $n4.selectionAfter = selected, $n4));
     }
 
     copyText() {
@@ -1158,6 +1305,7 @@ export class SheetController {
         this.tabReleased = false;
         if (!this.editing) this.beginEdit('', 'enter');
         this.useCellView();
+        this.leavePoint();
         if (!this.entry.handleText(text)) return false;
         this.complete();
         return true;
@@ -1208,6 +1356,7 @@ export class SheetController {
             this.beginEdit('', 'enter');
         }
         this.useCellView();
+        if (text.length > 0) this.leavePoint();
         return this.entry.setComposition(text);
     }
 
@@ -1238,7 +1387,9 @@ export class SheetController {
             this._entryKeysFor = convention;
         }
         this.useView();
-        return this.entry.handleKey(key, modifiers, convention, null);
+        let claimed = this.entry.handleKey(key, modifiers, convention, null);
+        if (claimed) this.leavePoint();
+        return claimed;
     }
 
     handlePointer(phase: $PointerPhaseValue, position: Point, modifiers: number, clicks: number, kind: $PointerKindValue) {
@@ -1250,6 +1401,7 @@ export class SheetController {
                     this._tapped = null;
                     this._tappedHeader = null;
                     this._entryPressed = false;
+                    this._pointing = false;
                     if (this.filling) this.cancelFill();
                     let header = this.headerAt(position);
                     if (header[3]) return false;
@@ -1258,7 +1410,15 @@ export class SheetController {
                         if (onHeader) this._tappedHeader = [header[0], header[1], header[2]]; else this._tapped = this.cellAt(position);
                         return false;
                     }
+                    let stretch = (modifiers & 1) !== 0;
                     if (onHeader) {
+                        let band: any; 
+                        if ((band = header[0]) != null && this.pointsByPress()) {
+                            this.pointByPress(band, band === 'cols' ? new CellRef(0, header[1]) : new CellRef(header[1], 0), stretch);
+                            this._headerDrag = band;
+                            this._dragAt = position;
+                            return true;
+                        }
                         if (!this.closeEntry()) return true;
                         this.pressHeader(header[0], header[1], header[2], modifiers);
                         this._selecting = !header[2];
@@ -1271,6 +1431,11 @@ export class SheetController {
                         this.useCellView();
                         this._entryPressed = true;
                         this.entry.handlePointer('down', position, modifiers, clicks);
+                        return true;
+                    }
+                    if (this.pointsByPress()) {
+                        this.pointByPress(null, this.cellAt(position), stretch);
+                        this._dragAt = position;
                         return true;
                     }
                     if (!this.closeEntry()) return true;
@@ -1294,7 +1459,7 @@ export class SheetController {
                         this.useCellView();
                         return this.entry.handlePointer('move', position, modifiers, clicks);
                     }
-                    if (!this.filling && !this._selecting) return false;
+                    if (!this.filling && !this._selecting && !this._pointing) return false;
                     position = this.alongTheHeaders(position);
                     this._dragAt = position;
                     let past = this.pastTheCells(position);
@@ -1304,7 +1469,9 @@ export class SheetController {
             case 'up':
                 {
                     let wasSelecting = this.selecting;
+                    let wasPointing = this._pointing;
                     this.stopDrag();
+                    if (wasPointing) return true;
                     if (this._entryPressed) {
                         this._entryPressed = false;
                         this.useCellView();
@@ -1356,7 +1523,7 @@ export class SheetController {
 
     follow() {
         let at: any; 
-        return (at = this._dragAt) != null && (this.filling || this._selecting) && this.drag(at);
+        return (at = this._dragAt) != null && (this.filling || this._selecting || this._pointing) && this.drag(at);
     }
 
     press(cell: CellRef, position: Point, modifiers: number, clicks: number) {
@@ -1369,6 +1536,13 @@ export class SheetController {
 
     drag(position: Point) {
         let cell = this.cellAt(this.insideTheCells(position));
+        if (this._pointing) {
+            let focus = (() => { const $s = this._pointBand; if ($s === 'cols') return new CellRef(0, cell.col); if ($s === 'rows') return new CellRef(cell.row, 0); return cell; })();
+            if ($eq.equals(focus, this._pointFocus)) return false;
+            this._pointFocus = focus;
+            this.writePointed();
+            return true;
+        }
         let axis: any; 
         if ((axis = this._headerDrag) != null) {
             let active = this._active;
@@ -1438,6 +1612,7 @@ export class SheetController {
 
     stopDrag() {
         this._selecting = false;
+        this._pointing = false;
         this._headerDrag = null;
         if (this._dragAt == null) return;
         this._dragAt = null;

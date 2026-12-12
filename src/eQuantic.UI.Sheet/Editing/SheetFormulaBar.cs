@@ -57,12 +57,13 @@ public sealed class SheetFormulaBar : ICodeSurfaceModel
     public void RequestFocus() => _focusVersion++;
 
     /// <summary>Makes the bar the view that holds the entry's caret, beginning an entry in Edit mode from the
-    /// active cell's value when none is open, as a press in Excel's formula bar does.</summary>
-    private void Take()
+    /// active cell's value when none is open, as a press in Excel's formula bar does. A key keeps a reference being
+    /// pointed (<paramref name="keepPoint"/>), so an arrow moves it as it does from the cell (#989).</summary>
+    private void Take(bool keepPoint = false)
     {
         if (!_sheet.Editing) _sheet.BeginEdit(_sheet.Document.Entered(_sheet.ActiveCell), SheetEditMode.Edit);
-        // The bar is always in Edit mode: its arrows move the caret, as Excel's do.
-        _sheet.EnterEditMode();
+        // The bar is always in Edit mode but while it points: its arrows move the caret, as Excel's do.
+        if (!keepPoint || _sheet.EditMode != SheetEditMode.Point) _sheet.EnterEditMode();
         _sheet.HoldEntryIn(SheetEntryView.FormulaBar);
     }
 
@@ -72,7 +73,7 @@ public sealed class SheetFormulaBar : ICodeSurfaceModel
         // At rest the bar's Tab and Escape are the host's: nothing is being edited from here.
         if (!_sheet.Editing && key is "Tab" or "Escape") return false;
         if (SheetKeymap.IsModifierKey(key)) return false;
-        Take();
+        Take(keepPoint: true);
         var claimed = SheetKeymap.Handle(_sheet, key, modifiers, convention, clipboard);
         // The edit ended here (Enter, Tab, Escape, a fill of the selection): the grid takes the keyboard.
         if (!_sheet.Editing) _sheet.RequestFocus();
