@@ -117,9 +117,12 @@ case.
   `s with { Faces = theme.Value }` for a `Theme`, and `EmitText`, `EmitEntry` and the runs pass it.
 - [x] 5.3 `PhotonHost` (the field's caret and hit test, lines near 1102 and 1759): resolve the field's face
   against the nearest `Theme` of the field's element, through its position's context.
-- [ ] 5.4 Check: 1.6 and the Photon half of 1.7 pass. Then the real thing: a golden of the PhotonDesktop sample
+- [x] 5.4 Check: 1.6 and the Photon half of 1.7 pass. Then the real thing: a golden of the PhotonDesktop sample
   (or the `Native.Testing` harness on the Metal backend) with a subtree theme naming a shipped family. Look at it,
   and run it on a macOS shell where the family is not installed, so the face is the shipped one.
+  Done as `MetalParityTests.ASectionsShippedFace_IsPaintedByMetal_AsTheReferencePaintsIt`: CoreText registers the
+  test face (installed nowhere) from the test assembly, Metal paints the frame within the Reference's tolerance,
+  and the line's ink is the section's face (71 ink columns when the face is taken back to the host theme's).
 
 ## 6. The email
 
