@@ -17,6 +17,7 @@ import {
   Box,
   Column,
   Flexible,
+  MergeSemantics,
   Pinned,
   Row,
   Spacer,
@@ -203,10 +204,13 @@ describe('the tree of a bar, transpiled', () => {
     (flexible) => {
       const pinned = built(bar({ flexibleSpace: flexible ? new FlexibleSpaceBar(cover()) : null }));
 
-      const texts = walk(pinned).filter((node) => node instanceof Text) as Text[];
-      expect(texts).toHaveLength(1);
-      expect(texts[0].content).toBe('Field guide');
-      expect(texts[0].headingLevel).toBe(1);
+      const headings = walk(pinned).filter(
+        (node) => node instanceof MergeSemantics && (node.headingLevel ?? 0) > 0,
+      ) as MergeSemantics[];
+      expect(headings).toHaveLength(1);
+      expect(headings[0].headingLevel).toBe(1);
+      expect((headings[0].child as Text).content).toBe('Field guide');
+      expect(walk(pinned).filter((node) => node instanceof Text)).toHaveLength(1);
     },
   );
 
@@ -220,16 +224,19 @@ describe('the tree of a bar, transpiled', () => {
     expect(theColumn(flexible).children[1]).toBeInstanceOf(Flexible);
   });
 
-  it('keeps a node of its own as given, and makes a plain text the heading', () => {
+  it('sets any title as the bar does: a semantics node around it, drawn as given', () => {
     const own = new Row(0, 'start', 'center', false, null, null, {});
+    const plain = new Text('Plain');
 
-    expect(walk(built(bar({ title: own }))).includes(own)).toBe(true);
-    const text = walk(built(bar({ title: new Text('Plain') }))).find(
-      (node) => node instanceof Text,
-    ) as Text;
-    expect(text.headingLevel).toBe(1);
-    const chapter = new Text('Chapter', 'title', null, null, null, false, false, null, 2);
-    expect(walk(built(bar({ title: chapter }))).includes(chapter)).toBe(true);
+    for (const title of [own, plain]) {
+      const nodes = walk(built(bar({ title })));
+      const headings = nodes.filter((node) => node instanceof MergeSemantics) as MergeSemantics[];
+      expect(headings).toHaveLength(1);
+      expect(headings[0].headingLevel).toBe(1);
+      expect(headings[0].child).toBe(title);
+      for (const text of nodes.filter((node) => node instanceof Text) as Text[])
+        expect(text.headingLevel).toBe(0);
+    }
   });
 
   it.each([

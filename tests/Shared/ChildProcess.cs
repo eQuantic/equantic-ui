@@ -96,6 +96,27 @@ internal static class ChildProcess
     }
 
     /// <summary>
+    /// <c>git</c> with <paramref name="arguments"/>, as <see cref="Run"/> starts a program, both of its
+    /// streams read as UTF-8 (#2172).
+    /// <para>
+    /// Git writes what it holds as bytes: a file's content as the file holds it, and paths and commit
+    /// messages in UTF-8, its default for both. Handed no encoding, .NET reads a program's streams on
+    /// Windows in the console's code page, 437 on the Windows 11 host that measured it, where Linux and
+    /// macOS read UTF-8. So "—" arrived as "ΓÇö" there, and the cases that write what git showed them and
+    /// diff it again read the patch mangled twice and failed on lines that are equal. Every test that
+    /// runs git goes through here, and <c>ChildProcessTests</c> fails on one that does not.
+    /// </para>
+    /// </summary>
+    public static (int ExitCode, string Output, string Error) Git(
+        IReadOnlyList<string> arguments,
+        TimeSpan deadline,
+        string? workingDirectory = null) =>
+        Run("git", arguments, deadline, workingDirectory, encoding: GitText);
+
+    /// <summary>What git writes, read without the byte-order mark a decoder never needs.</summary>
+    private static readonly Encoding GitText = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+
+    /// <summary>
     /// What MSBuild imports into every project it evaluates for a <c>dotnet</c> a test starts: a target
     /// it runs before any other target of the project, which writes the project's path and where it
     /// keeps its outputs into a file of its own in the folder <c>EqTestOutputsRecord</c> names. The
@@ -234,7 +255,10 @@ internal static class ChildProcess
         {
             try { process.Kill(entireProcessTree: true); }
             catch (InvalidOperationException) { /* it exited between the deadline and the kill */ }
-            throw new TimeoutException($"{Command(process.StartInfo)} did not finish within {late}, and was killed with every process it started.");
+            // What it said before it was stopped is what says WHERE it stopped: a timeout with no output is a failure
+            // nobody can read, as the Mac's real-window test was on its first GitHub runner (#2234).
+            throw new TimeoutException($"{Command(process.StartInfo)} did not finish within {late}, and was killed with every process it started."
+                + Said("stdout", output) + Said("stderr", error));
         }
         if (!output.Wait(Left()) || !error.Wait(Left()))
             throw new TimeoutException(
@@ -243,6 +267,18 @@ internal static class ChildProcess
         return (process.ExitCode, output.Result, error.Result);
 
         TimeSpan Left() => deadline - Stopwatch.GetElapsedTime(started) is var left && left > TimeSpan.Zero ? left : TimeSpan.Zero;
+    }
+
+    /// <summary>The last lines a stopped process wrote to one of its streams, for the message that says it was
+    /// stopped; nothing when the stream did not end in a few seconds or said nothing.</summary>
+    private static string Said(string stream, Task<string> text)
+    {
+        // A read that failed (a pipe broken by the kill) says nothing rather than taking the timeout's place.
+        try { if (!text.Wait(TimeSpan.FromSeconds(5))) return ""; }
+        catch (AggregateException) { return ""; }
+        if (text.Result.Length == 0) return "";
+        var lines = text.Result.TrimEnd('\n').Split('\n');
+        return $"\nIts {stream}, last {Math.Min(lines.Length, 40)} lines:\n" + string.Join('\n', lines.TakeLast(40));
     }
 
     /// <summary>

@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "ProviderRequest$cancel.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Code/Intelligence/ProviderRequest.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAUI;IAEI,oBAAoB;IACpB;QAEI;;QAIA"
+}

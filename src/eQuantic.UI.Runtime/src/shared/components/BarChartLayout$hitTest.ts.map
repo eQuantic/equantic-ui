@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "BarChartLayout$hitTest.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Charts/BarChartLayout.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAuMI;IAEI;IACA;QAeI;QACA,oOAEI;;IAGR"
+}

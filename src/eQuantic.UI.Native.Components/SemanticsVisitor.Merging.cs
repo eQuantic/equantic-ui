@@ -23,6 +23,17 @@ internal sealed partial class SemanticsVisitor
     public bool Visit(DescriptionPart node, LayoutNode laidOut) => Wraps;
 
     /// <summary>
+    /// A part named by its author (#1935): one stop, a picture named by its label at the part's bounds, and nothing it
+    /// holds heard besides, as the web's <c>role="img"</c> host makes its children presentational
+    /// (<c>LowerSemantics</c>). With no label it is a wrapper and what it holds speaks for itself. Inside a merge it is
+    /// one of the stops the merge joins, as a labelled icon is.
+    /// </summary>
+    public bool Visit(Semantics node, LayoutNode laidOut) =>
+        node.Label is { Length: > 0 } label
+            ? Announce(new(SemanticRole.Image, IdOf(laidOut), laidOut.Bounds, label, null, false))
+            : Wraps;
+
+    /// <summary>
     /// ONE STOP for the subtree: its stops are collected as they would be heard, and joined. When a control
     /// is among them the stop is the FIRST control, with its role, value, states and identity, so the
     /// bridge's activate presses it, named by every stop's name in reading order, its own in its place. A
@@ -31,6 +42,10 @@ internal sealed partial class SemanticsVisitor
     /// the merge's bounds: the box a reader outlines is the whole row it hears.
     /// <para>The web writes the same reading (<c>LowerMergeSemantics</c>): the parts are hidden and named
     /// into the control's <c>aria-labelledby</c>, or into the group's.</para>
+    /// <para>With a <see cref="MergeSemantics.HeadingLevel"/> the stop is ONE HEADING instead: a
+    /// <see cref="SemanticRole.StaticText"/> named by the joined names and carrying the level, which every
+    /// bridge reports as the platform's heading. A control inside is never the stop and no part of the name,
+    /// since a heading is not pressed: it stays a stop of its own, after the heading, as the web leaves it.</para>
     /// </summary>
     public bool Visit(MergeSemantics node, LayoutNode laidOut)
     {
@@ -40,7 +55,8 @@ internal sealed partial class SemanticsVisitor
         foreach (var child in laidOut) SemanticsTree.Walk(child, collector);
         if (heard.Count == 0) return Consumed;
 
-        var control = heard.FindIndex(stop => IsControl(stop.Role));
+        var heading = node.HeadingLevel;
+        var control = heading is null ? heard.FindIndex(stop => IsControl(stop.Role)) : -1;
         var names = new List<string>();
         for (var i = 0; i < heard.Count; i++)
         {
@@ -49,9 +65,17 @@ internal sealed partial class SemanticsVisitor
         }
         var label = string.Join(" ", names);
 
-        _nodes.Add(control >= 0
-            ? heard[control] with { Label = label, Bounds = laidOut.Bounds }
-            : new SemanticNode(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds, label, null, false));
+        if (control >= 0)
+            _nodes.Add(heard[control] with { Label = label, Bounds = laidOut.Bounds });
+        else if (heading is { } level)
+        {
+            // A heading with nothing to say is no stop, as an empty text is none.
+            if (label.Length > 0)
+                _nodes.Add(new SemanticNode(SemanticRole.StaticText, IdOf(laidOut), laidOut.Bounds, label, null, false,
+                    HeadingLevel: level));
+        }
+        else
+            _nodes.Add(new SemanticNode(SemanticRole.Group, IdOf(laidOut), laidOut.Bounds, label, null, false));
         for (var i = 0; i < heard.Count; i++)
             if (i != control && IsControl(heard[i].Role)) _nodes.Add(heard[i]);
         return Consumed;

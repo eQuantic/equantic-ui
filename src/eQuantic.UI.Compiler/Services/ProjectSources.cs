@@ -52,6 +52,16 @@ internal sealed class ProjectSources
         (defineConstants ?? "").Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Distinct(StringComparer.Ordinal).ToList();
 
+    /// <summary>The file a package of write-once C# carries at the root of its <c>tools/source</c>, which is
+    /// the package's own statement that its sources reach the browser, and what its compiler compiled: the
+    /// marker an icon pack declares itself with (<c>EQuanticIconPack.marker</c>), taken further.</summary>
+    internal const string MarkerName = "EqSourceLibrary.marker";
+
+    /// <summary>Whether <paramref name="projectFile"/>, as the list of projects names it, is a package's marker
+    /// and no project file: a package has no project file, and its marker is what stands for one.</summary>
+    public static bool IsMarker(string projectFile) =>
+        string.Equals(Path.GetFileName(projectFile), MarkerName, StringComparison.Ordinal);
+
     /// <summary>The line that opens the app's section of a sources file.</summary>
     internal const string AppHeader = "app: ";
 
@@ -120,5 +130,41 @@ internal sealed class ProjectSources
             else projects[projectFile] = sources;
         }
         return (app, projects);
+    }
+
+    /// <summary>
+    /// What a package's <paramref name="marker"/> says its compiler compiled: the same lines a section of a
+    /// sources file holds, with no header, and each file's path from the marker's own directory, written with
+    /// <c>/</c> on every system: <c>symbols: </c> and the <c>DefineConstants</c>, then a file a line, after
+    /// <c>compiled: </c> where it is not the package's own source (a global using its build generated).
+    /// The package is read as its compiler read it (#828, #1003). A marker that does not hold that shape, or
+    /// that names a file the package does not carry, throws, and the build stops on it (EQ0001): the package
+    /// would otherwise be compiled from fewer files than it was written in, and fail on a name nothing declares.
+    /// </summary>
+    public static ProjectSources ReadMarker(string marker)
+    {
+        var directory = Path.GetDirectoryName(Path.GetFullPath(marker))!;
+        var lines = File.ReadAllLines(marker).Where(line => line.Length > 0).ToList();
+        if (lines.Count == 0 || !lines[0].StartsWith(SymbolsHeader, StringComparison.Ordinal))
+            throw new InvalidDataException($"the marker '{marker}' does not start with the package's symbols ('{SymbolsHeader}')");
+
+        var files = new List<string>();
+        var own = new List<string>();
+        var listed = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var line in lines.Skip(1))
+        {
+            var compiledOnly = line.StartsWith(CompiledOnly, StringComparison.Ordinal);
+            var relative = compiledOnly ? line[CompiledOnly.Length..] : line;
+            var file = Path.GetFullPath(Path.Combine(directory, relative.Replace('/', Path.DirectorySeparatorChar)));
+            // A path that leaves the package's own directory is a marker written by hand to read a file of the machine.
+            if (!file.StartsWith(directory + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                throw new InvalidDataException($"the marker '{marker}' names a file outside its package: '{relative}'");
+            if (!File.Exists(file))
+                throw new InvalidDataException($"the marker '{marker}' names a file the package does not carry: '{relative}'");
+            if (!listed.Add(file)) continue;
+            files.Add(file);
+            if (!compiledOnly) own.Add(file);
+        }
+        return new ProjectSources(Path.GetFullPath(marker), files, own, SymbolsOf(lines[0][SymbolsHeader.Length..]));
     }
 }

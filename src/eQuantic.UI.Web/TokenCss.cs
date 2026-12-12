@@ -48,7 +48,7 @@ public static class TokenCss
     /// the theme names one, in front of the platform's own. The document and every role with no face
     /// of its own are set in it.
     /// <para>
-    /// CHARACTER-IDENTICAL to the runtime's SANS_STACK (lowering.ts), for the reason
+    /// CHARACTER-IDENTICAL to the runtime's SANS_STACK (lowering/text.ts), for the reason
     /// <see cref="MonoStack"/> gives.
     /// </para>
     /// </summary>
@@ -73,7 +73,7 @@ public static class TokenCss
     /// builds, which is no hook at all.
     /// </para>
     /// <para>
-    /// This string must stay CHARACTER-IDENTICAL to the runtime's MONO_STACK (lowering.ts): the
+    /// This string must stay CHARACTER-IDENTICAL to the runtime's MONO_STACK (lowering/text.ts): the
     /// atomic class name is a hash of the declaration, so a server that emits one spelling and a
     /// client that emits another mint two classes for one style and the page re-paints on
     /// hydration.

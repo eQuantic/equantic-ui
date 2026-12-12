@@ -83,6 +83,41 @@ describe('gradient definitions belong to the document', () => {
     expect(document.getElementById(id)).not.toBeNull();
   });
 
+  /**
+   * What is "already known" is the ids of the container that holds them (#2218). A gradient declared
+   * in a container that went away was still believed declared in the one adopted after it, when that
+   * one already had a `<defs>`: the fill that named it painted nothing.
+   */
+  it('declares again a gradient the container that went away held, in the one adopted after it', () => {
+    new Drawing(sky(), 100, 100).render();
+    const id = document.querySelector('#eq-vectors linearGradient')!.id;
+
+    document.getElementById('eq-vectors')!.remove();
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<svg id="eq-vectors"><defs><linearGradient id="eq-g-other"></linearGradient></defs></svg>',
+    );
+
+    new Drawing(sky(), 100, 100).render();
+
+    expect(document.querySelectorAll('#eq-vectors').length).toBe(1);
+    expect(document.getElementById(id)).not.toBeNull();
+    expect(document.getElementById('eq-g-other')).not.toBeNull();
+  });
+
+  it('declares again a gradient whose defs was replaced inside the same container', () => {
+    new Drawing(sky(), 100, 100).render();
+    const id = document.querySelector('#eq-vectors linearGradient')!.id;
+
+    const container = document.getElementById('eq-vectors')!;
+    container.querySelector('defs')!.remove();
+    container.insertAdjacentHTML('beforeend', '<defs><linearGradient id="eq-g-other"></linearGradient></defs>');
+
+    new Drawing(sky(), 100, 100).render();
+
+    expect(document.getElementById(id)).not.toBeNull();
+  });
+
   /** Rendered, not hidden: `display:none` is what made the definition unusable in the first place. */
   it('creates a container that is out of flow rather than hidden', () => {
     new Drawing(sky(), 100, 100).render();

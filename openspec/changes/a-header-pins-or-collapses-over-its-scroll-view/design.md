@@ -243,7 +243,7 @@ Pinned(offset: Overlap) { CollapseExtent = C, ScrolledStyle = none }       ← i
 
 ### 6. Semantics and accessibility, on both targets
 
-- **The title is one level-1 heading at every fraction**, the screen's name, as `AppBar`'s is (`HeadingLevel = 1`).
+- **The title is one level-1 heading at every fraction**, the screen's name, as `AppBar`'s is (a `MergeSemantics` with `headingLevel: 1` around the title).
   The plausible wrong tree (a toolbar title and a flexible title, each a heading) is what task 7.1 fails on.
 - **Reading order is document order**: the bar (leading, title, actions), then each section's header before its rows.
   Photon's paint deferral (decision 3) does not touch the semantics walk; the web's sticky never moved the DOM.
@@ -342,5 +342,7 @@ floating design below in #2158's body.
    and bakes the extents into its delegate), and in the record the theme's identity would join its equality.
    `CustomScrollView` keeps the context of its last `Build` for `OnScrolled`. An app's own sliver meets the break; one
    Upgrading line says so.
-8. **The title's heading**: a `Text` title becomes the bar's level-1 heading, as `AppBar`'s string does; any other node
-   is drawn as given and states its own semantics (the vocabulary has no heading wrapper).
+8. **The title's heading**: since #2157 the heading is a semantics node around ANY title, as `AppBar`'s is: the toolbar sets
+   the title as `new MergeSemantics(title, headingLevel: 1)` inside a box that states the title's look (role, type, one
+   line), for a `Text`, a row of a glyph and a word or a logo alike, and no `Text` carries the level itself. `SliverAppBar`
+   draws that same heading, in the toolbar or in the flexible space's expanded title, never both.

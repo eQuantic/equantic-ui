@@ -10,7 +10,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// The app bar declares its scrolled look and does not carry a flag for it (#1558): its box rests with no fill and no
 /// elevation and declares <see cref="BoxStyle.Scrolled"/> as the fill and the elevation of the theme's navigation slot,
 /// so a bar inside any header follows that header's scroll (#1770), and the tree it builds is otherwise the one it always
-/// built, now written with the toolbar the sliver app bar shares. The tree is asserted whole, because the
+/// built (the title a heading through <see cref="MergeSemantics"/> since #2157), now written with the toolbar the sliver
+/// app bar shares. The tree is asserted whole, because the
 /// extraction of the toolbar must move no output.
 /// </summary>
 public class AnAppBarFollowsItsHeaderTests
@@ -35,7 +36,7 @@ public class AnAppBarFollowsItsHeaderTests
     {
         var fill = new ColorToken(Color.FromRgb(0x12, 0x34, 0x56));
 
-        var box = Built(new AppBar("Portfolio", new NavigationTheme { Background = fill, ScrolledElevation = 4 }));
+        var box = Built(new AppBar("Portfolio", style: new NavigationTheme { Background = fill, ScrolledElevation = 4 }));
 
         box.Style.Scrolled.Should().Be(new StyleDiff { Background = fill, Elevation = 4 });
         box.Style.Background.Should().BeNull("the slot's fill is the scrolled look, not the resting one");
@@ -48,7 +49,7 @@ public class AnAppBarFollowsItsHeaderTests
         var search = new IconButton(new Icon(Icons.Search), "Search");
         var mail = new IconButton(new Icon(Icons.Mail), "Mail");
 
-        var box = Built(new AppBar("Portfolio") { Leading = back, Actions = [search, mail] });
+        var box = Built(new AppBar("Portfolio", back, [search, mail]));
 
         box.Style.Width.Should().Be(SizeValue.Fill);
         box.Style.Height.Should().Be(SizeValue.Fixed(56));
@@ -63,10 +64,11 @@ public class AnAppBarFollowsItsHeaderTests
         var title = row.Children[1].Should().BeOfType<Flexible>().Subject.Child.Should().BeOfType<Box>().Subject;
         title.Style.Padding.Should().Be(new EdgeInsets(Space.S2, 0, Space.S2, 0),
             "with a leading slot the title's start is the gap, not the inset");
-        var text = title.Child.Should().BeOfType<Text>().Subject;
-        text.Content.Should().Be("Portfolio");
-        text.HeadingLevel.Should().Be(1, "the bar is the screen's name");
-        text.MaxLines.Should().Be(1);
+        title.Style.Content!.MaxLines.Should().Be(1);
+        title.Style.Content.Role.Should().Be(TypeRole.Title);
+        var heading = title.Child.Should().BeOfType<MergeSemantics>().Subject;
+        heading.HeadingLevel.Should().Be(1, "the bar is the screen's name");
+        heading.Child.Should().BeOfType<Text>().Which.Content.Should().Be("Portfolio");
         row.Children[2].Should().BeSameAs(search);
         row.Children[3].Should().BeSameAs(mail);
     }

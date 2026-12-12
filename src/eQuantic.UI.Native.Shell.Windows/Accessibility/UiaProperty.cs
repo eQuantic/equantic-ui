@@ -15,6 +15,7 @@ internal enum UiaProperty
     IsEnabled = 30010,
     AutomationId = 30011,
     HelpText = 30013,
+    IsPassword = 30019,
     AriaProperties = 30102,
     IsDataValidForForm = 30103,
     LiveSetting = 30135,

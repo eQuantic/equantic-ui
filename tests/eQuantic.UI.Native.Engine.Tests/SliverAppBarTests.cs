@@ -58,6 +58,9 @@ public class SliverAppBarTests
             case Flexible flexible:
                 foreach (var below in Walk(flexible.Child)) yield return below;
                 break;
+            case MergeSemantics merge:
+                foreach (var below in Walk(merge.Child)) yield return below;
+                break;
             case Stack stack:
                 foreach (var child in stack.Children)
                 foreach (var below in Walk(child)) yield return below;
@@ -222,10 +225,10 @@ public class SliverAppBarTests
     {
         var bar = Bar(flexibleSpace: withFlexibleSpace ? new FlexibleSpaceBar(Cover()) : null);
 
-        var headings = Walk(BuiltPinned(bar)).OfType<Text>().Where(text => text.HeadingLevel > 0).ToList();
+        var headings = Walk(BuiltPinned(bar)).OfType<MergeSemantics>().Where(merge => merge.HeadingLevel is > 0).ToList();
 
-        headings.Should().ContainSingle().Which.Content.Should().Be("Field guide");
-        headings[0].HeadingLevel.Should().Be(1);
+        headings.Should().ContainSingle().Which.HeadingLevel.Should().Be(1);
+        headings[0].Child.Should().BeOfType<Text>().Which.Content.Should().Be("Field guide");
         Walk(BuiltPinned(bar)).OfType<Text>().Should().ContainSingle("the plausible wrong tree draws a toolbar title and a flexible one");
     }
 
@@ -237,30 +240,30 @@ public class SliverAppBarTests
         var row = ToolbarRow(pinned);
         var titled = (Box)((Flexible)row.Children[1]).Child;
         titled.Style.Padding.Should().Be(new EdgeInsets(Space.S2, 0, Space.S2, 0));
-        titled.Child.Should().BeOfType<Text>().Which.HeadingLevel.Should().Be(1);
+        titled.Style.Content!.MaxLines.Should().Be(1, "the title's look is stated by its box, as the app bar's is");
+        var heading = titled.Child.Should().BeOfType<MergeSemantics>().Subject;
+        heading.HeadingLevel.Should().Be(1);
+        heading.Child.Should().BeOfType<Text>().Which.HeadingLevel.Should().Be(0, "the semantics node is the heading, not the text");
         TheColumn(pinned).Children.Should().HaveCount(1, "nothing under the toolbar");
     }
 
     [Fact]
-    public void ATextTitle_BecomesTheBarsHeading_AsAnAppBarsStringDoes_AndAnyOtherNodeIsDrawnAsGiven()
+    public void AnyTitle_IsTheBarsHeading_AsAnAppBarsIs_ASemanticsNodeAroundItDrawnAsGiven()
     {
+        // Since #2157 the heading is a semantics node around the title, for a text and for a node of the app's own alike,
+        // and no text carries the level itself.
         var own = new Row(gap: 4) { new Icon(Icons.Search), new Text("Search") };
+        var plain = new Text("Plain");
 
-        var text = Walk(BuiltPinned(Bar(title: new Text("Plain")))).OfType<Text>().Single();
-        var drawn = Walk(BuiltPinned(Bar(title: own))).ToList();
+        foreach (var title in new VisualNode[] { plain, own })
+        {
+            var drawn = Walk(BuiltPinned(Bar(title: title))).ToList();
 
-        text.HeadingLevel.Should().Be(1);
-        text.StyleOverride.Should().NotBeNull("it is set as the bar sets its title");
-        drawn.Any(node => ReferenceEquals(node, own)).Should().BeTrue("a node of its own is drawn as it was given");
-        drawn.OfType<Text>().Single().HeadingLevel.Should().Be(0, "the app states the semantics of a node of its own");
-    }
-
-    [Fact]
-    public void ATitleThatStatesItsOwnHeadingLevel_IsDrawnAsGiven()
-    {
-        var own = new Text("Chapter", TypeRole.Title, headingLevel: 2);
-
-        Walk(BuiltPinned(Bar(title: own))).Any(node => ReferenceEquals(node, own)).Should().BeTrue();
+            var heading = drawn.OfType<MergeSemantics>().Should().ContainSingle().Subject;
+            heading.HeadingLevel.Should().Be(1);
+            heading.Child.Should().BeSameAs(title, "the title is drawn as it was given");
+            drawn.OfType<Text>().Should().OnlyContain(text => text.HeadingLevel == 0, "the level is the semantics node's");
+        }
     }
 
     [Theory]
@@ -292,7 +295,8 @@ public class SliverAppBarTests
         scaled.Style.Transform.Should().Be(Transform2D.Scale(scale).WithFractionalTranslate(shift, -shift),
             "the scale is about the box's centre, and the translate brings its bottom-start corner back");
         scaled.Style.Collapsed.Should().Be(new StyleDiff { Transform = Transform2D.Scale(1) });
-        scaled.Child.Should().BeOfType<Text>().Which.HeadingLevel.Should().Be(1);
+        scaled.Style.Content!.MaxLines.Should().Be(1, "the title's look is stated by its box, as the app bar's is");
+        scaled.Child.Should().BeOfType<MergeSemantics>().Which.HeadingLevel.Should().Be(1);
     }
 
     // ---- the background and its collapse mode --------------------------------------------------
@@ -373,17 +377,7 @@ public class SliverAppBarTests
         return host;
     }
 
-    private static List<Text> Headings(PhotonHost host)
-    {
-        var found = new List<Text>();
-        void Visit(LayoutNode node)
-        {
-            if (node.Source is Text { HeadingLevel: > 0 } text) found.Add(text);
-            foreach (var child in node.Children) Visit(child);
-        }
-        Visit(host.LastFrame!.Root);
-        return found;
-    }
+    private static List<SemanticNode> Headings(PhotonHost host) => host.Semantics().Where(node => node.HeadingLevel > 0).ToList();
 
     [Theory]
     [InlineData(0f)]
@@ -399,6 +393,7 @@ public class SliverAppBarTests
         host.RenderFrame(new DisplayListBuilder(), 32);
         host.RenderFrame(new DisplayListBuilder(), 48);
 
-        Headings(host).Should().ContainSingle().Which.Content.Should().Be("Field guide");
+        var heading = Headings(host).Should().ContainSingle().Subject;
+        (heading.Label, heading.HeadingLevel).Should().Be(("Field guide", 1));
     }
 }

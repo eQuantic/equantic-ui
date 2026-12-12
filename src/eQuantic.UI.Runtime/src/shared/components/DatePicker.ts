@@ -1,4 +1,8 @@
-import { $eq, AdaptiveNode, Anchored, BottomSheet, Box, BoxStyle, BuildContext, Calendar, CalendarTheme, CornerRadii, DateOnly, DevelopmentNotices, EdgeInsets, Icon, IconGlyph, KeyChord, Pressable, Row, SdkStrings, Shortcut, SizeValue, StatefulComponent, TextInput, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, AdaptiveNode, Anchored, Box, BoxStyle, BuildContext, CalendarTheme, CornerRadii, DateOnly, DevelopmentNotices, EdgeInsets, Icon, IconGlyph, KeyChord, Pressable, Row, Shortcut, SizeValue, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { BottomSheet } from "./BottomSheet";
+import { Calendar } from "./Calendar";
+import { SdkStrings } from "./SdkStrings";
+import { TextInput } from "./TextInput";
 
 export class DatePicker extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.DatePicker';
@@ -105,7 +109,7 @@ export class DatePicker extends StatefulComponent {
 
     dockedOpener(theme: any, slot: any, panel: VisualNode) {
         let opener: VisualNode = new Anchored(this.openerGlyph(theme, slot), panel, { open: this._open && !this.disabled, onDismiss: $eq.delegates.bound(this, this.close).bind(this), placement: 'bottomEnd', panelRole: 'dialog' });
-        return new Shortcut(opener, KeyChord.escape, $eq.delegates.bound(this, this.close), { enabled: this._open && !this.disabled });
+        return new Shortcut(opener, KeyChord.escape, $eq.delegates.bound(this, this.close), false, this._open && !this.disabled);
     }
 
     sheetOpener(theme: any, slot: any) {

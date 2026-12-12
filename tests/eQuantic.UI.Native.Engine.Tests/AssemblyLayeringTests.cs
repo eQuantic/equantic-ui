@@ -48,6 +48,10 @@ public class AssemblyLayeringTests
         // engine beside it: a cell's entry IS the code engine's document (#983).
         ["eQuantic.UI.Sheet"] = ["eQuantic.UI.Primitives", "eQuantic.UI.Code"],
 
+        // The formula engine, opt-in: it plugs into the spreadsheet engine's seam (ISheetCalculator) and nothing
+        // else, so an app that does not calculate references nothing of it, and the sheet never references it.
+        ["eQuantic.UI.Sheet.Formulas"] = ["eQuantic.UI.Sheet"],
+
         // The mask engine — what a text entry's formatter is, on the same terms: it implements the
         // vocabulary's ITextInputFormatter and knows nothing of a host (#1966).
         ["eQuantic.UI.Masking"] = ["eQuantic.UI.Primitives"],

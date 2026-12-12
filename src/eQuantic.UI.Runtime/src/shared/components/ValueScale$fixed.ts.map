@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "ValueScale$fixed.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Charts/ValueScale.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAoDI;IAEI,eAAe;IACf,gBAAgB;IAChB"
+}

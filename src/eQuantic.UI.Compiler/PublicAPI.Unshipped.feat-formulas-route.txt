@@ -1,0 +1,8 @@
+#nullable enable
+*REMOVED*static eQuantic.UI.Compiler.Services.RuntimeProvidedTypeScanner.IsRuntimeProvidedNamespace(string! ns) -> bool
+*REMOVED*static eQuantic.UI.Compiler.Services.RuntimeProvidedTypeScanner.IsTranspiledNamespace(string! ns) -> bool
+*REMOVED*static eQuantic.UI.Compiler.Services.RuntimeProvidedTypeScanner.IsVocabularyNamespace(string! ns) -> bool
+static eQuantic.UI.Compiler.CodeGen.TypeSymbolExtensions.IsTranspiledRuntime(this Microsoft.CodeAnalysis.ITypeSymbol? type) -> bool
+static eQuantic.UI.Compiler.CodeGen.TypeSymbolExtensions.IsVocabulary(this Microsoft.CodeAnalysis.ITypeSymbol? type) -> bool
+static readonly eQuantic.UI.Compiler.Services.RuntimeProvidedTypeScanner.HandWrittenNamespaces -> System.Collections.Generic.IReadOnlyList<string!>!
+static readonly eQuantic.UI.Compiler.Services.RuntimeProvidedTypeScanner.RuntimeNamespaces -> System.Collections.Generic.IReadOnlyList<string!>!

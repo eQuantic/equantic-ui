@@ -1,4 +1,5 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, Divider, EdgeInsets, Grid, GridTrack, SizeValue, StatelessComponent, StyleDiff, TableTheme, Text, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, EdgeInsets, Grid, GridTrack, SizeValue, StatelessComponent, StyleDiff, TableTheme, Text, VisualNode } from "../runtime-exports";
+import { Divider } from "./Divider";
 
 export class Table extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Table';

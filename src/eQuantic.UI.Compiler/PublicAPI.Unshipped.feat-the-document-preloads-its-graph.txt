@@ -1,0 +1,2 @@
+#nullable enable
+eQuantic.UI.Compiler.Services.RuntimeModules.RuntimeModules(string! set, System.Collections.Generic.IEnumerable<string!>! core, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! entries, System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>! imports) -> void

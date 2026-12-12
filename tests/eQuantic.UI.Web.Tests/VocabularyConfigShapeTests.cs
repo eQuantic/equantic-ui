@@ -14,7 +14,10 @@ namespace eQuantic.UI.Web.Tests;
 /// to stop and repair the mirror. A member the config declares and C# no longer has would never be met at all.
 /// <para>
 /// A config is a named interface (<c>BoxStyleConfig</c>), or a literal the constructor writes in place, alone or
-/// intersected with interfaces (<c>VisualNodeConfig &amp; { … }</c>). <c>EqConfig</c>, a record of anything, takes
+/// intersected with interfaces (<c>VisualNodeConfig &amp; { … }</c>), and what a node's wire shape (<c>nodes.ts</c>)
+/// declares it is written ONCE, there: <c>ConfigOf&lt;DraggableNode, 'child'&gt;</c> is the shape's own members, each
+/// optional, less what every node has and what the constructor says in the class's own types, and a config that
+/// names a wire shape (<c>StyleDiffValue</c>) takes all of its members. <c>EqConfig</c>, a record of anything, takes
 /// every member and so can lack none: a class that takes it is not read. Each config is read both ways: the C#
 /// class's public settable members (set or init, inherited ones included) against the config's members, those it
 /// extends or intersects included. A member the constructor also takes as a parameter is no exception: eqc writes
@@ -40,8 +43,7 @@ public class VocabularyConfigShapeTests
 
     /// <summary>The hand-written mirrors, as <see cref="VocabularyMirrorShapeTests"/> reads them, without their comments.</summary>
     private static string MirrorText() => Comment.Replace(string.Join("\n",
-        new[] { "vocabulary.ts", "value-types.ts", "primitive-values.ts", "route-values.ts" }
-            .Select(name => File.ReadAllText(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Runtime", "src", "shared", name)))), "");
+        HandWrittenMirrors.Paths(RepoRoot()).Select(File.ReadAllText)), "");
 
     /// <summary>
     /// The text between the bracket just before <paramref name="open"/> and the one that closes it: a brace by
@@ -80,14 +82,81 @@ public class VocabularyConfigShapeTests
             .Select(member => member.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
     }
 
-    /// <summary>Each config interface's own members and the interfaces it extends.</summary>
-    private static Dictionary<string, (HashSet<string> Members, string[] Extends)> Interfaces(string text) =>
-        Regex.Matches(text, @"interface (\w+Config)(?:\s+extends\s+([\w,\s]+?))?\s*\{")
+    /// <summary>
+    /// The wire shapes of <c>nodes.ts</c>: each interface's own members. What a config derives from one
+    /// (<c>ConfigOf&lt;Wire&gt;</c>) is read here, never copied into the mirror.
+    /// </summary>
+    private static Dictionary<string, HashSet<string>> WireShapes()
+    {
+        var text = Comment.Replace(File.ReadAllText(
+            Path.Combine(RepoRoot(), "src", "eQuantic.UI.Runtime", "src", "shared", "nodes.ts")), "");
+        var shapes = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        foreach (Match shape in Regex.Matches(text, @"export interface (\w+)(?:\s+extends\s+([\w,\s]+?))?\s*\{"))
+        {
+            var parents = shape.Groups[2].Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (parents.Any(parent => parent != "VisualNodeValue"))
+                continue;
+            shapes[shape.Groups[1].Value] = TopLevelMembers(Body(text, shape.Index + shape.Length));
+        }
+        return shapes;
+    }
+
+    /// <summary>The parts of a type expression at its own level: what a bracket, a parenthesis or an angle holds is read as one.</summary>
+    private static List<string> SplitTopLevel(string text, char separator)
+    {
+        var parts = new List<string>();
+        var depth = 0;
+        var from = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var character = text[i];
+            if (character is '{' or '(' or '[' or '<') depth++;
+            else if (character is '}' or ')' or ']' || (character == '>' && (i == 0 || text[i - 1] != '=')))
+                depth--;
+            else if (character == separator && depth == 0)
+            {
+                parts.Add(text[from..i].Trim());
+                from = i + 1;
+            }
+        }
+        parts.Add(text[from..].Trim());
+        return parts.Where(part => part.Length > 0).ToList();
+    }
+
+    /// <summary>
+    /// What a part of a config's type says when it is no named interface: <c>ConfigOf&lt;Wire, 'a' | 'b'&gt;</c>, the wire
+    /// shape's own members less <c>VisualNodeValue</c>'s and the ones named, or null for any other part. A wire shape
+    /// the reading cannot find fails, rather than reading as a config with no members.
+    /// </summary>
+    private static HashSet<string>? Derived(string part, Dictionary<string, HashSet<string>> shapes)
+    {
+        var derivation = Regex.Match(part, @"^ConfigOf<\s*(\w+)\s*(?:,\s*([^>]+?))?\s*>$");
+        if (!derivation.Success) return null;
+        var wire = derivation.Groups[1].Value;
+        if (!shapes.TryGetValue(wire, out var members))
+            throw new InvalidOperationException($"ConfigOf<{wire}> names a wire shape that nodes.ts does not declare as an interface of VisualNodeValue.");
+        var derived = new HashSet<string>(members, StringComparer.Ordinal);
+        derived.ExceptWith(shapes["VisualNodeValue"]);
+        derived.ExceptWith(Regex.Matches(derivation.Groups[2].Value, @"'(\w+)'").Select(taken => taken.Groups[1].Value));
+        return derived;
+    }
+
+    /// <summary>Each config interface's own members, the ones it derives from a wire shape included, and the interfaces it extends.</summary>
+    private static Dictionary<string, (HashSet<string> Members, string[] Extends)> Interfaces(string text, Dictionary<string, HashSet<string>> shapes) =>
+        Regex.Matches(text, @"interface (\w+Config)(?:\s+extends\s+([^{]+?))?\s*\{")
             .ToDictionary(
                 match => match.Groups[1].Value,
-                match => (
-                    TopLevelMembers(Body(text, match.Index + match.Length)),
-                    match.Groups[2].Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)));
+                match =>
+                {
+                    var members = TopLevelMembers(Body(text, match.Index + match.Length));
+                    var extends = new List<string>();
+                    foreach (var part in SplitTopLevel(match.Groups[2].Value, ','))
+                    {
+                        if (Derived(part, shapes) is { } derived) members.UnionWith(derived);
+                        else extends.Add(part);
+                    }
+                    return (members, extends.ToArray());
+                });
 
     /// <summary>An interface's members with the ones it extends.</summary>
     private static HashSet<string> MembersOf(string name, Dictionary<string, (HashSet<string> Members, string[] Extends)> interfaces)
@@ -104,19 +173,39 @@ public class VocabularyConfigShapeTests
     /// (<c>VisualNodeConfig &amp; { … }</c>) and those its literal writes in place.
     /// </summary>
     private static (string Name, HashSet<string> Members, string[] Named)? ConfigOf(
-        string type, string body, Dictionary<string, (HashSet<string> Members, string[] Extends)> interfaces)
+        string type, string body, Dictionary<string, (HashSet<string> Members, string[] Extends)> interfaces,
+        Dictionary<string, HashSet<string>> shapes)
     {
         var constructor = body.IndexOf("constructor(", StringComparison.Ordinal);
         if (constructor < 0) return null;
         var parameters = Body(body, constructor + "constructor(".Length, '(', ')');
-        var match = Regex.Match(parameters, @"\bconfig\??\s*:\s*((?:\w+\s*&\s*)*)(\{|\w+)");
+        var match = Regex.Match(parameters, @"\bconfig\??\s*:\s*");
         if (!match.Success) return null;
-        var named = Regex.Matches(match.Groups[1].Value, @"\w+").Select(name => name.Value).ToList();
-        var literal = match.Groups[2].Value == "{";
-        if (!literal) named.Add(match.Groups[2].Value);
-        var members = literal ? TopLevelMembers(Body(parameters, match.Index + match.Length)) : new HashSet<string>(StringComparer.Ordinal);
+        // The type runs to the next comma at its own level, or to the end of the parameters.
+        var rest = parameters[(match.Index + match.Length)..];
+        var parts = SplitTopLevel(rest, ',').Take(1).SelectMany(expression => SplitTopLevel(expression, '&')).ToList();
+        var members = new HashSet<string>(StringComparer.Ordinal);
+        var named = new List<string>();
+        var literal = false;
+        foreach (var part in parts)
+        {
+            if (part.StartsWith('{'))
+            {
+                literal = true;
+                members.UnionWith(TopLevelMembers(part[1..^1]));
+            }
+            else if (Derived(part, shapes) is { } derived)
+            {
+                literal = true;
+                members.UnionWith(derived);
+            }
+            else if (shapes.TryGetValue(part, out var wire) && !interfaces.ContainsKey(part))
+                members.UnionWith(wire);
+            else
+                named.Add(part);
+        }
         foreach (var name in named.Where(interfaces.ContainsKey)) members.UnionWith(MembersOf(name, interfaces));
-        var label = !literal && named.Count == 1 ? named[0] : $"{type}.config";
+        var label = !literal && named.Count == 1 && parts.Count == 1 ? named[0] : $"{type}.config";
         return (label, members, named.ToArray());
     }
 
@@ -131,7 +220,8 @@ public class VocabularyConfigShapeTests
     public void EveryConfig_HoldsWhatItsClassLetsAnInitializerSet_AndNothingElse()
     {
         var text = MirrorText();
-        var interfaces = Interfaces(text);
+        var shapes = WireShapes();
+        var interfaces = Interfaces(text, shapes);
         interfaces.Should().HaveCountGreaterThan(10, "the mirror's config interfaces have to be read at all");
         var csharp = VocabularyTypesByTwinName.Get();
         var baseline = Baseline();
@@ -148,7 +238,7 @@ public class VocabularyConfigShapeTests
         foreach (Match declaration in Regex.Matches(text, @"(?:export )?(?:abstract )?\bclass (\w+)[^{]*\{"))
         {
             var taker = declaration.Groups[1].Value;
-            if (ConfigOf(taker, Body(text, declaration.Index + declaration.Length), interfaces) is not var (name, members, named))
+            if (ConfigOf(taker, Body(text, declaration.Index + declaration.Length), interfaces, shapes) is not var (name, members, named))
                 continue;
             if (named.Any(open.Contains)) continue;
             read++;

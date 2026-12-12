@@ -109,6 +109,17 @@ public class FlutterParityPinTests
     private static string WebRealizerSource() => ProjectSource("eQuantic.UI.Web", atLeast: 11,
         because: "the realizer is many files; a probe that found one or none would assert about nothing");
 
+    /// <summary>A module of the runtime's TypeScript, which the row about the browser's lowering reads, since the
+    /// browser's half of the realizer is not an assembly this suite can load.</summary>
+    private static string RuntimeModule(string relativePath)
+    {
+        var here = new DirectoryInfo(AppContext.BaseDirectory);
+        while (here is not null && !Directory.Exists(Path.Combine(here.FullName, "src", "eQuantic.UI.Runtime")))
+            here = here.Parent;
+        here.Should().NotBeNull("the probe reads the runtime's source, so it has to find the tree");
+        return File.ReadAllText(Path.Combine(here!.FullName, "src", "eQuantic.UI.Runtime", "src", relativePath));
+    }
+
     /// <summary>Every <c>.cs</c> of one project under <c>src/</c>, in a stable order.</summary>
     private static string ProjectSource(string project, int atLeast, string because)
     {
@@ -133,6 +144,12 @@ public class FlutterParityPinTests
     /// </summary>
     private static readonly Lazy<string> IosShellCode = new(() => WithoutComments(
         ProjectSource("eQuantic.UI.Native.Shell.iOS", atLeast: 5,
+            because: "the shell is several files; a probe that found one would assert about little")));
+
+    /// <summary>The macOS shell's CODE, comments stripped and read once, for the same reason: its notifications are
+    /// named in strings, which a probe of the public surface cannot see.</summary>
+    private static readonly Lazy<string> MacShellCode = new(() => WithoutComments(
+        ProjectSource("eQuantic.UI.Native.Shell.MacOS", atLeast: 5,
             because: "the shell is several files; a probe that found one would assert about little")));
 
     /// <summary>The Android shell's CODE, comments stripped and read once, for the same reason.</summary>
@@ -257,6 +274,12 @@ public class FlutterParityPinTests
             && HasMember("Navigable", "OnTextSearch"),
         ["TableViewport"] = () => HasMember("TableViewport", "PinnedRows") && HasMember("TableViewport", "PinnedColumns")
             && Has("ITableScrollModel") && Has("TableScroll") && Nothing("TwoDimensionalScrollView"),
+        // PARTIAL: the lowering of a node arrives with its class module, but as a table keyed by the kind, since the
+        // vocabulary stays target-neutral and so holds no lowering of its own.
+        ["RenderObjectWidget.createRenderObject"] = () => !HasMember("VisualNode", "CreateRenderObject")
+            && RuntimeModule("shared/lowering/strategies.ts").Contains("satisfies { [K in NodeKind]: TableEntry<K> }")
+            && RuntimeModule("shared/lowering/strategies.ts").Contains("deferredTo('shared/code-surface-node')")
+            && RuntimeModule("shared/code-surface-node.ts").Contains("import './lowering/code-surface'"),
         // The shapes, ONE of three named: SingleChildNode holds the twenty-two wrappers whose child
         // is required, and FlexNode covers the flex containers only — nothing sits between VisualNode
         // and the four many-child nodes, or between it and the eleven leaves.
@@ -270,7 +293,7 @@ public class FlutterParityPinTests
         // Box's is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
-            && Descendants("SingleChildNode") == 39 && Has("FlexNode")
+            && Descendants("SingleChildNode") == 40 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),
 
         // 2 — layout
@@ -421,6 +444,11 @@ public class FlutterParityPinTests
         ["Semantics(namesRoute: true)"] = () => Has("LabelPart") && Has("DescriptionPart")
             && HasMember("SemanticNode", "Description")
             && WebRealizerCode().Contains("\"aria-describedby\"", StringComparison.Ordinal),
+        // A part named by its author: the node, and the web's lowering of it to the role that takes the name it writes
+        // (#1935). The lowering is named, since the img role alone is already the graphics'.
+        ["Semantics(label:)"] = () => Has("Semantics") && HasMember("Semantics", "Label")
+            && WebRealizerCode().Contains("HtmlElement LowerSemantics(Semantics part)", StringComparison.Ordinal)
+            && WebRealizerCode().Contains("{ [\"role\"] = \"img\" }", StringComparison.Ordinal),
         ["Localizations"] = () => Has("ICultureController") && Nothing("LocalizationsDelegate"),
         // The enum, the inherited node that sets it for a subtree, and the context member that reads it;
         // the web's half (the shell's dir, the logical CSS) is held by the Web and Server suites (#1568).
@@ -437,7 +465,26 @@ public class FlutterParityPinTests
             && Has("MoneyInput") && Has("NumberInput"),
 
         // 10 — lifecycle and windows
-        ["WidgetsBindingObserver"] = () => Nothing("WidgetsBindingObserver", "AppLifecycleState"),
+        // The vocabulary and its walk, reported by every shell (#1566): the Windows window, the Android activity, the
+        // iOS scene and the macOS application with its window. The web's twin is held to the walk by
+        // app-lifecycle.spec.ts. The two Apple shells are read as code, since the iOS one cannot be loaded here and the
+        // macOS one names its notifications in strings: what each reports into, and the callbacks that tell it.
+        ["WidgetsBindingObserver"] = () => Has("IAppLifecycle") && HasMember("AppLifecycleRelay", "StepsBetween")
+            && typeof(eQuantic.UI.Native.Shell.Windows.PhotonWindow).GetProperty("Lifecycle") is not null
+            && AndroidShellCode.Value.Contains("AndroidAppLifecycle.Relay.Report", StringComparison.Ordinal)
+            && IosShellCode.Value.Contains("IAppLifecycle>(_ => IosAppLifecycle.Relay)", StringComparison.Ordinal)
+            && new[] { "Connected(", "BecameActive(", "WillResignActive(", "EnteredBackground(", "WillEnterForeground(", "Disconnected(" }
+                .All(callback => IosShellCode.Value.Contains("IosAppLifecycle.Scenes." + callback, StringComparison.Ordinal))
+            && typeof(eQuantic.UI.Native.Shell.MacOS.PhotonWindow).GetProperty("Lifecycle") is not null
+            && MacShellCode.Value.Contains("IAppLifecycle>(_ => MacOSAppLifecycle.Relay)", StringComparison.Ordinal)
+            && new[]
+            {
+                "NSApplicationDidBecomeActiveNotification", "NSApplicationDidResignActiveNotification",
+                "NSApplicationDidHideNotification", "NSApplicationDidUnhideNotification",
+                "NSWindowDidMiniaturizeNotification", "NSWindowDidDeminiaturizeNotification",
+                "NSWindowDidChangeOcclusionStateNotification",
+                "NSApplicationWillTerminateNotification",
+            }.All(name => MacShellCode.Value.Contains("\"" + name + "\"", StringComparison.Ordinal)),
         // One host, no contract between it and the shells, none of Flutter's per-concern bindings.
         ["WidgetsFlutterBinding"] = () => Has("PhotonHost") && Nothing("IPhotonHost", "FocusManager",
             "GestureBinding", "SchedulerBinding", "ServicesBinding", "PaintingBinding", "SemanticsBinding",

@@ -31,22 +31,37 @@ internal sealed class NavigationToolbar
         _actions = actions;
     }
 
-    /// <summary>The screen's heading, set as the bar sets its title: the screen's LEVEL-1 HEADING (spec B3 a11y), not a
-    /// size. The bar names where you are, so it is the one level-1 on the page and the anchor a reader jumps to. The level
-    /// is independent of the type scale, which is what the override beside it is, so declaring it moves nothing on screen
-    /// and gives the web its <c>h1</c> and the bridges their heading trait.</summary>
-    /// <param name="content">The title's text.</param>
-    public Text Title(string content) =>
-        new(content, TypeRole.Title, _slot?.TitleColor ?? _theme.TextPrimary, maxLines: 1)
+    /// <summary>The bar's ink, handed down to everything it draws (Flutter's <c>IconTheme</c> of the foreground colour):
+    /// the title inherits it, and a glyph beside it or in an action that names no tint takes it.</summary>
+    public ColorToken Ink => _slot?.TitleColor ?? _theme.TextPrimary;
+
+    /// <summary>What the bar hands the nodes it draws: the 24dp icon size (Flutter's <c>IconTheme</c>).</summary>
+    public ContentStyle Contents => new() { IconSize = IconSize.Md };
+
+    /// <summary>The title's look, stated as the bar's box states it and not stamped on a text: the title role, the slot's
+    /// size, line height and weight, on one line. It is what <see cref="Heading"/> inherits, whatever the title
+    /// holds.</summary>
+    public ContentStyle TitleLook =>
+        new()
         {
-            HeadingLevel = 1,
-            StyleOverride = new TypeStyle(_slot?.TitleSize ?? 20, _slot?.TitleLineHeight ?? 26,
+            Role = TypeRole.Title,
+            Type = new TypeStyle(_slot?.TitleSize ?? 20, _slot?.TitleLineHeight ?? 26,
                 _slot?.TitleWeight ?? FontWeight.SemiBold, 0, 1.3f),
+            MaxLines = 1,
         };
 
+    /// <summary>The screen's heading (spec B3 a11y), not a size: the bar names where you are, so its title is the one
+    /// level-1 on the page and the anchor a reader jumps to. The heading is a semantics node around the title, never a
+    /// property of a text inside it (Flutter's <c>Semantics(header: true)</c>): it is named by whatever the title holds, and
+    /// gives the web its <c>h1</c> where the title is text and the bridges their heading trait. The level is independent of
+    /// the type scale, so declaring it moves nothing on screen.</summary>
+    /// <param name="title">The title, any node.</param>
+    public MergeSemantics Heading(VisualNode title) => new(title, headingLevel: 1);
+
     /// <summary>The row: the leading slot, the title taking what the actions leave, the actions.</summary>
-    /// <param name="title">The title, or <c>null</c> for a toolbar whose title is drawn elsewhere (a collapsing bar's
-    /// expanded title lives in its flexible space): the actions still stand at the end.</param>
+    /// <param name="title">The title, which the row sets as a <see cref="Heading"/> in its <see cref="TitleLook"/>, or
+    /// <c>null</c> for a toolbar whose title is drawn elsewhere (a collapsing bar's expanded title lives in its flexible
+    /// space): the actions still stand at the end.</param>
     public Row Build(VisualNode? title)
     {
         var row = new Row(gap: 0)
@@ -67,7 +82,8 @@ internal sealed class NavigationToolbar
             var titlePad = new Box(new BoxStyle
             {
                 Padding = new EdgeInsets(_leading is null ? _slot?.TitleInset ?? Space.S3 : titleGap, 0, titleGap, 0),
-            }, title);
+                Content = TitleLook,
+            }, Heading(title));
             row.Add(new Flexible(titlePad));
         }
 

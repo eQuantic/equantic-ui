@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "ControlMetrics$atDensity.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/ControlMetrics.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAgEI;IACI"
+}

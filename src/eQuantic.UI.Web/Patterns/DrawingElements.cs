@@ -6,7 +6,7 @@ namespace eQuantic.UI.Web;
 /// The elements a <see cref="VectorDrawing"/>'s shapes are drawn with in SVG, one <c>&lt;path&gt;</c>
 /// per shape with the paint the artwork chose: shared by the inline <see cref="Drawing"/> and the
 /// tile a <see cref="DrawingPattern"/> repeats (#1937), so the two cannot paint one artwork two ways.
-/// The runtime's twin is <c>drawingShapes</c> in lowering.ts.
+/// The runtime's twin is <c>drawingShapes</c> in tile-artwork.ts.
 /// <para>
 /// The shapes the artwork left as <c>currentColor</c> are written as <c>currentColor</c>, the word and
 /// not a resolved value, so the colour of whatever holds them answers it: the wrapper's CSS colour

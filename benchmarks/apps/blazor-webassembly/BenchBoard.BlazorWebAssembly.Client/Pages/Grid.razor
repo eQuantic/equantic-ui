@@ -1,0 +1,97 @@
+@page "/grid"
+@using BenchBoard.Data
+
+<PageTitle>BenchBoard grid</PageTitle>
+
+<div class="summary">
+    <span id="grand-total">Total: @_rows.Sum(row => row.Total)</span>
+    <span id="selected-count">@_selected.Count selected</span>
+</div>
+
+<table class="grid">
+    <thead>
+        <tr>
+            <th>Select</th>
+            <th><button id="sort-name" class="plain" @onclick='() => SortBy("name")'>Name@(Mark("name"))</button></th>
+            <th>Region</th>
+            <th><button id="sort-qty" class="plain" @onclick='() => SortBy("qty")'>Qty@(Mark("qty"))</button></th>
+            <th>Price</th>
+            <th><button id="sort-total" class="plain" @onclick='() => SortBy("total")'>Total@(Mark("total"))</button></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var row in Sorted())
+        {
+            <tr @key="row.Id">
+                <td><input type="checkbox" id="select-@row.Id" checked="@_selected.Contains(row.Id)" @onchange="() => Select(row.Id)" /></td>
+                <td><span id="cell-@row.Id-name">@row.Name</span></td>
+                <td>@row.Region</td>
+                <td>
+                    @if (_editing == row.Id)
+                    {
+                        <div class="editor">
+                            <div id="edit-input" class="field"><input type="text" value="@_draft" @oninput="OnDraft" /></div>
+                            <button id="edit-save" class="button small" @onclick="Save">Save</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <button id="cell-@row.Id-qty" class="plain" @onclick="() => Edit(row)">@row.Qty</button>
+                    }
+                </td>
+                <td>@row.Price</td>
+                <td><span id="cell-@row.Id-total">@row.Total</span></td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private GridRow[] _rows = [];
+    private readonly HashSet<int> _selected = [];
+    private string _sortColumn = "";
+    private bool _descending;
+    private int _editing;
+    private string _draft = "";
+
+    protected override void OnInitialized() => _rows = new DataGenerator().Rows(1000);
+
+    private GridRow[] Sorted() => _sortColumn switch
+    {
+        "name" => Order(row => row.Name),
+        "qty" => Order(row => row.Qty),
+        "total" => Order(row => row.Total),
+        _ => _rows,
+    };
+
+    private GridRow[] Order<TKey>(Func<GridRow, TKey> key) =>
+        _descending ? _rows.OrderByDescending(key).ToArray() : _rows.OrderBy(key).ToArray();
+
+    private string Mark(string column) => _sortColumn == column ? (_descending ? " v" : " ^") : "";
+
+    private void SortBy(string column)
+    {
+        _descending = _sortColumn == column && !_descending;
+        _sortColumn = column;
+    }
+
+    private void Select(int id)
+    {
+        if (!_selected.Remove(id)) _selected.Add(id);
+    }
+
+    private void Edit(GridRow row)
+    {
+        _editing = row.Id;
+        _draft = $"{row.Qty}";
+    }
+
+    private void OnDraft(ChangeEventArgs args) => _draft = args.Value?.ToString() ?? "";
+
+    private void Save()
+    {
+        if (!int.TryParse(_draft, out var qty)) return;
+        _rows = _rows.Select(row => row.Id == _editing ? row.WithQty(qty) : row).ToArray();
+        _editing = 0;
+    }
+}

@@ -4,6 +4,7 @@ import { activeShortcuts, commitShortcuts, resetShortcuts } from '../dom/shortcu
 import type { LoweringContext } from './lowering';
 import { photonTheme } from './design-system.generated';
 import type { AnchoredNode, VisualNodeValue } from './nodes';
+import { StyleChannels } from './value-types';
 
 const ctx: LoweringContext = { textPrimary: photonTheme.textPrimary };
 
@@ -138,6 +139,40 @@ describe('anchored dismissal by keyboard', () => {
     lowerVisualNode(anchored({ open: true }), ctx);
     commitShortcuts();
     expect(activeShortcuts().filter((b) => b.chord === 'escape')).toHaveLength(0);
+  });
+
+  // A panel with motion stays mounted while closed so its transitions have an element to glide, and a
+  // mounted panel that is closed is not on screen: it holds no Escape, as Photon's registers it only while open (#2215).
+  it('a closed panel with motion stays mounted and holds no Escape', () => {
+    const host = lowerVisualNode(
+      anchored({ open: false, onDismiss: () => {}, motion: { channels: StyleChannels.opacity, durationMs: 200 } }),
+      ctx,
+    )!;
+    commitShortcuts();
+
+    expect(host.children.some((child) => child.attributes['class']?.includes('eq-anchor-panel'))).toBe(true);
+    expect(activeShortcuts().filter((b) => b.chord === 'escape')).toHaveLength(0);
+  });
+
+  it('an open panel closes on Escape beside a closed motion panel after it', () => {
+    let first = 0;
+    let second = 0;
+    const motion = { channels: StyleChannels.opacity, durationMs: 200 };
+    lowerVisualNode(
+      {
+        nodeKind: 'column',
+        children: [
+          anchored({ open: true, onDismiss: () => first++, motion }),
+          anchored({ open: false, onDismiss: () => second++, motion }),
+        ],
+      } as unknown as VisualNodeValue,
+      ctx,
+    );
+    commitShortcuts();
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+
+    expect({ first, second }).toEqual({ first: 1, second: 0 });
   });
 });
 

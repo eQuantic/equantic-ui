@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "EntryDecorator.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Spreadsheets/EntryDecorator.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;;IA4BA;QAE4B;QAGV;QAG2B;;;IANjB;IAGV;;IAed;QAGI;QACA;QACA;QAQA;QAQA;QACA;QAcA;QAAA;QAYA;;;IAOJ;QAEI,4DAA2C;QAC3C;QACA;;;IA/ER"
+}

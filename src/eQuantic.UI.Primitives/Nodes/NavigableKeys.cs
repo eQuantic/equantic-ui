@@ -17,7 +17,7 @@ namespace eQuantic.UI.Primitives;
 /// moves it answers with are the vocabulary's own.
 /// </para>
 /// <para>
-/// Its twin lives in <c>lowering.ts</c>'s <c>navigableMove</c>, and the two are cross-pinned
+/// Its twin lives in <c>lowering/interaction.ts</c>'s <c>navigableMove</c>, and the two are cross-pinned
 /// (<c>NavigableKeyTableTests</c>): a key one half claims and the other ignores is a keyboard that
 /// works before hydration and stops after it, or the reverse.
 /// </para>

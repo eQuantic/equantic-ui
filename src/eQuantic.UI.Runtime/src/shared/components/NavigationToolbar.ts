@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, EdgeInsets, Flexible, NavigationTheme, Row, SizeValue, Spacer, Text, TypeStyle, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, ColorToken, ContentStyle, EdgeInsets, Flexible, MergeSemantics, NavigationTheme, Row, SizeValue, Spacer, TypeStyle, VisualNode } from "../runtime-exports";
 
 export class NavigationToolbar {
     constructor(theme: any, slot: NavigationTheme | null, leading: VisualNode | null, actions: VisualNode[] | null) {
@@ -17,8 +17,20 @@ export class NavigationToolbar {
     _leading!: VisualNode | null;
     _actions!: VisualNode[] | null;
 
-    title(content: string) {
-        return new Text(content, 'title', this._slot?.titleColor ?? this._theme.textPrimary, 1, null, false, false, null, 0, { headingLevel: 1, styleOverride: new TypeStyle(this._slot?.titleSize ?? 20, this._slot?.titleLineHeight ?? 26, this._slot?.titleWeight ?? 'semiBold', 0, Math.fround(1.3)) });
+    get ink(): ColorToken {
+        return this._slot?.titleColor ?? this._theme.textPrimary;
+    }
+
+    get contents(): ContentStyle {
+        return new ContentStyle({ iconSize: 24 });
+    }
+
+    get titleLook(): ContentStyle {
+        return new ContentStyle({ role: 'title', type: new TypeStyle(this._slot?.titleSize ?? 20, this._slot?.titleLineHeight ?? 26, this._slot?.titleWeight ?? 'semiBold', 0, Math.fround(1.3)), maxLines: 1 });
+    }
+
+    heading(title: VisualNode) {
+        return new MergeSemantics(title, 1);
     }
 
     build(title: VisualNode | null) {
@@ -29,7 +41,7 @@ export class NavigationToolbar {
             row.add(new Spacer());
         } else {
             let titleGap = this._slot?.titleGap ?? 8;
-            let titlePad = new Box(new BoxStyle({ padding: new EdgeInsets(this._leading == null ? this._slot?.titleInset ?? 12 : titleGap, 0, titleGap, 0) }), title);
+            let titlePad = new Box(new BoxStyle({ padding: new EdgeInsets(this._leading == null ? this._slot?.titleInset ?? 12 : titleGap, 0, titleGap, 0), content: this.titleLook }), this.heading(title));
             row.add(new Flexible(titlePad));
         }
         let actions: any; 

@@ -61,10 +61,7 @@ coverage/
 # The runtime the Server serves at @equantic/runtime is a BUILD OUTPUT: BundleRuntime writes it from
 # eQuantic.UI.Sdk/Resources/boot.ts before every build of the Server. Committed, it lagged the runtime's
 # source twice without anything noticing (#273); untracked, it cannot. Its map is written with it (#1108).
-src/eQuantic.UI.Server/wwwroot/runtime.js
-src/eQuantic.UI.Server/wwwroot/runtime.js.map
-src/eQuantic.UI.Server/wwwroot/runtime.dev.js
-src/eQuantic.UI.Server/wwwroot/runtime.dev.js.map
+src/eQuantic.UI.Server/wwwroot/runtime/
 
 # Playwright e2e output
 tests/e2e/playwright-report/
@@ -98,3 +95,8 @@ promotion/wallet-video/tools/winrec
 
 # The state of a delivery in progress, one folder per issue (the pipeline skill, #1493)
 .claude/pipelines/
+
+# The benchmark's published apps and the output of its smoke runs. Only a published run is kept, under
+# benchmarks/results/, by a person who read it.
+benchmarks/.artifacts/
+benchmarks/.smoke/

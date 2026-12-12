@@ -120,13 +120,15 @@ internal static class Boxing
     /// meets a value boxed here: the type is one a box carries and the pattern's input, as the bound tree types it,
     /// is <c>object</c> or <c>ValueType</c>. Over its own type, or a nullable one, the value is not boxed.
     /// </summary>
-    internal static bool TestsABox(TypeSyntax typeSyntax, ConversionContext context)
+    internal static bool TestsABox(ExpressionSyntax typeSyntax, ConversionContext context)
     {
         var type = context.SemanticHelper.GetType(typeSyntax);
         if (!Carries(type) || type.IsNullableValue()) return false;
         var input = context.SemanticHelper.GetOperation(typeSyntax.Parent!) switch
         {
             IPatternOperation pattern => pattern.InputType,
+            // `case Tone:` parses as a constant label and binds as a type pattern: its clause holds the pattern.
+            IPatternCaseClauseOperation { Pattern: var pattern } => pattern.InputType,
             IIsTypeOperation test => test.ValueOperand.Type,
             _ => null,
         };
@@ -134,7 +136,7 @@ internal static class Boxing
     }
 
     /// <summary><c>$eq.isBox(value, type)</c>: the test of a value held as <c>object</c> for an enum or a float.</summary>
-    internal static string IsBox(TypeSyntax typeSyntax, string access, ConversionContext context)
+    internal static string IsBox(ExpressionSyntax typeSyntax, string access, ConversionContext context)
     {
         context.UsedHelpers.Add(Eq.Import);
         return $"{Eq.IsBox}({access}, {JsStringLiteral.Quote(NameOf(context.SemanticHelper.GetType(typeSyntax)!))})";

@@ -329,6 +329,10 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     public LayoutNode Visit(DescriptionPart node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
 
+    // A part named by its author is the web's semantics host as well (`LowerSemantics`, #1935), laid out the same way.
+    public LayoutNode Visit(Semantics node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
+
     // INLINED like the three wrappers above it, and the reason this comment once said otherwise is
     // worth keeping: "a progress bar reports across whatever it is given" sounds right and is not
     // what the other target does. `LowerProgress` gives the host `fit-content` when the child does

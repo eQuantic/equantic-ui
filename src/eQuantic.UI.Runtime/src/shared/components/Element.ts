@@ -1,4 +1,5 @@
-import { $eq, BuildOwner, ComponentElement, InFlow, InheritedComponent, InheritedElement, NodeElement, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, ComponentElement, InFlow, InheritedComponent, InheritedElement, NodeElement, UiComponent, VisualNode } from "../runtime-exports";
+import { BuildOwner } from "./BuildOwner";
 
 export abstract class Element {
     constructor(configuration: VisualNode) {

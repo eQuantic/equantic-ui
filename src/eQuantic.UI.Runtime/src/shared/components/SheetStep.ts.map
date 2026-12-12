@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SheetStep.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Sheet/Document/SheetStep.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;;IAQA;;IAAA;QAEmC;QAClB;QAIT;;;IAL2B;IAClB;;IAQb;QAEI,iBAAY;QACZ;QACA;;;IAfR"
+}

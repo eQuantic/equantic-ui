@@ -1165,6 +1165,8 @@ export interface GroupNode extends VisualNodeValue {
 export interface MergeSemanticsNode extends VisualNodeValue {
   nodeKind: 'mergeSemantics';
   child: VisualNodeValue;
+  /** 1 to 6 when the stop is a heading, else null or absent (a payload may predate the field). */
+  headingLevel?: number | null;
 }
 
 /** A subtree a reader passes over (C# twin: ExcludeSemantics). */
@@ -1187,6 +1189,14 @@ export interface LabelPartNode extends VisualNodeValue {
 export interface DescriptionPartNode extends VisualNodeValue {
   nodeKind: 'descriptionPart';
   child: VisualNodeValue;
+}
+
+/** A part named by its author (C# twin: Semantics, #1935). */
+export interface SemanticsNode extends VisualNodeValue {
+  nodeKind: 'semantics';
+  child: VisualNodeValue;
+  /** The part's name; absent or empty names nothing, the C# default. */
+  label?: string;
 }
 
 /**
@@ -1241,6 +1251,11 @@ export interface CodeSurfaceNode extends VisualNodeValue {
   model: CodeSurfaceModelLike;
   onChanged?: (() => void) | null;
   label?: string | null;
+  /** Why the text is invalid, or how to fill it (C# `CodeSurface.Description`): the door's description,
+   * through the surface's hidden twin, as a text entry's. */
+  description?: string | null;
+  /** What the surface holds fails validation (C# `CodeSurface.Invalid`): the door's `aria-invalid`. */
+  invalid?: boolean;
   autofocus?: boolean;
   /** The caret's ink (C# `CodeSurface.CaretColor`) — an editor on an inverse slab writes with an
    * ink of its own, and the page theme's would vanish into the slab. The selection needs none here:

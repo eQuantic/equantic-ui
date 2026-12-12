@@ -1,4 +1,5 @@
-import { $eq, FieldRule } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { FieldRule } from "./FieldRule";
 
 export class FormField {
     constructor(name: string, initial: string = '', rules: FieldRule[] | null = null, relevantWhen: (() => boolean) | null = null) {

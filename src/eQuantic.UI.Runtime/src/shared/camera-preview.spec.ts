@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { WebCamera, type CameraSessionValue } from './devices/camera';
 import { afterWrite } from './after-write';
-import { CameraPreview } from './vocabulary';
+import { CameraPreview } from './camera-preview-node';
 import type { VisualNodeValue } from './nodes';
 import { lowerVisualNode } from './lowering';
 import type { LoweringContext } from './lowering';

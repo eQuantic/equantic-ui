@@ -1,4 +1,8 @@
-import { $eq, CodeCompletionList, CodeCompletionOffer, CodeEdit, CodeRange } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeCompletionList } from "./CodeCompletionList";
+import { CodeCompletionOffer } from "./CodeCompletionOffer";
+import { CodeEdit } from "./CodeEdit";
+import { CodeRange } from "./CodeRange";
 
 export class CodeCompletionAnswer {
     constructor(provider: any, askedWord: string, asked: number, list: CodeCompletionList) {

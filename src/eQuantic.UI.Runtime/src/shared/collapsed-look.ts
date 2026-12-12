@@ -19,10 +19,11 @@
  * one beats the collapse member by member.
  *
  * The C# twin writes the same strings, because the class a declaration hashes to is how hydration recognises the
- * server's markup. A LEAF module, as css-values is: the lowering imports it.
+ * server's markup. A module under the lowering, as the families are: it imports the style assembly and no family.
  */
 
-import { num, px, RING_SLOT, tokenValue, transformValue } from './css-values';
+import { num, tokenValue } from './css-values';
+import { px, RING_SLOT, transformValue } from './lowering/styles';
 import type { BoxStyleValue, ShadowSpecValue, StyleDiffValue, TransformValue } from './nodes';
 import { getPhotonTheme } from './photon-context';
 

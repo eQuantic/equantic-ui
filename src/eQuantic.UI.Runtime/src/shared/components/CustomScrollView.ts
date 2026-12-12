@@ -1,4 +1,9 @@
-import { $eq, BuildContext, ScrollView, SizeValue, Sliver, SliverConstraints, SliverContext, SliverGeometry, SliverSequence, StatefulComponent, UiComponent } from "../runtime-exports";
+import { $eq, BuildContext, ScrollView, SizeValue, StatefulComponent, UiComponent } from "../runtime-exports";
+import { Sliver } from "./Sliver";
+import { SliverConstraints } from "./SliverConstraints";
+import { SliverContext } from "./SliverContext";
+import { SliverGeometry } from "./SliverGeometry";
+import { SliverSequence } from "./SliverSequence";
 
 export class CustomScrollView extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CustomScrollView';

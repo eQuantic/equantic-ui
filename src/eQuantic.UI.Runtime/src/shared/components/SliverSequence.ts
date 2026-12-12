@@ -1,4 +1,8 @@
-import { $eq, Column, SizeValue, Sliver, SliverConstraints, SliverContext, SliverGeometry } from "../runtime-exports";
+import { $eq, Column, SizeValue } from "../runtime-exports";
+import { Sliver } from "./Sliver";
+import { SliverConstraints } from "./SliverConstraints";
+import { SliverContext } from "./SliverContext";
+import { SliverGeometry } from "./SliverGeometry";
 
 export class SliverSequence {
     constructor(slivers: Sliver[]) {

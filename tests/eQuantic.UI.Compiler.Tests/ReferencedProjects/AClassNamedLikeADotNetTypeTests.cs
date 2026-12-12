@@ -40,12 +40,12 @@ public sealed class AClassNamedLikeADotNetTypeTests
         """;
 
     [Theory]
-    [InlineData("Type", "Type")]
-    [InlineData("Uri", "Uri")]
-    [InlineData("Console", "Console")]
-    [InlineData("Convert", "Convert")]
-    [InlineData("Math", "Math$")]
-    [InlineData("Regex", "Regex")]
+    [InlineData("Type", "Type$family")]
+    [InlineData("Uri", "Uri$family")]
+    [InlineData("Console", "Console$family")]
+    [InlineData("Convert", "Convert$family")]
+    [InlineData("Math", "Math$$family")]
+    [InlineData("Regex", "Regex$family")]
     public void AReferencedProjectsClass_IsAModuleThePageImports(string name, string twin)
     {
         using var solution = new Solution()
@@ -99,8 +99,8 @@ public sealed class AClassNamedLikeADotNetTypeTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.SiblingImportsOf("Home").Should().Contain("Math$", "this file calls the solution's Math");
-        built.SiblingImportsOf("Other").Should().NotContain("Math$", "this file calls System.Math");
+        built.SiblingImportsOf("Home").Should().Contain("Math$$family", "this file calls the solution's Math");
+        built.SiblingImportsOf("Other").Should().NotContain("Math$$family", "this file calls System.Math");
         built.Module("Other").Should().Contain("Math.max(1, 2)");
     }
 
@@ -125,9 +125,9 @@ public sealed class AClassNamedLikeADotNetTypeTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Module("Math$").Should().Contain("export class Math$");
-        built.Module("Home").Should().Contain("Math$.twice(2) + Math.max(1, 2)");
-        built.SiblingImportsOf("Home").Should().Equal("Math$");
+        built.Module("Math$$twice").Should().Contain("export function Math$$twice");
+        built.Module("Home").Should().Contain("Math$$twice(2) + Math.max(1, 2)");
+        built.SiblingImportsOf("Home").Should().Equal("Math$$twice");
     }
 
     [Theory]
@@ -150,8 +150,8 @@ public sealed class AClassNamedLikeADotNetTypeTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Module("Home").Should().Contain("Math$.twice(2)");
-        built.SiblingImportsOf("Home").Should().Contain("Math$", "the module names Math$, which the conversion wrote for the solution's class");
+        built.Module("Home").Should().Contain("Math$$twice(2)");
+        built.SiblingImportsOf("Home").Should().Contain("Math$$twice", "the module names Math$$twice, which the conversion wrote for the solution's class");
     }
 
     [Theory]
@@ -179,11 +179,11 @@ public sealed class AClassNamedLikeADotNetTypeTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.SiblingImportsOf("Names").Should().Contain("Math$", "this class calls the solution's Math");
-        built.Module("Doubles").Should().Contain("Math$.twice(2)");
-        built.SiblingImportsOf("Doubles").Should().Contain("Math$", "the conversion wrote the name for the solution's Math");
-        built.Module("Sizes").Should().Contain("Math.max(1, 2)");
-        built.SiblingImportsOf("Sizes").Should().NotContain("Math$", "this class calls System.Math");
+        built.SiblingImportsOf("Names$family").Should().Contain("Math$$family", "this class calls the solution's Math");
+        built.Module("Doubles$four").Should().Contain("Math$$twice(2)");
+        built.SiblingImportsOf("Doubles$four").Should().Contain("Math$$twice", "the conversion wrote the name for the solution's Math");
+        built.Module("Sizes$larger").Should().Contain("Math.max(1, 2)");
+        built.SiblingImportsOf("Sizes$larger").Should().NotContain(["Math$$family", "Math$$twice"], "this class calls System.Math");
     }
 
     [Fact]
@@ -215,7 +215,7 @@ public sealed class AClassNamedLikeADotNetTypeTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Module("Type").Should().NotBeNull("the page calls Type.Family(), a class the app declares");
-        built.SiblingImportsOf("Home").Should().Contain("Type");
+        built.Module("Type$family").Should().NotBeNull("the page calls Type.Family(), a class the app declares");
+        built.SiblingImportsOf("Home").Should().Contain("Type$family");
     }
 }

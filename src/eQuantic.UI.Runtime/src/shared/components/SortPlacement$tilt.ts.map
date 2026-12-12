@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SortPlacement$tilt.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Sorting/SortPlacement.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAkGI;IAEI,uBAAuB;IAEvB,eAAe;IACf;IACA,kBAAkB;IAClB,mBAAmB;IACnB"
+}

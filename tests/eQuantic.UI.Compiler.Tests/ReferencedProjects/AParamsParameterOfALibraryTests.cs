@@ -40,7 +40,7 @@ public sealed class AParamsParameterOfALibraryTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Module("Counter").Should().Contain("count(names").And.NotContain("...names");
-        built.Module("Home").Should().Contain("Counter.count(['a', 'b'])");
+        built.Module("Counter$count").Should().Contain("Counter$count(names").And.NotContain("...names");
+        built.Module("Home").Should().Contain("Counter$count(['a', 'b'])");
     }
 }

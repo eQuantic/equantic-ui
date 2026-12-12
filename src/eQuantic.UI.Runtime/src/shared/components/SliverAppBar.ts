@@ -1,4 +1,9 @@
-import { $CollapseModeValue, Box, BoxStyle, Column, EdgeInsets, Flexible, FlexibleSpaceBar, NavigationTheme, NavigationToolbar, Pinned, SizeValue, SliverConstraints, SliverContext, SliverPersistentHeader, Stack, StyleDiff, Text, Transform2D, VisualNode } from "../runtime-exports";
+import { $CollapseModeValue, Box, BoxStyle, Column, EdgeInsets, Flexible, NavigationTheme, Pinned, SizeValue, Stack, StyleDiff, Transform2D, VisualNode } from "../runtime-exports";
+import { FlexibleSpaceBar } from "./FlexibleSpaceBar";
+import { NavigationToolbar } from "./NavigationToolbar";
+import { SliverConstraints } from "./SliverConstraints";
+import { SliverContext } from "./SliverContext";
+import { SliverPersistentHeader } from "./SliverPersistentHeader";
 import { Sliver } from "./Sliver";
 
 export class SliverAppBar extends Sliver {
@@ -45,8 +50,6 @@ export class SliverAppBar extends Sliver {
         if (geometry.lastBuilt < geometry.firstBuilt) return SliverPersistentHeader.gap(height);
         let theme = context.theme;
         let toolbar = new NavigationToolbar(theme, slot, this.leading, this.actions);
-        let plain: any; 
-        let title = (($0) => (($0 instanceof Text && $0.headingLevel === 0) && (plain = $0, true)))(this.title) ? toolbar.title(plain.plainContent) : this.title;
         let flexibleSpace = this.flexibleSpace;
         let stack = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fill });
         let background: any; 
@@ -54,10 +57,11 @@ export class SliverAppBar extends Sliver {
             stack.add(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, collapsed: SliverAppBar.backgroundLook(flexibleSpace.collapseMode, collapse) }), background));
         }
         let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fixed(height) });
-        column.add(new Pinned(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(toolbarHeight), padding: EdgeInsets.symmetric(slot?.appBarPaddingX ?? 4, 0) }), toolbar.build(flexibleSpace == null ? title : null)), constraints.overlap));
-        if (!(flexibleSpace == null) && !(title == null)) column.add(new Flexible(this.expandedTitle(title, flexibleSpace.expandedTitleScale)));
+        column.add(new Pinned(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(toolbarHeight), padding: EdgeInsets.symmetric(slot?.appBarPaddingX ?? 4, 0) }), toolbar.build(flexibleSpace == null ? this.title : null)), constraints.overlap));
+        let title: any; 
+        if (!(flexibleSpace == null) && (title = this.title) != null) column.add(new Flexible(this.expandedTitle(toolbar, title, flexibleSpace.expandedTitleScale)));
         stack.add(column);
-        let bar = new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(height), background: slot?.background ?? theme.surface, collapsed: new StyleDiff({ elevation: slot?.scrolledElevation ?? 2 }) }), stack);
+        let bar = new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(height), foreground: toolbar.ink, content: toolbar.contents, background: slot?.background ?? theme.surface, collapsed: new StyleDiff({ elevation: slot?.scrolledElevation ?? 2 }) }), stack);
         return SliverPersistentHeader.hold(bar, height, toolbarHeight, this.pinned, constraints);
     }
 
@@ -69,9 +73,9 @@ export class SliverAppBar extends Sliver {
         return slot?.appBarHeight ?? 56;
     }
 
-    expandedTitle(title: VisualNode, scale: number) {
+    expandedTitle(toolbar: NavigationToolbar, title: VisualNode, scale: number) {
         let shift = Math.fround(Math.fround(scale - 1) / 2);
-        let scaled = new Box(new BoxStyle({ transform: Transform2D.scale(scale).withFractionalTranslate(shift, -shift), collapsed: new StyleDiff({ transform: Transform2D.scale(1) }) }), title);
+        let scaled = new Box(new BoxStyle({ transform: Transform2D.scale(scale).withFractionalTranslate(shift, -shift), collapsed: new StyleDiff({ transform: Transform2D.scale(1) }), content: toolbar.titleLook }), toolbar.heading(title));
         let padded = new Box(new BoxStyle({ padding: new EdgeInsets(this.leading == null ? SliverAppBar.titleInset : SliverAppBar.titleInsetWithLeading, 0, 0, SliverAppBar.titleBottom) }), scaled);
         let region = new Stack('bottomStart', { width: SizeValue.fill, height: SizeValue.fill });
         region.add(padded);

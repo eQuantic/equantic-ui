@@ -188,7 +188,7 @@ public class WebFrameRealizerTests
 
     /// <summary>
     /// The two halves of the web target, pinned against each other: the server writes the frame before
-    /// hydration and <c>lowering.ts</c> writes it after, and a capability one half hands over and the
+    /// hydration and <c>lowering/web-frame.ts</c> writes it after, and a capability one half hands over and the
     /// other does not is a wallet that appears until the page finishes loading. Every flag alone, the
     /// default, the locked frame and every flag at once. Regenerate with
     /// <c>EQ_UPDATE_WEB_FRAME_ATTRIBUTES=1</c>; <c>lowering.spec.ts</c> reads the file.
@@ -216,7 +216,7 @@ public class WebFrameRealizerTests
         File.Exists(path).Should().BeTrue(
             "the browser's half asserts against this; generate it with EQ_UPDATE_WEB_FRAME_ATTRIBUTES=1");
         File.ReadAllText(path).Should().Be(json,
-            "the frame's attributes changed; regenerate with EQ_UPDATE_WEB_FRAME_ATTRIBUTES=1 and change lowering.ts too");
+            "the frame's attributes changed; regenerate with EQ_UPDATE_WEB_FRAME_ATTRIBUTES=1 and change the browser's lowering too");
     }
 
     /// <summary>
@@ -271,7 +271,7 @@ public class WebFrameRealizerTests
 
     /// <summary>
     /// The refusals, pinned for the browser's half: the server refuses a frame before hydration and
-    /// <c>lowering.ts</c> after it, and a frame one half writes and the other refuses is a page that
+    /// <c>lowering/web-frame.ts</c> after it, and a frame one half writes and the other refuses is a page that
     /// renders until it hydrates. Every sandbox the channel's rule reads, by address and inline, quiet,
     /// hearing and posting. Regenerate with <c>EQ_UPDATE_WEB_FRAME_ATTRIBUTES=1</c>;
     /// <c>frame-channel.spec.ts</c> reads the file.
@@ -313,7 +313,7 @@ public class WebFrameRealizerTests
         File.Exists(path).Should().BeTrue(
             "the browser's half asserts against this; generate it with EQ_UPDATE_WEB_FRAME_ATTRIBUTES=1");
         File.ReadAllText(path).Should().Be(json,
-            "the frame's channel refusals changed; regenerate with EQ_UPDATE_WEB_FRAME_ATTRIBUTES=1 and change lowering.ts too");
+            "the frame's channel refusals changed; regenerate with EQ_UPDATE_WEB_FRAME_ATTRIBUTES=1 and change the browser's lowering too");
     }
 
     /// <summary>One frame of the channel's fixture, under the names the browser's half reads.</summary>

@@ -33,11 +33,11 @@ public class CodeDifferTwinTests
         $"{range.Start.Line}:{range.Start.Column}-{range.End.Line}:{range.End.Column}";
 
     private static string Program(string runtime, IReadOnlyList<(string Original, string Modified)> pairs) => $$"""
-        import { CodeDiffer, CodeDocument } from '{{runtime}}';
+        import { CodeDiffer$compare, CodeDocument } from '{{runtime}}';
         const pairs = {{JsonSerializer.Serialize(pairs.Select(pair => new[] { pair.Original, pair.Modified }))}};
         const range = (r) => `${r.start.line}:${r.start.column}-${r.end.line}:${r.end.column}`;
         for (const [original, modified] of pairs) {
-          const changes = CodeDiffer.compare(CodeDocument.fromText(original), CodeDocument.fromText(modified));
+          const changes = CodeDiffer$compare(CodeDocument.fromText(original), CodeDocument.fromText(modified));
           // Every answer behind a mark: two equal texts answer nothing, and the runner trims the
           // output, so an empty first answer was dropped and every answer after it slid up a pair.
           console.log('=' + changes.map((c) =>

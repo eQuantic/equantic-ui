@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "ZonePlacement$neighbour.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Sorting/ZonePlacement.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAoEI;IAEI,sDAAqC;IACrC;IACA;IACA;IACA;IACA;IACA;QAEI,gBAAe;QACf;QACA;QACA;QACA;QACA,kBAAmB;QACnB;QAGA;QACA;YAEI;YACA;;;IAGR"
+}

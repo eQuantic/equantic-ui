@@ -29,8 +29,8 @@ public sealed class SliverAppBar : Sliver
     private const float TitleInset = 16;
     private const float TitleBottom = 16;
 
-    /// <param name="title">The bar's title, the screen's name: a <see cref="Text"/> is set as <see cref="AppBar"/> sets
-    /// its title, as the screen's level-1 heading, and any other node is drawn as given and states its own semantics.</param>
+    /// <param name="title">The bar's title, the screen's name: any node, set as <see cref="AppBar"/> sets its title, in the
+    /// slot's title look and as the screen's level-1 heading, a <see cref="MergeSemantics"/> around it.</param>
     /// <param name="leading">The slot before the title, a back button by convention.</param>
     /// <param name="actions">What stands at the end of the toolbar.</param>
     /// <param name="flexibleSpace">The background, and how the title and the background move as the bar collapses; with
@@ -85,9 +85,6 @@ public sealed class SliverAppBar : Sliver
 
         var theme = context.Theme;
         var toolbar = new NavigationToolbar(theme, slot, Leading, Actions);
-        // A text is the screen's heading, as AppBar's string is, set in the slot's title look; a node of the app's own,
-        // or a text that states its heading level, is drawn as given.
-        var title = Title is Text { HeadingLevel: 0 } plain ? toolbar.Title(plain.PlainContent) : Title;
         var flexibleSpace = FlexibleSpace;
 
         var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
@@ -110,15 +107,18 @@ public sealed class SliverAppBar : Sliver
             Width = SizeValue.Fill,
             Height = SizeValue.Fixed(toolbarHeight),
             Padding = EdgeInsets.Symmetric(slot?.AppBarPaddingX ?? 4, 0),
-        }, toolbar.Build(flexibleSpace is null ? title : null)), constraints.Overlap));
-        if (flexibleSpace is not null && title is not null)
-            column.Add(new Flexible(ExpandedTitle(title, flexibleSpace.ExpandedTitleScale)));
+        }, toolbar.Build(flexibleSpace is null ? Title : null)), constraints.Overlap));
+        if (flexibleSpace is not null && Title is { } title)
+            column.Add(new Flexible(ExpandedTitle(toolbar, title, flexibleSpace.ExpandedTitleScale)));
         stack.Add(column);
 
         var bar = new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
             Height = SizeValue.Fixed(height),
+            // The bar's ink and its icon size, handed down to everything it draws, as AppBar's are.
+            Foreground = toolbar.Ink,
+            Content = toolbar.Contents,
             Background = slot?.Background ?? theme.Surface,
             Collapsed = new StyleDiff { Elevation = slot?.ScrolledElevation ?? 2 },
         }, stack);
@@ -134,14 +134,17 @@ public sealed class SliverAppBar : Sliver
     /// size and shrinking to its own as the bar collapses. The scale is about the box's centre, so a translate by half the
     /// growth brings the bottom-start corner back; both are linear in the collapse, so the corner stays put at every
     /// fraction and not only at the ends.</summary>
-    private VisualNode ExpandedTitle(VisualNode title, float scale)
+    private VisualNode ExpandedTitle(NavigationToolbar toolbar, VisualNode title, float scale)
     {
         var shift = (scale - 1) / 2;
+        // The title's look and its heading are the toolbar's, as in the bar that does not collapse: the one level-1
+        // heading is here when the toolbar holds none, at every fraction.
         var scaled = new Box(new BoxStyle
         {
             Transform = Transform2D.Scale(scale).WithFractionalTranslate(shift, -shift),
             Collapsed = new StyleDiff { Transform = Transform2D.Scale(1) },
-        }, title);
+            Content = toolbar.TitleLook,
+        }, toolbar.Heading(title));
         var padded = new Box(new BoxStyle
         {
             Padding = new EdgeInsets(Leading is null ? TitleInset : TitleInsetWithLeading, 0, 0, TitleBottom),
