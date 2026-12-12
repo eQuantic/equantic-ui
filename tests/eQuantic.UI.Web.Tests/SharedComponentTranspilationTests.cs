@@ -57,9 +57,10 @@ public class SharedComponentTranspilationTests
     /// how its build tells a transpiled twin from a hand-written one. A second copy of this list stopped at Forms, so
     /// Elements, Sorting and Gestures transpiled unmarked, and an object initializer on one of their classes crossed as a
     /// configuration their constructors drop (#1993). The forms' model, the element tree (docs/ELEMENT-TREE-PLAN.md 3.9),
-    /// the arithmetic of a sort (#1537) and the gesture arena an app's recognizer joins (#1563).
+    /// the arithmetic of a sort (#1537), the gesture arena an app's recognizer joins (#1563) and the simulations an
+    /// animated value runs on (#1559).
     /// </summary>
-    internal static readonly string[] TranspiledPrimitivesFolders = ["Forms", "Elements", "Sorting", "Gestures"];
+    internal static readonly string[] TranspiledPrimitivesFolders = ["Forms", "Elements", "Sorting", "Gestures", "Motion"];
 
 
     /// <summary>

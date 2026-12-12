@@ -482,6 +482,14 @@ public static class UI
     public static LayoutBuilder LayoutBuilder(Func<BoxConstraints, VisualNode> builder) =>
         new LayoutBuilder(builder);
 
+    /// <summary>A child built from a value that moves to <paramref name="value"/> (#1559): <paramref name="builder"/>
+    /// is handed the value at each frame, on the curve and duration of <paramref name="motion"/>, from
+    /// <paramref name="from"/> when the node appears.</summary>
+    public static AnimatedBuilder AnimatedBuilder(double value, Func<double, VisualNode> builder,
+        MotionSpec? motion = null, double? from = null, AnimationRepeat repeat = AnimationRepeat.None,
+        Action? onEnd = null) =>
+        new AnimatedBuilder(value, builder, motion, from, repeat, onEnd);
+
     /// <summary>Children laid out by <paramref name="layoutDelegate"/>, a delegate the app writes in C#: each child is
     /// a <see cref="LayoutId"/>, measured with the constraints the delegate chooses and placed where it says.</summary>
     public static CustomMultiChildLayout CustomMultiChildLayout(MultiChildLayoutDelegate layoutDelegate,

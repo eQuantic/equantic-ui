@@ -62,6 +62,8 @@ internal sealed partial class MeasureVisitor
             wrapper.IsLayoutTransparent() ? MinContentWidth(wrapper.Child, element?.ChildAt(0), ctx) : 0,
         // What the component's element BUILT, as measure reads it: intrinsic sizing used to build
         // a third time without reconciling, so a stateful child's floor was a fresh instance's.
+        // A value that moves floors at the child it last built, as a component floors at what it built (#1559).
+        AnimatedBuilder => element?.ChildAt(0) is { } shown ? MinContentWidth(shown.Configuration, shown, ctx) : 0,
         UiComponent component => element is ComponentElement { } built && built.ChildAt(0) is { } subtree
             ? MinContentWidth(subtree.Configuration, subtree, ctx)
             : throw new InvalidOperationException(
@@ -166,7 +168,7 @@ internal sealed partial class MeasureVisitor
     private static (float Floor, float Insets)? ColumnFloor(LayoutNode item)
     {
         var node = item;
-        while (node.Source is UiComponent or InView or InFlow or Presence or Shortcut or Simulated
+        while (node.Source is UiComponent or AnimatedBuilder or InView or InFlow or Presence or Shortcut or Simulated
                && node.Children.Count > 0)
             node = node.Children[0];
         return node.Source switch
@@ -230,7 +232,7 @@ internal sealed partial class MeasureVisitor
         for (var hops = 0; hops <= 8; hops++)
         {
             if (node.Source is Positioned found) return found;
-            if (node.Source is not UiComponent || node.Children.Count != 1) return null;
+            if (node.Source is not (UiComponent or AnimatedBuilder) || node.Children.Count != 1) return null;
             node = node.Children[0];
         }
         return null;
@@ -307,7 +309,7 @@ internal sealed partial class MeasureVisitor
     {
         var node = measured;
         while (node.Children.Count > 0
-               && (node.Source is Anchored or UiComponent
+               && (node.Source is Anchored or UiComponent or AnimatedBuilder
                    || node.Source is SingleChildNode wrapper && wrapper.IsLayoutTransparent()))
             node = node.Children[0];
         return node;

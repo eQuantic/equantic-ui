@@ -318,6 +318,13 @@ internal sealed partial class WebLoweringVisitor(
     /// </summary>
     public HtmlElement? Visit(LayoutBuilder builder, bool? horizontalAxis) => LowerBox(UnbuiltBuilder);
 
+    /// <summary>
+    /// A value that moves (#1559): the server draws the child built for the value the node appears at, and the
+    /// browser adopts it and moves on from there.
+    /// </summary>
+    public HtmlElement? Visit(AnimatedBuilder node, bool? horizontalAxis) =>
+        Lower(node.Builder(node.ArrivalValue), horizontalAxis, LoweringPath.Child);
+
     /// <summary>A builder's box with nothing built in it: a box that fills on both axes.</summary>
     private static readonly Box UnbuiltBuilder = new(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill });
 

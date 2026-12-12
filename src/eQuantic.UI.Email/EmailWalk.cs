@@ -80,6 +80,10 @@ internal abstract partial class EmailWalk : IVisualNodeVisitor<Nothing, Nothing>
     /// does: what a screen reader makes of a message is the mail client's (#1935).</summary>
     public Nothing Visit(Semantics node, Nothing state) => node.Child.Accept(this, state);
 
+    /// <summary>A value that moves reaches a message as the child built for the value the node appears at: a message
+    /// is drawn once, as the server draws a page's first frame (#1559).</summary>
+    public Nothing Visit(AnimatedBuilder node, Nothing state) => node.Builder(node.ArrivalValue).Accept(this, state);
+
     /// <summary>What a person asks the menu of reaches a message as the child it holds: a message has no menu
     /// to ask for, and the content is the same without one (#1531).</summary>
     public Nothing Visit(ContextTarget node, Nothing state) => node.Child.Accept(this, state);
