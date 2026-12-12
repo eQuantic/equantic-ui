@@ -59,13 +59,23 @@ function lowerTheme(
   path: string,
 ): HtmlNode | null {
   const outer = faceNames(context.faces ?? getPhotonTheme());
-  const faces = faceNames(theme);
   const child = lowerNode(node.child, { ...context, faces: theme }, horizontalAxis, path + '/0');
-  if (sameFaces(outer, faces) || !child || child.tag === '#text') return child;
-  reachedInto(child);
-  if (carries(child, FACE_SCOPE)) return child;
-  scopeFaces(child, theme, faces);
-  return child;
+  return scopeWhereFacesDiffer(child, theme, outer);
+}
+
+/**
+ * The face scope of `theme` on `element`, the root of what is drawn in it, where its faces differ from
+ * `outer`, the faces in effect where it stands: a `Theme`'s child, and the root of a bridge drawn in a theme
+ * of its own (C# `ScopeWhereFacesDiffer`). Deciding reads what the element lowered to, so its component is
+ * never lowered again alone past the decision.
+ */
+export function scopeWhereFacesDiffer(element: HtmlNode | null, theme: AppTheme, outer: FaceNames): HtmlNode | null {
+  const faces = faceNames(theme);
+  if (sameFaces(outer, faces) || !element || element.tag === '#text') return element;
+  reachedInto(element);
+  if (carries(element, FACE_SCOPE)) return element;
+  scopeFaces(element, theme, faces);
+  return element;
 }
 
 /** Writes the face scope of `theme`'s `faces` on `element` (C# `ScopeFaces`). */

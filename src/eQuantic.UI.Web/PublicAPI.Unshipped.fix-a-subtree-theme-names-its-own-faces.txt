@@ -1,0 +1,3 @@
+#nullable enable
+eQuantic.UI.Web.RenderChannels.Theme.get -> eQuantic.UI.Primitives.IAppTheme?
+eQuantic.UI.Web.RenderChannels.Theme.init -> void

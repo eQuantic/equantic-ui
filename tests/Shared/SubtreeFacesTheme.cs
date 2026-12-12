@@ -55,4 +55,34 @@ internal sealed class SubtreeFacesTheme(IAppTheme inner, FontFamily? text, FontF
     public TypeStyle Type(TypeRole role) => inner.Type(role);
     public ShadowSpec Elevation(int level) => inner.Elevation(level);
     public float Shape(ShapeScale scale) => inner.Shape(scale);
+
+    // The members the interface answers by default, forwarded too: the section is the app's theme in everything
+    // but its faces, a component's own slot included, as a runtime theme copied with other faces is.
+    public ColorToken Selection => inner.Selection;
+    public ColorToken? OnSelection => inner.OnSelection;
+    public ColorToken Placeholder => inner.Placeholder;
+    public ColorToken ScrollbarThumb => inner.ScrollbarThumb;
+    public ColorToken ScrollbarTrack => inner.ScrollbarTrack;
+    public DataPalette Data => inner.Data;
+    public SheetTheme? Sheet => inner.Sheet;
+    public ControlsTheme? Controls => inner.Controls;
+    public ButtonTheme? Button => inner.Button;
+    public ModalTheme? Modal => inner.Modal;
+    public MenuTheme? Menu => inner.Menu;
+    public NoticeTheme? Notice => inner.Notice;
+    public ProgressTheme? Progress => inner.Progress;
+    public CardTheme? Card => inner.Card;
+    public NavigationTheme? Navigation => inner.Navigation;
+    public ListTheme? List => inner.List;
+    public TableTheme? Table => inner.Table;
+    public BadgeTheme? Badge => inner.Badge;
+    public CalendarTheme? Calendar => inner.Calendar;
+    public MarkdownTheme? Markdown => inner.Markdown;
+    public SortableTheme? Sortable => inner.Sortable;
+    public ColorToken Code(CodeTokenKind kind) => inner.Code(kind);
+    public IconButtonTheme? IconButton => inner.IconButton;
+    public InputTheme? Input => inner.Input;
+    public SelectionControlsTheme? SelectionControls => inner.SelectionControls;
+    public SegmentedTheme? Segmented => inner.Segmented;
+    public ChipTheme? Chip => inner.Chip;
 }

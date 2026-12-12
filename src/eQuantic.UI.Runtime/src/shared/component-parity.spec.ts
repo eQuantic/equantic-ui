@@ -21,6 +21,7 @@ import { lowerVisualNode } from './lowering';
 import { measurePhotonText, setPhotonTheme } from './photon-context';
 import type { HtmlNode } from '../core/types';
 import { TAKES_KEY_FIRST } from '../dom/shortcuts';
+import { VisualNodeComponent } from './visual-node-component';
 import {
   AdaptiveNode,
   Anchored,
@@ -155,7 +156,10 @@ setPhotonTheme(photonTheme);
 installCulture('en-US', 'en-US', {}, calendarFormat(calendarNames['en-US']));
 
 const lower = (node: unknown): HtmlNode =>
-  lowerVisualNode(node as never, {
+  // A bridge renders itself, in its own theme, as the C# `VisualNodeComponent.Render` does (review of #2315).
+  node instanceof VisualNodeComponent
+    ? node.render()
+    : lowerVisualNode(node as never, {
     textPrimary: photonTheme.textPrimary,
     // The runtime's own measurer, as every page's context carries it: a spreadsheet sizes its row
     // numbers with it (happy-dom has no canvas, so it answers 0 and the column keeps its floor).
@@ -1203,6 +1207,17 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       ),
     ),
     'theme-faces-mono-child': still(new Theme(section(), new Text('let x = 1;', 'bodyM', photonTheme.textPrimary, null, null, true))),
+    // Bridges drawn in a theme of their own (C# twin: `BridgeCases`, review of #2315).
+    'bridge-faces-differ': still(
+      new VisualNodeComponent(facedLines() as never, { ...photonTheme, monoFamily: new FontFamily('Victor Mono') } as AppTheme),
+    ),
+    'bridge-faces-equal': still(new VisualNodeComponent(facedLines() as never, { ...photonTheme } as AppTheme)),
+    'bridge-styled-list': still(
+      new VisualNodeComponent(
+        new List([new ListItem(VisualNode.fromString('Inbox'))], true, new ListTheme({ itemHeight: 61 })) as never,
+        { ...photonTheme, monoFamily: new FontFamily('Victor Mono') } as AppTheme,
+      ),
+    ),
     // Sections on different elements (C# twin, #2300).
     'theme-faces-nested-apart': still(
       new Theme(

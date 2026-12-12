@@ -246,7 +246,7 @@ public class ServerRenderingService : IServerRenderingService
                         // page or composed inside a Core component, collects its atomic rules, the
                         // gradients the page paints with and the families its text names into this one
                         // set, and names each component it expands into the scope.
-                        var channels = new Web.RenderChannels(renderScope, density, linkPolicy, route, boundary);
+                        var channels = new Web.RenderChannels(renderScope, density, linkPolicy, route, boundary) { Theme = Theme };
                         var styles = channels.Styles;
                         var gradients = channels.Gradients;
                         var faces = channels.Faces;

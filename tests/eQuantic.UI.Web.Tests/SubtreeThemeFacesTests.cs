@@ -323,6 +323,58 @@ public class SubtreeThemeFacesTests
         }
     }
 
+    /// <summary>
+    /// A bridge drawn in a theme of its own (<see cref="VisualNodeComponent"/>) is a themed subtree, as Photon draws a
+    /// frame in its theme (review of #2315): where its faces differ from the document's, its root carries their scope,
+    /// whole, and a section inside it is compared with them, a styled list's own theme included.
+    /// </summary>
+    [Fact]
+    public void ABridgeWhoseFacesDifferFromTheDocuments_ScopesItsRoot()
+    {
+        var brand = new SubtreeFacesTheme(PhotonTheme.Instance, App.TextFamily, SubtreeFacesTheme.VictorMono);
+
+        var (root, css) = Bridge(Section(), brand);
+
+        const string atkinson = "\"Atkinson Hyperlegible Next\", system-ui, -apple-system, sans-serif";
+        Classes(root).Should().Contain(["eq-face-scope", Variable("--eq-font-family", atkinson), Variable("--eq-font-mono", VictorMonoStack)]);
+        css.Should().Contain($"{{--eq-font-mono:{VictorMonoStack}}}");
+    }
+
+    /// <inheritdoc cref="ABridgeWhoseFacesDifferFromTheDocuments_ScopesItsRoot"/>
+    [Fact]
+    public void ABridgeWithAStyledList_ScopesItsRootOnce_TheListsSectionHavingItsFaces()
+    {
+        var brand = new SubtreeFacesTheme(PhotonTheme.Instance, App.TextFamily, SubtreeFacesTheme.VictorMono);
+        var list = new eQuantic.UI.Components.List([new eQuantic.UI.Components.ListItem(new eQuantic.UI.Components.CodeBlock("let x = 1;", "csharp"))],
+            style: new ListTheme { ItemHeight = 61 });
+
+        var (root, _) = Bridge(list, brand);
+
+        Classes(root).Should().Contain(["eq-face-scope", Variable("--eq-font-mono", VictorMonoStack)]);
+        System.Text.RegularExpressions.Regex.Matches(HtmlRenderer.RenderNode(root), "eq-face-scope").Should().HaveCount(1,
+            "the list lays a theme with the bridge's faces over its rows, which writes nothing");
+    }
+
+    /// <inheritdoc cref="ABridgeWhoseFacesDifferFromTheDocuments_ScopesItsRoot"/>
+    [Fact]
+    public void ABridgeWhoseFacesAreTheDocuments_WritesNothing()
+    {
+        var same = new SubtreeFacesTheme(PhotonTheme.Instance, App.TextFamily, App.MonoFamily);
+
+        var (root, _) = Bridge(Section(), same);
+
+        HtmlRenderer.RenderNode(root).Should().NotContain("eq-face-scope");
+    }
+
+    /// <summary><paramref name="node"/> drawn by a bridge in <paramref name="theme"/>, in a render whose document is
+    /// <see cref="App"/>'s, with the render's atomic sheet.</summary>
+    private static (HtmlNode Root, string Css) Bridge(VisualNode node, IAppTheme theme)
+    {
+        var channels = new RenderChannels { Theme = App };
+        using (RenderChannels.BridgeWith(channels))
+            return (new VisualNodeComponent(node, theme).Render(), channels.Styles.Css);
+    }
+
     private static Column Column(params VisualNode[] children)
     {
         var column = new Column(gap: Space.S2);

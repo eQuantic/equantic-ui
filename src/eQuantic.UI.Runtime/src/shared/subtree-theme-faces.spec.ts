@@ -377,7 +377,16 @@ describe('a section measures in its faces', () => {
     document.documentElement.style.removeProperty('--eq-font-mono');
     expect(fonts).toEqual([`400 13px ${MONO_FALLBACK}`]);
   });
-  it("measures a bridge drawn in a theme of its own in the page's faces, which it is drawn in", async () => {
+  /**
+   * A bridge drawn in a theme of its own (`VisualNodeComponent`) is a themed subtree, as Photon draws it in its
+   * frame's theme (review of #2315): where its faces differ from the document's, its root carries the face scope,
+   * and its text is measured and drawn in the bridge's faces, a section inside it compared with them. Where they
+   * are the document's, nothing is written and the text is measured in the document's stack.
+   */
+  async function bridge(
+    theme: (base: AppTheme, family: (name: string) => unknown) => AppTheme,
+    content: 'code' | 'list',
+  ) {
     const fonts: string[] = [];
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
       set font(value: string) {
@@ -387,23 +396,62 @@ describe('a section measures in its faces', () => {
     } as unknown as CanvasRenderingContext2D);
     await import('./runtime-exports');
     const values = await import('./value-types');
+    const slots = await import('./theme-slots');
     const { VisualNodeComponent } = await import('./visual-node-component');
     const { CodeBlock } = await import('./components/CodeBlock');
-    const { photonTheme: theme } = await import('./design-system.generated');
-    const brand = { ...theme, monoFamily: new values.FontFamily('Victor Mono') } as AppTheme;
-
+    const { List } = await import('./components/List');
+    const { ListItem } = await import('./components/ListItem');
+    const { photonTheme: base } = await import('./design-system.generated');
+    const code = new CodeBlock('let x = 1;', 'csharp');
+    const node =
+      content === 'code'
+        ? code
+        : new List([new ListItem(code)], true, new slots.ListTheme({ itemHeight: 61 }));
     const drawn = new VisualNodeComponent(
-      new CodeBlock('let x = 1;', 'csharp') as never,
-      brand,
+      node as never,
+      theme(base, (name) => new values.FontFamily(name)),
     ).render();
+    return { drawn, fonts, markup: JSON.stringify(drawn) };
+  }
 
-    expect(
-      drawn.attributes['class'] ?? '',
-      'the lowering writes no scope for a bridge',
-    ).not.toContain('eq-face-scope');
+  it("scopes the root of a bridge whose faces differ from the document's, and measures in its faces", async () => {
+    const { drawn, fonts } = await bridge(
+      (base, family) => ({ ...base, monoFamily: family('Victor Mono') }) as AppTheme,
+      'code',
+    );
+
+    expect((drawn.attributes['class'] ?? '').split(' ')).toEqual(
+      expect.arrayContaining(['eq-face-scope', variable('--eq-font-mono', VICTOR_MONO)]),
+    );
     expect(fonts.length).toBeGreaterThan(0);
     for (const font of fonts)
-      expect(font, 'measured in the face it is drawn in').not.toContain('Victor Mono');
+      expect(font, 'measured in the face it is drawn in').toMatch(/px "Victor Mono", /);
+  });
+
+  it("measures and draws a styled list in such a bridge in one face, its section being the bridge's", async () => {
+    const { drawn, fonts, markup } = await bridge(
+      (base, family) => ({ ...base, monoFamily: family('Victor Mono') }) as AppTheme,
+      'list',
+    );
+
+    expect((drawn.attributes['class'] ?? '').split(' ')).toEqual(
+      expect.arrayContaining(['eq-face-scope', variable('--eq-font-mono', VICTOR_MONO)]),
+    );
+    expect(
+      markup.split('eq-face-scope').length - 1,
+      "the list's own theme has the bridge's faces",
+    ).toBe(1);
+    expect(fonts.length).toBeGreaterThan(0);
+    for (const font of fonts)
+      expect(font, 'measured in the face it is drawn in').toMatch(/px "Victor Mono", /);
+  });
+
+  it("writes nothing for a bridge whose faces are the document's, and measures in the document's stack", async () => {
+    const { fonts, markup } = await bridge((base) => ({ ...base }) as AppTheme, 'code');
+
+    expect(markup).not.toContain('eq-face-scope');
+    expect(fonts.length).toBeGreaterThan(0);
+    for (const font of fonts) expect(font).toMatch(/px ui-monospace, /);
   });
 
   it("hands a plain owner's measurer the section's theme with the style it resolved", async () => {

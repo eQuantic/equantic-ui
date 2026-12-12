@@ -881,6 +881,27 @@ public class ComponentParityFixtureTests
         }],
     };
 
+    /// <summary>
+    /// The bridges under parity (review of #2315), each a <see cref="VisualNodeComponent"/> in a theme of its own: one
+    /// whose code face differs from the document's carries the scope on its root, a styled list inside one is scoped
+    /// once, and one whose faces are the document's writes nothing. The twin renders its own bridge in the same theme.
+    /// </summary>
+    private static IEnumerable<(string Name, VisualNode Node, IAppTheme Theme)> BridgeCases() =>
+    [
+        ("bridge-faces-differ", FacedLines(), new SubtreeFacesTheme(Theme, text: null, SubtreeFacesTheme.VictorMono)),
+        ("bridge-faces-equal", FacedLines(), new SubtreeFacesTheme(Theme, text: null, mono: null)),
+        ("bridge-styled-list", new List([new ListItem("Inbox")], style: new ListTheme { ItemHeight = 61 }),
+            new SubtreeFacesTheme(Theme, text: null, SubtreeFacesTheme.VictorMono)),
+    ];
+
+    /// <summary><paramref name="node"/> drawn by a bridge in <paramref name="theme"/>, in a render whose document is
+    /// <see cref="Theme"/>'s, atomized as the server writes it.</summary>
+    private static HtmlNode Bridged(VisualNode node, IAppTheme theme)
+    {
+        using (RenderChannels.BridgeWith(new RenderChannels { Theme = Theme }))
+            return new VisualNodeComponent(node, theme).Render();
+    }
+
     /// <summary>The text and the code of the face cases: a column of a paragraph and a line of code.</summary>
     private static VisualNode FacedLines() => Stack(Space.S2, new Text("Pricing", TypeRole.BodyM, Theme.TextPrimary),
         new Text("let x = 1;", TypeRole.BodyM, Theme.TextPrimary, mono: true));
@@ -921,6 +942,9 @@ public class ComponentParityFixtureTests
                     : null;
                 json[name] = JsonValue.List(Frames(node, presses, linkPolicy).Select(Canonical));
             }
+            // A bridge drawn in a theme of its own, in a render whose document is Photon's (#2300, review of #2315).
+            foreach (var (name, node, theme) in BridgeCases())
+                json[name] = JsonValue.List([Canonical(Bridged(node, theme))]);
         }
         finally
         {

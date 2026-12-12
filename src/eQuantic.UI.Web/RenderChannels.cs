@@ -43,6 +43,14 @@ public sealed class RenderChannels
     /// escape-hatch page expands through it, so what fails there is reported and counted with the page.</summary>
     public ComponentBoundary Boundary { get; }
 
+    /// <summary>
+    /// The theme of the document the render is drawn into, whose stylesheet declares its faces on <c>:root</c>
+    /// (#2300): a bridge drawn in a theme of its own whose faces differ from it carries the face scope of its own
+    /// on its root, as a <see cref="Primitives.Theme"/>'s child does. Null for a render with no document, where nothing is
+    /// scoped at a bridge's root.
+    /// </summary>
+    public IAppTheme? Theme { get; init; }
+
     /// <summary>The atomic rules the render's markup references, which the server writes beside it.</summary>
     public StyleSink Styles { get; } = new();
 

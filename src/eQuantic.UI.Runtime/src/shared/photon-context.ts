@@ -199,22 +199,18 @@ export class ComponentContext {
    * which is what a code editor mapping a click to a column depends on. A position measures with its
    * owner's frame, as every build of it does.
    *
-   * In the face the same text is drawn in (#2300): under a `Theme`, the nearest one above the position, a
-   * style that names no family takes that theme's face before any measurer reads it, and the stack behind it
-   * is the one the theme's scope declares. Resolved HERE, never in the owner's context, which answers the
-   * page's theme. With no `Theme` above, the text is drawn in the faces the document declares, a bridge's
-   * own theme included, whose root the lowering scopes nothing on (review of #2315), so the style is measured
-   * as it is, in the document's stack. The C# twin resolves against its frame's theme there: Photon draws in
-   * it, and the server measures nothing.
+   * In the face the same text is drawn in (#2300), the faces of this context's theme: the nearest `Theme`
+   * above the position, or its frame's, a bridge's own theme included, whose root carries a scope where its
+   * faces differ from the document's (review of #2315). Where they differ, a style that names no family takes
+   * that theme's face before any measurer reads it, and the stack behind it is the one the scope declares.
+   * Resolved HERE, never in the owner's context, which answers its frame's theme. Where they are the
+   * document's, nothing is scoped, and the style is measured as it is, in the stack the document declares.
    */
   measureText(text: string, style: TypeStyleValue): number {
-    const node = themeNode;
-    const section = node && this._position
-      ? (this._position.dependOn((value) => value instanceof node) as { value: AppTheme } | null)?.value
-      : undefined;
-    return section
-      ? this.measureResolved(text, withThemeFace(style, section), section)
-      : this.measureResolved(text, style, activeTheme);
+    const faces = this.theme;
+    return sameFaces(faceNames(faces), faceNames(documentTheme))
+      ? this.measureResolved(text, style, documentTheme)
+      : this.measureResolved(text, withThemeFace(style, faces), faces);
   }
 
   /**
@@ -310,7 +306,7 @@ export function measurePhotonText(text: string, style: TypeStyleValue, typeScale
   // where it stands: the document's own declaration under the page's faces, which an app's own `:root`
   // rule may have set, and the value a section's scope declares under other faces (#2300).
   const names = faceNames(faces);
-  const declared = sameFaces(names, faceNames(activeTheme));
+  const declared = sameFaces(names, faceNames(documentTheme));
   const base = !declared
     ? faceVariable(style.mono ? names.mono : names.text, style.mono === true)
     : style.mono
@@ -455,6 +451,14 @@ let activeTheme: AppTheme = photonTheme;
 let activeTypeScale = 1;
 
 /**
+ * The theme the DOCUMENT declares, whose stylesheet sets the `:root` faces (#2300): the active theme as
+ * `setPhotonTheme` sets it, and not a bridge's, which is active only while the bridge renders
+ * (`setAmbientTheme`). A text is measured in the document's stack where its faces are the document's, and
+ * in a scope's value where they are not.
+ */
+let documentTheme: AppTheme = photonTheme;
+
+/**
  * The DENSITY this page runs at. A mouse is precise and a fingertip is not, so a desktop browser
  * gets the tight controls a native desktop app has and a touch screen keeps the comfortable ones —
  * the same decision the native shells make, taken here from the pointer the browser reports.
@@ -524,6 +528,17 @@ export function rememberDensity(density: DensityValue): void {
 }
 
 export function setPhotonTheme(theme: AppTheme, typeScale = 1): void {
+  activeTheme = theme;
+  activeTypeScale = typeScale;
+  documentTheme = theme;
+}
+
+/**
+ * The active theme for the length of a bridge's render, which draws in a theme of its own (C#
+ * `VisualNodeComponent`): what its components and its lowering read, while the document's stays the one
+ * `setPhotonTheme` set (#2300).
+ */
+export function setAmbientTheme(theme: AppTheme, typeScale = 1): void {
   activeTheme = theme;
   activeTypeScale = typeScale;
 }

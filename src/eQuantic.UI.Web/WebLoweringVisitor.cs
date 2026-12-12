@@ -468,8 +468,25 @@ internal sealed partial class WebLoweringVisitor(
         {
             _faces = outer;
         }
-        if (faces != outer && child is not null && !Carries(child, FaceScope)) ScopeFaces(child, theme.Value, faces);
+        ScopeWhereFacesDiffer(child, theme.Value, faces, outer);
         return child;
+    }
+
+    /// <summary>
+    /// The root of a tree drawn in this lowering's theme, which is its own, where <paramref name="around"/>'s faces are
+    /// in effect (<see cref="MarkupHost.StandsIn"/>): a bridge drawn in a theme of its own carries the face scope of
+    /// that theme on its root where its faces differ, as a <see cref="Theme"/>'s child does (review of #2315).
+    /// </summary>
+    internal void ScopeRoot(HtmlElement root, IAppTheme around) =>
+        ScopeWhereFacesDiffer(root, _context.Theme, FacesOf(_context.Theme), FacesOf(around));
+
+    /// <summary>The face scope of <paramref name="theme"/>'s <paramref name="faces"/> on <paramref name="element"/>,
+    /// the root of what is drawn in it, where they differ from <paramref name="outer"/>, the faces in effect where it
+    /// stands, and no nearer scope stands on it already (TS twin: <c>scopeWhereFacesDiffer</c>).</summary>
+    private void ScopeWhereFacesDiffer(HtmlElement? element, IAppTheme theme, (string? Text, string? Mono) faces,
+        (string? Text, string? Mono) outer)
+    {
+        if (faces != outer && element is not null && !Carries(element, FaceScope)) ScopeFaces(element, theme, faces);
     }
 
     /// <summary>Writes the face scope of <paramref name="theme"/>'s <paramref name="faces"/> on <paramref name="element"/>.</summary>

@@ -18,10 +18,14 @@ public sealed class VisualNodeComponent : HtmlElement
     private readonly IAppTheme _theme;
     private readonly float _typeScale;
 
+    /// <summary>Whether the bridge was handed a theme of its own, which it is drawn in (#2300).</summary>
+    private readonly bool _themed;
+
     public VisualNodeComponent(VisualNode node, IAppTheme? theme = null, float typeScale = 1f)
     {
         Node = node;
         _theme = theme ?? PhotonTheme.Instance;
+        _themed = theme is not null;
         _typeScale = typeScale;
     }
 
@@ -43,6 +47,8 @@ public sealed class VisualNodeComponent : HtmlElement
         if (RenderChannels.Bridge is not { } channels)
             return WebRealizer.Lower(Node, _theme, _typeScale, Styles).Render();
 
-        return MarkupHost.DrawOnce(Node, _theme, _typeScale, channels).Render();
+        // A bridge with a theme of its own is a themed subtree, as Photon draws it in its frame's theme: where its
+        // faces differ from the document's, its root carries their scope (review of #2315).
+        return MarkupHost.DrawOnce(Node, _theme, _typeScale, channels, _themed ? channels.Theme : null).Render();
     }
 }
