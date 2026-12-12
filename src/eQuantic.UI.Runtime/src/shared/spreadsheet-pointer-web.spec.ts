@@ -24,6 +24,8 @@ import { SizeValue } from './value-types';
 import { UNMEASURED_MARK } from '../dom/reconciler';
 import fixture from './component-parity.fixture.json';
 import type { HtmlNode } from '../core/types';
+import type { ISheetCalculator } from './components/ISheetCalculator';
+import { TestFormulaCalculator } from './test-formula-assist';
 
 const context = { textPrimary: photonTheme.textPrimary } as LoweringContext;
 const HEADER_WIDTH = 44;
@@ -50,9 +52,10 @@ interface Built {
   view: HTMLElement;
 }
 
-/** What the spreadsheet composes: its engine handed the scroll the table keeps, the headers pinned. */
-function build(): Built {
-  const sheet = new SheetController(400, 8);
+/** What the spreadsheet composes: its engine handed the scroll the table keeps, the headers pinned, and the calculator
+ * its cells are read by, when one is handed. */
+function build(calculator: ISheetCalculator | null = null): Built {
+  const sheet = new SheetController(400, 8, calculator);
   const scroll = new TableScroll();
   sheet.grid = new SheetGrid(scroll, HEADER_WIDTH, HEADER_HEIGHT);
   const table = new TableViewport(new LeadingSpans(sheet.document.rowSpans, HEADER_HEIGHT),
@@ -105,6 +108,31 @@ describe('the spreadsheet pointer on the web', () => {
     pointer(on, 'pointerup', middle(3, 3));
 
     expect(sheet.selection).toEqual(new SheetRange(new CellRef(1, 1), new CellRef(3, 3)));
+  });
+
+  /** The help is the spec's own (test-formula-assist.ts): this proves the press reaches the controller, whose Point
+   * mode the formula package's real help drives the same way (FormulaEntryAssistConformanceTests, #989). */
+  it('writes the cell a press points at while a formula is typed, and the drag the range it covers', () => {
+    const { sheet, view } = build(new TestFormulaCalculator());
+    sheet.selection = new SheetRange(new CellRef(4, 3));
+    for (const typed of '=1+') sheet.handleText(typed);
+    const on = cellElement(view);
+
+    mousePress(on, middle(2, 1));
+    pointer(on, 'pointerup', middle(2, 1));
+
+    expect(sheet.entry.document.text).toBe('=1+B3');
+    expect(sheet.editing, 'a press while pointing commits nothing').toBe(true);
+    expect(sheet.editMode).toBe('point');
+    expect(sheet.activeCell, 'the edited cell stays the active one').toEqual(new CellRef(4, 3));
+
+    sheet.handleText('+');
+    mousePress(on, middle(1, 1));
+    pointer(on, 'pointermove', middle(3, 1), { buttons: 1 });
+    pointer(on, 'pointerup', middle(3, 1));
+
+    expect(sheet.entry.document.text).toBe('=1+B3+B2:B4');
+    expect(sheet.pointed).toEqual(new SheetRange(new CellRef(1, 1), new CellRef(3, 1)));
   });
 
   it("selects the cell a finger tapped, when it lifts", () => {

@@ -27,7 +27,7 @@ run through the host's lock wrapper, one at a time.
       with no slot still reads every other sheet colour as its default
 - [x] 1.5 `SheetSurface.Options`, `OptionsOrigin`, `HighlightedOption` and `Notes`, with `CodeSurface`'s doc and meaning,
       and the sheet surface node's TypeScript twin
-- [ ] 1.6 `./scripts/public-api.sh update` for Primitives and Sheet; read the diff as the API review
+- [x] 1.6 `./scripts/public-api.sh update` for Primitives and Sheet; read the diff as the API review
 - [ ] 1.7 Check: `dotnet build` of the solution green; `EnumValueAbiTests`, `ReferenceTonesTests`, `ThemeSlotsTests`,
       `ValueTwinHashTests` and the runtime's `tsc` and theme-bridge vitest green; the dashboard's served page carries
       `sheet.references` in its theme JSON
@@ -78,7 +78,7 @@ run through the host's lock wrapper, one at a time.
       `SheetController` with a `FormulaCalculator`; the existing mode scenarios of `spreadsheet` stay green
 - [x] 3.7 The twins regenerated: `EQ_UPDATE_TRANSPILED=1` on `SharedComponentTranspilationTests` (Web.Tests), the diff
       read file by file
-- [ ] 3.8 Check, through the real doors: the same scenarios in the runtime's vitest through the web's door
+- [x] 3.8 Check, through the real doors: the same scenarios in the runtime's vitest through the web's door
       (`spreadsheet-text-door-web.spec.ts` for keys and composition, `spreadsheet-pointer-web.spec.ts` for presses and
       drags, `keydown` with flags and `pointerdown` with coordinates) and through Photon's host
       (`SpreadsheetTextDoorTests`, crossing a frame), including the composition inside a formula's text (`=B2&"あ"`,
@@ -133,7 +133,7 @@ run through the host's lock wrapper, one at a time.
       "the formula bar's hint"), and, as proof rather than as a gate, that the list's whole page is drawn outside the
       field's clip (its bounds below the field's bottom edge, every row hit-testable)
 - [x] 6.4 The twins regenerated (`EQ_UPDATE_TRANSPILED=1` on `SharedComponentTranspilationTests`), the diff read
-- [ ] 6.5 Check: the "coloured and outlined", "completion" and "hint" scenarios asserted on the built trees on both
+- [x] 6.5 Check: the "coloured and outlined", "completion" and "hint" scenarios asserted on the built trees on both
       targets (`SpreadsheetFormulaEditingRenderTests` in Native.Engine.Tests, its vitest twin), each beside the same
       frame without the state (PROVING.md §8)
 
