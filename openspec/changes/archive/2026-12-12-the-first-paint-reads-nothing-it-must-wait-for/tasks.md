@@ -24,7 +24,7 @@
 - [x] 3.1 The waterfall and FCP of `/`, `/grid` and `/form` by default, cold, and a later page under the option with the
       cookie and the cache
 - [x] 3.2 The benchmark's quick run (`--frameworks equantic-ui,blazor-server`) for FCP, the first click and the bytes
-- [ ] 3.3 Suites: Server, Web (with the wiki branch), Compiler, Conformance (`EQ_REQUIRE_JS=1`), TestRuntime, and every
+- [x] 3.3 Suites: Server, Web (with the wiki branch), Compiler, Conformance (`EQ_REQUIRE_JS=1`), TestRuntime, and every
       project of CI's `rest` group, `eQuantic.UI.Testing.Tests` among them
 - [x] 3.4 e2e `every-route`, `content-security` and `document-preloads` against the dashboard in Production
 
