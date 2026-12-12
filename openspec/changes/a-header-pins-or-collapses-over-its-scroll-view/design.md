@@ -245,7 +245,10 @@ Pinned(offset: Overlap) { CollapseExtent = C, ScrolledStyle = none }       ← i
 
 - **The title is one level-1 heading at every fraction**, the screen's name, as `AppBar`'s is (a `MergeSemantics` with `headingLevel: 1` around the title).
   The plausible wrong tree (a toolbar title and a flexible title, each a heading) is what task 7.1 fails on.
-- **Reading order is document order**: the bar (leading, title, actions), then each section's header before its rows.
+- **Reading order is document order**: the bar, then each section's header before its rows. Inside the bar, the
+  toolbar (leading, then actions) is read before the flexible space's title when there is one, as Flutter sorts it
+  (its `AppBar` gives the toolbar `OrdinalSortKey(0)` and the `flexibleSpace` `OrdinalSortKey(1)`); without a flexible
+  space the title is the toolbar's, read between leading and actions, as `AppBar`'s is.
   Photon's paint deferral (decision 3) does not touch the semantics walk; the web's sticky never moved the DOM.
 - **A header that leaves the view stays in the tree**, on the web (the DOM keeps it) and on Photon (its node keeps the
   bounds it is drawn at, which `PinSticky` wrote: a reader's rectangle follows the pin and the release because they are
@@ -331,7 +334,7 @@ floating design below in #2158's body.
 3. **Slivers take `new`**: a `Sliver` is a protocol object, not a component, like `NavItem` and `MenuItem`.
 4. **`FlexibleSpaceBar` stays a parameter object** until #1395; in preview it widens then.
 5. **The collapsed members stay out of the box's transition**, so the look follows the finger.
-6. **`AppBar.Scrolled` goes**, under the preview rule, with one Upgrading line under "To 0.2.0-preview.80" pointing to
+6. **`AppBar.Scrolled` goes**, under the preview rule, with one Upgrading line under "To 0.2.0-preview.81" (.80 shipped while this change was open) pointing to
    `BoxStyle.Scrolled`.
 7. **A sliver is handed the view's context beside its constraints**: `Layout(SliverConstraints, SliverContext)` and
    `Build(SliverConstraints, SliverContext)`, `SliverContext` a sealed record carrying `IAppTheme Theme` (and the place

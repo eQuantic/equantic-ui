@@ -54,11 +54,11 @@
 
 - [x] 8.1 `CatalogCustomizationTests` reads the public non-abstract `Sliver` types beside the components (the set derived, as it derives the components); `SliverAppBar` joins the navigation family's `# owns:`, `SliverList`, `SliverMainAxisGroup` and `SliverPersistentHeader` get `kept:` entries (no look of their own) in lists-and-tables; a test proves the guard now fails on a sliver that takes its title as a `string`
 - [x] 8.2 `AdoptConfigCoverageTests`, `DerivedPropertyReadersTests` and the variant matrix pins run; any baseline they move is read and only shrinks or gains what this change names
-- [ ] 8.3 `WikiClaimsCompile` gains the wiki's new snippets (the developer's code in this proposal, the collapsed look, the migration line)
+- [x] 8.3 `WikiClaimsCompile` gains the wiki's new snippets (the developer's code in this proposal, the collapsed look, the migration line)
 
 ## 9. Documentation
 
-- [ ] 9.1 `docs/FLUTTER-PARITY.md`: rows for `SliverPersistentHeader` and `SliverPersistentHeaderDelegate` (DIFFERENT: no builder of the shrink offset; the look is declared), `SliverAppBar` and `FlexibleSpaceBar` (PARTIAL until the floating slice: `floating` and `snap` named as missing), `SliverMainAxisGroup` (SAME); `FlutterParityPinTests` gets a probe for each and its row count follows
-- [ ] 9.2 The wiki, on the branch named like this one, in English, Portuguese, Spanish, French and German: Components (the three slivers and the app bar), Styling (`BoxStyle.Collapsed` beside `Scrolled`), Upgrading (`AppBar.Scrolled` goes, with its migration line)
-- [ ] 9.3 A ledger entry citing #1558 as a file of its own under `docs/ledger/`
+- [x] 9.1 `docs/FLUTTER-PARITY.md`: rows for `SliverPersistentHeader` and `SliverPersistentHeaderDelegate` (DIFFERENT: no builder of the shrink offset; the look is declared), `SliverAppBar` and `FlexibleSpaceBar` (PARTIAL until the floating slice: `floating` and `snap` named as missing), `SliverMainAxisGroup` (SAME); `FlutterParityPinTests` gets a probe for each and its row count follows
+- [x] 9.2 The wiki, on the branch named like this one, in English, Portuguese, Spanish, French and German: Components (the three slivers and the app bar), Styling (`BoxStyle.Collapsed` beside `Scrolled`), Upgrading (`AppBar.Scrolled` goes, with its migration line)
+- [x] 9.3 A ledger entry citing #1558 as a file of its own under `docs/ledger/`
 - [ ] 9.4 The full local suites (Compiler, Web, Server, Native, Conformance, `TestRuntime`) under the build lock, `./scripts/check-openspec.sh`, then `openspec archive a-header-pins-or-collapses-over-its-scroll-view --yes` before the merge
