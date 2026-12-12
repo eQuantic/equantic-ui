@@ -42,18 +42,18 @@
 
 ## 6. The sample, on both targets
 
-- [ ] 6.1 `samples/DefaultUIDashboard/Screens/FieldGuide.cs`, written once: a `SliverAppBar` that collapses into a pinned toolbar over a cover, and families as `SliverMainAxisGroup`s, each a pinned `SliverPersistentHeader` and a `SliverList`; the dashboard's page `/field-guide`, and `samples/PhotonDesktop` compiling the same file (`<Compile Include … Link>`, as `Azulejo.cs` is) with a gallery entry in the Studio
+- [x] 6.1 `samples/DefaultUIDashboard/Screens/FieldGuide.cs`, written once: a `SliverAppBar` that collapses into a pinned toolbar over a cover, and families as `SliverMainAxisGroup`s, each a pinned `SliverPersistentHeader` and a `SliverList`; the dashboard's page `/field-guide`, and `samples/PhotonDesktop` compiling the same file (`<Compile Include … Link>`, as `Azulejo.cs` is) with a gallery entry in the Studio
 - [ ] 6.2 Check: the dashboard in a browser and the Studio in its window, scrolled by hand to the end and back, the toolbar's buttons pressed at every stage; screenshots of both at rest and collapsed attached to the pull request
 
 ## 7. Semantics and accessibility
 
-- [ ] 7.1 Tests on both targets: the bar's title is ONE level-1 heading at every fraction (the plausible wrong tree draws a toolbar title and a flexible title and has two); the reading order is the bar, then each section's header before its rows; a header pushed off stays in the tree on the web and on Photon reports the bounds it is drawn at
+- [x] 7.1 Tests on both targets: the bar's title is ONE level-1 heading at every fraction (the plausible wrong tree draws a toolbar title and a flexible title and has two); the reading order is the bar, then each section's header before its rows; a header pushed off stays in the tree on the web and on Photon reports the bounds it is drawn at
 - [ ] 7.2 Check: VoiceOver on the Studio and on the dashboard in Safari, through the collapsed bar and two sections, noted in the pull request
 
 ## 8. The catalog's guards
 
-- [ ] 8.1 `CatalogCustomizationTests` reads the public non-abstract `Sliver` types beside the components (the set derived, as it derives the components); `SliverAppBar` joins the navigation family's `# owns:`, `SliverList`, `SliverMainAxisGroup` and `SliverPersistentHeader` get `kept:` entries (no look of their own) in lists-and-tables; a test proves the guard now fails on a sliver that takes its title as a `string`
-- [ ] 8.2 `AdoptConfigCoverageTests`, `DerivedPropertyReadersTests` and the variant matrix pins run; any baseline they move is read and only shrinks or gains what this change names
+- [x] 8.1 `CatalogCustomizationTests` reads the public non-abstract `Sliver` types beside the components (the set derived, as it derives the components); `SliverAppBar` joins the navigation family's `# owns:`, `SliverList`, `SliverMainAxisGroup` and `SliverPersistentHeader` get `kept:` entries (no look of their own) in lists-and-tables; a test proves the guard now fails on a sliver that takes its title as a `string`
+- [x] 8.2 `AdoptConfigCoverageTests`, `DerivedPropertyReadersTests` and the variant matrix pins run; any baseline they move is read and only shrinks or gains what this change names
 - [ ] 8.3 `WikiClaimsCompile` gains the wiki's new snippets (the developer's code in this proposal, the collapsed look, the migration line)
 
 ## 9. Documentation
