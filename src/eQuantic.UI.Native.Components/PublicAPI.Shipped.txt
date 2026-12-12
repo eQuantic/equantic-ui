@@ -55,6 +55,7 @@
 [EQX0001]eQuantic.UI.Native.Components.DragRegion.Equals(eQuantic.UI.Native.Components.DragRegion other) -> bool
 [EQX0001]eQuantic.UI.Native.Components.DragRegion.Node.get -> eQuantic.UI.Primitives.VisualNode!
 [EQX0001]eQuantic.UI.Native.Components.DragRegion.Node.init -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldEdits
 [EQX0001]eQuantic.UI.Native.Components.FocusStop
 [EQX0001]eQuantic.UI.Native.Components.FocusStop.Adjustable.get -> eQuantic.UI.Primitives.Adjustable?
 [EQX0001]eQuantic.UI.Native.Components.FocusStop.Adjustable.init -> void
@@ -463,6 +464,8 @@
 [EQX0001]static eQuantic.UI.Native.Components.CursorRegion.operator ==(eQuantic.UI.Native.Components.CursorRegion left, eQuantic.UI.Native.Components.CursorRegion right) -> bool
 [EQX0001]static eQuantic.UI.Native.Components.DragRegion.operator !=(eQuantic.UI.Native.Components.DragRegion left, eQuantic.UI.Native.Components.DragRegion right) -> bool
 [EQX0001]static eQuantic.UI.Native.Components.DragRegion.operator ==(eQuantic.UI.Native.Components.DragRegion left, eQuantic.UI.Native.Components.DragRegion right) -> bool
+[EQX0001]static eQuantic.UI.Native.Components.FieldEdits.Between(string! before, string! after) -> (int From, int Removed, int Added)?
+[EQX0001]static eQuantic.UI.Native.Components.FieldEdits.Edited(string! before, string! after, int? caret, bool windowed) -> (int From, int Removed, int Added)?
 [EQX0001]static eQuantic.UI.Native.Components.FocusStop.operator !=(eQuantic.UI.Native.Components.FocusStop left, eQuantic.UI.Native.Components.FocusStop right) -> bool
 [EQX0001]static eQuantic.UI.Native.Components.FocusStop.operator ==(eQuantic.UI.Native.Components.FocusStop left, eQuantic.UI.Native.Components.FocusStop right) -> bool
 [EQX0001]static eQuantic.UI.Native.Components.HitRegion.operator !=(eQuantic.UI.Native.Components.HitRegion left, eQuantic.UI.Native.Components.HitRegion right) -> bool

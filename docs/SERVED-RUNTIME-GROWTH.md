@@ -480,3 +480,22 @@ Read from CI's run of `b0bda507e` on `main` (run 48907303377, green):
 | iOS | the scene's connect, activation, resign, background, foreground and disconnect | `AppleSceneLifecycleTests` on every runner; a simulator run is not in CI (verified by hand on an iOS 27 simulator, #2232) |
 | Android | the activity's start, resume, pause, stop and destroy | the relay only; the activity's callbacks are not run in CI (verified by hand on an Android 15 emulator, #1566) |
 | Server rendering | nothing: the markup is rendered as the app in front, `Resumed`, and the browser reads the real state when it hydrates | no test of its own (`AbsentCapabilities.AppLifecycle`) |
+
+## The deltas 0.3.0-preview.1 folded
+
+The base went from 426,283 to 180,487 bytes gzipped, every delta recorded since the last release folded into it by `scripts/fold-runtime-budget.sh`, each a change's own growth (#1922).
+
+| Delta | Pull request | Gzip | What it bought |
+|---|---|---:|---|
+| `feat-a-cell-holds-the-value-it-means` | #2206 | +6,011 | A spreadsheet cell's typed value and its reader, the calculator seam, the fill handle's series and AutoComplete (#987) |
+| `feat-a-code-surface-says-what-it-holds` | #2183 | +150 | #1078: a code surface's invalid state and description twin, and the name box's message for a Go To that names nothing |
+| `feat-a-component-hears-the-app-lifecycle` | #2187 | +587 | IAppLifecycle on the web (#1566): the relay's walk and WebAppLifecycle, which reads the page's visibility, focus, freeze and back-forward cache |
+| `feat-a-sheet-calculates-its-formulas` | #2231 | +2,274 | The sheet's calculator seam: an entry a calculator stores and shows in the culture's form, one recalculation per step, the cells a change reaches, a cycle named on the status bar, and a fill that copies a formula; the culture's list separator read as .NET reads it (#2207, #2208) |
+| `feat-a-stateless-static-class-crosses-as-functions` | #2242 | +770 | every function of a stateless static class is a module of its own: a barrel line and a function header each (#2196), which the module set of the next change takes out of the core |
+| `feat-references-follow-the-grid` | #2267 | -192 | The sheet's repeated code folded into one implementation each: one shift of rows or columns, one write that records its undo, one listening to the controller and one entry field for the bars (#2239) |
+| `feat-the-library-leaves-the-core` | #2270 | -186,231 | Saved: the component library leaves the core: the barrel of the twins is gone and the runtime re-exports none of them but the classes that extend Element, so every component, engine and deferred owner module is a module of the set a page loads where it reaches it (#2196) |
+| `feat-the-sdk-ships-a-module-set-and-the-code-family-loads-as-reached` | #2260 | -7,428 | the code editor's engine and the components built on it leave the barrel, and the runtime is measured as the core's closure, the entry and the chunks it imports, each gzipped as the server answers it: the barrel still reaches the part of the family the sheet engine and the markdown renderer use, which the next change takes out of the core |
+| `perf-the-served-runtime-names-its-locals-short` | #2199 | -60,888 | Saved: every local of the bundle renamed short, with every class and function keeping its name (#2195) |
+| `refactor-an-input-and-a-picker-share-what-they-repeat` | #2245 | +266 | a number field's typing rules are one NumberEntry, a type of its own in the bundle, where each component carried its copy, and the int field widens to the entry's long |
+| `refactor-one-concept-is-written-once` | #2236 | -2,173 | the runtime's entry and its internal aggregator list the exports once, a node's config type is its wire shape's, and the sortable list and the drop zone carry an item by one module |
+| `refactor-the-web-realizer-lowers-each-node-through-its-own-strategy` | #2205 | +1,058 | a strategy per node kind, the deferred kinds riding their node class (#2197) |
