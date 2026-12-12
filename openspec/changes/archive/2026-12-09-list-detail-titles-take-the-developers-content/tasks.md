@@ -2,8 +2,8 @@
 
 - [x] 1.1 `ListDetail.Title` and `ListDetail.ListTitle` become `Func<VisualNode>?`; `Pane` takes the builder and calls
       it once per shape, handing the tree to `AppBar` as its title
-- [x] 1.2 The doc comments say why they are builders (#366's reason); the factory in `UI` mirrors the constructor,
-      which the titles are not part of, so it does not change
+- [x] 1.2 The doc comments say why they are builders (#366's reason); the constructor takes `listTitle` and
+      `title` after `detail`, and the factory in `UI` mirrors it
 - [x] 1.3 `PublicAPI.Unshipped` of Components declares the change (`*REMOVED*` the string properties)
 - [x] 1.4 The `equantic-native` template's list-detail shell writes its titles as builders
 
@@ -21,6 +21,6 @@
 - [x] 3.2 The lists-and-tables catalog baseline is regenerated, and only `ListDetail.ListTitle` and `ListDetail.Title`
       leave it
 - [x] 3.3 The ledger entry, as a file under `docs/ledger/`
-- [x] 3.4 The wiki's Components page in five languages, and one Upgrading line under "To 0.2.0-preview.80" in English
-      and Portuguese
+- [x] 3.4 The wiki's Components page in five languages, and the Upgrading migration under "To 0.2.0-preview.81" in
+      English and Portuguese
 - [x] 3.5 `openspec archive` before the merge

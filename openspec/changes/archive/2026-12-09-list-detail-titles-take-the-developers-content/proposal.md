@@ -16,9 +16,12 @@ reason: one node instance cannot live in both shapes of the `AdaptiveNode`.
   (the compact detail, and the wide detail pane).
 - So each title is `Func<VisualNode>?`, called once per shape that shows it, each call returning a new tree, and
   `ListDetailTests.NoNodeIsReachableByTwoPaths` stays as it is.
-- A string still reads, through the lambda: `Title = () => "Inbox"` converts on the lambda's return, and the
+- They are constructor parameters, `listTitle` and `title` after `detail`, so the factory, which mirrors the
+  constructor, reaches them: content is a constructor parameter in every component of the catalog.
+- A string still reads, through the lambda: `title: () => "Inbox"` converts on the lambda's return, and the
   conversion crosses to the twin's `VisualNode.fromString` as every other string node does.
-- The break: `Title = "Inbox"` no longer compiles. One migration line on Upgrading carries it.
+- The break: `Title = "Inbox"` no longer compiles, and an `onBack` or a `style` passed by position is passed by
+  name. One migration section on Upgrading carries it.
 
 **Considered and rejected: nodes, as #2086 was first written** (`VisualNode?`, a string converting at the
 assignment). `Title = "Inbox"` is then ONE `Text`, made once by the implicit conversion, and the component hands it
@@ -35,16 +38,17 @@ defect #366 measured. Passing would mean narrowing the guard, and a guard does n
 - **The catalog baseline**: `ListDetail.ListTitle` and `ListDetail.Title` leave
   `tests/eQuantic.UI.Web.Tests/Coverage/catalog-customization/lists-and-tables.baseline.txt`, regenerated with
   `EQ_UPDATE_CATALOG_CUSTOMIZATION=1`, and only those two entries leave.
-- **The twin**: `ListDetail.ts` is regenerated, never hand-edited. The `UI` factory mirrors the constructor, which the
-  titles are not part of (they are init slots), so it does not change.
+- **The twins**: `ListDetail.ts` and the factory's twin are regenerated, never hand-edited. The `UI.ListDetail`
+  factory mirrors the constructor, so it takes `listTitle` and `title` too.
 - **The `equantic-native` template's list-detail shell** sets its titles through builders, in the same pull request.
 - **Documentation**: the wiki's Components page (five languages) shows the builder form, and Upgrading (English and
-  Portuguese) carries one migration line under "To 0.2.0-preview.80", `Title = "Inbox"` becoming
-  `Title = () => "Inbox"`.
+  Portuguese) carries the migration under "To 0.2.0-preview.81", the release after the one this change missed:
+  `ListDetail(list, detail, back) { ListTitle = "Inbox" }` becoming `ListDetail(list, detail, listTitle: () => "Inbox",
+  onBack: back)`.
 
 ## Proof
 
-- `Title = () => "Inbox"` crosses to the twin's `VisualNode.fromString`: read in the transpiled module of a page that
+- `listTitle: () => "Inbox"` crosses to the twin's `VisualNode.fromString`: read in the transpiled module of a page that
   sets it, while the twin's pinned `ListDetail` calls the builder in each pane.
 - A stateful title of the app's own mounts once per shape, on the web and on Photon, and the test fails on a version
   that builds the title once and hands the one instance to both shapes.

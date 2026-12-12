@@ -790,21 +790,22 @@ of plain text SHALL keep the id it has today.
 
 ### Requirement: A list-detail's titles are the developer's content, built per shape
 
-`ListDetail` SHALL take `Title` and `ListTitle` as builders (`Func<VisualNode>?`). It SHALL call each builder once
+`ListDetail` SHALL take `Title` and `ListTitle` as builders (`Func<VisualNode>?`), passed to its constructor as
+`listTitle` and `title` after `detail`, which the factory mirrors. It SHALL call each builder once
 for every shape that shows its pane, the compact and the wide, and hand each call's tree to that pane's `AppBar` as
 its title, so the bar's title type, one line, colour and level-1 heading apply to whatever the app built. A null
 builder SHALL draw no bar, as a null string did. No node of the built tree SHALL be reachable by two paths.
 
 #### Scenario: A string title, through the builder
 
-- **WHEN** an app writes `ListDetail(list) { ListTitle = () => "Inbox" }`
+- **WHEN** an app writes `ListDetail(list, listTitle: () => "Inbox")`
 - **THEN** the list pane's bar holds the words as the level-1 heading in each shape that shows it (an `h1` on the
   web, `StaticText "Inbox"` at level 1 on Photon), and the transpiled module converts the string through the twin's
   `VisualNode.fromString`
 
 #### Scenario: A title of the app's own
 
-- **WHEN** an app writes `ListTitle = () => Row(gap: Space.S1, children: [Icon(Icons.Mail), "Inbox"])`
+- **WHEN** an app writes `ListDetail(list, listTitle: () => Row(gap: Space.S1, children: [Icon(Icons.Mail), "Inbox"]))`
 - **THEN** on both targets the bar draws the glyph and the text as its title, one heading named "Inbox"
 
 #### Scenario: A stateful title mounts once per shape
