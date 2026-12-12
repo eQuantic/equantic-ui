@@ -21,5 +21,12 @@ public sealed class BrandedPage : StatefulComponent
                 Text("let x = 1;", TypeRole.BodyM, mono: true),
                 Button($"Pressed {_count} times", onPressed: () => SetState(() => _count++)),
             ])),
+            // A section whose own element carries a state's classes after its resting ones: the server and the
+            // browser may order them apart, and hydration reads a class attribute as a set (review of #2315).
+            new Theme(Brand, new Box(new BoxStyle
+            {
+                Padding = EdgeInsets.All(Space.S2),
+                Hover = new StyleDiff { Background = PhotonTheme.Instance.SurfaceSubtle },
+            }, Text("Hover", TypeRole.BodyM))),
         ]);
 }
