@@ -1,3 +1,4 @@
+using eQuantic.UI.Code;
 using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Sheet;
@@ -87,6 +88,10 @@ public sealed class Spreadsheet : StatefulComponent
     /// <summary>The size the resized row/col had when the drag engaged; −1 outside a gesture.</summary>
     private float _resizeBase = -1f;
 
+    /// <summary>What the cell's editor offers and explains while a formula is typed in it (#989): the code editor's own
+    /// list and hint, with the list's state across builds.</summary>
+    private readonly CodeOffers _offers = new CodeOffers();
+
     public override void AdoptConfig(UiComponent next)
     {
         if (next is not Spreadsheet fresh) return;
@@ -170,6 +175,7 @@ public sealed class Spreadsheet : StatefulComponent
             Current = new TableRange(active.Row + 1, active.Col + 1),
         };
 
+        var offers = Offers(context, numbers);
         return new Box(new BoxStyle
         {
             Width = _config.Width,
@@ -188,7 +194,44 @@ public sealed class Spreadsheet : StatefulComponent
             Label = SdkStrings.Spreadsheet,
             CaretColor = palette.CellText,
             Announcement = Announcement(document),
+            Options = offers.Options,
+            OptionsOrigin = offers.OptionsOrigin,
+            HighlightedOption = offers.HighlightedOption,
+            Notes = offers.Notes,
         });
+    }
+
+    /// <summary>
+    /// What the surface offers and explains while a formula is typed in the cell's editor (#989): the completion list
+    /// at the name being typed and the hint of the call, the code editor's own (<see cref="CodeOffers"/>), drawn in the
+    /// code face over the grid, in the grid's coordinates, kept inside the cells the viewport shows, the hint under
+    /// the cell as Excel stands its ScreenTip. Nothing while the formula bar holds the caret, which draws its own.
+    /// </summary>
+    private (VisualNode? Options, Point OptionsOrigin, int HighlightedOption, IReadOnlyList<Positioned> Notes) Offers(
+        ComponentContext context, float numbers)
+    {
+        var entry = Controller.Entry;
+        // Nothing offered and nothing explained, so nothing measured: the list and the hint are the entry's sessions'.
+        if (!Controller.Editing || Controller.EntryView != SheetEntryView.Cell
+            || (!entry.Completion.IsOpen && !entry.SignatureHelp.IsOpen))
+        {
+            _offers.Forget();
+            return (null, Point.Zero, -1, new List<Positioned>());
+        }
+        // The caret's rectangles are read on the cell's editor's grid, in the surface's coordinates, and the list and the
+        // hint stand beside the cell's editor, above or under it, never over its padding.
+        _ = Controller.CellEditorGrid;
+        var editor = Controller.EditorBounds;
+        var viewport = _scroll.Viewport;
+        var measured = viewport.Width > 0 && viewport.Height > 0;
+        return _offers.Build(context, entry, CodeBlock.MetricsFor(context, SizeVariant.Small, false, 0),
+            HeaderHeight, measured ? viewport.Height : HeaderHeight + (float)Controller.Document.RowSpans.Total, numbers,
+            measured ? MathF.Max(0, viewport.Width - numbers) : 0, notesAbove: false,
+            line => new Rect(line.X, editor.Y, line.Width, editor.Height), index =>
+            {
+                if (entry.Completion.Select(index)) entry.Completion.Accept();
+                Controller.Refresh();
+            });
     }
 
     /// <summary>What a cell of the table is to a reader: the headers' row heads the columns, the corner
@@ -624,6 +667,7 @@ public sealed class Spreadsheet : StatefulComponent
         }
         if (Controller.Editing)
         {
+            References(marks, palette);
             marks.Add(Mark(Controller.EditorRange, Editor(palette, theme)));
             return marks;
         }
@@ -655,6 +699,75 @@ public sealed class Spreadsheet : StatefulComponent
     }
 
     /// <summary>
+    /// The ranges a formula being typed names (#989), each outlined once in the tone of its tint, solid, and the range
+    /// being pointed in Point mode dashed (<see cref="DashedOutline"/>), as Excel outlines them, the same tone as the
+    /// reference's text in the entry.
+    /// </summary>
+    private void References(List<TableViewCell> marks, SheetPalette palette)
+    {
+        var references = Controller.EntryReferences;
+        if (references.Count == 0) return;
+        var pointed = Controller.Pointed;
+        var outlined = new List<int>();
+        foreach (var reference in references)
+        {
+            if (outlined.Contains(reference.Tint)) continue;
+            outlined.Add(reference.Tint);
+            var tone = palette.Reference(reference.Tint);
+            var range = reference.Range;
+            if (pointed is { } point && point.TopRow == range.TopRow && point.LeftCol == range.LeftCol
+                && point.BottomRow == range.BottomRow && point.RightCol == range.RightCol)
+            {
+                if (Dashed(range, tone) is { } dashed) marks.Add(dashed);
+                continue;
+            }
+            marks.Add(Mark(range, new Box(new BoxStyle
+            {
+                Width = SizeValue.Fill,
+                Height = SizeValue.Fill,
+                BorderColor = tone,
+                BorderWidth = DashedOutline.Thickness,
+            })));
+        }
+    }
+
+    /// <summary>The dashed outline of <paramref name="range"/>, over the part of it the viewport shows, its own edges
+    /// dashed; none when no part of it shows.</summary>
+    private TableViewCell? Dashed(SheetRange range, ColorToken tone)
+    {
+        var document = Controller.Document;
+        var firstRow = 0;
+        var lastRow = document.Rows - 1;
+        var firstCol = 0;
+        var lastCol = document.Cols - 1;
+        var viewport = _scroll.Viewport;
+        if (viewport.Width > 0 && viewport.Height > 0)
+        {
+            // As the engine reads the grid's window (SheetController.LastInView): the offset counts the cells alone.
+            var offset = _scroll.Offset;
+            var lead = _columns?.Lead ?? HeaderWidth;
+            firstRow = document.RowSpans.IndexAt(offset.Down);
+            lastRow = document.RowSpans.IndexAt(offset.Down + Math.Max(0, viewport.Height - HeaderHeight) - 0.5);
+            firstCol = document.ColumnSpans.IndexAt(offset.Across);
+            lastCol = document.ColumnSpans.IndexAt(offset.Across + Math.Max(0, viewport.Width - lead) - 0.5);
+        }
+        var top = Math.Max(range.TopRow, firstRow);
+        var bottom = Math.Min(range.BottomRow, lastRow);
+        var left = Math.Max(range.LeftCol, firstCol);
+        var right = Math.Min(range.RightCol, lastCol);
+        if (top > bottom || left > right) return null;
+        var sides = BorderSides.None;
+        if (top == range.TopRow) sides |= BorderSides.Top;
+        if (bottom == range.BottomRow) sides |= BorderSides.Bottom;
+        if (left == range.LeftCol) sides |= BorderSides.Start;
+        if (right == range.RightCol) sides |= BorderSides.End;
+        var width = (float)(document.ColumnSpans.OffsetOf(right + 1) - document.ColumnSpans.OffsetOf(left));
+        var height = (float)(document.RowSpans.OffsetOf(bottom + 1) - document.RowSpans.OffsetOf(top));
+        return Mark(new SheetRange(new CellRef(top, left), new CellRef(bottom, right)),
+            new DashedOutline(width, height, tone, sides));
+    }
+
+    /// <summary>
     /// The cell's editor, over the cells the engine says it covers: the cells' background, hiding what it
     /// covers, the active outline around it, and the entry's lines on the grid the engine placed them on,
     /// with its selection and its composition while the editor holds the caret. It clips, so a line slid
@@ -675,7 +788,7 @@ public sealed class Spreadsheet : StatefulComponent
             BorderWidth = 2f,
             Clip = true,
         }, new EntryLines(Controller.Entry, grid, new Point(bounds.X, bounds.Y), CellType, palette,
-            active: Controller.EntryView == SheetEntryView.Cell));
+            active: Controller.EntryView == SheetEntryView.Cell, references: Controller.EntryReferences));
     }
 
     /// <summary>

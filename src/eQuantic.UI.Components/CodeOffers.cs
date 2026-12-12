@@ -28,13 +28,17 @@ internal sealed class CodeOffers
     /// <paramref name="metrics"/>, kept inside the view from <paramref name="viewTop"/> to <paramref name="viewBottom"/>
     /// and from <paramref name="viewLeft"/> across <paramref name="viewWidth"/> (zero while nothing has measured it), in
     /// the surface's coordinates. A note stands on the side of its line the surface prefers
-    /// (<paramref name="notesAbove"/>), and the panel of a call on the other side of a list showing. A press on a row of
-    /// the list hands <paramref name="pick"/> that entry's index.
+    /// (<paramref name="notesAbove"/>), and the panel of a call on the other side of a list showing. Each stands beside
+    /// the box <paramref name="around"/> answers for the line it is placed by, the line itself when null: a sheet stands
+    /// them beside the cell the entry is typed in, never over its padding. A press on a row of the list hands
+    /// <paramref name="pick"/> that entry's index.
     /// </summary>
     internal (VisualNode? Options, Point OptionsOrigin, int HighlightedOption, IReadOnlyList<Positioned> Notes) Build(
         ComponentContext context, CodeEditorController editor, CodeBlock.CodeMetrics metrics, float viewTop,
-        float viewBottom, float viewLeft, float viewWidth, bool notesAbove, Action<int> pick)
+        float viewBottom, float viewLeft, float viewWidth, bool notesAbove, Func<Rect, Rect>? around, Action<int> pick)
     {
+        Rect Beside(Rect line) => around is null ? line : around(line);
+
         // The completion list, while one shows: drawn by the surface at the word it completes, in the
         // code's own coordinates, so it moves with the code (docs/CODE-EDITOR-PLAN.md, §7).
         var completion = editor.Completion;
@@ -65,7 +69,7 @@ internal sealed class CodeOffers
                 : 0;
 
             var (x, y, rows, above, documentationShown) = CodeCompletionView.Place(metrics,
-                editor.CaretRect(completion.Start), viewTop, viewBottom, viewLeft, viewWidth,
+                Beside(editor.CaretRect(completion.Start)), viewTop, viewBottom, viewLeft, viewWidth,
                 Math.Min(CodeCompletionView.PageRows, items.Count), width, documentationLines,
                 CodeCompletionView.DocumentationLineOf(context, metrics));
 
@@ -92,7 +96,7 @@ internal sealed class CodeOffers
         if (hover.IsOpen && offered is null)
         {
             var (card, cardWidth, cardHeight) = CodeHoverCard.Build(context, hover, metrics, viewWidth);
-            if (CodeNoteBuilder.Place(editor.CaretRect(hover.Range.Start), viewTop, viewBottom, viewLeft, viewWidth,
+            if (CodeNoteBuilder.Place(Beside(editor.CaretRect(hover.Range.Start)), viewTop, viewBottom, viewLeft, viewWidth,
                     cardWidth, cardHeight, aboveTaken: null, notesAbove) is { } at)
                 notes.Add(new Positioned(card, top: at.Y, start: at.X));
         }
@@ -103,7 +107,7 @@ internal sealed class CodeOffers
         {
             var (said, saidWidth, saidHeight) = CodeHoverCard.Message(context, metrics, CodeGoToView.NotFoundText(nothing),
                 viewWidth);
-            if (CodeNoteBuilder.Place(editor.CaretRect(nothing.At), viewTop, viewBottom, viewLeft, viewWidth,
+            if (CodeNoteBuilder.Place(Beside(editor.CaretRect(nothing.At)), viewTop, viewBottom, viewLeft, viewWidth,
                     saidWidth, saidHeight, aboveTaken: null, notesAbove) is { } at)
                 notes.Add(new Positioned(said, top: at.Y, start: at.X));
         }
@@ -115,7 +119,7 @@ internal sealed class CodeOffers
         if (signatures.IsOpen && signatures.Signature is not null && !hover.IsOpen)
         {
             var (panel, panelWidth, panelHeight) = CodeSignatureCard.Build(context, signatures, metrics, viewWidth);
-            if (CodeNoteBuilder.Place(editor.CaretRect(editor.Caret), viewTop, viewBottom, viewLeft, viewWidth,
+            if (CodeNoteBuilder.Place(Beside(editor.CaretRect(editor.Caret)), viewTop, viewBottom, viewLeft, viewWidth,
                     panelWidth, panelHeight, aboveTaken: listAbove, notesAbove) is { } at)
                 notes.Add(new Positioned(panel, top: at.Y, start: at.X));
         }

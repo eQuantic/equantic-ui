@@ -1,6 +1,7 @@
 using eQuantic.UI.Code;
 using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Sheet;
 
 namespace eQuantic.UI.Spreadsheets;
 
@@ -11,6 +12,10 @@ namespace eQuantic.UI.Spreadsheets;
 /// The view that holds the caret draws the selection's bands under the text and underlines a composition
 /// in flight; the other draws the text alone, as Excel's inactive view does. The caret is the host's to
 /// paint and blink.
+/// <para>
+/// A formula's references are drawn each in its tone (#989), in both views: the parts of a line they cover in the tone
+/// of their tint, the rest in the cell's ink, so the text names the range the grid outlines in the same colour.
+/// </para>
 /// </summary>
 internal sealed class EntryLines : StatelessComponent
 {
@@ -20,9 +25,10 @@ internal sealed class EntryLines : StatelessComponent
     private readonly TypeRole _role;
     private readonly SheetPalette _palette;
     private readonly bool _active;
+    private readonly IReadOnlyList<SheetReferenceMark> _references;
 
     public EntryLines(CodeEditorController entry, CodeGrid grid, Point corner, TypeRole role, SheetPalette palette,
-        bool active)
+        bool active, IReadOnlyList<SheetReferenceMark> references)
     {
         _entry = entry;
         _grid = grid;
@@ -30,6 +36,7 @@ internal sealed class EntryLines : StatelessComponent
         _role = role;
         _palette = palette;
         _active = active;
+        _references = references;
     }
 
     public override VisualNode Build(ComponentContext context)
@@ -58,7 +65,7 @@ internal sealed class EntryLines : StatelessComponent
             {
                 Width = SizeValue.Fixed(MathF.Ceiling(width) + 2),
                 Height = SizeValue.Fixed(lineHeight),
-            }, new Text(text, _role, _palette.CellText, maxLines: 1)),
+            }, new Text(text, _role, _palette.CellText, maxLines: 1) { Spans = Toned(line, text) }),
                 top: _grid.Origin.Y - _corner.Y + line * lineHeight,
                 start: _grid.Origin.X - _corner.X));
         }
@@ -74,6 +81,31 @@ internal sealed class EntryLines : StatelessComponent
         // The engine placed the lines from the left of its grid: they read left to right in every
         // language, as the sheet's own surface does (#1568).
         return new Directionality(TextDirection.LeftToRight, layers);
+    }
+
+    /// <summary>
+    /// The runs of <paramref name="text"/>, line <paramref name="line"/> of the entry, with each reference on it in the
+    /// tone of its tint and the rest in the cell's ink; null when no reference stands on the line, which draws the text
+    /// as one run.
+    /// </summary>
+    private List<TextRun>? Toned(int line, string text)
+    {
+        List<TextRun>? runs = null;
+        var at = 0;
+        foreach (var reference in _references)
+        {
+            var span = reference.Span;
+            if (span.Start.Line > line || span.End.Line < line) continue;
+            var from = span.Start.Line == line ? Math.Min(span.Start.Column, text.Length) : 0;
+            var to = span.End.Line == line ? Math.Min(span.End.Column, text.Length) : text.Length;
+            if (to <= from || from < at) continue;
+            runs ??= new List<TextRun>();
+            if (from > at) runs.Add(new TextRun(text.Substring(at, from - at), _palette.CellText));
+            runs.Add(new TextRun(text.Substring(from, to - from), _palette.Reference(reference.Tint)));
+            at = to;
+        }
+        if (runs is not null && at < text.Length) runs.Add(new TextRun(text.Substring(at), _palette.CellText));
+        return runs;
     }
 
     private Positioned Rectangle(Rect rect, ColorToken colour) =>

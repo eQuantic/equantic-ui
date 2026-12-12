@@ -133,8 +133,13 @@ describe('theme bridge: a distinct theme materializes to distinct values', () =>
 
   it('reads every other sheet colour as its default when the theme names only the tones', () => {
     const theme = materializeTheme(photonData as unknown as ThemeData);
-    const unslotted = { ...theme, sheet: null } as AppTheme;
-    expect(SheetPalette.of(theme)).toEqual(SheetPalette.of(unslotted));
+    const palette = SheetPalette.of(theme);
+    expect(palette.gridline).toEqual(theme.border);
+    expect(palette.headerBackground).toEqual(theme.surfaceSubtle);
+    expect(palette.cellBackground).toEqual(theme.surface);
+    expect(palette.cellText).toEqual(theme.textPrimary);
+    expect(palette.activeOutline).toEqual(theme.focusRing);
+    expect(palette.references).toEqual(theme.sheet!.references);
   });
 
   it("draws the server's tones, light leg #a16c00 for Photon's yellow, and refuses a theme without them", () => {

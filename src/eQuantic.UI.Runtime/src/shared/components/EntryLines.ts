@@ -1,7 +1,8 @@
-import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, ColorToken, Directionality, Point, Positioned, Rect, SizeValue, Stack, StatelessComponent, Text } from "../runtime-exports";
+import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, ColorToken, Directionality, Point, Positioned, Rect, SizeValue, Stack, StatelessComponent, Text, TextRun } from "../runtime-exports";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeGrid } from "./CodeGrid";
 import { SheetPalette } from "./SheetPalette";
+import { SheetReferenceMark } from "./SheetReferenceMark";
 
 export class EntryLines extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Spreadsheets.EntryLines';
@@ -11,8 +12,9 @@ export class EntryLines extends StatelessComponent {
     _role: $TypeRoleValue = 'display';
     _palette: SheetPalette = SheetPalette.$zero();
     _active: boolean = false;
+    _references: SheetReferenceMark[];
 
-    constructor(entry?: any, grid?: any, corner?: any, role?: any, palette?: any, active?: any, props?: any) {
+    constructor(entry?: any, grid?: any, corner?: any, role?: any, palette?: any, active?: any, references?: any, props?: any) {
         super();
         this._entry = entry;
         this._grid = grid;
@@ -20,6 +22,7 @@ export class EntryLines extends StatelessComponent {
         this._role = role;
         this._palette = palette;
         this._active = active;
+        this._references = references;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -37,7 +40,7 @@ export class EntryLines extends StatelessComponent {
             if (text.length === 0) continue;
             let measure: any; 
             let width = (measure = this._grid.measure) != null ? measure(text) : Math.fround(Math.fround(text.length) * this._grid.cell.width);
-            layers.add(new Positioned(new Box(new BoxStyle({ width: SizeValue.fixed(Math.fround(Math.ceil(width) + 2)), height: SizeValue.fixed(lineHeight) }), new Text(text, this._role, this._palette.cellText, 1)), Math.fround(Math.fround(this._grid.origin.y - this._corner.y) + Math.fround(Math.fround(line) * lineHeight)), null, null, Math.fround(this._grid.origin.x - this._corner.x)));
+            layers.add(new Positioned(new Box(new BoxStyle({ width: SizeValue.fixed(Math.fround(Math.ceil(width) + 2)), height: SizeValue.fixed(lineHeight) }), new Text(text, this._role, this._palette.cellText, 1, null, false, false, null, 0, { spans: this.toned(line, text) })), Math.fround(Math.fround(this._grid.origin.y - this._corner.y) + Math.fround(Math.fround(line) * lineHeight)), null, null, Math.fround(this._grid.origin.x - this._corner.x)));
         }
         let composing: any; 
         if (this._active && (composing = this._entry.composition) != null && !composing.isEmpty) {
@@ -46,6 +49,24 @@ export class EntryLines extends StatelessComponent {
             if (from.y === to.y && to.x > from.x) layers.add(this.rectangle(new Rect(from.x, Math.fround(from.bottom - 1.5), Math.fround(to.x - from.x), 1.5), this._palette.cellText));
         }
         return new Directionality('leftToRight', layers);
+    }
+
+    toned(line: number, text: string) {
+        let runs: TextRun[] | null = null;
+        let at = 0;
+        for (const reference of $eq.collections.sequenceWalk(this._references)) {
+            let span = reference.span;
+            if (span.start.line > line || span.end.line < line) continue;
+            let from = span.start.line === line ? Math.min(span.start.column, text.length) : 0;
+            let to = span.end.line === line ? Math.min(span.end.column, text.length) : text.length;
+            if (to <= from || from < at) continue;
+            runs ?? (runs = []);
+            if (from > at) $eq.collections.listAdd(runs, new TextRun($eq.text.substring(text, at, from - at | 0), this._palette.cellText));
+            $eq.collections.listAdd(runs, new TextRun($eq.text.substring(text, from, to - from | 0), this._palette.reference(reference.tint)));
+            at = to;
+        }
+        if (!(runs == null) && at < text.length) $eq.collections.listAdd(runs, new TextRun($eq.text.substring(text, at), this._palette.cellText));
+        return runs;
     }
 
     rectangle(rect: Rect, colour: ColorToken) {

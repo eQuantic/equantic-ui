@@ -77,7 +77,7 @@ public sealed class NameBox : StatefulComponent
 
         var shown = box.Typing ? box.Entry.Document.Line(0) : Label();
         VisualNode text = box.Typing
-            ? new EntryLines(box.Entry, box.Grid, Point.Zero, BoxType, palette, active: true)
+            ? new EntryLines(box.Entry, box.Grid, Point.Zero, BoxType, palette, active: true, references: [])
             : new Box(new BoxStyle { Padding = padding },
                 new Text(shown, BoxType, palette.CellText, maxLines: 1));
         var height = type.LineHeight + padding.Top + padding.Bottom;

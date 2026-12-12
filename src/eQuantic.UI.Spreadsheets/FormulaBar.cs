@@ -31,6 +31,10 @@ public sealed class FormulaBar : StatefulComponent
     /// <summary>Draws the field the bar stands in.</summary>
     private readonly EntryDecorator _decorator;
 
+    /// <summary>What the bar offers and explains while a formula is typed in it (#989): the code editor's own list and
+    /// hint, with the list's state across builds.</summary>
+    private readonly CodeOffers _offers = new CodeOffers();
+
     public FormulaBar(SheetController controller)
     {
         Controller = controller;
@@ -78,12 +82,65 @@ public sealed class FormulaBar : StatefulComponent
         var height = Math.Max(1, lines.Count) * type.LineHeight + padding.Top + padding.Bottom;
 
         VisualNode text = editing
-            ? new EntryLines(Controller.Entry, bar.Grid, Point.Zero, BarType, palette, active: bar.HoldsTheCaret)
+            ? new EntryLines(Controller.Entry, bar.Grid, Point.Zero, BarType, palette, active: bar.HoldsTheCaret,
+                references: Controller.EntryReferences)
             : AtRest(lines, padding, type, palette);
         // An entry the calculator refused stays open and is invalid, described by the words drawn under the bar, as the
         // name box says a Go To that named nothing (#989).
-        return _decorator.Decorate(theme, Controller, bar, text, widest, height, padding, _config.Width,
+        var field = _decorator.Decorate(theme, Controller, bar, text, widest, height, padding, _config.Width,
             SdkStrings.FormulaBar, Words(Controller.EntryProblem));
+        return Offered(context, field, height + 2);
+    }
+
+    /// <summary>
+    /// The field with what the bar offers and explains while it holds the caret (#989, the design's decision 2): the
+    /// completion list as the panel of an anchored listbox around the field, standing under the name being typed, and
+    /// the hint of the call as the panel of a second anchored node, under the field while no list shows and above it
+    /// while one does. Both are the code editor's own (<see cref="CodeOffers"/>), drawn in the code face, and both
+    /// escape the field's clip, which is one line tall. The field's text control is the combobox that names the list,
+    /// on the web and on Photon; a press on a row is the row's, and the bar keeps the keyboard. The two anchored nodes
+    /// are always there, open or not, so the tree keeps its shape as they open and close.
+    /// </summary>
+    private VisualNode Offered(ComponentContext context, VisualNode field, float fieldHeight)
+    {
+        var bar = Controller.FormulaBar;
+        VisualNode? list = null;
+        VisualNode? hint = null;
+        var highlighted = -1;
+        var at = Point.Zero;
+        var entry = Controller.Entry;
+        if (bar.HoldsTheCaret && (entry.Completion.IsOpen || entry.SignatureHelp.IsOpen))
+        {
+            // The caret's rectangles are read on the bar's grid while it holds the caret.
+            entry.Grid = bar.Grid;
+            // The list keeps every row of its page, and stands where the anchored panel places it: the view it is
+            // placed in is the panel's, as tall as it needs.
+            var offers = _offers.Build(context, entry, CodeBlock.MetricsFor(context, SizeVariant.Small, false, 0),
+                -100_000f, 100_000f, 0, 0, notesAbove: false, around: null, index =>
+                {
+                    if (entry.Completion.Select(index)) entry.Completion.Accept();
+                    Controller.Refresh();
+                });
+            list = offers.Options;
+            highlighted = offers.HighlightedOption;
+            // The list's labels stand under what was typed: the panel's corner where the view placed it, across.
+            at = new Point(MathF.Max(0, offers.OptionsOrigin.X), fieldHeight);
+            if (offers.Notes.Count > 0) hint = offers.Notes[offers.Notes.Count - 1].Child;
+        }
+        else _offers.Forget();
+        var hinted = new Anchored(field, hint ?? new Box())
+        {
+            Open = hint is not null,
+            Placement = list is null ? AnchorPlacement.BottomStart : AnchorPlacement.TopStart,
+        };
+        return new Anchored(hinted, list ?? new Box())
+        {
+            Open = list is not null,
+            PanelRole = AnchorPanelRole.Listbox,
+            ActiveIndex = highlighted,
+            At = at,
+            Gap = 0,
+        };
     }
 
     /// <summary>The page's words for why an entry was refused, or null while it was not.</summary>

@@ -1,4 +1,4 @@
-import { $eq, BuildContext, Point, Positioned, VisualNode } from "../runtime-exports";
+import { $eq, BuildContext, Point, Positioned, Rect, VisualNode } from "../runtime-exports";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeCompletionMatch } from "./CodeCompletionMatch";
 import { CodeCompletionView$build } from "./CodeCompletionView$build";
@@ -26,7 +26,10 @@ export class CodeOffers {
     _listColumns!: number;
     _measured!: CodeCompletionMatch[] | null;
 
-    build(context: BuildContext, editor: CodeEditorController, metrics: CodeBlock$CodeMetrics, viewTop: number, viewBottom: number, viewLeft: number, viewWidth: number, notesAbove: boolean, pick: (int: number) => void): [VisualNode | null, Point, number, Positioned[]] {
+    build(context: BuildContext, editor: CodeEditorController, metrics: CodeBlock$CodeMetrics, viewTop: number, viewBottom: number, viewLeft: number, viewWidth: number, notesAbove: boolean, around: ((value: Rect) => Rect) | null, pick: (int: number) => void): [VisualNode | null, Point, number, Positioned[]] {
+        const beside = (line: Rect): Rect => {
+            return around == null ? line : around(line);
+        };
         let completion = editor.completion;
         let offered: VisualNode | null = null;
         let offeredAt = Point.zero;
@@ -43,7 +46,7 @@ export class CodeOffers {
             if (viewWidth > 0) width = Math.min(width, viewWidth);
             let documentation = $eq.collections.item(items, completion.selected).item.documentation;
             let documentationLines = (documentation != null && documentation.length > 0) ? CodeCompletionView$documentationLinesOf(context, metrics, documentation, width) : 0;
-            let [x, y, rows, above, documentationShown] = CodeCompletionView$place(metrics, editor.caretRect(completion.start), viewTop, viewBottom, viewLeft, viewWidth, Math.min(12, $eq.collections.count(items)), width, documentationLines, CodeCompletionView$documentationLineOf(context, metrics));
+            let [x, y, rows, above, documentationShown] = CodeCompletionView$place(metrics, beside(editor.caretRect(completion.start)), viewTop, viewBottom, viewLeft, viewWidth, Math.min(12, $eq.collections.count(items)), width, documentationLines, CodeCompletionView$documentationLineOf(context, metrics));
             let selected = completion.selected;
             if (selected < this._listTop) this._listTop = selected;
             if (selected >= (this._listTop + rows | 0)) this._listTop = (selected - rows | 0) + 1 | 0;
@@ -59,19 +62,19 @@ export class CodeOffers {
         if (hover.isOpen && offered == null) {
             let [card, cardWidth, cardHeight] = CodeHoverCard$build(context, hover, metrics, viewWidth);
             let at: any; 
-            if ((at = CodeNoteBuilder.place(editor.caretRect(hover.range.start), viewTop, viewBottom, viewLeft, viewWidth, cardWidth, cardHeight, null, notesAbove)) != null) $eq.collections.listAdd(notes, new Positioned(card, at.y, null, null, at.x));
+            if ((at = CodeNoteBuilder.place(beside(editor.caretRect(hover.range.start)), viewTop, viewBottom, viewLeft, viewWidth, cardWidth, cardHeight, null, notesAbove)) != null) $eq.collections.listAdd(notes, new Positioned(card, at.y, null, null, at.x));
         }
         let nothing: any; 
         if ((nothing = editor.goTo.notFound) != null && !hover.isOpen && offered == null) {
             let [said, saidWidth, saidHeight] = CodeHoverCard$message(context, metrics, CodeGoToView$notFoundText(nothing), viewWidth);
             let at: any; 
-            if ((at = CodeNoteBuilder.place(editor.caretRect(nothing.at), viewTop, viewBottom, viewLeft, viewWidth, saidWidth, saidHeight, null, notesAbove)) != null) $eq.collections.listAdd(notes, new Positioned(said, at.y, null, null, at.x));
+            if ((at = CodeNoteBuilder.place(beside(editor.caretRect(nothing.at)), viewTop, viewBottom, viewLeft, viewWidth, saidWidth, saidHeight, null, notesAbove)) != null) $eq.collections.listAdd(notes, new Positioned(said, at.y, null, null, at.x));
         }
         let signatures = editor.signatureHelp;
         if (signatures.isOpen && !(signatures.signature == null) && !hover.isOpen) {
             let [panel, panelWidth, panelHeight] = CodeSignatureCard$build(context, signatures, metrics, viewWidth);
             let at: any; 
-            if ((at = CodeNoteBuilder.place(editor.caretRect(editor.caret), viewTop, viewBottom, viewLeft, viewWidth, panelWidth, panelHeight, listAbove, notesAbove)) != null) $eq.collections.listAdd(notes, new Positioned(panel, at.y, null, null, at.x));
+            if ((at = CodeNoteBuilder.place(beside(editor.caretRect(editor.caret)), viewTop, viewBottom, viewLeft, viewWidth, panelWidth, panelHeight, listAbove, notesAbove)) != null) $eq.collections.listAdd(notes, new Positioned(panel, at.y, null, null, at.x));
         }
         return [offered, offeredAt, highlighted, notes];
     }

@@ -1,0 +1,257 @@
+using System.Globalization;
+using eQuantic.UI.Components;
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Primitives;
+using eQuantic.UI.Sheet;
+using eQuantic.UI.Sheet.Formulas;
+using eQuantic.UI.Spreadsheets;
+using FluentAssertions;
+using Xunit;
+using LayoutNode = eQuantic.UI.Native.Framework.LayoutNode;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// A formula written with help, as the family draws it on Photon (#989, 7d): the references coloured in the cell's editor
+/// and the formula bar and outlined on the grid, the pointed range dashed, the completion list and the hint over the grid
+/// under the cell, and the formula bar's list and hint under the bar, outside its field. Each asserted on the built and
+/// laid-out frame, beside the same frame without the state (PROVING.md §8): a colour on screen can be there by
+/// coincidence.
+/// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
+public class SpreadsheetFormulaEditingRenderTests : IDisposable
+{
+    private readonly CultureInfo _culture = CultureInfo.CurrentCulture;
+
+    public SpreadsheetFormulaEditingRenderTests() => CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+
+    public void Dispose() => CultureInfo.CurrentCulture = _culture;
+
+    private static readonly IReadOnlyList<ColorToken> Tones = SheetTheme.ReferencesOf(PhotonTheme.Instance);
+
+    private static CellRef At(string a1) => CellRef.ParseA1(a1)!.Value;
+
+    private static (PhotonHost Host, SheetController Sheet) Open(int rows = 40, string active = "D5")
+    {
+        var sheet = new SheetController(rows, 12, new FormulaCalculator());
+        sheet.Entry.SignatureHelp.Delay = TimeSpan.Zero;
+        var page = new Column(gap: 4);
+        var bars = new Row(gap: 4);
+        bars.Add(new Flexible(new FormulaBar(sheet), 1));
+        page.Add(bars);
+        page.Add(new Flexible(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill }, 1));
+        var host = new PhotonHost(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }, page),
+            PhotonTheme.Instance, ThemeMode.Light, 900, 600)
+        {
+            SmoothScroll = false,
+        };
+        host.RenderFrame(new DisplayListBuilder());
+        sheet.Selection = new SheetRange(At(active));
+        Frame(host, 16);
+        return (host, sheet);
+    }
+
+    private static float _clock = 100;
+
+    private static RealizeResult Frame(PhotonHost host, float time = -1)
+    {
+        _clock = time >= 0 ? time : _clock + 50;
+        host.RenderFrame(new DisplayListBuilder(), _clock);
+        // The sessions answer on the UI thread: a second frame draws what they answered.
+        _clock += 50;
+        return host.RenderFrame(new DisplayListBuilder(), _clock);
+    }
+
+    private static void Type(PhotonHost host, SheetController sheet, string text)
+    {
+        foreach (var character in text) sheet.HandleText(character.ToString());
+        sheet.Refresh();
+        Frame(host);
+    }
+
+    private static IEnumerable<LayoutNode> Descendants(LayoutNode node)
+    {
+        yield return node;
+        foreach (var child in node.Children)
+            foreach (var below in Descendants(child)) yield return below;
+    }
+
+    private static List<LayoutNode> Drawn(RealizeResult frame) =>
+        [.. new[] { frame.Root }.Concat(frame.OverlayRoots).SelectMany(Descendants)];
+
+    /// <summary>Every run drawn in a reference's tone, its text and its tone's index.</summary>
+    private static List<(string Text, int Tone)> TonedRuns(RealizeResult frame) =>
+        [.. Drawn(frame).Select(node => node.Source).OfType<Text>().Where(text => text.Spans is not null)
+            .SelectMany(text => text.Spans!)
+            .Where(run => run.Color is { } colour && Tones.Contains(colour))
+            .Select(run => (run.Content, Tones.ToList().IndexOf(run.Color!.Value)))];
+
+    /// <summary>How many dashes of a pointed range's outline are drawn in the tone of <paramref name="tone"/>: the small
+    /// boxes filled with it.</summary>
+    private static int Dashes(RealizeResult frame, int tone) =>
+        Drawn(frame).Count(node => node.Source is Box { Style.Background: { } background } && background == Tones[tone]
+            && node.Bounds.Width <= 4.5f && node.Bounds.Height <= 4.5f);
+
+    /// <summary>Every outline drawn in a reference's tone on the grid, by tone.</summary>
+    private static List<int> Outlines(RealizeResult frame) =>
+        [.. Drawn(frame).Select(node => node.Source).OfType<Box>()
+            .Where(box => box.Style.BorderColor is { } colour && Tones.Contains(colour) && box.Style.BorderWidth > 0)
+            .Select(box => Tones.ToList().IndexOf((ColorToken)box.Style.BorderColor!))];
+
+    [Fact]
+    public void ThreeReferences_AreColouredInBothViews_AndOutlinedOnTheGrid()
+    {
+        var (host, sheet) = Open();
+        Type(host, sheet, "=A1+B2:C3+$A$1");
+        var frame = host.LastFrame!;
+
+        var runs = TonedRuns(frame);
+        runs.Where(run => run.Text is "A1" or "$A$1").Select(run => run.Tone).Should().OnlyContain(tone => tone == 0);
+        runs.Where(run => run.Text == "B2:C3").Select(run => run.Tone).Should().OnlyContain(tone => tone == 1);
+        runs.Count(run => run.Text == "B2:C3").Should().Be(2, "the cell's editor and the formula bar both colour it");
+        Outlines(frame).Should().BeEquivalentTo([0, 1], "A1 once, whatever its anchors, and B2:C3");
+        Tones[0].Light.Should().NotBe(PhotonTheme.Instance.TextPrimary.Light);
+
+        // The same frame without a formula: the text in the cell's ink, nothing outlined.
+        var (plainHost, plain) = Open();
+        Type(plainHost, plain, "A1+B2:C3+$A$1");
+        TonedRuns(plainHost.LastFrame!).Should().BeEmpty();
+        Outlines(plainHost.LastFrame!).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ThePointedRange_IsDashed_AndTheOthersSolid()
+    {
+        var (host, sheet) = Open(active: "B1");
+        Type(host, sheet, "=A1+");
+        sheet.HandleKey("ArrowDown", KeyModifiers.None, KeyboardConvention.Standard, null);
+        sheet.HandleKey("ArrowDown", KeyModifiers.Shift, KeyboardConvention.Standard, null);
+        sheet.Refresh();
+        var frame = Frame(host);
+
+        sheet.Entry.Document.Text.Should().Be("=A1+B2:B3");
+        Dashes(frame, 1).Should().BeGreaterThan(10, "the pointed B2:B3 is dashed, in the second tone");
+        Dashes(frame, 0).Should().Be(0);
+        Outlines(frame).Should().Equal([0], "A1 is outlined solid, and B2:B3 is not outlined solid");
+    }
+
+    [Fact]
+    public void APointedWholeColumn_BuildsTheDashesOfOneViewport()
+    {
+        var (host, sheet) = Open(rows: 1000, active: "C2");
+        Type(host, sheet, "=");
+        // The header of column A, in the grid under the bar.
+        var grid = host.LastFrame!.SheetRegions.Single().Bounds;
+        host.PressDown(grid.X + Spreadsheet.HeaderWidth + 48, grid.Y + 10);
+        host.PressUp(grid.X + Spreadsheet.HeaderWidth + 48, grid.Y + 10);
+        sheet.Refresh();
+        var frame = Frame(host);
+
+        sheet.Entry.Document.Text.Should().Be("=A:A");
+        var dashes = Dashes(frame, 0);
+        dashes.Should().BeGreaterThan(50, "the column's sides are dashed down the viewport");
+        dashes.Should().BeLessThan(400, "and only down the viewport, never down a thousand rows (28 000 points of them)");
+    }
+
+    [Fact]
+    public void Co_ListsTheNames_UnderTheCell_OverTheGrid()
+    {
+        var (host, sheet) = Open();
+        Type(host, sheet, "=co");
+        var frame = host.LastFrame!;
+
+        var surface = Drawn(frame).Single(node => node.Source is SheetSurface);
+        var offered = (SheetSurface)surface.Source!;
+        offered.Options.Should().NotBeNull();
+        offered.HighlightedOption.Should().Be(0);
+        var rows = Drawn(frame).Where(node => node.Source is Pressable { Role: PressableRole.Option }).ToList();
+        rows.Select(row => ((Pressable)row.Source!).Label).Should().StartWith(["CONCAT", "CONCATENATE", "COUNT"]);
+        var editor = sheet.EditorBounds;
+        rows[0].Bounds.Y.Should().BeGreaterThanOrEqualTo(surface.Bounds.Y + editor.Bottom - 0.5f, "the list stands under the cell");
+
+        var (plainHost, plain) = Open();
+        Type(plainHost, plain, "co");
+        Drawn(plainHost.LastFrame!).Count(node => node.Source is Pressable { Role: PressableRole.Option }).Should().Be(0);
+    }
+
+    [Fact]
+    public void TheHint_StandsUnderTheCell()
+    {
+        var (host, sheet) = Open();
+        Type(host, sheet, "=SUM(1,");
+        var frame = host.LastFrame!;
+
+        var surface = Drawn(frame).Single(node => node.Source is SheetSurface);
+        var notes = ((SheetSurface)surface.Source!).Notes;
+        notes.Should().ContainSingle();
+        notes[0].Top!.Value.Should().BeGreaterThanOrEqualTo(sheet.EditorBounds.Bottom - 0.5f, "Excel stands its ScreenTip under the cell");
+        Drawn(frame).Select(node => node.Source).OfType<Text>().Should()
+            .Contain(text => text.PlainContent == "SUM(number1, [number2], ...)");
+    }
+
+    private static void TypeInTheBar(PhotonHost host, SheetController sheet, string text)
+    {
+        foreach (var character in text) sheet.FormulaBar.HandleText(character.ToString());
+        sheet.Refresh();
+        Frame(host);
+    }
+
+    [Fact]
+    public void TheFormulaBarsList_OpensUnderTheBar_OutsideItsField_OverTheGrid()
+    {
+        var (host, sheet) = Open();
+        TypeInTheBar(host, sheet, "=co");
+        var frame = host.LastFrame!;
+
+        var field = host.Semantics().Single(node => node.Label == SdkStrings.FormulaBar);
+        field.Role.Should().Be(SemanticRole.EditableComboBox);
+        field.Expanded.Should().Be(true);
+        var rows = frame.OverlayRoots.SelectMany(Descendants)
+            .Where(node => node.Source is Pressable { Role: PressableRole.Option }).ToList();
+        rows.Should().HaveCount(5, "the whole page of the list is drawn, outside the field's clip");
+        var grid = frame.SheetRegions.Single().Bounds;
+        rows.Should().OnlyContain(row => row.Bounds.Y >= field.Bounds.Bottom - 0.5f, "under the bar's field");
+        rows.Should().Contain(row => grid.Contains(new Point(row.Bounds.X + 4, row.Bounds.Y + row.Bounds.Height / 2)),
+            "over the grid");
+        // Every row is pressable where it stands.
+        foreach (var row in rows)
+            frame.HitRegions.Should().Contain(hit => hit.Bounds.Contains(new Point(row.Bounds.X + 4, row.Bounds.Y + row.Bounds.Height / 2)));
+    }
+
+    [Fact]
+    public void APressOnTheFormulaBarsList_WritesTheName_TheBarKeepingTheEntry()
+    {
+        var (host, sheet) = Open();
+        TypeInTheBar(host, sheet, "=co");
+        var selection = sheet.Selection;
+        var row = host.LastFrame!.OverlayRoots.SelectMany(Descendants)
+            .Single(node => node.Source is Pressable { Role: PressableRole.Option, Label: "COUNTA" });
+        var grid = host.LastFrame!.SheetRegions.Single().Bounds;
+        var at = new Point(row.Bounds.X + 4, row.Bounds.Y + row.Bounds.Height / 2);
+        grid.Contains(at).Should().BeTrue("the row lies over a cell of the grid");
+
+        host.PressDown(at.X, at.Y);
+        host.PressUp(at.X, at.Y);
+        sheet.Refresh();
+        Frame(host);
+
+        sheet.Entry.Document.Text.Should().Be("=COUNTA(");
+        sheet.Editing.Should().BeTrue();
+        sheet.EntryView.Should().Be(SheetEntryView.FormulaBar);
+        sheet.Selection.Should().Be(selection, "the grid's selection has not moved");
+    }
+
+    [Fact]
+    public void TheFormulaBarsHint_StandsUnderTheBar_OutsideItsField()
+    {
+        var (host, sheet) = Open();
+        TypeInTheBar(host, sheet, "=SUM(1,");
+        var frame = host.LastFrame!;
+
+        var field = host.Semantics().Single(node => node.Label == SdkStrings.FormulaBar);
+        var hint = frame.OverlayRoots.SelectMany(Descendants)
+            .Where(node => node.Source is Text { PlainContent: "SUM(number1, [number2], ...)" }).ToList();
+        hint.Should().ContainSingle();
+        hint[0].Bounds.Y.Should().BeGreaterThanOrEqualTo(field.Bounds.Bottom - 0.5f);
+    }
+}

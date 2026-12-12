@@ -1,5 +1,8 @@
-import { $eq, $SheetAxisValue, $SheetValueKindValue, $TypeRoleValue, Box, BoxStyle, BuildContext, Column, Draggable, EdgeInsets, ExcludeSemantics, Motion, Point, Positioned, Row, Size, SizeValue, Stack, StatefulComponent, TableOffset, TableRange, TableScrollRequest, Text, UiComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $SheetAxisValue, $SheetValueKindValue, $TypeRoleValue, Box, BoxStyle, BuildContext, ColorToken, Column, Draggable, EdgeInsets, ExcludeSemantics, Motion, Point, Positioned, Rect, Row, Size, SizeValue, Stack, StatefulComponent, TableOffset, TableRange, TableScrollRequest, Text, UiComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 import { CellRef } from "./CellRef";
+import { CodeBlock } from "./CodeBlock";
+import { CodeOffers } from "./CodeOffers";
+import { DashedOutline } from "./DashedOutline";
 import { EntryLines } from "./EntryLines";
 import { LeadingSpans } from "./LeadingSpans";
 import { SdkStrings } from "./SdkStrings";
@@ -34,6 +37,7 @@ export class Spreadsheet extends StatefulComponent {
     static grip: number = 6;
     static fillHandle: number = 7;
     _resizeBase: number = -1;
+    _offers: CodeOffers = new CodeOffers();
     _runs: any = $eq.collections.dictionary<bigint, number>();
     _before: any = $eq.collections.dictionary<bigint, number>();
     _reader: any = null;
@@ -91,7 +95,8 @@ export class Spreadsheet extends StatefulComponent {
         let ranges = this.controller.ranges;
         let active = this.controller.activeCell;
         let table = new TableView(this._rows, this._columns, (row: number, column: number) => this.cell(row, column, document, palette, numbers), { pinnedRows: 1, pinnedColumns: 1, overscan: this._config.overscan, width: SizeValue.fill, height: SizeValue.fill, scroll: this._scroll, marks: this.marks(palette, theme), request: new TableScrollRequest(this.controller.revealVersion, { reveal: new TableRange(revealed.row + 1 | 0, revealed.col + 1 | 0) }), onScrolled: $eq.delegates.bound(this, this.scrolled).bind(this), onViewportChanged: $eq.delegates.bound(this, this.viewportChanged).bind(this), canRequestFocus: false, role: 'grid', label: SdkStrings.spreadsheet, cellRole: (row: number, column: number) => Spreadsheet.cellRoleAt(row, column), selected: (row: number, column: number) => row > 0 && column > 0 && Spreadsheet.inAny(ranges, new CellRef(row - 1 | 0, column - 1 | 0)), current: new TableRange(active.row + 1 | 0, active.col + 1 | 0) });
-        return new Box(new BoxStyle({ width: this._config.width, height: this._config.height, borderColor: palette.gridline, borderWidth: 1, clip: true }), new SheetSurface(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }), table), this.controller, { onChanged: () => this.controller.refresh(), label: SdkStrings.spreadsheet, caretColor: palette.cellText, announcement: this.announcement(document) }));
+        let offers = this.offers(context, numbers);
+        return new Box(new BoxStyle({ width: this._config.width, height: this._config.height, borderColor: palette.gridline, borderWidth: 1, clip: true }), new SheetSurface(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }), table), this.controller, { onChanged: () => this.controller.refresh(), label: SdkStrings.spreadsheet, caretColor: palette.cellText, announcement: this.announcement(document), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3] }));
     }
 
     adoptConfig(next: UiComponent) {
@@ -108,6 +113,22 @@ export class Spreadsheet extends StatefulComponent {
 
     onUnmount() {
         return this._subscription.listen(null);
+    }
+
+    offers(context: BuildContext, numbers: number): [VisualNode | null, Point, number, Positioned[]] {
+        let entry = this.controller.entry;
+        if (!this.controller.editing || this.controller.entryView !== 'cell' || !entry.completion.isOpen && !entry.signatureHelp.isOpen) {
+            this._offers.forget();
+            return [null, Point.zero, -1, []];
+        }
+        this.controller.cellEditorGrid;
+        let editor = this.controller.editorBounds;
+        let viewport = this._scroll.viewport;
+        let measured = viewport.width > 0 && viewport.height > 0;
+        return this._offers.build(context, entry, CodeBlock.metricsFor(context, 'small', false, 0), Spreadsheet.headerHeight, measured ? viewport.height : Math.fround(Spreadsheet.headerHeight + Math.fround(this.controller.document.rowSpans.total)), numbers, measured ? Math.max(0, Math.fround(viewport.width - numbers)) : 0, false, (line) => new Rect(line.x, editor.y, line.width, editor.height), (index: number) => {
+            if (entry.completion.select(index)) entry.completion.accept();
+            this.controller.refresh();
+        });
     }
 
     static cellRoleAt(row: number, column: number) {
@@ -334,6 +355,7 @@ export class Spreadsheet extends StatefulComponent {
             $eq.collections.listAdd(marks, Spreadsheet.mark(cleared, new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: palette.dimmedOutline.withOpacity(Math.fround(0.45)) }))));
         }
         if (this.controller.editing) {
+            this.references(marks, palette);
             $eq.collections.listAdd(marks, Spreadsheet.mark(this.controller.editorRange, this.editor(palette, theme)));
             return marks;
         }
@@ -345,10 +367,60 @@ export class Spreadsheet extends StatefulComponent {
         return marks;
     }
 
+    references(marks: TableViewCell[], palette: SheetPalette) {
+        let references = this.controller.entryReferences;
+        if ($eq.collections.count(references) === 0) return;
+        let pointed = this.controller.pointed;
+        let outlined: number[] = [];
+        for (const reference of $eq.collections.sequenceWalk(references)) {
+            if (outlined.includes(reference.tint)) continue;
+            $eq.collections.listAdd(outlined, reference.tint);
+            let tone = palette.reference(reference.tint);
+            let range = reference.range;
+            let point: any; 
+            if ((point = pointed) != null && point.topRow === range.topRow && point.leftCol === range.leftCol && point.bottomRow === range.bottomRow && point.rightCol === range.rightCol) {
+                let dashed: any; 
+                if ((dashed = this.dashed(range, tone)) != null) $eq.collections.listAdd(marks, dashed);
+                continue;
+            }
+            $eq.collections.listAdd(marks, Spreadsheet.mark(range, new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, borderColor: tone, borderWidth: 2 }))));
+        }
+    }
+
+    dashed(range: SheetRange, tone: ColorToken) {
+        let document = this.controller.document;
+        let firstRow = 0;
+        let lastRow = document.rows - 1 | 0;
+        let firstCol = 0;
+        let lastCol = document.cols - 1 | 0;
+        let viewport = this._scroll.viewport;
+        if (viewport.width > 0 && viewport.height > 0) {
+            let offset = this._scroll.offset;
+            let lead = this._columns?.lead ?? Spreadsheet.headerWidth;
+            firstRow = document.rowSpans.indexAt(offset.down);
+            lastRow = document.rowSpans.indexAt(offset.down + Math.max(0, Math.fround(viewport.height - Spreadsheet.headerHeight)) - 0.5);
+            firstCol = document.columnSpans.indexAt(offset.across);
+            lastCol = document.columnSpans.indexAt(offset.across + Math.max(0, viewport.width - lead) - 0.5);
+        }
+        let top = Math.max(range.topRow, firstRow);
+        let bottom = Math.min(range.bottomRow, lastRow);
+        let left = Math.max(range.leftCol, firstCol);
+        let right = Math.min(range.rightCol, lastCol);
+        if (top > bottom || left > right) return null;
+        let sides = 0;
+        if (top === range.topRow) sides = sides | 1;
+        if (bottom === range.bottomRow) sides = sides | 4;
+        if (left === range.leftCol) sides = sides | 8;
+        if (right === range.rightCol) sides = sides | 2;
+        let width = Math.fround((document.columnSpans.offsetOf(right + 1 | 0) - document.columnSpans.offsetOf(left)));
+        let height = Math.fround((document.rowSpans.offsetOf(bottom + 1 | 0) - document.rowSpans.offsetOf(top)));
+        return Spreadsheet.mark(new SheetRange(new CellRef(top, left), new CellRef(bottom, right)), new DashedOutline(width, height, tone, sides));
+    }
+
     editor(palette: SheetPalette, theme: any) {
         let grid = this.controller.cellEditorGrid;
         let bounds = this.controller.editorBounds;
-        return new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: palette.cellBackground, borderColor: this.controller.entryProblem === 'none' ? palette.activeOutline : theme.colors('destructive').base, borderWidth: 2, clip: true }), new EntryLines(this.controller.entry, grid, new Point(bounds.x, bounds.y), Spreadsheet.cellType, palette, this.controller.entryView === 'cell'));
+        return new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: palette.cellBackground, borderColor: this.controller.entryProblem === 'none' ? palette.activeOutline : theme.colors('destructive').base, borderWidth: 2, clip: true }), new EntryLines(this.controller.entry, grid, new Point(bounds.x, bounds.y), Spreadsheet.cellType, palette, this.controller.entryView === 'cell', this.controller.entryReferences));
     }
 
     static around(range: SheetRange, hole: any) {

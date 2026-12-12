@@ -817,7 +817,7 @@ public sealed class CodeEditor : StatefulComponent
         // The list and the notes, drawn by the surface over the code, in its own coordinates, so they move with the
         // code (docs/CODE-EDITOR-PLAN.md, §7): a note over the line it explains, under it when the view has no room above.
         var offers = _offers.Build(context, editor, metrics, viewTop, viewBottom, _scrollX, _viewportWidth,
-            notesAbove: true, index => Pick(editor, index));
+            notesAbove: true, around: null, index => Pick(editor, index));
 
         VisualNode surface = new CodeSurface(block, editor)
         {

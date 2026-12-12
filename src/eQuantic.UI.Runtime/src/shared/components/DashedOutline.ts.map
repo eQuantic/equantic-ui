@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "DashedOutline.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Spreadsheets/DashedOutline.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;;;IAgBgC;IAGD;IAGM;;;;;;;;QAS7B;QACA;QACA;QACA;;;;;QAKA;QAEA;QACA,6BAAqC;QACrC,6BAAwC;QACxC,6BAAuC;QACvC,6BAAqC;QACrC;;;IAIJ;QAEI,2GACI;;;IAIR;QAEI,4GACI;;;IAGR;QACI"
+}

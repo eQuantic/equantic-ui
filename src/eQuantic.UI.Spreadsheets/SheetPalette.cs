@@ -9,6 +9,7 @@ namespace eQuantic.UI.Spreadsheets;
 /// metrics are: a set of values read once per build.
 /// </summary>
 internal readonly record struct SheetPalette(
+    IReadOnlyList<ColorToken> References,
     ColorToken Gridline,
     ColorToken HeaderBackground,
     ColorToken HeaderText,
@@ -27,10 +28,17 @@ internal readonly record struct SheetPalette(
     ColorToken DimmedRangeFill,
     ColorToken DimmedOutline)
 {
+    /// <summary>The tone a reference of the given tint is drawn in, its text and the outline of its range: the slot's
+    /// tones in order, cycling past the last, as Excel's colours cycle (#989).</summary>
+    public ColorToken Reference(int tint) => References.Count > 0 ? References[tint % References.Count] : CellText;
+
     public static SheetPalette Of(IAppTheme theme)
     {
         var slot = theme.Sheet;
         return new SheetPalette(
+            // The tones a formula's references are drawn in, the slot's or derived from the data series so that the
+            // text reads against the cell (#989): the browser reads the list the server resolved.
+            SheetTheme.ReferencesOf(theme),
             slot?.Gridline ?? theme.Border,
             slot?.HeaderBackground ?? theme.SurfaceSubtle,
             slot?.HeaderText ?? theme.TextMuted,
