@@ -352,6 +352,42 @@ public class FocusNodeHostTests
     }
 
     [Fact]
+    public void AStopEdge_PastTheField_LeavesItsCaretWhereItWas()
+    {
+        // A Tab the edge keeps moves nothing (#1897): the field that has the keyboard is not landed on again, which would
+        // begin editing it anew and put the caret at its end, as the browser's driver moves nothing past a Stop edge.
+        var field = new TextEntry("hello", _ => { }) { Placeholder = "Name" };
+        var scope = new FocusScope(Controls(Button("B"), field), traversalEdgeBehavior: TraversalEdgeBehavior.Stop);
+        var host = Settle(Host(Controls(Button("A"), scope)));
+
+        Tab(host, 3);
+        host.EditingValue.Should().NotBeNull("the third Tab reaches the field and edits it");
+        host.KeyDown("ArrowLeft");
+        host.KeyDown("ArrowLeft");
+        Frame(host);
+        host.CaretIndex.Should().Be(3);
+
+        host.KeyDown("Tab").Should().BeTrue("the scope keeps the key at its edge");
+        Frame(host);
+
+        host.EditingValue.Should().NotBeNull("the field still has the keyboard");
+        host.CaretIndex.Should().Be(3, "a Tab that moves nothing leaves the caret where the person put it");
+    }
+
+    [Fact]
+    public void WithNothingFocused_AndNoStopTabMayTake_TheKeyIsNotTheFrames()
+    {
+        // The one control skips traversal and nothing has the keyboard: the walk answers nowhere, and with no modal layer
+        // holding the keyboard nowhere the key is not the frame's (#1897), as the browser's driver leaves it to the page.
+        // With the focus on a stop the walk answers that stop instead, and the key is kept, moving nothing.
+        var host = Settle(Host(Controls(new Focus(Button("A"), skipTraversal: true))));
+
+        host.FocusNext().Should().BeFalse("nothing Tab may stop on, and nothing holds the keyboard");
+        host.FocusPrevious().Should().BeFalse();
+        Held(host).Should().BeNull();
+    }
+
+    [Fact]
     public void WithNoScope_TabFromThePagesLastControl_WrapsToTheFirst()
     {
         var host = Settle(Host(Controls(Button("A"), Button("B"), Button("C"))));

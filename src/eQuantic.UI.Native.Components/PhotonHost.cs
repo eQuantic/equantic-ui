@@ -626,8 +626,9 @@ public sealed partial class PhotonHost
     /// Moves focus to the next stop by the one traversal the vocabulary's <see cref="FocusManager"/> decides (#1897):
     /// the stops in paint order, which is child order, depth-first; the innermost <see cref="FocusScope"/> around the
     /// focus bounds the walk and its edge behaviour says what lies past the last stop, and at the outermost edge it
-    /// wraps. Returns false when the frame has no stop. While a modal layer is shown, the walk stays inside the topmost
-    /// one and wraps there (#1066): the layer is a closed-loop scope of its own.
+    /// wraps. Returns false when the frame has no stop the walk may take and no modal layer holds the keyboard. While a
+    /// modal layer is shown, the walk stays inside the topmost one and wraps there (#1066): the layer is a closed-loop
+    /// scope of its own.
     /// </summary>
     public bool FocusNext() => MoveFocus(1);
 
@@ -644,7 +645,15 @@ public sealed partial class PhotonHost
         // the modal layer that holds it (#1066) are decided there. It starts from where the focus is NOW, which a press or
         // a key since the last frame may have moved, so that is told first.
         ReportFocus();
-        return LandOn(_focus.Traverse(step > 0));
+        var move = _focus.Traverse(step > 0);
+        // A Stop edge, or a closed loop of one stop, answers the place the focus already holds: nothing moves, and the field
+        // that has the keyboard keeps its caret and its selection, where landing on it again would begin editing it anew.
+        // The browser's driver keeps the key the same way, and moves nothing.
+        if (move.To is FocusPlace place && place.Id == FocusedId) return true;
+        // No stop the walk may take, and no modal layer that holds the keyboard by holding it nowhere: the key is not this
+        // frame's, as the browser's driver leaves it to the page.
+        if (move.To is null && _lastFrame!.ModalFocusScope() is null) return false;
+        return LandOn(move);
     }
 
     /// <summary>Whether <paramref name="element"/> is <paramref name="root"/> or under it.</summary>
