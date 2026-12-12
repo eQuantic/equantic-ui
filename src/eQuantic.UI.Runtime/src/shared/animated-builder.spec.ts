@@ -76,6 +76,7 @@ let handed: number[] = [];
 /** Every page built: how many times each one's own build ran. */
 let pageBuilds = 0;
 let siblingBuilds = 0;
+let ringBuilds = 0;
 
 /** A component beside the node: a frame must never build it. */
 class Sibling extends StatefulComponent {
@@ -86,7 +87,38 @@ class Sibling extends StatefulComponent {
   }
 }
 
-/** A page holding an animated builder whose target the test moves. */
+/** The component that holds the node: a position of its own above it, which a frame must never build. */
+class Ring extends StatefulComponent {
+  constructor(
+    public target: number,
+    public options: Options,
+  ) {
+    super();
+  }
+
+  adoptConfig(next: Ring): void {
+    this.target = next.target;
+    this.options = next.options;
+  }
+
+  build(): VisualNodeValue {
+    ringBuilds++;
+    const { from, motion, repeat, onEnd } = this.options;
+    return new AnimatedBuilder(
+      this.target,
+      (value) => {
+        handed.push(value);
+        return new Text(`v=${value.toFixed(4)}`, 'label');
+      },
+      motion ?? new MotionSpec(200, Curve.standard),
+      from ?? null,
+      repeat ?? 'none',
+      onEnd ?? null,
+    ) as unknown as VisualNodeValue;
+  }
+}
+
+/** A page holding a ring beside a sibling, whose target the test moves. */
 class Page extends StatefulComponent {
   target: number;
 
@@ -108,22 +140,9 @@ class Page extends StatefulComponent {
 
   build(): VisualNodeValue {
     pageBuilds++;
-    const { from, motion, repeat, onEnd } = this.options;
     const column = new Column(0);
     column.add(new Sibling() as never);
-    column.add(
-      new AnimatedBuilder(
-        this.target,
-        (value) => {
-          handed.push(value);
-          return new Text(`v=${value.toFixed(4)}`, 'label');
-        },
-        motion ?? new MotionSpec(200, Curve.standard),
-        from ?? null,
-        repeat ?? 'none',
-        onEnd ?? null,
-      ) as never,
-    );
+    column.add(new Ring(this.target, this.options) as never);
     return column as unknown as VisualNodeValue;
   }
 }
@@ -146,6 +165,7 @@ beforeEach(() => {
   handed = [];
   pageBuilds = 0;
   siblingBuilds = 0;
+  ringBuilds = 0;
 });
 
 describe('an AnimatedBuilder in the browser', () => {
@@ -195,16 +215,22 @@ describe('an AnimatedBuilder in the browser', () => {
     const container = mount(new Page(1, { from: 0 }));
     const pageBefore = pageBuilds;
     const siblingBefore = siblingBuilds;
+    const ringBefore = ringBuilds;
 
     frame(0);
     frame(50);
     frame(100);
     frame(150);
     frame(200);
+    // A build a frame asked for would run in the frame that follows it.
+    frame(216);
+    frame(232);
 
     expect(shown(container)).toBe(1);
     expect(pageBuilds).toBe(pageBefore);
     expect(siblingBuilds).toBe(siblingBefore);
+    expect(ringBuilds).toBe(ringBefore);
+    expect(queue).toHaveLength(0);
   });
 
   it('changes the DOM it drew in place: the wrapper and the sibling stay the same elements', () => {
@@ -254,6 +280,21 @@ describe('an AnimatedBuilder in the browser', () => {
       frame(200);
       expect(shown(container)).toBe(1);
     });
+  });
+
+  it('lets go of the ticker when a build hands it the value it is at', () => {
+    const page = new Page(1, { from: 0, motion: new MotionSpec(200, LINEAR) });
+    const container = mount(page);
+    frame(0);
+    frame(100);
+    expect(shown(container)).toBe(0.5);
+    expect(queue).toHaveLength(1);
+
+    page.retarget(0.5);
+    frame(100);
+
+    expect(shown(container)).toBe(0.5);
+    expect(queue).toHaveLength(0);
   });
 
   describe('with a repeat', () => {
@@ -327,6 +368,8 @@ describe('an AnimatedBuilder in the browser', () => {
         }),
       );
 
+      // The page is first drawn as the server draws it, which knows nothing of the reader's setting.
+      expect(shown(container)).toBe(0);
       expect(ended).toBe(0);
       frame(0);
 
@@ -356,7 +399,19 @@ describe('an AnimatedBuilder in the browser', () => {
       frame(0);
       expect(queue).toHaveLength(1);
 
-      page.unmount();
+      page.disposeQuietly();
+
+      expect(queue).toHaveLength(0);
+    });
+
+    it('stops drawing for nobody when its wrapper is taken off the page without a word', () => {
+      const container = mount(new Page(1, { from: 0, repeat: 'restart' }));
+      frame(0);
+      frame(50);
+      expect(queue).toHaveLength(1);
+
+      container.remove();
+      frame(100);
 
       expect(queue).toHaveLength(0);
     });
@@ -370,7 +425,7 @@ describe('an AnimatedBuilder in the browser', () => {
       const first = new Page(1, { from: 0 });
       first.mount(served);
       const html = served.innerHTML.replace(/ data-eq-animated-builder="[^"]*"/, '');
-      first.unmount();
+      first.disposeQuietly();
       document.body.innerHTML = '';
       handed = [];
 

@@ -76,6 +76,7 @@ import {
   VectorPaint,
   VectorShape,
 } from './vocabulary';
+import { AnimatedBuilder } from './animated-builder-node';
 import { Listener } from './listener-node';
 import { RawGestureDetector } from './raw-gesture-detector-node';
 import { Sortable, SortableItem } from './sortable-nodes';
@@ -629,6 +630,20 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           Object.assign(new Image('/light.png', 40, 40, 'cover', 'logo'), { darkSource: '/dark.png' }),
           () => {},
         ),
+      ),
+    ),
+    // A value that moves (#1559): the child built for the value the node appears at, in a wrapper that draws no
+    // box; a control around it reads the fill and the cap of what it built, as it does through an InView.
+    'animated-builder': still(
+      new AnimatedBuilder(1, (value) => new Text(value === 0 ? 'at start' : 'after', 'bodyM', photonTheme.textPrimary), null, 0),
+    ),
+    'pressable-through-animated-builder': still(
+      new Pressable(new AnimatedBuilder(1, () => liftCard(), null, 0), () => {}),
+    ),
+    'pressable-around-capped-animated-builder': still(
+      new Pressable(
+        new AnimatedBuilder(1, () => new Box(new BoxStyle({ width: SizeValue.fill, maxWidth: 640, height: 40 })), null, 0),
+        () => {},
       ),
     ),
     'box-hover-drops-shadow': still(
@@ -1354,10 +1369,11 @@ function canonical(node: HtmlNode): unknown {
     // a seventh (#1530, the first case here with one): its value is the shortcut's position id in the
     // client's frame, which lowerShortcut stamps for the same reason ("only the client stamps it"). A
     // layout builder's box is an eighth: the pass's commit measures the box by it (#1555), and the server
-    // has no room to measure.
+    // has no room to measure. An animated builder's wrapper is a ninth (#1559): a frame finds the wrapper by it
+    // to draw the child again, and the server draws once.
     if (key === 'data-eq-scroll' || key === 'data-eq-inview' || key === 'data-eq-table' || key === 'data-eq-cell'
       || key === 'data-eq-sheet' || key === 'data-eq-code' || key === 'data-eq-glide'
-      || key === 'data-eq-focus-scope' || key === 'data-eq-layout-builder')
+      || key === 'data-eq-focus-scope' || key === 'data-eq-layout-builder' || key === 'data-eq-animated-builder')
       continue;
     const value = node.attributes[key];
     if (value !== undefined && value !== null) attrs[key] = normalize(key, value);

@@ -137,7 +137,14 @@ export class AnimatedBuilderState implements NodeState {
     const { position, wrapper, lower } = this;
     if (position === null || wrapper === null || lower === null || typeof document === 'undefined') return false;
     const host = document.querySelector(`[${ANIMATED_BUILDER_MARK}="${String(position.id)}"]`);
-    if (host === null) return false;
+    if (host === null) {
+      // A pass writes its DOM before the frame that follows it, so a wrapper that is not on the page is on none:
+      // lowered for a tree nothing wrote, or taken off it without a word for this position. Drawing for nobody
+      // would go on until the run ended, and a repeating run never does. The next lowering that reaches the
+      // page subscribes again.
+      this.letGo();
+      return false;
+    }
     const built = this.builtFor(node, value);
     const frame = new ElementFrame(position);
     frame.show(node, built as unknown as VisualNode);
