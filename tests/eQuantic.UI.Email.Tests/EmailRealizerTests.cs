@@ -207,6 +207,29 @@ public class EmailRendererTests
                 "the component under the Theme is the first child");
     }
 
+    /// <summary>
+    /// A text under a section that names its own faces is written in them inline, its code in the code face,
+    /// and a text beside the section in the message's (#2300): the face of a text is its nearest theme's.
+    /// </summary>
+    [Fact]
+    public void ATextUnderASectionThatNamesItsFaces_IsWrittenInThem()
+    {
+        var section = new Column();
+        section.Add(new Text("Pricing", TypeRole.BodyM));
+        section.Add(new Text("let x = 1;", TypeRole.BodyM, mono: true));
+        var tree = new Column();
+        tree.Add(new Theme(eQuantic.UI.Tests.SubtreeFacesTheme.Section(Theme), section));
+        tree.Add(new Text("Outside", TypeRole.BodyM));
+
+        var html = EmailRenderer.Render(tree, Theme).Html;
+
+        html.Should().Contain("font-family: \"Fraunces\", -apple-system")
+            .And.Contain("font-family: \"Victor Mono\", ui-monospace");
+        var beside = html[..html.IndexOf(">Outside<", StringComparison.Ordinal)];
+        beside[beside.LastIndexOf("<span style=\"", StringComparison.Ordinal)..].Should().Contain("font-family: -apple-system",
+            "the text beside the section is written in the message's face");
+    }
+
     [Fact]
     public void ThePlainTextCarriesLinksAndImageAlts()
     {

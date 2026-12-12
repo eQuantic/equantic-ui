@@ -78,6 +78,18 @@ internal sealed partial class WebLoweringVisitor(
         public void Dispose() => visitor._direction = outer;
     }
 
+    /// <summary>
+    /// The faces the text being lowered is set in, by the names a page can spell (<see cref="FaceName.Usable"/>,
+    /// null for the platform's): the app theme's at the root, and the nearest <see cref="Theme"/>'s under one
+    /// (#2300). A field of the visitor for the reason <see cref="_direction"/> is, and set with a frame and
+    /// without one: a position answers its theme from the tree, and the markup is this walk's to write.
+    /// </summary>
+    private (string? Text, string? Mono) _faces = FacesOf(context.Theme);
+
+    /// <summary>The faces <paramref name="theme"/> sets text and code in, by the names a page can spell.</summary>
+    private static (string? Text, string? Mono) FacesOf(IAppTheme theme) =>
+        (FaceName.Usable(theme.TextFamily?.Name), FaceName.Usable(theme.MonoFamily?.Name));
+
     /// <summary>True while a DISABLED control's subtree is lowered: its boxes write no focus and no
     /// press, pictured or real, so neither a picture nor a control around it reaches them (#508).</summary>
     private bool _inDisabledControl;
@@ -412,18 +424,69 @@ internal sealed partial class WebLoweringVisitor(
     /// no element: a host would take what a parent writes on its child (an <c>align-self</c>, a grid span,
     /// a stretched height, a drag), and a host that draws no box ignores all of it. An element that already
     /// says its direction keeps it, so the nearest <see cref="Directionality"/> wins, and so does a surface
-    /// that lays out left to right (TS twin: <c>lowerInherited</c>).
+    /// that lays out left to right (TS twin: <c>lowerInherited</c>). A <see cref="Theme"/> is the other one, for
+    /// its faces (<see cref="LowerTheme"/>).
     /// </summary>
     public HtmlElement? Visit(InheritedComponent inherited, bool? horizontalAxis)
     {
         using var reading = ReadAs(inherited is Directionality own ? own.Direction : _direction);
-        var child = inherited is Theme theme && _frame is null
-            ? LowerUnder(theme, horizontalAxis)
-            : Lower(inherited.Child, horizontalAxis, LoweringPath.Child);
+        if (inherited is Theme theme) return LowerTheme(theme, horizontalAxis);
+        var child = Lower(inherited.Child, horizontalAxis, LoweringPath.Child);
         if (inherited is Directionality directionality && child is { Dir: null })
             child.Dir = directionality.Direction == TextDirection.RightToLeft ? "rtl" : "ltr";
         return child;
     }
+
+    /// <summary>The class of the element a section's faces are scoped on (#2300), whose rule in the theme's
+    /// stylesheet sets <c>font-family</c> from the scope's variable (TS twin: <c>FACE_SCOPE</c>).</summary>
+    internal const string FaceScope = "eq-face-scope";
+
+    /// <summary>
+    /// A <see cref="Theme"/>'s subtree, lowered under the theme's faces (#2300). Where they differ from the faces
+    /// in effect above it, the theme writes a FACE SCOPE on its child's own element, as a <see cref="Directionality"/>
+    /// writes <c>dir</c> there and for the same reason, adding no element: <see cref="FaceScope"/>, and both face
+    /// variables, which the atomizer makes classes of (<see cref="StyleAtomizer.ThemeFaceVariables"/>). The scope is
+    /// written WHOLE, the face that did not change included, so an outer section that finds one already on the
+    /// element leaves it to the nearer section; and NOT AT ALL where the faces are the ones in effect, so a list's
+    /// theme over its rows writes nothing and the markup of a page whose sections name no other faces does not change
+    /// by a byte (the theme's stylesheet carries the scope's one rule on every page). Faces compare by the names a page
+    /// spells: a family name names one family, so a section that names an app's family over other files declares none
+    /// of them. A family of the theme that ships its files is declared in the head of the page the server renders, as
+    /// a family a text names is (#1056). TS twin: <c>lowerInherited</c>.
+    /// </summary>
+    private HtmlElement? LowerTheme(Theme theme, bool? horizontalAxis)
+    {
+        var outer = _faces;
+        var faces = FacesOf(theme.Value);
+        _faces = faces;
+        HtmlElement? child;
+        try
+        {
+            child = _frame is null ? LowerUnder(theme, horizontalAxis) : Lower(theme.Child, horizontalAxis, LoweringPath.Child);
+        }
+        finally
+        {
+            _faces = outer;
+        }
+        if (faces != outer && child is not null && !Carries(child, FaceScope)) ScopeFaces(child, theme.Value, faces);
+        return child;
+    }
+
+    /// <summary>Writes the face scope of <paramref name="theme"/>'s <paramref name="faces"/> on <paramref name="element"/>.</summary>
+    private void ScopeFaces(HtmlElement element, IAppTheme theme, (string? Text, string? Mono) faces)
+    {
+        element.ClassName = string.IsNullOrEmpty(element.ClassName) ? FaceScope : $"{FaceScope} {element.ClassName}";
+        element.Style ??= new HtmlStyle();
+        element.Style.CustomProperties ??= new Dictionary<string, string>(StringComparer.Ordinal);
+        element.Style.CustomProperties[TokenCss.FontFamilyVariable] = TokenCss.FaceVariable(faces.Text, mono: false);
+        element.Style.CustomProperties[TokenCss.FontMonoVariable] = TokenCss.FaceVariable(faces.Mono, mono: true);
+        if (faces.Text is not null && theme.TextFamily is { Files.Count: > 0 } text) _channels?.Faces.Add(text);
+        if (faces.Mono is not null && theme.MonoFamily is { Files.Count: > 0 } mono) _channels?.Faces.Add(mono);
+    }
+
+    /// <summary>Whether <paramref name="element"/>'s class attribute holds <paramref name="className"/>.</summary>
+    private static bool Carries(HtmlElement element, string className) =>
+        element.ClassName?.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(className) == true;
 
     /// <summary>
     /// A <see cref="Theme"/>'s subtree in a tree drawn without positions, as <see cref="LowerInFlow"/> draws its

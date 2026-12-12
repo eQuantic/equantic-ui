@@ -31,6 +31,8 @@
     <!-- How a test starts a program: one deadline over the exit and both streams (#971). -->
     <Compile Include="..\Shared\ChildProcess.cs" Link="Shared\ChildProcess.cs" />
     <Compile Include="..\Shared\EmbeddedBun.cs" Link="Shared\EmbeddedBun.cs" />
+    <!-- A section that names its own faces (#2300), the one theme every subtree-face case places. -->
+    <Compile Include="..\Shared\SubtreeFacesTheme.cs" Link="Shared\SubtreeFacesTheme.cs" />
     <!-- Every place a node is reachable from a root, which ConsoleLayoutTests asks of the dashboard's
          layout: the instrument the web suite's own frame tests read with, not a second copy of it. -->
     <Compile Include="..\eQuantic.UI.Web.Tests\NodePlacements.cs" Link="Shared\NodePlacements.cs" />

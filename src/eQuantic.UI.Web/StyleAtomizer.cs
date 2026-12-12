@@ -11,7 +11,9 @@ namespace eQuantic.UI.Web;
 /// declaration becomes one ATOMIC CSS RULE, deduplicated app-wide — a style value is immutable, so
 /// identical declarations are the same declaration, hashed to the same class name. The 100th card
 /// adds zero bytes of CSS and a handful of short class names, instead of a full inline style string.
-/// Custom properties (<c>--*</c>) are tier 3 — per-element inputs that stay inline by design.
+/// Custom properties (<c>--*</c>) are tier 3 — per-element inputs that stay inline by design — but for the
+/// theme's two face variables (<see cref="ThemeFaceVariables"/>), which a section's face scope redeclares and
+/// which are atomized like any declaration (#2300).
 /// The TypeScript runtime carries a byte-identical twin (<c>style-atomizer.ts</c>): both sides hash
 /// the same declaration text to the same class, so SSR markup and client lowering agree by CLASS
 /// IDENTITY and hydration never repaints. The twin pair is cross-pinned by a shared fixture.
@@ -33,13 +35,40 @@ public static class StyleAtomizer
             var value = vars.Rewrite(declaration.Value);
             AddOnce(classes, sink.ClassFor(declaration.Key, value));
         }
+        if (style.CustomProperties is { } custom)
+        {
+            foreach (var name in ThemeFaceVariables)
+                if (custom.TryGetValue(name, out var face)) AddOnce(classes, sink.ClassFor(name, vars.Rewrite(face)));
+        }
         classes.Sort(StringComparer.Ordinal);
         return string.Join(" ", classes);
     }
 
     /// <summary>
+    /// The custom properties that are declarations like any other: the theme's text and code face variables,
+    /// which a section's face scope redeclares on its child's own element (#2300). They are no per-element
+    /// input: a theme has two, a page a handful, and none carries a value of one instance. And they cannot stay
+    /// inline: the runtime lowers a component again alone and replays what its parents did to its root as an
+    /// attribute difference, and a <c>style</c> attribute is replayed whole, so a parent's inline tail wrote
+    /// back the old value of the child's own variables. A class is replayed by its place in the set. Every
+    /// other custom property stays inline. The TypeScript twin is <c>THEME_FACE_VARIABLES</c>.
+    /// </summary>
+    internal static readonly IReadOnlyList<string> ThemeFaceVariables = [TokenCss.FontFamilyVariable, TokenCss.FontMonoVariable];
+
+    /// <summary>The custom properties of <paramref name="custom"/> that stay inline: all of them but the
+    /// theme's face variables, which <see cref="Atomize"/> made classes of.</summary>
+    private static Dictionary<string, string>? InlineTail(Dictionary<string, string>? custom)
+    {
+        if (custom is null || !ThemeFaceVariables.Any(custom.ContainsKey)) return custom;
+        var tail = new Dictionary<string, string>(custom, custom.Comparer);
+        foreach (var name in ThemeFaceVariables) tail.Remove(name);
+        return tail;
+    }
+
+    /// <summary>
     /// Post-pass over a realized tree: converts every element's style object into atomic classes
-    /// (collected into <paramref name="sink"/>), leaving inline ONLY the custom-property tail.
+    /// (collected into <paramref name="sink"/>), leaving inline ONLY the custom-property tail, the theme's
+    /// face variables taken out of it (<see cref="ThemeFaceVariables"/>).
     /// This is the single choke point — the 39 per-node style computations upstream stay untouched.
     /// </summary>
     public static void AtomizeTree(HtmlElement element, ThemeVarMap vars, StyleSink sink)
@@ -52,8 +81,8 @@ public static class StyleAtomizer
                     ? atomic
                     : $"{element.ClassName} {atomic}";
 
-            element.Style = style.CustomProperties is { Count: > 0 }
-                ? new HtmlStyle { CustomProperties = style.CustomProperties }
+            element.Style = InlineTail(style.CustomProperties) is { Count: > 0 } tail
+                ? new HtmlStyle { CustomProperties = tail }
                 : null;
         }
 

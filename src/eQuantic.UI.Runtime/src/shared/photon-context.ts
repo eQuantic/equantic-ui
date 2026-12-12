@@ -16,6 +16,7 @@ import { photonTheme } from './design-system.generated';
 import { DENSITY_COOKIE } from './markers';
 import { passInvalidator } from './pass-invalidator';
 import { declareFamily, dependOnFamily } from './face-declarations';
+import { faceVariable, MONO_FALLBACK, SANS_FALLBACK } from './face-stacks';
 import { textElementStarts } from '../utils/text-elements';
 import { activeTextDirection } from '../utils/culture';
 
@@ -64,6 +65,42 @@ export function registerDirectionalityNode(type: abstract new (...args: never[])
 export function directionSetBy(node: object): TextDirectionValue | null {
   const type = directionalityNode;
   return type && node instanceof type ? node.direction : null;
+}
+
+/**
+ * The theme `node` holds for its subtree when it is a `Theme`, or null for any other node: how the lowering,
+ * which cannot import the vocabulary that imports it, tells a section's theme from another inherited component.
+ */
+export function themeSetBy(node: object): AppTheme | null {
+  const type = themeNode;
+  return type && node instanceof type ? (node as unknown as { value: AppTheme }).value : null;
+}
+
+/** The faces a theme sets text and code in, by the names a page can spell; null is the platform's face. */
+export interface FaceNames {
+  readonly text: string | null;
+  readonly mono: string | null;
+}
+
+/** `theme`'s faces, as a page spells them (C# `WebLoweringVisitor.FacesOf`, by `FaceName.Usable`). */
+export function faceNames(theme: AppTheme): FaceNames {
+  const usable = (name: string | undefined) => (isWellFormedFace(name) ? name : null);
+  return { text: usable(theme.textFamily?.name), mono: usable(theme.monoFamily?.name) };
+}
+
+/** Whether two themes set text and code in the same faces, which is what a page sees of them. */
+export function sameFaces(a: FaceNames, b: FaceNames): boolean {
+  return a.text === b.text && a.mono === b.mono;
+}
+
+/**
+ * `style` with `theme`'s face where it names none of its own: the code face for monospaced text, the text face
+ * for the rest (C# `EffectiveTypeStyle.WithThemeFace`). A style that names a family keeps it.
+ */
+export function withThemeFace(style: TypeStyleValue, theme: AppTheme): TypeStyleValue {
+  if (style.family != null) return style;
+  const face = style.mono ? theme.monoFamily : theme.textFamily;
+  return face && face.name.length > 0 ? ({ ...style, family: face } as TypeStyleValue) : style;
 }
 
 /** Whether the constructor was handed a position rather than a theme: only an element visits children. */
@@ -161,10 +198,27 @@ export class ComponentContext {
    * The browser's own measurer, through a canvas: the same numbers it will lay the text out with,
    * which is what a code editor mapping a click to a column depends on. A position measures with its
    * owner's frame, as every build of it does.
+   *
+   * In the face the same text is drawn in (#2300): a style that names no family takes this context's
+   * theme's face, the nearest `Theme` above the position, before any measurer reads it, and the stack
+   * behind it is the one the lowering writes where that theme's faces are in effect. Resolved HERE, never
+   * in the owner's context, which answers the page's theme.
    */
   measureText(text: string, style: TypeStyleValue): number {
-    if (this._position) return this._position.owner.context.measureText(text, style);
-    return measurePhotonText(text, style, this._typeScale);
+    const faces = this.theme;
+    return this.measureResolved(text, withThemeFace(style, faces), faces);
+  }
+
+  /**
+   * `text` in `resolved`, a style whose face was resolved where it was asked for, under `faces`, by the
+   * measurer of this context's frame (the C# private `Measure`): a position measures with its owner's, and
+   * nothing on the way resolves the face again. An owner whose context is a plain object measures as it does.
+   */
+  private measureResolved(text: string, resolved: TypeStyleValue, faces: AppTheme): number {
+    const position = this._position;
+    if (!position) return measurePhotonText(text, resolved, this._typeScale, faces);
+    const owner = position.owner.context;
+    return owner instanceof ComponentContext ? owner.measureResolved(text, resolved, faces) : owner.measureText(text, resolved);
   }
 
   /**
@@ -219,27 +273,38 @@ export class ComponentContext {
     return resolveService(interfaceName);
   }
 
-  /** The advance of ONE character in a monospaced style (C# `MonoAdvance`), with the owner's frame
-      for a position, as `measureText`. */
+  /** The advance of ONE character in a monospaced style (C# `MonoAdvance`): measured over a run and
+      divided, through `measureText`, so in this context's code face, as a code block's rows are drawn. */
   monoAdvance(style: TypeStyleValue): number {
-    if (this._position) return this._position.owner.context.monoAdvance(style);
-    return photonMonoAdvance(style, this._typeScale);
+    const sample = '0000000000';
+    const width = this.measureText(sample, { ...style, mono: true } as TypeStyleValue);
+    return width > 0 ? width / sample.length : 0;
   }
 }
 
 /**
  * The same measurement WITHOUT a context object — the DOM render path builds its context as a plain
  * literal, and a component that has to size a column to its content needs the answer either way.
+ * `faces` is the theme whose faces are in effect where the text stands, the active theme's on a page
+ * with no section around the text (#2300).
  */
-export function measurePhotonText(text: string, style: TypeStyleValue, typeScale = 1): number {
+export function measurePhotonText(text: string, style: TypeStyleValue, typeScale = 1, faces: AppTheme = activeTheme): number {
   if (!text) return 0;
   const context = measuringContext();
   if (!context) return 0;
   // The NAMED face first, then the stack that would have been used — the same order the lowering
   // writes into `font-family`. Measuring with a different face than the one that draws is what the
   // comment beside MONO_STACK calls a caret beside the character it is on, and a brand face is
-  // exactly the case where the two advance differently.
-  const base = style.mono ? monoStack() : sansStack();
+  // exactly the case where the two advance differently. The stack is the one the text is drawn in
+  // where it stands: the document's own declaration under the page's faces, which an app's own `:root`
+  // rule may have set, and the value a section's scope declares under other faces (#2300).
+  const names = faceNames(faces);
+  const declared = sameFaces(names, faceNames(activeTheme));
+  const base = !declared
+    ? faceVariable(style.mono ? names.mono : names.text, style.mono === true)
+    : style.mono
+      ? monoStack()
+      : sansStack();
   // A family that ships files is declared before it is measured (#1056), so a face still on its way
   // is one the tracker below waits for, rather than one no rule declared yet, and the page that measured
   // it rebuilds should the family be taken back after it loaded.
@@ -252,7 +317,7 @@ export function measurePhotonText(text: string, style: TypeStyleValue, typeScale
   // whatever the named family does not: all of it when none is named, and when the named one is not
   // installed. The measure depends on it in every case: taken back, its text falls back, and the page
   // measures again.
-  dependOnFamily(style.mono ? activeTheme.monoFamily : activeTheme.textFamily, rebuild);
+  dependOnFamily(style.mono ? faces.monoFamily : faces.textFamily, rebuild);
   const family = isWellFormedFace(style.family?.name) ? `"${style.family!.name}", ${base}` : base;
   // NUMERIC weight: the enum arrives as a member name, and a name makes the whole shorthand
   // invalid — see cssFontWeight for what that cost. The SLANT names the cut that draws the text:
@@ -318,25 +383,20 @@ function rebuildWhenFaceLoads(font: string): void {
   );
 }
 
-export function photonMonoAdvance(style: TypeStyleValue, typeScale = 1): number {
+export function photonMonoAdvance(style: TypeStyleValue, typeScale = 1, faces: AppTheme = activeTheme): number {
   const sample = '0000000000';
-  const width = measurePhotonText(sample, { ...style, mono: true } as TypeStyleValue, typeScale);
+  const width = measurePhotonText(sample, { ...style, mono: true } as TypeStyleValue, typeScale, faces);
   return width > 0 ? width / sample.length : 0;
 }
 
-/**
- * The font stacks the CSS uses — measuring with anything else measures the wrong text.
- *
- * These are the FALLBACKS the lowering declares inside its `var(...)`, character for character. The
- * variables themselves are resolved below, because the theme's stylesheet declares them from its
- * faces, and a constant that ignores the variable measures a stack such a page never draws with. That
- * is what this used to do: it carried a list of its own, two entries longer than any of the three the
- * CSS side declares.
+/*
+ * The font stacks the CSS uses — measuring with anything else measures the wrong text — are the FALLBACKS
+ * the lowering declares inside its `var(...)`, character for character, and come from the one module both
+ * read (face-stacks.ts). The variables themselves are resolved below, because the theme's stylesheet
+ * declares them from its faces, and a constant that ignores the variable measures a stack such a page
+ * never draws with. That is what this used to do: it carried a list of its own, two entries longer than
+ * any of the three the CSS side declares.
  */
-const SANS_FALLBACK = 'system-ui, -apple-system, sans-serif';
-// Character for character the fallback inside the CSS `var(...)`, quotes included: what the page
-// paints with when its theme names no code face, which is the common case, not the edge.
-const MONO_FALLBACK = "ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace";
 
 /**
  * The faces as the page will actually DRAW them. The lowering emits `var(--eq-font-family, …)` and

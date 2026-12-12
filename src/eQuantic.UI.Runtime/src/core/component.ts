@@ -305,8 +305,9 @@ function pageContext(serviceProvider: ServiceProvider): RenderContext {
     // A page builds with no position, so it reads its culture's direction, as the C# frame does.
     textDirection: activeTextDirection(),
     typeScale: getPhotonTypeScale(),
-    measureText: measurePhotonText,
-    monoAdvance: photonMonoAdvance,
+    // No `Theme` stands above a page, so its faces are the active theme's (#2300).
+    measureText: (text, style) => measurePhotonText(text, style, 1, getPhotonTheme()),
+    monoAdvance: (style) => photonMonoAdvance(style, 1, getPhotonTheme()),
   };
 }
 

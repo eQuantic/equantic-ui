@@ -109,6 +109,8 @@
     <Compile Include="..\Shared\ChildProcess.cs" Link="Shared\ChildProcess.cs" />
     <Compile Include="..\Shared\ResxAccessors.cs" Link="Shared\ResxAccessors.cs" />
     <Compile Include="..\Shared\SheetSlotTheme.cs" Link="Shared\SheetSlotTheme.cs" />
+    <!-- A section that names its own faces (#2300), the one theme every subtree-face case places. -->
+    <Compile Include="..\Shared\SubtreeFacesTheme.cs" Link="Shared\SubtreeFacesTheme.cs" />
     <!-- A TrueType font built in code: a face no machine has installed, with no file to licence. -->
     <Compile Include="..\Shared\TestFont.cs" Link="Shared\TestFont.cs" />
     <!-- Two faces written by that builder, embedded as the SDK embeds an app's, for the shells to

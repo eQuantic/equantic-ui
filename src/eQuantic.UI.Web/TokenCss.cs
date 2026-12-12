@@ -48,7 +48,7 @@ public static class TokenCss
     /// the theme names one, in front of the platform's own. The document and every role with no face
     /// of its own are set in it.
     /// <para>
-    /// CHARACTER-IDENTICAL to the runtime's SANS_STACK (lowering/text.ts), for the reason
+    /// CHARACTER-IDENTICAL to the runtime's SANS_STACK (face-stacks.ts), for the reason
     /// <see cref="MonoStack"/> gives.
     /// </para>
     /// </summary>
@@ -73,13 +73,39 @@ public static class TokenCss
     /// builds, which is no hook at all.
     /// </para>
     /// <para>
-    /// This string must stay CHARACTER-IDENTICAL to the runtime's MONO_STACK (lowering/text.ts): the
+    /// This string must stay CHARACTER-IDENTICAL to the runtime's MONO_STACK (face-stacks.ts): the
     /// atomic class name is a hash of the declaration, so a server that emits one spelling and a
     /// client that emits another mint two classes for one style and the page re-paints on
     /// hydration.
     /// </para>
     /// </summary>
     public const string MonoStack = "var(--eq-font-mono, " + MonoFallback + ")";
+
+    /// <summary>The theme's text face variable, which <see cref="SansStack"/> reads.</summary>
+    internal const string FontFamilyVariable = "--eq-font-family";
+
+    /// <summary>The theme's code face variable, which <see cref="MonoStack"/> reads.</summary>
+    internal const string FontMonoVariable = "--eq-font-mono";
+
+    /// <summary>
+    /// The value of a face variable (<see cref="FontFamilyVariable"/>, <see cref="FontMonoVariable"/>): the
+    /// face a theme names in front of the stack behind the variable, or that stack alone for a theme that
+    /// names none, which is the platform's face. ONE writer for the two places a face variable is declared,
+    /// the theme's <c>:root</c> (<see cref="ThemeStylesheet"/>) and the face scope of a section whose theme
+    /// names other faces than the ones in effect above it (#2300), so a scope that names the app's face
+    /// declares it character for character as the app's sheet does.
+    /// <para>
+    /// CHARACTER-IDENTICAL to the runtime's <c>faceVariable</c> (face-stacks.ts): a scope's variables are
+    /// atomic classes, and their names are hashes of this text.
+    /// </para>
+    /// </summary>
+    /// <param name="usableName">A family that passed <see cref="FaceName.Usable"/>, or null for none.</param>
+    /// <param name="mono">Whether the value is the code face's.</param>
+    internal static string FaceVariable(string? usableName, bool mono)
+    {
+        var fallback = mono ? MonoFallback : SansFallback;
+        return usableName is null ? fallback : $"\"{usableName}\", {fallback}";
+    }
 
     /// <summary>
     /// A NAMED face in front of the stack that would have been used anyway. The fallback is the

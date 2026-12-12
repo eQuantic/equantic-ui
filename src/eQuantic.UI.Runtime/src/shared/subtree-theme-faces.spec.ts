@@ -1,0 +1,356 @@
+/**
+ * A theme over part of a page sets the faces of the text under it in the browser, through every render
+ * the page makes (#2300): the scope its lowering writes on its child's own element survives a component
+ * there lowered again alone, an inner section that appears later is the one written, and a family the
+ * section ships is declared the first time the section lowers. The C# producer and the twin are compared
+ * case by case in the parity fixture; what is checked here is what only the browser does.
+ */
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { StatefulComponent } from '../core/component';
+import { componentLowerings } from './lowered-records';
+import { atomicClass, declarationFor } from './style-atomizer';
+import { photonTheme } from './design-system.generated';
+import { FontFamily, type AppTheme } from './value-types';
+import { Column, Directionality, LoopMotion, Pressable, Text, Theme } from './vocabulary';
+import type { VisualNodeValue } from './nodes';
+
+const nextFrame = () =>
+  new Promise<void>((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+  );
+
+const FRAUNCES = '"Fraunces", system-ui, -apple-system, sans-serif';
+const NEWSREADER = '"Newsreader", system-ui, -apple-system, sans-serif';
+const VICTOR_MONO = '"Victor Mono", ui-monospace, \'SFMono-Regular\', Menlo, Consolas, monospace';
+const MONO_FALLBACK = "ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace";
+
+/** The atomic class one face variable's declaration is drawn by, as both producers hash it. */
+const variable = (name: string, value: string) => atomicClass(declarationFor(name, value));
+
+/** Photon's theme with faces of its own: the section every case places. */
+function faced(text: string, mono = 'Victor Mono'): AppTheme {
+  return {
+    ...photonTheme,
+    textFamily: new FontFamily(text),
+    monoFamily: new FontFamily(mono),
+  } as AppTheme;
+}
+
+/** A page whose tree is what `tree` answers, and which can be told to build itself again. */
+class Page extends StatefulComponent {
+  constructor(private readonly tree: () => VisualNodeValue) {
+    super();
+  }
+
+  build(): VisualNodeValue {
+    return this.tree();
+  }
+
+  /** The page's own state changes: it builds and lowers whole. */
+  rebuild(): void {
+    this.setState(() => {});
+  }
+}
+
+/**
+ * A component whose root carries an inline variable of its own that moves with its state: a loop whose
+ * start is ten times its count. A parent's inline tail on that root would be replayed over the new value.
+ */
+class Glider extends StatefulComponent {
+  count = 0;
+
+  build(): VisualNodeValue {
+    const press = new Pressable(
+      new Text(`glide: ${this.count}`, 'label'),
+      () => this.setState(() => this.count++),
+      {
+        label: 'bump',
+      },
+    );
+    return new LoopMotion(press, 'slideX', this.count / 10, 1, 1000) as unknown as VisualNodeValue;
+  }
+}
+
+/** A component whose root is wrapped, once pressed, in a section of its own with other faces. */
+class Rebrands extends StatefulComponent {
+  pressed = false;
+
+  build(): VisualNodeValue {
+    const press = new Pressable(
+      new Text('rebrand', 'label'),
+      () => this.setState(() => (this.pressed = true)),
+      {
+        label: 'bump',
+      },
+    );
+    return (this.pressed
+      ? new Theme(faced('Newsreader'), press)
+      : press) as unknown as VisualNodeValue;
+  }
+}
+
+/** A component whose root reads left to right in a subtree of its own until it is pressed. */
+class Unfences extends StatefulComponent {
+  pressed = false;
+
+  build(): VisualNodeValue {
+    const press = new Pressable(
+      new Text('unfence', 'label'),
+      () => this.setState(() => (this.pressed = true)),
+      {
+        label: 'bump',
+      },
+    );
+    return (this.pressed
+      ? press
+      : new Directionality('leftToRight', press)) as unknown as VisualNodeValue;
+  }
+}
+
+function mount(page: Page): HTMLElement {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  page.mount(container);
+  return container;
+}
+
+/** Presses the one button, counting what lowered, then has the page lower whole, for the DOM to compare with. */
+async function pressAndCompare(page: Page, container: HTMLElement) {
+  const before = componentLowerings();
+  (container.querySelector('button[aria-label="bump"]') as HTMLElement).click();
+  await nextFrame();
+  const lowered = componentLowerings() - before;
+  const patched = container.innerHTML;
+  page.rebuild();
+  await nextFrame();
+  return { lowered, patched, whole: container.innerHTML };
+}
+
+/** The class attribute of the element a section's scope stands on, token by token, or none when no element carries one. */
+function scopeClasses(container: HTMLElement): string[] {
+  return (container.querySelector('.eq-face-scope')?.getAttribute('class') ?? '')
+    .split(' ')
+    .filter(Boolean);
+}
+
+/** A component beside the section that never changes: it lowers only when the whole page does. */
+class Still extends StatefulComponent {
+  build(): VisualNodeValue {
+    return new Text('still', 'label') as unknown as VisualNodeValue;
+  }
+}
+
+function column(...children: unknown[]): VisualNodeValue {
+  const node = new Column(0);
+  for (const child of children) node.add(child as never);
+  return node as unknown as VisualNodeValue;
+}
+
+beforeEach(() => {
+  document.body.innerHTML = '';
+});
+
+describe('a section keeps its faces through the renders the page makes', () => {
+  it('keeps the scope on the root of a component lowered again, whose own inline variable moved', async () => {
+    const page = new Page(
+      () => new Theme(faced('Fraunces'), new Glider()) as unknown as VisualNodeValue,
+    );
+    const container = mount(page);
+    expect(scopeClasses(container)).toEqual(
+      expect.arrayContaining([
+        'eq-face-scope',
+        variable('--eq-font-family', FRAUNCES),
+        variable('--eq-font-mono', VICTOR_MONO),
+      ]),
+    );
+
+    const { patched, whole } = await pressAndCompare(page, container);
+
+    expect(patched, 'the loop starts where its new state says, and the scope is still there').toBe(
+      whole,
+    );
+    expect(whole).toContain('--eq-loop-from: 10%');
+    expect(scopeClasses(container)).toEqual(
+      expect.arrayContaining([
+        'eq-face-scope',
+        variable('--eq-font-family', FRAUNCES),
+        variable('--eq-font-mono', VICTOR_MONO),
+      ]),
+    );
+  });
+
+  it('does not patch alone the child of a section, which gains a section of its own: one class per variable', async () => {
+    const page = new Page(() => column(new Theme(faced('Fraunces'), new Rebrands()), new Still()));
+    const container = mount(page);
+
+    const { lowered, patched, whole } = await pressAndCompare(page, container);
+
+    expect(
+      lowered,
+      'the section read what its child lowered to, so the page lowered whole, its other component too',
+    ).toBe(2);
+    expect(patched).toBe(whole);
+    const classes = scopeClasses(container);
+    expect(classes.filter((name) => name === 'eq-face-scope')).toHaveLength(1);
+    expect(classes).toContain(variable('--eq-font-family', NEWSREADER));
+    expect(classes, 'the inner section is the nearest').not.toContain(
+      variable('--eq-font-family', FRAUNCES),
+    );
+  });
+});
+
+/**
+ * The design's open question on `Directionality` (#2300): its lowering decides `dir` from its child's
+ * attributes and never says it read them, so a component under it whose own inner `Directionality` goes
+ * is patched alone, and the outer direction is never written. Recorded as failing: Bug #2309 is the fix, and
+ * the day it lands this case fails, and comes out as a plain `it`.
+ */
+describe('a direction keeps itself through the renders the page makes', () => {
+  it.fails(
+    'writes the outer direction on a child whose own direction went, as a whole lowering does (#2309)',
+    async () => {
+      const page = new Page(
+        () => new Directionality('rightToLeft', new Unfences()) as unknown as VisualNodeValue,
+      );
+      const container = mount(page);
+      expect((container.firstElementChild as HTMLElement).getAttribute('dir')).toBe('ltr');
+
+      const { patched, whole } = await pressAndCompare(page, container);
+
+      expect(whole).toContain('dir="rtl"');
+      expect(patched).toBe(whole);
+    },
+  );
+});
+
+describe('a family a section ships', () => {
+  /** The document's font set, enough for the declarations to run: none of its faces fails here. */
+  const fonts = { forEach: () => {}, addEventListener: () => {} };
+
+  beforeEach(() => {
+    vi.resetModules();
+    Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
+    vi.stubGlobal('fetch', () => Promise.resolve({ ok: true }));
+  });
+
+  afterEach(() => {
+    delete (document as { fonts?: unknown }).fonts;
+    document.querySelectorAll('style').forEach((element) => element.remove());
+    vi.unstubAllGlobals();
+  });
+
+  /** The families the document's `@font-face` rules declare. */
+  function declaredFamilies(): string[] {
+    const families: string[] = [];
+    for (const sheet of Array.from(document.styleSheets))
+      for (const rule of Array.from(sheet.cssRules) as CSSFontFaceRule[])
+        if (rule.cssText.startsWith('@font-face'))
+          families.push(rule.style.getPropertyValue('font-family').replace(/"/g, ''));
+    return families;
+  }
+
+  it('is declared in the document the first time the section lowers', async () => {
+    // The modules were reset, so the runtime is loaded again as the bundle loads it: the lowering
+    // builds through the element engine its export barrel registers.
+    await import('./runtime-exports');
+    const { lowerVisualNode } = await import('./lowering');
+    const vocabulary = await import('./vocabulary');
+    const values = await import('./value-types');
+    const { photonTheme: theme } = await import('./design-system.generated');
+    const shipped = new values.FontFamily(
+      'Fraunces',
+      new values.FontFile('Acme.App', 'eQuantic.UI.Fonts/Fraunces.ttf', 400, 400),
+    );
+    const section = {
+      ...theme,
+      textFamily: shipped,
+      monoFamily: new values.FontFamily('Victor Mono'),
+    } as AppTheme;
+
+    lowerVisualNode(
+      new vocabulary.Theme(section, new vocabulary.Text('Pricing', 'bodyM')) as never,
+      {
+        textPrimary: theme.textPrimary,
+      },
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(declaredFamilies()).toContain('Fraunces');
+  });
+});
+
+/**
+ * A component under a section measures in the face its text is drawn in (#2300): a code block's column
+ * is measured in the section's code face, which the context resolves where it stands, before the owner's
+ * measurer, which answers the page's theme, is asked.
+ */
+describe('a section measures in its faces', () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("hands the canvas the section's code face for a code block under it", async () => {
+    const fonts: string[] = [];
+    let current = '';
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      get font() {
+        return current;
+      },
+      set font(value: string) {
+        current = value;
+        fonts.push(value);
+      },
+      measureText: (text: string) => ({ width: text.length * 7 }),
+    } as unknown as CanvasRenderingContext2D);
+    await import('./runtime-exports');
+    const { lowerVisualNode } = await import('./lowering');
+    const vocabulary = await import('./vocabulary');
+    const values = await import('./value-types');
+    const { CodeBlock } = await import('./components/CodeBlock');
+    const { photonTheme: theme } = await import('./design-system.generated');
+    const section = {
+      ...theme,
+      textFamily: new values.FontFamily('Fraunces'),
+      monoFamily: new values.FontFamily('Victor Mono'),
+    } as AppTheme;
+
+    lowerVisualNode(new vocabulary.Theme(section, new CodeBlock('let x = 1;', 'csharp')) as never, {
+      textPrimary: theme.textPrimary,
+    });
+
+    expect(fonts.length, 'the block measured its gutter and its column').toBeGreaterThan(0);
+    for (const font of fonts)
+      expect(font, 'measured in the code face').toMatch(/px "Victor Mono", /);
+  });
+  it("measures a section that names no code face in the platform's, under a page whose theme names one", async () => {
+    const fonts: string[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      set font(value: string) {
+        fonts.push(value);
+      },
+      measureText: (text: string) => ({ width: text.length * 7 }),
+    } as unknown as CanvasRenderingContext2D);
+    const { measurePhotonText, setPhotonTheme } = await import('./photon-context');
+    const values = await import('./value-types');
+    const { photonTheme: theme } = await import('./design-system.generated');
+    setPhotonTheme({ ...theme, monoFamily: new values.FontFamily('Probe Mono') } as AppTheme);
+    // What the page's theme stylesheet declares for its code face on `:root`.
+    document.documentElement.style.setProperty('--eq-font-mono', `"Probe Mono", ${MONO_FALLBACK}`);
+    const plain = { ...theme, textFamily: undefined, monoFamily: undefined } as AppTheme;
+
+    measurePhotonText(
+      'let x = 1;',
+      { size: 13, lineHeight: 20, weight: 'regular', tracking: 0, mono: true },
+      1,
+      plain,
+    );
+
+    document.documentElement.style.removeProperty('--eq-font-mono');
+    expect(fonts).toEqual([`400 13px ${MONO_FALLBACK}`]);
+  });
+});

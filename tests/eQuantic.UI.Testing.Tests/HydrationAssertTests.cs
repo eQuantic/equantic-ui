@@ -108,6 +108,31 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
         report.Hydrated.Should().BeTrue();
     }
 
+    /// <summary>
+    /// A page with a section that names its own faces hydrates as the server drew it (#2300): the section's
+    /// column carries the face scope on both sides, and the face the section ships, one of the site's own,
+    /// is declared by the stylesheet the page links, as every face of an app's catalog is.
+    /// </summary>
+    [Fact]
+    public async Task APageWithASectionThatNamesItsFaces_Hydrates_WithTheScopeAndItsFaceDeclared()
+    {
+        using (var client = site.CreateClient())
+        {
+            var page = await client.GetStringAsync("/branded");
+            page.Should().Contain("class=\"eq-face-scope ", "the section's own column carries the scope");
+            var sheet = System.Text.RegularExpressions.Regex.Match(page, "<link rel=\"stylesheet\" href=\"(?<href>[^\"]+)\">").Groups["href"].Value;
+            (await client.GetStringAsync(sheet)).Should().Contain("@font-face { font-family: \"eQuantic Test Face\";",
+                "the face the section ships is declared before its text is drawn");
+        }
+
+        var report = await HydrationAssert.PageAsync(site, "/branded");
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Page.Should().Be("BrandedPage");
+        report.Hydrated.Should().BeTrue();
+        report.Differences.Should().BeEmpty();
+    }
+
     /// <summary>A link escaped in a component with <c>Uri.EscapeDataString</c> is the same on both sides (#1805).</summary>
     [Fact]
     public async Task ALinkEscapedInAComponent_IsTheSameOnBothSides()
