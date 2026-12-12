@@ -486,3 +486,46 @@ describe('a section measures in its faces', () => {
     }
   });
 });
+
+/**
+ * The copy a sorted item is carried as is laid over the page outside the app's root, so it takes what the item
+ * inherits with it (#2117): the face variables of the section it stands in among them, or the code inside a
+ * dragged row of a section is shown in the document's code face until it is dropped (review of #2315).
+ */
+describe("a carried item's copy keeps its section's faces", () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+
+  it('carries the face variables the item inherits from its section', async () => {
+    const { lift } = await import('../dom/carry');
+    const section = document.createElement('div');
+    const item = document.createElement('div');
+    section.appendChild(item);
+    document.body.appendChild(section);
+    // happy-dom resolves no INHERITED custom property, so the item's computed style is the one a browser reports
+    // under a section's scope: the two variables the scope declares, inherited, beside the font it computes.
+    const computed: Record<string, string> = {
+      '--eq-font-family': FRAUNCES,
+      '--eq-font-mono': VICTOR_MONO,
+    };
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element: Element) =>
+      element === item
+        ? ({
+            font: '16px "Fraunces"',
+            color: 'rgb(0, 0, 0)',
+            direction: 'ltr',
+            getPropertyValue: (name: string) => computed[name] ?? '',
+          } as unknown as CSSStyleDeclaration)
+        : real(element),
+    );
+
+    const copy = lift(item, {} as never, []);
+
+    expect(copy.parentElement, 'the copy stands outside the section').toBe(document.body);
+    expect(copy.style.getPropertyValue('--eq-font-family')).toBe(FRAUNCES);
+    expect(copy.style.getPropertyValue('--eq-font-mono')).toBe(VICTOR_MONO);
+  });
+});
