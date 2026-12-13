@@ -151,7 +151,7 @@ public class FrameLoweringTests
         var scope = new ComponentExpansionScope();
         // Every component builds again, so the page hands the position a FRESH counter.
         host.Build(page, rebuildAll: true);
-        host.Lower(new RenderChannels(scope));
+        host.Lower(new RenderChannels(Theme, scope));
         host.EndFrame();
         scope.Expanded.Values.OfType<Counter>().Should().ContainSingle().Which.Should().BeSameAs(kept);
     }

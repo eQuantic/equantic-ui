@@ -246,7 +246,7 @@ public class ServerRenderingService : IServerRenderingService
                         // page or composed inside a Core component, collects its atomic rules, the
                         // gradients the page paints with and the families its text names into this one
                         // set, and names each component it expands into the scope.
-                        var channels = new Web.RenderChannels(renderScope, density, linkPolicy, route, boundary);
+                        var channels = new Web.RenderChannels(Theme, renderScope, density, linkPolicy, route, boundary);
                         var styles = channels.Styles;
                         var gradients = channels.Gradients;
                         var faces = channels.Faces;
@@ -528,7 +528,7 @@ public class ServerRenderingService : IServerRenderingService
         {
             var scope = new Web.ComponentExpansionScope { Restore = loaded };
             settled = scope;
-            Expand(component, scope, density, route);
+            Expand(component, Theme, scope, density, route);
 
             var pending = scope.Expanded
                 .Where(pair => pair.Value is Primitives.IServerPrefetch
@@ -610,7 +610,7 @@ public class ServerRenderingService : IServerRenderingService
         Web.ComponentExpansionScope Round()
         {
             settled = new Web.ComponentExpansionScope();
-            Discover(host, tree, settled, density, route);
+            Discover(host, Theme, tree, settled, density, route);
             return settled;
         }
 
@@ -678,13 +678,13 @@ public class ServerRenderingService : IServerRenderingService
 
     /// <summary>A frame of <paramref name="host"/>'s tree built and lowered with <paramref name="scope"/>
     /// naming its components, the markup thrown away: <see cref="Expand"/>, for a tree the request owns.</summary>
-    private static void Discover(Web.MarkupHost host, VisualNode tree, Web.ComponentExpansionScope scope, Density density,
-        Primitives.RouteValues route)
+    private static void Discover(Web.MarkupHost host, IAppTheme theme, VisualNode tree, Web.ComponentExpansionScope scope,
+        Density density, Primitives.RouteValues route)
     {
         // Channels of its own, so nothing the discovery collects reaches the page the request serves:
         // only the scope it names components into is read.
         host.Build(tree);
-        host.Lower(new Web.RenderChannels(scope, density, route: route));
+        host.Lower(new Web.RenderChannels(theme, scope, density, route: route));
         host.EndFrame();
     }
 
@@ -692,10 +692,10 @@ public class ServerRenderingService : IServerRenderingService
     /// One discovery expansion of an escape-hatch page: builds the tree and throws the result away, with
     /// channels of its own so nothing it collects reaches the page the request actually serves.
     /// </summary>
-    private static void Expand(IComponent component, Web.ComponentExpansionScope scope, Density density,
+    private static void Expand(IComponent component, IAppTheme theme, Web.ComponentExpansionScope scope, Density density,
         Primitives.RouteValues route)
     {
-        using (Web.RenderChannels.BridgeWith(new Web.RenderChannels(scope, density, route: route)))
+        using (Web.RenderChannels.BridgeWith(new Web.RenderChannels(theme, scope, density, route: route)))
             component.Render();
     }
 
