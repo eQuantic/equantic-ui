@@ -39,6 +39,24 @@ describe('the reference tones (C# ReferenceTonesTwinTests cross-pin)', () => {
     }
   });
 
+  it("keeps the derivations by the hues' and the surface's values, for lists rebuilt per access and for two themes in turn", () => {
+    const series = photonTheme.data.series;
+    const light = new ColorToken(Color.fromRgb(0xff, 0xff, 0xff), Color.fromRgb(0x14, 0x18, 0x1e));
+    const dark = new ColorToken(Color.fromRgb(0x20, 0x20, 0x20), Color.fromRgb(0xe0, 0xe0, 0xe0));
+
+    const first = ReferenceTones.derive([...series], light);
+    const other = ReferenceTones.derive([...series], dark);
+
+    expect(ReferenceTones.derive([...series], light), 'the same values in a list built anew').toBe(first);
+    expect(ReferenceTones.derive([...series], dark), "and the other theme's answer was kept beside it").toBe(other);
+    expect(other.map(written), 'the surfaces answer different tones, so a cache that ignored the surface fails').not.toEqual(
+      first.map(written),
+    );
+    expect(ReferenceTones.derive(series.slice(1), light), 'a list of other hues is another question').toHaveLength(
+      series.length - 1,
+    );
+  });
+
   it('holds the fixture to cases the walk moves and cases it keeps', () => {
     const sweep = fixture.cases.find((c) => c.name.startsWith('sweep over white'))!;
     const moved = sweep.tones.filter((tone, i) => tone !== sweep.hues[i]).length;

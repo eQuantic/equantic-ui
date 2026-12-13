@@ -12,8 +12,13 @@ namespace eQuantic.UI.Web.Tests;
 /// of its surface or whose hue moved more than a degree, naming the hue, the leg and the ratio. The contrast and the hue
 /// are read with the palette audit's own arithmetic, not the derivation's.
 /// </summary>
+[Collection(ReferenceTonesTests.Cache)]
 public class ReferenceTonesTests
 {
+    /// <summary>The derivation keeps its answers in a static, which these two classes read and write: they run one after the
+    /// other, so a test of what it kept is not evicted from under its own two calls by the other's sweep.</summary>
+    public const string Cache = "the reference tones' cache";
+
     private static Color Rgb(uint hex) => Color.FromRgb((byte)(hex >> 16), (byte)(hex >> 8), (byte)hex);
 
     private static string Hex(Color color) => $"#{color.R:x2}{color.G:x2}{color.B:x2}";
@@ -109,6 +114,29 @@ public class ReferenceTonesTests
 
         Hex(tone.Light).Should().Be("#a16c00");
         Hex(tone.Dark).Should().Be("#c98500", "the dark leg already reads at 5.80:1, and a hue that passes is kept");
+    }
+
+    /// <summary>A native frame builds every view of every sheet and each asks for its tones: a theme whose <c>Data</c> is
+    /// computed per access hands a new list of the same hues every time, and two sheets under two themes ask for two
+    /// answers in turn. Neither may walk the OKLCH lightness again: the answers are kept by the hues' and the surface's
+    /// values, a few of them (#989).</summary>
+    [Fact]
+    public void TheDerivation_IsKeptByValue_ForListsRebuiltPerAccess_AndForSheetsUnderTwoThemes()
+    {
+        IAppTheme photon = PhotonTheme.Instance;
+        var series = photon.Data.Series;
+        var light = new ColorToken(Rgb(0xffffff), Rgb(0x14181e));
+        var dark = new ColorToken(Rgb(0x202020), Rgb(0xe0e0e0));
+
+        var first = ReferenceTones.Derive([.. series], light);
+        var other = ReferenceTones.Derive([.. series], dark);
+        var again = ReferenceTones.Derive([.. series], light);
+
+        again.Should().BeSameAs(first, "the hues and the surface are the same values in a list built anew");
+        ReferenceTones.Derive([.. series], dark).Should().BeSameAs(other, "and the other theme's answer was kept beside it");
+        other.Should().NotEqual(first, "the two surfaces answer different tones, so a cache that ignored the surface fails here");
+        ReferenceTones.Derive([.. series.Skip(1)], light).Should().HaveCount(series.Count - 1,
+            "a list of other hues is another question");
     }
 
     [Fact]

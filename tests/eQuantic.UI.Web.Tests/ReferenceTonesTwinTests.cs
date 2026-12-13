@@ -15,6 +15,7 @@ namespace eQuantic.UI.Web.Tests;
 /// (<c>reference-tones.spec.ts</c>), the 8-bit colour of every leg equal. Regenerate the fixture with
 /// <c>EQ_UPDATE_REFERENCE_TONES_FIXTURE=1</c>.
 /// </summary>
+[Collection(ReferenceTonesTests.Cache)]
 public class ReferenceTonesTwinTests
 {
     private static Color Rgb(uint hex) => Color.FromRgb((byte)(hex >> 16), (byte)(hex >> 8), (byte)hex);

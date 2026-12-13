@@ -29,9 +29,18 @@ public static class ReferenceTones
     /// table to the 8-bit colour.</summary>
     private const double LightnessStep = 0.001;
 
-    /// <summary>The last derivation, kept: a native frame builds every view of a sheet, and each asks for the tones of
-    /// the same series over the same surface.</summary>
-    private static Derived? _last;
+    /// <summary>How many derivations are kept (<c>reference-tones.ts</c> keeps the same): a page's sheets stand under a few
+    /// themes.</summary>
+    private const int Kept = 8;
+
+    /// <summary>The derivations kept, by the hues' and the surface's values. A native frame builds every view of a sheet, and
+    /// each asks for the tones of the same series over the same surface; a theme whose series is built anew for each
+    /// question, or two sheets under two themes on one page, would otherwise walk the lightness again in every frame. The
+    /// array is replaced whole when a derivation joins it, so a reader on another thread sees one or the other.</summary>
+    private static Derived[] _derived = [];
+
+    /// <summary>The count of answers given, which stamps each one's use.</summary>
+    private static long _clock;
 
     /// <summary>
     /// A tone for each of <paramref name="hues"/>, in their order, each leg (light, dark, and the two at
@@ -39,19 +48,43 @@ public static class ReferenceTones
     /// </summary>
     public static IReadOnlyList<ColorToken> Derive(IReadOnlyList<ColorToken> hues, ColorToken surface)
     {
-        if (_last is { } last && ReferenceEquals(last.Hues, hues) && last.Surface == surface) return last.Tones;
+        var kept = _derived;
+        foreach (var known in kept)
+        {
+            if (!known.Answers(hues, surface)) continue;
+            known.Used = Interlocked.Increment(ref _clock);
+            return known.Tones;
+        }
         var tones = new List<ColorToken>(hues.Count);
         foreach (var hue in hues)
         {
             var tone = new ColorToken(Tone(hue.Light, surface.Light), Tone(hue.Dark, surface.Dark));
             tones.Add(tone.WithMore(Tone(hue.MoreLight, surface.MoreLight), Tone(hue.MoreDark, surface.MoreDark)));
         }
-        _last = new Derived(hues, surface, tones);
+        var derived = new Derived([.. hues], surface, tones) { Used = Interlocked.Increment(ref _clock) };
+        // A full cache gives up the derivation that answered longest ago.
+        var dropped = kept.Length < Kept ? null : kept.MinBy(known => known.Used);
+        _derived = [.. kept.Where(known => known != dropped), derived];
         return tones;
     }
 
-    /// <summary>A derivation's question and its answer.</summary>
-    private sealed record Derived(IReadOnlyList<ColorToken> Hues, ColorToken Surface, IReadOnlyList<ColorToken> Tones);
+    /// <summary>A derivation's question and its answer: the hues are a copy, so a list the caller changes later cannot change
+    /// it. <see cref="Used"/> is when it last answered, which decides the one a full cache gives up.</summary>
+    private sealed class Derived(ColorToken[] hues, ColorToken surface, IReadOnlyList<ColorToken> tones)
+    {
+        public IReadOnlyList<ColorToken> Tones { get; } = tones;
+
+        public long Used { get; set; }
+
+        /// <summary>Whether this answers the question: the same surface and the same hues, by value.</summary>
+        public bool Answers(IReadOnlyList<ColorToken> asked, ColorToken askedSurface)
+        {
+            if (hues.Length != asked.Count || surface != askedSurface) return false;
+            for (var i = 0; i < hues.Length; i++)
+                if (hues[i] != asked[i]) return false;
+            return true;
+        }
+    }
 
     /// <summary>The tone of one leg: <paramref name="hue"/> when it reads against <paramref name="surface"/>, else the
     /// first lightness walked from its own that does.</summary>

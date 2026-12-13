@@ -20,8 +20,25 @@ interface Oklab {
   b: number;
 }
 
-/** The last derivation, kept: every build of a sheet's views asks for the tones of the same series over the same surface. */
-let last: { hues: readonly ColorToken[]; surface: ColorToken; tones: readonly ColorToken[] } | null = null;
+/** A derivation's question and its answer: the hues are a copy, so a list the caller changes later cannot change it. `used`
+ * is when it last answered, which decides the one a full cache gives up. */
+interface Derived {
+  hues: readonly ColorToken[];
+  surface: ColorToken;
+  tones: readonly ColorToken[];
+  used: number;
+}
+
+/** How many derivations are kept (C# `ReferenceTones.Kept`): a page's sheets stand under a few themes. */
+const Kept = 8;
+
+/** The derivations kept. Every build of a sheet's views asks for the tones of the same series over the same surface, and a
+ * theme whose series is built anew for each question, or two sheets under two themes, would otherwise walk the lightness
+ * again in every frame. */
+let kept: readonly Derived[] = [];
+
+/** The count of answers given, which stamps each one's use. */
+let clock = 0;
 
 /** The contrast a reference's text reaches against its cell: WCAG 2's AA for body text. */
 const MinimumTextContrast = 4.5;
@@ -137,6 +154,13 @@ function sameToken(a: ColorToken, b: ColorToken): boolean {
   );
 }
 
+/** Whether a kept derivation answers this question: the same surface and the same hues, by value. */
+function answers(known: Derived, hues: readonly ColorToken[], surface: ColorToken): boolean {
+  if (known.hues.length !== hues.length || !sameToken(known.surface, surface)) return false;
+  for (let i = 0; i < hues.length; i++) if (!sameToken(known.hues[i], hues[i])) return false;
+  return true;
+}
+
 export class ReferenceTones {
   /** The contrast a reference's text reaches against its cell: WCAG 2's AA for body text. */
   static readonly minimumTextContrast = MinimumTextContrast;
@@ -146,14 +170,21 @@ export class ReferenceTones {
    * against the same leg of `surface`.
    */
   static derive(hues: readonly ColorToken[], surface: ColorToken): readonly ColorToken[] {
-    if (last && last.hues === hues && sameToken(last.surface, surface)) return last.tones;
+    for (const known of kept)
+      if (answers(known, hues, surface)) {
+        known.used = ++clock;
+        return known.tones;
+      }
     const tones = hues.map((hue) =>
       new ColorToken(tone(hue.light, surface.light), tone(hue.dark, surface.dark)).withMore(
         tone(hue.moreLight ?? hue.light, surface.moreLight ?? surface.light),
         tone(hue.moreDark ?? hue.dark, surface.moreDark ?? surface.dark),
       ),
     );
-    last = { hues, surface, tones };
+    const derived: Derived = { hues: [...hues], surface, tones, used: ++clock };
+    // A full cache gives up the derivation that answered longest ago.
+    const dropped = kept.length < Kept ? null : kept.reduce((oldest, known) => (known.used < oldest.used ? known : oldest));
+    kept = [...kept.filter((known) => known !== dropped), derived];
     return tones;
   }
 }
