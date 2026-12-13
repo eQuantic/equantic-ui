@@ -1,3 +1,4 @@
+using eQuantic.UI.Code;
 using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
@@ -56,14 +57,14 @@ public class AnchoredPanelPressTests
 
     /// <summary>The box of the control of <paramref name="kind"/> the frame registered last that is not a scrim: the panel's,
     /// which is laid out after the page. Of one kind there is one control, but for a pressable, which the page holds as
-    /// well in some tests, and <paramref name="first"/> asks for the page's.</summary>
+    /// well in some tests, and <paramref name="first"/> asks for the page's, and a code surface, which a page may hold too.</summary>
     private static Rect Region(RealizeResult frame, Kind kind, bool first = false) => kind switch
     {
         Kind.Pressable => (first ? frame.HitRegions.First(region => region.Node.Label != "Dismiss")
             : frame.HitRegions.Last(region => region.Node.Label != "Dismiss")).Bounds,
         Kind.Field => frame.TextRegions.Single().Bounds,
         Kind.Link => frame.LinkRegions.Single().Bounds,
-        Kind.Code => frame.CodeRegions.Single().Bounds,
+        Kind.Code => frame.CodeRegions.Last().Bounds,
         _ => frame.SheetRegions.Single().Bounds,
     };
 
@@ -181,6 +182,36 @@ public class AnchoredPanelPressTests
         Took(host, probe, kind).Should().BeFalse("the press is the panel's, which is not the page's");
         probe.Dismissed.Should().Be(0, "the panel stands over its scrim");
         host.CursorAt(at.X, at.Y).Should().Be(CursorShape.Default, "the pointer over the panel's padding is not the page's");
+    }
+
+    /// <summary>
+    /// A page's code surface paints a note over a pressable of the page, and a panel with no scrim stands over both, with a
+    /// field of its own at the point: the press is the field's. The note is asked about only where the panel does not stand,
+    /// since a note that lies under the panel is as hidden as the pressable it covers (#989).
+    /// </summary>
+    [Theory]
+    [InlineData(Kind.Field)]
+    [InlineData(Kind.Code)]
+    public void ANoteOfThePageUnderThePanel_TakesNoPressFromAControlOfThePanel(Kind kind)
+    {
+        var probe = new Probe();
+        var code = new Column { Width = SizeValue.Fill };
+        code.Add(new Pressable(new Box(new BoxStyle { Width = 120, Height = 60 }), () => probe.Pressed.Add("under")));
+        code.Add(new Box(new BoxStyle { Width = 120, Height = 200 }));
+        var card = new Box(new BoxStyle { Width = 200, Height = 100, Background = PhotonTheme.Instance.Surface });
+        var page = new CodeSurface(code, new CodeEditorController("page")) { Notes = [new Positioned(card, top: 0, start: 0)] };
+        var host = Open(probe, dismissable: false, page, Make(kind, "inside", probe, 100, 40), out var frame);
+        var own = Region(frame, kind);
+        var at = new Point(own.X + 10, own.Y + 10);
+        var pressable = frame.HitRegions.Single().Bounds;
+        pressable.Contains(at).Should().BeTrue("the page's pressable lies under the panel's control");
+        frame.CodeRegions.Where(region => region.Notes is not null).Single().Notes!.Single().Contains(at)
+            .Should().BeTrue("and the page's note is over the pressable, under the panel too");
+
+        Click(host, at);
+
+        Took(host, probe, kind).Should().BeTrue($"the {kind} of the panel takes the press the page's note would have swallowed");
+        probe.Pressed.Should().BeEmpty();
     }
 
     /// <summary>A press outside the panel is still the page's, and the scrim's where there is one.</summary>

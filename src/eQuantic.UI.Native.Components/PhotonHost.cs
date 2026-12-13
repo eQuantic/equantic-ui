@@ -2907,19 +2907,19 @@ public sealed partial class PhotonHost
         var regions = _lastFrame.HitRegions;
         _pressSwallowed = false;
         Element? swallowedBy = null;
-        // A note a code surface painted over the control under the point covers it: the press is the
-        // note's, which moves no caret, as a press on a card over a button is the card's on the web.
         var landed = HitAt(regions, point);
-        if (CoveredByNote(landed, point, out _))
+        // A panel an anchored node shows stands over what the point lands on, and takes the press where a control of its
+        // own does not: a pressable of it is the hit region the point lands on (it is not covered, and goes on below), and
+        // a field, a code surface, a sheet or a link of it is registered after the page's (#989). What lies under the
+        // panel takes no part, a page's note among it: a note under the panel is as hidden as the control it covers.
+        var covered = CoveredByPanel(landed, point, out var above);
+        // A note a code surface painted over the control under the point covers it: the press is the note's, which moves
+        // no caret, as a press on a card over a button is the card's on the web.
+        if (!covered && CoveredByNote(landed, point, out _))
         {
             _pressSwallowed = true;
             return true;
         }
-        // A panel an anchored node shows stands over what the point lands on, and takes the press where a control of its
-        // own does not: a pressable of it is the hit region the point lands on (it is not covered, and goes on below), and
-        // a field, a code surface, a sheet or a link of it is registered after the page's (#989). What lies under the
-        // panel takes no part.
-        var covered = CoveredByPanel(landed, point, out var above);
         // From the region the point lands on (HitAt), down: a slop above it that lost the point to a
         // box drawn beside it takes no part, inert or not.
         for (var i = covered ? -1 : landed; i >= 0; i--)
