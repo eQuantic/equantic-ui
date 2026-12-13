@@ -2,13 +2,16 @@
 
 ### Requirement: An open panel takes the press and the pointer over what lies under it
 
-An open `Anchored` panel SHALL take a press and the pointer wherever its box stands over the page, on the web, where
-the panel is an element above the page and above its scrim, and on Photon alike. A control inside it, a pressable, a
-text field, a link, a code surface or a sheet, SHALL take its own press and show its own pointer, whether or not the
-`Anchored` has an `OnDismiss`. A press inside the box that no control of the panel takes, its padding, a hint's text or
-the gaps of a list, SHALL be the panel's: it SHALL reach nothing the panel stands over, SHALL NOT dismiss the panel and
-SHALL NOT end the editing of a field, and the pointer there SHALL be the arrow. A panel inside a panel SHALL take the
-same over the outer one. A press outside the panel's box SHALL reach its scrim, where it has one, or the page.
+An open `Anchored` panel SHALL take a press wherever its box stands over the page, on the web, where the panel is an
+element above the page and above its scrim, and on Photon alike. A control inside it, a pressable, a text field, a link,
+a code surface or a sheet, SHALL take its own press and show its own pointer, whether or not the `Anchored` has an
+`OnDismiss`. A press inside the box that no control of the panel takes, its padding, a hint's text or the gaps of a
+list, SHALL be the panel's: it SHALL press no pressable, place no caret, follow no link and reach no code surface or
+sheet that lies under the panel, SHALL NOT dismiss the panel and SHALL NOT end the editing of a field, on the web
+included, where it moves no keyboard, and the pointer there SHALL be the arrow. A panel inside a panel SHALL take the
+same over the outer one. A press outside the panel's box SHALL reach its scrim, where it has one, or the page. The
+requirement covers the presses on those five kinds of control and the pointer shape over them: what else lies under the
+panel (a canvas, a pointer listener, a gesture, a table's scrollbar, and the hover of any of it) is not covered by it.
 
 #### Scenario: A field in a panel, with and without a scrim
 
@@ -27,6 +30,12 @@ same over the outer one. A press outside the panel's box SHALL reach its scrim, 
 
 - **WHEN** an open `Anchored` stands over a page's pressable, field, link, code surface or sheet, and its padding is pressed
 - **THEN** none of them takes the press, the panel is not dismissed, and the pointer there is the arrow
+
+#### Scenario: A panel's padding on the web
+
+- **WHEN** a field holds the keyboard and the padding of an open `Anchored`, or the text of a hint it shows, is pressed
+- **THEN** the field keeps the keyboard and its caret, while a press on a control of the panel takes the keyboard that
+  control takes
 
 #### Scenario: A menu's or a select's padding
 

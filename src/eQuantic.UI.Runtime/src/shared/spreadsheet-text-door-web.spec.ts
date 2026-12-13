@@ -580,6 +580,43 @@ describe('the formula bar and the name box beside a sheet', () => {
     expect(top(hint!), 'and under the list, neither over the other').toBeGreaterThan(top(list!));
   });
 
+  it("keeps the bar's caret and its hint when the hint's text, or its list's padding, is pressed (#989)", async () => {
+    const { sheet, bar } = await mount(new TestFormulaCalculator());
+    sheet.entry.signatureHelp.delay = $eq.time.timeSpan.zero;
+    const field = bar.querySelector('textarea.eq-code-input') as HTMLTextAreaElement;
+    field.focus();
+    for (const typed of '=SUM(su') sheet.formulaBar.handleText(typed);
+    sheet.refresh();
+    await settle();
+    const panels = [...bar.querySelectorAll<HTMLElement>('.eq-anchor-panel')];
+    const list = panels.find((panel) => panel.querySelector('[role="option"]'))!;
+    const hint = panels.find((panel) => panel.textContent?.includes('SUM(number1'))!;
+    expect(document.activeElement, 'the bar holds the keyboard').toBe(field);
+    expect(sheet.entry.signatureHelp.isOpen, 'with its hint').toBe(true);
+
+    // What a browser does with a press: the keyboard moves on its `mousedown` unless the page cancels it.
+    const press = async (on: Element) => {
+      const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      on.dispatchEvent(down);
+      if (!down.defaultPrevented) (document.activeElement as HTMLElement | null)?.blur();
+      await settle();
+    };
+    const text = [...hint.querySelectorAll('span')].find((span) => span.textContent?.includes('SUM(number1')) ?? hint;
+    await press(text);
+    expect(document.activeElement, "a press on the hint's text leaves the caret in the bar").toBe(field);
+    expect(sheet.entry.signatureHelp.isOpen, 'and the hint where it is').toBe(true);
+
+    await press(list);
+    expect(document.activeElement, "so does a press on the list's padding").toBe(field);
+    expect(sheet.entry.signatureHelp.isOpen).toBe(true);
+
+    // The same press on a control that is none of the panel's takes the keyboard from the bar, and the hint goes with it.
+    const elsewhere = document.body.appendChild(document.createElement('div'));
+    await press(elsewhere);
+    expect(document.activeElement, 'a press outside the panels moves the keyboard').not.toBe(field);
+    expect(sheet.entry.signatureHelp.isOpen, 'and closes the hint').toBe(false);
+  });
+
   it('dashes the range an arrow points, in its tone', async () => {
     const { sheet, grid } = await mount(new TestFormulaCalculator());
     await typeInto(grid, '=');

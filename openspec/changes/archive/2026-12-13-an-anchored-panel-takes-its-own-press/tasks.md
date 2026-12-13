@@ -7,14 +7,16 @@
       above its scrim (`AnchoredPanelPressTests`, `ThePanel_StandsOverItsScrim_OnTheWeb`)
 - [x] 1.2 `AnchoredPanelLayer` marks where the layer's regions of each kind start (`RegionMark`), and `PhotonHost`
       resolves a covered point over the layer's own regions before it swallows the press, in `Arm`, `CursorAt`,
-      `ResolveLink` and `LinkAt`
+      `ResolveLink` and `LinkAt`; a page's note under the panel and a page control's slop under it take no part
+- [x] 1.3 The web's panel takes a press on what is no control of it, and moves no keyboard (`BuildAnchorPanel`,
+      `lowerAnchored`)
 
 ## 2. The formula bar's hint
 
 - [x] 2.1 Tests first, on the engine, the Photon host and the browser: a press that points from the bar keeps the hint,
       and any other blur closes it
-- [x] 2.2 The bar's blur closes the hint and remembers it was open; only `PointByPress` brings it back, and the entry's
-      next edit or move, or the bar taking the keyboard again, forgets it
+- [x] 2.2 The bar's blur closes the hint; the host tells the sheet a press begins (`PressBegins`) before it moves the
+      keyboard, the sheet remembers the hint was open then, and only `PointByPress` of that press brings it back
 
 ## 3. The pointed range's dashes on a resize
 

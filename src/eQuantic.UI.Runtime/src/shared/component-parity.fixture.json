@@ -1300,7 +1300,9 @@
           "attrs": {
             "class": "eq-1qofvsb eq-1wvuxop eq-6imbev eq-anchor-panel eq-z2ug1"
           },
-          "events": [],
+          "events": [
+            "mousedown"
+          ],
           "children": [
             {
               "tag": "div",
@@ -3199,7 +3201,9 @@
             "id": "eq-tip-1xtgw69",
             "role": "tooltip"
           },
-          "events": [],
+          "events": [
+            "mousedown"
+          ],
           "children": [
             {
               "tag": "div",
@@ -3263,7 +3267,9 @@
             "id": "eq-tip-td9daw",
             "role": "tooltip"
           },
-          "events": [],
+          "events": [
+            "mousedown"
+          ],
           "children": [
             {
               "tag": "div",
@@ -3334,7 +3340,9 @@
                 "id": "eq-tip-lewgh4",
                 "role": "tooltip"
               },
-              "events": [],
+              "events": [
+                "mousedown"
+              ],
               "children": [
                 {
                   "tag": "div",
@@ -3423,7 +3431,9 @@
                 "id": "eq-tip-8g1qg1",
                 "role": "tooltip"
               },
-              "events": [],
+              "events": [
+                "mousedown"
+              ],
               "children": [
                 {
                   "tag": "div",
@@ -3523,7 +3533,9 @@
                 "id": "eq-tip-at-18ceyi2",
                 "role": "tooltip"
               },
-              "events": [],
+              "events": [
+                "mousedown"
+              ],
               "children": [
                 {
                   "tag": "div",
@@ -3577,7 +3589,9 @@
                 "id": "eq-tip-at-18mek71",
                 "role": "tooltip"
               },
-              "events": [],
+              "events": [
+                "mousedown"
+              ],
               "children": [
                 {
                   "tag": "div",
@@ -48986,7 +49000,9 @@
                   "attrs": {
                     "class": "eq-1qofvsb eq-anchor-b-start eq-anchor-panel"
                   },
-                  "events": [],
+                  "events": [
+                    "mousedown"
+                  ],
                   "children": [
                     {
                       "tag": "div",
@@ -49135,7 +49151,9 @@
           "attrs": {
             "class": "eq-1qofvsb eq-anchor-b-start eq-anchor-panel"
           },
-          "events": [],
+          "events": [
+            "mousedown"
+          ],
           "children": [
             {
               "tag": "div",
@@ -49336,7 +49354,9 @@
           "attrs": {
             "class": "eq-1qofvsb eq-anchor-b-start eq-anchor-panel"
           },
-          "events": [],
+          "events": [
+            "mousedown"
+          ],
           "children": [
             {
               "tag": "div",
@@ -50223,7 +50243,9 @@
             "id": "eq-panel-#",
             "role": "listbox"
           },
-          "events": [],
+          "events": [
+            "mousedown"
+          ],
           "children": [
             {
               "tag": "div",
@@ -50652,7 +50674,9 @@
             "id": "eq-panel-#",
             "role": "listbox"
           },
-          "events": [],
+          "events": [
+            "mousedown"
+          ],
           "children": [
             {
               "tag": "div",

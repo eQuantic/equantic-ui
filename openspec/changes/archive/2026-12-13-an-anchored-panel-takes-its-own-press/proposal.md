@@ -13,10 +13,13 @@ argument hint on every blur, where only a press that points should keep it.
   press and their pointer, with or without a dismiss scrim, a nested panel included; what the panel stands over takes
   neither, and a press on the panel's padding is the panel's, as on the web, where the panel is an element above its
   scrim.
-- The formula bar's hint closes on every blur of its field, and a press on the grid that points into the call brings it
-  back, on both targets.
+- On the web a press on a panel's padding or a hint's text moves no keyboard, as on Photon, so the bar keeps its caret and
+  its hint.
+- The formula bar's hint closes on every blur of its field, and only a press on the grid that took the keyboard from the
+  bar and points into the call brings it back, on both targets: the host tells the sheet a press begins before it moves
+  the keyboard.
 - On the web the dashes of a pointed range follow the window when the grid is resized.
-- No public surface moves.
+- One member joins `ISheetSurfaceModel`: `PressBegins`.
 
 ## Capabilities
 
@@ -31,7 +34,8 @@ argument hint on every blur, where only a press that points should keep it.
 ## Impact
 
 `src/eQuantic.UI.Native.Components` (`PhotonHost`, `AnchoredPanelLayer`, `InputSink`, a new `RegionMark`),
-`src/eQuantic.UI.Sheet` (`SheetController`, `SheetFormulaBar`) and its transpiled twins, `src/eQuantic.UI.Spreadsheets`
-(`Spreadsheet`). Tests: `AnchoredPanelPressTests` (32 cases), the engine's formula editing tests, the Photon host's and
-the browser's. Gestures that start on a panel still reach what lies under it on Photon, as they did under a scrim before
-(#2321).
+`src/eQuantic.UI.Primitives` (`ISheetSurfaceModel`), `src/eQuantic.UI.Sheet` (`SheetController`, `SheetFormulaBar`) and its
+transpiled twins, `src/eQuantic.UI.Spreadsheets` (`Spreadsheet`), `src/eQuantic.UI.Web` and the runtime's lowering
+(`BuildAnchorPanel`, `lowerAnchored`, the sheet surface). Tests: `AnchoredPanelPressTests` (40 cases), the engine's formula editing tests, the Photon host's and
+the browser's. Gestures, pointer listeners, canvases and hover under a panel still reach what lies under it on Photon, as they did under a
+scrim before (#2321).

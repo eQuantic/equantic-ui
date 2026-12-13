@@ -230,4 +230,25 @@ public class AnchoredRealizerTests
         Layer(".eq-anchor-panel").Should().BeGreaterThan(Layer(".eq-anchor-scrim"),
             "the scrim takes a press outside the panel and none inside it");
     }
+
+    /// <summary>The panel takes a press that no control of it takes: the browser would move the keyboard on the press's
+    /// <c>mousedown</c> and end the editing of a field behind the panel, a formula bar's among them, which Photon's panel
+    /// does not (#989). The server dispatches no event, so the panel DECLARES it, as a pressable that keeps the keyboard
+    /// does, and the client twin installs the handler (<c>anchored.spec.ts</c> presses it).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ThePanel_DeclaresThePressItTakes(bool dismissable)
+    {
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
+        {
+            Open = true,
+            OnDismiss = dismissable ? () => { } : null,
+        });
+
+        var panel = (HtmlElement)element.Children[^1];
+        panel.ClassName.Should().Contain("eq-anchor-panel");
+        panel.OnMouseDown.Should().NotBeNull("a press on the panel's padding or on a hint's text is the panel's");
+        ((HtmlElement)element.Children[0]).OnMouseDown.Should().BeNull("the anchor keeps the press it always took");
+    }
 }
