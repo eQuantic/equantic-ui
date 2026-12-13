@@ -22,6 +22,8 @@ import { Text } from './vocabulary';
 import { SheetSurface } from './sheet-surface-node';
 import { TableViewCell, TableViewport } from './table-nodes';
 import { Spreadsheet } from './components/Spreadsheet';
+import { FormulaBar } from './components/FormulaBar';
+import { $eq } from './runtime-exports';
 import { SizeValue } from './value-types';
 import { UNMEASURED_MARK } from '../dom/reconciler';
 import fixture from './component-parity.fixture.json';
@@ -135,6 +137,31 @@ describe('the spreadsheet pointer on the web', () => {
 
     expect(sheet.entry.document.text).toBe('=1+B3+B2:B4');
     expect(sheet.pointed).toEqual(new SheetRange(new CellRef(1, 1), new CellRef(3, 1)));
+  });
+
+  /** The press moves the keyboard from the bar's textarea to the grid's before the controller hears it, and the bar's
+   * blur used to close the entry's hint: the press that points into the call being written keeps it (#989). */
+  it("keeps the hint of a call when a press from the formula bar points a reference into it", async () => {
+    const { sheet, view } = build(new TestFormulaCalculator());
+    const bar = document.createElement('div');
+    document.body.appendChild(bar);
+    new FormulaBar(sheet).mount(bar);
+    sheet.entry.signatureHelp.delay = $eq.time.timeSpan.zero;
+    sheet.selection = new SheetRange(new CellRef(4, 3));
+    const field = bar.querySelector('textarea.eq-code-input') as HTMLTextAreaElement;
+    field.focus();
+    for (const typed of '=SUM(') sheet.formulaBar.handleText(typed);
+    for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+    expect(sheet.entry.signatureHelp.isOpen, 'the call is explained').toBe(true);
+    const on = cellElement(view);
+
+    mousePress(on, middle(2, 1));
+    pointer(on, 'pointerup', middle(2, 1));
+    for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+
+    expect(sheet.entry.document.text).toBe('=SUM(B3');
+    expect(document.activeElement, 'the keyboard did leave the bar for the grid').not.toBe(field);
+    expect(sheet.entry.signatureHelp.isOpen, 'and the hint stays').toBe(true);
   });
 
   it('replaces a reference the entry has selected with the cell a press points at, whichever way it was selected', () => {

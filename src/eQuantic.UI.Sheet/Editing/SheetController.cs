@@ -1017,7 +1017,7 @@ public sealed class SheetController : ISheetSurfaceModel
 
     /// <summary>Whether a press on the grid points a reference into the entry rather than committing it: an assisted
     /// entry in Point mode, or one whose caret stands where an operand may start, in any mode.</summary>
-    private bool PointsByPress() =>
+    internal bool PointsByPress() =>
         Assisted && (EditMode == SheetEditMode.Point
             || PointSlot() is not null);
 

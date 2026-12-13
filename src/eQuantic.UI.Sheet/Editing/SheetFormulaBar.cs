@@ -137,8 +137,14 @@ public sealed class SheetFormulaBar : ICodeSurfaceModel
     /// <inheritdoc />
     public void FocusChanged(bool focused)
     {
+        if (focused || !HoldsTheCaret) return;
+        // A press on the grid moves the keyboard off the bar before the sheet hears it, and the entry's blur closes the
+        // hint of the call being written. Where that press would point a reference into the call, the hint stays: the
+        // call is the one still being written, as it is when the same press is made from the cell (#989).
+        var explained = _sheet.Entry.SignatureHelp.IsOpen && _sheet.PointsByPress();
         // Leaving the bar cancels a composition and keeps the entry open, as leaving the grid does.
-        if (!focused && HoldsTheCaret) _sheet.Entry.FocusChanged(false);
+        _sheet.Entry.FocusChanged(false);
+        if (explained) _sheet.Entry.SignatureHelp.Invoke();
     }
 
     /// <inheritdoc />

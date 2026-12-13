@@ -424,6 +424,33 @@ public class SheetFormulaEditingTests : IDisposable
         Text(sheet).Should().Be("=1+C4", "an arrow in Point mode moves the pointed cell, from the bar as from the cell");
     }
 
+    /// <summary>A press on the grid moves the keyboard off the bar before the sheet hears it, and the bar's blur closes the
+    /// entry's hint: the press that points a reference into the call being written is the call's, so its hint stays, and
+    /// the comma that follows moves it on (#989). A blur that no press would point from still closes it.</summary>
+    [Fact]
+    public void APressFromTheFormulaBar_ThatPoints_KeepsTheHintOfTheCall()
+    {
+        var sheet = Sheet("B1");
+        foreach (var character in "=SUM(") sheet.FormulaBar.HandleText(character.ToString());
+        sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue();
+
+        sheet.FormulaBar.FocusChanged(false);
+        Press(sheet, Center("C3"));
+
+        Text(sheet).Should().Be("=SUM(C3");
+        sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue("the press pointed into the call, which the hint explains still");
+        sheet.FormulaBar.HandleText(",");
+        sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue();
+        sheet.Entry.SignatureHelp.ActiveParameter.Should().Be(1, "the comma moves the hint on, as it does from the cell");
+
+        // Where no press would point, the keyboard leaving the bar closes the hint, as it always did.
+        var literal = Sheet("B1");
+        foreach (var character in "=SUM(1") literal.FormulaBar.HandleText(character.ToString());
+        literal.Entry.SignatureHelp.IsOpen.Should().BeTrue();
+        literal.FormulaBar.FocusChanged(false);
+        literal.Entry.SignatureHelp.IsOpen.Should().BeFalse("a press after a literal points nothing: the hint goes with the keyboard");
+    }
+
     // ---- F4 ---------------------------------------------------------------------------------------
 
     [Fact]

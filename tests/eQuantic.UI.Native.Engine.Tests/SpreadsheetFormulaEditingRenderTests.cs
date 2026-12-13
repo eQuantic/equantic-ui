@@ -334,6 +334,29 @@ public class SpreadsheetFormulaEditingRenderTests : IDisposable
         rows.Should().OnlyContain(row => row.Bounds.Intersect(hint[0].Bounds).IsEmpty, "neither stands over the other");
     }
 
+    /// <summary>The window's own sequence, through the host: the bar holds the keyboard, a press on a cell moves it to the grid
+    /// (the bar's blur), and the hint of the call being written stays while the press points into it (#989).</summary>
+    [Fact]
+    public void APressOnACell_FromTheFormulaBar_KeepsTheHint_ThroughTheHost()
+    {
+        var (host, sheet) = Open();
+        TypeThroughTheBar(host, sheet, "=SUM(");
+        sheet.EntryView.Should().Be(SheetEntryView.FormulaBar);
+        sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue();
+        var grid = host.LastFrame!.SheetRegions.Single().Bounds;
+
+        // A cell clear of the hint, which stands over the first rows.
+        host.PressDown(grid.X + Spreadsheet.HeaderWidth + 150, grid.Y + 300);
+        host.PressUp(grid.X + Spreadsheet.HeaderWidth + 150, grid.Y + 300);
+        sheet.Refresh();
+        Frame(host);
+
+        sheet.Entry.Document.Text.Should().StartWith("=SUM(").And.HaveLength(8, "the cell pressed is written into the call");
+        sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue("the hint of the call stays");
+        Drawn(host.LastFrame!).Select(node => node.Source).OfType<Text>().Should()
+            .Contain(text => text.PlainContent == "SUM(number1, [number2], ...)");
+    }
+
     /// <summary>The hint stands over the grid, and a press on its text is the hint's: it reaches no cell, whose press
     /// would point it into the formula (<c>=SUM(B2</c>) or, with a list showing and no row under the press, commit it. The
     /// web's panel is an element that takes the press and the pointer; Photon's is a layer of boxes, and only a control
