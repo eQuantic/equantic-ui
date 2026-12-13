@@ -2657,11 +2657,16 @@ public sealed partial class PhotonHost
             return hits[hit].Node.Disabled ? CursorShape.NotAllowed : CursorShape.Pointer;
         }
         // Over a sheet the sheet answers, as it answers a press there: a crosshair where a press would
-        // grab the fill handle.
+        // grab the fill handle. Over what it offers or explains over its grid, where no row is, the pointer is the
+        // list's and the note's, as a press there is (#989).
         var sheets = _lastFrame.SheetRegions;
         for (var i = sheets.Count - 1; i >= 0; i--)
+        {
+            if (OnOffered(sheets, i, sheets[i].Offered, point) || OnNote(sheets, i, sheets[i].Notes, point))
+                return CursorShape.Default;
             if (Covers(sheets, i, sheets[i].Visible ?? sheets[i].Bounds, point))
                 return ShapeOf(sheets[i].Surface.Model.CursorAt(ToLocal(sheets, i, sheets[i].Bounds, point)));
+        }
         for (var i = fields.Count - 1; i >= 0; i--)
             if (Covers(fields, i, fields[i].Visible ?? fields[i].Bounds, point))
                 return fields[i].Entry.Disabled ? CursorShape.NotAllowed : CursorShape.Text;

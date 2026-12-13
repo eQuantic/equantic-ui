@@ -19,7 +19,7 @@ public class SheetSurfaceOffersTests
 
     /// <summary>A sheet editing B2, its surface offering two options over its grid at (100, 60) and a note under
     /// them, a press on an option recorded.</summary>
-    private sealed class Offering(SheetController sheet, List<string> picked) : StatelessComponent
+    private sealed class Offering(SheetController sheet, List<string> picked, float noteTop = 120) : StatelessComponent
     {
         public override VisualNode Build(ComponentContext context)
         {
@@ -43,18 +43,19 @@ public class SheetSurfaceOffersTests
                 Options = list,
                 OptionsOrigin = new Point(100, 60),
                 HighlightedOption = 0,
-                Notes = [new Positioned(note, top: 120, start: 100)],
+                Notes = [new Positioned(note, top: noteTop, start: 100)],
             };
         }
     }
 
-    private static (SheetController Sheet, PhotonHost Host, List<string> Picked) Offered()
+    private static (SheetController Sheet, PhotonHost Host, List<string> Picked) Offered(float noteTop = 120)
     {
         var sheet = new SheetController(40, 12);
+        SheetScrolls.Place(sheet);
         sheet.Selection = new SheetRange(new CellRef(1, 1));
         sheet.HandleText("=");
         var picked = new List<string>();
-        var host = Host(new Offering(sheet, picked));
+        var host = Host(new Offering(sheet, picked, noteTop));
         host.RenderFrame(new DisplayListBuilder());
         return (sheet, host, picked);
     }
@@ -93,6 +94,31 @@ public class SheetSurfaceOffersTests
 
         sheet.Editing.Should().BeTrue("a press over what the sheet explains commits nothing");
         picked.Should().BeEmpty();
+    }
+
+    /// <summary>The pointer over what the sheet offers or explains is the list's and the note's, as a press there is: the
+    /// grid under them answers the beam of the cell being edited, or the cross of its fill handle, where a code surface's
+    /// note over its code says the arrow (#989).</summary>
+    [Fact]
+    public void ThePointerOverAnOption_IsTheOptions_AndOverANote_IsTheNotes()
+    {
+        // The same sheet with nothing offered: the grid answers a beam at the point, so a list that stands there and
+        // still says it is the grid's is the defect, and not a cursor the grid never had.
+        var sheet = new SheetController(40, 12);
+        SheetScrolls.Place(sheet);
+        sheet.Selection = new SheetRange(new CellRef(1, 1));
+        sheet.HandleText("=");
+        var bare = Host(new SheetSurface(new Box(new BoxStyle { Width = SizeValue.Fixed(600), Height = SizeValue.Fixed(400) }), sheet));
+        bare.RenderFrame(new DisplayListBuilder());
+        // B2 is the cell being edited, at (140, 54) and 96 by 28. The list stands over it from y 60, 120 wide from x 100,
+        // and in a second sheet a note stands there too, 160 wide, so x 230 is the note's and no row's.
+        var (_, listed, _) = Offered();
+        var (_, noted, _) = Offered(noteTop: 60);
+
+        bare.CursorAt(150, 72).Should().NotBe(CursorShape.Default, "without offers the grid answers there");
+        bare.CursorAt(230, 70).Should().NotBe(CursorShape.Default, "and there");
+        listed.CursorAt(150, 72).Should().Be(CursorShape.Pointer, "over an option the pointer is the option's, a press");
+        noted.CursorAt(230, 70).Should().Be(CursorShape.Default, "over a note the pointer is the note's");
     }
 
     [Fact]
