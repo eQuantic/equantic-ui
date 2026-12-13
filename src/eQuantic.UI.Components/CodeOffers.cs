@@ -28,7 +28,8 @@ internal sealed class CodeOffers
     /// <paramref name="metrics"/>, kept inside the view from <paramref name="viewTop"/> to <paramref name="viewBottom"/>
     /// and from <paramref name="viewLeft"/> across <paramref name="viewWidth"/> (zero while nothing has measured it), in
     /// the surface's coordinates. A note stands on the side of its line the surface prefers
-    /// (<paramref name="notesAbove"/>), and the panel of a call on the other side of a list showing. Each stands beside
+    /// (<paramref name="notesAbove"/>), and the panel of a call on the other side of a list showing, or under the list
+    /// when <paramref name="notesUnderList"/> says the surface has no edge to fall back from. Each stands beside
     /// the box <paramref name="around"/> answers for the line it is placed by, the line itself when null: a sheet stands
     /// them beside the cell the entry is typed in, never over its padding. The panel of a call stands at
     /// <paramref name="explained"/>, where the call it explains starts, and at the caret when null, as the code editor
@@ -36,7 +37,7 @@ internal sealed class CodeOffers
     /// </summary>
     internal (VisualNode? Options, Point OptionsOrigin, int HighlightedOption, IReadOnlyList<Positioned> Notes) Build(
         ComponentContext context, CodeEditorController editor, CodeBlock.CodeMetrics metrics, float viewTop,
-        float viewBottom, float viewLeft, float viewWidth, bool notesAbove, Func<Rect, Rect>? around,
+        float viewBottom, float viewLeft, float viewWidth, bool notesAbove, bool notesUnderList, Func<Rect, Rect>? around,
         CodePosition? explained, Action<int> pick)
     {
         Rect Beside(Rect line) => around is null ? line : around(line);
@@ -47,8 +48,10 @@ internal sealed class CodeOffers
         VisualNode? offered = null;
         var offeredAt = Point.Zero;
         var highlighted = -1;
-        // Which side of its line the list stands on, while one shows: the panel of a call takes the other.
+        // Which side of its line the list stands on, while one shows: the panel of a call takes the other. And how tall the
+        // list stands, its documentation included, which a panel under it stands past.
         bool? listAbove = null;
+        var listHeight = 0f;
         if (completion.IsOpen && completion.Selected >= 0)
         {
             var items = completion.Items;
@@ -82,6 +85,8 @@ internal sealed class CodeOffers
             _listTop = Math.Max(0, Math.Min(_listTop, items.Count - rows));
             completion.PageSize = rows;
 
+            listHeight = CodeCompletionView.HeightOf(metrics, rows)
+                + CodeCompletionView.DocumentationHeightOf(CodeCompletionView.DocumentationLineOf(context, metrics), documentationShown);
             offered = CodeCompletionView.Build(context, completion, metrics, _listTop, rows, width, above,
                 documentation, documentationShown, pick);
             offeredAt = new Point(x, y);
@@ -116,15 +121,20 @@ internal sealed class CodeOffers
 
         // The panel of the call being written, while one shows and no card does (the card is what the person
         // asked for last): over the caret's line, under it when the view has no room above, and on the other
-        // side of a list showing, or nowhere when that side has no room; its left where the call starts when the
-        // surface says, at the caret otherwise.
+        // side of a list showing, or nowhere when that side has no room, or under a list that stands under the line
+        // when the surface has no edge to run out of; its left where the call starts when the surface says, at the
+        // caret otherwise.
         var signatures = editor.SignatureHelp;
         if (signatures.IsOpen && signatures.Signature is not null && !hover.IsOpen)
         {
             var (panel, panelWidth, panelHeight) = CodeSignatureCard.Build(context, signatures, metrics, viewWidth);
+            // Under a list that stands under the line the panel stands under the list, past its rows and its
+            // documentation: the other side is a place the bar's view has no top to bound, off the screen for a bar at the
+            // window's top.
+            var underList = notesUnderList && listAbove == false;
             if (CodeNoteBuilder.Place(Beside(editor.CaretRect(explained ?? editor.Caret)), viewTop, viewBottom, viewLeft, viewWidth,
-                    panelWidth, panelHeight, aboveTaken: listAbove, notesAbove) is { } at)
-                notes.Add(new Positioned(panel, top: at.Y, start: at.X));
+                    panelWidth, panelHeight, aboveTaken: underList ? null : listAbove, aboveFirst: underList ? false : notesAbove) is { } at)
+                notes.Add(new Positioned(panel, top: underList ? MathF.Max(at.Y, offeredAt.Y + listHeight) : at.Y, start: at.X));
         }
 
         return (offered, offeredAt, highlighted, notes);

@@ -100,7 +100,8 @@ public sealed class FormulaBar : StatefulComponent
     /// The field with what the bar offers and explains while it holds the caret (#989, the design's decision 2): the
     /// completion list as the panel of an anchored listbox around the field, standing under the name being typed, and
     /// the hint of the call as the panel of a second anchored node, standing under the call it explains, under the
-    /// field while no list shows and above it while one does. Both are the code editor's own (<see cref="CodeOffers"/>),
+    /// field while no list shows and under the list while one does: a bar has no edge to tell it where the room above
+    /// it ends, and above a bar at the top of the window is off the screen. Both are the code editor's own (<see cref="CodeOffers"/>),
     /// drawn in the code face, and both escape the field's clip, which is one line tall. Both stand where the text they
     /// follow stands in the field, the distance it has slid across taken off. The field's text control is the combobox
     /// that names the list, on the web and on Photon; a press on a row is the row's, and the bar keeps the keyboard.
@@ -124,7 +125,7 @@ public sealed class FormulaBar : StatefulComponent
             // the panels', as tall and as wide as they need: an anchored panel escapes the field.
             var slid = _decorator.Slid;
             var offers = _offers.Build(context, entry, CodeBlock.MetricsFor(context, SizeVariant.Small, false, 0),
-                -100_000f, 100_000f, 0, 0, notesAbove: false,
+                -100_000f, 100_000f, 0, 0, notesAbove: false, notesUnderList: true,
                 around: line => new Rect(line.X - slid, 0, line.Width, fieldHeight),
                 explained: Controller.EntryCallStart, index =>
                 {

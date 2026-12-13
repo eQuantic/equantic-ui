@@ -87,7 +87,7 @@ export class FormulaBar extends StatefulComponent {
         if (this.offering) {
             entry.grid = bar.grid;
             let slid = this._decorator.slid;
-            let offers = this._offers.build(context, entry, CodeBlock.metricsFor(context, 'small', false, 0), -100_000, 100_000, 0, 0, false, (line) => new Rect(Math.fround(line.x - slid), 0, line.width, fieldHeight), this.controller.entryCallStart, (index: number) => {
+            let offers = this._offers.build(context, entry, CodeBlock.metricsFor(context, 'small', false, 0), -100_000, 100_000, 0, 0, false, true, (line) => new Rect(Math.fround(line.x - slid), 0, line.width, fieldHeight), this.controller.entryCallStart, (index: number) => {
                 if (entry.completion.select(index)) entry.completion.accept();
                 this.controller.refresh();
             });

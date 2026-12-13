@@ -3,9 +3,11 @@ import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeCompletionMatch } from "./CodeCompletionMatch";
 import { CodeCompletionView$build } from "./CodeCompletionView$build";
 import { CodeCompletionView$columnsOf } from "./CodeCompletionView$columnsOf";
+import { CodeCompletionView$documentationHeightOf } from "./CodeCompletionView$documentationHeightOf";
 import { CodeCompletionView$documentationLineOf } from "./CodeCompletionView$documentationLineOf";
 import { CodeCompletionView$documentationLinesOf } from "./CodeCompletionView$documentationLinesOf";
 import { CodeCompletionView$entryColumns } from "./CodeCompletionView$entryColumns";
+import { CodeCompletionView$heightOf } from "./CodeCompletionView$heightOf";
 import { CodeCompletionView$place } from "./CodeCompletionView$place";
 import { CodeCompletionView$widthOf } from "./CodeCompletionView$widthOf";
 import { CodeEditorController } from "./CodeEditorController";
@@ -27,7 +29,7 @@ export class CodeOffers {
     _listColumns!: number;
     _measured!: CodeCompletionMatch[] | null;
 
-    build(context: BuildContext, editor: CodeEditorController, metrics: CodeBlock$CodeMetrics, viewTop: number, viewBottom: number, viewLeft: number, viewWidth: number, notesAbove: boolean, around: ((value: Rect) => Rect) | null, explained: CodePosition | null, pick: (int: number) => void): [VisualNode | null, Point, number, Positioned[]] {
+    build(context: BuildContext, editor: CodeEditorController, metrics: CodeBlock$CodeMetrics, viewTop: number, viewBottom: number, viewLeft: number, viewWidth: number, notesAbove: boolean, notesUnderList: boolean, around: ((value: Rect) => Rect) | null, explained: CodePosition | null, pick: (int: number) => void): [VisualNode | null, Point, number, Positioned[]] {
         const beside = (line: Rect): Rect => {
             return around == null ? line : around(line);
         };
@@ -36,6 +38,7 @@ export class CodeOffers {
         let offeredAt = Point.zero;
         let highlighted = -1;
         let listAbove: boolean | null = null;
+        let listHeight = 0;
         if (completion.isOpen && completion.selected >= 0) {
             let items = completion.items;
             if (!(items === this._measured)) {
@@ -53,6 +56,7 @@ export class CodeOffers {
             if (selected >= (this._listTop + rows | 0)) this._listTop = (selected - rows | 0) + 1 | 0;
             this._listTop = Math.max(0, Math.min(this._listTop, $eq.collections.count(items) - rows | 0));
             completion.pageSize = rows;
+            listHeight = Math.fround(CodeCompletionView$heightOf(metrics, rows) + CodeCompletionView$documentationHeightOf(CodeCompletionView$documentationLineOf(context, metrics), documentationShown));
             offered = CodeCompletionView$build(context, completion, metrics, this._listTop, rows, width, above, documentation, documentationShown, pick);
             offeredAt = new Point(x, y);
             highlighted = selected - this._listTop | 0;
@@ -74,8 +78,9 @@ export class CodeOffers {
         let signatures = editor.signatureHelp;
         if (signatures.isOpen && !(signatures.signature == null) && !hover.isOpen) {
             let [panel, panelWidth, panelHeight] = CodeSignatureCard$build(context, signatures, metrics, viewWidth);
+            let underList = notesUnderList && listAbove === false;
             let at: any; 
-            if ((at = CodeNoteBuilder.place(beside(editor.caretRect(explained ?? editor.caret)), viewTop, viewBottom, viewLeft, viewWidth, panelWidth, panelHeight, listAbove, notesAbove)) != null) $eq.collections.listAdd(notes, new Positioned(panel, at.y, null, null, at.x));
+            if ((at = CodeNoteBuilder.place(beside(editor.caretRect(explained ?? editor.caret)), viewTop, viewBottom, viewLeft, viewWidth, panelWidth, panelHeight, underList ? null : listAbove, underList ? false : notesAbove)) != null) $eq.collections.listAdd(notes, new Positioned(panel, underList ? Math.max(at.y, Math.fround(offeredAt.y + listHeight)) : at.y, null, null, at.x));
         }
         return [offered, offeredAt, highlighted, notes];
     }

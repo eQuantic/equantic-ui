@@ -227,7 +227,7 @@ public sealed class Spreadsheet : StatefulComponent
         var measured = viewport.Width > 0 && viewport.Height > 0;
         return _offers.Build(context, entry, CodeBlock.MetricsFor(context, SizeVariant.Small, false, 0),
             HeaderHeight, measured ? viewport.Height : HeaderHeight + (float)Controller.Document.RowSpans.Total, numbers,
-            measured ? MathF.Max(0, viewport.Width - numbers) : 0, notesAbove: false,
+            measured ? MathF.Max(0, viewport.Width - numbers) : 0, notesAbove: false, notesUnderList: false,
             line => new Rect(line.X, editor.Y, line.Width, editor.Height), Controller.EntryCallStart, index =>
             {
                 if (entry.Completion.Select(index)) entry.Completion.Accept();

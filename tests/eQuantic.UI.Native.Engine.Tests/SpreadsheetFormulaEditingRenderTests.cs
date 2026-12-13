@@ -310,6 +310,30 @@ public class SpreadsheetFormulaEditingRenderTests : IDisposable
             .Contain(text => text.PlainContent!.StartsWith("CONCATENATE(text1"));
     }
 
+    /// <summary>The live spec's sentence, with a list showing: the bar's list AND its hint stand under the bar, whatever the
+    /// window above it, the hint not over the field where a bar at the top of the window has no room, and neither over the
+    /// other (#989).</summary>
+    [Fact]
+    public void TheFormulaBarsHint_StandsUnderTheBar_WhileItsListShows()
+    {
+        var (host, sheet) = Open();
+        TypeInTheBar(host, sheet, "=SUM(co");
+        var frame = host.LastFrame!;
+
+        var field = host.Semantics().Single(node => node.Label == SdkStrings.FormulaBar);
+        var rows = frame.OverlayRoots.SelectMany(Descendants)
+            .Where(node => node.Source is Pressable { Role: PressableRole.Option }).ToList();
+        rows.Should().NotBeEmpty("the list shows");
+        var hint = frame.OverlayRoots.SelectMany(Descendants)
+            .Where(node => node.Source is Text { PlainContent: { } text } && text.StartsWith("SUM(number1", StringComparison.Ordinal))
+            .ToList();
+        hint.Should().ContainSingle("the hint of SUM shows beside the list");
+
+        hint[0].Bounds.Y.Should().BeGreaterThanOrEqualTo(field.Bounds.Bottom - 0.5f, "under the bar, as the spec says, where the window above it has no room");
+        rows.Should().OnlyContain(row => row.Bounds.Y >= field.Bounds.Bottom - 0.5f);
+        rows.Should().OnlyContain(row => row.Bounds.Intersect(hint[0].Bounds).IsEmpty, "neither stands over the other");
+    }
+
     [Fact]
     public void TheFormulaBarsHint_StandsUnderTheBar_OutsideItsField()
     {

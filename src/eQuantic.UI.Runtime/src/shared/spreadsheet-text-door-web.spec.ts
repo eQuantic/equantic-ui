@@ -16,6 +16,7 @@ import { Spreadsheet } from './components/Spreadsheet';
 import { FormulaBar } from './components/FormulaBar';
 import { NameBox } from './components/NameBox';
 import { SizeValue } from './value-types';
+import { $eq } from './runtime-exports';
 import { Reconciler } from '../dom/reconciler';
 import { commitFocusTraps, resetFocusTraps } from '../dom/focus-trap';
 import { commitShortcuts, resetShortcuts } from '../dom/shortcuts';
@@ -558,6 +559,25 @@ describe('the formula bar and the name box beside a sheet', () => {
     const toned = [...plain.grid.querySelectorAll('*')].filter((element) =>
       tones.some((tone) => styleOf(element).includes(tokenValue(tone))));
     expect(toned, 'no reference is marked in a plain entry').toHaveLength(0);
+  });
+
+  it("stands the bar's hint under its list, both under the bar, where the window above the bar has no room (#989)", async () => {
+    const { sheet, bar } = await mount(new TestFormulaCalculator());
+    // The hint of a typed `(` waits its delay, as the Photon test's does not.
+    sheet.entry.signatureHelp.delay = $eq.time.timeSpan.zero;
+    for (const typed of '=SUM(su') sheet.formulaBar.handleText(typed);
+    sheet.refresh();
+    await settle();
+
+    const panels = [...bar.querySelectorAll<HTMLElement>('.eq-anchor-panel')];
+    const list = panels.find((panel) => panel.querySelector('[role="option"]'));
+    const hint = panels.find((panel) => panel.textContent?.includes('SUM(number1'));
+    expect(list, 'the list shows').toBeDefined();
+    expect(hint, 'and so does the hint of SUM').toBeDefined();
+    const top = (panel: HTMLElement) => parseFloat(/(?:^|[ ;])top: (-?[\d.]+)px/.exec(styleOf(panel))![1]);
+    expect(top(list!), 'the list stands under the bar').toBeGreaterThan(0);
+    expect(top(hint!), 'the hint stands under the bar too, never above it').toBeGreaterThan(0);
+    expect(top(hint!), 'and under the list, neither over the other').toBeGreaterThan(top(list!));
   });
 
   it('dashes the range an arrow points, in its tone', async () => {
