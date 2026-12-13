@@ -316,6 +316,10 @@ internal sealed partial class WebLoweringVisitor
             ? $"eq-panel-{StyleAtomizer.Hash(TextContentOf(anchored.Panel))}"
             : null;
 
+        // The name a listbox takes from the textarea it completes (TS twin): a combobox names the list it controls,
+        // and a textbox does not, so the list is named after the field, as a web autocomplete labels its listbox by
+        // its input.
+        string? listName = null;
         if (Lower(anchored.Anchor, horizontalAxis: null, LoweringPath.Child) is { } anchor)
         {
             // What a screen reader reads AFTER the control's name — whether or not the panel is
@@ -336,11 +340,17 @@ internal sealed partial class WebLoweringVisitor
                     AnchorPanelRole.Dialog => "dialog",
                     _ => "menu",
                 };
-                // A Select's FIELD is the combobox — the role rides the trigger, not the panel.
-                if (anchored.PanelRole == AnchorPanelRole.Listbox) keyed.Role = "combobox";
+                // A Select's FIELD is the combobox — the role rides the trigger, not the panel. A textarea stays
+                // the textbox it is: HTML allows it no other role, so neither the combobox role nor the
+                // aria-expanded only a combobox takes. The list it controls and the option it points at say one is
+                // showing, as a code surface's own options make its door say (TS twin).
+                var textarea = keyed is RealizedElement { Tag: "textarea" };
+                if (anchored.PanelRole == AnchorPanelRole.Listbox && !textarea) keyed.Role = "combobox";
+                if (anchored.PanelRole == AnchorPanelRole.Listbox && keyed is RealizedElement { Tag: "textarea" } field)
+                    listName = field.AriaLabel ?? field.RawAttributes?.GetValueOrDefault("aria-label");
                 // A text control has no Pressable to say whether its list shows, so it says so here; a trigger
                 // says it itself (Pressable.Expanded).
-                if (anchored.PanelRole == AnchorPanelRole.Listbox && !ReferenceEquals(keyed, anchor))
+                if (anchored.PanelRole == AnchorPanelRole.Listbox && !ReferenceEquals(keyed, anchor) && !textarea)
                     keyed.AriaExpanded = anchored.Open;
                 if (anchored.Open)
                 {
@@ -350,6 +360,11 @@ internal sealed partial class WebLoweringVisitor
                     if (anchored.ActiveIndex >= 0)
                         keyed.AriaActiveDescendant = $"{panelId}-{anchored.ActiveIndex}";
                 }
+                // A code surface's door a listbox hangs from (a formula bar's field, whose list stands outside its
+                // clip, #989): while its list shows, a field that completes from it (TS twin).
+                if (anchored.PanelRole == AnchorPanelRole.Listbox && !ReferenceEquals(keyed, anchor) && anchored.Open
+                    && keyed is RealizedElement { ClassName: "eq-code-input", RawAttributes: { } door })
+                    door["aria-autocomplete"] = "list";
             }
             // A painted scrim dims the PAGE, never its own anchor — the anchor lifts above it.
             // Snap panels gate the class on Open (position+z the closed state shouldn't pay for);
@@ -417,6 +432,7 @@ internal sealed partial class WebLoweringVisitor
                 _ => "menu",
             };
             openPanel.Id = panelId;
+            if (listName is { Length: > 0 }) openPanel.AriaLabel = listName;
             // Number the item rows IN TREE ORDER — the ids aria-activedescendant points at. Tree
             // order is the one thing both producers agree on without sharing any state.
             var next = 0;

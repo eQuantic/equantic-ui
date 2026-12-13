@@ -152,20 +152,21 @@ internal sealed class CodeNoteBuilder
     /// Where a note <paramref name="width"/> by <paramref name="height"/> stands over <paramref name="line"/>, where
     /// what it explains starts (in the surface's coordinates): its left at the line's, never out of the view on the
     /// left or on the right, the view being from <paramref name="viewLeft"/> across <paramref name="viewWidth"/> (zero
-    /// while nothing has measured it); its bottom at the top of the line, or its top at the bottom of the line when
-    /// the view has no room above. When something else holds one side of the line (<paramref name="aboveTaken"/>:
-    /// the side above when true, the side below when false), the note takes the other, and stands nowhere, null,
-    /// when that side has no room.
+    /// while nothing has measured it); on the side of the line its surface prefers (<paramref name="aboveFirst"/>: its
+    /// bottom at the top of the line, as a code editor stands it, or its top at the bottom of the line, as a sheet
+    /// stands the hint under its cell), and on the other side when the view has no room on that one. When something
+    /// else holds one side of the line (<paramref name="aboveTaken"/>: the side above when true, the side below when
+    /// false), the note takes the other, and stands nowhere, null, when that side has no room.
     /// </summary>
     internal static Point? Place(Rect line, float viewTop, float viewBottom, float viewLeft, float viewWidth,
-        float width, float height, bool? aboveTaken)
+        float width, float height, bool? aboveTaken, bool aboveFirst)
     {
         var above = line.Y - height;
         var below = line.Y + line.Height;
         var roomAbove = above >= viewTop;
         var roomBelow = below + height <= viewBottom;
         float y;
-        if (aboveTaken is null) y = roomAbove ? above : below;
+        if (aboveTaken is null) y = aboveFirst ? (roomAbove ? above : below) : (roomBelow ? below : above);
         else if (aboveTaken == false)
         {
             if (!roomAbove) return null;

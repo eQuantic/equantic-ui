@@ -115,7 +115,10 @@ internal sealed class FormulaTwin : IDisposable
             foreach (var culture in cultures)
             {
                 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
-                answers[culture] = ((List<string>)type.GetMethod("Run")!.Invoke(null, null)!).ToArray();
+                // A probe that asks what answers later (a completion, a hint) is async: its task is waited for here, as
+                // the driver awaits its promise.
+                var ran = type.GetMethod("Run")!.Invoke(null, null)!;
+                answers[culture] = (ran is Task<List<string>> later ? later.GetAwaiter().GetResult() : (List<string>)ran).ToArray();
             }
             return answers;
         }
@@ -130,7 +133,7 @@ internal sealed class FormulaTwin : IDisposable
     public Dictionary<string, string[]> TwinAnswers(string probe, string[] cultures) =>
         cultures.ToDictionary(culture => culture, culture => JsonSerializer.Deserialize<string[]>(
             Run($"run-{probe}-{culture}", $"import {{ {probe} }} from './out/{probe}.js';\n",
-                $"console.log(JSON.stringify({probe}.run()));\n", culture))!);
+                $"console.log(JSON.stringify(await {probe}.run()));\n", culture))!);
 
     public void Dispose()
     {

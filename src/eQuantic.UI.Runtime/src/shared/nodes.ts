@@ -1053,7 +1053,26 @@ export interface TableViewportNode extends VisualNodeValue {
   cells: TableViewCellNode[];
 }
 
-export interface SheetSurfaceNode extends VisualNodeValue {
+/**
+ * What a surface OFFERS and EXPLAINS over what it draws (C# `CodeSurface` and `SheetSurface`, which give the four
+ * members one meaning): a list of options at a point of its own coordinates, the option the keyboard is on, and notes
+ * at points of its own coordinates. Lowered by one function for both (`lowering/offers.ts`).
+ */
+export interface SurfaceOffers {
+  /** What the surface offers at its caret: drawn over what it draws and its caret at `optionsOrigin`, the door
+   * naming it and pointing at `highlightedOption`. */
+  options?: VisualNodeValue | null;
+  /** Where the options stand: their top left, in the surface's coordinates. */
+  optionsOrigin?: { readonly x: number; readonly y: number } | null;
+  /** The option row the keyboard is on, in tree order over the options' option rows, or -1. */
+  highlightedOption?: number;
+  /** What the surface explains: positioned nodes, each at its start and top in the surface's coordinates, drawn over
+   * what it draws and its carets. A note takes the pointer: over one, the model hears nothing, and a press on it is
+   * its own. */
+  notes?: readonly VisualNodeValue[] | null;
+}
+
+export interface SheetSurfaceNode extends VisualNodeValue, SurfaceOffers {
   nodeKind: 'sheetSurface';
   child: VisualNodeValue;
   /** The live engine (the C# `ISheetSurfaceModel`) — a transpiled class, not a copy of its state. */
@@ -1240,7 +1259,7 @@ export interface NavigableNode extends VisualNodeValue {
  * is transpiled from the same C# the native host calls — so the two surfaces cannot drift on what
  * ⌥← does or where column 12 is.
  */
-export interface CodeSurfaceNode extends VisualNodeValue {
+export interface CodeSurfaceNode extends VisualNodeValue, SurfaceOffers {
   nodeKind: 'codeSurface';
   child: VisualNodeValue;
   /** The live engine (the C# `ICodeSurfaceModel`) — a transpiled class, not a copy of its state. */
@@ -1257,17 +1276,6 @@ export interface CodeSurfaceNode extends VisualNodeValue {
    * ink of its own, and the page theme's would vanish into the slab. The selection needs none here:
    * the component draws it, in the code's own layers. */
   caretColor?: ColorTokenValue | null;
-  /** What the surface offers at its caret (C# `CodeSurface.Options`): drawn over the code and its
-   * caret at `optionsOrigin`, the input naming it and pointing at `highlightedOption`. */
-  options?: VisualNodeValue | null;
-  /** Where the options stand: their top left, in the surface's coordinates. */
-  optionsOrigin?: { readonly x: number; readonly y: number } | null;
-  /** The option row the keyboard is on, in tree order over the options' option rows, or -1. */
-  highlightedOption?: number;
-  /** What the surface explains over its code (C# `CodeSurface.Notes`): positioned nodes, each at its
-   * start and top in the surface's coordinates, drawn over the code and its carets. A note takes the
-   * pointer: over one, the model hears nothing, and a press on it is its own. */
-  notes?: readonly VisualNodeValue[] | null;
 }
 
 /** A rectangle the model answers, in the surface's own coordinates. */

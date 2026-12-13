@@ -23,18 +23,32 @@ namespace eQuantic.UI.Spreadsheets;
 /// <para>
 /// The bar holds one as a field. It keeps how wide the field's viewport turned out to be, handed back by its scroll
 /// view, since the text is never narrower than the room you can click in, and asks the bar to build again when that
-/// changes.
+/// changes. It keeps how far the text has slid across too, which only what the bar stands beside the text reads (the
+/// formula bar's list and hint, #989): a build again while one shows, and otherwise a number kept for when one opens,
+/// as the code editor keeps its own.
 /// </para>
 /// </summary>
 internal sealed class EntryDecorator
 {
     private readonly Action _rebuild;
 
+    /// <summary>Whether something the bar draws stands beside its text, and so moves as the text slides.</summary>
+    private readonly Func<bool> _followed;
+
     /// <summary>How wide the field's viewport turned out to be, handed back by its scroll view.</summary>
     private float _viewportWidth;
 
     /// <param name="rebuild">What the bar does to build again, as one delegate.</param>
-    public EntryDecorator(Action rebuild) => _rebuild = rebuild;
+    /// <param name="followed">Whether something the bar draws stands beside its text now: the bar builds again as the
+    /// text slides only while it does.</param>
+    public EntryDecorator(Action rebuild, Func<bool> followed)
+    {
+        _rebuild = rebuild;
+        _followed = followed;
+    }
+
+    /// <summary>How far the text has slid across in the field, from its start, handed back by its scroll view.</summary>
+    public float Slid { get; private set; }
 
     /// <param name="theme">The theme the field is drawn in.</param>
     /// <param name="controller">The sheet the entry belongs to, told when the surface changes it.</param>
@@ -80,6 +94,7 @@ internal sealed class EntryDecorator
         {
             Width = SizeValue.Fill,
             OnViewportChanged = Resized,
+            OnScrolled = Scrolled,
         });
 
         VisualNode message = problem is { } words
@@ -99,6 +114,13 @@ internal sealed class EntryDecorator
             Open = true,
             Placement = AnchorPlacement.BottomStart,
         };
+    }
+
+    private void Scrolled(float offset)
+    {
+        if (MathF.Abs(offset - Slid) < 1) return;
+        Slid = offset;
+        if (_followed()) _rebuild();
     }
 
     private void Resized(float width)

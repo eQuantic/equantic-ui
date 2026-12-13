@@ -166,6 +166,7 @@ public class ThemeSlotsTests
                 _ when type == typeof(bool) => seed == 1,
                 { IsEnum: true } => Enum.GetValues(type).GetValue((seed - 1) % Enum.GetValues(type).Length)!,
                 _ when type == typeof(ColorToken) => new ColorToken(seed == 1 ? Color.Black : Color.FromRgb((byte)seed, 0, 0)),
+                _ when type == typeof(IReadOnlyList<ColorToken>) => new List<ColorToken> { new(Color.FromRgb((byte)seed, 1, 2)) },
                 _ when type == typeof(EdgeInsets) => new EdgeInsets(seed, 2, 3, 4),
                 _ when type == typeof(TypeStyle) => TypeStyle.OfSize(12 + seed, FontWeight.SemiBold),
                 _ when IsRecord(type) => Populated(type, seed),
@@ -174,6 +175,45 @@ public class ThemeSlotsTests
             property.SetValue(instance, value);
         }
         return instance;
+    }
+
+    /// <summary>
+    /// A theme that names no spreadsheet slot crosses none, so the browser's <c>theme.sheet</c> is null as the C#
+    /// <c>theme.Sheet</c> is, and it derives the tones a formula's references are drawn in (#989). A theme that names them
+    /// crosses them as it named them, tone by tone and leg by leg.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheSheetSlot_IsTheThemes_NotOneTheServerResolved(bool material)
+    {
+        IAppTheme theme = material ? MaterialTheme.Instance : Photon;
+        theme.Sheet.Should().BeNull("the shipped themes name no spreadsheet slot");
+        using (var bare = JsonDocument.Parse(ThemeBridge.SerializeJson(theme)))
+            bare.RootElement.TryGetProperty("sheet", out _).Should().BeFalse("a theme with no slot crosses none");
+
+        var named = new ColorToken[]
+        {
+            new(Color.FromRgb(1, 2, 3), Color.FromRgb(4, 5, 6)),
+            new ColorToken(Color.FromRgb(7, 8, 9)).WithMore(Color.FromRgb(10, 11, 12), Color.FromRgb(13, 14, 15)),
+        };
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(new SheetSlotTheme(theme, new SheetTheme { References = named })));
+        var written = json.RootElement.GetProperty("sheet").GetProperty("references").EnumerateArray().ToList();
+        written.Should().HaveCount(named.Length);
+        for (var i = 0; i < named.Length; i++)
+        {
+            Leg(written[i], 0).Should().Be(named[i].Light, $"tone {i}'s light leg");
+            Leg(written[i], 1).Should().Be(named[i].Dark, $"tone {i}'s dark leg");
+            var legs = written[i].GetArrayLength();
+            (legs == 4 ? Leg(written[i], 2) : named[i].Light).Should().Be(named[i].MoreLight, $"tone {i}'s more-light leg");
+            (legs == 4 ? Leg(written[i], 3) : named[i].Dark).Should().Be(named[i].MoreDark, $"tone {i}'s more-dark leg");
+        }
+    }
+
+    private static Color Leg(JsonElement token, int leg)
+    {
+        var rgba = token[leg];
+        return Color.FromRgba((byte)rgba[0].GetInt32(), (byte)rgba[1].GetInt32(), (byte)rgba[2].GetInt32(), (byte)rgba[3].GetInt32());
     }
 
     [Fact]
