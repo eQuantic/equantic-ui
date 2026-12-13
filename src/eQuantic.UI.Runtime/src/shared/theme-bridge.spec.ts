@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { materializeTheme, type ThemeData } from './theme-bridge';
 import { photonTheme } from './design-system.generated';
-import { FontFile, type AppTheme } from './value-types';
+import { ColorToken, FontFile, type AppTheme } from './value-types';
+import { ReferenceTones } from './reference-tones';
 import { AppThemeExtensions, MarkdownTheme, NavigationTheme } from './theme-slots';
 import { SheetTheme } from './sheet-theme';
 import { SheetPalette } from './components/SheetPalette';
@@ -130,6 +131,29 @@ describe('theme bridge: a distinct theme materializes to distinct values', () =>
     expect(slotted.sheet!.gridline!.light).toEqual({ r: 18, g: 52, b: 86, a: 1 });
     expect(slotted.sheet!.headerText).toBeNull();
     expect(slotted.sheet!.references).toBeNull();
+  });
+
+  it("keeps the More legs of the slot's colours, and derives the tones' More legs against the cell's own (#989)", () => {
+    // A cell that steps up at More to a dark surface: the tones' More legs are derived against it, as C# derives them on
+    // Photon (`ReferenceTones.Derive` over the token's four legs), not against the cell's light and dark.
+    const cell = [
+      [255, 255, 255, 255],
+      [20, 24, 30, 255],
+      [32, 32, 32, 255],
+      [8, 8, 8, 255],
+    ] as const;
+    const legs = cell.map(([r, g, b, a]) => ({ r, g, b, a }));
+    const slotted = materializeTheme({ ...photonData, sheet: { cellBackground: cell } } as unknown as ThemeData);
+
+    const held = slotted.sheet!.cellBackground!;
+    expect([held.light, held.dark, held.moreLight, held.moreDark]).toEqual(legs);
+    const whole = (t: ColorToken) => [t.light, t.dark, t.moreLight ?? t.light, t.moreDark ?? t.dark];
+    const against = ReferenceTones.derive(photonTheme.data.series, new ColorToken(legs[0], legs[1], legs[2], legs[3]));
+    const asLight = ReferenceTones.derive(photonTheme.data.series, new ColorToken(legs[0], legs[1]));
+    expect(SheetTheme.referencesOf(slotted).map(whole)).toEqual(against.map(whole));
+    expect(against.map(whole), 'the More legs of the answer depend on the surface they are derived against').not.toEqual(
+      asLight.map(whole),
+    );
   });
 
   it('reads every sheet colour as its default for a theme that names no slot', () => {

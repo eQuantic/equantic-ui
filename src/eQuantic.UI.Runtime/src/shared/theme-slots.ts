@@ -788,13 +788,14 @@ export function buttonTheme(data: SlotData): ButtonTheme {
   });
 }
 
-/** The spreadsheet's slot the bridge wrote: every member a colour, and the reference tones a list of them. */
+/** The spreadsheet's slot the bridge wrote: every member a colour, each with the More legs the wire carries, and the
+ * reference tones a list of them. The cell's background keeps its More legs because the tones are derived against them. */
 export function sheetTheme(data: SlotData): SheetTheme {
   const sheet = new SheetTheme();
   for (const [name, value] of Object.entries(data)) {
     if (!value) continue;
     if (name === 'references') sheet.references = (value as readonly FullTokenTuple[]).map(fullToken);
-    else (sheet as unknown as Record<string, ColorToken | null>)[name] = slotToken(value);
+    else (sheet as unknown as Record<string, ColorToken | null>)[name] = fullToken(value as FullTokenTuple);
   }
   return sheet;
 }
