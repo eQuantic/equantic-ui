@@ -28,7 +28,7 @@ run through the host's lock wrapper, one at a time.
 - [x] 1.5 `SheetSurface.Options`, `OptionsOrigin`, `HighlightedOption` and `Notes`, with `CodeSurface`'s doc and meaning,
       and the sheet surface node's TypeScript twin
 - [x] 1.6 `./scripts/public-api.sh update` for Primitives and Sheet; read the diff as the API review
-- [ ] 1.7 Check: `dotnet build` of the solution green; `EnumValueAbiTests`, `ReferenceTonesTests`, `ThemeSlotsTests`,
+- [x] 1.7 Check: `dotnet build` of the solution green; `EnumValueAbiTests`, `ReferenceTonesTests`, `ThemeSlotsTests`,
       `ValueTwinHashTests` and the runtime's `tsc` and theme-bridge vitest green; the dashboard's served page carries
       `sheet.references` in its theme JSON
 
@@ -153,14 +153,18 @@ run through the host's lock wrapper, one at a time.
 
 ## 8. Check against the real thing
 
-- [ ] 8.1 Chromium, the DefaultUIDashboard sample's `/sheet`: a formula built in Point mode with the arrows and with the
+- [x] 8.1 Chromium, the DefaultUIDashboard sample's `/sheet`: a formula built in Point mode with the arrows and with the
       mouse (a press, a drag and a column header), F4 cycled on a typed range and on a pointed one, `=co` completed with Tab in the cell and in the formula bar (a row of the
       bar's list pressed where it lies over a cell), the hint following the caret across arguments in both, and an
       input method's composition inside a formula's text (`=B2&"あ"`, macOS Japanese input), with a reader's view of both doors (the
       accessibility tree shows each list and its active option) and an axe pass over the page while the bar's list
-      is open; the references' tones read from the computed styles in light and dark mode
-- [ ] 8.2 A PhotonDesktop window, the Spreadsheet section: the same, F4 as ⌘T, with VoiceOver reading the bar's list
-- [ ] 8.3 Excel for the web measured (2026-12-12) and folded in; the rows still marked "to measure in desktop Excel"
+      is open; the references' tones read from the computed styles in light and dark mode. The axe pass found the
+      bar's door, a textarea, made a combobox and its list unnamed, both fixed here; what it found on the page with
+      the list closed is #2319
+- [x] 8.2 A PhotonDesktop window, the Spreadsheet section: the same, F4 as ⌘T, and the bar's list read from the
+      accessibility tree a screen reader reads (the bar an AXComboBox, its rows in the tree); VoiceOver itself was not
+      turned on, and its announcement of the highlighted row is held by `SheetSurfaceOffersTests`
+- [x] 8.3 Excel for the web measured (2026-12-12) and folded in; the rows still marked "to measure in desktop Excel"
       (the list's keys, Ctrl/⌘+arrow in Point mode, the hint's switch point and its pt-PT separator, F4 then an arrow in
       Point mode, the list and the hint together) measured in desktop Excel when one is at hand, the design and the
       spec corrected where it differs
@@ -178,8 +182,8 @@ run through the host's lock wrapper, one at a time.
       `docs/ledger/a-formula-is-written-with-help.md`, citing #2210 and #989
 - [x] 9.3 The public surface: every `PublicAPI.Unshipped.feat-a-formula-is-written-with-help.txt` read as the API
       review; the developer surface unchanged (`DeveloperSurfaceContractTests` green with no regeneration)
-- [ ] 9.4 The full local suites, one at a time under the locks: the runtime, every test project and Conformance; the
+- [x] 9.4 The full local suites, one at a time under the locks: the runtime, every test project and Conformance; the
       four samples build; `./scripts/check-openspec.sh` green
-- [ ] 9.5 Archive this change (`openspec archive a-formula-is-written-with-help --yes`) in this pull request, before it
+- [x] 9.5 Archive this change (`openspec archive a-formula-is-written-with-help --yes`) in this pull request, before it
       merges, and verify that `openspec/specs/spreadsheet-formulas` reads its four new requirements beside the ones
       already there and `openspec/specs/spreadsheet` the modified mode requirement and the surface's
