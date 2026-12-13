@@ -617,6 +617,53 @@ describe('the formula bar and the name box beside a sheet', () => {
     expect(dashes(), 'D30 is out of the window after a scroll to the top: nothing of it is drawn').toBe(0);
   });
 
+  it("draws the dashes of a pointed range over the window the grid has after it is resized, not the one it had when it was built (#989)", async () => {
+    // The page tells the table its window changed through a ResizeObserver, which the spec holds to call.
+    const observers: Array<() => void> = [];
+    const original = globalThis.ResizeObserver;
+    const { innerWidth, innerHeight } = window;
+    globalThis.ResizeObserver = class {
+      constructor(callback: () => void) {
+        observers.push(callback);
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as never;
+    try {
+      const { sheet, grid } = await mount(new TestFormulaCalculator());
+      // A table that fills its axis takes the window's, with no scroller around it: the page resized is the window.
+      const resize = async (height: number) => {
+        Object.defineProperty(window, 'innerWidth', { value: 900, configurable: true });
+        Object.defineProperty(window, 'innerHeight', { value: height, configurable: true });
+        for (const notify of observers) notify();
+        await settle();
+      };
+      const dashes = () =>
+        [...grid.querySelectorAll('*')].filter((element) => styleOf(element).includes(`background-color: ${tokenValue(tones[0])}`)).length;
+      await resize(400);
+      sheet.selection = new SheetRange(CellRef.parseA1('D2')!);
+      await settle();
+      await typeInto(grid, '=');
+      for (let step = 0; step < 14; step++) await press(grid, 'ArrowDown');
+      for (let step = 0; step < 14; step++) await press(grid, 'ArrowUp', { shiftKey: true });
+      expect(sheet.entry.document.text).toBe('=D2:D16');
+      expect(sheet.grid!.scroll.viewport.height, 'the window is the one the page gave').toBe(400);
+      const cut = dashes();
+      expect(cut, 'the range is dashed over the window of 400').toBeGreaterThan(8);
+
+      // The window grows (a rotation, a phone keyboard going away) and shows the rest of the range, which the build
+      // for the small window cut away.
+      await resize(700);
+
+      expect(dashes(), 'the dashes follow the window of 700, whose rows hold the range to its end').toBeGreaterThan(cut);
+    } finally {
+      globalThis.ResizeObserver = original;
+      Object.defineProperty(window, 'innerWidth', { value: innerWidth, configurable: true });
+      Object.defineProperty(window, 'innerHeight', { value: innerHeight, configurable: true });
+    }
+  });
+
   it('lists the names under the cell, and Tab writes one and draws its hint', async () => {
     const { sheet, grid } = await mount(new TestFormulaCalculator());
     await typeInto(grid, '=su');
