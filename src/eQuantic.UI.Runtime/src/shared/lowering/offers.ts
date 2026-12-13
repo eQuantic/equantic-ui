@@ -66,6 +66,9 @@ export function lowerOffers(
   );
   list.attributes['role'] = 'listbox';
   list.attributes['id'] = listId;
+  // A textbox does not name the list it controls, as a combobox would, so the list is named after its field (C# twin).
+  const name = input.attributes['aria-label'];
+  if (name) list.attributes['aria-label'] = name;
   numberItemRows(list, listId, { next: 0 });
   keepThePointer(list);
   input.attributes['aria-autocomplete'] = 'list';

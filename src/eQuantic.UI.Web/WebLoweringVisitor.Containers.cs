@@ -316,6 +316,10 @@ internal sealed partial class WebLoweringVisitor
             ? $"eq-panel-{StyleAtomizer.Hash(TextContentOf(anchored.Panel))}"
             : null;
 
+        // The name a listbox takes from the textarea it completes (TS twin): a combobox names the list it controls,
+        // and a textbox does not, so the list is named after the field, as a web autocomplete labels its listbox by
+        // its input.
+        string? listName = null;
         if (Lower(anchored.Anchor, horizontalAxis: null, LoweringPath.Child) is { } anchor)
         {
             // What a screen reader reads AFTER the control's name — whether or not the panel is
@@ -342,6 +346,8 @@ internal sealed partial class WebLoweringVisitor
                 // showing, as a code surface's own options make its door say (TS twin).
                 var textarea = keyed is RealizedElement { Tag: "textarea" };
                 if (anchored.PanelRole == AnchorPanelRole.Listbox && !textarea) keyed.Role = "combobox";
+                if (anchored.PanelRole == AnchorPanelRole.Listbox && keyed is RealizedElement { Tag: "textarea" } field)
+                    listName = field.AriaLabel ?? field.RawAttributes?.GetValueOrDefault("aria-label");
                 // A text control has no Pressable to say whether its list shows, so it says so here; a trigger
                 // says it itself (Pressable.Expanded).
                 if (anchored.PanelRole == AnchorPanelRole.Listbox && !ReferenceEquals(keyed, anchor) && !textarea)
@@ -426,6 +432,7 @@ internal sealed partial class WebLoweringVisitor
                 _ => "menu",
             };
             openPanel.Id = panelId;
+            if (listName is { Length: > 0 }) openPanel.AriaLabel = listName;
             // Number the item rows IN TREE ORDER — the ids aria-activedescendant points at. Tree
             // order is the one thing both producers agree on without sharing any state.
             var next = 0;

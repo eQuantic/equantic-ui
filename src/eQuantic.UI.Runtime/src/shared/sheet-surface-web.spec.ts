@@ -521,6 +521,7 @@ describe('the sheet surface offers and explains over its grid', () => {
         nodeKind: 'sheetSurface',
         child: { nodeKind: 'column', children: [] },
         model: sheet,
+        label: 'Sheet',
         onChanged: () => {},
         options: { nodeKind: 'column', children: [option('SUM', picked), option('SUMIF', picked)] },
         optionsOrigin: { x: 96, y: 56 },
@@ -543,6 +544,9 @@ describe('the sheet surface offers and explains over its grid', () => {
     expect(input.attributes['aria-controls']).toBe(list.id);
     expect(input.attributes['aria-activedescendant']).toBe(`${list.id}-0`);
     expect(surface.querySelector(`#${list.id}-0`)?.getAttribute('role')).toBe('option');
+    // A textbox does not name the list it controls, so the list carries its field's name (axe: aria-input-field-name).
+    expect(input.attributes['aria-label']).toBe('Sheet');
+    expect(list.getAttribute('aria-label')).toBe('Sheet');
     surface.remove();
   });
 

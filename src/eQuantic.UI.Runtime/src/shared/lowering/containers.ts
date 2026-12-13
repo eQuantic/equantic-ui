@@ -1047,6 +1047,9 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
       : null;
   const panelId = panelRole ? `eq-panel-${positionOf(context.frame, node).id}` : null;
 
+  // The name a listbox takes from the textarea it completes (C# twin): a combobox names the list it controls, and a
+  // textbox does not, so the list is named after the field, as a web autocomplete labels its listbox by its input.
+  let listName: string | undefined;
   const anchor = lowerNode(node.anchor, context, null, path + '/0');
   if (anchor) {
     // C# twin: a painted scrim dims the page, never its own anchor. Motion panels keep the class
@@ -1067,6 +1070,7 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
       // a code surface's own options make its door say (C# twin).
       const textarea = keyed.tag === 'textarea';
       if (panelRole === 'listbox' && !textarea) keyed.attributes['role'] = 'combobox';
+      if (panelRole === 'listbox' && textarea) listName = keyed.attributes['aria-label'];
       // A text control has no Pressable to say whether its list shows, so it says so here (C# twin).
       if (panelRole === 'listbox' && keyed !== anchor && !textarea)
         keyed.attributes['aria-expanded'] = node.open === true ? 'true' : 'false';
@@ -1152,6 +1156,7 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
     openPanel.attributes['role'] =
       panelRole === 'listbox' ? 'listbox' : panelRole === 'dialog' ? 'dialog' : 'menu';
     openPanel.attributes['id'] = panelId;
+    if (listName) openPanel.attributes['aria-label'] = listName;
     // Number the item rows in TREE ORDER — the ids aria-activedescendant points at (C# twin).
     numberItemRows(openPanel, panelId, { next: 0 });
   }

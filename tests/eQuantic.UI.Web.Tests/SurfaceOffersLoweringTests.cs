@@ -50,6 +50,8 @@ public class SurfaceOffersLoweringTests
         door.Attributes.GetValueOrDefault("aria-autocomplete").Should().Be("list");
         door.Attributes.GetValueOrDefault("aria-controls").Should().Be(list.Attributes["id"]);
         door.Attributes.GetValueOrDefault("aria-activedescendant").Should().Be(list.Attributes["id"] + "-0");
+        // A textbox does not name the list it controls, so the list carries its field's name (axe: aria-input-field-name).
+        list.Attributes.GetValueOrDefault("aria-label").Should().Be("Sheet");
         Walk(tree).Should().Contain(node => node.Attributes.GetValueOrDefault("class") == "eq-code-note");
     }
 
@@ -85,6 +87,10 @@ public class SurfaceOffersLoweringTests
         open.Attributes.GetValueOrDefault("aria-activedescendant").Should().Be(open.Attributes["aria-controls"] + "-0");
         open.Attributes.GetValueOrDefault("aria-autocomplete").Should().Be("list");
         open.Attributes.GetValueOrDefault("aria-multiline").Should().Be("true");
+        // A textbox does not name the list it controls, as a combobox would, so the list carries the field's name.
+        var list = Walk(Render(new Anchored(field, Options()) { Open = true, PanelRole = AnchorPanelRole.Listbox, ActiveIndex = 0 }))
+            .Single(node => node.Attributes.GetValueOrDefault("role") == "listbox");
+        list.Attributes.GetValueOrDefault("aria-label").Should().Be("Formula bar");
 
         var closed = Walk(Render(new Anchored(new CodeSurface(new Box(), new CodeEditorController("=")) { Label = "Formula bar" },
             Options()) { Open = false, PanelRole = AnchorPanelRole.Listbox })).Single(node => node.Tag == "textarea");

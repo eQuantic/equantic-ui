@@ -247,6 +247,11 @@ describe('a listbox anchored around a code surface (#989, C# cross-pin)', () => 
     expect(door.attributes['aria-activedescendant']).toBe(`${door.attributes['aria-controls']}-0`);
     expect(door.attributes['aria-autocomplete']).toBe('list');
     expect(door.attributes['aria-multiline']).toBe('true');
+    // A textbox does not name the list it controls, as a combobox would, so the list carries the field's name (axe:
+    // aria-input-field-name).
+    const list = open.find((node) => node.attributes['role'] === 'listbox')!;
+    expect(list.attributes['id']).toBe(door.attributes['aria-controls']);
+    expect(list.attributes['aria-label']).toBe('Formula bar');
 
     const closed = all(
       lowerVisualNode(

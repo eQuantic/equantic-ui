@@ -409,6 +409,9 @@ internal sealed partial class WebLoweringVisitor
                 ["style"] = $"position:absolute;left:{TokenCss.Px(origin.X)};top:{TokenCss.Px(origin.Y)};white-space:normal;",
             },
         };
+        // A textbox does not name the list it controls, as a combobox would, so the list is named after its field (TS
+        // twin).
+        if (door.TryGetValue("aria-label", out var name) && name.Length > 0) list.AriaLabel = name;
         list.Children.Add(offered);
         var next = 0;
         NumberItemRows(list, listId, ref next);
