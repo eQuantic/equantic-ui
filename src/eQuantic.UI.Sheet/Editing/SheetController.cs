@@ -1078,13 +1078,20 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         var text = Now().ToString(time ? "t" : "d", CultureInfo.CurrentCulture);
         if (!Editing) BeginEdit(text, SheetEditMode.Enter);
-        else Entry.Insert(text);
+        else
+        {
+            // Text the entry takes that no pointing wrote leaves the pointed reference written, and Point mode.
+            LeavePoint();
+            Entry.Insert(text);
+        }
     }
 
     /// <summary>Alt+Enter: a line break inside the entry.</summary>
     public void BreakLine()
     {
-        if (Editing) Entry.Insert("\n");
+        if (!Editing) return;
+        LeavePoint();
+        Entry.Insert("\n");
     }
 
     // ---- cell edits ------------------------------------------------------------------------------
@@ -1263,7 +1270,11 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         // While editing, the clipboard's text is TEXT: it goes in at the caret, tabs and line breaks as
         // they are, as one step of the entry's undo.
-        if (Editing) return Entry.Paste(text);
+        if (Editing)
+        {
+            LeavePoint();
+            return Entry.Paste(text);
+        }
         // The text this sheet copied is its own: what it remembers is written, its formulas moved to where they land.
         var copy = _copy is not null && _copy.Matches(text) ? _copy : null;
         // A cut is spent: Excel empties its clipboard with the first paste, so another paste of that text does nothing.

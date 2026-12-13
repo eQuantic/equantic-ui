@@ -681,6 +681,54 @@ public class SheetFormulaEditingTests : IDisposable
         sheet.Entry.Completion.IsOpen.Should().BeFalse();
     }
 
+    // ---- Point mode ends on any edit the entry did not make by pointing ------------------------------
+
+    [Fact]
+    public void APaste_LeavesPointMode_TheTextItBroughtIsNotTheReference()
+    {
+        var sheet = Sheet("B1");
+        Type(sheet, "=");
+        Key(sheet, "ArrowDown");
+        Text(sheet).Should().Be("=B2");
+
+        sheet.Paste("*2");
+
+        Text(sheet).Should().Be("=B2*2");
+        sheet.EditMode.Should().Be(SheetEditMode.Enter);
+        sheet.Pointed.Should().BeNull();
+        Key(sheet, "ArrowDown");
+        sheet.Document.GetCell(At("B1")).Should().Be("=B2*2", "the arrow moves from where the pasted text left the caret");
+    }
+
+    [Fact]
+    public void AnAltEnter_LeavesPointMode()
+    {
+        var sheet = Sheet("B1");
+        Type(sheet, "=");
+        Key(sheet, "ArrowDown");
+
+        Key(sheet, "Enter", KeyModifiers.Alt);
+
+        sheet.EditMode.Should().Be(SheetEditMode.Enter);
+        sheet.Pointed.Should().BeNull();
+        Text(sheet).Should().Be("=B2\n");
+    }
+
+    [Fact]
+    public void TheDateChord_LeavesPointMode()
+    {
+        var sheet = Sheet("B1");
+        sheet.Now = () => new DateTime(2026, 12, 13);
+        Type(sheet, "=");
+        Key(sheet, "ArrowDown");
+
+        sheet.TypeNow(false);
+
+        sheet.EditMode.Should().Be(SheetEditMode.Enter);
+        sheet.Pointed.Should().BeNull();
+        Text(sheet).Should().StartWith("=B2").And.HaveLength(3 + sheet.Now().ToString("d").Length);
+    }
+
     // ---- the range operator is a place an operand starts ------------------------------------------------
 
     [Fact]

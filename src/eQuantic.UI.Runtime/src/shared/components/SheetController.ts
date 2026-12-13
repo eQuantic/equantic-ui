@@ -860,11 +860,16 @@ export class SheetController {
 
     typeNow(time: boolean) {
         let text = $eq.text.format(this.now(), time ? 't' : 'd');
-        if (!this.editing) this.beginEdit(text, 'enter'); else this.entry.insert(text);
+        if (!this.editing) this.beginEdit(text, 'enter'); else {
+            this.leavePoint();
+            this.entry.insert(text);
+        }
     }
 
     breakLine() {
-        if (this.editing) this.entry.insert('\n');
+        if (!this.editing) return;
+        this.leavePoint();
+        this.entry.insert('\n');
     }
 
     setCell(cell: CellRef, value: string) {
@@ -994,7 +999,10 @@ export class SheetController {
     }
 
     paste(text: string) {
-        if (this.editing) return this.entry.paste(text);
+        if (this.editing) {
+            this.leavePoint();
+            return this.entry.paste(text);
+        }
         let copy = !(this._copy == null) && this._copy.matches(text) ? this._copy : null;
         if ((copy != null && copy.consumed === true)) return false;
         let grid = copy == null ? TsvCodec$parse(text) : copy.inputs;

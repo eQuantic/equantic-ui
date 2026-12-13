@@ -256,6 +256,24 @@ describe('a formula written with help, through the door', () => {
     expect(sheet.entry.signatureHelp.activeParameter, 'the comma moved the hint to the second argument').toBe(1);
   });
 
+  it('leaves Point mode when a paste brings text, and the next arrow moves from where it left the caret', () => {
+    const { sheet, node } = formulaSheet('B1');
+    input(node, '=');
+    key(node, 'ArrowDown');
+    expect(sheet.entry.document.text).toBe('=B2');
+    expect(sheet.editMode).toBe('point');
+
+    const paste = new Event('paste', { cancelable: true }) as ClipboardEvent;
+    Object.defineProperty(paste, 'clipboardData', { value: { getData: () => '*2' } });
+    on(node)['paste'](paste);
+
+    expect(sheet.entry.document.text).toBe('=B2*2');
+    expect(sheet.editMode).toBe('enter');
+    expect(sheet.pointed).toBeNull();
+    key(node, 'ArrowDown');
+    expect(sheet.document.getCell(new CellRef(0, 1)), 'the arrow committed what was typed, and rewrote no reference').toBe('=B2*2');
+  });
+
   it("claims the list's arrows while a list of one name shows, so the textarea's caret stays with the model's", async () => {
     vi.useFakeTimers();
     const { sheet, node } = formulaSheet('D5');
