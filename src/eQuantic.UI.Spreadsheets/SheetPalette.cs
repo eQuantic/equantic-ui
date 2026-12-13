@@ -37,7 +37,7 @@ internal readonly record struct SheetPalette(
         var slot = theme.Sheet;
         return new SheetPalette(
             // The tones a formula's references are drawn in, the slot's or derived from the data series so that the
-            // text reads against the cell (#989): the browser reads the list the server resolved.
+            // text reads against the cell (#989), on every target by the same arithmetic.
             SheetTheme.ReferencesOf(theme),
             slot?.Gridline ?? theme.Border,
             slot?.HeaderBackground ?? theme.SurfaceSubtle,

@@ -178,31 +178,35 @@ public class ThemeSlotsTests
     }
 
     /// <summary>
-    /// The spreadsheet's slot crosses for every theme, carrying the tones a formula's references are drawn in as the C#
-    /// resolved them, tone by tone and leg by leg (#989): the browser computes none. A theme that names no sheet colour
-    /// crosses the tones alone, so its other members read as their defaults there as here.
+    /// A theme that names no spreadsheet slot crosses none, so the browser's <c>theme.sheet</c> is null as the C#
+    /// <c>theme.Sheet</c> is, and it derives the tones a formula's references are drawn in (#989). A theme that names them
+    /// crosses them as it named them, tone by tone and leg by leg.
     /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void TheSheetSlot_CrossesForEveryTheme_WithTheTonesTheCSharpResolved(bool material)
+    public void TheSheetSlot_IsTheThemes_NotOneTheServerResolved(bool material)
     {
         IAppTheme theme = material ? MaterialTheme.Instance : Photon;
-        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(theme));
-        var sheet = json.RootElement.GetProperty("sheet");
+        theme.Sheet.Should().BeNull("the shipped themes name no spreadsheet slot");
+        using (var bare = JsonDocument.Parse(ThemeBridge.SerializeJson(theme)))
+            bare.RootElement.TryGetProperty("sheet", out _).Should().BeFalse("a theme with no slot crosses none");
 
-        sheet.EnumerateObject().Select(member => member.Name).Should().Equal(["references"],
-            "a theme with no sheet slot crosses the tones alone, and every other member reads as its default");
-        var expected = SheetTheme.ReferencesOf(theme);
-        var written = sheet.GetProperty("references").EnumerateArray().ToList();
-        written.Should().HaveCount(expected.Count);
-        for (var i = 0; i < expected.Count; i++)
+        var named = new ColorToken[]
         {
-            Leg(written[i], 0).Should().Be(expected[i].Light, $"tone {i}'s light leg");
-            Leg(written[i], 1).Should().Be(expected[i].Dark, $"tone {i}'s dark leg");
+            new(Color.FromRgb(1, 2, 3), Color.FromRgb(4, 5, 6)),
+            new ColorToken(Color.FromRgb(7, 8, 9)).WithMore(Color.FromRgb(10, 11, 12), Color.FromRgb(13, 14, 15)),
+        };
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(new SheetSlotTheme(theme, new SheetTheme { References = named })));
+        var written = json.RootElement.GetProperty("sheet").GetProperty("references").EnumerateArray().ToList();
+        written.Should().HaveCount(named.Length);
+        for (var i = 0; i < named.Length; i++)
+        {
+            Leg(written[i], 0).Should().Be(named[i].Light, $"tone {i}'s light leg");
+            Leg(written[i], 1).Should().Be(named[i].Dark, $"tone {i}'s dark leg");
             var legs = written[i].GetArrayLength();
-            (legs == 4 ? Leg(written[i], 2) : expected[i].Light).Should().Be(expected[i].MoreLight, $"tone {i}'s more-light leg");
-            (legs == 4 ? Leg(written[i], 3) : expected[i].Dark).Should().Be(expected[i].MoreDark, $"tone {i}'s more-dark leg");
+            (legs == 4 ? Leg(written[i], 2) : named[i].Light).Should().Be(named[i].MoreLight, $"tone {i}'s more-light leg");
+            (legs == 4 ? Leg(written[i], 3) : named[i].Dark).Should().Be(named[i].MoreDark, $"tone {i}'s more-dark leg");
         }
     }
 

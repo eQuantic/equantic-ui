@@ -77,7 +77,7 @@ public sealed record SheetTheme
     /// The tones <paramref name="theme"/>'s formula references are drawn in: its slot's <see cref="References"/> when it
     /// names them, else each hue of its data series with only its lightness moved until it reads at 4.5:1 against the
     /// cell (<see cref="ReferenceTones.Derive"/>), the slot's <see cref="CellBackground"/> or the theme's surface. The
-    /// browser computes none: the theme's JSON carries the list this answers.
+    /// browser derives them too, by the same arithmetic.
     /// </summary>
     public static IReadOnlyList<ColorToken> ReferencesOf(IAppTheme theme) =>
         theme.Sheet?.References

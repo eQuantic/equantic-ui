@@ -10,12 +10,12 @@ namespace eQuantic.UI.Primitives;
 /// that lightness, the chroma is the largest that fits. A hue that already reads is kept as it is. These are the
 /// sheet's own tones, never series colours, so a series colour never colours text.
 /// <para>
-/// Computed once, on the server or the native host, leg by leg: the browser draws the list the theme's JSON carries.
-/// So the arithmetic never crosses, and the compiler refuses a component that names it (EQ2010), where a page that
-/// called it would build and fail in the browser for want of an export.
+/// Derived on every target that draws a sheet, by the same arithmetic: the browser's twin (<c>reference-tones.ts</c>) is
+/// held to the 8-bit colour of every leg this answers, over the shipped themes and a sweep of hues
+/// (<c>ReferenceTonesTwinTests</c>). A theme built in the browser, a <c>Theme</c> section's, carries no list a server
+/// resolved, and Photon derives the tones for the same theme, so each target derives them for itself.
 /// </para>
 /// </summary>
-[ServerOnly]
 public static class ReferenceTones
 {
     /// <summary>The contrast a reference's text reaches against its cell: WCAG 2's AA for body text.</summary>

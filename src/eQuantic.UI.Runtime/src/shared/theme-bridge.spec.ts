@@ -114,24 +114,25 @@ describe('theme bridge: a distinct theme materializes to distinct values', () =>
     expect(materializeTheme(base).monoFamily).toBeUndefined();
   });
 
-  it("carries the sheet's slot with the members it names, and the reference tones for every theme", () => {
+  it("carries the sheet's slot with the members it names, and none for a theme that names none", () => {
     const data = photonData as unknown as ThemeData;
-    // Photon names no sheet colour, and the server still writes the tones it derived for it (#989).
+    // Photon names no sheet colour, so its theme has no slot, as C# `PhotonTheme.Instance.Sheet` is null: the tones a
+    // formula's references are drawn in are derived in the browser from its series (#989).
     const photon = materializeTheme(data);
-    expect(photon.sheet).not.toBeNull();
-    expect(photon.sheet!.gridline).toBeNull();
-    expect(photon.sheet!.references).toHaveLength(8);
-    expect(photon.sheet!.references).toEqual(photonTheme.sheet!.references);
+    expect(data.sheet).toBeUndefined();
+    expect(photon.sheet ?? null).toBeNull();
+    expect(photonTheme.sheet ?? null).toBeNull();
     const gridline = [
       [18, 52, 86, 1],
       [101, 67, 33, 1],
     ] as const;
-    const slotted = materializeTheme({ ...data, sheet: { ...data.sheet, gridline } } as unknown as ThemeData);
+    const slotted = materializeTheme({ ...data, sheet: { gridline } } as unknown as ThemeData);
     expect(slotted.sheet!.gridline!.light).toEqual({ r: 18, g: 52, b: 86, a: 1 });
     expect(slotted.sheet!.headerText).toBeNull();
+    expect(slotted.sheet!.references).toBeNull();
   });
 
-  it('reads every other sheet colour as its default when the theme names only the tones', () => {
+  it('reads every sheet colour as its default for a theme that names no slot', () => {
     const theme = materializeTheme(photonData as unknown as ThemeData);
     const palette = SheetPalette.of(theme);
     expect(palette.gridline).toEqual(theme.border);
@@ -139,14 +140,23 @@ describe('theme bridge: a distinct theme materializes to distinct values', () =>
     expect(palette.cellBackground).toEqual(theme.surface);
     expect(palette.cellText).toEqual(theme.textPrimary);
     expect(palette.activeOutline).toEqual(theme.focusRing);
-    expect(palette.references).toEqual(theme.sheet!.references);
+    expect(palette.references).toEqual(SheetTheme.referencesOf(theme));
   });
 
-  it("draws the server's tones, light leg #a16c00 for Photon's yellow, and refuses a theme without them", () => {
+  it("derives the tones of Photon's yellow, light leg #a16c00, and takes the ones a theme's slot names", () => {
     const theme = materializeTheme(photonData as unknown as ThemeData);
     expect(SheetTheme.referencesOf(theme)[3].light).toEqual({ r: 0xa1, g: 0x6c, b: 0x00, a: 255 });
     expect(SheetTheme.referencesOf(theme)[3].dark).toEqual({ r: 0xc9, g: 0x85, b: 0x00, a: 255 });
-    expect(() => SheetTheme.referencesOf({ ...theme, sheet: null } as AppTheme)).toThrow(/no reference tones/);
+    // The slot's own list is taken as it is, as C# `SheetTheme.ReferencesOf` takes it.
+    const named = [
+      [
+        [1, 2, 3, 255],
+        [4, 5, 6, 255],
+      ],
+    ];
+    const slotted = materializeTheme({ ...photonData, sheet: { references: named } } as unknown as ThemeData);
+    expect(SheetTheme.referencesOf(slotted)).toHaveLength(1);
+    expect(SheetTheme.referencesOf(slotted)[0].dark).toEqual({ r: 4, g: 5, b: 6, a: 255 });
   });
 
   // The document's two members a theme need not answer (#1038): the text face beside the code face,

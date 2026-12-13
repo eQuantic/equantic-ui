@@ -7,6 +7,7 @@
 
 import type { AppTheme, ColorToken } from './value-types';
 import { hashesByValue } from '../utils/hash';
+import { ReferenceTones } from './reference-tones';
 
 export class SheetTheme {
   gridline: ColorToken | null = null;
@@ -26,7 +27,7 @@ export class SheetTheme {
   headerWholeText: ColorToken | null = null;
   dimmedRangeFill: ColorToken | null = null;
   dimmedOutline: ColorToken | null = null;
-  /** The tones a formula's references are drawn in (C# `SheetTheme.References`), as the server resolved them. */
+  /** The tones a formula's references are drawn in (C# `SheetTheme.References`), when the theme names them. */
   references: readonly ColorToken[] | null = null;
 
   constructor(config?: Partial<SheetTheme>) {
@@ -34,20 +35,14 @@ export class SheetTheme {
   }
 
   /**
-   * The twin of C# `SheetTheme.ReferencesOf`: the tones the theme's formula references are drawn in, which the
-   * server resolved (its own, or the ones derived from its data series) and the bridge writes for every theme (#989).
-   * The browser derives no colour, so a theme that crossed without them is refused here, loudly, rather than drawn
-   * in tones no contrast check ever read.
+   * The twin of C# `SheetTheme.ReferencesOf`: the tones the theme's formula references are drawn in, its slot's
+   * `references` when it names them, else each hue of its data series with only its lightness moved until it reads at
+   * 4.5:1 against the cell (`ReferenceTones.derive`), the slot's `cellBackground` or the theme's surface (#989). A theme
+   * built in the browser, a `Theme` section's, carries no list a server resolved, and derives them as Photon does for the
+   * same theme.
    */
   static referencesOf(theme: AppTheme): readonly ColorToken[] {
-    const references = theme.sheet?.references;
-    if (!references) {
-      throw new Error(
-        "The theme carries no reference tones: the server's ThemeBridge writes sheet.references for every theme, " +
-          'and the browser derives none.',
-      );
-    }
-    return references;
+    return theme.sheet?.references ?? ReferenceTones.derive(theme.data.series, theme.sheet?.cellBackground ?? theme.surface);
   }
 }
 

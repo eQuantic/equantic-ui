@@ -191,23 +191,15 @@ public static class ThemeBridge
     }
 
     /// <summary>Every slot the theme answers, by the name the browser reads it under: each member of
-    /// <see cref="IAppTheme"/> whose type is a slot record, in declaration order. The spreadsheet's is answered for
-    /// every theme (<see cref="SheetSlot"/>).</summary>
+    /// <see cref="IAppTheme"/> whose type is a slot record, in declaration order. A theme that names no spreadsheet slot
+    /// crosses none, as it names none: the browser derives the tones a formula's references are drawn in from the theme's
+    /// series, as Photon does (<see cref="ReferenceTones"/>), so the slot is the theme's own and not one the server
+    /// resolved.</summary>
     internal static IEnumerable<(string Name, object Slot)> Slots(IAppTheme theme) =>
         SlotProperties()
-            .Select(property => (Camel(property.Name),
-                property.PropertyType == typeof(SheetTheme) ? SheetSlot(theme) : property.GetValue(theme)))
+            .Select(property => (Camel(property.Name), property.GetValue(theme)))
             .Where(slot => slot.Item2 is not null)
             .Select(slot => (slot.Item1, slot.Item2!));
-
-    /// <summary>
-    /// The spreadsheet's slot as the browser reads it, for every theme: the members the theme names, and the tones a
-    /// formula's references are drawn in RESOLVED (<see cref="SheetTheme.ReferencesOf"/>), its own or the ones derived
-    /// from its data series (#989). The browser computes no colour, so the list crosses even for a theme with no slot,
-    /// whose other members stay absent and read as their defaults.
-    /// </summary>
-    private static SheetTheme SheetSlot(IAppTheme theme) =>
-        (theme.Sheet ?? new SheetTheme()) with { References = SheetTheme.ReferencesOf(theme) };
 
     /// <summary>The members of <see cref="IAppTheme"/> that are slots: a record of the vocabulary named
     /// for what it styles (<c>ButtonTheme</c>, <c>SheetTheme</c>…).</summary>
