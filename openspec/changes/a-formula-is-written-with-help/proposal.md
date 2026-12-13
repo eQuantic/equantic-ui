@@ -34,7 +34,7 @@ this in the browser and in a Photon window.
   separator and marks the one the caret is in. The list and the hint are the code editor's own, drawn over the grid
   under the cell, or under the formula bar when it holds the caret, and the door the keyboard is in names the list
   for a reader.
-- **Breaks (preview; none an app meets).** `ISheetEntryAssist`, declared by PR 1 and never shipped, loses `Language`
+- **Breaks (preview; none an app meets).** `ISheetEntryAssist`, which shipped in 0.3.0-preview.1, loses `Language`
   (nothing reads it) and `References`' `cell` parameter, and its `ReferenceSlot` and `CycleAnchor` take the entry's
   `CodePosition` and `CodeRange`. Migration line, for an app that implemented its own assist (none known): drop
   `Language` and `cell`, and read the caret and the selection as code positions.
