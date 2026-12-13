@@ -256,6 +256,19 @@ describe('a formula written with help, through the door', () => {
     expect(sheet.entry.signatureHelp.activeParameter, 'the comma moved the hint to the second argument').toBe(1);
   });
 
+  it("claims the list's arrows while a list of one name shows, so the textarea's caret stays with the model's", async () => {
+    vi.useFakeTimers();
+    const { sheet, node } = formulaSheet('D5');
+    for (const typed of '=su') input(node, typed);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sheet.entry.completion.items.length, 'the spec\'s catalogue holds one name that starts so').toBe(1);
+
+    for (const name of ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'])
+      expect(key(node, name).defaultPrevented, `${name} is the list's, though it has nowhere to move`).toBe(true);
+    expect(sheet.entry.document.text).toBe('=su');
+    expect(sheet.editing).toBe(true);
+  });
+
   it("keeps a reference's tone through a composition inside the formula's text", () => {
     const { sheet, node } = formulaSheet('A2');
     input(node, '=');

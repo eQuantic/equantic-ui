@@ -680,4 +680,25 @@ public class SheetFormulaEditingTests : IDisposable
 
         sheet.Entry.Completion.IsOpen.Should().BeFalse();
     }
+
+    // ---- the list's keys are claimed while it shows ------------------------------------------------------
+
+    [Theory]
+    [InlineData("ArrowDown")]
+    [InlineData("ArrowUp")]
+    [InlineData("PageDown")]
+    [InlineData("PageUp")]
+    public void WithOneItemInTheList_ItsKeysAreStillClaimed(string key)
+    {
+        var sheet = Sheet("D5");
+        Type(sheet, "=AV");
+        sheet.Entry.Completion.IsOpen.Should().BeTrue();
+        sheet.Entry.Completion.Items.Should().HaveCount(1, "AVERAGE is the one name that starts so");
+
+        Key(sheet, key).Should().BeTrue("the list shows, so its keys are its own and the host keeps its caret");
+
+        sheet.Editing.Should().BeTrue();
+        Text(sheet).Should().Be("=AV");
+        sheet.ActiveCell.Should().Be(At("D5"));
+    }
 }
