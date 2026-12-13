@@ -11,8 +11,11 @@ namespace eQuantic.UI.Primitives;
 /// sheet's own tones, never series colours, so a series colour never colours text.
 /// <para>
 /// Computed once, on the server or the native host, leg by leg: the browser draws the list the theme's JSON carries.
+/// So the arithmetic never crosses, and the compiler refuses a component that names it (EQ2010), where a page that
+/// called it would build and fail in the browser for want of an export.
 /// </para>
 /// </summary>
+[ServerOnly]
 public static class ReferenceTones
 {
     /// <summary>The contrast a reference's text reaches against its cell: WCAG 2's AA for body text.</summary>
