@@ -1062,21 +1062,23 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
       const keyed = textControlOf(anchor) ?? anchor;
       keyed.attributes['aria-haspopup'] =
         panelRole === 'listbox' ? 'listbox' : panelRole === 'dialog' ? 'dialog' : 'menu';
-      if (panelRole === 'listbox') keyed.attributes['role'] = 'combobox';
+      // A textarea stays the textbox it is: HTML allows it no other role, so neither the combobox role nor the
+      // aria-expanded only a combobox takes. The list it controls and the option it points at say one is showing, as
+      // a code surface's own options make its door say (C# twin).
+      const textarea = keyed.tag === 'textarea';
+      if (panelRole === 'listbox' && !textarea) keyed.attributes['role'] = 'combobox';
       // A text control has no Pressable to say whether its list shows, so it says so here (C# twin).
-      if (panelRole === 'listbox' && keyed !== anchor) keyed.attributes['aria-expanded'] = node.open === true ? 'true' : 'false';
+      if (panelRole === 'listbox' && keyed !== anchor && !textarea)
+        keyed.attributes['aria-expanded'] = node.open === true ? 'true' : 'false';
       if (node.open === true) {
         keyed.attributes['aria-controls'] = panelId;
         const active = node.activeIndex ?? -1;
         if (active >= 0) keyed.attributes['aria-activedescendant'] = `${panelId}-${active}`;
       }
-      // A code surface's door made the combobox (a formula bar's field, whose list stands outside its clip, #989): one
-      // line while it is one, and, while its list shows, a field that completes from it, as the surface's own options
-      // make its door say (C# twin).
-      if (panelRole === 'listbox' && keyed !== anchor && keyed.attributes['class'] === 'eq-code-input') {
-        delete keyed.attributes['aria-multiline'];
-        if (node.open === true) keyed.attributes['aria-autocomplete'] = 'list';
-      }
+      // A code surface's door a listbox hangs from (a formula bar's field, whose list stands outside its clip, #989):
+      // while its list shows, a field that completes from it (C# twin).
+      if (panelRole === 'listbox' && keyed !== anchor && keyed.attributes['class'] === 'eq-code-input' && node.open === true)
+        keyed.attributes['aria-autocomplete'] = 'list';
     }
     host.children.push(anchor);
   }

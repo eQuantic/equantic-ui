@@ -220,10 +220,12 @@ describe('a listbox anchored around a code surface (#989, C# cross-pin)', () => 
 
   /**
    * A formula bar's field is a code surface whose list stands outside its clip, the panel of an anchored listbox
-   * around it: the surface's door, a textarea, is the combobox. It names the panel and points at the active option
-   * while the list shows, says it completes from it, and is one line while it is a combobox.
+   * around it. The surface's door is a textarea, which HTML allows no role but the textbox it is, so it never takes the
+   * combobox role nor the aria-expanded only a combobox takes (axe's aria-allowed-role failed the page on it, #989): it
+   * names the panel and points at the active option while the list shows, and says it completes from it, as a code
+   * surface's own options make its door say.
    */
-  it('makes the code door the combobox, completing from the list, one line', () => {
+  it('keeps the code door a textbox that completes from the list', () => {
     const field = {
       nodeKind: 'codeSurface',
       child: { nodeKind: 'text', content: '=co', role: 'bodyM' },
@@ -238,13 +240,13 @@ describe('a listbox anchored around a code surface (#989, C# cross-pin)', () => 
       ) as unknown as Lowered,
     );
     const door = open.find((node) => node.tag === 'textarea')!;
-    expect(door.attributes['role']).toBe('combobox');
+    expect(door.attributes['role']).toBeUndefined();
     expect(door.attributes['aria-haspopup']).toBe('listbox');
-    expect(door.attributes['aria-expanded']).toBe('true');
+    expect(door.attributes['aria-expanded']).toBeUndefined();
     expect(door.attributes['aria-controls']).toMatch(/^eq-panel-/);
     expect(door.attributes['aria-activedescendant']).toBe(`${door.attributes['aria-controls']}-0`);
     expect(door.attributes['aria-autocomplete']).toBe('list');
-    expect(door.attributes['aria-multiline']).toBeUndefined();
+    expect(door.attributes['aria-multiline']).toBe('true');
 
     const closed = all(
       lowerVisualNode(
@@ -252,9 +254,10 @@ describe('a listbox anchored around a code surface (#989, C# cross-pin)', () => 
         ctx,
       ) as unknown as Lowered,
     ).find((node) => node.tag === 'textarea')!;
-    expect(closed.attributes['aria-expanded']).toBe('false');
+    expect(closed.attributes['role']).toBeUndefined();
+    expect(closed.attributes['aria-expanded']).toBeUndefined();
+    expect(closed.attributes['aria-controls']).toBeUndefined();
     expect(closed.attributes['aria-autocomplete']).toBeUndefined();
-    expect(closed.attributes['aria-multiline']).toBeUndefined();
   });
 
   it('leaves a code surface no listbox hangs from a multiline textbox', () => {

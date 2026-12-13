@@ -48941,14 +48941,13 @@
                             {
                               "tag": "textarea",
                               "attrs": {
-                                "aria-expanded": "false",
                                 "aria-haspopup": "listbox",
                                 "aria-label": "Formula bar",
+                                "aria-multiline": "true",
                                 "autocapitalize": "off",
                                 "autocomplete": "off",
                                 "autocorrect": "off",
                                 "class": "eq-code-input",
-                                "role": "combobox",
                                 "spellcheck": "false",
                                 "style": "left:0;top:0;"
                               },

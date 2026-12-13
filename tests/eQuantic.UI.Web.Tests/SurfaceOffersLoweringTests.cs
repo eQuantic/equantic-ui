@@ -10,7 +10,7 @@ namespace eQuantic.UI.Web.Tests;
 /// The C# web producer's half of what a formula written with help needs from the realizers (#989, 7d; its TypeScript
 /// twin is in <c>anchored.spec.ts</c> and <c>sheet-surface-web.spec.ts</c>): a sheet surface's options and notes lowered
 /// as a code surface's are, its door naming the list and pointing at its highlighted option, and a code surface a
-/// listbox hangs from (a formula bar's field, whose list stands outside its clip) the combobox that completes from it.
+/// listbox hangs from (a formula bar's field, whose list stands outside its clip) a textbox that completes from it.
 /// </summary>
 public class SurfaceOffersLoweringTests
 {
@@ -63,8 +63,13 @@ public class SurfaceOffersLoweringTests
         door.Attributes.Should().NotContainKey("aria-controls");
     }
 
+    /// <summary>
+    /// A formula bar's door is a textarea, which HTML allows no role but the textbox it is: it never takes the combobox
+    /// role nor the aria-expanded only a combobox takes (axe's aria-allowed-role failed the page on it), and names the
+    /// list, points at its option and says it completes from it, as a code surface's own options make its door say.
+    /// </summary>
     [Fact]
-    public void ACodeSurfaceAListboxHangsFrom_IsTheComboboxThatCompletesFromIt_OneLine()
+    public void ACodeSurfaceAListboxHangsFrom_StaysATextboxThatCompletesFromIt()
     {
         var field = new CodeSurface(new Box(), new CodeEditorController("=co")) { Label = "Formula bar" };
         var open = Walk(Render(new Anchored(field, Options())
@@ -74,18 +79,19 @@ public class SurfaceOffersLoweringTests
             ActiveIndex = 0,
         })).Single(node => node.Tag == "textarea");
 
-        open.Attributes.GetValueOrDefault("role").Should().Be("combobox");
+        open.Attributes.Should().NotContainKey("role");
         open.Attributes.GetValueOrDefault("aria-haspopup").Should().Be("listbox");
-        open.Attributes.GetValueOrDefault("aria-expanded").Should().Be("true");
+        open.Attributes.Should().NotContainKey("aria-expanded");
         open.Attributes.GetValueOrDefault("aria-activedescendant").Should().Be(open.Attributes["aria-controls"] + "-0");
         open.Attributes.GetValueOrDefault("aria-autocomplete").Should().Be("list");
-        open.Attributes.Should().NotContainKey("aria-multiline");
+        open.Attributes.GetValueOrDefault("aria-multiline").Should().Be("true");
 
         var closed = Walk(Render(new Anchored(new CodeSurface(new Box(), new CodeEditorController("=")) { Label = "Formula bar" },
             Options()) { Open = false, PanelRole = AnchorPanelRole.Listbox })).Single(node => node.Tag == "textarea");
-        closed.Attributes.GetValueOrDefault("aria-expanded").Should().Be("false");
+        closed.Attributes.Should().NotContainKey("role");
+        closed.Attributes.Should().NotContainKey("aria-expanded");
+        closed.Attributes.Should().NotContainKey("aria-controls");
         closed.Attributes.Should().NotContainKey("aria-autocomplete");
-        closed.Attributes.Should().NotContainKey("aria-multiline");
     }
 
     [Fact]
