@@ -434,6 +434,7 @@ public class SheetFormulaEditingTests : IDisposable
         foreach (var character in "=SUM(") sheet.FormulaBar.HandleText(character.ToString());
         sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue();
 
+        ((ISheetSurfaceModel)sheet).PressBegins();
         sheet.FormulaBar.FocusChanged(false);
         Press(sheet, Center("C3"));
 
@@ -467,26 +468,41 @@ public class SheetFormulaEditingTests : IDisposable
         sheet.Editing.Should().BeTrue("leaving the bar keeps the entry open");
     }
 
-    /// <summary>What the bar held through the blur is for the press that follows it and no other: any other input is the
-    /// next thing the person did, and a press that points much later is not the one the blur belonged to (#989).</summary>
+    /// <summary>What the sheet remembered of the bar's hint when a press began is for that press and no other: once it is over, a
+    /// later press that points, after the keyboard left the bar for another reason, brings nothing back (#989).</summary>
     [Fact]
-    public void AHintAPressWouldKeep_IsForgottenByAnyOtherInput()
+    public void WhatAPressRemembered_EndsWithThePress()
     {
-        var typed = Sheet("B1");
-        foreach (var character in "=SUM(") typed.FormulaBar.HandleText(character.ToString());
-        typed.FormulaBar.FocusChanged(false);
-        typed.FormulaBar.HandleText("+");
-        Press(typed, Center("C3"));
-        Text(typed).Should().Be("=SUM(+C3", "the press still points");
-        typed.Entry.SignatureHelp.IsOpen.Should().BeFalse("something was typed between the blur and the press");
+        var sheet = Sheet("B1");
+        foreach (var character in "=SUM(") sheet.FormulaBar.HandleText(character.ToString());
+        ((ISheetSurfaceModel)sheet).PressBegins();
+        sheet.FormulaBar.FocusChanged(false);
+        Press(sheet, Center("C3"));
+        sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue("the press pointed into the call");
 
-        var returned = Sheet("B1");
-        foreach (var character in "=SUM(") returned.FormulaBar.HandleText(character.ToString());
-        returned.FormulaBar.FocusChanged(false);
-        returned.FormulaBar.FocusChanged(true);
-        Press(returned, Center("C3"));
-        Text(returned).Should().Be("=SUM(C3");
-        returned.Entry.SignatureHelp.IsOpen.Should().BeFalse("the bar had the keyboard back before the press");
+        sheet.FormulaBar.HandleText(",");
+        sheet.FormulaBar.FocusChanged(false);
+        Press(sheet, Center("D4"));
+
+        Text(sheet).Should().Be("=SUM(C3,D4", "the second press points too");
+        sheet.Entry.SignatureHelp.IsOpen.Should().BeFalse("the keyboard left the bar for another reason, and the first press is over");
+    }
+
+    /// <summary>The keyboard left the bar for something that is no press of the grid (a page's field, another window), and a
+    /// press on the grid points a reference into the call later: the hint stays closed, as the cell's does, and no press
+    /// the blur did not belong to brings it back (#989).</summary>
+    [Fact]
+    public void ABlurNoPressOfTheGridCaused_ClosesTheHintForGood_ThoughALaterPressPoints()
+    {
+        var sheet = Sheet("B1");
+        foreach (var character in "=SUM(") sheet.FormulaBar.HandleText(character.ToString());
+        sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue();
+
+        sheet.FormulaBar.FocusChanged(false);
+        Press(sheet, Center("C3"));
+
+        Text(sheet).Should().Be("=SUM(C3", "the press still points");
+        sheet.Entry.SignatureHelp.IsOpen.Should().BeFalse("the keyboard left the bar for another reason than this press");
     }
 
     // ---- F4 ---------------------------------------------------------------------------------------

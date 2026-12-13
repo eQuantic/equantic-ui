@@ -67,7 +67,7 @@ export class SheetController {
         this._pointFocus = CellRef.$zero();
         this._pointBand = null;
         this._pointing = false;
-        this._hintHeld = false;
+        this._hintAtPress = false;
         this.now = () => $eq.time.dateTime.now();
         this._copy = null;
         this.fillSource = null;
@@ -97,7 +97,6 @@ export class SheetController {
         $eq.collections.add(this.entry.signatureHelp.providers, new SheetEntrySignatures(this.document));
         this.entry.completion.changed = $eq.delegates.combine(this.entry.completion.changed, $eq.delegates.bound(this, this.refresh));
         this.entry.signatureHelp.changed = $eq.delegates.combine(this.entry.signatureHelp.changed, $eq.delegates.bound(this, this.refresh));
-        this.entry.selectionChanged = $eq.delegates.combine(this.entry.selectionChanged, (_) => this._hintHeld = false);
         this.formulaBar = new SheetFormulaBar(this);
         this.nameBox = new SheetNameBox(this);
     }
@@ -138,7 +137,7 @@ export class SheetController {
     _pointFocus!: CellRef;
     _pointBand!: $SheetAxisValue | null;
     _pointing!: boolean;
-    _hintHeld!: boolean;
+    _hintAtPress!: boolean;
     now!: () => DateTime;
     _copy!: SheetCopy | null;
     fillSource!: SheetRange | null;
@@ -834,12 +833,12 @@ export class SheetController {
         return this.assisted && (this.editMode === 'point' || !(this.pointSlot() == null));
     }
 
-    holdHint(held: boolean) {
-        return this._hintHeld = held;
+    pressBegins() {
+        return this._hintAtPress = this.entryView === 'formulaBar' && this.entry.signatureHelp.isOpen;
     }
 
     pointByPress(band: $SheetAxisValue | null, cell: CellRef, stretch: boolean) {
-        let resume = this._hintHeld;
+        let resume = this._hintAtPress;
         if (this.editMode !== 'point' || this._pointSpan == null) {
             this.startPoint($eq.nullable.value(this.pointSlot()!), cell, cell, band);
         } else {
@@ -1425,6 +1424,12 @@ export class SheetController {
     }
 
     handlePointer(phase: $PointerPhaseValue, position: Point, modifiers: number, clicks: number, kind: $PointerKindValue) {
+        let changed = this.pointerAt(phase, position, modifiers, clicks, kind);
+        if ((phase === 'up' || phase === 'cancel')) this._hintAtPress = false;
+        return changed;
+    }
+
+    pointerAt(phase: $PointerPhaseValue, position: Point, modifiers: number, clicks: number, kind: $PointerKindValue) {
         switch (phase) {
             case 'down':
                 {

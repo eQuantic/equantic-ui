@@ -3024,6 +3024,8 @@ public sealed partial class PhotonHost
                 return true;
             }
             if (!Covers(sheetRegions, i, sheetRegions[i].Visible ?? sheetRegions[i].Bounds, point)) continue;
+            // The sheet is told before the keyboard moves to it, which blurs the field that held it (the formula bar's).
+            sheetRegions[i].Surface.Model.PressBegins();
             BeginSheetEditing(sheetRegions[i].Element, sheetRegions[i].Surface);
             var claimed = sheetRegions[i].Surface.Model.HandlePointer(PointerPhase.Down,
                 ToLocal(sheetRegions, i, sheetRegions[i].Bounds, point), modifiers, clickCount, kind);
