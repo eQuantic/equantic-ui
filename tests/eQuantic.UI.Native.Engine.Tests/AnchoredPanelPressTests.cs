@@ -214,6 +214,39 @@ public class AnchoredPanelPressTests
         probe.Pressed.Should().BeEmpty();
     }
 
+    /// <summary>
+    /// A small pressable of the panel keeps a target beyond its drawn box, and a press in that margin is its own, though a
+    /// smaller control of the page lies under the margin: the page's control is hidden by the panel, and takes no part in
+    /// who the press lands on (#989).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ThePanelsSmallPressable_KeepsItsSlop_OverAControlOfThePageUnderIt(bool dismissable)
+    {
+        var probe = new Probe();
+        Pressable Small(string name, float size) => new(new Box(new BoxStyle { Width = size, Height = size }), () => probe.Pressed.Add(name));
+        // Where the panel's pressable stands, with nothing under it to move it.
+        Open(probe, dismissable, new Box(new BoxStyle { Width = 10, Height = 10 }), Small("panel", 20), out var bare);
+        var button = bare.HitRegions.Last(region => region.Node.Label != "Dismiss");
+        button.Bounds.Right.Should().BeGreaterThan(button.Drawn.Right, "the button keeps a target beyond its box");
+        var at = new Point((button.Drawn.Right + button.Bounds.Right) / 2, button.Drawn.Y + button.Drawn.Height / 2);
+
+        // A control of the page smaller than the button, drawn where the point is, under the panel.
+        var under = new Box(new BoxStyle { Padding = new EdgeInsets(at.X - 2, at.Y - 2 - 40, 0, 0) }, Small("page", 4));
+        var host = Open(probe, dismissable, under, Small("panel", 20), out var frame);
+        var page = frame.HitRegions.First(region => region.Node.Label != "Dismiss");
+        page.Drawn.Contains(at).Should().BeTrue("the page's small control is drawn at the point");
+        frame.HitRegions.Last(region => region.Node.Label != "Dismiss").Drawn.Contains(at)
+            .Should().BeFalse("the point is in the panel button's margin, outside its drawn box");
+
+        host.CursorAt(at.X, at.Y).Should().Be(CursorShape.Pointer, "the margin is the panel button's");
+        Click(host, at);
+
+        probe.Pressed.Should().Equal("panel");
+        probe.Dismissed.Should().Be(0);
+    }
+
     /// <summary>A press outside the panel is still the page's, and the scrim's where there is one.</summary>
     [Theory]
     [InlineData(false)]

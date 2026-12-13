@@ -3499,13 +3499,15 @@ public sealed partial class PhotonHost
         var drawn = -1;
         for (var i = regions.Count - 1; i >= 0; i--)
         {
-            if (!Covers(regions, i, regions[i].Drawn, point, drawn: true)) continue;
+            // What an anchored panel stands over is hidden by it, and takes no part in who the point lands on: its slop
+            // never beats a control of the panel's, nor does its box (#989).
+            if (!Covers(regions, i, regions[i].Drawn, point, drawn: true) || CoveredByPanel(i, point, out _)) continue;
             drawn = i;
             break;
         }
         for (var i = regions.Count - 1; i > drawn; i--)
         {
-            if (!Covers(regions, i, regions[i].Bounds, point)) continue;
+            if (!Covers(regions, i, regions[i].Bounds, point) || CoveredByPanel(i, point, out _)) continue;
             if (drawn < 0 || StandsInside(regions, i, drawn)) return i;
         }
         return drawn;
