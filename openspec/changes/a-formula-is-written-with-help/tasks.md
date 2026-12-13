@@ -144,8 +144,11 @@ run through the host's lock wrapper, one at a time.
       `APointedRangeIsDashed` (C20, `=`, ↓, Shift+↓, Shift+→), `TheListAndTheHintOverTheGrid` (`=SUM(1,2,3,` and `=co` in
       the cell) and `TheFormulaBarsListOpenOverTheGrid` (`=co` typed in the bar, the list lying over the cells); each image with an assertion beside it that the references'
       text and outlines are the derived tones and the list's rows lie outside the bar's field
-- [ ] 7.2 Chromium: the same five screens in the dashboard's `/sheet`, compared by `scripts/check-cross-target-goldens.cs`
-      with their PNGs, the bound measured on the first run and written
+- [x] 7.2 Chromium: the same five screens, written once in the dashboard (`SheetGoldens`, drawn by `/sheet-goldens`, out
+      of the navigation, set in a face whose advances are `ApproximateTextMeasurer`'s: `ApproximateFace`, pinned by
+      `ApproximateFaceFileTests`), compared by `scripts/check-cross-target-goldens.cs` with their PNGs, the glyphs
+      masked, and each text box with the box Photon laid it in (`Goldens/<scene>.text.txt`); the bounds measured on the
+      first run and written
 - [x] 7.3 Each golden looked at before it is committed; a golden changes only with a reviewed picture
 
 ## 8. Check against the real thing
