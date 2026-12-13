@@ -38,6 +38,7 @@
 // usage: dotnet run scripts/check-cross-target-goldens.cs [-- --out <dir>] [--url <base>]
 //   --url    compare a dashboard already served there instead of starting one
 //   --out    where the pictures go on a failure (default obj/cross-target-goldens)
+//   --self-check   only try the comparison on a picture it must refuse, which every run does first; no browser
 // Needs Google Chrome (EQ_CHROME names another one) and the dashboard built (dotnet build samples/DefaultUIDashboard).
 #:property PublishAot=false
 using System.Buffers.Binary;
@@ -98,12 +99,14 @@ string[] Slabs = ["azulejo-quote", "azulejo-pre-registration", "azulejo-get-star
 
 string? url = null;
 string? outDir = null;
+var selfCheckOnly = false;
 for (var i = 0; i < args.Length; i++)
 {
     switch (args[i])
     {
         case "--url" when i + 1 < args.Length: url = args[++i].TrimEnd('/'); break;
         case "--out" when i + 1 < args.Length: outDir = Path.GetFullPath(args[++i]); break;
+        case "--self-check": selfCheckOnly = true; break;
         default:
             Console.Error.WriteLine($"check-cross-target-goldens: unknown argument {args[i]}");
             return 2;
@@ -122,6 +125,21 @@ Process? server = null;
 Process? chrome = null;
 Cdp? page = null;
 var failures = new List<string>();
+
+// The comparison is tried on the picture it must refuse before it judges the browser's, since an instrument that was
+// only ever run on pictures it passes is right in every condition anyone tried and wrong in the one it exists for
+// (docs/PROVING.md, 4).
+CheckTheComparisonRefusesAScenePassedByMasking();
+if (failures.Count > 0)
+{
+    foreach (var failure in failures) Console.WriteLine($"::error::{failure}");
+    return 1;
+}
+if (selfCheckOnly)
+{
+    Console.WriteLine("The comparison refuses a scene whose every pixel is masked, and passes a picture identical to its golden.");
+    return 0;
+}
 
 try
 {
@@ -236,6 +254,15 @@ void Compare(string scene, Image web, Image golden, bool alpha, int edge, bool[]
         (diff[i], diff[i + 1], diff[i + 2], diff[i + 3]) = (shown, shown, shown, 255);
     }
 
+    // A scene with no pixel left to compare was not compared: its share beyond the tolerance is 0 / 0, which is NaN, and
+    // every comparison with NaN is false, so it would pass for any picture the browser drew. It fails, by name.
+    if (compared == 0)
+    {
+        failures.Add($"{scene}: every pixel of the {web.Width}x{web.Height} picture is masked, so nothing was compared and the "
+            + "scene proves nothing; a mask that covers the whole scene is a defect of the scene or of the mask");
+        return;
+    }
+
     var shareBeyond = beyond / (double)compared;
     var (x, y) = (worstAt % web.Width, worstAt / web.Width);
     var said = alpha
@@ -264,6 +291,28 @@ void Compare(string scene, Image web, Image golden, bool alpha, int edge, bool[]
         : $"within {tolerance}/255 at {share:P0} of pixels"
           + (big > 0 ? $", {big}/255 at {1 - bigShare:P3}" : "") + $" and {edge}/255 at any";
     failures.Add($"{measured}, where it must be {bound}. The browser's picture: {webPath}; the diff (x8): {diffPath}");
+}
+
+// A scene whose every pixel is masked has nothing to compare, and the comparison must fail it and name it, where it
+// passed it (its share beyond the tolerance was 0 / 0, which is NaN, and nothing is greater than NaN). The same
+// picture with no mask is the one it must still pass.
+void CheckTheComparisonRefusesAScenePassedByMasking()
+{
+    var picture = new Image(4, 4, new byte[4 * 4 * 4]);
+    var masked = new bool[4 * 4];
+    Array.Fill(masked, true);
+
+    Compare("self-check: a scene masked whole", picture, picture, alpha: false, edge: HeroEdge, masked);
+    var refused = failures.Count == 1 && failures[0].StartsWith("self-check: a scene masked whole:", StringComparison.Ordinal)
+        && failures[0].Contains("masked", StringComparison.Ordinal);
+    failures.Clear();
+
+    Compare("self-check: a scene drawn as its golden", picture, picture, alpha: false, edge: HeroEdge);
+    var passed = failures.Count == 0;
+    failures.Clear();
+
+    if (!refused) failures.Add("The comparison passed a scene with every pixel masked, so nothing was compared.");
+    if (!passed) failures.Add("The comparison refused a picture identical to its golden.");
 }
 
 // ---- the sheet's formula scenes -----------------------------------------------------------------
