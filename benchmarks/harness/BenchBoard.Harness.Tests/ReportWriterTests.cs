@@ -18,8 +18,8 @@ public sealed class ReportWriterTests
 
         Assert.Contains(Placeholder.Token, report);
         Assert.DoesNotContain("no data", report);
-        // The headline has a row per framework and a placeholder in each of its two figures.
-        foreach (var framework in _catalog.All) Assert.Contains($"| {framework.Name} | {Placeholder.Token} | {Placeholder.Token} |", report);
+        // The headline has a row per framework and a placeholder in each of its three figures.
+        foreach (var framework in _catalog.All) Assert.Contains($"| {framework.Name} | {Placeholder.Token} | {Placeholder.Token} | {Placeholder.Token} |", report);
     }
 
     [Fact]
@@ -35,9 +35,10 @@ public sealed class ReportWriterTests
         Assert.DoesNotContain(Placeholder.Token, report);
         Assert.DoesNotContain(Placeholder.Token, readme);
         Assert.DoesNotContain("no data", report);
-        // The figures are the sample's: the median of 66,000 bytes and of 1,500 ms, from the two counted rounds
-        // that were scaled by 1 and 2 (the warm-up, scaled by 10, and the failed round are not counted).
-        Assert.Contains("| eQuantic.UI | 96.7 KB | 2,250 ms |", readme);
+        // The figures are the sample's: the median of 66,000 bytes, of 1,500 ms to the click and of a 400 ms first
+        // paint, from the two counted rounds that were scaled by 1 and 2 (the warm-up, scaled by 10, and the failed
+        // round are not counted).
+        Assert.Contains("| eQuantic.UI | 96.7 KB | 2,250 ms | 600 ms |", readme);
         Assert.Contains("[benchmarks/REPORT.md](benchmarks/REPORT.md)", readme);
         Assert.Contains("20261231-120000-abcdef12", report);
         Assert.Contains("v0.2.0-preview.99", report);

@@ -61,6 +61,20 @@ internal readonly record struct EmitState(
     /// </summary>
     public bool UnderTransform { get; init; }
 
+    /// <summary>
+    /// The theme whose faces are in effect where the node stands (#2300): the nearest <see cref="Primitives.Theme"/>
+    /// above it, set by that node for its subtree, and the host's (<see cref="Theme"/>) where none is. A text, a run
+    /// or a field that names no face is painted in this theme's, while its role is cut by the host's. The measure
+    /// pass carried the same theme down the same tree, so a text is painted in the face it was measured in.
+    /// </summary>
+    public IAppTheme Faces
+    {
+        get => _faces ?? Theme;
+        init => _faces = value;
+    }
+
+    private readonly IAppTheme? _faces;
+
     /// <summary>What a node that names <paramref name="own"/> (or no colour) is drawn in.</summary>
     public ColorToken Ink(ColorToken? own) => own ?? Foreground ?? Theme.TextPrimary;
 }

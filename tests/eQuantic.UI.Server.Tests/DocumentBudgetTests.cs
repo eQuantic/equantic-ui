@@ -23,6 +23,11 @@ namespace eQuantic.UI.Server.Tests;
 /// as they are; read the diff, since it is the change's cost, page by page. The document is asked for in English,
 /// which the sample supports, so the culture of the machine running the test does not decide its size.
 /// </para>
+/// <para>
+/// The sample keeps the default, so every document carries the shell's stylesheet (#2298) and each record holds it. An app
+/// that links it (<c>UseLinkedShellStylesheet</c>) is sent a later page's document without it, which <c>FirstPaintTests</c>
+/// holds.
+/// </para>
 /// </summary>
 public class DocumentBudgetTests(DashboardSite site, ITestOutputHelper output) : IClassFixture<DashboardSite>
 {

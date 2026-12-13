@@ -95,8 +95,8 @@ public class FontServingTests
 
         head.Should().Contain($"<link rel=\"preload\" href=\"{regular.Url}\" as=\"font\" type=\"font/ttf\" crossorigin>")
             .And.NotContain($"href=\"{italic.Url}\" as=\"font\"", "only the text face's upright files are preloaded");
-        // The faces are declared in the stylesheet every page links (#2283), ahead of the theme's rules.
-        var sheet = await LinkedShell.StylesheetOf(client, page);
+        // The faces are declared in the shell's stylesheet (#2283), ahead of the theme's rules.
+        var sheet = await ShellSheet.Of(client, page);
         sheet.Should().Contain($"@font-face {{ font-family: \"eQuantic Test Face\"; src: url(\"{regular.Url}\") format(\"truetype\"); font-weight: 400; font-style: normal; font-display: swap; }}")
             .And.Contain($"@font-face {{ font-family: \"eQuantic Test Face\"; src: url(\"{italic.Url}\") format(\"truetype\"); font-weight: 400; font-style: italic; font-display: swap; }}");
         sheet.IndexOf("@font-face", StringComparison.Ordinal).Should()
@@ -151,8 +151,8 @@ public class FontServingTests
         var page = await app.GetTestClient().GetStringAsync("/font-page");
 
         page.Should().NotContain("@font-face").And.NotContain("as=\"font\"");
-        (await LinkedShell.StylesheetOf(app.GetTestClient(), page)).Should().NotContain("@font-face",
-            "the stylesheet the page links declares none either");
+        (await ShellSheet.Of(app.GetTestClient(), page)).Should().NotContain("@font-face",
+            "the shell's stylesheet declares none either");
     }
 
     [Fact]

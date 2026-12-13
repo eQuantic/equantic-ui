@@ -8,7 +8,7 @@ The same app in three execution models, measured in the open:
 
 The obvious question about eQuantic.UI is what its model buys against Blazor. That question deserves numbers anyone can rerun, not a pitch. They live here, beside the code they measure, so each release can measure them again.
 
-> **Status: the harness is built, and no result is published yet.** The fairness rules below were committed before any measurement ran, on purpose. Results land in `results/` with raw JSON, and `REPORT.md` and `REPORT.json` are written from the latest one by the harness's report writer, never by hand. Until the first published run (after the runtime work of #2196), every value in `REPORT.md` and in the root README's benchmark section reads `‹pending›`, every value of `REPORT.json` is `pending`, and there is no number here to quote.
+> **Status: the first run is published** ([`results/20261212-193053-62f1faf7`](results/20261212-193053-62f1faf7/), on `main` at 62f1faf7f, 16 rounds on a GitHub-hosted runner). The fairness rules below were committed before any measurement ran, on purpose. Results land in `results/` with raw JSON, and `REPORT.md` and `REPORT.json` are written from the latest one by the harness's report writer, never by hand, with every figure where Blazor wins.
 
 ## The app
 
@@ -87,7 +87,8 @@ the pending file before any run is. A test fails when the committed file is not 
   `quick`, `rounds`, `detailRounds`, `seed`, `machine`, and `folder`, where its raw data is, relative to `benchmarks/`.
 - `profile` is the main network and CPU profile, in words and in numbers; `frameworks` and `routes` are listed in the
   order every table uses.
-- The tables of the report: `headline`, `parity`, `bytes` (per framework, route and cache, with each cold load's
+- The tables of the report: `headline` (per framework, over the cold loads of `/`: `bytes`, `firstClick` and
+  `firstPaint`, the FCP of the same loads), `parity`, `bytes` (per framework, route and cache, with each cold load's
   encodings and the protocols), `firstClick` (median, p95, FCP, LCP and a warm load's click, per route), `latency` (per
   profile and gesture, median and p95), `memory` (`heap` and `sessions`) and `context`.
 - Every value says what it is, as a cell of `REPORT.md` does. A number is

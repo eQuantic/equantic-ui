@@ -1,7 +1,10 @@
 using System.Security.Cryptography;
 using System.Text;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Server.Assets;
 using eQuantic.UI.Web;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 
 namespace eQuantic.UI.Server;
 
@@ -18,6 +21,16 @@ namespace eQuantic.UI.Server;
 /// they are the same for every visitor.
 /// </para>
 /// <para>
+/// The stylesheet is written into every document by default (#2298). A link in the head blocks the first paint until the
+/// file arrives, which costs a round trip after the document's first byte, and on a slow link its bytes cross beside every
+/// module the head preloads: linked on every page, the first paint of a cold load came twice as late. An app that would
+/// rather save the sheet's bytes on every page after the first opts in (<see cref="UIOptions.UseLinkedShellStylesheet"/>):
+/// the document of a browser that does not have the file carries its text and fetches the file after its content without
+/// waiting for it, the response's cookie names the file, and a browser whose cookie names the file the page paints from
+/// is sent the link. The cookie names one file and nothing about the visitor, and an app's consent policy decides whether
+/// it is written: without it every page carries the sheet.
+/// </para>
+/// <para>
 /// Every text is a function of the app's options alone, so any instance of the app answers any address
 /// another instance wrote, and a hash nothing here writes is not found.
 /// </para>
@@ -26,6 +39,12 @@ internal sealed class ShellResources
 {
     /// <summary>The URL folder the resources are answered from.</summary>
     public const string Route = "/_equantic/shell";
+
+    /// <summary>The cookie that names the stylesheet a browser was sent the file of.</summary>
+    public const string CookieName = "eq-shell";
+
+    /// <summary>How long the cookie is kept: as long as the file is cached, which is <c>immutable</c> for a year.</summary>
+    private static readonly TimeSpan CookieLifetime = TimeSpan.FromDays(365);
 
     /// <summary>
     /// The shell's own frame, before every other rule so an app can override it: the app root is the web
@@ -49,6 +68,7 @@ internal sealed class ShellResources
         + "#app > * { min-height: 100%; }\n";
 
     private readonly IAppTheme _theme;
+    private readonly bool _linksStylesheet;
     private readonly ServedFonts _fonts;
     private readonly Lazy<Resource>[] _sheets;
     private readonly Lazy<Resource?> _themeData;
@@ -56,13 +76,36 @@ internal sealed class ShellResources
     public ShellResources(UIOptions options, ServedFonts fonts)
     {
         _theme = options.Theme ?? PhotonTheme.Instance;
+        _linksStylesheet = options.LinksShellStylesheet;
         _fonts = fonts;
         _sheets = [Sheet(null), Sheet(ThemeMode.Light), Sheet(ThemeMode.Dark)];
         _themeData = new Lazy<Resource?>(() => ThemeData(_theme));
     }
 
-    /// <summary>The address of the stylesheet a page painting in <paramref name="mode"/> links.</summary>
-    public string StylesheetUrl(ThemeMode? mode) => _sheets[Slot(mode)].Value.Url;
+    /// <summary>
+    /// How the document of <paramref name="context"/> carries the stylesheet a page painting in <paramref name="mode"/> is
+    /// drawn from: written into the head, unless the app links it. Then it is linked when the request's cookie names that
+    /// file, and otherwise written into the head, with the file fetched after the content and the cookie set to name it,
+    /// when the app's consent policy lets the cookie be written.
+    /// </summary>
+    public ShellStyle StyleFor(HttpContext context, ThemeMode? mode)
+    {
+        var sheet = _sheets[Slot(mode)].Value;
+        var inline = new ShellStyle(StyleElementText.Of(sheet.Text), null, null);
+        if (!_linksStylesheet) return inline;
+        if (context.Request.Cookies[CookieName] == sheet.Hash) return new ShellStyle(null, sheet.Url, null);
+        if (context.Features.Get<ITrackingConsentFeature>() is { CanTrack: false }) return inline;
+
+        context.Response.Cookies.Append(CookieName, sheet.Hash, new CookieOptions
+        {
+            Path = context.Request.PathBase.HasValue ? context.Request.PathBase.Value : "/",
+            HttpOnly = true,
+            SameSite = SameSiteMode.Lax,
+            Secure = context.Request.IsHttps,
+            MaxAge = CookieLifetime,
+        });
+        return new ShellStyle(StyleElementText.Of(sheet.Text), null, sheet.Url);
+    }
 
     /// <summary>
     /// The address of the script that hands the browser the app's theme before the page hydrates, or null when
@@ -90,8 +133,8 @@ internal sealed class ShellResources
             : Resource.Of($"window.__EQ_THEME__ = {json};\n", "js", "text/javascript; charset=utf-8");
     }
 
-    /// <summary>One resource: its text, the file name its hash gives it, its address and its media type.</summary>
-    public sealed record Resource(string Text, string File, string ContentType)
+    /// <summary>One resource: its text, the hash of it, the file name the hash gives it and its media type.</summary>
+    public sealed record Resource(string Text, string Hash, string File, string ContentType)
     {
         /// <summary>Where a page links it.</summary>
         public string Url => $"{Route}/{File}";
@@ -99,7 +142,7 @@ internal sealed class ShellResources
         internal static Resource Of(string text, string extension, string contentType)
         {
             var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];
-            return new Resource(text, $"{hash}.{extension}", contentType);
+            return new Resource(text, hash, $"{hash}.{extension}", contentType);
         }
     }
 }
