@@ -1,4 +1,5 @@
 using System.Globalization;
+using eQuantic.Samples;
 using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
@@ -394,30 +395,43 @@ public class SpreadsheetGoldenTests
     }
 
     // ---- a formula written with help (#989, 7d) ---------------------------------------------------------------
+    //
+    // The scenes are the dashboard's (SheetGoldens, compiled in): the page a browser opens builds the same ones, in the
+    // same face, and scripts/check-cross-target-goldens.cs holds the browser to these PNGs at a scale of 2 and to the
+    // text boxes written beside each (Goldens/<name>.text.txt). Their text is laid out by the measurer the face's
+    // advances come from, so the boxes are the ones a browser reaches too.
 
-    /// <summary>A sheet with the formula calculator under its formula bar, a few amounts in it, read and typed in en-US
-    /// (a comma between a call's arguments) whatever culture runs the test.</summary>
-    private static (PhotonHost Host, SheetController Sheet) OpenFormula(ThemeMode mode = ThemeMode.Light)
+    /// <summary>The scale the scenes are drawn at, the device scale the browser is held to them at.</summary>
+    private const float SceneScale = 2;
+
+    /// <summary>
+    /// The room the window leaves round a scene, in dp. An anchored panel keeps <see cref="Anchored.ViewportInset"/> from its
+    /// window's edge, and a scene fills its host, so a panel that stands at the scene's edge (the formula bar's list, at the
+    /// field's start) would be pushed in by a window the page does not have: in the browser the scene is part of a page, and
+    /// the page's edge is far away. The host is larger than the scene by more than that inset on every side, as a page is,
+    /// and the golden is the scene cut out of what it draws.
+    /// </summary>
+    private const float Room = 16;
+
+    /// <summary>A scene's host: the scene's tree in a window a <see cref="Room"/> larger on every side, at a scale of 2,
+    /// with the portable rasterizer, so a golden is the same picture on every host.</summary>
+    private static PhotonHost OpenScene(SheetController sheet, ThemeMode mode = ThemeMode.Light)
     {
-        var sheet = new SheetController(rows: 30, cols: 6, new eQuantic.UI.Sheet.Formulas.FormulaCalculator());
-        sheet.Entry.SignatureHelp.Delay = TimeSpan.Zero;
-        for (var r = 0; r < 4; r++)
-            for (var c = 0; c < 3; c++)
-                sheet.Document.SetCell(new CellRef(r, c), $"{(r + 1) * (c + 2)}");
-        var page = new Column(gap: 4);
-        var bars = new Row(gap: 4);
-        bars.Add(new Flexible(new FormulaBar(sheet), 1));
-        page.Add(bars);
-        page.Add(new Flexible(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill }, 1));
-        var host = new PhotonHost(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }, page),
-            PhotonTheme.Instance, mode, 600, 340)
+        var window = new Box(new BoxStyle { Padding = EdgeInsets.All(Room) }, SheetGoldens.Scene(sheet));
+        var host = new PhotonHost(window, PhotonTheme.Instance, mode, SheetGoldens.Width + 2 * Room, SheetGoldens.Height + 2 * Room)
         {
             SmoothScroll = false,
             ReducedMotion = true,
+            RenderScale = SceneScale,
+            // A desktop browser is compact (a fine pointer), and sets the offers' text from the compact rung of the
+            // ladder; a host is comfortable until it is told, and would draw the list at another size.
+            Density = Density.Compact,
+            IconRasterizer = new Framework.PortableIconRasterizer(),
         };
         host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder(), 16);
-        return (host, sheet);
+        Settle(host, sheet);
+        return host;
     }
 
     /// <summary>A laid-out node and every node under it.</summary>
@@ -428,7 +442,7 @@ public class SpreadsheetGoldenTests
             foreach (var under in Below(child)) yield return under;
     }
 
-    /// <summary>Runs <paramref name="body"/> in en-US, the culture the formulas below are typed in.</summary>
+    /// <summary>Runs <paramref name="body"/> in en-US, the culture the scenes' formulas are typed in.</summary>
     private static void InEnglish(Action body)
     {
         var culture = CultureInfo.CurrentCulture;
@@ -446,10 +460,24 @@ public class SpreadsheetGoldenTests
         host.RenderFrame(new DisplayListBuilder(), 60);
     }
 
-    private static void Typed(PhotonHost host, SheetController sheet, string text)
+    /// <summary>The scene's golden, cut out of the window at a scale of 2, and the text boxes beside it.</summary>
+    private static void RenderScene(PhotonHost host, string golden)
     {
-        foreach (var character in text) sheet.HandleText(character.ToString());
-        Settle(host, sheet);
+        using var backend = new ReferenceBackend();
+        using var surface = backend.CreateSurface((int)(host.Width * SceneScale), (int)(host.Height * SceneScale));
+        var builder = new DisplayListBuilder();
+        host.RenderFrame(builder, 100);
+        backend.Render(builder.Build(), surface);
+        var window = new byte[surface.Width * surface.Height * 4];
+        surface.ReadPixelsSrgb(window);
+
+        var (left, top) = ((int)(Room * SceneScale), (int)(Room * SceneScale));
+        var (width, height) = ((int)(SheetGoldens.Width * SceneScale), (int)(SheetGoldens.Height * SceneScale));
+        var scene = new byte[width * height * 4];
+        for (var y = 0; y < height; y++)
+            Array.Copy(window, ((y + top) * surface.Width + left) * 4, scene, y * width * 4, width * 4);
+        GoldenImage.Match(width, height, scene, golden);
+        GoldenImage.MatchText(new SceneTextBoxes(host, new Point(Room, Room)).Write(), golden + ".text");
     }
 
     /// <summary>The tones each outline the grid draws in a reference's tone is in, by index, and how many dashes of a
@@ -481,9 +509,8 @@ public class SpreadsheetGoldenTests
     [InlineData(ThemeMode.Dark, "sheet-formula-three-references-dark")]
     public void AFormulaWithThreeReferencesBeingEdited(ThemeMode mode, string golden) => InEnglish(() =>
     {
-        var (host, sheet) = OpenFormula(mode);
-        sheet.Selection = new SheetRange(new CellRef(4, 3));
-        Typed(host, sheet, "=A1+B2:C3+$A$1");
+        var sheet = SheetGoldens.ThreeReferences();
+        var host = OpenScene(sheet, mode);
 
         // The assertion beside the image: A1 and $A$1 in the first tone, B2:C3 in the second, each range outlined
         // once in its tone, the text in both views in the same tones; nothing dashed, since nothing is pointed.
@@ -497,19 +524,14 @@ public class SpreadsheetGoldenTests
         runs.Should().HaveCount(2, "the cell's editor and the formula bar");
         runs.Should().OnlyContain(run => run.Color == SheetTheme.ReferencesOf(PhotonTheme.Instance)[1]);
 
-        Render(host, golden);
+        RenderScene(host, golden);
     });
 
     [Fact]
     public void APointedRangeIsDashed() => InEnglish(() =>
     {
-        var (host, sheet) = OpenFormula();
-        sheet.Selection = new SheetRange(new CellRef(1, 2));
-        Typed(host, sheet, "=A1+");
-        sheet.HandleKey("ArrowDown", KeyModifiers.None, KeyboardConvention.Standard, null);
-        sheet.HandleKey("ArrowDown", KeyModifiers.Shift, KeyboardConvention.Standard, null);
-        sheet.HandleKey("ArrowRight", KeyModifiers.Shift, KeyboardConvention.Standard, null);
-        Settle(host, sheet);
+        var sheet = SheetGoldens.APointedRange();
+        var host = OpenScene(sheet);
 
         // The assertion beside the image: the pointed C3:D4 is dashed in the second tone, and A1 solid in the first.
         sheet.Entry.Document.Text.Should().Be("=A1+C3:D4");
@@ -518,23 +540,22 @@ public class SpreadsheetGoldenTests
         solid.Should().Equal([0]);
         dashes[1].Should().BeGreaterThan(20);
 
-        Render(host, "sheet-formula-pointed-range");
+        RenderScene(host, "sheet-formula-pointed-range");
     });
 
     [Theory]
-    [InlineData("=SUM(1,2,3,", "sheet-formula-hint")]
-    [InlineData("=co", "sheet-formula-list")]
-    public void TheListAndTheHintOverTheGrid(string typed, string golden) => InEnglish(() =>
+    [InlineData("hint", "sheet-formula-hint")]
+    [InlineData("list", "sheet-formula-list")]
+    public void TheListAndTheHintOverTheGrid(string which, string golden) => InEnglish(() =>
     {
-        var (host, sheet) = OpenFormula();
-        sheet.Selection = new SheetRange(new CellRef(1, 3));
-        Typed(host, sheet, typed);
+        var sheet = which == "hint" ? SheetGoldens.TheHint() : SheetGoldens.TheList();
+        var host = OpenScene(sheet);
 
         // The assertion beside the image: what the sheet's surface carries, under the cell.
         var surface = Below(host.LastFrame!.Root).Single(node => node.Source is SheetSurface);
         var carried = (SheetSurface)surface.Source!;
         var below = sheet.EditorBounds.Bottom - 0.5f;
-        if (typed == "=co")
+        if (which == "list")
         {
             carried.Options.Should().NotBeNull();
             carried.OptionsOrigin.Y.Should().BeGreaterThanOrEqualTo(below);
@@ -545,17 +566,14 @@ public class SpreadsheetGoldenTests
             carried.Notes.Should().ContainSingle().Which.Top!.Value.Should().BeGreaterThanOrEqualTo(below);
         }
 
-        Render(host, golden);
+        RenderScene(host, golden);
     });
 
     [Fact]
     public void TheFormulaBarsListOpenOverTheGrid() => InEnglish(() =>
     {
-        var (host, sheet) = OpenFormula();
-        // An empty cell: the bar begins its entry from the active cell's value.
-        sheet.Selection = new SheetRange(new CellRef(1, 3));
-        foreach (var character in "=co") sheet.FormulaBar.HandleText(character.ToString());
-        Settle(host, sheet);
+        var sheet = SheetGoldens.TheFormulaBarsList();
+        var host = OpenScene(sheet);
 
         // The assertion beside the image: the list's rows stand under the bar's field, over the grid.
         var bar = host.Semantics().Single(node => node.Label == SdkStrings.FormulaBar);
@@ -566,6 +584,6 @@ public class SpreadsheetGoldenTests
         var grid = host.LastFrame!.SheetRegions.Single().Bounds;
         rows.Should().Contain(row => grid.Contains(new Point(row.Bounds.X + 4, row.Bounds.Y + row.Bounds.Height / 2)));
 
-        Render(host, "sheet-formula-bar-list");
+        RenderScene(host, "sheet-formula-bar-list");
     });
 }
