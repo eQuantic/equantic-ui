@@ -334,6 +334,81 @@ public class SpreadsheetFormulaEditingRenderTests : IDisposable
         rows.Should().OnlyContain(row => row.Bounds.Intersect(hint[0].Bounds).IsEmpty, "neither stands over the other");
     }
 
+    /// <summary>The hint stands over the grid, and a press on its text is the hint's: it reaches no cell, whose press
+    /// would point it into the formula (<c>=SUM(B2</c>) or, with a list showing and no row under the press, commit it. The
+    /// web's panel is an element that takes the press and the pointer; Photon's is a layer of boxes, and only a control
+    /// in it registers (#989).</summary>
+    [Fact]
+    public void APressOnTheFormulaBarsHint_IsTheHints_NotTheGrids()
+    {
+        var (host, sheet) = Open();
+        TypeInTheBar(host, sheet, "=SUM(");
+        var frame = host.LastFrame!;
+        var grid = frame.SheetRegions.Single().Bounds;
+        var hint = frame.OverlayRoots.SelectMany(Descendants)
+            .Single(node => node.Source is Text { PlainContent: "SUM(number1, [number2], ...)" });
+        var at = new Point(hint.Bounds.X + hint.Bounds.Width / 2, hint.Bounds.Y + hint.Bounds.Height / 2);
+        grid.Contains(at).Should().BeTrue("the hint stands over a cell of the grid");
+        var selection = sheet.Selection;
+        sheet.EntryView.Should().Be(SheetEntryView.FormulaBar);
+
+        // Where the grid says something else than the arrow under the hint (a header's resize grip), the hint's pointer is
+        // the arrow: found on the same grid with nothing over it.
+        var (barePointer, _) = Open();
+        var grip = Enumerable.Range((int)hint.Bounds.X, (int)hint.Bounds.Width)
+            .SelectMany(x => Enumerable.Range((int)hint.Bounds.Y, (int)hint.Bounds.Height).Select(y => new Point(x, y)))
+            .Where(point => barePointer.CursorAt(point.X, point.Y) != CursorShape.Default).Cast<Point?>().FirstOrDefault();
+        grip.Should().NotBeNull("the grid answers something else than the arrow somewhere under the hint");
+        host.CursorAt(grip!.Value.X, grip.Value.Y).Should().Be(CursorShape.Default, "over the hint the pointer is the hint's, not the grid's");
+        host.PressDown(at.X, at.Y);
+        host.PressUp(at.X, at.Y);
+        sheet.Refresh();
+        Frame(host);
+
+        sheet.Entry.Document.Text.Should().Be("=SUM(", "no cell was pointed into the formula");
+        sheet.Editing.Should().BeTrue();
+        sheet.EntryView.Should().Be(SheetEntryView.FormulaBar);
+        sheet.Selection.Should().Be(selection);
+
+        // The same press with no hint over the cell: the grid points it, so the press above is not a cell that cannot.
+        var (bareHost, bare) = Open();
+        TypeInTheBar(bareHost, bare, "=SUM(");
+        var bareFrame = bareHost.LastFrame!;
+        bareFrame.OverlayRoots.SelectMany(Descendants).Single(node => node.Source is Text { PlainContent: "SUM(number1, [number2], ...)" });
+        bareHost.PressDown(at.X, at.Y + 400);
+        bareHost.PressUp(at.X, at.Y + 400);
+        bare.Refresh();
+        bare.Entry.Document.Text.Should().NotBe("=SUM(", "a press on a cell, where no hint stands, points it");
+    }
+
+    /// <summary>The list's padding, where no row is, is the list's as its rows are: a press there is not the grid's, whose
+    /// press would commit the half-typed name (#989).</summary>
+    [Fact]
+    public void APressOnTheFormulaBarsList_AwayFromARow_IsTheListsAndCommitsNothing()
+    {
+        var (host, sheet) = Open();
+        TypeInTheBar(host, sheet, "=co");
+        var frame = host.LastFrame!;
+        var grid = frame.SheetRegions.Single().Bounds;
+        var overlay = frame.OverlayRoots.SelectMany(Descendants).ToList();
+        var rows = overlay.Where(node => node.Source is Pressable { Role: PressableRole.Option }).ToList();
+        // Right of every row, where the list's scrollbar column stands, inside the list's own box.
+        var at = new Point(rows[0].Bounds.Right + 3, rows[0].Bounds.Y + rows[0].Bounds.Height / 2);
+        overlay.Should().Contain(node => node.Source is Box && node.Bounds.Contains(at) && node.Bounds.Width < grid.Width / 2,
+            "the point is inside the list's box");
+        rows.Should().OnlyContain(row => !row.Bounds.Contains(at), "no row stands there");
+        grid.Contains(at).Should().BeTrue();
+
+        host.PressDown(at.X, at.Y);
+        host.PressUp(at.X, at.Y);
+        sheet.Refresh();
+        Frame(host);
+
+        sheet.Entry.Document.Text.Should().Be("=co", "the half-typed name is not committed by a press on the list");
+        sheet.Editing.Should().BeTrue();
+        sheet.EntryView.Should().Be(SheetEntryView.FormulaBar);
+    }
+
     [Fact]
     public void TheFormulaBarsHint_StandsUnderTheBar_OutsideItsField()
     {

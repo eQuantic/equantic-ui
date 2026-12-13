@@ -2641,6 +2641,8 @@ public sealed partial class PhotonHost
         for (var i = cursors.Count - 1; i >= 0; i--)
         {
             if (!Covers(cursors, i, cursors[i].Bounds, point)) continue;
+            // What an anchored panel stands over has none of the pointer where the panel is (#989).
+            if (CursorCoveredByPanel(i, point)) continue;
             return ShapeOf(cursors[i].Cursor);
         }
 
@@ -2650,7 +2652,10 @@ public sealed partial class PhotonHost
 
         // A disabled control says so: the pointer is the only warning before the click that does
         // nothing.
-        if (HitAt(hits, point) is var hit and >= 0)
+        var hit = HitAt(hits, point);
+        // What an anchored panel shows is what the pointer is over, where no control of it is (#989).
+        if (CoveredByPanel(hit, point)) return CursorShape.Default;
+        if (hit >= 0)
         {
             // A note painted over the control is what the pointer is over.
             if (CoveredByNote(hit, point, out _)) return CursorShape.Default;
@@ -2903,7 +2908,7 @@ public sealed partial class PhotonHost
         Element? swallowedBy = null;
         // A note a code surface painted over the control under the point covers it: the press is the
         // note's, which moves no caret, as a press on a card over a button is the card's on the web.
-        if (CoveredByNote(HitAt(regions, point), point, out _))
+        if (CoveredByNote(HitAt(regions, point), point, out _) || CoveredByPanel(HitAt(regions, point), point))
         {
             _pressSwallowed = true;
             return true;
@@ -3542,6 +3547,34 @@ public sealed partial class PhotonHost
             if (TransformedAt(surfaces, index) is not { LocalNotes: { } local } region
                 || local[note].Contains(region.Inverse.Transform(point))) return true;
         }
+        return false;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="point"/> lands inside an anchored panel the frame shows, on no control of it, with the hit
+    /// region at <paramref name="hit"/> (an index into the frame's hit regions, or -1) painted before the panel or none:
+    /// the pointer and a press there are the panel's, as the web's panel element takes them, and not the hint's, the
+    /// list's or the page's under it (#989). A control of the panel, or one a later layer shows over it, is not covered.
+    /// </summary>
+    private bool CoveredByPanel(int hit, Point point)
+    {
+        if (_lastFrame is not { } frame) return false;
+        foreach (var layer in frame.PanelLayers)
+        {
+            if (hit >= layer.AfterHit || !layer.Bounds.Contains(point)) continue;
+            if (hit >= 0 && Encloses(layer.Panel, frame.HitRegions[hit].Element)) continue;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Whether the <paramref name="cursor"/>th cursor region of the frame was registered before an anchored panel
+    /// whose box holds <paramref name="point"/>: the panel stands over it (<see cref="CoveredByPanel"/>).</summary>
+    private bool CursorCoveredByPanel(int cursor, Point point)
+    {
+        if (_lastFrame is not { } frame) return false;
+        foreach (var layer in frame.PanelLayers)
+            if (cursor < layer.FirstCursor && layer.Bounds.Contains(point)) return true;
         return false;
     }
 

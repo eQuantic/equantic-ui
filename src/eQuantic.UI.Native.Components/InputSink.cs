@@ -33,6 +33,9 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// <summary>How many hit regions the frame holds so far: where the next one will stand.</summary>
     public int HitCount => regions.Hits.Count;
 
+    /// <summary>How many cursor regions the frame holds so far: where the next one will stand.</summary>
+    public int CursorCount => regions.Cursors.Count;
+
     /// <summary>How many code regions the frame holds so far: where the next one will stand.</summary>
     public int CodeCount => regions.Codes.Count;
 
@@ -58,6 +61,9 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
 
     /// <summary>Records the notes a code surface drew over its code (<see cref="CodeNoteLayer"/>).</summary>
     public void Add(CodeNoteLayer layer) => regions.Notes.Add(layer);
+
+    /// <summary>Records an anchored panel shown in the frame (<see cref="AnchoredPanelLayer"/>).</summary>
+    public void Add(AnchoredPanelLayer panel) => regions.Panels.Add(panel);
 
     /// <summary>The same sink, narrowed to a nested clip. Clips INTERSECT: a scroll view inside a
     /// scroll view shows only what both agree on, and so does its input.</summary>
