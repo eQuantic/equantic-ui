@@ -127,18 +127,22 @@ public class AnchoredPanelPressTests
     }
 
     [Theory]
+    [InlineData(Kind.Pressable, false)]
+    [InlineData(Kind.Pressable, true)]
     [InlineData(Kind.Field, false)]
     [InlineData(Kind.Field, true)]
     [InlineData(Kind.Link, false)]
     [InlineData(Kind.Link, true)]
     [InlineData(Kind.Code, false)]
     [InlineData(Kind.Code, true)]
+    [InlineData(Kind.Sheet, false)]
+    [InlineData(Kind.Sheet, true)]
     public void TheCursorOverAControlOfThePanel_IsTheControls_AsWithNoPanel(Kind kind, bool dismissable)
     {
         var probe = new Probe();
         var page = new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 300 }), () => { });
         var host = Open(probe, dismissable, page, Make(kind, "inside", probe, 200, 80), out var frame);
-        var at = Middle(Region(frame, kind));
+        var inside = Region(frame, kind);
 
         // The same control with no panel and nothing under it, at the same place: what its pointer is.
         var bare = new Column(gap: 0) { Width = SizeValue.Fill };
@@ -149,8 +153,15 @@ public class AnchoredPanelPressTests
             TextRasterizer = new FixedWidthRasterizer(),
         };
         alone.RenderFrame(new DisplayListBuilder());
-        var aloneFrame = alone.RenderFrame(new DisplayListBuilder());
-        var expected = alone.CursorAt(Middle(Region(aloneFrame, kind)).X, Middle(Region(aloneFrame, kind)).Y);
+        var aloneBox = Region(alone.RenderFrame(new DisplayListBuilder()), kind);
+        // The middle of the control, or where it says something when it says nothing in the middle: a sheet's header grip.
+        var aloneAt = Middle(aloneBox);
+        if (alone.CursorAt(aloneAt.X, aloneAt.Y) == CursorShape.Default)
+            aloneAt = Enumerable.Range(0, (int)aloneBox.Width).SelectMany(x => Enumerable.Range(0, (int)aloneBox.Height)
+                .Select(y => new Point(aloneBox.X + x, aloneBox.Y + y)))
+                .FirstOrDefault(point => alone.CursorAt(point.X, point.Y) != CursorShape.Default);
+        var expected = alone.CursorAt(aloneAt.X, aloneAt.Y);
+        var at = new Point(inside.X + aloneAt.X - aloneBox.X, inside.Y + aloneAt.Y - aloneBox.Y);
 
         expected.Should().NotBe(CursorShape.Default, "the control says something with nothing over it");
         host.CursorAt(at.X, at.Y).Should().Be(expected);
