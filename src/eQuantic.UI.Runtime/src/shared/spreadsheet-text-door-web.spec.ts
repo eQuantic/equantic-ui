@@ -592,6 +592,31 @@ describe('the formula bar and the name box beside a sheet', () => {
     expect(dashes.length, 'the pointed range is drawn as dashes, not a solid outline').toBeGreaterThan(8);
   });
 
+  it("dashes the range an arrow points at after the grid scrolled to reveal it, and again when the wheel scrolls (#989)", async () => {
+    const { sheet, grid } = await mount(new TestFormulaCalculator());
+    // The window the page gives the grid: happy-dom lays nothing out, so the table's element says how big it is.
+    const view = [...grid.querySelectorAll<HTMLElement>('*')].find((element) => '__eqTableState' in element)!;
+    Object.defineProperty(view, 'clientWidth', { value: 900, configurable: true });
+    Object.defineProperty(view, 'clientHeight', { value: 600, configurable: true });
+    sheet.selection = new SheetRange(CellRef.parseA1('D5')!);
+    await settle();
+    await typeInto(grid, '=');
+    const dashes = () =>
+      [...grid.querySelectorAll('*')].filter((element) => styleOf(element).includes(`background-color: ${tokenValue(tones[0])}`)).length;
+
+    // From D5 down to D30, past the window's last row: the grid scrolls to reveal it, after the build that drew it.
+    for (let step = 0; step < 25; step++) await press(grid, 'ArrowDown');
+
+    expect(sheet.entry.document.text).toBe('=D30');
+    expect(sheet.grid!.scroll.offset.down, 'the grid scrolled to reveal D30').toBeGreaterThan(0);
+    expect(dashes(), 'the pointed D30 is dashed, where the grid scrolled to').toBeGreaterThan(8);
+
+    // The wheel scrolls it away and back: the outline follows the window, not the window it was built for.
+    view.dispatchEvent(new WheelEvent('wheel', { deltaY: -100000.5, bubbles: true, cancelable: true }));
+    await settle();
+    expect(dashes(), 'D30 is out of the window after a scroll to the top: nothing of it is drawn').toBe(0);
+  });
+
   it('lists the names under the cell, and Tab writes one and draws its hint', async () => {
     const { sheet, grid } = await mount(new TestFormulaCalculator());
     await typeInto(grid, '=su');

@@ -157,7 +157,7 @@ export class Spreadsheet extends StatefulComponent {
     }
 
     scrolled(_offset: TableOffset) {
-        if (this.controller.follow()) this.controller.refresh(); else if (this.digitsShown(this.controller.document) !== this._digits) this.setState(() => {});
+        if (this.controller.follow()) this.controller.refresh(); else if (this.digitsShown(this.controller.document) !== this._digits || !(this.controller.pointed == null)) this.setState(() => {});
     }
 
     viewportChanged(_viewport: Size) {

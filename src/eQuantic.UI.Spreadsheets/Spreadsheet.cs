@@ -283,12 +283,13 @@ public sealed class Spreadsheet : StatefulComponent
         return last.ToString().Length;
     }
 
-    /// <summary>The grid moved: a drag in flight reaches what scrolled in under it, and a row number that
-    /// gained a digit widens its column.</summary>
+    /// <summary>The grid moved: a drag in flight reaches what scrolled in under it, a row number that
+    /// gained a digit widens its column, and the outline of a range being pointed is cut to the window the grid shows
+    /// now, which the reveal that moved it, or the wheel, changed after the build that drew it (#989).</summary>
     private void Scrolled(TableOffset offset)
     {
         if (Controller.Follow()) Controller.Refresh();
-        else if (DigitsShown(Controller.Document) != _digits) SetState(() => { });
+        else if (DigitsShown(Controller.Document) != _digits || Controller.Pointed is not null) SetState(() => { });
     }
 
     private void ViewportChanged(Size viewport)
