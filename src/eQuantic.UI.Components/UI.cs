@@ -534,7 +534,8 @@ public static class UI
     /// </summary>
     public static CodeSurface CodeSurface(VisualNode child, ICodeSurfaceModel model,
         Action? onChanged = null, string? label = null, bool autofocus = false, string? description = null,
-        bool invalid = false) =>
+        bool invalid = false, VisualNode? options = null, Point optionsOrigin = default, int highlightedOption = -1,
+        IReadOnlyList<Positioned>? notes = null) =>
         new CodeSurface(child, model)
         {
             OnChanged = onChanged,
@@ -542,6 +543,10 @@ public static class UI
             Autofocus = autofocus,
             Description = description,
             Invalid = invalid,
+            Options = options,
+            OptionsOrigin = optionsOrigin,
+            HighlightedOption = highlightedOption,
+            Notes = notes ?? [],
         };
 
     /// <summary>
@@ -555,11 +560,16 @@ public static class UI
     /// </para>
     /// </summary>
     public static SheetSurface SheetSurface(VisualNode child, ISheetSurfaceModel model,
-        Action? onChanged = null, string? label = null) =>
+        Action? onChanged = null, string? label = null, VisualNode? options = null, Point optionsOrigin = default,
+        int highlightedOption = -1, IReadOnlyList<Positioned>? notes = null) =>
         new SheetSurface(child, model)
         {
             OnChanged = onChanged,
             Label = label,
+            Options = options,
+            OptionsOrigin = optionsOrigin,
+            HighlightedOption = highlightedOption,
+            Notes = notes ?? [],
         };
 
     /// <summary>
