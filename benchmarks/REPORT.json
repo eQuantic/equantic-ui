@@ -56,6 +56,13 @@
         "unit": "milliseconds",
         "failed": null,
         "of": null
+      },
+      "firstPaint": {
+        "state": "measured",
+        "value": 300,
+        "unit": "milliseconds",
+        "failed": null,
+        "of": null
       }
     },
     {
@@ -73,6 +80,13 @@
         "unit": "milliseconds",
         "failed": null,
         "of": null
+      },
+      "firstPaint": {
+        "state": "measured",
+        "value": 392,
+        "unit": "milliseconds",
+        "failed": null,
+        "of": null
       }
     },
     {
@@ -87,6 +101,13 @@
       "firstClick": {
         "state": "measured",
         "value": 14415,
+        "unit": "milliseconds",
+        "failed": null,
+        "of": null
+      },
+      "firstPaint": {
+        "state": "measured",
+        "value": 396,
         "unit": "milliseconds",
         "failed": null,
         "of": null

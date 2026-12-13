@@ -78,7 +78,8 @@ public sealed class ReportJsonWriter(FrameworkCatalog catalog)
     private HeadlineRow[] Headline(RunSummary summary, PublishedFigures figures) =>
         catalog.All.Select(framework => new HeadlineRow(framework.Id,
             figures.Headline(framework.Id, Route.Items.Path, summary.Bytes(framework.Id, Route.Items.Path, "cold").Median, FigureUnit.Bytes),
-            figures.Headline(framework.Id, Route.Items.Path, summary.FirstClick(framework.Id, Route.Items.Path, "cold").Median, FigureUnit.Milliseconds)))
+            figures.Headline(framework.Id, Route.Items.Path, summary.FirstClick(framework.Id, Route.Items.Path, "cold").Median, FigureUnit.Milliseconds),
+            figures.Headline(framework.Id, Route.Items.Path, summary.Fcp(framework.Id, Route.Items.Path).Median, FigureUnit.Milliseconds)))
         .ToArray();
 
     private static ParityFacts Parity(RunSummary summary, PublishedFigures figures)
