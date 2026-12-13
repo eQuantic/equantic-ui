@@ -989,7 +989,11 @@ export class SheetController {
     }
 
     cut() {
-        if (this.editing) return this.entry.selection.isEmpty ? '' : this.entry.cut();
+        if (this.editing) {
+            if (this.entry.selection.isEmpty) return '';
+            this.leavePoint();
+            return this.entry.cut();
+        }
         let text = TsvCodec$serialize(this.document, this._selection);
         let cut = this.remembered(text, true);
         this.clearSelection();

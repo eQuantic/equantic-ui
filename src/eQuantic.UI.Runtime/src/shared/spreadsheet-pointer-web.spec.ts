@@ -181,6 +181,28 @@ describe('the spreadsheet pointer on the web', () => {
     }
   });
 
+  it('leaves Point mode when a cut takes the pointed reference F4 left selected, and the next arrow points anew (#989)', () => {
+    const { sheet, view } = build(new TestFormulaCalculator());
+    sheet.selection = new SheetRange(new CellRef(0, 1));
+    for (const typed of '=SUM()') sheet.handleText(typed);
+    sheet.toggleEditMode();
+    sheet.handleKey('ArrowLeft', 0, 'standard', null);
+    const on = cellElement(view);
+    mousePress(on, middle(2, 2));
+    pointer(on, 'pointerup', middle(2, 2));
+    expect(sheet.entry.document.text).toBe('=SUM(C3)');
+    expect(sheet.editMode).toBe('point');
+    sheet.handleKey('F4', 0, 'standard', null);
+    expect(sheet.entry.document.text).toBe('=SUM($C$3)');
+
+    expect(sheet.cut()).toBe('$C$3');
+
+    expect(sheet.entry.document.text).toBe('=SUM()');
+    expect(sheet.editMode, 'the span the pointed reference stood in is gone').not.toBe('point');
+    sheet.handleKey('ArrowDown', 0, 'standard', null);
+    expect(sheet.entry.document.text, "the parenthesis the stale span covered is kept").toBe('=SUM(B2)');
+  });
+
   it('writes the cell a finger tapped while a formula is typed, which commits nothing', () => {
     const { sheet, view } = build(new TestFormulaCalculator());
     sheet.selection = new SheetRange(new CellRef(4, 3));

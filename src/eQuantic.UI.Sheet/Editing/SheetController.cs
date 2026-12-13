@@ -1249,7 +1249,14 @@ public sealed class SheetController : ISheetSurfaceModel
     /// clipboard.</summary>
     public string Cut()
     {
-        if (Editing) return Entry.Selection.IsEmpty ? "" : Entry.Cut();
+        if (Editing)
+        {
+            if (Entry.Selection.IsEmpty) return "";
+            // The text cut may be the pointed reference itself, selected where F4 left it: its span is gone, and Point
+            // mode ends as it does for every other edit the entry did not make by pointing (#989).
+            LeavePoint();
+            return Entry.Cut();
+        }
         var text = TsvCodec.Serialize(Document, _selection);
         var cut = Remembered(text, true);
         // The clear is the cut's own edit and does not end it, as every other edit of the sheet does.

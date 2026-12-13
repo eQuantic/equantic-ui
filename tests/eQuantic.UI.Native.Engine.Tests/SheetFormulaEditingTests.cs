@@ -776,6 +776,29 @@ public class SheetFormulaEditingTests : IDisposable
     }
 
     [Fact]
+    public void ACut_LeavesPointMode_TheSpanItPointedIsGone()
+    {
+        var sheet = Sheet("B1");
+        Type(sheet, "=SUM()");
+        Key(sheet, "F2");
+        Key(sheet, "ArrowLeft");
+        Press(sheet, Center("C3"));
+        Text(sheet).Should().Be("=SUM(C3)");
+        sheet.EditMode.Should().Be(SheetEditMode.Point);
+        Key(sheet, "F4");
+        Text(sheet).Should().Be("=SUM($C$3)");
+        sheet.Entry.Document.TextIn(sheet.Entry.Selection).Should().Be("$C$3", "F4 leaves the pointed reference selected");
+
+        sheet.Cut().Should().Be("$C$3");
+
+        Text(sheet).Should().Be("=SUM()");
+        sheet.EditMode.Should().NotBe(SheetEditMode.Point, "the text the span stood for is gone");
+        sheet.Pointed.Should().BeNull();
+        Key(sheet, "ArrowDown");
+        Text(sheet).Should().Be("=SUM(B2)", "the arrow points the cell below the edited one, the call's parenthesis kept");
+    }
+
+    [Fact]
     public void AnAltEnter_LeavesPointMode()
     {
         var sheet = Sheet("B1");
