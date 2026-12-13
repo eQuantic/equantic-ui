@@ -489,7 +489,7 @@ being kept; and the browser SHALL draw the tones the server derived, computing n
 ### Requirement: Point mode writes a reference from the grid
 
 While an input the calculator claims is edited in Enter mode with the caret where an operand may start (after `=`, an
-operator, `(` or the culture's argument separator) and no completion list shows, an arrow SHALL write, at the caret,
+operator, `(`, the culture's argument separator or the range operator `:`) and no completion list shows, an arrow SHALL write, at the caret,
 the reference of the cell one step from the edited cell, and Shift with that first arrow the range from the edited
 cell to that cell, and the entry SHALL be in Point mode. Each new point SHALL start from the edited cell. In Point mode an arrow
 SHALL move the pointed cell and rewrite its reference, Shift with an arrow SHALL stretch it to a range from its
@@ -520,6 +520,11 @@ whether the cell's editor or the formula bar holds the caret, on the web and on 
 
 - **WHEN** D2 is active, `=SUM(1,2,3,` is typed and ← is pressed
 - **THEN** the entry reads `=SUM(1,2,3,C2` in Point mode
+
+#### Scenario: An arrow after a colon
+
+- **WHEN** B5 is active, `=SUM(A1:` is typed and ↓ is pressed
+- **THEN** the entry reads `=SUM(A1:B6` in Point mode
 
 #### Scenario: A press after an operator
 

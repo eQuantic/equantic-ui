@@ -120,13 +120,16 @@ internal sealed class FormulaEntryAssist : ISheetEntryAssist
         // A reading stopped before the caret (an open text, a character no formula holds) leaves the caret nowhere an
         // operand starts.
         if (tokenizer.Problem != SheetEntryProblem.None && tokenizer.At < offset) return null;
-        return OperandMayStart(tokens, offset) ? new CodeRange(caret) : null;
+        return OperandMayStart(tokens, offset, rangeEnd: true) ? new CodeRange(caret) : null;
     }
 
     /// <summary>Whether an operand may start at <paramref name="offset"/>: it stands inside no token, and the token
     /// before it, if any, is an operator, an opening parenthesis or the separator; with none before it, right after
-    /// the <c>=</c>.</summary>
-    private static bool OperandMayStart(List<FormulaToken> tokens, int offset)
+    /// the <c>=</c>. With <paramref name="rangeEnd"/> a <c>:</c> before it is one too: a reference pointed there is the
+    /// end of the range the colon begins, as Excel writes <c>A1:B5</c> from <c>A1:</c> and a press on B5. The names'
+    /// completion does not ask for it: after a colon a name is most often a column of a range being written, and the
+    /// list opens where the design measured it.</summary>
+    private static bool OperandMayStart(List<FormulaToken> tokens, int offset, bool rangeEnd = false)
     {
         FormulaToken? before = null;
         foreach (var token in tokens)
@@ -138,7 +141,8 @@ internal sealed class FormulaEntryAssist : ISheetEntryAssist
         return before is null
             || before.Kind == FormulaTokenKind.Operator
             || before.Kind == FormulaTokenKind.Open
-            || before.Kind == FormulaTokenKind.Separator;
+            || before.Kind == FormulaTokenKind.Separator
+            || (rangeEnd && before.Kind == FormulaTokenKind.Colon);
     }
 
     /// <inheritdoc />

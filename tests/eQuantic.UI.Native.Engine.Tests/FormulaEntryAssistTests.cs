@@ -147,6 +147,8 @@ public class FormulaEntryAssistTests : IDisposable
     [InlineData("=SUM( ", 6)]
     [InlineData("=-", 2)]
     [InlineData("=1>", 3)]
+    [InlineData("=SUM(A1:", 8)]
+    [InlineData("=A1:", 4)]
     public void WhereAnOperandMayStart_IsASlot(string text, int caret)
     {
         Assist().ReferenceSlot(text, At(caret)).Should().Be(new CodeRange(At(caret)));

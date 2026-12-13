@@ -127,7 +127,7 @@ public class FormulaEntryAssistConformanceTests
                              "=SUM(A:A)+SUM($C:B)+SUM(3:3)", "=A50+K1+B2", "A1+B1", "=\"A1\"&B1", "=SUM(A1{s}B2)" })
                     answers.Add(Words[0] + " " + Local(text) + " => " + Marks(assist.References(Local(text))));
 
-                foreach (var text in new[] { "=", "=SUM(1{s}2{s}3{s}", "=B2:B3+", "=SUM(", "=-", "=5", "=A", "=SUM(1{s}2)", "=\"ab", "=5%" })
+                foreach (var text in new[] { "=", "=SUM(1{s}2{s}3{s}", "=B2:B3+", "=SUM(", "=SUM(A1:", "=-", "=5", "=A", "=SUM(1{s}2)", "=\"ab", "=5%" })
                 {
                     var local = Local(text);
                     var slot = assist.ReferenceSlot(local, new CodePosition(0, local.Length));
@@ -245,6 +245,7 @@ public class FormulaEntryAssistConformanceTests
     [InlineData("pt-PT", "refs =SUM(A1;B2) => 5-7:A1:A1#0 8-10:B2:B2#1 ")]
     [InlineData("en-US", "slot =SUM(1,2,3, => 11-11")]
     [InlineData("pt-PT", "slot =SUM(1;2;3; => 11-11")]
+    [InlineData("en-US", "slot =SUM(A1: => 8-8")]
     [InlineData("en-US", "f4 =$A$1 [1-5]")]
     [InlineData("en-US", "f4 range =A1:$B$2")]
     [InlineData("en-US", "f4 mixed =$A$1:$B$2")]

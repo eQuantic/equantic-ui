@@ -681,6 +681,32 @@ public class SheetFormulaEditingTests : IDisposable
         sheet.Entry.Completion.IsOpen.Should().BeFalse();
     }
 
+    // ---- the range operator is a place an operand starts ------------------------------------------------
+
+    [Fact]
+    public void AnArrowAfterAColon_PointsTheRangesEnd()
+    {
+        var sheet = Sheet("B5");
+        Type(sheet, "=SUM(A1:");
+
+        Key(sheet, "ArrowDown").Should().BeTrue();
+
+        Text(sheet).Should().Be("=SUM(A1:B6");
+        sheet.EditMode.Should().Be(SheetEditMode.Point);
+    }
+
+    [Fact]
+    public void APressAfterAColon_PointsTheRangesEnd()
+    {
+        var sheet = Sheet("A10");
+        Type(sheet, "=SUM(A1:");
+
+        Press(sheet, Center("B5"));
+
+        Text(sheet).Should().Be("=SUM(A1:B5");
+        sheet.Editing.Should().BeTrue();
+    }
+
     // ---- the list's keys are claimed while it shows ------------------------------------------------------
 
     [Theory]
