@@ -67,6 +67,7 @@ export class SheetController {
         this._pointFocus = CellRef.$zero();
         this._pointBand = null;
         this._pointing = false;
+        this._hintHeld = false;
         this.now = () => $eq.time.dateTime.now();
         this._copy = null;
         this.fillSource = null;
@@ -96,6 +97,7 @@ export class SheetController {
         $eq.collections.add(this.entry.signatureHelp.providers, new SheetEntrySignatures(this.document));
         this.entry.completion.changed = $eq.delegates.combine(this.entry.completion.changed, $eq.delegates.bound(this, this.refresh));
         this.entry.signatureHelp.changed = $eq.delegates.combine(this.entry.signatureHelp.changed, $eq.delegates.bound(this, this.refresh));
+        this.entry.selectionChanged = $eq.delegates.combine(this.entry.selectionChanged, (_) => this._hintHeld = false);
         this.formulaBar = new SheetFormulaBar(this);
         this.nameBox = new SheetNameBox(this);
     }
@@ -136,6 +138,7 @@ export class SheetController {
     _pointFocus!: CellRef;
     _pointBand!: $SheetAxisValue | null;
     _pointing!: boolean;
+    _hintHeld!: boolean;
     now!: () => DateTime;
     _copy!: SheetCopy | null;
     fillSource!: SheetRange | null;
@@ -831,7 +834,12 @@ export class SheetController {
         return this.assisted && (this.editMode === 'point' || !(this.pointSlot() == null));
     }
 
+    holdHint(held: boolean) {
+        return this._hintHeld = held;
+    }
+
     pointByPress(band: $SheetAxisValue | null, cell: CellRef, stretch: boolean) {
+        let resume = this._hintHeld;
         if (this.editMode !== 'point' || this._pointSpan == null) {
             this.startPoint($eq.nullable.value(this.pointSlot()!), cell, cell, band);
         } else {
@@ -844,6 +852,7 @@ export class SheetController {
         }
         this._pointing = true;
         if (this.entryView === 'formulaBar') this.formulaBar.requestFocus();
+        if (resume) this.entry.signatureHelp.invoke();
     }
 
     cycleAnchor() {

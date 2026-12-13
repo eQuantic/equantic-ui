@@ -451,6 +451,44 @@ public class SheetFormulaEditingTests : IDisposable
         literal.Entry.SignatureHelp.IsOpen.Should().BeFalse("a press after a literal points nothing: the hint goes with the keyboard");
     }
 
+    /// <summary>The keyboard leaves the bar for many things that point nothing: a press on another control or on the name
+    /// box, another window, the platform's hide-keyboard key. Each closes the hint of the call, as the cell's view does when it
+    /// loses the keyboard, though a press on the grid WOULD point into the call at that moment (#989).</summary>
+    [Fact]
+    public void TheKeyboardLeavingTheBar_ClosesTheHint_ForWhateverItWentTo()
+    {
+        var sheet = Sheet("B1");
+        foreach (var character in "=SUM(") sheet.FormulaBar.HandleText(character.ToString());
+        sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue();
+
+        sheet.FormulaBar.FocusChanged(false);
+
+        sheet.Entry.SignatureHelp.IsOpen.Should().BeFalse("nothing pressed the grid: the call is not the one being written");
+        sheet.Editing.Should().BeTrue("leaving the bar keeps the entry open");
+    }
+
+    /// <summary>What the bar held through the blur is for the press that follows it and no other: any other input is the
+    /// next thing the person did, and a press that points much later is not the one the blur belonged to (#989).</summary>
+    [Fact]
+    public void AHintAPressWouldKeep_IsForgottenByAnyOtherInput()
+    {
+        var typed = Sheet("B1");
+        foreach (var character in "=SUM(") typed.FormulaBar.HandleText(character.ToString());
+        typed.FormulaBar.FocusChanged(false);
+        typed.FormulaBar.HandleText("+");
+        Press(typed, Center("C3"));
+        Text(typed).Should().Be("=SUM(+C3", "the press still points");
+        typed.Entry.SignatureHelp.IsOpen.Should().BeFalse("something was typed between the blur and the press");
+
+        var returned = Sheet("B1");
+        foreach (var character in "=SUM(") returned.FormulaBar.HandleText(character.ToString());
+        returned.FormulaBar.FocusChanged(false);
+        returned.FormulaBar.FocusChanged(true);
+        Press(returned, Center("C3"));
+        Text(returned).Should().Be("=SUM(C3");
+        returned.Entry.SignatureHelp.IsOpen.Should().BeFalse("the bar had the keyboard back before the press");
+    }
+
     // ---- F4 ---------------------------------------------------------------------------------------
 
     [Fact]

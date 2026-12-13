@@ -109,10 +109,14 @@ export class SheetFormulaBar {
     }
 
     focusChanged(focused: boolean) {
-        if (focused || !this.holdsTheCaret) return;
-        let explained = this._sheet.entry.signatureHelp.isOpen && this._sheet.pointsByPress();
+        if (focused) {
+            this._sheet.holdHint(false);
+            return;
+        }
+        if (!this.holdsTheCaret) return;
+        let explained = this._sheet.entry.signatureHelp.isOpen;
         this._sheet.entry.focusChanged(false);
-        if (explained) this._sheet.entry.signatureHelp.invoke();
+        this._sheet.holdHint(explained);
     }
 
     cursorAt(_position: Point) {

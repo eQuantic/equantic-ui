@@ -164,6 +164,30 @@ describe('the spreadsheet pointer on the web', () => {
     expect(sheet.entry.signatureHelp.isOpen, 'and the hint stays').toBe(true);
   });
 
+  /** The keyboard leaves the bar for many things that point nothing, and the hint of the call goes with it, as the cell's does,
+   * though a press on the grid would have pointed into the call (#989). */
+  it("closes the hint of a call when the keyboard leaves the formula bar for something that points nothing", async () => {
+    const { sheet } = build(new TestFormulaCalculator());
+    const bar = document.createElement('div');
+    document.body.appendChild(bar);
+    new FormulaBar(sheet).mount(bar);
+    const elsewhere = document.createElement('button');
+    document.body.appendChild(elsewhere);
+    sheet.entry.signatureHelp.delay = $eq.time.timeSpan.zero;
+    sheet.selection = new SheetRange(new CellRef(4, 3));
+    const field = bar.querySelector('textarea.eq-code-input') as HTMLTextAreaElement;
+    field.focus();
+    for (const typed of '=SUM(') sheet.formulaBar.handleText(typed);
+    for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+    expect(sheet.entry.signatureHelp.isOpen, 'the call is explained').toBe(true);
+
+    elsewhere.focus();
+    for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+
+    expect(document.activeElement, 'the keyboard did leave the bar').toBe(elsewhere);
+    expect(sheet.entry.signatureHelp.isOpen, 'and the hint goes with it').toBe(false);
+  });
+
   it('replaces a reference the entry has selected with the cell a press points at, whichever way it was selected', () => {
     for (const [anchor, focus] of [[6, 4], [4, 6]]) {
       const { sheet, view } = build(new TestFormulaCalculator());
