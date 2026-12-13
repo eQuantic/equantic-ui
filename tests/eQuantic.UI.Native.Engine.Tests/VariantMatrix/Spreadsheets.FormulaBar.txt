@@ -14,7 +14,7 @@
 </div>
 </div>
 </div>
-<textarea role="combobox" aria-expanded="false" aria-haspopup="listbox" class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Formula bar">
+<textarea aria-haspopup="listbox" class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Formula bar">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -64,7 +64,7 @@
 .eq-olitnf{outline:none}
 .eq-r2od8e{width:18px}
 ### semantics
-EditableComboBox "Formula bar" (value "", collapsed)
+TextField "Formula bar" (value "")
 Group ""
 ### photon
 FormulaBar 0 0 480x32
@@ -101,7 +101,7 @@ Stack 0 0 480x800
 </div>
 </div>
 </div>
-<textarea role="combobox" aria-expanded="false" aria-haspopup="listbox" class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Formula bar">
+<textarea aria-haspopup="listbox" class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Formula bar">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -151,7 +151,7 @@ Stack 0 0 480x800
 .eq-olitnf{outline:none}
 .eq-r2od8e{width:18px}
 ### semantics
-EditableComboBox "Formula bar" (value "", collapsed)
+TextField "Formula bar" (value "")
 Group ""
 ### photon
 FormulaBar 0 0 480x32
