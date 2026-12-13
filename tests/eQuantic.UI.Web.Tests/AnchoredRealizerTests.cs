@@ -208,4 +208,26 @@ public class AnchoredRealizerTests
         panel.Role.Should().BeNull();
         ((HtmlElement)element.Children[0]).AriaDescribedBy.Should().BeNull();
     }
+
+    /// <summary>The web's panel is an element standing over the page and over its scrim: a press on what is in it, or on
+    /// its padding, is the panel's, whether or not an <see cref="Anchored.OnDismiss"/> put a scrim behind it. Photon
+    /// answers the same from the regions of its frame (<c>AnchoredPanelPressTests</c>) (#989).</summary>
+    [Fact]
+    public void ThePanel_StandsOverItsScrim_OnTheWeb()
+    {
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
+        {
+            Open = true,
+            OnDismiss = () => { },
+        });
+        element.Children.Should().HaveCount(3, "anchor, scrim and panel");
+        ((HtmlElement)element.Children[1]).ClassName.Should().EndWith("eq-anchor-scrim");
+        ((HtmlElement)element.Children[2]).ClassName.Should().Contain("eq-anchor-panel");
+
+        var css = ThemeStylesheet.Generate(Theme);
+        int Layer(string selector) => int.Parse(System.Text.RegularExpressions.Regex
+            .Match(css, @"\n\" + selector + @" \{[^}]*z-index: (\d+)").Groups[1].Value);
+        Layer(".eq-anchor-panel").Should().BeGreaterThan(Layer(".eq-anchor-scrim"),
+            "the scrim takes a press outside the panel and none inside it");
+    }
 }
