@@ -395,8 +395,26 @@ TextBox[] ReadTextBoxes(string golden)
     {
         var tab = line.IndexOf('\t');
         var n = line[..tab].Split(' ').Select(v => double.Parse(v, CultureInfo.InvariantCulture)).ToArray();
-        return new TextBox(n[0], n[1], n[2], n[3], line[(tab + 1)..].Replace("\\n", "\n").Replace("\\\\", "\\"));
+        return new TextBox(n[0], n[1], n[2], n[3], UnescapedText(line[(tab + 1)..]));
     }).ToArray();
+}
+
+// SceneTextBoxes escapes a backslash first and a line feed after it, so the text is read back in ONE pass from the left:
+// a backslash and the character after it are one escape, and a literal backslash then n (a path, `C:\new`) is not a line feed.
+static string UnescapedText(string written)
+{
+    var text = new StringBuilder(written.Length);
+    for (var i = 0; i < written.Length; i++)
+    {
+        if (written[i] != '\\' || i + 1 == written.Length)
+        {
+            text.Append(written[i]);
+            continue;
+        }
+        i++;
+        text.Append(written[i] == 'n' ? '\n' : written[i]);
+    }
+    return text.ToString();
 }
 
 // Each run of text the scene holds: the outermost <span> of a text node's, as the web lowers a Text, in dp from the scene's

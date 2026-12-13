@@ -61,8 +61,9 @@ export interface ThemeData {
     other: TokenTuple;
     status: readonly [TokenTuple, TokenTuple, TokenTuple, TokenTuple];
   };
-  /** The spreadsheet's slot, present for every theme: the members the theme names, and the tones a formula's
-   * references are drawn in, which the server resolved (#989). */
+  /** The spreadsheet's slot, present only when the theme names one: the members it names, each with its More legs where it
+   * steps up there, and the tones it names for a formula's references. A theme that names none sends no slot, and the
+   * browser derives the tones from the theme's series, as Photon does (#989). */
   sheet?: Partial<Record<Exclude<keyof SheetTheme, 'references'>, TokenTuple>> & { references?: readonly TokenTuple[] };
   /** The control ladder, present only when the theme answers one, with the members it names. */
   controls?: SlotData;
