@@ -135,6 +135,20 @@ describe('the spreadsheet pointer on the web', () => {
     expect(sheet.pointed).toEqual(new SheetRange(new CellRef(1, 1), new CellRef(3, 1)));
   });
 
+  it('writes the cell a finger tapped while a formula is typed, which commits nothing', () => {
+    const { sheet, view } = build(new TestFormulaCalculator());
+    sheet.selection = new SheetRange(new CellRef(4, 3));
+    for (const typed of '=SUM(') sheet.handleText(typed);
+    const on = cellElement(view);
+
+    pointer(on, 'pointerdown', middle(2, 1), { pointerType: 'touch' });
+    pointer(on, 'pointerup', middle(2, 1), { pointerType: 'touch' });
+
+    expect(sheet.entry.document.text).toBe('=SUM(B3');
+    expect(sheet.editing, 'a tap where an operand may start points, as a mouse press does').toBe(true);
+    expect(sheet.editMode).toBe('point');
+  });
+
   it("selects the cell a finger tapped, when it lifts", () => {
     const { sheet, view } = build();
     const on = cellElement(view);

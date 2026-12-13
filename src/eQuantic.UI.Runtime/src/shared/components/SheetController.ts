@@ -1427,7 +1427,7 @@ export class SheetController {
                     if (onHeader) {
                         let band: any; 
                         if ((band = header[0]) != null && this.pointsByPress()) {
-                            this.pointByPress(band, band === 'cols' ? new CellRef(0, header[1]) : new CellRef(header[1], 0), stretch);
+                            this.pointByPress(band, SheetController.bandCell(band, header[1]), stretch);
                             this._headerDrag = band;
                             this._dragAt = position;
                             return true;
@@ -1494,6 +1494,12 @@ export class SheetController {
                     let tappedHeader: any; 
                     if ((tappedHeader = this._tappedHeader) != null) {
                         this._tappedHeader = null;
+                        let tappedBand: any; 
+                        if ((tappedBand = tappedHeader[0]) != null && this.pointsByPress()) {
+                            this.pointByPress(tappedBand, SheetController.bandCell(tappedBand, tappedHeader[1]), (modifiers & 1) !== 0);
+                            this.stopDrag();
+                            return true;
+                        }
                         if (!this.closeEntry()) return true;
                         this.pressHeader(tappedHeader[0], tappedHeader[1], tappedHeader[2], modifiers);
                         return true;
@@ -1505,6 +1511,11 @@ export class SheetController {
                             this.editMode = 'edit';
                             this.useCellView();
                             this.entry.selection = new CodeRange(this.entry.positionAt(position));
+                            return true;
+                        }
+                        if (this.pointsByPress()) {
+                            this.pointByPress(null, tapped, (modifiers & 1) !== 0);
+                            this.stopDrag();
                             return true;
                         }
                         if (!this.closeEntry()) return true;
@@ -1537,6 +1548,10 @@ export class SheetController {
     follow() {
         let at: any; 
         return (at = this._dragAt) != null && (this.filling || this._selecting || this._pointing) && this.drag(at);
+    }
+
+    static bandCell(band: $SheetAxisValue, index: number) {
+        return band === 'cols' ? new CellRef(0, index) : new CellRef(index, 0);
     }
 
     press(cell: CellRef, position: Point, modifiers: number, clicks: number) {

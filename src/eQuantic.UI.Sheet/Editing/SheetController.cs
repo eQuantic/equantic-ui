@@ -2082,8 +2082,7 @@ public sealed class SheetController : ISheetSurfaceModel
                     // A header pressed while a formula is pointed into writes its whole column or row (#989).
                     if (header.Axis is { } band && PointsByPress())
                     {
-                        PointByPress(band,
-                            band == SheetAxis.Cols ? new CellRef(0, header.Index) : new CellRef(header.Index, 0), stretch);
+                        PointByPress(band, BandCell(band, header.Index), stretch);
                         _headerDrag = band;
                         _dragAt = position;
                         return true;
@@ -2165,6 +2164,13 @@ public sealed class SheetController : ISheetSurfaceModel
                 if (_tappedHeader is { } tappedHeader)
                 {
                     _tappedHeader = null;
+                    // A finger that lifts on a header while a formula is pointed writes its column or row, as a press does.
+                    if (tappedHeader.Axis is { } tappedBand && PointsByPress())
+                    {
+                        PointByPress(tappedBand, BandCell(tappedBand, tappedHeader.Index), (modifiers & KeyModifiers.Shift) != 0);
+                        StopDrag();
+                        return true;
+                    }
                     if (!CloseEntry()) return true;
                     PressHeader(tappedHeader.Axis, tappedHeader.Index, tappedHeader.Corner, modifiers);
                     return true;
@@ -2178,6 +2184,14 @@ public sealed class SheetController : ISheetSurfaceModel
                         EditMode = SheetEditMode.Edit;
                         UseCellView();
                         Entry.Selection = new CodeRange(Entry.PositionAt(position));
+                        return true;
+                    }
+                    // A finger that lifts on a cell while a formula is pointed writes its reference, as a press does. The
+                    // finger is up, so no drag is left in flight to stretch it.
+                    if (PointsByPress())
+                    {
+                        PointByPress(null, tapped, (modifiers & KeyModifiers.Shift) != 0);
+                        StopDrag();
                         return true;
                     }
                     if (!CloseEntry()) return true;
@@ -2219,6 +2233,10 @@ public sealed class SheetController : ISheetSurfaceModel
     /// preview changed; with no drag in flight it changes nothing.
     /// </summary>
     public bool Follow() => _dragAt is { } at && (Filling || _selecting || _pointing) && Drag(at);
+
+    /// <summary>The cell a whole column or row is pointed from: the first of the column, or of the row.</summary>
+    private static CellRef BandCell(SheetAxis band, int index) =>
+        band == SheetAxis.Cols ? new CellRef(0, index) : new CellRef(index, 0);
 
     /// <summary>A press that selects: the cell, the active range stretched to it with Shift, the cell added as a
     /// range of its own with ⌘ or Ctrl or in add mode, and the second press of a double click editing it in

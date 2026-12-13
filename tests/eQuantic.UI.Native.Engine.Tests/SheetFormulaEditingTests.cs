@@ -729,6 +729,68 @@ public class SheetFormulaEditingTests : IDisposable
         Text(sheet).Should().StartWith("=B2").And.HaveLength(3 + sheet.Now().ToString("d").Length);
     }
 
+    // ---- a touch tap points -----------------------------------------------------------------------
+
+    private static void Tap(SheetController sheet, Point at)
+    {
+        ISheetSurfaceModel model = sheet;
+        model.HandlePointer(PointerPhase.Down, at, KeyModifiers.None, 1, PointerKind.Touch);
+        model.HandlePointer(PointerPhase.Up, at, KeyModifiers.None, 1, PointerKind.Touch);
+    }
+
+    [Fact]
+    public void ATouchTapOnACell_PointsItsReference()
+    {
+        var sheet = Sheet("A1");
+        Type(sheet, "=SUM(");
+
+        Tap(sheet, Center("C2"));
+
+        Text(sheet).Should().Be("=SUM(C2");
+        sheet.Editing.Should().BeTrue("a tap where an operand may start points, as a mouse press does");
+        sheet.EditMode.Should().Be(SheetEditMode.Point);
+        Range(sheet.Pointed).Should().Be("C2:C2");
+    }
+
+    [Fact]
+    public void ATouchTapOnAColumnHeader_PointsTheWholeColumn()
+    {
+        var sheet = Sheet("A1");
+        Type(sheet, "=");
+
+        Tap(sheet, new Point(SheetScrolls.HeaderWidth + 5 * 96f + 48f, 10));
+
+        Text(sheet).Should().Be("=F:F");
+        sheet.Editing.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ATouchTapWithNoSlot_Commits_AndSelectsTheCell()
+    {
+        var sheet = Sheet("B1");
+        Type(sheet, "=5");
+
+        Tap(sheet, Center("F5"));
+
+        sheet.Editing.Should().BeFalse();
+        sheet.Document.GetCell(At("B1")).Should().Be("=5");
+        sheet.ActiveCell.Should().Be(At("F5"));
+    }
+
+    [Fact]
+    public void ATouchTap_DoesNotLeaveAPointingDragInFlight()
+    {
+        var sheet = Sheet("A1");
+        Type(sheet, "=SUM(");
+        Tap(sheet, Center("C2"));
+        ISheetSurfaceModel model = sheet;
+
+        model.HandlePointer(PointerPhase.Move, Center("C5"), KeyModifiers.None, 1, PointerKind.Touch)
+            .Should().BeFalse("the finger lifted: a move afterwards stretches nothing");
+
+        Text(sheet).Should().Be("=SUM(C2");
+    }
+
     // ---- the range operator is a place an operand starts ------------------------------------------------
 
     [Fact]
