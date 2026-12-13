@@ -681,6 +681,54 @@ public class SheetFormulaEditingTests : IDisposable
         sheet.Entry.Completion.IsOpen.Should().BeFalse();
     }
 
+    // ---- the calculator the document holds NOW (review of #2210) -----------------------------------
+
+    [Fact]
+    public void ACalculatorSetAfterTheController_HelpsTheEntry()
+    {
+        var sheet = new SheetController(40, 12);
+        SheetScrolls.Place(sheet);
+        sheet.Entry.SignatureHelp.Delay = TimeSpan.Zero;
+        sheet.Document.Calculator = new FormulaCalculator();
+
+        Type(sheet, "=co");
+        sheet.Entry.Completion.IsOpen.Should().BeTrue("the list asks the calculator the document holds when it is asked");
+        Key(sheet, "Tab");
+        Text(sheet).Should().Be("=CONCAT(");
+        Key(sheet, "Escape");
+        Key(sheet, "Escape");
+
+        Type(sheet, "=SUM(");
+        sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ACalculatorTakenAway_TakesItsHelpAway()
+    {
+        var sheet = Sheet("D5");
+        sheet.Document.Calculator = null;
+
+        Type(sheet, "=co");
+        sheet.Entry.Completion.IsOpen.Should().BeFalse("a sheet with no calculator completes no name");
+        Key(sheet, "Tab");
+        Text(sheet).Should().NotContain("CONCAT");
+        Key(sheet, "Escape");
+
+        Type(sheet, "=SUM(");
+        sheet.Entry.SignatureHelp.IsOpen.Should().BeFalse("and hints no call");
+    }
+
+    [Fact]
+    public void ACalculatorReplaced_HelpsWithItsOwnCatalogue()
+    {
+        var sheet = Sheet("D5");
+        sheet.Document.Calculator = new FormulaCalculator(FormulaCatalog.Empty);
+
+        Type(sheet, "=co");
+
+        sheet.Entry.Completion.IsOpen.Should().BeFalse("the new calculator's catalogue names nothing");
+    }
+
     // ---- Point mode ends on any edit the entry did not make by pointing ------------------------------
 
     [Fact]

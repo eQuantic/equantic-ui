@@ -274,6 +274,25 @@ describe('a formula written with help, through the door', () => {
     expect(sheet.document.getCell(new CellRef(0, 1)), 'the arrow committed what was typed, and rewrote no reference').toBe('=B2*2');
   });
 
+  it("helps with the calculator the document holds when it is asked: one set after the controller, and none after it is taken away", async () => {
+    vi.useFakeTimers();
+    const sheet = new SheetController(50, 8);
+    sheet.selection = new SheetRange(CellRef.parseA1('D5')!);
+    const node = surfaceFor(sheet);
+    sheet.document.calculator = new TestFormulaCalculator();
+
+    for (const typed of '=su') input(node, typed);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sheet.entry.completion.isOpen, 'the calculator set late completes').toBe(true);
+
+    key(node, 'Escape');
+    key(node, 'Escape');
+    sheet.document.calculator = null;
+    for (const typed of '=su') input(node, typed);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sheet.entry.completion.isOpen, 'with none, nothing completes').toBe(false);
+  });
+
   it("claims the list's arrows while a list of one name shows, so the textarea's caret stays with the model's", async () => {
     vi.useFakeTimers();
     const { sheet, node } = formulaSheet('D5');

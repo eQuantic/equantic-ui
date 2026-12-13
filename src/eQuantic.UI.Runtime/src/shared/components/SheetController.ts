@@ -9,7 +9,9 @@ import { CodeRange } from "./CodeRange";
 import { SheetCopy } from "./SheetCopy";
 import { SheetDocument } from "./SheetDocument";
 import { SheetEdit } from "./SheetEdit";
+import { SheetEntryCompletion } from "./SheetEntryCompletion";
 import { SheetEntryLanguage } from "./SheetEntryLanguage";
+import { SheetEntrySignatures } from "./SheetEntrySignatures";
 import { SheetFormulaBar } from "./SheetFormulaBar";
 import { SheetGrid } from "./SheetGrid";
 import { SheetHistory } from "./SheetHistory";
@@ -90,11 +92,8 @@ export class SheetController {
         this.document.calculator = calculator;
         this.entry = new CodeEditorController('', new SheetEntryLanguage());
         this.entry.folding.enabled = false;
-        let assist: any; 
-        if ((assist = (calculator?.assist ?? null)) != null) {
-            $eq.collections.add(this.entry.completion.providers, assist.completion);
-            $eq.collections.add(this.entry.signatureHelp.providers, assist.signatures);
-        }
+        $eq.collections.add(this.entry.completion.providers, new SheetEntryCompletion(this.document));
+        $eq.collections.add(this.entry.signatureHelp.providers, new SheetEntrySignatures(this.document));
         this.entry.completion.changed = $eq.delegates.combine(this.entry.completion.changed, $eq.delegates.bound(this, this.refresh));
         this.entry.signatureHelp.changed = $eq.delegates.combine(this.entry.signatureHelp.changed, $eq.delegates.bound(this, this.refresh));
         this.formulaBar = new SheetFormulaBar(this);

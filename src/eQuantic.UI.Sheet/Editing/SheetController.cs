@@ -39,14 +39,12 @@ public sealed class SheetController : ISheetSurfaceModel
         Entry = new CodeEditorController("", new SheetEntryLanguage());
         // A cell's entry draws every line it holds (EntryLines), so nothing in it folds (#1119).
         Entry.Folding.Enabled = false;
-        // A formula's names complete and its calls are hinted by the calculator's assist (#989), which answers
-        // nothing for a text it does not claim, so a plain entry types as it always did. The two sessions answer
-        // later than the key that asked, and every view builds again when they do.
-        if (calculator?.Assist is { } assist)
-        {
-            Entry.Completion.Providers.Add(assist.Completion);
-            Entry.SignatureHelp.Providers.Add(assist.Signatures);
-        }
+        // A formula's names complete and its calls are hinted by the assist of the calculator the document holds when
+        // each is asked (#989), which answers nothing for a text it does not claim, so a plain entry types as it always
+        // did, and a calculator set later, taken away or replaced is the one that helps. The two sessions answer later
+        // than the key that asked, and every view builds again when they do.
+        Entry.Completion.Providers.Add(new SheetEntryCompletion(Document));
+        Entry.SignatureHelp.Providers.Add(new SheetEntrySignatures(Document));
         Entry.Completion.Changed += Refresh;
         Entry.SignatureHelp.Changed += Refresh;
         FormulaBar = new SheetFormulaBar(this);
