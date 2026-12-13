@@ -811,7 +811,7 @@ export class SheetController {
         } else {
             if (this.editMode !== 'enter' || !this.assisted || this.entry.completion.isOpen) return false;
             let slot: any; 
-            if (!((slot = (this.assist!).referenceSlot(this.entry.document.text, this.entry.caret)) != null)) return false;
+            if (!((slot = this.pointSlot()) != null)) return false;
             let edited = this.activeCell;
             let first = this.stepped(edited, dRow, dCol, dataEdge);
             this.startPoint(slot, extend ? edited : first, first, null);
@@ -821,13 +821,20 @@ export class SheetController {
         return true;
     }
 
+    pointSlot() {
+        let selection = this.entry.selection;
+        let slot: any; 
+        if (!((slot = (this.assist!).referenceSlot(this.entry.document.text, selection.start)) != null)) return null;
+        return selection.isEmpty ? slot : new CodeRange(selection.start, selection.end);
+    }
+
     pointsByPress() {
-        return this.assisted && (this.editMode === 'point' || !((this.assist!).referenceSlot(this.entry.document.text, this.entry.caret) == null));
+        return this.assisted && (this.editMode === 'point' || !(this.pointSlot() == null));
     }
 
     pointByPress(band: $SheetAxisValue | null, cell: CellRef, stretch: boolean) {
         if (this.editMode !== 'point' || this._pointSpan == null) {
-            this.startPoint($eq.nullable.value((this.assist!).referenceSlot(this.entry.document.text, this.entry.caret)!), cell, cell, band);
+            this.startPoint($eq.nullable.value(this.pointSlot()!), cell, cell, band);
         } else {
             if (!stretch || this._pointBand !== band) {
                 this._pointBand = band;

@@ -791,6 +791,59 @@ public class SheetFormulaEditingTests : IDisposable
         Text(sheet).Should().Be("=SUM(C2");
     }
 
+    // ---- a selection in the entry is what a pointed reference replaces ---------------------------------
+
+    private void SelectIn(SheetController sheet, int from, int to) =>
+        sheet.Entry.Selection = new CodeRange(new CodePosition(0, from), new CodePosition(0, to));
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void APress_ReplacesASelectedReference_WhicheverWayItWasSelected(bool backwards)
+    {
+        var sheet = Sheet("B1");
+        Type(sheet, "=A1+B2");
+        Key(sheet, "F2");
+        if (backwards) SelectIn(sheet, 6, 4);
+        else SelectIn(sheet, 4, 6);
+
+        Press(sheet, Center("D4"));
+
+        Text(sheet).Should().Be("=A1+D4");
+        sheet.Editing.Should().BeTrue();
+        sheet.EditMode.Should().Be(SheetEditMode.Point);
+        Range(sheet.Pointed).Should().Be("D4:D4");
+    }
+
+    [Fact]
+    public void AnArrow_ReplacesASelectedReference()
+    {
+        var sheet = Sheet("E5");
+        Type(sheet, "=A1+B2");
+        SelectIn(sheet, 4, 6);
+
+        Key(sheet, "ArrowDown").Should().BeTrue();
+
+        Text(sheet).Should().Be("=A1+E6");
+        sheet.EditMode.Should().Be(SheetEditMode.Point);
+    }
+
+    [Fact]
+    public void ASelectionInsideAReference_IsNoSlot_APressCommits()
+    {
+        const int from = 5, to = 6;
+        var sheet = Sheet("B1");
+        Type(sheet, "=A1+B2");
+        Key(sheet, "F2");
+        SelectIn(sheet, from, to);
+
+        Press(sheet, Center("D4"));
+
+        sheet.Editing.Should().BeFalse();
+        sheet.Document.GetCell(At("B1")).Should().Be("=A1+B2");
+        sheet.ActiveCell.Should().Be(At("D4"));
+    }
+
     // ---- the range operator is a place an operand starts ------------------------------------------------
 
     [Fact]

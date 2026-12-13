@@ -995,7 +995,7 @@ public sealed class SheetController : ISheetSurfaceModel
         else
         {
             if (EditMode != SheetEditMode.Enter || !Assisted || Entry.Completion.IsOpen) return false;
-            if (Assist!.ReferenceSlot(Entry.Document.Text, Entry.Caret) is not { } slot) return false;
+            if (PointSlot() is not { } slot) return false;
             var edited = ActiveCell;
             var first = Stepped(edited, dRow, dCol, dataEdge);
             StartPoint(slot, extend ? edited : first, first, null);
@@ -1005,11 +1005,23 @@ public sealed class SheetController : ISheetSurfaceModel
         return true;
     }
 
+    /// <summary>
+    /// Where a reference pointed on the grid goes: the entry's selection when it starts where an operand may, which the
+    /// pointed reference replaces as Excel replaces a selected reference, whichever way it was selected, or else the
+    /// caret's own slot. Null where the entry offers none.
+    /// </summary>
+    private CodeRange? PointSlot()
+    {
+        var selection = Entry.Selection;
+        if (Assist!.ReferenceSlot(Entry.Document.Text, selection.Start) is not { } slot) return null;
+        return selection.IsEmpty ? slot : new CodeRange(selection.Start, selection.End);
+    }
+
     /// <summary>Whether a press on the grid points a reference into the entry rather than committing it: an assisted
     /// entry in Point mode, or one whose caret stands where an operand may start, in any mode.</summary>
     private bool PointsByPress() =>
         Assisted && (EditMode == SheetEditMode.Point
-            || Assist!.ReferenceSlot(Entry.Document.Text, Entry.Caret) is not null);
+            || PointSlot() is not null);
 
     /// <summary>
     /// A press that points (#989): the pressed cell, or with <paramref name="band"/> its whole column or row, becomes
@@ -1021,7 +1033,7 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         if (EditMode != SheetEditMode.Point || _pointSpan is null)
         {
-            StartPoint(Assist!.ReferenceSlot(Entry.Document.Text, Entry.Caret)!.Value, cell, cell, band);
+            StartPoint(PointSlot()!.Value, cell, cell, band);
         }
         else
         {

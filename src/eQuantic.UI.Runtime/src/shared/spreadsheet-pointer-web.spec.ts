@@ -15,6 +15,8 @@ import { LeadingSpans } from './components/LeadingSpans';
 import { SheetController } from './components/SheetController';
 import { SheetGrid } from './components/SheetGrid';
 import { CellRef } from './components/CellRef';
+import { CodePosition } from './components/CodePosition';
+import { CodeRange } from './components/CodeRange';
 import { SheetRange } from './components/SheetRange';
 import { Text } from './vocabulary';
 import { SheetSurface } from './sheet-surface-node';
@@ -133,6 +135,23 @@ describe('the spreadsheet pointer on the web', () => {
 
     expect(sheet.entry.document.text).toBe('=1+B3+B2:B4');
     expect(sheet.pointed).toEqual(new SheetRange(new CellRef(1, 1), new CellRef(3, 1)));
+  });
+
+  it('replaces a reference the entry has selected with the cell a press points at, whichever way it was selected', () => {
+    for (const [anchor, focus] of [[6, 4], [4, 6]]) {
+      const { sheet, view } = build(new TestFormulaCalculator());
+      sheet.selection = new SheetRange(new CellRef(0, 1));
+      for (const typed of '=A1+B2') sheet.handleText(typed);
+      sheet.toggleEditMode();
+      sheet.entry.selection = new CodeRange(new CodePosition(0, anchor), new CodePosition(0, focus));
+      const on = cellElement(view);
+
+      mousePress(on, middle(3, 3));
+      pointer(on, 'pointerup', middle(3, 3));
+
+      expect(sheet.entry.document.text, `selected from ${anchor} to ${focus}`).toBe('=A1+D4');
+      expect(sheet.editing).toBe(true);
+    }
   });
 
   it('writes the cell a finger tapped while a formula is typed, which commits nothing', () => {
