@@ -151,12 +151,14 @@ does not move for the bar. What does not hold yet, and this change fixes:
    `ComboAnnouncement.cs:35-43`; read by `EmitVisitor.Containers.cs:116` and `SemanticsVisitor.Text.cs:79-80`).
    It widens to "the text control the anchor holds": a `TextEntry` or a `CodeSurface`, so Photon announces the
    highlighted row of the bar's list as it announces a `Select`'s.
-2. **The web's door states both roles at once.** The bar's door is a `textarea` with `aria-multiline`; the anchored
-   lowering gives it `role="combobox"`, `aria-haspopup` and `aria-expanded`, which ARIA 1.2 allows on a combobox, and
-   the code surface's lowering gives it no `aria-autocomplete` for a list it does not hold. The `CodeSurface`
-   lowering states `aria-autocomplete="list"` on its door while an enclosing `Anchored` listbox is open, and drops
-   `aria-multiline` while it is a combobox; the vitest of task 6.3 pins the door's attributes and an axe pass in
-   Chromium proves no conflict.
+2. **The web's door is a textarea, and stays one.** The anchored lowering gave any text control it finds
+   `role="combobox"` and `aria-expanded`, and HTML allows a `textarea` no role but the textbox it is: the first design
+   kept the combobox and dropped `aria-multiline`, and the axe pass of task 8.1 failed it (`aria-allowed-role`). So a
+   `textarea` the anchored lowering finds keeps its role and takes no `aria-expanded`, which only a combobox takes; it
+   has a popup listbox, controls the list while it shows and points at the active option, and the code surface's
+   lowering states `aria-autocomplete="list"` on it while the list shows. That is what the cell's door says for its own
+   list (`offers.ts`), so the two doors of one feature read alike; an `input` the lowering finds is still a combobox.
+   The vitest of task 6.3 pins the door's attributes, and the axe pass in Chromium holds it.
 3. **A press on a row is the list's.** The panel is a sibling of the field, outside both the bar's `CodeSurface` and
    the grid's `SheetSurface`, and it paints above the grid (Photon queues it as an overlay layer,
    `EmitVisitor.Containers.cs:177`): a press on a row reaches the row's `Pressable` (`CanRequestFocus = false`,
@@ -446,7 +448,8 @@ Excel for the web is Microsoft 365 in en-US, driven in Chrome on 2026-12-12.
 - [A theme names a surface on which some hue has no 4.5:1 tone in gamut] → none exists: black passes against every
   surface of relative luminance from 0.175 up and white against every one up to 0.183, so the walk always ends; `ReferenceTonesTests` covers the
   shipped themes, and a brand theme's own tones are its slot's to name.
-- [The bar's door is a `textarea` made a combobox] → decision 2, point 2; an axe pass in Chromium proves it.
+- [The bar's door is a `textarea`, which no ARIA role but its own fits] → decision 2, point 2: it stays a textbox
+  that completes from its list, and an axe pass in Chromium holds it.
 
 ## Migration Plan
 

@@ -274,8 +274,8 @@ where the bar shows it, a long entry slid across the field included.
 
 - **WHEN** the formula bar holds the caret and `=co` is typed into it
 - **THEN** the list stands under the bar, outside its field and over the grid, whole, its rows aligned under `co`;
-  the bar's door is the combobox that names the list and points at `CONCAT`, on the web, and Photon announces
-  `CONCAT` selected
+  the bar's door says it completes from a list, names the list and points at `CONCAT`, on the web, keeping the textbox
+  role a textarea has, and Photon announces `CONCAT` selected
 
 #### Scenario: A press on the formula bar's list
 

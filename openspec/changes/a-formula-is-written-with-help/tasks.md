@@ -107,11 +107,11 @@ run through the host's lock wrapper, one at a time.
       vitest (`sheet-surface-web.spec.ts`), Photon's in Native.Engine.Tests; the press scenario fails on today's code
       with a commit
 - [x] 5.4 Photon: `ComboAnnouncement.FieldOf` finds a `CodeSurface` as an anchored listbox's field, as it finds a
-      `TextEntry`; web: the code surface states `aria-autocomplete="list"` and drops `aria-multiline` on its door while
-      an enclosing `Anchored` listbox is open (design decision 2, points 1 and 2). Tests first: an `Anchored` listbox
-      around a `CodeSurface`, its door the combobox naming the panel and pointing at the active option on the web
-      (both producers), and the active row announced on Photon; the `Select` and `TextEntry` combobox suites
-      unchanged
+      `TextEntry`; web: the code surface states `aria-autocomplete="list"` on its door while an enclosing `Anchored`
+      listbox is open, and the door, a textarea, keeps its textbox role (design decision 2, points 1 and 2). Tests
+      first: an `Anchored` listbox around a `CodeSurface`, its door naming the panel and pointing at the active option
+      on the web with no role and no `aria-expanded` (both producers), and the active row announced on Photon; the
+      `Select` and `TextEntry` combobox suites unchanged
 - [x] 5.5 Check: the code surface's and the anchored panels' existing web and Photon suites green unchanged
 
 ## 6. The family draws it
