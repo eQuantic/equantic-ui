@@ -447,4 +447,43 @@ public class SliverAppBarTests
         var heading = Headings(host).Should().ContainSingle().Subject;
         (heading.Label, heading.HeadingLevel).Should().Be(("Field guide", 1));
     }
+
+    // ---- a bar that is the whole content --------------------------------------------------------
+
+    private static IEnumerable<(LayoutNode Node, float Top)> WithTops(LayoutNode node, float top = 0)
+    {
+        yield return (node, top);
+        foreach (var child in node.Children)
+        foreach (var below in WithTops(child, top + child.Bounds.Y)) yield return below;
+    }
+
+    /// <summary>A pinned bar that is the whole content has no room to move: it goes with the content, on the web (measured,
+    /// in chromium and in firefox) and on Photon alike. What it still owes is how far it has collapsed, which the web
+    /// publishes from where the bar is drawn and Photon published only for a header held by a node of the content, never
+    /// for the content itself: a lone bar kept its expanded title and its background however far it went up.</summary>
+    [Fact]
+    public void ALoneBarInAViewShorterThanItself_PublishesTheFractionItIsDrawnAt_AndKeepsItsToolbarAtTheStart()
+    {
+        // 200 tall in a view of 100: it scrolls by 100, which is all there is, and a wheel asking for 300 gets that.
+        var host = new PhotonHost(
+            new CustomScrollView([new SliverAppBar("Inbox", null, null, new FlexibleSpaceBar(Cover()), 200, true)])
+            {
+                Height = SizeValue.Fixed(100),
+            }, Photon, ThemeMode.Light, 600, 100)
+        {
+            SmoothScroll = false,
+        };
+        host.RenderFrame(new DisplayListBuilder());
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        host.ScrollBy(300, 50, 0, 300);
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        host.RenderFrame(new DisplayListBuilder(), 48);
+
+        var drawn = WithTops(host.RenderFrame(new DisplayListBuilder(), 64).Root).ToList();
+        var bar = drawn.Single(entry => entry.Node.Source is Pinned { CollapseExtent: > 0 });
+        bar.Top.Should().Be(-100, "it goes with the content: nothing follows it for it to be held against");
+        bar.Node.CollapseFraction.Should().BeApproximately(100f / 144, 1e-4f, "the fraction the web publishes from where it is drawn");
+        var toolbar = drawn.Single(entry => entry.Node.Source is Pinned { CollapseExtent: 0 });
+        toolbar.Top.Should().Be(0, "the toolbar stays at the viewport's start, pinned inside the bar");
+    }
 }

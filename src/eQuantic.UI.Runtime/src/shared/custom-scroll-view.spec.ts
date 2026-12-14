@@ -222,6 +222,21 @@ describe('headers in a CustomScrollView in the browser (#1558; C# twin: SliverHe
     expect(counter.builds).toBeGreaterThan(before);
   });
 
+  it('builds a lone header into a column, never as the scroll view\'s own child', async () => {
+    // A header held by nothing has no node to be released by, and the runtime's fraction is read from where it is drawn:
+    // measured in a browser, a pinned header that is the whole content has no room to move, on either target.
+    const container = await mount(
+      () =>
+        new CustomScrollView([
+          new SliverPersistentHeader(new Text('Bar', 'bodyM') as never, 200, 56, true),
+        ]),
+    );
+
+    const view = container.querySelector<HTMLElement>('[data-eq-scroll]')!;
+    const header = view.querySelector<HTMLElement>('[data-eq-pinned]')!;
+    expect(header.parentElement).not.toBe(view);
+  });
+
   it('pins a section header under the app bar by the overlap the view hands it', async () => {
     const counter = { builds: 0 };
     const container = await mount(

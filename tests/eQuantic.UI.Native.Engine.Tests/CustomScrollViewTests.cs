@@ -154,4 +154,20 @@ public class CustomScrollViewTests
         neither.Should().Throw<ArgumentException>().WithMessage("*an itemExtent for all of them, or an itemExtentBuilder*");
         both.Should().Throw<ArgumentException>().WithMessage("*an itemExtent for all of them, or an itemExtentBuilder*");
     }
+
+    /// <summary>A sliver is never the scroll view's direct child, one or many, as a group's slivers are never its own: a
+    /// header pins against the column that holds it, and a header that IS the view's content has no column to be held by
+    /// (the web's sticky and Photon's pin both read the node that holds a header, and the view's own content is held by
+    /// nothing). Measured in a browser: a pinned header that is the whole content has no room to move either way, so what
+    /// the column changes is that both targets publish how far it has collapsed.</summary>
+    [Fact]
+    public void ALoneSliver_IsBuiltIntoTheSequencesColumn_NeverTheViewsDirectChild()
+    {
+        var view = new CustomScrollView([new SliverPersistentHeader(new Text("Bar"), 200, 56, pinned: true)]);
+
+        var scroll = (ScrollView)view.Build(new ComponentContext(PhotonTheme.Instance));
+
+        var column = scroll.Child.Should().BeOfType<Column>().Subject;
+        column.Children.Should().ContainSingle().Which.Should().BeOfType<Pinned>();
+    }
 }
