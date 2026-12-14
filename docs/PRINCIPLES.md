@@ -79,11 +79,11 @@ weighs most; Blazor and MAUI come after it. The design opens with a Prior art se
 why it got there, what it costs the people who use it, and what this design does better or differently.
 Their solutions were tested exhaustively; their code is never copied, only the idea, written again in
 this SDK's terms. The case: the benchmark's grid lowers every row again when one cell changes (#2288).
-Blazor's diff skips a retained child whose parameters did not change (`RenderTreeDiffBuilder`, through
-`ParameterView.DefinitelyEquals` and `ChangeDetection`), and Flutter's `Element.updateChild` keeps an
-element whose widget is identical. Both answers are in their source, not in their guides. The OpenSpec
-design rules (`openspec/config.yaml`) and the review instructions hold this; no test does yet (#2335
-adds the check).
+Flutter's `Element.updateChild` keeps an element whose widget is identical, and Blazor's diff skips a
+retained child whose parameters did not change (`RenderTreeDiffBuilder`, through
+`ParameterView.DefinitelyEquals` and `ChangeDetection`). Both answers are in their source, not in their
+guides. The OpenSpec design rules (`openspec/config.yaml`) and the review instructions hold this; no
+test does yet (#2335 adds the check).
 
 ### 7. The design handoff is the authority, and it lives here
 
