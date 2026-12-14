@@ -37,6 +37,41 @@ async function violationsOf(page: Page): Promise<string[]> {
   return page.evaluate(() => (window as unknown as { __violations: string[] }).__violations.splice(0));
 }
 
+/**
+ * The cultures the dashboard serves, read from the app rather than written here: its culture switcher offers each one,
+ * choosing an option writes the request culture's cookie through the app's own culture controller, and the first load
+ * that follows names the culture it was served in (`<html lang>`). A page served in another culture goes through the
+ * server's localization, its strings and the cookie, so a policy proved on the default page proves nothing about it
+ * (#2346, #2356). Each culture is answered with the page `/` loaded through that cookie, as a returning visitor's is.
+ */
+async function culturesThroughTheSwitcher(page: Page, onEach: (culture: string) => Promise<void>): Promise<string[]> {
+  const switcher = () => page.locator('[aria-haspopup="menu"]').filter({ hasText: /\S/ });
+  await page.goto('/i18n');
+  // The other menus of the page open on an icon; the switcher's trigger names the language it is in.
+  await expect(switcher(), 'the localization screen draws one culture switcher').toHaveCount(1);
+  await switcher().click();
+  const options = await page.getByRole('menuitem').count();
+  expect(options, 'the switcher offers more than one culture').toBeGreaterThan(1);
+  await page.keyboard.press('Escape');
+
+  const cultures: string[] = [];
+  for (let index = 0; index < options; index++) {
+    await page.goto('/i18n');
+    const before = (await page.context().cookies()).find((cookie) => cookie.name === '.AspNetCore.Culture')?.value;
+    await switcher().click();
+    await page.getByRole('menuitem').nth(index).click();
+    // The controller writes the cookie; the first option may be the culture the page is already in.
+    await expect.poll(async () => (await page.context().cookies()).some((cookie) =>
+      cookie.name === '.AspNetCore.Culture' && (index === 0 || cookie.value !== before)),
+      `choosing option ${index} writes the culture cookie`).toBe(true);
+    await violationsOf(page); // what the switch itself raised belongs to /i18n, which the first test already loads
+    await onEach(String(index));
+    const culture = await page.evaluate(() => document.documentElement.lang);
+    cultures.push(culture);
+  }
+  return cultures;
+}
+
 /** The dashboard's own routes, read from the navigation the home page draws. */
 async function routesOf(page: Page): Promise<string[]> {
   await page.goto('/');
@@ -96,5 +131,33 @@ test.describe('The dashboard under the strict Content-Security-Policy', () => {
     }
 
     expect(offences, 'the runtime adds nothing the policy refuses').toEqual([]);
+  });
+
+  test('the first page loads with no violation in every culture the app serves, by its cookie and by its URL', async ({ page }) => {
+    test.setTimeout(240_000);
+    await watchViolations(page);
+    const offences: string[] = [];
+
+    const load = async (url: string, carrier: string, culture?: string) => {
+      const response = await page.goto(url);
+      await page.waitForLoadState('load');
+      const served = await page.evaluate(() => document.documentElement.lang);
+      if (culture) expect(served, `${url} by ${carrier} is served in ${culture}`).toBe(culture);
+      const policy = response?.headers()['content-security-policy'] ?? '';
+      expect(policy, `${url} in ${served} by ${carrier} is served with the enforced policy`).toContain("'strict-dynamic'");
+      for (const violation of await violationsOf(page)) offences.push(`${url} in ${served} by ${carrier}: ${violation}`);
+      return served;
+    };
+
+    // By the cookie the switcher writes: the first page, as a visitor who chose the language loads it next.
+    const cultures = await culturesThroughTheSwitcher(page, async () => { await load('/', 'the switcher\'s cookie'); });
+    expect(new Set(cultures).size, `the switcher's options are distinct cultures: ${cultures.join(', ')}`).toBe(cultures.length);
+    test.info().annotations.push({ type: 'cultures', description: cultures.join(', ') });
+
+    // By the URL: the culture the request names, with no cookie to fall back on.
+    await page.context().clearCookies();
+    for (const culture of cultures) await load(`/?culture=${encodeURIComponent(culture)}`, 'the URL', culture);
+
+    expect(offences, 'the policy refuses nothing on the first page, whatever its culture').toEqual([]);
   });
 });
