@@ -1110,6 +1110,9 @@ export interface SheetSurfaceModelLike {
   cut(): string;
   paste(text: string): boolean;
   focusChanged(focused: boolean): void;
+  /** A press is about to take the keyboard for the surface: said before the keyboard moves to it and before the press is
+   * handed to `handlePointer`, so the engine tells the blur this press causes from any other. */
+  pressBegins(): void;
   handlePointer(
     phase: PointerPhaseValue,
     position: { x: number; y: number },

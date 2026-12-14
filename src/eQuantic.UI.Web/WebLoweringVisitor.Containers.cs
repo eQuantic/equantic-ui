@@ -519,6 +519,10 @@ internal sealed partial class WebLoweringVisitor
                 Visibility = bridge ? "hidden" : null,
             },
         };
+        // A press on what the panel holds that is no control moves no keyboard: the browser would end the editing of the
+        // field behind the panel. DECLARED here, as the server dispatches none and the parity net compares the lowered
+        // tree; the client twin installs the handler (lowerAnchored).
+        panel.OnMouseDown = static _ => { };
         if (anchored.Motion is { } motion && !anchored.OpenOnHover)
         {
             // Open/close glide: fade + a MotionLiftDp nudge toward the anchor (up for bottom
