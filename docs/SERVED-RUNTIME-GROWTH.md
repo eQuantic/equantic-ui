@@ -499,3 +499,18 @@ The base went from 426,283 to 180,487 bytes gzipped, every delta recorded since 
 | `refactor-an-input-and-a-picker-share-what-they-repeat` | #2245 | +266 | a number field's typing rules are one NumberEntry, a type of its own in the bundle, where each component carried its copy, and the int field widens to the entry's long |
 | `refactor-one-concept-is-written-once` | #2236 | -2,173 | the runtime's entry and its internal aggregator list the exports once, a node's config type is its wire shape's, and the sortable list and the drop zone carry an item by one module |
 | `refactor-the-web-realizer-lowers-each-node-through-its-own-strategy` | #2205 | +1,058 | a strategy per node kind, the deferred kinds riding their node class (#2197) |
+
+## What the core is made of (#2297)
+
+`dotnet run scripts/runtime-core-split.cs` splits the core by area, from the metafile `BundleRuntime` keeps beside the
+set, after a build of `src/eQuantic.UI.Server`. For each area it prints the raw bytes and what the core would weigh
+less, compressed, without that area. Measured on 2026-12-14 at 1779a59f6:
+
+- The core is 579,133 bytes raw. The Server sends it at 207,876 bytes, compressed on the fly at Brotli's fastest level
+  (quality 1). At Brotli 11 it is 156,623 bytes (#2338).
+- The .NET semantics (in `utils/`, with the culture and calendar data in `shared/`) are 41.1% of the core's module bytes
+  (233,901): dates, numbers and culture 95,188, collections and LINQ 50,619, strings 18,911 and the rest 69,183. Every
+  page downloads them because `$eq`, the runtime's exports and the hydration import them all (#2339).
+- The lowering is 63,146 bytes, the vocabulary, values and nodes 36,305, and the theme and design system 30,864.
+- The device realizations and server events are 31,627 bytes, registered at boot (#2340). The table's viewport and the
+  other surfaces are 16,536 bytes, reached through the renderer (#2341).
