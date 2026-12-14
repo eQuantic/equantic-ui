@@ -585,6 +585,43 @@ describe('the formula bar and the name box beside a sheet', () => {
     expect(top(hint!), 'and under the list, neither over the other').toBeGreaterThan(top(list!));
   });
 
+  it("keeps the bar's caret and its hint when the hint's text, or its list's padding, is pressed (#989)", async () => {
+    const { sheet, bar } = await mount(new TestFormulaCalculator());
+    sheet.entry.signatureHelp.delay = $eq.time.timeSpan.zero;
+    const field = bar.querySelector('textarea.eq-code-input') as HTMLTextAreaElement;
+    field.focus();
+    for (const typed of '=SUM(su') sheet.formulaBar.handleText(typed);
+    sheet.refresh();
+    await settle();
+    const panels = [...bar.querySelectorAll<HTMLElement>('.eq-anchor-panel')];
+    const list = panels.find((panel) => panel.querySelector('[role="option"]'))!;
+    const hint = panels.find((panel) => panel.textContent?.includes('SUM(number1'))!;
+    expect(document.activeElement, 'the bar holds the keyboard').toBe(field);
+    expect(sheet.entry.signatureHelp.isOpen, 'with its hint').toBe(true);
+
+    // What a browser does with a press: the keyboard moves on its `mousedown` unless the page cancels it.
+    const press = async (on: Element) => {
+      const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      on.dispatchEvent(down);
+      if (!down.defaultPrevented) (document.activeElement as HTMLElement | null)?.blur();
+      await settle();
+    };
+    const text = [...hint.querySelectorAll('span')].find((span) => span.textContent?.includes('SUM(number1')) ?? hint;
+    await press(text);
+    expect(document.activeElement, "a press on the hint's text leaves the caret in the bar").toBe(field);
+    expect(sheet.entry.signatureHelp.isOpen, 'and the hint where it is').toBe(true);
+
+    await press(list);
+    expect(document.activeElement, "so does a press on the list's padding").toBe(field);
+    expect(sheet.entry.signatureHelp.isOpen).toBe(true);
+
+    // The same press on a control that is none of the panel's takes the keyboard from the bar, and the hint goes with it.
+    const elsewhere = document.body.appendChild(document.createElement('div'));
+    await press(elsewhere);
+    expect(document.activeElement, 'a press outside the panels moves the keyboard').not.toBe(field);
+    expect(sheet.entry.signatureHelp.isOpen, 'and closes the hint').toBe(false);
+  });
+
   it('dashes the range an arrow points, in its tone', async () => {
     const { sheet, grid } = await mount(new TestFormulaCalculator());
     await typeInto(grid, '=');
@@ -620,6 +657,53 @@ describe('the formula bar and the name box beside a sheet', () => {
     view.dispatchEvent(new WheelEvent('wheel', { deltaY: -100000.5, bubbles: true, cancelable: true }));
     await settle();
     expect(dashes(), 'D30 is out of the window after a scroll to the top: nothing of it is drawn').toBe(0);
+  });
+
+  it("draws the dashes of a pointed range over the window the grid has after it is resized, not the one it had when it was built (#989)", async () => {
+    // The page tells the table its window changed through a ResizeObserver, which the spec holds to call.
+    const observers: Array<() => void> = [];
+    const original = globalThis.ResizeObserver;
+    const { innerWidth, innerHeight } = window;
+    globalThis.ResizeObserver = class {
+      constructor(callback: () => void) {
+        observers.push(callback);
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as never;
+    try {
+      const { sheet, grid } = await mount(new TestFormulaCalculator());
+      // A table that fills its axis takes the window's, with no scroller around it: the page resized is the window.
+      const resize = async (height: number) => {
+        Object.defineProperty(window, 'innerWidth', { value: 900, configurable: true });
+        Object.defineProperty(window, 'innerHeight', { value: height, configurable: true });
+        for (const notify of observers) notify();
+        await settle();
+      };
+      const dashes = () =>
+        [...grid.querySelectorAll('*')].filter((element) => styleOf(element).includes(`background-color: ${tokenValue(tones[0])}`)).length;
+      await resize(400);
+      sheet.selection = new SheetRange(CellRef.parseA1('D2')!);
+      await settle();
+      await typeInto(grid, '=');
+      for (let step = 0; step < 14; step++) await press(grid, 'ArrowDown');
+      for (let step = 0; step < 14; step++) await press(grid, 'ArrowUp', { shiftKey: true });
+      expect(sheet.entry.document.text).toBe('=D2:D16');
+      expect(sheet.grid!.scroll.viewport.height, 'the window is the one the page gave').toBe(400);
+      const cut = dashes();
+      expect(cut, 'the range is dashed over the window of 400').toBeGreaterThan(8);
+
+      // The window grows (a rotation, a phone keyboard going away) and shows the rest of the range, which the build
+      // for the small window cut away.
+      await resize(700);
+
+      expect(dashes(), 'the dashes follow the window of 700, whose rows hold the range to its end').toBeGreaterThan(cut);
+    } finally {
+      globalThis.ResizeObserver = original;
+      Object.defineProperty(window, 'innerWidth', { value: innerWidth, configurable: true });
+      Object.defineProperty(window, 'innerHeight', { value: innerHeight, configurable: true });
+    }
   });
 
   it('lists the names under the cell, and Tab writes one and draws its hint', async () => {

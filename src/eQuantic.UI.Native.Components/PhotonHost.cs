@@ -2615,9 +2615,10 @@ public sealed partial class PhotonHost
         // A disabled control says so: the pointer is the only warning before the click that does
         // nothing.
         var hit = HitAt(hits, point);
-        // What an anchored panel shows is what the pointer is over, where no control of it is (#989).
-        if (CoveredByPanel(hit, point)) return CursorShape.Default;
-        if (hit >= 0)
+        // What an anchored panel shows is what the pointer is over, where no control of it is, and what is in the panel
+        // takes it: the page's regions under the panel are not asked, and its own are (#989).
+        var covered = CoveredByPanel(hit, point, out var above);
+        if (!covered && hit >= 0)
         {
             // A note painted over the control is what the pointer is over.
             if (CoveredByNote(hit, point, out _)) return CursorShape.Default;
@@ -2627,21 +2628,21 @@ public sealed partial class PhotonHost
         // grab the fill handle. Over what it offers or explains over its grid, where no row is, the pointer is the
         // list's and the note's, as a press there is (#989).
         var sheets = _lastFrame.SheetRegions;
-        for (var i = sheets.Count - 1; i >= 0; i--)
+        for (var i = sheets.Count - 1; i >= above.Sheets; i--)
         {
             if (OnOffered(sheets, i, sheets[i].Offered, point) || OnNote(sheets, i, sheets[i].Notes, point))
                 return CursorShape.Default;
             if (Covers(sheets, i, sheets[i].Visible ?? sheets[i].Bounds, point))
                 return ShapeOf(sheets[i].Surface.Model.CursorAt(ToLocal(sheets, i, sheets[i].Bounds, point)));
         }
-        for (var i = fields.Count - 1; i >= 0; i--)
+        for (var i = fields.Count - 1; i >= above.Texts; i--)
             if (Covers(fields, i, fields[i].Visible ?? fields[i].Bounds, point))
                 return fields[i].Entry.Disabled ? CursorShape.NotAllowed : CursorShape.Text;
         // Code you place a caret in is a field too, and was the one kind this list forgot: the
         // pointer stayed an arrow over an editor, where every editor shows the beam. A read-only
         // editor still takes the caret and the selection, so it says the same.
         var code = _lastFrame.CodeRegions;
-        for (var i = code.Count - 1; i >= 0; i--)
+        for (var i = code.Count - 1; i >= above.Codes; i--)
         {
             // Over what a surface offers, where no row is, the pointer is the list's and not the code's,
             // and over a note it is the note's.
@@ -2651,7 +2652,7 @@ public sealed partial class PhotonHost
             if (Covers(code, i, code[i].Visible ?? code[i].Bounds, point))
                 return ShapeOf(code[i].Surface.Model.CursorAt(ToLocal(code, i, code[i].Bounds, point)));
         }
-        for (var i = links.Count - 1; i >= 0; i--)
+        for (var i = links.Count - 1; i >= above.Links; i--)
             if (Covers(links, i, links[i].Bounds, point)) return CursorShape.Pointer;
 
         return CursorShape.Default;
@@ -2868,16 +2869,22 @@ public sealed partial class PhotonHost
         var regions = _lastFrame.HitRegions;
         _pressSwallowed = false;
         Element? swallowedBy = null;
-        // A note a code surface painted over the control under the point covers it: the press is the
-        // note's, which moves no caret, as a press on a card over a button is the card's on the web.
-        if (CoveredByNote(HitAt(regions, point), point, out _) || CoveredByPanel(HitAt(regions, point), point))
+        var landed = HitAt(regions, point);
+        // A panel an anchored node shows stands over what the point lands on, and takes the press where a control of its
+        // own does not: a pressable of it is the hit region the point lands on (it is not covered, and goes on below), and
+        // a field, a code surface, a sheet or a link of it is registered after the page's (#989). What lies under the
+        // panel takes no part, a page's note among it: a note under the panel is as hidden as the control it covers.
+        var covered = CoveredByPanel(landed, point, out var above);
+        // A note a code surface painted over the control under the point covers it: the press is the note's, which moves
+        // no caret, as a press on a card over a button is the card's on the web.
+        if (!covered && CoveredByNote(landed, point, out _))
         {
             _pressSwallowed = true;
             return true;
         }
         // From the region the point lands on (HitAt), down: a slop above it that lost the point to a
         // box drawn beside it takes no part, inert or not.
-        for (var i = HitAt(regions, point); i >= 0; i--)
+        for (var i = covered ? -1 : landed; i >= 0; i--)
         {
             var region = regions[i];
             if (!Covers(regions, i, region.Bounds, point)) continue;
@@ -2926,7 +2933,7 @@ public sealed partial class PhotonHost
         // No pressable claimed it: a field might. Fields register UNDER the buttons on purpose — a
         // button drawn over a search box is still a button.
         var fields = _lastFrame.TextRegions;
-        for (var i = fields.Count - 1; i >= 0; i--)
+        for (var i = fields.Count - 1; i >= above.Texts; i--)
         {
             if (!Covers(fields, i, fields[i].Visible ?? fields[i].Bounds, point)) continue;
             BeginEditing(fields[i], ToLocal(fields, i, fields[i].Bounds, point).X);
@@ -2942,7 +2949,7 @@ public sealed partial class PhotonHost
         // …and so might a CODE surface. It registers under the fields for the same reason they
         // register under the buttons: whatever is drawn on top is what you meant to press.
         var surfaces = _lastFrame.CodeRegions;
-        for (var i = surfaces.Count - 1; i >= 0; i--)
+        for (var i = surfaces.Count - 1; i >= above.Codes; i--)
         {
             // A press on what the surface offers, that none of its rows took (between them, on the
             // documentation), is the list's: it moves no caret under it, and the code keeps the keyboard.
@@ -2968,7 +2975,7 @@ public sealed partial class PhotonHost
         // …and a SPREADSHEET surface, the same way: the model decides what the press means (the
         // cell, a stretch, an edit, the fill handle), and the press is the sheet's until it lifts.
         var sheetRegions = _lastFrame.SheetRegions;
-        for (var i = sheetRegions.Count - 1; i >= 0; i--)
+        for (var i = sheetRegions.Count - 1; i >= above.Sheets; i--)
         {
             // A press on what the sheet offers or explains over its grid while a formula is typed, that none of the
             // list's rows took, is theirs (#989): it reaches no cell, whose press would commit the entry.
@@ -2979,6 +2986,8 @@ public sealed partial class PhotonHost
                 return true;
             }
             if (!Covers(sheetRegions, i, sheetRegions[i].Visible ?? sheetRegions[i].Bounds, point)) continue;
+            // The sheet is told before the keyboard moves to it, which blurs the field that held it (the formula bar's).
+            sheetRegions[i].Surface.Model.PressBegins();
             BeginSheetEditing(sheetRegions[i].Element, sheetRegions[i].Surface);
             var claimed = sheetRegions[i].Surface.Model.HandlePointer(PointerPhase.Down,
                 ToLocal(sheetRegions, i, sheetRegions[i].Bounds, point), modifiers, clickCount, kind);
@@ -3008,6 +3017,14 @@ public sealed partial class PhotonHost
             return true;
         }
 
+        // Where a panel stands over the page and none of its own took the press, the press is the panel's, which is no
+        // empty space: it ends no editing, and its release follows no link of the page under it. A link of the panel's
+        // own follows on the release (ResolveLink), as a link of the page does.
+        if (covered && LinkAt(point, above) < 0)
+        {
+            _pressSwallowed = true;
+            return true;
+        }
         // A press on empty space ends editing, which is how every form on every platform behaves —
         // and is the only way to leave a field without Tab.
         EndEditing();
@@ -3333,15 +3350,27 @@ public sealed partial class PhotonHost
         var regions = _lastFrame?.LinkRegions;
         if (regions is null) return false;
         var point = new Point(x, y);
-        for (var i = regions.Count - 1; i >= 0; i--)
+        // Under an anchored panel the page's links are not the ones the release follows (#989).
+        CoveredByPanel(HitAt(_lastFrame!.HitRegions, point), point, out var above);
+        if (LinkAt(point, above) is var i and >= 0)
         {
-            if (!Covers(regions, i, regions[i].Bounds, point)) continue;
             if (OpenedBeside(regions[i])) return true;
             if (_navigationRequested is null) return false;
             _navigationRequested(regions[i].Destination);
             return true;
         }
         return false;
+    }
+
+    /// <summary>The topmost link region at <paramref name="point"/> registered from <paramref name="above"/> on (the
+    /// ones an anchored panel stands under are left out), as an index into the frame's, or -1.</summary>
+    private int LinkAt(Point point, RegionMark above)
+    {
+        var regions = _lastFrame?.LinkRegions;
+        if (regions is null) return -1;
+        for (var i = regions.Count - 1; i >= above.Links; i--)
+            if (Covers(regions, i, regions[i].Bounds, point)) return i;
+        return -1;
     }
 
     /// <summary>
@@ -3434,13 +3463,15 @@ public sealed partial class PhotonHost
         var drawn = -1;
         for (var i = regions.Count - 1; i >= 0; i--)
         {
-            if (!Covers(regions, i, regions[i].Drawn, point, drawn: true)) continue;
+            // What an anchored panel stands over is hidden by it, and takes no part in who the point lands on: its slop
+            // never beats a control of the panel's, nor does its box (#989).
+            if (!Covers(regions, i, regions[i].Drawn, point, drawn: true) || CoveredByPanel(i, point, out _)) continue;
             drawn = i;
             break;
         }
         for (var i = regions.Count - 1; i > drawn; i--)
         {
-            if (!Covers(regions, i, regions[i].Bounds, point)) continue;
+            if (!Covers(regions, i, regions[i].Bounds, point) || CoveredByPanel(i, point, out _)) continue;
             if (drawn < 0 || StandsInside(regions, i, drawn)) return i;
         }
         return drawn;
@@ -3513,21 +3544,28 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
-    /// Whether <paramref name="point"/> lands inside an anchored panel the frame shows, on no control of it, with the hit
+    /// Whether <paramref name="point"/> lands inside an anchored panel the frame shows, on no pressable of it, with the hit
     /// region at <paramref name="hit"/> (an index into the frame's hit regions, or -1) painted before the panel or none:
     /// the pointer and a press there are the panel's, as the web's panel element takes them, and not the hint's, the
-    /// list's or the page's under it (#989). A control of the panel, or one a later layer shows over it, is not covered.
+    /// list's or the page's under it (#989). A pressable of the panel, or one a later layer shows over it, is not covered.
+    /// <paramref name="above"/> is where the regions that stand over the page begin, the panel's own fields, links, code
+    /// surfaces and sheets among them: only those take the press and the pointer where it is covered. A panel in a panel
+    /// covers what the outer one stands over and the outer one's own.
     /// </summary>
-    private bool CoveredByPanel(int hit, Point point)
+    private bool CoveredByPanel(int hit, Point point, out RegionMark above)
     {
+        above = default;
         if (_lastFrame is not { } frame) return false;
+        var covered = false;
         foreach (var layer in frame.PanelLayers)
         {
             if (hit >= layer.AfterHit || !layer.Bounds.Contains(point)) continue;
             if (hit >= 0 && Encloses(layer.Panel, frame.HitRegions[hit].Element)) continue;
-            return true;
+            // The layers are in the order they were laid, and each one's regions begin where the one before ended.
+            above = layer.From;
+            covered = true;
         }
-        return false;
+        return covered;
     }
 
     /// <summary>Whether the <paramref name="cursor"/>th cursor region of the frame was registered before an anchored panel
@@ -3536,7 +3574,7 @@ public sealed partial class PhotonHost
     {
         if (_lastFrame is not { } frame) return false;
         foreach (var layer in frame.PanelLayers)
-            if (cursor < layer.FirstCursor && layer.Bounds.Contains(point)) return true;
+            if (cursor < layer.From.Cursors && layer.Bounds.Contains(point)) return true;
         return false;
     }
 

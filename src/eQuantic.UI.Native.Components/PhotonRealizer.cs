@@ -517,7 +517,7 @@ public static class PhotonRealizer
             var laidPanel = queued.KeptInside is { } kept ? LaidOut(overlayLayout, kept) : null;
             if (laidPanel is not null) KeepInside(laidPanel, viewportWidth);
             overlayRoots.Add(overlayLayout);
-            var firstCursor = input.CursorCount;
+            var panelFrom = input.Mark;
             realizedLayers.Add(queued.Layer);
             layerLooks.Add(queued.Content);
             // The UNCLIPPED sink: a layer lays out against the viewport, not inside whatever the
@@ -532,10 +532,11 @@ public static class PhotonRealizer
                 theme, mode, contrast, builder, motion, overlays) { Content = queued.Content, Faces = layerElement.ThemeAbove() ?? theme });
             // What an editable combobox's list says, ONE mark a frame, read from the layer's layout (#1088).
             if (queued.Combo is { } combo) input.Add(combo.Mark(overlayLayout));
-            // The panel is the web's element, which takes a press where no control of it does (#989): its box, and where
-            // the layer's hit regions end, so a control the page shows over it is still the page's.
+            // The panel is the web's element, which takes a press where no control of it does (#989): its box, where
+            // the layer's hit regions end, so a control the page shows over it is still the page's, and where its own
+            // fields, links, code surfaces and sheets begin, which take the press and the pointer as they do on the web.
             if (laidPanel?.Element is { } panelAt)
-                input.Add(new AnchoredPanelLayer(laidPanel.Bounds, panelAt, input.HitCount, firstCursor));
+                input.Add(new AnchoredPanelLayer(laidPanel.Bounds, panelAt, input.HitCount, panelFrom));
         }
 
         // The frame's end, for the tree: what a layer did not show this frame leaves it, and what

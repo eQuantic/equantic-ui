@@ -40,8 +40,8 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// <summary>How many hit regions the frame holds so far: where the next one will stand.</summary>
     public int HitCount => regions.Hits.Count;
 
-    /// <summary>How many cursor regions the frame holds so far: where the next one will stand.</summary>
-    public int CursorCount => regions.Cursors.Count;
+    /// <summary>How many cursor, text, link, code and sheet regions the frame holds so far: where the next of each will stand.</summary>
+    public RegionMark Mark => new(regions.Cursors.Count, regions.Texts.Count, regions.Links.Count, regions.Codes.Count, regions.Sheets.Count);
 
     /// <summary>How many code regions the frame holds so far: where the next one will stand.</summary>
     public int CodeCount => regions.Codes.Count;
