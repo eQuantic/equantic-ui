@@ -29,7 +29,7 @@
 
 - [x] 4.1 `LowerPinned` / `lowerPinned`: `top: Offset - CollapseExtent`, and `data-eq-collapse="<extent>"` on a header that collapses; the parity fixture (`component-parity.fixture.json`) and `MarkerParityTests` follow
 - [x] 4.2 `sticky-offset.ts`: a collapsing header covers its collapsed extent (`height - collapse`), not its full height; its spec fails today on a header at rest
-- [ ] 4.3 Check, in a browser (`tests/e2e`, chromium and firefox): on `/field-guide`, scrolled 0, 72, 144 and 2000 points, the bar's rectangle, the toolbar's rectangle (at the top at every offset), a section header pinned under the toolbar, and pushed off by the next one at its section's end; this is where the CSS claims the design marks UNMEASURED (a negative sticky top; sticky nested in sticky) are measured, and a failure there reopens the design
+- [x] 4.3 Check, in a browser (`tests/e2e`, chromium and firefox): on `/field-guide`, scrolled 0, 72, 144 and 2000 points, the bar's rectangle, the toolbar's rectangle (at the top at every offset), a section header pinned under the toolbar, and pushed off by the next one at its section's end; this is where the CSS claims the design marks UNMEASURED (a negative sticky top; sticky nested in sticky) are measured, and a failure there reopens the design
 
 ## 5. The look (BoxStyle.Collapsed on both targets)
 
@@ -37,8 +37,8 @@
 - [x] 5.2 C# `WebLoweringVisitor` with its twin: the `collapsed` family of atomic declarations, weight (0,1,2), each member interpolated on `var(--eq-collapse, 0)` (`calc` for numbers and lengths, `color-mix(in srgb, …)` for colours, a shadow list padded as CSS pads it), and the members it names left out of the box's `transition-property`; the style atomizer's twin hash follows
 - [x] 5.3 Photon: the header's layout node carries its fraction from `PinSticky`; `Visit(Pinned)` hands it to its subtree unless the header collapses nothing (the nearest COLLAPSING header decides); `EffectiveStyle` lays the interpolated diff after `Scrolled` and before the hover; colours interpolate premultiplied in sRGB, as `color-mix(in srgb)` does; the transition engine does not animate a member `Collapsed` names
 - [x] 5.4 Tests that fail without the fix and with the plausible wrong one: on the web, a box whose `Collapsed` opacity is 0 under a header at fraction 0.5 computes 0.5 and a hover on another member still wins; the wrong ones are the keyframe scrub (the hover loses to the animation origin) and interpolating from the scrolled value instead of the resting one; on Photon, the same box at the same fraction paints at alpha 0.5, the frame after a scroll, with no build of the `CustomScrollView` (count its builds)
-- [ ] 5.5 A test per `CollapseMode` on both targets, fully collapsed: the background's drawn top against the viewport's start matches Flutter's `_getCollapsePadding` (`pin` moved up with the bar by the whole collapse, `none` still at the viewport's start, `parallax` up by a quarter of it); the plausible wrong mapping, `pin` and `none` swapped, fails it
-- [ ] 5.6 Check: the e2e of 4.3 reads the title's computed transform and the background's computed opacity at the four offsets, and the same screen on Photon (Studio) is read at the same offsets in a Photon test over the shared file, comparing the two sets of numbers
+- [x] 5.5 A test per `CollapseMode` on both targets, fully collapsed: the background's drawn top against the viewport's start matches Flutter's `_getCollapsePadding` (`pin` moved up with the bar by the whole collapse, `none` still at the viewport's start, `parallax` up by a quarter of it); the plausible wrong mapping, `pin` and `none` swapped, fails it
+- [x] 5.6 Check: the e2e of 4.3 reads the title's computed transform and the background's computed opacity at the four offsets, and the same screen on Photon (Studio) is read at the same offsets in a Photon test over the shared file, comparing the two sets of numbers
 
 ## 6. The sample, on both targets
 

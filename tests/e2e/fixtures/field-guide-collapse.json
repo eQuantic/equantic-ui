@@ -1,0 +1,56 @@
+{
+  "about": "What the field guide (samples/DefaultUIDashboard/Screens/FieldGuide.cs, #1558) measures at a scroll offset, written ONCE. The browser reads it in tests/e2e/tests/field-guide-collapse.spec.ts, in chromium and in firefox; Photon reads it in tests/eQuantic.UI.Native.Engine.Tests/TheFieldGuideCollapseTableTests.cs, over the same file the dashboard compiles. Every top is in points from the top of the scroll view, which is the viewport's start. The numbers are the arithmetic of the design (openspec/changes/a-header-pins-or-collapses-over-its-scroll-view), measured on each target: a number changed here fails one side or both.",
+  "barHeight": 200,
+  "toolbarHeight": 56,
+  "collapseExtent": 144,
+  "offsets": [
+    {
+      "offset": 0,
+      "fraction": 0,
+      "barTop": 0,
+      "toolbarTop": 0,
+      "titleScale": 1.5,
+      "backgroundOpacity": 1,
+      "pinned": { "family": "Mammals", "top": 200 }
+    },
+    {
+      "offset": 72,
+      "fraction": 0.5,
+      "barTop": -72,
+      "toolbarTop": 0,
+      "titleScale": 1.25,
+      "backgroundOpacity": 0.5,
+      "pinned": { "family": "Mammals", "top": 128 }
+    },
+    {
+      "offset": 144,
+      "fraction": 1,
+      "barTop": -144,
+      "toolbarTop": 0,
+      "titleScale": 1,
+      "backgroundOpacity": 0,
+      "pinned": { "family": "Mammals", "top": 56 }
+    },
+    {
+      "offset": 2000,
+      "fraction": 1,
+      "barTop": -144,
+      "toolbarTop": 0,
+      "titleScale": 1,
+      "backgroundOpacity": 0,
+      "pinned": { "family": "Amphibians", "top": 56 }
+    }
+  ],
+  "pushedOff": {
+    "about": "Mammals' section ends 688 down, so at 616 its header is held 24 points above the line it pins at, and the next family's header is right under it.",
+    "offset": 616,
+    "header": { "family": "Mammals", "top": 32 },
+    "next": { "family": "Birds", "top": 72 }
+  },
+  "collapsedBackgroundTop": {
+    "about": "Where the flexible space's background is drawn once the bar has collapsed fully, from the viewport's start: Flutter's _getCollapsePadding, -C for pin, -C/4 for parallax, 0 for none (C = 144). The field guide draws parallax, the default; the other two are driven in the browser through the runtime's own SliverAppBar.",
+    "pin": -144,
+    "parallax": -36,
+    "none": 0
+  }
+}
