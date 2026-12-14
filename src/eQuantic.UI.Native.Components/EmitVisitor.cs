@@ -267,13 +267,13 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             if (IsFixedChrome(child))
                 DeferFixed(inner with { Node = child });
             else if (child.Source is Pinned)
-                (raised ??= []).Add(new RaisedChild(child, index, inner.Input.PlaceInDocument));
+                (raised ??= []).Add(new RaisedChild(child, index, inner.Input.PlaceInDocument, inner.Press.Fixed?.Count ?? 0));
             else
                 Emit(inner with { Node = child });
             index++;
         }
 
-        if (raised is not null) EmitRaised(inner, raised);
+        if (raised is not null) EmitRaised(inner, raised, inner.Press.Fixed?.Count ?? 0);
     }
 
     /// <summary>Whether <paramref name="node"/> is a floating <see cref="Pinned"/>, written there or built by the
@@ -315,14 +315,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             var moved = chrome.State.Input.ReturnToDocument(chrome.Place, since);
             // Every later one stands after this one in the document, so each moves by what this one returned.
             for (var o = i + 1; o < fixedChrome.Count; o++)
-            {
-                var other = fixedChrome[o];
-                fixedChrome[o] = other with
-                {
-                    Place = new InputSink.DocumentPlace(other.Place.Stops + moved.Stops,
-                        other.Place.Shortcuts + moved.Shortcuts, other.Place.Lives + moved.Lives),
-                };
-            }
+                fixedChrome[o] = fixedChrome[o] with { Place = Plus(fixedChrome[o].Place, moved) };
         }
         (press.Surface, press.SurfaceScrolled, press.InScrolledHeader) = (surface, scrolled, inHeader);
     }
@@ -332,16 +325,43 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     internal readonly record struct FixedChrome(EmitState State, bool SurfaceScrolled, bool InScrolledHeader,
         InputSink.DocumentPlace Place);
 
-    /// <summary>Emits the raised children, each returning its stops and shortcuts to its place; a place after it (or
-    /// at it, for a later sibling) moves by what it returned.</summary>
-    private void EmitRaised(EmitState inner, List<RaisedChild> raised)
+    /// <summary>
+    /// Emits the raised children, each returning its stops and shortcuts to its place; a place after it (or at it, for
+    /// a later sibling) moves by what it returned. The fixed chrome kept for the layer's end moves with them, and stays
+    /// in the document's order, which is the order it is painted and returned in (#2161): what a later sibling kept
+    /// (from <see cref="RaisedChild.FixedBefore"/> to <paramref name="siblingsFixed"/>) stands after the raised child
+    /// and moves by what it returned, and what the raised child kept inside it goes back with it, before those.
+    /// </summary>
+    private void EmitRaised(EmitState inner, List<RaisedChild> raised, int siblingsFixed)
     {
+        // How many entries kept inside an earlier raised child were put back before the later siblings' ones.
+        var putBack = 0;
         for (var r = 0; r < raised.Count; r++)
         {
             var child = raised[r];
             var since = inner.Input.PlaceInDocument;
+            var keptBefore = inner.Press.Fixed?.Count ?? 0;
             Emit(inner with { Node = child.Node });
             var moved = inner.Input.ReturnToDocument(child.Place, since);
+            if (inner.Press.Fixed is { } kept)
+            {
+                var at = child.FixedBefore + putBack;
+                for (var f = at; f < siblingsFixed + putBack; f++)
+                    kept[f] = kept[f] with { Place = Plus(kept[f].Place, moved) };
+                // Kept inside the raised child, at a place among what it registered, which went back to its place.
+                var back = new InputSink.DocumentPlace(child.Place.Stops - since.Stops,
+                    child.Place.Shortcuts - since.Shortcuts, child.Place.Lives - since.Lives);
+                for (var f = keptBefore; f < kept.Count; f++)
+                    kept[f] = kept[f] with { Place = Plus(kept[f].Place, back) };
+                var inside = kept.Count - keptBefore;
+                if (inside > 0 && keptBefore != at)
+                {
+                    var range = kept.GetRange(keptBefore, inside);
+                    kept.RemoveRange(keptBefore, inside);
+                    kept.InsertRange(at, range);
+                }
+                putBack += inside;
+            }
             for (var o = 0; o < raised.Count; o++)
             {
                 if (o == r) continue;
@@ -361,9 +381,12 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         }
     }
 
-    /// <summary>A child painted after its siblings: the node, its place among them, and where its stops and shortcuts
-    /// belong.</summary>
-    private readonly record struct RaisedChild(LayoutNode Node, int Index, InputSink.DocumentPlace Place);
+    private static InputSink.DocumentPlace Plus(InputSink.DocumentPlace place, InputSink.DocumentPlace by) =>
+        new(place.Stops + by.Stops, place.Shortcuts + by.Shortcuts, place.Lives + by.Lives);
+
+    /// <summary>A child painted after its siblings: the node, its place among them, where its stops and shortcuts
+    /// belong, and how much fixed chrome the layer had kept when it was met.</summary>
+    private readonly record struct RaisedChild(LayoutNode Node, int Index, InputSink.DocumentPlace Place, int FixedBefore);
 
     // ---- the box, and the one node that was in both halves ----------------------------------
 

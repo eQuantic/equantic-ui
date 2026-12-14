@@ -160,6 +160,30 @@ public class AFloatingPinnedTakesNoRoomTests
             .Which.Style.Background.Should().Be(Header, "the header is the first stop, as it is the first in the document");
     }
 
+    /// <summary>A sticky header raised over its column, a floating header beside it and another inside it: each is
+    /// painted later than its place, and Tab still walks them in the order they are written, as the web's does.</summary>
+    [Fact]
+    public void BesideAndInsideAStickyHeader_TabWalksTheDocumentsOrder()
+    {
+        Pressable Stop() => new(Fill(40, Row), () => { });
+        var (first, sticky, inside, beside, last) = (Stop(), Stop(), Stop(), Stop(), Stop());
+        var stickyContent = new Column(gap: 0) { Width = SizeValue.Fill };
+        stickyContent.Add(sticky);
+        stickyContent.Add(new Pinned(inside) { Float = true });
+        var content = new Column(gap: 0) { Width = SizeValue.Fill };
+        content.Add(first);
+        content.Add(new Pinned(stickyContent));
+        content.Add(new Pinned(beside) { Float = true });
+        content.Add(last);
+        var host = new PhotonHost(new ScrollView(content) { Width = 200, Height = 200 },
+            PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+
+        var frame = host.RenderFrame(new DisplayListBuilder());
+
+        frame.FocusStops.Select(stop => stop.Pressable).Should().Equal([first, sticky, inside, beside, last],
+            (stop, expected) => ReferenceEquals(stop, expected));
+    }
+
     [Fact]
     public void InAWrappingRow_TheHeaderTakesNoRoomAndNoGap()
     {
