@@ -105,7 +105,7 @@ internal sealed partial class RuntimeBudget
         var name = Environment.GetEnvironmentVariable("EQ_BUDGET_CHANGE");
         if (string.IsNullOrWhiteSpace(name))
         {
-            var (exitCode, output, _) = ChildProcess.Run("git", ["-C", root, "rev-parse", "--abbrev-ref", "HEAD"],
+            var (exitCode, output, _) = ChildProcess.Git(["-C", root, "rev-parse", "--abbrev-ref", "HEAD"],
                 TimeSpan.FromMinutes(1));
             name = output.Trim();
             if (exitCode != 0 || name is "" or "HEAD" or "main") return null;

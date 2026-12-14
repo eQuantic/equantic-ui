@@ -104,6 +104,37 @@ public class SurfaceSsrTests
     }
 
     /// <summary>
+    /// A code surface says it is invalid, and why, as a text entry does (#1078, TS twin: the runtime's "a code
+    /// surface says it is invalid, and why"): the door's aria-invalid, and a hidden twin of the description
+    /// its aria-describedby names. Without a description the twin is still there, empty and named by nothing.
+    /// </summary>
+    [Fact]
+    public void AnInvalidSurface_SaysSo_AndIsDescribedByItsTwin()
+    {
+        IEnumerable<HtmlNode> Walk(HtmlNode node) => new[] { node }.Concat(node.Children.SelectMany(Walk));
+        var code = Code("B0", eQuantic.UI.Code.CodePosition.Start);
+        var said = WebRealizer.Lower(new CodeSurface(code.Child, code.Model)
+        {
+            Label = "Name box",
+            Invalid = true,
+            Description = "Reference isn't valid",
+        }, Theme, 1f, new StyleSink())!.Render();
+        var plain = WebRealizer.Lower(new CodeSurface(code.Child, code.Model) { Label = "Name box" },
+            Theme, 1f, new StyleSink())!.Render();
+
+        var door = Walk(said).Single(node => node.Tag == "textarea");
+        door.Attributes.Should().Contain("aria-invalid", "true").And.Contain("aria-label", "Name box");
+        var twin = Walk(said).Single(node => node.Attributes.TryGetValue("id", out var id) && id == door.Attributes["aria-describedby"]);
+        twin.Attributes.Should().ContainKey("hidden");
+        string.Concat(twin.Children.Select(child => child.TextContent)).Should().Be("Reference isn't valid");
+
+        var quiet = Walk(plain).Single(node => node.Tag == "textarea");
+        quiet.Attributes.Should().NotContainKey("aria-invalid").And.NotContainKey("aria-describedby");
+        Walk(plain).Should().ContainSingle(node => node.Tag == "span" && node.Attributes.ContainsKey("hidden")
+            && node.Attributes.GetValueOrDefault("class") == "eq-desc", "the twin is there from the first paint");
+    }
+
+    /// <summary>
     /// What a surface offers at its caret is the input's LISTBOX (#297), written as the client
     /// writes it (TS twin: lowerCodeSurface): the list stands at its origin over the code, its rows
     /// are numbered options, and the input says it completes from that list and points at the row

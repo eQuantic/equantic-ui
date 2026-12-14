@@ -1,4 +1,5 @@
-import { $eq, FieldError } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { FieldError } from "./FieldError";
 
 export class ServerValidationException extends $eq.exceptions.Exception {
     static $types = ['eQuantic.UI.Primitives.ServerValidationException', 'System.Exception'];

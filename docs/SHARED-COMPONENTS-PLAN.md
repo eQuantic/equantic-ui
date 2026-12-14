@@ -131,7 +131,7 @@ rejected.)
    `light-dark()` values straight from tokens, so the DOM is MODE-FREE like the abstract tree (theme
    switch = `color-scheme`). `ThemeStylesheet` emits the NORMATIVE stylesheet (custom properties,
    type-role classes, elevation shadows, motion vars) — parity with the C# tokens is tested per value.
-   Slice 2A ✅ (2026-07-04): the TypeScript-runtime lowering (`src/shared/lowering.ts` over the
+   Slice 2A ✅ (2026-07-04): the TypeScript-runtime lowering (`src/shared/lowering/` over the
    transpiled node shapes in `nodes.ts`) mirrors the WebRealizer rule-for-rule, with a CROSS-PINNED
    byte-exact style-string literal asserted by BOTH suites (hydration parity is a tested contract,
    including the canonical CSS property order).

@@ -1,0 +1,75 @@
+@page "/form"
+@using BenchBoard.Data
+@inject HttpClient Http
+
+<PageTitle>BenchBoard form</PageTitle>
+
+<div class="stack">
+    @Field("f-name", "Name", _name, value => _name = value, _errors?.Name)
+    @Field("f-email", "Email", _email, value => _email = value, _errors?.Email)
+    @Field("f-age", "Age", _age, value => _age = value, _errors?.Age)
+    @Field("f-city", "City", _city, value => _city = value, _errors?.City)
+    @Field("f-country", "Country", _country, value => _country = value, _errors?.Country)
+    @Field("f-company", "Company", _company, value => _company = value, _errors?.Company)
+    @Field("f-message", "Message", _message, value => _message = value, _errors?.Message)
+    <div>
+        <label class="check"><input type="checkbox" id="f-terms" checked="@_terms" @onchange="() => _terms = !_terms" /> I accept the terms</label>
+        @if (_errors is { Terms.Length: > 0 })
+        {
+            <div id="f-terms-error" class="problem">@_errors.Terms</div>
+        }
+    </div>
+    <button id="submit" class="button" @onclick="Send">Submit</button>
+    @if (_errors is { Count: > 0 })
+    {
+        <span id="error-summary" class="muted">@_errors.Count fields need attention</span>
+    }
+    @if (_confirmation.Length > 0)
+    {
+        <span id="confirmation">@_confirmation</span>
+    }
+</div>
+
+@code {
+    private string _name = "", _email = "", _age = "", _city = "", _country = "", _company = "", _message = "";
+    private bool _terms;
+    private FormErrors? _errors;
+    private string _confirmation = "";
+
+    private RenderFragment Field(string id, string label, string value, Action<string> change, string? error) => __builder =>
+    {
+        <div>
+            <span class="field-label">@label</span>
+            <div id="@id" class="field"><input type="text" value="@value" @oninput="args => change(args.Value?.ToString() ?? string.Empty)" /></div>
+            @if (!string.IsNullOrEmpty(error))
+            {
+                <div id="@($"{id}-error")" class="problem">@error</div>
+            }
+        </div>
+    };
+
+    // The server answers a valid entry with its reference. This component runs in the browser, so it
+    // posts the entry to the server project's endpoint, as a WebAssembly app does.
+    private async Task<Receipt> Submit(FormEntry entry)
+    {
+        using var response = await Http.PostAsJsonAsync("api/submit", entry);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<Receipt>())!;
+    }
+
+    private async Task Send()
+    {
+        var entry = new FormEntry(_name, _email, _age, _city, _country, _company, _message, _terms);
+        var errors = FormErrors.Of(entry);
+        if (errors.Count > 0)
+        {
+            _errors = errors;
+            _confirmation = "";
+            return;
+        }
+
+        var receipt = await Submit(entry);
+        _errors = errors;
+        _confirmation = $"Thanks {_name}, your reference is {receipt.Reference}";
+    }
+}

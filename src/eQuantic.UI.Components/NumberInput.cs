@@ -20,8 +20,8 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class NumberInput : StatefulComponent
 {
-    /// <summary>What the reader has typed, while it has not been settled; null shows the value.</summary>
-    private string? _typing;
+    /// <summary>What the reader has typed and the rules that judge it, shared with <see cref="MoneyInput"/>.</summary>
+    private readonly NumberEntry _entry;
 
     public NumberInput(int? value, Action<int?>? onChanged, VisualNode? title, string unit = "",
         int? min = null, int? max = null, string? placeholder = null, VisualNode? helper = null,
@@ -45,6 +45,7 @@ public sealed class NumberInput : StatefulComponent
         Error = error;
         Size = size;
         Style = style;
+        _entry = new NumberEntry(Read, Write, Expected, WithUnit);
     }
 
     public int? Value { get; private set; }
@@ -90,9 +91,7 @@ public sealed class NumberInput : StatefulComponent
     {
         if (next is not NumberInput fresh) return;
 
-        // As MoneyInput: the buffer outlives a rebuild that hands back what it said, or that left the value
-        // where it was, and goes when the app moved the value somewhere it does not say.
-        if (_typing is { } buffer && fresh.Value != Value && !Says(buffer, fresh.Value)) _typing = null;
+        _entry.Adopt(Value, fresh.Value);
 
         Value = fresh.Value;
         OnChanged = fresh.OnChanged;
@@ -111,9 +110,9 @@ public sealed class NumberInput : StatefulComponent
 
     public override VisualNode Build(ComponentContext context)
     {
-        var shown = _typing ?? (Value is { } value ? Write(value) : "");
+        var shown = _entry.Shown(Value);
         // The app's error first: it knows what the field is for.
-        var error = Error ?? (_typing is { } typed ? (VisualNode?)Complaint(typed) : null);
+        var error = Error ?? (VisualNode?)_entry.Complaint(Min, Max);
         return new TextInput(shown, OnChanged is null ? null : Type, Title, Placeholder, Helper, error,
             size: Size, kind: Min is >= 0 ? TextEntryKind.Number : TextEntryKind.SignedNumber, suffix: Unit.Length > 0 ? Unit : null, style: Style, semanticLabel: SemanticLabel)
         {
@@ -125,41 +124,29 @@ public sealed class NumberInput : StatefulComponent
     private void Type(string text)
     {
         if (text.Trim().Length == 0) OnChanged?.Invoke(null);
-        else if (Read(text) is { } number && InRange(number)) OnChanged?.Invoke(number);
-        SetState(() => _typing = text);
+        else if (_entry.Takes(text, Min, Max) is { } number) OnChanged?.Invoke((int)number);
+        SetState(() => _entry.Typing = text);
     }
 
     /// <summary>Leaving settles what was typed, unless it is not a number the field takes.</summary>
     private void Focus(bool focused)
     {
-        if (!focused && _typing is { } typed && Complaint(typed) is null) SetState(() => _typing = null);
+        if (!focused && _entry.Settles(Min, Max)) SetState(() => _entry.Typing = null);
     }
-
-    /// <summary>What the field says is wrong with what was typed, or null.</summary>
-    private string? Complaint(string typed)
-    {
-        if (typed.Trim().Length == 0) return null;
-        if (Read(typed) is not { } number) return SdkStrings.WholeNumberExpected(Write(12));
-        if (InRange(number)) return null;
-        if (Min is { } min && Max is { } max) return SdkStrings.ValueBetween(WithUnit(min), WithUnit(max));
-        return Min is { } least ? SdkStrings.ValueAtLeast(WithUnit(least)) : SdkStrings.ValueAtMost(WithUnit(Max!.Value));
-    }
-
-    private bool InRange(int number) => (Min is not { } min || number >= min) && (Max is not { } max || number <= max);
 
     /// <summary>The number as the field writes it: the culture's, grouped.</summary>
-    private static string Write(int number) => number.ToString("N0");
+    private static string Write(long number) => number.ToString("N0");
+
+    /// <summary>What the field asks for when what was typed is no number: an example of one.</summary>
+    private static string Expected() => SdkStrings.WholeNumberExpected(Write(12));
 
     /// <summary>A bound as a message names it: the number with its unit, in the language's order.</summary>
-    private string WithUnit(int number) => Unit.Length > 0 ? SdkStrings.ValueWithUnit(Write(number), Unit) : Write(number);
-
-    private static bool Says(string typed, int? number) =>
-        typed.Trim().Length == 0 ? number is null : Read(typed) is { } read && read == number;
+    private string WithUnit(long number) => Unit.Length > 0 ? SdkStrings.ValueWithUnit(Write(number), Unit) : Write(number);
 
     /// <summary>
     /// What was typed as a whole number in the culture, or null. No group separators: .NET reads them wherever
     /// they stand, which made English's <c>2,5</c> twenty-five, and a count is typed without them.
     /// </summary>
-    private static int? Read(string typed) =>
+    private static long? Read(string typed) =>
         int.TryParse(typed.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out var number) ? number : null;
 }

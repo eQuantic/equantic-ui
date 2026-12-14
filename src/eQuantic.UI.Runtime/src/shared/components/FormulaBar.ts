@@ -1,12 +1,23 @@
-import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, CodeDocument, CodeGrid, CodeSurface, Column, EdgeInsets, EntryLines, Point, ScrollView, SdkStrings, SheetController, SheetPalette, Size, SizeValue, StatefulComponent, Text, TypeStyle, UiComponent } from "../runtime-exports";
+import { $eq, $SheetEntryProblemValue, $TypeRoleValue, Anchored, Box, BoxStyle, BuildContext, Column, EdgeInsets, Point, Rect, Size, SizeValue, StatefulComponent, Text, TypeStyle, UiComponent, VisualNode } from "../runtime-exports";
+import { CodeBlock } from "./CodeBlock";
+import { CodeDocument } from "./CodeDocument";
+import { CodeGrid } from "./CodeGrid";
+import { CodeOffers } from "./CodeOffers";
+import { EntryDecorator } from "./EntryDecorator";
+import { EntryLines } from "./EntryLines";
+import { SdkStrings } from "./SdkStrings";
+import { SheetController } from "./SheetController";
+import { SheetPalette } from "./SheetPalette";
+import { SheetSubscription } from "./SheetSubscription";
 
 export class FormulaBar extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Spreadsheets.FormulaBar';
     static barType: $TypeRoleValue = 'bodyM';
     _config: FormulaBar;
     _rebuild: () => void;
-    _listening: any = null;
-    _viewportWidth: number = 0;
+    _subscription: SheetSubscription;
+    _decorator: EntryDecorator;
+    _offers: CodeOffers = new CodeOffers();
 
     static get padding() {
         return EdgeInsets.symmetric(8, 5);
@@ -15,6 +26,10 @@ export class FormulaBar extends StatefulComponent {
     declare controller: SheetController;
     declare width: SizeValue;
 
+    get offering() {
+        return this.controller.formulaBar.holdsTheCaret && (this.controller.entry.completion.isOpen || this.controller.entry.signatureHelp.isOpen);
+    }
+
     constructor(controller?: any, props?: any) {
         super();
         if (controller !== undefined) this.controller = controller;
@@ -22,6 +37,8 @@ export class FormulaBar extends StatefulComponent {
         this.controller = controller;
         this._config = this;
         this._rebuild = () => this.setState(() => {});
+        this._subscription = new SheetSubscription(this._rebuild);
+        this._decorator = new EntryDecorator(this._rebuild, () => this.offering);
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -34,40 +51,72 @@ export class FormulaBar extends StatefulComponent {
         let bar = this.controller.formulaBar;
         bar.grid = new CodeGrid(new Point(padding.start, padding.top), new Size(Math.max(measure(' '), 4), type.lineHeight), undefined, measure);
         let editing = this.controller.editing;
-        let lines = editing ? FormulaBar.lines(this.controller.entry.document) : [...$eq.text.split(this.controller.document.getCell(this.controller.activeCell), '\n')];
+        let lines = editing ? FormulaBar.lines(this.controller.entry.document) : [...$eq.text.split(this.controller.document.entered(this.controller.activeCell), '\n')];
         let widest = 0;
         for (const line of $eq.collections.listWalk(lines)) widest = Math.max(widest, measure(line));
         let height = Math.fround(Math.fround(Math.fround(Math.fround(Math.max(1, lines.length)) * type.lineHeight) + padding.top) + padding.bottom);
-        let text = editing ? new EntryLines(this.controller.entry, bar.grid, Point.zero, FormulaBar.barType, palette, bar.holdsTheCaret) : FormulaBar.atRest(lines, padding, type, palette);
-        let content = new Box(new BoxStyle({ width: SizeValue.fixed(Math.max(this._viewportWidth, Math.fround(Math.fround(Math.fround(Math.ceil(widest) + padding.start) + padding.end) + 2))), minWidth: 0, height: SizeValue.fixed(height) }), text);
-        let surface = new CodeSurface(content, bar, { onChanged: () => this.controller.refresh(), label: SdkStrings.formulaBar, caretColor: palette.cellText });
-        return new Box(new BoxStyle({ width: this._config.width, height: SizeValue.fixed(Math.fround(height + 2)), background: palette.cellBackground, borderColor: palette.gridline, borderWidth: 1, clip: true }), new ScrollView(surface, 'horizontal', { width: SizeValue.fill, onViewportChanged: (width: number) => {
-            if (Math.abs(Math.fround(width - this._viewportWidth)) < 1) return;
-            this.setState(() => this._viewportWidth = width);
-        } }));
+        let text = editing ? new EntryLines(this.controller.entry, bar.grid, Point.zero, FormulaBar.barType, palette, bar.holdsTheCaret, this.controller.entryReferences) : FormulaBar.atRest(lines, padding, type, palette);
+        let field = this._decorator.decorate(theme, this.controller, bar, text, widest, height, padding, this._config.width, SdkStrings.formulaBar, FormulaBar.words(this.controller.entryProblem));
+        return this.offered(context, field, Math.fround(height + 2));
     }
 
     adoptConfig(next: UiComponent) {
         let fresh: any; 
         if (!((next instanceof FormulaBar && (fresh = next, true)))) return;
-        if (!(this._listening == null)) this.listen(fresh.controller);
+        this._subscription.follow(fresh.controller);
         this.controller = fresh.controller;
         this._config = fresh;
     }
 
     onMount() {
-        return this.listen(this.controller);
+        return this._subscription.listen(this.controller);
     }
 
     onUnmount() {
-        return this.listen(null);
+        return this._subscription.listen(null);
     }
 
-    listen(controller: any) {
-        if ((this._listening === controller)) return;
-        if (!(this._listening == null)) this._listening.refreshed = $eq.delegates.remove(this._listening.refreshed, this._rebuild);
-        this._listening = controller;
-        if (!(controller == null)) controller.refreshed = $eq.delegates.combine(controller.refreshed, this._rebuild);
+    offered(context: BuildContext, field: VisualNode, fieldHeight: number) {
+        let bar = this.controller.formulaBar;
+        let list: VisualNode | null = null;
+        let hint: VisualNode | null = null;
+        let highlighted = -1;
+        let listAt = Point.zero;
+        let hintAt = Point.zero;
+        let entry = this.controller.entry;
+        if (this.offering) {
+            entry.grid = bar.grid;
+            let slid = this._decorator.slid;
+            let offers = this._offers.build(context, entry, CodeBlock.metricsFor(context, 'small', false, 0), -100_000, 100_000, 0, 0, false, true, (line) => new Rect(Math.fround(line.x - slid), 0, line.width, fieldHeight), this.controller.entryCallStart, (index: number) => {
+                if (entry.completion.select(index)) entry.completion.accept();
+                this.controller.refresh();
+            });
+            list = offers[0];
+            highlighted = offers[2];
+            listAt = new Point(Math.max(0, offers[1].x), offers[1].y);
+            if ($eq.collections.count(offers[3]) > 0) {
+                let note = $eq.collections.item(offers[3], $eq.collections.count(offers[3]) - 1 | 0);
+                hint = note.child;
+                hintAt = new Point(Math.max(0, note.start ?? 0), note.top ?? fieldHeight);
+            }
+        } else this._offers.forget();
+        let hinted = new Anchored(field, hint ?? new Box(), { open: !(hint == null), at: hintAt, gap: 0 });
+        return new Anchored(hinted, list ?? new Box(), { open: !(list == null), panelRole: 'listbox', activeIndex: highlighted, at: listAt, gap: 0 });
+    }
+
+    static words(problem: $SheetEntryProblemValue) {
+        switch (problem) {
+            case 'parentheses':
+                return SdkStrings.formulaProblemParentheses;
+            case 'text':
+                return SdkStrings.formulaProblemText;
+            case 'size':
+                return SdkStrings.formulaProblemSize;
+            case 'misplaced':
+                return SdkStrings.formulaProblemMisplaced;
+            default:
+                return null;
+        }
     }
 
     static lines(document: CodeDocument) {

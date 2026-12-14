@@ -1,12 +1,11 @@
 ## Comfortable
 ### web
-<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m7pi4h eq-m92pvu eq-mc2xdp">
-<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m7pi4h eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m7pi4h eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m7pi4h eq-m92pvu eq-mc2xdp">
 </div>
 </div>
 ### css
 .eq-11yg588{align-items:stretch}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-5ew4ww{min-width:0}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
@@ -22,13 +21,12 @@ RadioGroup 0 0 480x0
 
 ## Compact
 ### web
-<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m7pi4h eq-m92pvu eq-mc2xdp">
-<div class="eq-11yg588 eq-1eb13m5 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m7pi4h eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m7pi4h eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m7pi4h eq-m92pvu eq-mc2xdp">
 </div>
 </div>
 ### css
 .eq-11yg588{align-items:stretch}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-5ew4ww{min-width:0}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}

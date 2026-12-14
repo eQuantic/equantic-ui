@@ -87,16 +87,32 @@ public class TypeScriptCodeBuilder
                 if (written > 0 && (member.HasBody || lastHadBody)) Write("");
                 written++;
                 lastHadBody = member.HasBody;
-                // Each statement of the body maps to the line it lands on (#293). A body whose
-                // statements carry no origin maps as a whole to the line it starts on, one level in.
-                var marks = new List<JsLineMark>();
-                var text = JsMemberWriter.WriteMarked(member, Layout, marks);
-                if (marks.Count == 0 && member.Origin?.Body is { } body) RecordMapping(body, member.Origin.BodyLine, 1);
-                foreach (var mark in marks) RecordMapping(mark.Origin, mark.Line, columnOffset: mark.Column);
-                Line(text, member.Origin?.Member);
+                WriteMember(member);
             }
         }
         Write("");
+    }
+
+    /// <summary>
+    /// A member that stands on its own at the top of the module, with no class around it: an exported function or
+    /// constant (#2196), written by the member writer as a class's member is, and followed by the blank line that
+    /// ends a declaration.
+    /// </summary>
+    public void Declare(JsClassMember member)
+    {
+        WriteMember(member);
+        Write("");
+    }
+
+    /// <summary>One member's text, with each statement of its body mapped to the line it lands on (#293). A body
+    /// whose statements carry no origin maps as a whole to the line it starts on, one level in.</summary>
+    private void WriteMember(JsClassMember member)
+    {
+        var marks = new List<JsLineMark>();
+        var text = JsMemberWriter.WriteMarked(member, Layout, marks);
+        if (marks.Count == 0 && member.Origin?.Body is { } body) RecordMapping(body, member.Origin.BodyLine, 1);
+        foreach (var mark in marks) RecordMapping(mark.Origin, mark.Line, columnOffset: mark.Column);
+        Line(text, member.Origin?.Member);
     }
 
     public JsLayout Layout { get; set; } = JsLayout.Pretty;

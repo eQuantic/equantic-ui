@@ -1,4 +1,6 @@
-import { $eq, CodePosition, CodeRange } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
 
 export class CodeDocument {
     constructor(lines: string[]) {

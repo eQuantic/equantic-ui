@@ -1,4 +1,5 @@
-import { $eq, CodeRange } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeRange } from "./CodeRange";
 
 export class CodeSnippetStop {
     constructor(index: number, final: boolean) {

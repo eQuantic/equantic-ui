@@ -7,6 +7,8 @@ namespace eQuantic.UI.Sheet;
 /// </summary>
 public static class TsvCodec
 {
+    /// <summary>The cells of <paramref name="range"/> as the clipboard carries them: what each SHOWS, as Excel and Sheets
+    /// copy (#989), which for an input no calculator claims is the input itself.</summary>
     public static string Serialize(SheetDocument document, SheetRange range)
     {
         var rows = new List<string>();
@@ -14,7 +16,7 @@ public static class TsvCodec
         {
             var cells = new List<string>();
             for (var col = range.LeftCol; col <= range.RightCol; col++)
-                cells.Add(Escape(document.GetCell(new CellRef(row, col))));
+                cells.Add(Escape(document.Shown(new CellRef(row, col))));
             rows.Add(string.Join("\t", cells));
         }
         return string.Join("\n", rows);

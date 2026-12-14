@@ -44,8 +44,8 @@ public class PressSweepTests(ITestOutputHelper output)
             // whose whole job is to notice a component that never fires.
             Row("Pagination", new Pagination(5, 1, _ => Fired.Add("Pagination")));
             Row("BottomNavigation", new BottomNavigation(
-                [new NavItem(Icons.CheckCircle, "Home"), new NavItem(Icons.Mail, "Cards"),
-                 new NavItem(Icons.Person, "Profile")],
+                [new NavItem(new Icon(Icons.CheckCircle), "Home"), new NavItem(new Icon(Icons.Mail), "Cards"),
+                 new NavItem(new Icon(Icons.Person), "Profile")],
                 0, _ => Fired.Add("BottomNavigation")));
 
             return column;

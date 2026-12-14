@@ -19,8 +19,8 @@ public class NavigationBuildersRealizerTests
 
     private static readonly string[] Labels = ["All", "Income", "Refunds"];
 
-    private static readonly NavItem[] Destinations =
-        [new(Icons.Search, "Search") { BadgeCount = 3 }, new(Icons.Mail, "Inbox"), new(Icons.Person, "Profile")];
+    private static NavItem[] Destinations() =>
+        [new(new Icon(Icons.Search), "Search") { BadgeCount = 3 }, new(new Icon(Icons.Mail), "Inbox"), new(new Icon(Icons.Person), "Profile")];
 
     private static readonly Crumb[] Path = [new("Home", "/"), new("Payments", "/payments"), new("Refund 42")];
 
@@ -127,8 +127,8 @@ public class NavigationBuildersRealizerTests
     public static TheoryData<string> Bars => new() { "BottomNavigation", "NavigationRail" };
 
     private static VisualNode Bar(string kind, Action<int>? onSelect = null, bool build = true, int selected = 0) => kind == "BottomNavigation"
-        ? new BottomNavigation(Destinations, selected, onSelect, destinationBuilder: build ? Drawn : null)
-        : new NavigationRail(Destinations, selected, onSelect, destinationBuilder: build ? Drawn : null);
+        ? new BottomNavigation(Destinations(), selected, onSelect, destinationBuilder: build ? Drawn : null)
+        : new NavigationRail(Destinations(), selected, onSelect, destinationBuilder: build ? Drawn : null);
 
     [Theory]
     [MemberData(nameof(Bars))]

@@ -1,0 +1,2 @@
+#nullable enable
+eQuantic.UI.Server.UIOptions.UseLinkedShellStylesheet() -> eQuantic.UI.Server.UIOptions!

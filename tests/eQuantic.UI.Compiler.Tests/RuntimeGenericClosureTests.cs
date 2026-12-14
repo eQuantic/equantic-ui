@@ -36,10 +36,12 @@ public class RuntimeGenericClosureTests
         TestReferences.Of(Assembly.Load("System.Runtime").Location),
     ];
 
-    /// <summary>The library's image, referenced as metadata: no symbol of it is in the app's source.</summary>
-    private static MetadataReference LibraryImage()
+    /// <summary>The library's image, referenced as metadata: no symbol of it is in the app's source. It is the
+    /// assembly the runtime carries by default (<c>eQuantic.UI.Components</c>): a namespace says where a type is
+    /// declared, and the runtime carries the types of its own assemblies.</summary>
+    private static MetadataReference LibraryImage(string assembly = "eQuantic.UI.Components")
     {
-        var library = CSharpCompilation.Create("RuntimeLibrary", [CSharpSyntaxTree.ParseText(Library)], Framework(),
+        var library = CSharpCompilation.Create(assembly, [CSharpSyntaxTree.ParseText(Library)], Framework(),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         using var image = new MemoryStream();
         var emitted = library.Emit(image);
@@ -48,13 +50,13 @@ public class RuntimeGenericClosureTests
     }
 
     /// <summary>The JavaScript an app's expression becomes, the library read from its image.</summary>
-    private static string Convert(string expression)
+    private static string Convert(string expression, string assembly = "eQuantic.UI.Components")
     {
         var tree = CSharpSyntaxTree.ParseText($$"""
             public sealed class HoldThenDrag { }
             public class Sample { public void Method() { var x = {{expression}}; } }
             """);
-        var compilation = CSharpCompilation.Create("App", [tree], [.. Framework(), LibraryImage()],
+        var compilation = CSharpCompilation.Create("App", [tree], [.. Framework(), LibraryImage(assembly)],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
         var converter = new CSharpToJsConverter();
@@ -87,5 +89,13 @@ public class RuntimeGenericClosureTests
     {
         Convert("new Acme.Elsewhere.Box<int>(1)").Should().NotContain("closing");
         Convert("new System.Collections.Generic.List<int>()").Should().NotContain("closing");
+    }
+
+    /// <summary>A generic of the runtime's namespace that ANOTHER assembly declares is that assembly's, as a package's
+    /// type is: the runtime twins no such class, so the browser has nothing to close it over.</summary>
+    [Fact]
+    public void AGenericInTheRuntimesNamespace_DeclaredByAnotherAssembly_StaysUnmarked()
+    {
+        Convert("new eQuantic.UI.Components.Factory<int>(1)", assembly: "Vendor.Package").Should().NotContain("closing");
     }
 }

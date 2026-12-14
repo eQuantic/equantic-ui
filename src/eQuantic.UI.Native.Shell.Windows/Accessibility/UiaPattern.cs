@@ -14,5 +14,6 @@ internal enum UiaPattern
     Grid = 10006,
     GridItem = 10007,
     SelectionItem = 10010,
+    Text = 10014,
     Toggle = 10015,
 }

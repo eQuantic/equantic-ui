@@ -80,7 +80,7 @@ public sealed class Dialog : StatelessComponent
         // not, one or two, never take it. In the flow there is no layer to name, and a part there would reach whatever
         // nameable stands around the card in the page, so the title is drawn where it stands, as the text it was.
         VisualNode title = new Box(new BoxStyle { Content = new ContentStyle { Role = TypeRole.Title } }, Title);
-        if (!context.InFlow) title = new LabelPart(title) { NamesContainer = true };
+        if (!context.InFlow) title = new LabelPart(title, namesContainer: true);
         var texts = new Column(gap: slot?.DialogTextGap ?? 8);
         texts.Add(title);
         texts.Add(new Box(new BoxStyle

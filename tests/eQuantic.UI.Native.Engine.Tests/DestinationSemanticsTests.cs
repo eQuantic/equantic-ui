@@ -15,11 +15,11 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// </summary>
 public class DestinationSemanticsTests
 {
-    private static readonly NavItem[] Items =
+    private static NavItem[] Items() =>
     [
-        new(Icons.Notifications, "Activity"),
-        new(Icons.Search, "Search"),
-        new(Icons.Person, "Profile"),
+        new(new Icon(Icons.Notifications), "Activity"),
+        new(new Icon(Icons.Search), "Search"),
+        new(new Icon(Icons.Person), "Profile"),
     ];
 
     private static IReadOnlyList<SemanticNode> SemanticsOf(VisualNode root)
@@ -32,8 +32,8 @@ public class DestinationSemanticsTests
     [Fact]
     public void OnlyTheCurrentDestinationCarriesTheBit()
     {
-        var nodes = SemanticsOf(new BottomNavigation(Items, 1, _ => { }))
-            .Where(node => Items.Any(item => item.Label == node.Label))
+        var nodes = SemanticsOf(new BottomNavigation(Items(), 1, _ => { }))
+            .Where(node => Items().Any(item => item.Label == node.Label))
             .ToList();
 
         nodes.Should().HaveCount(3);
@@ -45,8 +45,8 @@ public class DestinationSemanticsTests
     [Fact]
     public void TheRailSaysExactlyWhatTheBarSays()
     {
-        var bar = SemanticsOf(new BottomNavigation(Items, 2, _ => { }));
-        var rail = SemanticsOf(new NavigationRail(Items, 2, _ => { }));
+        var bar = SemanticsOf(new BottomNavigation(Items(), 2, _ => { }));
+        var rail = SemanticsOf(new NavigationRail(Items(), 2, _ => { }));
 
         static (string Label, bool Current) Active(IReadOnlyList<SemanticNode> nodes) =>
             nodes.Where(node => node.Current).Select(node => (node.Label, node.Current)).Single();

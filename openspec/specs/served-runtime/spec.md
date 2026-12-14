@@ -1,0 +1,108 @@
+# served-runtime Specification
+
+## Purpose
+How the server hands the browser the runtime: the core, the dev runtime and the modules the core does not carry are one
+set, each file under one URL named by the hash of the set's files, so a module is evaluated once per document whatever
+the app's build does, and a page that needs none of a module never downloads it.
+
+## Requirements
+
+### Requirement: The runtime's set is served under one URL per module
+
+The server SHALL serve the runtime's set under a folder named by the set's hash, written by the build
+that wrote the set, and SHALL name that folder in the page's import map: the core as
+`@equantic/runtime` and the set as the prefix `@equantic/runtime/`. Every file of the set SHALL be
+answered immutable and in the encoding the browser accepts. The hash SHALL change only when the set's
+files change, never with the app's build.
+
+#### Scenario: The import map names the set
+
+- **WHEN** a page is served
+- **THEN** its import map maps `@equantic/runtime` to `runtime.js` (or `runtime.dev.js` where the dev
+  loop is served) inside `/_equantic/runtime/<set hash>/`, and `@equantic/runtime/` to that folder
+
+#### Scenario: An app rebuild keeps the set's URLs
+
+- **WHEN** the app is built again with a change to a page and no change to the SDK
+- **THEN** the set's folder and every file in it keep their URLs
+
+### Requirement: The dev runtime shares the core with the component modules
+
+The runtime with the dev loop SHALL be an entry of the same build as the core and the component
+modules, so that a page served the dev loop and the component modules it imports hold one copy of the
+core. A production page SHALL load no module of the dev loop.
+
+#### Scenario: One core under the dev loop
+
+- **WHEN** a page is served in Development and shows a code editor
+- **THEN** `runtime.dev.js` and the `CodeEditor` module import the same core chunks, and the component
+  hydrates
+
+#### Scenario: No dev byte in production
+
+- **WHEN** the metafile of the set is read
+- **THEN** the closure of `runtime.js` holds no module under `src/dev/`
+
+### Requirement: The served runtime is the core the boot reaches
+
+The runtime a page loads as `@equantic/runtime` SHALL hold the static import closure of the boot and
+nothing else of the SDK's transpiled library. A transpiled twin SHALL be in that closure only when a
+hand-written module of the core imports it. What is core SHALL be read from the metafile of the build
+that writes the runtime, never from a list of types.
+
+#### Scenario: A twin the core does not import is not in the core
+
+- **WHEN** the runtime is built and its metafile is read
+- **THEN** every transpiled twin in the closure of `runtime.js` is imported by a hand-written module
+  of that closure, and the test names any other one with the modules that reach it
+
+#### Scenario: A module has one copy
+
+- **WHEN** the runtime's set is built
+- **THEN** no input module of the build is written into two output files
+
+#### Scenario: The budget holds the core
+
+- **WHEN** the served runtime's size is measured as the gzip, at `SmallestSize`, of `runtime.js` and
+  the chunks it imports statically
+- **THEN** it is at most the value in `Budgets/served-runtime.json`, and that value is the core
+  measured when the library left it
+
+### Requirement: An SDK component reaches a page as a module of its own
+
+The SDK's transpiled library SHALL be served as modules of one build with the core: one module per
+type of the component libraries, one per engine assembly, and one per owner module the lowering table
+declares deferred. A page SHALL download a component's module, and what only that component uses,
+when its module graph reaches the component, and never otherwise. The developer SHALL write nothing
+for it.
+
+#### Scenario: A page without a code editor never downloads the code engine
+
+- **WHEN** the dashboard sample's `/declarative` page is loaded first, and when the browser navigates
+  to it from `/`
+- **THEN** no module of the `eQuantic.UI.Code` engine and no `CodeEditor` module is requested
+
+#### Scenario: A page with a code editor loads it, and hydrates
+
+- **WHEN** the dashboard sample's `/code` page is loaded first in a browser
+- **THEN** the `CodeEditor` module and the code engine's module are requested, and the page adopts
+  the server's markup (`__EQ_HYDRATION__.hydrated` is true) with no error thrown
+
+#### Scenario: A page reached by navigation gets the components it uses
+
+- **WHEN** the browser navigates from `/` to `/code`
+- **THEN** it requests the modules of the code family that `/` had not loaded, and the code editor is
+  drawn and takes a key
+
+### Requirement: The document preloads the modules its page reaches
+
+The server SHALL write, in a page's document, one `modulepreload` link per module of the core's
+closure and of the page's and the layout's static module graph, read from the graph the app's build
+wrote, each carrying the page's nonce. No module SHALL be preloaded that the page's graph does not
+reach.
+
+#### Scenario: The code page's graph is fetched in one round
+
+- **WHEN** `/code` is loaded first in a browser
+- **THEN** every module of its graph is requested before the page's module has evaluated, and the
+  page's content security policy reports no violation

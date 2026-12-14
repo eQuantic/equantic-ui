@@ -5,7 +5,7 @@ import { Reconciler } from '../dom/reconciler';
 import { photonTheme } from './design-system.generated';
 import type { LoweringContext } from './lowering';
 import type { AdaptiveNodeValue, AnchoredNode, VisualNodeValue } from './nodes';
-import { AdaptiveNode } from './vocabulary';
+import { AdaptiveNode, Shortcut } from './vocabulary';
 
 const ctx: LoweringContext = { textPrimary: photonTheme.textPrimary };
 const marker = (): VisualNodeValue =>
@@ -41,6 +41,17 @@ describe('S8 shortcuts (C# cross-pin)', () => {
     // Layout-transparent: the CHILD is what lowered — no wrapper element.
     expect(node.tag).toBe('div');
     expect(node.attributes['data-eq-shortcut']).toBe('command+k');
+  });
+
+  it("the vocabulary's Shortcut takes its focus scope and enabled as arguments, as the C# constructor does (#2074)", () => {
+    const chord = { key: 'Escape' } as never;
+    const given = new Shortcut(marker() as never, chord, () => {}, true, false);
+    expect(given.focusScoped).toBe(true);
+    expect(given.enabled).toBe(false);
+
+    const left = new Shortcut(marker() as never, chord, () => {});
+    expect(left.focusScoped).toBe(false);
+    expect(left.enabled).toBe(true);
   });
 
   it('modifiers serialize in the fixed C# order', () => {

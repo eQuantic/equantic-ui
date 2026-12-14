@@ -124,6 +124,9 @@ public class IdentifierStrategy : IExpressionIrStrategy
                     if (!isMemberName && symbol.AsQualified(identifier, context) is { } qualified) return qualified;
                     if (!isMemberName && symbol.ReportIfPlatformReachedBare(identifier, context))
                         return JsExpr.Literal("undefined");
+                    // A method or a constant of a static class that crosses as functions is its function (#2196).
+                    if (!isMemberName && symbol is IMethodSymbol { ReducedFrom: null } or IFieldSymbol && symbol.HasFunction(context))
+                        return symbol.Reach(context);
                     var staticName = Named(symbol, name);
                     if (isMemberName) return JsExpr.Identifier(staticName);
                     // A static generic class's statics are its closed type's (#1855): `this` in its own code, a

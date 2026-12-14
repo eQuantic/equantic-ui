@@ -236,7 +236,7 @@ public class StackLayoutTests
     public void ASwipeableRowsAction_IsAsTallAsItsRow()
     {
         var row = new SwipeableRow(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = 78 }),
-            "Dispute", Icons.Warning);
+            "Dispute", new Icon(Icons.Warning));
 
         var laid = Layout(row, 390, float.PositiveInfinity);
         var stack = Find(laid, node => node.Source is Stack)!;

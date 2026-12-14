@@ -36,7 +36,7 @@ public class ExceptionTypeTests
         """;
 
     private static CompilationResult Compile(string name) =>
-        ProjectProbe.Compile(Source).Single(result => result.ComponentName == name);
+        ProjectProbe.Module(ProjectProbe.Compile(Source), name);
 
     [Theory]
     [InlineData("Make", "'App.Failed<T>' is built")]

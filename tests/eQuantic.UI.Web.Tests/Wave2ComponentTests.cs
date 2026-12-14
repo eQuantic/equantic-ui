@@ -15,19 +15,20 @@ public class Wave2ComponentTests
     private static HtmlNode Render(VisualNode node) => WebRealizer.Lower(node, Theme).Render();
 
     [Fact]
-    public void IconButton_SizesAndSelectedGlyphSwap()
+    public void IconButton_SizesAndSelectedIconSwap()
     {
         var node = Render(new IconButton(new Icon(Icons.Heart), "Favorite", IconButtonKind.Filled, SizeVariant.Large, () => { }));
         node.Tag.Should().Be("button");
         node.Attributes["aria-label"].Should().Be("Favorite");
         node.Children[0].Attributes["style"].Should().Contain("width: 48px");
 
-        var selected = Render(new IconButton(new Icon(Icons.Heart), "Favorite", onPressed: () => { })
+        var selected = Render(new IconButton(new Icon(Icons.Heart), "Favorite", onPressed: () => { },
+            selectedIcon: new Icon(Icons.HeartFilled))
         {
             Selected = true,
-            SelectedGlyph = new Icon(Icons.HeartFilled),
         });
-        selected.Children[0].Children[0].Children[0].Children[0].Attributes["d"]
+        // The glyph's path wherever the button draws it: the icon is a node now, in a box that states its look (#2091).
+        Walk(selected).Single(element => element.Tag == "path").Attributes["d"]
             .Should().Be(IconRegistry.Path(Icons.HeartFilled), "selected swaps outline → filled glyph");
     }
 
@@ -150,22 +151,21 @@ public class Wave2ComponentTests
     [Fact]
     public void AppBar_TitleActionsAndLimits()
     {
-        var node = Render(new AppBar("Portfolio")
-        {
-            Actions = [new IconButton(new Icon(Icons.Search), "Search"), new IconButton(new Icon(Icons.Mail), "Mail")],
-        });
+        var node = Render(new AppBar("Portfolio",
+            actions: [new IconButton(new Icon(Icons.Search), "Search"), new IconButton(new Icon(Icons.Mail), "Mail")]));
         node.Attributes["style"].Should().Contain("height: 56px");
         node.Attributes["style"].Should().Contain("padding: 0 4px 0 4px");
 
-        var overflow = () => Render(new AppBar("X")
-        {
-            Actions =
+        // Spec B3 says three, then an overflow menu, as Material's guidance does: it is guidance, and a
+        // fourth action draws, in the order given, as Flutter's AppBar takes a List<Widget> of any length.
+        var four = Render(new AppBar("X",
+            actions:
             [
                 new IconButton(new Icon(Icons.Search), "1"), new IconButton(new Icon(Icons.Mail), "2"),
                 new IconButton(new Icon(Icons.Close), "3"), new IconButton(new Icon(Icons.Info), "4"),
-            ],
-        });
-        overflow.Should().Throw<ArgumentException>("max 3 actions per spec B3");
+            ]));
+        Walk(four).Where(child => child.Tag == "button").Select(button => button.Attributes["aria-label"])
+            .Should().Equal("1", "2", "3", "4");
     }
 
     [Fact]
@@ -173,9 +173,9 @@ public class Wave2ComponentTests
     {
         var node = Render(new BottomNavigation(
         [
-            new NavItem(Icons.Person, "Home"),
-            new NavItem(Icons.Mail, "Cards") { BadgeCount = 2 },
-            new NavItem(Icons.Search, "Search"),
+            new NavItem(new Icon(Icons.Person), "Home"),
+            new NavItem(new Icon(Icons.Mail), "Cards") { BadgeCount = 2 },
+            new NavItem(new Icon(Icons.Search), "Search"),
         ], selected: 0, _ => { }));
 
         node.Attributes["style"].Should().Contain("height: 56px");
@@ -183,7 +183,7 @@ public class Wave2ComponentTests
         var activeColumn = node.Children[0].Children[0].Children[0];
         activeColumn.Tag.Should().Be("button", "the whole column is the target");
 
-        var tooFew = () => Render(new BottomNavigation([new NavItem(Icons.Person, "A"), new NavItem(Icons.Mail, "B")], 0));
+        var tooFew = () => Render(new BottomNavigation([new NavItem(new Icon(Icons.Person), "A"), new NavItem(new Icon(Icons.Mail), "B")], 0));
         tooFew.Should().Throw<ArgumentException>("2 destinations → Tabs per spec B4");
     }
 
@@ -197,10 +197,10 @@ public class Wave2ComponentTests
     {
         NavItem[] four =
         [
-            new(Icons.Person, "Home"),
-            new(Icons.Mail, "Cards") { BadgeCount = 2 },
-            new(Icons.Search, "Transfer"),
-            new(Icons.Menu, "Profile"),
+            new(new Icon(Icons.Person), "Home"),
+            new(new Icon(Icons.Mail), "Cards") { BadgeCount = 2 },
+            new(new Icon(Icons.Search), "Transfer"),
+            new(new Icon(Icons.Menu), "Profile"),
         ];
 
         var node = Render(new NavigationRail(four, selected: 0, _ => { }));
@@ -213,13 +213,11 @@ public class Wave2ComponentTests
             .Should().Equal("Home", "Cards", "Transfer", "Profile");
 
         // A header is not a destination: it rides above them and never joins the count.
-        var withHeader = Render(new NavigationRail(four, selected: 0, _ => { })
-        {
-            Leading = new IconButton(new Icon(Icons.Plus), "Compose"),
-        });
+        var withHeader = Render(new NavigationRail(four, selected: 0, _ => { },
+            leading: new IconButton(new Icon(Icons.Plus), "Compose")));
         Walk(withHeader).Count(child => child.Tag == "button").Should().Be(5);
 
-        var tooFew = () => Render(new NavigationRail([new NavItem(Icons.Person, "A"), new NavItem(Icons.Mail, "B")], 0));
+        var tooFew = () => Render(new NavigationRail([new NavItem(new Icon(Icons.Person), "A"), new NavItem(new Icon(Icons.Mail), "B")], 0));
         tooFew.Should().Throw<ArgumentException>("2 destinations → Tabs per spec B4");
     }
 

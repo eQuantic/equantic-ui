@@ -15,6 +15,7 @@ internal unsafe struct UiaVariant
     private const ushort Number = 5;     // VT_R8
     private const ushort Text = 8;       // VT_BSTR
     private const ushort Boolean = 11;   // VT_BOOL
+    private const ushort Unknown = 13;   // VT_UNKNOWN
 
     public ushort Type;
     private ushort _reserved1;
@@ -57,10 +58,20 @@ internal unsafe struct UiaVariant
         }
     }
 
+    /// <summary>Writes an <c>IUnknown</c> into <paramref name="into"/>, whose reference the variant now owns: UI
+    /// Automation releases it with the variant (#2180).</summary>
+    public static void WriteUnknown(IntPtr unknown, UiaVariant* into)
+    {
+        *into = default;
+        into->Type = Unknown;
+        into->_data = unknown;
+    }
+
     /// <summary>Frees what the variant owns, and empties it.</summary>
     public static void Clear(UiaVariant* variant)
     {
         if (variant->Type == Text) Marshal.FreeBSTR(variant->_data);
+        else if (variant->Type == Unknown && variant->_data != IntPtr.Zero) Marshal.Release(variant->_data);
         *variant = default;
     }
 }

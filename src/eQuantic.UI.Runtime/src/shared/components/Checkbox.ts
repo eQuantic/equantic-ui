@@ -1,4 +1,5 @@
-import { Box, BoxStyle, BuildContext, ContentStyle, ControlMetrics, CornerRadii, Icon, IconGlyph, LabelPart, Pressable, Row, SelectionControlsTheme, Sizing, StatelessComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, Icon, IconGlyph, LabelPart, Pressable, Row, SelectionControlsTheme, Sizing, StatelessComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { ControlMetrics$atDensity } from "./ControlMetrics$atDensity";
 
 export class Checkbox extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Checkbox';
@@ -31,7 +32,7 @@ export class Checkbox extends StatelessComponent {
         let theme = context.theme;
         let primary = theme.colors('primary');
         let slot = SelectionControlsTheme.merge(theme.selectionControls, this.style);
-        let side = ControlMetrics.atDensity((slot?.box ?? null), context.density) ?? Sizing.selectionBox(context.density);
+        let side = ControlMetrics$atDensity((slot?.box ?? null), context.density) ?? Sizing.selectionBox(context.density);
         let borderColor = this.error ? theme.colors('destructive').base : slot?.borderColor ?? theme.borderStrong;
         let filled = this.checked || this.indeterminate;
         let glyph: VisualNode | null = this.indeterminate ? new Icon(IconGlyph.fromIcons('minus'), 16, primary.onBase) : this.checked ? new Icon(IconGlyph.fromIcons('check'), 16, primary.onBase) : null;

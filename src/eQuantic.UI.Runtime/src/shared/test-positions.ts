@@ -9,7 +9,7 @@ import { BuildOwner } from './components/BuildOwner';
 import { ElementFrame } from './element-frame';
 import { ElementRoots, enterPass, exitPass } from './element-roots';
 import { photonComponentContext } from './photon-context';
-import type { Element } from './runtime-exports';
+import type { Element } from './components/Element';
 import { Column, type VisualNode } from './vocabulary';
 
 /** The owner a spec's tree is built through: a structural one, which calls no lifecycle hook. */

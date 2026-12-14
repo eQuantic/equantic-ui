@@ -1,4 +1,6 @@
-import { $eq, AccordionItem, Box, BoxStyle, BuildContext, Column, ContentStyle, Divider, EdgeInsets, Flexible, Icon, IconGlyph, ListTheme, Pressable, Row, SizeValue, Sizing, Spacer, StatefulComponent, StyleDiff, UiComponent } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, EdgeInsets, Flexible, Icon, IconGlyph, ListTheme, Pressable, Row, SizeValue, Sizing, Spacer, StatefulComponent, StyleDiff, UiComponent } from "../runtime-exports";
+import { AccordionItem } from "./AccordionItem";
+import { Divider } from "./Divider";
 
 export class Accordion extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.Accordion';

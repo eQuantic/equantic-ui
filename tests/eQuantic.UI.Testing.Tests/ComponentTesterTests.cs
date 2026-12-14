@@ -225,6 +225,29 @@ public class ComponentTesterTests
         stop.Invalid.Should().Be(invalid);
     }
 
+    /// <summary>ARIA gives a heading no presentational children (#1611): its text is its name, and a control inside it
+    /// is still in the tree, a stop of its own after the heading, as a browser exposes it and Photon reads a heading
+    /// merge. A heading of text alone stays one stop.</summary>
+    [Fact]
+    public void AControlInsideAHeading_IsAStopOfItsOwnAfterIt_AndAHeadingOfTextIsOneStop()
+    {
+        var close = new Web.HtmlNode { Tag = "button", Attributes = { ["aria-label"] = "Close" } };
+        var heading = new Web.HtmlNode
+        {
+            Tag = "h2", Children = { Web.HtmlNode.Text("Inbox"), new Web.HtmlNode { Tag = "span", Children = { close } } },
+        };
+        var title = new Web.HtmlNode { Tag = "h1", Children = { Web.HtmlNode.Text("Portfolio") } };
+
+        var stops = AnnouncedTree.Read(new Web.HtmlNode { Tag = "div", Children = { title, heading } }, new Web.StyleSink(), 1280f)
+            .Announcements;
+
+        stops.Select(stop => (stop.Role, stop.HeadingLevel)).Should().Equal(
+            (SemanticRole.StaticText, 1), (SemanticRole.StaticText, 2), (SemanticRole.Button, 0));
+        stops[0].Name.Should().Be("Portfolio", "a heading of text is one stop, not one for it and one for its text");
+        stops[1].Name.Should().StartWith("Inbox");
+        stops[2].Name.Should().Be("Close");
+    }
+
     [Fact]
     public void ALink_IsFollowedByTheBrowser_NotByTheTester()
     {

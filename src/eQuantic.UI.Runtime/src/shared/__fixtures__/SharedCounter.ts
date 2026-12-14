@@ -1,4 +1,5 @@
-import { $eq, BuildContext, Button, Column, StatefulComponent, Text, VisualNode } from "@equantic/runtime";
+import { $eq, BuildContext, Column, StatefulComponent, Text, VisualNode } from "@equantic/runtime";
+import { Button } from "../components/Button";
 
 export class SharedCounter extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Web.Tests.Fixtures.SharedCounter';

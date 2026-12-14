@@ -1,0 +1,44 @@
+name: Rerun starved jobs
+
+# GitHub's hosted macOS arm64 pool sometimes gives a job no runner at all (#2184). The job ends
+# cancelled with "The job was not acquired by Runner of type hosted even after multiple attempts",
+# and the run fails for a reason outside the tree: 0.2.0-preview.80's tag run (48576014993) published
+# nothing, main's push run of the same commit (48575871151) lost its three macOS jobs, and .79's runs
+# were rerun by hand. When a CI run of a push or of a run by hand fails, this asks for its failed jobs
+# again, and scripts/rerun-starved-jobs.sh decides: only when every job that failed was starved,
+# nothing published, the run is below its fourth attempt, and a run on main is of main's head, since
+# main's runs share a concurrency group that cancels the run in progress and a rerun of an older head
+# would cancel the newer one (#1378). A refusal says which rule did not hold and passes; a read the
+# API failed fails. Never a pull request's run, which its next push replaces, and never a merge
+# group's, which the queue has already dropped.
+#
+# A workflow_run workflow runs as the default branch holds it, so the script is main's.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+# It reads the run, its jobs and their check runs' annotations, and asks for the failed jobs again.
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+jobs:
+  rerun:
+    # The reasons live above and not in the expression, where a `#` is no comment but a parse error
+    # that fails the workflow before any job starts.
+    if: github.event.workflow_run.conclusion == 'failure' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    steps:
+      # Nothing below runs git.
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # The run's id through the environment, never written into the script.
+      - name: Run again the jobs no runner took
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EQ_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: ./scripts/rerun-starved-jobs.sh "$EQ_RUN_ID"

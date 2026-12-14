@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lowerVisualNode } from './lowering';
+import './sheet-surface-node';
 import { effectiveStyle } from './style-atomizer';
 import type { ColorTokenValue, VisualNodeValue } from './nodes';
 
@@ -47,7 +48,7 @@ describe('a wrapper carries the whole width contract', () => {
     ['adjustable', (child: unknown) => ({ nodeKind: 'adjustable', child, onAdjust: () => {} })],
     ['progress', (child: unknown) => ({ nodeKind: 'progress', child })],
     // The third role-bearing host, which forwarded neither half until #241.
-    ['sheetSurface', (child: unknown) => ({ nodeKind: 'sheetSurface', child, model: sheetController() })],
+    ['sheetSurface', (child: unknown) => ({ nodeKind: 'sheetSurface', child, model: sheetController(), notes: [] })],
   ] as const) {
     it(`${name} passes the cap through with the fill`, () => {
       const lowered = lowerVisualNode(wrap(capped()) as unknown as VisualNodeValue, ctx);

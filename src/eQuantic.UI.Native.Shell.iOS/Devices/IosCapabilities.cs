@@ -32,6 +32,9 @@ public sealed class IosCapabilities : IPhotonCapabilities
         // The URLs this app is opened WITH. The scene told the relay as it connected, before the
         // first tree was built, so the container hands out that same one.
         services.TryAddSingleton<IDeepLinks>(_ => IosDeepLinks.Relay);
+        // Where the app is: in front, inactive, in the background, gone (#1566). The scene delegate reports into the
+        // process's one relay, which exists before the first scene does, so the container hands out that one.
+        services.TryAddSingleton<IAppLifecycle>(_ => IosAppLifecycle.Relay);
         // And the URLs this app OPENS: UIApplication, for the schemes the policy hands over.
         services.TryAddSingleton<IUrlLauncher, IosUrlLauncher>();
     }

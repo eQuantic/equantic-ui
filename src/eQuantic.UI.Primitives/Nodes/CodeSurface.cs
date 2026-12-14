@@ -43,6 +43,17 @@ public sealed class CodeSurface : SingleChildNode
     /// <summary>Accessible name (role: textbox, multiline).</summary>
     public string? Label { get; init; }
 
+    /// <summary>The accessible DESCRIPTION, heard after the name and the value: why the text is invalid, or how to
+    /// fill it, as a <see cref="TextEntry"/>'s (#1078). The web keeps a hidden twin of it inside the surface, which
+    /// the door's <c>aria-describedby</c> names; Photon carries it as the field's
+    /// <see cref="SemanticNode.Description"/>. The component that shows the words draws them itself.</summary>
+    public string? Description { get; init; }
+
+    /// <summary>What the surface holds FAILS validation, as a name box that names nothing (#1078): a STATE, web
+    /// <c>aria-invalid</c> and Photon's <see cref="SemanticNode.Invalid"/>, never worded into the name or the
+    /// description, as a <see cref="TextEntry"/>'s.</summary>
+    public bool Invalid { get; init; }
+
     /// <summary>Takes the caret when it first appears — a panel that opens ready to type.</summary>
     public bool Autofocus { get; init; }
 

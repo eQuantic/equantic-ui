@@ -25,6 +25,8 @@ Flag, as a defect:
 - A generated file built from concatenated strings instead of a writer on CodeWriter.
 - A patch where a structural fix exists, a home-grown mechanism where .NET or MSBuild has one, a
   warning where a failing check would do, or a pin that rewrites itself without an EQ_UPDATE_* variable.
+- A block of six lines of code copied from one file into another instead of one implementation both
+  use: NoRepeatedCodeTests names the pair, and its baseline (repeated-code.baseline.txt) only shrinks.
 - A test that cannot fail: one that passes without the fix, or with the most plausible wrong fix;
   a golden that is the only proof of a state (pressed, focus, selection); a pin over a hand-written
   list where the set can be derived; a guard on the good path only.

@@ -70,6 +70,9 @@ public sealed unsafe class PhotonWindow
     /// <summary>The window's semantics tree to UI Automation (#310), made with the host: what Narrator reads.</summary>
     private UiaBridge? _accessibility;
 
+    /// <summary>The window's OLE drop target, which hands files dropped from the file manager to the host (#1216).</summary>
+    private WindowsFileDrop? _fileDrop;
+
     /// <summary>The window's error boundary (#1452), handed to its host when the window is created.</summary>
     private eQuantic.UI.Primitives.ComponentBoundary? _boundary;
     private IPresenter? _presenter;
@@ -96,6 +99,7 @@ public sealed unsafe class PhotonWindow
     private bool _imeAssociated = true;
     private nint _hoveredCaption;
     private nint _pressedCaption;
+    private WindowLifecycle? _lifecycle;
 
     public PhotonWindow(string className, string title, float width = 800, float height = 600,
         WindowChrome chrome = WindowChrome.Standard, bool resizable = true,
@@ -126,6 +130,10 @@ public sealed unsafe class PhotonWindow
     /// <summary>Text another process handed this window through <c>WM_COPYDATA</c> — the URL a
     /// second instance was launched with, forwarded here so the running app opens it.</summary>
     public Action<string>? OnCopyData { get; set; }
+
+    /// <summary>Where the window reports the app's lifecycle: shown, minimized, activated and destroyed, as
+    /// <see cref="WindowLifecycle"/> reads them (#1566). Null reports nothing.</summary>
+    public AppLifecycleRelay? Lifecycle { get; set; }
 
     /// <summary>
     /// Opens the window and runs the message/render loop until the window closes (or
@@ -255,11 +263,19 @@ public sealed unsafe class PhotonWindow
         // that is not one was made multithreaded by whoever opened the window, and it is said out loud rather
         // than raced.
         if (Com.IsSingleThreadedApartment())
+        {
             _accessibility = new UiaBridge(_hwnd, _host, ScreenOfClient, () => _paintRequested = true);
+            // Files dropped from the file manager, by the same rule: OLE calls the target on this thread (#1216).
+            var host = _host;
+            _fileDrop = new WindowsFileDrop(WindowOfScreen, host.DragFilesOver, host.DragFilesLeft, host.DropFiles,
+                path => PathPickedFile.At(path, WindowsMimeTypes.Of(Path.GetExtension(path))), () => _paintRequested = true);
+            if (!_fileDrop.Register(_hwnd)) _fileDrop = null;
+        }
         else
-            Console.WriteLine("[photon] UI Automation is off: the window's thread is not a single-threaded apartment");
+            Console.WriteLine("[photon] UI Automation and file drops are off: the window's thread is not a single-threaded apartment");
 
         _clock.Start();
+        _lifecycle = Lifecycle is { } relay ? new WindowLifecycle(relay) : null;
         ShowWindow(_hwnd, SW_SHOW);
 
         try
@@ -466,6 +482,15 @@ public sealed unsafe class PhotonWindow
         POINT origin = default;
         ClientToScreen(_hwnd, &origin);
         return new UiaScreen(origin.X, origin.Y, _scale);
+    }
+
+    /// <summary>A point OLE hands a drop target, in screen pixels, as dp from the client area: where the host finds
+    /// the target under dropped files. Read at each call, since the window moves.</summary>
+    private Point WindowOfScreen(OleDragDrop.PointL screen)
+    {
+        var point = new POINT { X = screen.X, Y = screen.Y };
+        ScreenToClient(_hwnd, &point);
+        return new Point(point.X / _scale, point.Y / _scale);
     }
 
     private void Resized(int width, int height)
@@ -718,7 +743,20 @@ public sealed unsafe class PhotonWindow
 
             case WM_SIZE:
                 if (wParam != SIZE_MINIMIZED) Resized((int)(lParam & 0xFFFF), (int)((lParam >> 16) & 0xFFFF));
+                // The two other kinds are said to pop-up windows about another window's maximize.
+                if (wParam is SIZE_MINIMIZED or SIZE_RESTORED or SIZE_MAXIMIZED)
+                    _lifecycle?.Minimized(wParam == SIZE_MINIMIZED);
                 return 0;
+
+            // The lifecycle's two other facts, noted on the way to the default procedure, which still shows the
+            // window and moves the keyboard's focus as it always did.
+            case WM_SHOWWINDOW:
+                _lifecycle?.Shown(wParam != 0);
+                break;
+
+            case WM_ACTIVATE:
+                _lifecycle?.Activated((wParam & 0xFFFF) != WA_INACTIVE);
+                break;
 
             case WM_GETMINMAXINFO:
             {
@@ -993,7 +1031,10 @@ public sealed unsafe class PhotonWindow
             case WM_DESTROY:
                 _accessibility?.Dispose();
                 _accessibility = null;
+                _fileDrop?.Revoke();
+                _fileDrop = null;
                 _closed = true;
+                _lifecycle?.Destroyed();
                 PostQuitMessage(0);
                 return 0;
         }

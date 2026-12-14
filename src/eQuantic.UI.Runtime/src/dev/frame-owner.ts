@@ -30,17 +30,22 @@ export const RUNTIME_NAME = 'eQuantic.UI runtime';
 
 const withoutQuery = (url: string): string => url.split(/[?#]/)[0];
 
-/** Every frame named by its owner. `runtimeUrl` is the served runtime's own URL (the overlay ships in
- * it, so `import.meta.url`), and `pageOrigin` the page's: a module under /_equantic/ there is the app's. */
+/** The folder the server serves the runtime's set from (`/_equantic/runtime/<set hash>/`), which a module of it is in
+ * whatever its name: the core's chunks and the entries the page imported by name are the SDK's as the runtime is. */
+const setFolderOf = (url: string): string | null => /^.*\/_equantic\/runtime\/[^/]+\//.exec(withoutQuery(url))?.[0] ?? null;
+
+/** Every frame named by its owner. `runtimeUrl` is the URL of the module the overlay ships in (`import.meta.url`), in the
+ * runtime's set, whose every module is the SDK's, and `pageOrigin` the page's: a module under /_equantic/ there is the app's. */
 export function nameFrames(
   frames: RemappedFrame[],
   runtimeUrl: string,
   pageOrigin: string,
 ): NamedFrame[] {
   const runtime = withoutQuery(runtimeUrl);
+  const folder = setFolderOf(runtimeUrl);
   return frames.map((frame) => {
     const url = withoutQuery(frame.generatedUrl);
-    if (url === runtime) return sdkFrame(frame);
+    if (url === runtime || (folder !== null && url.startsWith(folder))) return sdkFrame(frame);
     const location = parse(url);
     if (location && location.origin === pageOrigin && location.pathname.startsWith('/_equantic/')) {
       return appFrame(frame, location.pathname);
@@ -115,7 +120,7 @@ function memberOf(func: string | null, csFile: string): string | null {
   );
 }
 
-/** `eQuantic.UI.Runtime/src/shared/lowering.ts` → `shared/lowering`; the SDK's boot → `boot`. A module eqc
+/** `eQuantic.UI.Runtime/src/shared/lowering/walk.ts` → `shared/lowering/walk`; the SDK's boot → `boot`. A module eqc
  * transpiled that carries no map of its own (a record's, which eqc writes on one line with no
  * mapping) is the C# type it was written from: `shared/components/Owner$Inner.ts` → `Owner.Inner`. */
 function runtimeModule(source: string): string {

@@ -215,7 +215,7 @@ A `Select` given a label SHALL be announced as a combobox named by it, with the 
 
 ### Requirement: A field that fails its validation says so as its state
 
-A text field whose value fails its validation SHALL say so as its state, never in its name: `aria-invalid` on the web, `SemanticNode.Invalid` on Photon. The macOS shell SHALL report it as `AXInvalid`, and the Android shell as the node's content-invalid flag. On iOS, whose public accessibility API has no such state, the field's message SHALL be what tells the reader, announced by the field's live region when it appears.
+A text field or a code surface whose value fails its validation SHALL say so as its state, never in its name: `aria-invalid` on the web, `SemanticNode.Invalid` on Photon. The macOS shell SHALL report it as `AXInvalid`, and the Android shell as the node's content-invalid flag. On iOS, whose public accessibility API has no such state, the field's message SHALL be what tells the reader, announced by the field's live region when it appears.
 
 #### Scenario: An invalid field on both targets
 
@@ -231,6 +231,11 @@ A text field whose value fails its validation SHALL say so as its state, never i
 
 - **WHEN** the macOS shell builds the elements of an invalid field and a valid one
 - **THEN** AppKit answers `AXInvalid` "true" for the first and "false" for the second, and every other attribute as it did
+
+#### Scenario: An invalid code surface on both targets
+
+- **WHEN** a code surface labelled "Name box" is invalid
+- **THEN** the web's door carries `aria-invalid="true"` and Photon's code field is invalid, and both are still named "Name box"
 
 ### Requirement: A nameable is named and described by the parts that reach it on every target
 
@@ -372,6 +377,78 @@ email realizer SHALL draw its child as it stands.
 - **WHEN** a `Column` holds `LabelPart(Text("When"))`, an unlabelled combobox and a `TextEntry` with no label
 - **THEN** each producer refuses the part in the words it refuses two fields with
 
+### Requirement: A part named by its author is one picture on every target
+
+A `Semantics` node whose `Label` is not empty SHALL be heard as ONE stop, an image named by its `Label`, with the
+part's bounds, and nothing in its subtree SHALL be a stop of its own. On the web its host SHALL carry `role="img"` and
+the label as its `aria-label`, in the server's lowering and in the browser's alike. With an empty `Label` the node SHALL
+be read as if it were not there, with no role on its web host. It SHALL add no geometry of its own. Inside a
+`MergeSemantics`, its label SHALL be one of the names the merged stop joins, on every target.
+
+#### Scenario: A glyph and a decoration
+
+- **WHEN** `Row[Semantics(Row[Icon(Mail), Box(8×8)]) { Label = "Home" }, Text("Shown")]` is read on Photon through
+  `PhotonHost.Semantics()` and on the web through `ComponentTester`
+- **THEN** both readings are `Image "Home"` and then `StaticText "Shown"`, the image wider than the glyph alone, and
+  the web's markup names the part on a host with `role="img"`
+
+#### Scenario: What the part draws is not heard besides its name
+
+- **WHEN** `Semantics(Row[Text("★★★★☆"), Icon(Info, label: "More")]) { Label = "Four of five" }` is read on both targets
+- **THEN** both readings are one stop, `Image "Four of five"`
+
+#### Scenario: An empty label
+
+- **WHEN** `Semantics(Row[Text("Draft")])` with no label is read on both targets
+- **THEN** both readings are `StaticText "Draft"`, and the web's host carries no role
+
+#### Scenario: Inside a merge
+
+- **WHEN** `MergeSemantics(Row[Semantics(Row[Icon(Warning), Box(8×8)]) { Label = "Warning" }, Text("Disk almost
+  full")])` is read on both targets
+- **THEN** both readings are one stop, `Group "Warning Disk almost full"`
+
+### Requirement: A merged subtree can be one heading
+
+A `MergeSemantics` node SHALL take `headingLevel` as a constructor parameter (`int?`, default null), which its factory
+mirrors; null is the merge as it is today, and a level outside 1 to 6 SHALL be refused by the constructor. With a level above 0 the merged stop SHALL be ONE heading of that level, named as every merged stop is named
+(the joined names of what its subtree says, an image's label included), and never a control: a control inside it
+SHALL stay a stop of its own, after the heading, and be no part of the heading's name. On Photon the stop SHALL be a
+`StaticText` carrying the level, which every bridge reports as the platform's heading. On the web the merge's host
+SHALL be the heading, named by the parts it hides: an `h{level}` when every element its child lowered to is phrasing
+content (a `span`, an `a`, a `br`, an `img`, an `svg` with its descendants), and a `div` with `role="heading"` and
+`aria-level` otherwise, decided from the realizer's own output, and the same on the server and in the browser.
+No `Text` inside SHALL be a heading of its own unless it names a level itself.
+
+#### Scenario: Two texts are one heading
+
+- **WHEN** `MergeSemantics(Row[Text("Acme"), Text("beta", TypeRole.Caption)], headingLevel: 1)` is read on
+  Photon through `PhotonHost.Semantics()` and on the web through `ComponentTester`
+- **THEN** both readings are exactly one heading, `StaticText "Acme beta" (level 1)`, and the web has one element with
+  `role="heading"` and `aria-level="1"` and no `h1`, since the row lowered to a `div`
+
+#### Scenario: A text is an h1
+
+- **WHEN** `MergeSemantics(Text("Inbox"), headingLevel: 1)` is lowered on the server and in the browser
+- **THEN** both write one `h1` named "Inbox" around the text's `span`, and Photon reads `StaticText "Inbox" (level 1)`
+
+#### Scenario: An image alone is a heading named by its label
+
+- **WHEN** `MergeSemantics(Image(logo, label: "Acme"), headingLevel: 1)` is read on both targets
+- **THEN** both readings are one level-1 heading named "Acme", an `h1` on the web
+
+#### Scenario: A control inside a heading stays a control
+
+- **WHEN** `MergeSemantics(Row[Text("Inbox"), IconButton(Icon(Icons.Close), "Close")], headingLevel: 2)` is
+  read on both targets
+- **THEN** the readings are `StaticText "Inbox" (level 2)` and then `Button "Close"`, and pressing the button calls
+  its handler
+
+#### Scenario: A level outside the six is refused
+
+- **WHEN** C# writes `MergeSemantics(child, headingLevel: 7)` or `headingLevel: 0`, or the twin is handed either
+- **THEN** both throw, naming the range 1 to 6
+
 ### Requirement: A stop's description is heard after its name on every shell
 
 A shell with an accessibility bridge SHALL hand a `SemanticNode`'s `Description` to its platform, so a screen reader
@@ -389,3 +466,35 @@ element whose node is no longer described SHALL lose what it carried.
 
 - **WHEN** the same node is read again with no description
 - **THEN** the same AppKit element answers `accessibilityHelp` with nothing
+
+### Requirement: A code surface is described by its description
+
+A code surface's description SHALL be heard after its name and value on every target, as a text field's is: on
+the web its door SHALL carry an `aria-describedby` naming a hidden element that holds the description, present
+from the first paint whether or not there is one, on the server's first pass and in the runtime alike; on
+Photon the code field's node SHALL carry it as its description. A code surface with no description SHALL carry
+none.
+
+#### Scenario: A described code surface on both targets
+
+- **WHEN** a code surface labelled "Name box" has the description "Reference isn't valid"
+- **THEN** on the web its door's `aria-describedby` names a hidden element whose text is "Reference isn't
+  valid", and on Photon its code field's description is "Reference isn't valid"
+
+#### Scenario: No description
+
+- **WHEN** the same surface has no description
+- **THEN** its door carries no `aria-describedby`, the hidden element is still there and empty, and Photon's
+  code field carries no description
+
+### Requirement: Only the latest render's reading reaches a surface's door
+
+After a render of a code or sheet surface, the surface's assistive door SHALL be handed that render's text and caret,
+and a read scheduled by an earlier render of the same surface and door SHALL write nothing once a later render has
+scheduled its own.
+
+#### Scenario: Two renders within 48 ms
+
+- **WHEN** a surface renders twice within 48 ms, as on consecutive keystrokes
+- **THEN** at every step until both renders' reads have run, the door holds either the earlier reading or the later
+  one, never the earlier after the later, and it ends with the later render's text and caret

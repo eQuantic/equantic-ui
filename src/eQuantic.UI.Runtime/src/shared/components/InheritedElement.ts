@@ -1,4 +1,5 @@
-import { $eq, ComponentElement, InheritedComponent, VisualNode } from "../runtime-exports";
+import { $eq, InheritedComponent, VisualNode } from "../runtime-exports";
+import { ComponentElement } from "./ComponentElement";
 import { Element } from "./Element";
 
 export class InheritedElement extends Element {

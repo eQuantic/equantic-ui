@@ -450,7 +450,7 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>Whether a scroll view scrolls a list: one around it, or the list's own child, the element the
-    /// web marks as the list, which scrolls it as <c>dom/sortable.ts</c> finds its scroller at or above it.</summary>
+    /// web marks as the list, which scrolls it as <c>dom/carry.ts</c> finds the scroller at or above it for <c>dom/sortable.ts</c>.</summary>
     private static bool Scrolls(Element scroll, Element list) =>
         ReferenceEquals(scroll.Parent, list) || IsUnder(list, scroll);
 

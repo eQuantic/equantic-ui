@@ -1,0 +1,16 @@
+<Project>
+    <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)../../../'))" />
+
+    <!-- The symbols of the SDK's own projects leave the publish, as they would were the projects the packages a
+         consumer restores, which carry none. The app's own and the shared data's stay, as in the two Blazor apps. -->
+    <PropertyGroup>
+        <_BenchSdkSource>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../../src/'))</_BenchSdkSource>
+    </PropertyGroup>
+    <Target Name="_BenchPublishWhatAPackageConsumerPublishes" AfterTargets="ComputeResolvedFilesToPublishList">
+        <ItemGroup>
+            <_BenchSdkSymbols Include="@(ResolvedFileToPublish)"
+                Condition="'%(Extension)' == '.pdb' And '%(ResolvedFileToPublish.MSBuildSourceProjectFile)' != '' And $([System.IO.Path]::GetFullPath('%(ResolvedFileToPublish.MSBuildSourceProjectFile)').StartsWith('$(_BenchSdkSource)'))" />
+            <ResolvedFileToPublish Remove="@(_BenchSdkSymbols)" />
+        </ItemGroup>
+    </Target>
+</Project>

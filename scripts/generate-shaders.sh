@@ -22,6 +22,9 @@ cd "$SHADERS"
 
 mkdir -p "$OUT"
 "$SLANGC" "$SRC" -target metal -o "$OUT/Sdf.metal"
+# Windows' slangc writes the Metal text with CRLF, and the committed file is LF (git keeps *.metal as
+# binary, so nothing normalizes it on the way in). Written here as LF, the same bytes on every host (#2173).
+tr -d '\r' < "$OUT/Sdf.metal" > "$OUT/Sdf.metal.lf" && mv "$OUT/Sdf.metal.lf" "$OUT/Sdf.metal"
 "$SLANGC" "$SRC" -target spirv -o "$OUT/Sdf.spv"
 
 # SINGLE-ENTRY SPIR-V per stage for the Vulkan backend. Multi-entry modules are the rarity that

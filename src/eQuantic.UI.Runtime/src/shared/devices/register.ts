@@ -20,6 +20,7 @@ import { WebFrameTicker } from './frame-ticker';
 import { WebThemeController } from './theme-controller';
 import { WebServerEvents } from './server-events';
 import { WebFrameHost } from './frame-host';
+import { WebAppLifecycle } from './app-lifecycle';
 
 /**
  * Registers what a BROWSER can do, under the same names the C# interfaces have.
@@ -47,6 +48,8 @@ export function registerDeviceCapabilities(): void {
   // and it reports itself unavailable outside a secure context, for the same reason as above.
   services.registerSingleton('IPasskeys', () => new WebPasskeys());
   services.registerSingleton('INetworkStatus', () => new WebNetworkStatus());
+  // Whether the page is in front, in view, out of view or frozen, from the document and the window (#1566).
+  services.registerSingleton('IAppLifecycle', () => new WebAppLifecycle());
   services.registerSingleton('IMotionSensor', () => new WebMotionSensor());
   services.registerSingleton('ILocation', () => new WebLocation());
   services.registerSingleton('ICamera', () => new WebCamera());

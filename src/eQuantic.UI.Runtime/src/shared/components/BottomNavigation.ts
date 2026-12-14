@@ -1,4 +1,6 @@
-import { $eq, $IconsValue, Badge, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, Flexible, Icon, IconGlyph, NavigationTheme, NavItem, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, Flexible, NavigationTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { Badge } from "./Badge";
+import { NavItem } from "./NavItem";
 
 export class BottomNavigation extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.BottomNavigation';
@@ -43,13 +45,11 @@ export class BottomNavigation extends StatelessComponent {
             let item = $eq.collections.item(this.items, i);
             let isActive = i === this.selected;
             let index = i;
-            let filled: any; 
-            let glyph: $IconsValue = isActive && (filled = item.selectedIcon) != null ? filled : item.icon;
+            let icon = isActive ? item.selectedIcon ?? item.icon : item.icon;
             let tint = isActive ? primary.onSubtle : slot?.inactiveColor ?? theme.textMuted;
-            let icon = new Icon(IconGlyph.fromIcons(glyph), slot?.barIconSize ?? 24, tint);
             let iconNode = item.badgeCount > 0 ? Badge.over(icon, item.badgeCount) : icon;
             let pillContent = VisualNodeExtensions.centered(iconNode);
-            let pill = new Box(new BoxStyle({ width: slot?.barPillWidth ?? 56, height: slot?.barPillHeight ?? 26, background: isActive ? primary.subtle : null, cornerRadius: new CornerRadii(slot?.pillRadius ?? theme.shape('full')), pressed: isActive ? null : new StyleDiff({ background: primary.subtle.withOpacity(slot?.pillPressOpacity ?? Math.fround(0.4)) }) }), pillContent);
+            let pill = new Box(new BoxStyle({ foreground: tint, content: new ContentStyle({ iconSize: slot?.barIconSize ?? 24 }), width: slot?.barPillWidth ?? 56, height: slot?.barPillHeight ?? 26, background: isActive ? primary.subtle : null, cornerRadius: new CornerRadii(slot?.pillRadius ?? theme.shape('full')), pressed: isActive ? null : new StyleDiff({ background: primary.subtle.withOpacity(slot?.pillPressOpacity ?? Math.fround(0.4)) }) }), pillContent);
             let column = new Column(slot?.pillLabelGap ?? 2, 'start', 'stretch', false, null, null, { height: SizeValue.fill, main: 'center', cross: 'center' });
             column.add(pill);
             let type = new TypeStyle(slot?.barLabelSize ?? 11, slot?.barLabelLineHeight ?? 14, slot?.barLabelWeight ?? 'bold', slot?.barLabelTracking ?? Math.fround(0.1), Math.fround(1.3));

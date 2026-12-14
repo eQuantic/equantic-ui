@@ -137,7 +137,7 @@ test.describe('Write-once SSR + hydration', () => {
   test('the declarative (no-new) page hydrates by identity and stays alive', async ({ page }) => {
     // The factory surface has TWO independent implementations that must agree: SSR runs the real
     // C# `UI.Column(gap, [children])` through the WebRealizer, the client runs the TRANSPILED
-    // `UI.column(12, [...])` twin. A divergence in either (the children landing as config instead
+    // `UI$column(12, [...])` twin. A divergence in either (the children landing as config instead
     // of add() calls, a default filled as null instead of the twin's own) shows up here as a class
     // mismatch or a dead button — nowhere earlier.
     await settleDensity(page);

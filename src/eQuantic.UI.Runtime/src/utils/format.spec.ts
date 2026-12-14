@@ -40,6 +40,7 @@ const PT_BR: CultureFormat = {
     longTimePattern: 'HH:mm:ss',
     eraName: 'd.C.',
   },
+  textInfo: { listSeparator: ';' },
 };
 import { dateTime } from './datetime';
 

@@ -172,6 +172,41 @@ namespace eQuantic.UI.Components
             get { return ResourceManager.GetString("NameBox", Culture)!; }
         }
 
+        internal static string InvalidReference
+        {
+            get { return ResourceManager.GetString("InvalidReference", Culture)!; }
+        }
+
+        internal static string FormulaProblemMisplaced
+        {
+            get { return ResourceManager.GetString("FormulaProblemMisplaced", Culture)!; }
+        }
+
+        internal static string FormulaProblemParentheses
+        {
+            get { return ResourceManager.GetString("FormulaProblemParentheses", Culture)!; }
+        }
+
+        internal static string FormulaProblemText
+        {
+            get { return ResourceManager.GetString("FormulaProblemText", Culture)!; }
+        }
+
+        internal static string FormulaProblemSize
+        {
+            get { return ResourceManager.GetString("FormulaProblemSize", Culture)!; }
+        }
+
+        internal static string SheetTrue
+        {
+            get { return ResourceManager.GetString("SheetTrue", Culture)!; }
+        }
+
+        internal static string SheetFalse
+        {
+            get { return ResourceManager.GetString("SheetFalse", Culture)!; }
+        }
+
         internal static string RangeSize
         {
             get { return ResourceManager.GetString("RangeSize", Culture)!; }
@@ -225,6 +260,11 @@ namespace eQuantic.UI.Components
         internal static string StatusCount
         {
             get { return ResourceManager.GetString("StatusCount", Culture)!; }
+        }
+
+        internal static string StatusCircular
+        {
+            get { return ResourceManager.GetString("StatusCircular", Culture)!; }
         }
 
         internal static string AddToSelection

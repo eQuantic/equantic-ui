@@ -1,10 +1,9 @@
 ## Comfortable
 ### web
-<div class="eq-15qobfw eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-15qobfw eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 </div>
 ### css
 .eq-15qobfw{height:48px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
 .eq-akjizx{width:100%}
@@ -20,11 +19,10 @@ Tabs 0 0 480x48
 
 ## Compact
 ### web
-<div class="eq-15qobfw eq-1eb13m5 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-15qobfw eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 </div>
 ### css
 .eq-15qobfw{height:48px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
 .eq-akjizx{width:100%}

@@ -1,4 +1,6 @@
-import { $VariantValue, Box, BoxStyle, BuildContext, ChipTheme, ContentStyle, ControlMetrics, CornerRadii, EdgeInsets, Icon, IconGlyph, Pressable, Row, SdkStrings, SizeValue, StatelessComponent, StyleDiff, TypeStyle, VisualNode } from "../runtime-exports";
+import { $VariantValue, Box, BoxStyle, BuildContext, ChipTheme, ContentStyle, CornerRadii, EdgeInsets, Icon, IconGlyph, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, TypeStyle, VisualNode } from "../runtime-exports";
+import { ControlMetrics$height } from "./ControlMetrics$height";
+import { SdkStrings } from "./SdkStrings";
 
 export class Chip extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Chip';
@@ -55,7 +57,7 @@ export class Chip extends StatelessComponent {
         }
         let hoverFill = this.kind === 'filter' && this.onPressed != null ? this.selected ? primary.subtle.midpointWith(primary.base) : quietFill : null;
         let pressedFill = this.kind === 'filter' && this.onPressed != null ? this.selected ? primary.pressed.withOpacity(slot?.pressOpacity ?? Math.fround(0.24)) : quietFill : null;
-        let box = new Box(new BoxStyle({ height: ControlMetrics.height(context, 'small', (slot?.controls ?? null)), padding: EdgeInsets.symmetric(slot?.paddingX ?? 12, 0), background: fill, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('full')), borderWidth: this.kind === 'filter' ? this.selected ? slot?.selectedBorderWidth ?? 1 : slot?.outlineWidth ?? 1 : 0, borderColor: this.selected ? primary.base : slot?.outlineColor ?? theme.borderStrong, foreground: textColor, content: look, hover: hoverFill == null ? null : new StyleDiff({ background: hoverFill }), pressed: pressedFill == null ? null : new StyleDiff({ background: pressedFill }) }), content);
+        let box = new Box(new BoxStyle({ height: ControlMetrics$height(context, 'small', (slot?.controls ?? null)), padding: EdgeInsets.symmetric(slot?.paddingX ?? 12, 0), background: fill, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('full')), borderWidth: this.kind === 'filter' ? this.selected ? slot?.selectedBorderWidth ?? 1 : slot?.outlineWidth ?? 1 : 0, borderColor: this.selected ? primary.base : slot?.outlineColor ?? theme.borderStrong, foreground: textColor, content: look, hover: hoverFill == null ? null : new StyleDiff({ background: hoverFill }), pressed: pressedFill == null ? null : new StyleDiff({ background: pressedFill }) }), content);
         return this.kind === 'filter' && this.onPressed != null ? new Pressable(box, this.onPressed, { selected: this.selected }) : box;
     }
 }

@@ -153,12 +153,12 @@ public class CompilerReuseTests
     [InlineData(StaticHelperSource, "Third.cs")]
     public void AClassModule_NumbersItsOwnTemporaries_WhateverWasCompiledBeforeIt(string source, string path)
     {
-        var alone = new ComponentCompiler { TypeAnnotations = false }.CompileSource(source, path).Single().TypeScript;
+        var alone = new ComponentCompiler { TypeAnnotations = false }.CompileSource(source, path).Last().TypeScript;
 
         var shared = new ComponentCompiler { TypeAnnotations = false };
         var before = shared.CompileSource(TwoTemporariesSource, "First.cs").Single().TypeScript;
         Assert.Contains("let $n1;", before);
-        var after = shared.CompileSource(source, path).Single().TypeScript;
+        var after = shared.CompileSource(source, path).Last().TypeScript;
 
         Assert.Equal("$n0", FirstTemporaryOf(after));
         Assert.Equal(alone, after);

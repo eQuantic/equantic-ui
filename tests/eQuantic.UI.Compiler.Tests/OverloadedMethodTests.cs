@@ -17,7 +17,7 @@ namespace eQuantic.UI.Compiler.Tests;
 public class OverloadedMethodTests
 {
     private static CompilationResult Compile(string source, string name) =>
-        new ComponentCompiler().CompileSource(source, "Probe.cs").Single(result => result.ComponentName == name);
+        ProjectProbe.Module(new ComponentCompiler().CompileSource(source, "Probe.cs"), name);
 
     public static TheoryData<string, string, int> Overloads => new()
     {
@@ -317,7 +317,7 @@ public class OverloadedMethodTests
             }
             """, "Probe.cs");
 
-        results.Single(result => result.ComponentName == "Page$Copy").Errors.Should().ContainSingle()
+        ProjectProbe.Module(results, "Page$Copy").Errors.Should().ContainSingle()
             .Which.Should().BeEquivalentTo(new { Code = "EQ1007", Line = 9 });
         results.Single(result => result.ComponentName == "Page").Errors.Should().BeEmpty();
     }

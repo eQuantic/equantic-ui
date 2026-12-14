@@ -1,4 +1,6 @@
-import { $eq, AppThemeExtensions, BuildContext, Column, Divider, ListItem, ListTheme, SizeValue, StatelessComponent, Theme } from "../runtime-exports";
+import { $eq, AppThemeExtensions, BuildContext, Column, ListTheme, SizeValue, StatelessComponent, Theme } from "../runtime-exports";
+import { Divider } from "./Divider";
+import { ListItem } from "./ListItem";
 
 export class List extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.List';

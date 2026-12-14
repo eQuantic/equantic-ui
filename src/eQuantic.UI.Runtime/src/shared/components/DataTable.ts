@@ -1,4 +1,11 @@
-import { $eq, $TextAlignmentValue, Adjustable, Box, BoxStyle, BuildContext, Checkbox, Column, ContentStyle, DataColumn, DataRow, Draggable, EdgeInsets, Grid, GridTrack, Icon, IconGlyph, Motion, Positioned, Pressable, RangeValue, Row, SdkStrings, SizeValue, Skeleton, Sortable, SortableItem, SortDrop, Stack, StatefulComponent, StyleDiff, TableTheme, Text, TransitionSpec, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $TextAlignmentValue, Adjustable, Box, BoxStyle, BuildContext, Column, ContentStyle, Draggable, EdgeInsets, Grid, GridTrack, Icon, IconGlyph, Motion, Positioned, Pressable, RangeValue, Row, SizeValue, SortDrop, Stack, StatefulComponent, StyleDiff, TableTheme, Text, TransitionSpec, UiComponent, VisualNode } from "../runtime-exports";
+import { Checkbox } from "./Checkbox";
+import { DataColumn } from "./DataColumn";
+import { DataRow } from "./DataRow";
+import { SdkStrings } from "./SdkStrings";
+import { Skeleton } from "./Skeleton";
+import { Sortable } from "../sortable-nodes";
+import { SortableItem } from "../sortable-nodes";
 
 export class DataTable extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.DataTable';

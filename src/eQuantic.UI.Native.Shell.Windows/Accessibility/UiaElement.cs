@@ -194,6 +194,42 @@ internal sealed unsafe class UiaElement : UiaProvider
         throw Error(NotSupported);
     }
 
+    // Text (#2180).
+
+    /// <summary>The field's text, as its text pattern reads it.</summary>
+    public string Text => Offering(UiaPattern.Text).Value;
+
+    /// <summary>
+    /// The selection as text ranges: one span, the caret's span of nothing when nothing is selected, and none for a
+    /// field nobody is editing, which has no caret.
+    /// </summary>
+    public UiaTextRange[] TextSelection
+    {
+        get
+        {
+            var facts = Offering(UiaPattern.Text);
+            if (facts.Node.Selection is not { } selection) return [];
+            var length = facts.Value.Length;
+            return [new UiaTextRange(this, Math.Clamp(selection.Start, 0, length), Math.Clamp(selection.End, 0, length))];
+        }
+    }
+
+    /// <summary>The whole of the field's text.</summary>
+    public UiaTextRange DocumentRange => new(this, 0, Text.Length);
+
+    /// <summary>
+    /// Selects a span of the field, from <paramref name="start"/>, the anchor, to <paramref name="end"/>, the caret: the
+    /// keyboard is put on the field first when it is elsewhere. A code surface keeps its own selection and refuses.
+    /// </summary>
+    public void SelectText(int start, int end)
+    {
+        _ = Offering(UiaPattern.Text);
+        if (Node.Disabled) throw Error(ElementNotEnabled);
+        // Refused before the keyboard moves: landing on a code surface would take the keyboard from where it was, for
+        // a selection it never takes.
+        if (Node.Role == SemanticRole.CodeField || !_tree.SelectText(Id, start, end)) throw Error(InvalidOperation);
+    }
+
     // RangeValue.
     private RangeValue Range => Offering(UiaPattern.RangeValue).Node.Range!.Value;
 

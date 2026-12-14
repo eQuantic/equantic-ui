@@ -1053,7 +1053,26 @@ export interface TableViewportNode extends VisualNodeValue {
   cells: TableViewCellNode[];
 }
 
-export interface SheetSurfaceNode extends VisualNodeValue {
+/**
+ * What a surface OFFERS and EXPLAINS over what it draws (C# `CodeSurface` and `SheetSurface`, which give the four
+ * members one meaning): a list of options at a point of its own coordinates, the option the keyboard is on, and notes
+ * at points of its own coordinates. Lowered by one function for both (`lowering/offers.ts`).
+ */
+export interface SurfaceOffers {
+  /** What the surface offers at its caret: drawn over what it draws and its caret at `optionsOrigin`, the door
+   * naming it and pointing at `highlightedOption`. */
+  options?: VisualNodeValue | null;
+  /** Where the options stand: their top left, in the surface's coordinates. */
+  optionsOrigin?: { readonly x: number; readonly y: number } | null;
+  /** The option row the keyboard is on, in tree order over the options' option rows, or -1. */
+  highlightedOption?: number;
+  /** What the surface explains: positioned nodes, each at its start and top in the surface's coordinates, drawn over
+   * what it draws and its carets. A note takes the pointer: over one, the model hears nothing, and a press on it is
+   * its own. */
+  notes?: readonly VisualNodeValue[] | null;
+}
+
+export interface SheetSurfaceNode extends VisualNodeValue, SurfaceOffers {
   nodeKind: 'sheetSurface';
   child: VisualNodeValue;
   /** The live engine (the C# `ISheetSurfaceModel`) — a transpiled class, not a copy of its state. */
@@ -1161,6 +1180,8 @@ export interface GroupNode extends VisualNodeValue {
 export interface MergeSemanticsNode extends VisualNodeValue {
   nodeKind: 'mergeSemantics';
   child: VisualNodeValue;
+  /** 1 to 6 when the stop is a heading, else null or absent (a payload may predate the field). */
+  headingLevel?: number | null;
 }
 
 /** A subtree a reader passes over (C# twin: ExcludeSemantics). */
@@ -1183,6 +1204,14 @@ export interface LabelPartNode extends VisualNodeValue {
 export interface DescriptionPartNode extends VisualNodeValue {
   nodeKind: 'descriptionPart';
   child: VisualNodeValue;
+}
+
+/** A part named by its author (C# twin: Semantics, #1935). */
+export interface SemanticsNode extends VisualNodeValue {
+  nodeKind: 'semantics';
+  child: VisualNodeValue;
+  /** The part's name; absent or empty names nothing, the C# default. */
+  label?: string;
 }
 
 /**
@@ -1230,29 +1259,23 @@ export interface NavigableNode extends VisualNodeValue {
  * is transpiled from the same C# the native host calls — so the two surfaces cannot drift on what
  * ⌥← does or where column 12 is.
  */
-export interface CodeSurfaceNode extends VisualNodeValue {
+export interface CodeSurfaceNode extends VisualNodeValue, SurfaceOffers {
   nodeKind: 'codeSurface';
   child: VisualNodeValue;
   /** The live engine (the C# `ICodeSurfaceModel`) — a transpiled class, not a copy of its state. */
   model: CodeSurfaceModelLike;
   onChanged?: (() => void) | null;
   label?: string | null;
+  /** Why the text is invalid, or how to fill it (C# `CodeSurface.Description`): the door's description,
+   * through the surface's hidden twin, as a text entry's. */
+  description?: string | null;
+  /** What the surface holds fails validation (C# `CodeSurface.Invalid`): the door's `aria-invalid`. */
+  invalid?: boolean;
   autofocus?: boolean;
   /** The caret's ink (C# `CodeSurface.CaretColor`) — an editor on an inverse slab writes with an
    * ink of its own, and the page theme's would vanish into the slab. The selection needs none here:
    * the component draws it, in the code's own layers. */
   caretColor?: ColorTokenValue | null;
-  /** What the surface offers at its caret (C# `CodeSurface.Options`): drawn over the code and its
-   * caret at `optionsOrigin`, the input naming it and pointing at `highlightedOption`. */
-  options?: VisualNodeValue | null;
-  /** Where the options stand: their top left, in the surface's coordinates. */
-  optionsOrigin?: { readonly x: number; readonly y: number } | null;
-  /** The option row the keyboard is on, in tree order over the options' option rows, or -1. */
-  highlightedOption?: number;
-  /** What the surface explains over its code (C# `CodeSurface.Notes`): positioned nodes, each at its
-   * start and top in the surface's coordinates, drawn over the code and its carets. A note takes the
-   * pointer: over one, the model hears nothing, and a press on it is its own. */
-  notes?: readonly VisualNodeValue[] | null;
 }
 
 /** A rectangle the model answers, in the surface's own coordinates. */

@@ -7,7 +7,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { MarkdownParser } from './components/MarkdownParser';
+import { MarkdownParser$inline } from './components/MarkdownParser$inline';
+import { MarkdownParser$parse } from './components/MarkdownParser$parse';
 import type { MarkdownBlock } from './components/MarkdownBlock';
 import type { MarkdownRun } from './components/MarkdownRun';
 
@@ -96,18 +97,18 @@ function shape(b: MarkdownBlock): string {
 
 describe('MarkdownParser twin (cross-pinned with MarkdownParserTests.cs)', () => {
   it('parses the canonical document to the pinned shapes', () => {
-    expect(MarkdownParser.parse(FIXTURE).map(shape)).toEqual(EXPECTED);
+    expect(MarkdownParser$parse(FIXTURE).map(shape)).toEqual(EXPECTED);
   });
 
   it('keeps markdown syntax literal inside a code span', () => {
-    const runs = MarkdownParser.inline('before `**still two stars**` after');
+    const runs = MarkdownParser$inline('before `**still two stars**` after');
     expect(runsText(runs)).toBe('before `**still two stars**` after');
     expect(runs[1].code).toBe(true);
     expect(runs[1].bold).toBe(false);
   });
 
   it('closes italic past a bold pair — *Since **x*** is italic wrapping bold', () => {
-    const runs = MarkdownParser.inline('*Since **0.2.0***');
+    const runs = MarkdownParser$inline('*Since **0.2.0***');
     expect(runs.map((r) => `${r.text}/${r.bold ? 'b' : ''}${r.italic ? 'i' : ''}`)).toEqual([
       'Since /i',
       '0.2.0/bi',

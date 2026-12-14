@@ -1,4 +1,8 @@
-import { MermaidArrowhead, MermaidCurve, MermaidLabel, MermaidPlacedNode, MermaidSegment } from "../runtime-exports";
+import { MermaidArrowhead } from "./MermaidArrowhead";
+import { MermaidCurve } from "./MermaidCurve";
+import { MermaidLabel } from "./MermaidLabel";
+import { MermaidPlacedNode } from "./MermaidPlacedNode";
+import { MermaidSegment } from "./MermaidSegment";
 
 export class MermaidScene {
     constructor() {

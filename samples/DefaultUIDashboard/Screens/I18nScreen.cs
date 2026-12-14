@@ -107,7 +107,7 @@ public sealed class I18nScreen : StatefulComponent
 
         section.Add(new Switch(_on, () => SetState(() => _on = !_on)));
 
-        section.Add(new SwipeableRow(new Text("Swipe to flag", TypeRole.BodyM), "Flag", Icons.Warning)
+        section.Add(new SwipeableRow(new Text("Swipe to flag", TypeRole.BodyM), "Flag", new Icon(Icons.Warning))
         {
             Open = _swiped,
             OnOpenChanged = open => SetState(() => _swiped = open),

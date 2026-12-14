@@ -13,7 +13,9 @@ import { GestureRecognizerFactoryWithHandlers } from '../shared/components/Gestu
 import { photonTheme } from '../shared/design-system.generated';
 import { setPhotonTheme } from '../shared/photon-context';
 import { Point, type PointerEvent as HeardPointer } from '../shared/value-types';
-import { Box, BoxStyle, Pressable, RawGestureDetector, TableViewCell, TableViewport, Text } from '../shared/vocabulary';
+import { Box, BoxStyle, Pressable, Text } from '../shared/vocabulary';
+import { RawGestureDetector } from '../shared/raw-gesture-detector-node';
+import { TableViewCell, TableViewport } from '../shared/table-nodes';
 import { lowerVisualNode, type LoweringContext } from '../shared/lowering';
 import { commitTableViewports } from '../shared/table-viewports';
 import { TableScroll } from '../shared/components/TableScroll';

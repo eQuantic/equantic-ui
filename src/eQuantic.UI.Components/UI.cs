@@ -394,7 +394,7 @@ public static class UI
     /// a switch beside its label is heard as the switch. With none, it is a group named by what it says.
     /// It draws nothing and adds no geometry.
     /// </summary>
-    public static MergeSemantics MergeSemantics(VisualNode child) => new MergeSemantics(child);
+    public static MergeSemantics MergeSemantics(VisualNode child, int? headingLevel = null) => new MergeSemantics(child, headingLevel);
 
     /// <summary>
     /// A subtree a reader passes over, on every target: drawn for the eye and heard by no one, for what
@@ -409,8 +409,11 @@ public static class UI
     /// The part that names its nearest nameable, on every target: what <paramref name="child"/> says is the name a
     /// reader hears for the dialog, the group, the region or the field around it, over any label it carries. Wrap a
     /// title or a field's label in it, whatever it draws. It is no stop of its own, draws nothing and adds no geometry.
+    /// <paramref name="namesContainer"/> narrows it to the container around it, never a control beside it, as a
+    /// dialog's title does (<see cref="Primitives.LabelPart.NamesContainer"/>).
     /// </summary>
-    public static LabelPart LabelPart(VisualNode child) => new LabelPart(child);
+    public static LabelPart LabelPart(VisualNode child, bool namesContainer = false) =>
+        new LabelPart(child, namesContainer);
 
     /// <summary>
     /// The part that describes its nearest nameable, on every target: what <paramref name="child"/> says is read after
@@ -418,6 +421,15 @@ public static class UI
     /// draws nothing and adds no geometry.
     /// </summary>
     public static DescriptionPart DescriptionPart(VisualNode child) => new DescriptionPart(child);
+
+    /// <summary>
+    /// A part named by its author, on every target: <paramref name="child"/> is heard as one stop, a picture named
+    /// <paramref name="label"/>, and nothing it draws is heard besides. For a composite with no words of its own, a
+    /// glyph and a decoration a builder draws, standing outside any control and any <see cref="LabelPart"/> or
+    /// <see cref="DescriptionPart"/> (#2096); wrap no control in it. An empty label names nothing and the part reads as
+    /// its child. It draws nothing and adds no geometry.
+    /// </summary>
+    public static Semantics Semantics(VisualNode child, string label = "") => new Semantics(child) { Label = label };
 
     /// <summary>
     /// Arrow-key adjustment semantics: one Tab stop, arrows call back with ±1.
@@ -456,8 +468,9 @@ public static class UI
         };
 
     /// <summary>A keyboard shortcut live while this subtree is mounted (spec S8).</summary>
-    public static Shortcut Shortcut(VisualNode child, KeyChord chord, Action onPressed) =>
-        new Shortcut(child, chord, onPressed);
+    public static Shortcut Shortcut(VisualNode child, KeyChord chord, Action onPressed, bool focusScoped = false,
+        bool enabled = true) =>
+        new Shortcut(child, chord, onPressed, focusScoped, enabled);
 
     /// <summary>A subtree that adapts to the window size class (spec S6).</summary>
     public static AdaptiveNode AdaptiveNode(VisualNode compact, VisualNode? medium = null,
@@ -520,12 +533,20 @@ public static class UI
     /// </para>
     /// </summary>
     public static CodeSurface CodeSurface(VisualNode child, ICodeSurfaceModel model,
-        Action? onChanged = null, string? label = null, bool autofocus = false) =>
+        Action? onChanged = null, string? label = null, bool autofocus = false, string? description = null,
+        bool invalid = false, VisualNode? options = null, Point optionsOrigin = default, int highlightedOption = -1,
+        IReadOnlyList<Positioned>? notes = null) =>
         new CodeSurface(child, model)
         {
             OnChanged = onChanged,
             Label = label,
             Autofocus = autofocus,
+            Description = description,
+            Invalid = invalid,
+            Options = options,
+            OptionsOrigin = optionsOrigin,
+            HighlightedOption = highlightedOption,
+            Notes = notes ?? [],
         };
 
     /// <summary>
@@ -539,11 +560,16 @@ public static class UI
     /// </para>
     /// </summary>
     public static SheetSurface SheetSurface(VisualNode child, ISheetSurfaceModel model,
-        Action? onChanged = null, string? label = null) =>
+        Action? onChanged = null, string? label = null, VisualNode? options = null, Point optionsOrigin = default,
+        int highlightedOption = -1, IReadOnlyList<Positioned>? notes = null) =>
         new SheetSurface(child, model)
         {
             OnChanged = onChanged,
             Label = label,
+            Options = options,
+            OptionsOrigin = optionsOrigin,
+            HighlightedOption = highlightedOption,
+            Notes = notes ?? [],
         };
 
     /// <summary>
@@ -577,8 +603,9 @@ public static class UI
 
     /// <summary>The design-system Button (spec A12) without <c>new</c>.</summary>
     public static Button Button(VisualNode child, Variant variant = Variant.Primary,
-        SizeVariant size = SizeVariant.Medium, Action? onPressed = null, ButtonTheme? style = null) =>
-        new Button(child, variant, size, onPressed, style);
+        SizeVariant size = SizeVariant.Medium, Action? onPressed = null, ButtonTheme? style = null,
+        VisualNode? leading = null) =>
+        new Button(child, variant, size, onPressed, style, leading);
 
     /// <summary>The GDPR/LGPD consent card — drawn while the visitor's answer is unknown, gone after
     /// it; <paramref name="policyHref"/> adds the privacy-policy link the card should never lack.</summary>
@@ -737,7 +764,7 @@ public static class UI
     /// <paramref name="semanticLabel"/> names the field then (#1780, #1609).</summary>
     public static TextInput TextInput(string value, Action<string>? onChanged = null, VisualNode? title = null,
         string? placeholder = null, VisualNode? helper = null, VisualNode? error = null,
-        Icons? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
+        VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, ITextInputFormatter? formatter = null,
         bool titleHidden = false) =>
@@ -776,24 +803,26 @@ public static class UI
 
     /// <summary>The language switch — swaps the app's culture through the host's own controller
     /// (re-render on web, repaint on native), no reload either way.</summary>
-    public static CultureSwitcher CultureSwitcher(IReadOnlyList<CultureOption> options, SegmentedTheme? style = null) =>
-        new CultureSwitcher(options, style);
+    public static CultureSwitcher CultureSwitcher(IReadOnlyList<CultureOption> options, SegmentedTheme? style = null,
+        VisualNode? icon = null) =>
+        new CultureSwitcher(options, style, icon);
 
     /// <summary>
     /// Icon-only button; the label is what assistive tech announces and is never optional — an
     /// icon-only button is the one control with no text of its own to fall back on.
     /// <para>
-    /// Takes the glyph as a NODE, and mirrors the constructor exactly, because both rules that
+    /// Takes its icon as a NODE, and mirrors the constructor exactly, because both rules that
     /// govern this surface point the same way: a transpiled component gets ONE JS constructor, and
     /// a factory mirrors its constructor parameter-for-parameter so named arguments carry between
     /// the two forms. `Icon(Icons.Close)` and `Icon(LucideIcons.Search)` are how a glyph becomes
-    /// one, which is the same shape every other node uses.
+    /// one, which is the same shape every other node uses, and any node of the developer's own
+    /// serves as well (#2091).
     /// </para>
     /// </summary>
-    public static IconButton IconButton(Icon glyph, string label,
+    public static IconButton IconButton(VisualNode icon, string label,
         IconButtonKind kind = IconButtonKind.Standard, SizeVariant size = SizeVariant.Medium,
-        Action? onPressed = null, IconButtonTheme? style = null) =>
-        new IconButton(glyph, label, kind, size, onPressed, style);
+        Action? onPressed = null, IconButtonTheme? style = null, VisualNode? selectedIcon = null) =>
+        new IconButton(icon, label, kind, size, onPressed, style, selectedIcon);
 
     /// <summary>The nothing-here state (spec B12).</summary>
     public static EmptyState EmptyState(VisualNode icon, VisualNode title, VisualNode? content = null,
@@ -819,18 +848,22 @@ public static class UI
         Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null) =>
         new BottomNavigation(items, selected, onSelect, style, destinationBuilder);
 
-    /// <summary>The same destinations stood on their side for a wide window (spec B4). Hand both
-    /// this and the bar the SAME item list inside an AdaptiveNode and the shell follows the window.</summary>
+    /// <summary>The same destinations stood on their side for a wide window (spec B4). Inside an AdaptiveNode, hand
+    /// this and the bar items built for each arm: an item carries nodes, and a node belongs to one tree.</summary>
     public static NavigationRail NavigationRail(IReadOnlyList<NavItem> items, int selected,
-        Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null) =>
-        new NavigationRail(items, selected, onSelect, style, destinationBuilder);
+        Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null,
+        VisualNode? leading = null) =>
+        new NavigationRail(items, selected, onSelect, style, destinationBuilder, leading);
 
     /// <summary>The sliding panel for everything past a rail's worth of destinations.</summary>
     public static Drawer Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null) =>
         new Drawer(content, open, onDismiss, style);
 
-    /// <summary>The bar across the top of a screen (spec B3) — Leading and Actions are init slots.</summary>
-    public static AppBar AppBar(string title, NavigationTheme? style = null) => new AppBar(title, style);
+    /// <summary>The bar across the top of a screen (spec B3): its title, leading slot and actions are nodes, and the
+    /// title is the screen's one level-1 heading.</summary>
+    public static AppBar AppBar(VisualNode title, VisualNode? leading = null, IReadOnlyList<VisualNode>? actions = null,
+        NavigationTheme? style = null) =>
+        new AppBar(title, leading, actions, style);
 
     /// <summary>WHERE you are in a hierarchy (spec B20), and the way back up: a link for each ancestor, the
     /// current page last.</summary>
@@ -859,6 +892,13 @@ public static class UI
     public static ListView ListView(int count, float itemExtent, Func<int, VisualNode> itemBuilder,
         SizeValue width = default, SizeValue height = default) =>
         new ListView(count, itemExtent, itemBuilder) { Width = width, Height = height };
+
+    /// <summary>A scroll view of slivers along one axis, each building only what is in view: lists one after another,
+    /// and an app's own slivers (#2065). <paramref name="cacheExtent"/> is how far beyond each edge content stays
+    /// built, in points.</summary>
+    public static CustomScrollView CustomScrollView(IReadOnlyList<Sliver> slivers, SizeValue width = default,
+        SizeValue height = default, float cacheExtent = 250) =>
+        new CustomScrollView(slivers) { Width = width, Height = height, CacheExtent = cacheExtent };
 
     /// <summary>A tree of nodes, loaded as they open, walked by the keyboard as the WAI-ARIA tree pattern;
     /// given a height, it scrolls and keeps the keyboard's item in view (#1530). Its nodes are renamed and

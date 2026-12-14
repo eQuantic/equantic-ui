@@ -422,10 +422,13 @@ public sealed class CodeDiff : StatefulComponent
         // The ways from one change to the next: JetBrains' F7 and VS Code's Alt+F5, and back with Shift.
         // This diff's own, answered while the keyboard is in it: of two diffs on one page, the one in
         // use steps (page-wide, the last one mounted did, wherever the keyboard was).
-        VisualNode shortcuts = new Shortcut(whole, new KeyChord("F7"), () => StepTo(true)) { FocusScoped = true };
-        shortcuts = new Shortcut(shortcuts, new KeyChord("F7", KeyModifiers.Shift), () => StepTo(false)) { FocusScoped = true };
-        shortcuts = new Shortcut(shortcuts, new KeyChord("F5", KeyModifiers.Alt), () => StepTo(true)) { FocusScoped = true };
-        shortcuts = new Shortcut(shortcuts, new KeyChord("F5", KeyModifiers.Alt | KeyModifiers.Shift), () => StepTo(false)) { FocusScoped = true };
+        VisualNode shortcuts = new Shortcut(whole, new KeyChord("F7"), () => StepTo(true), focusScoped: true);
+        shortcuts = new Shortcut(shortcuts, new KeyChord("F7", KeyModifiers.Shift), () => StepTo(false),
+            focusScoped: true);
+        shortcuts = new Shortcut(shortcuts, new KeyChord("F5", KeyModifiers.Alt), () => StepTo(true),
+            focusScoped: true);
+        shortcuts = new Shortcut(shortcuts, new KeyChord("F5", KeyModifiers.Alt | KeyModifiers.Shift),
+            () => StepTo(false), focusScoped: true);
 
         var capped = bounded && MaxHeight > 0;
         // Code reads left to right in every language, and the gutters, the two sides and their horizontal

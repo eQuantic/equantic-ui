@@ -1,4 +1,4 @@
-import { GestureRecognizer } from "../runtime-exports";
+import { GestureRecognizer } from "./GestureRecognizer";
 
 export class GestureDeadline {
     constructor(recognizer: GestureRecognizer, pointer: number, milliseconds: number) {

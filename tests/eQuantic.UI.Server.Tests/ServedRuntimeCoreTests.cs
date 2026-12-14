@@ -1,0 +1,100 @@
+using System.Text.Json;
+
+namespace eQuantic.UI.Server.Tests;
+
+/// <summary>
+/// The core is what the boot reaches (#2196), and these cases hold it: every transpiled twin in the core is imported by a
+/// hand-written module of the core, the core exports none of the library but what a base class reads, and no module is
+/// carried by two outputs. They read the metafile the Server's <c>BundleRuntime</c> keeps beside the set, so what the core
+/// holds is what the bundler wrote and no test names a type.
+/// </summary>
+public class ServedRuntimeCoreTests
+{
+    private static readonly string Library = Path.Combine(Repository.Root(), "src", "eQuantic.UI.Runtime", "src", "shared", "components", "modules.generated.json");
+
+    private static RuntimeMetafile Served() =>
+        RuntimeMetafile.Parse(File.ReadAllText(Path.Combine(Repository.Root(), "src", "eQuantic.UI.Server", "wwwroot", "runtime", "runtime.meta.json")));
+
+    /// <summary>The names of the library's twins that carry a value, and the ones a base class reads from the aggregator.</summary>
+    private static (HashSet<string> Twins, string[] Aggregated) LibraryTwins()
+    {
+        using var library = JsonDocument.Parse(File.ReadAllText(Library));
+        var interfaces = library.RootElement.GetProperty("typeOnly").EnumerateArray().Select(name => name.GetString()!).ToHashSet();
+        var owned = library.RootElement.GetProperty("owners").EnumerateArray()
+            .SelectMany(owner => owner.GetProperty("exports").EnumerateArray().Select(name => name.GetString()!)).ToHashSet();
+        var twins = library.RootElement.GetProperty("entries").EnumerateObject().Select(entry => entry.Name)
+            .Where(name => !owned.Contains(name)).ToHashSet(StringComparer.Ordinal);
+        var aggregated = library.RootElement.GetProperty("aggregated").EnumerateArray().Select(name => name.GetString()!).ToArray();
+        return (twins, aggregated);
+    }
+
+    [Fact]
+    public void EveryTwinInTheCoreIsImportedByTheCore()
+    {
+        var (twins, _) = LibraryTwins();
+
+        Served().TwinsTheCoreDoesNotImport(twins).Should().BeEmpty(
+            "a twin is in the core because a hand-written module of the core imports it from its file, and never because a "
+            + "barrel or an aggregator carries the whole library: every page would download what no page of its needs");
+    }
+
+    [Fact]
+    public void TheCoreExportsNoTwinOfTheLibrary_ButTheOnesABaseClassReads()
+    {
+        var (twins, aggregated) = LibraryTwins();
+        using var manifest = new ServedRuntime().Manifest();
+        var core = manifest.RootElement.GetProperty("core").EnumerateArray().Select(name => name.GetString()!).ToHashSet();
+        var valued = twins.Where(name => !LibraryInterfaces().Contains(name));
+
+        valued.Where(core.Contains).Order(StringComparer.Ordinal).Should().Equal(aggregated.Order(StringComparer.Ordinal),
+            "the core exports what a page needs of the vocabulary, and a twin is a module a page imports from the set's entry "
+            + "the manifest names; the aggregator re-exports only the classes that extend the one that reads them");
+    }
+
+    [Fact]
+    public void NoModuleIsInTwoOutputs()
+    {
+        Served().InputsInTwoOutputs().Should().BeEmpty("a module that two outputs carry is two copies, and two of its state");
+    }
+
+    /// <summary>The cases above ask the metafile; this asks that they can FAIL, with a metafile written for the purpose.</summary>
+    [Fact]
+    public void TheGuards_FailOnABarrelAndOnATwinInTwoOutputs_AndPassOnATwinTheCoreImports()
+    {
+        var twins = new HashSet<string> { "Button", "BuildOwner", "Card" };
+        var root = "../../../../../eQuantic.UI.Runtime/src";
+
+        // The core imports BuildOwner from its file, and BuildOwner imports Card: both accounted for. Button is imported by
+        // nothing but a barrel that the aggregator re-exports.
+        string Metafile(bool barrel, bool twice) => $$"""
+            { "inputs": {
+                "runtime.ts": { "imports": [ { "path": "{{root}}/shared/runtime-exports.ts", "kind": "import-statement" } ] },
+                "{{root}}/shared/runtime-exports.ts": { "imports": [
+                    { "path": "{{root}}/shared/components/BuildOwner.ts", "kind": "import-statement" }
+                    {{(barrel ? $$""", {"path": "{{root}}/shared/components/index.ts", "kind": "import-statement" }""" : "")}} ] },
+                "{{root}}/shared/components/BuildOwner.ts": { "imports": [ { "path": "{{root}}/shared/components/Card.ts", "kind": "import-statement" } ] },
+                "{{root}}/shared/components/Card.ts": { "imports": [] },
+                "{{root}}/shared/components/index.ts": { "imports": [ { "path": "{{root}}/shared/components/Button.ts", "kind": "import-statement" } ] },
+                "{{root}}/shared/components/Button.ts": { "imports": [] } },
+              "outputs": {
+                "./runtime.js": { "inputs": { "{{root}}/shared/components/Card.ts": { "bytesInOutput": 10 } }, "imports": [], "exports": [] },
+                "./Card.js": { "inputs": { "{{root}}/shared/components/Card.ts": { "bytesInOutput": {{(twice ? 10 : 0)}} } }, "imports": [], "exports": [] } } }
+            """;
+
+        RuntimeMetafile.Parse(Metafile(barrel: false, twice: false)).TwinsTheCoreDoesNotImport(twins).Should().BeEmpty();
+        RuntimeMetafile.Parse(Metafile(barrel: false, twice: false)).InputsInTwoOutputs().Should().BeEmpty();
+
+        var withBarrel = RuntimeMetafile.Parse(Metafile(barrel: true, twice: false)).TwinsTheCoreDoesNotImport(twins);
+        withBarrel.Should().Contain(problem => problem.StartsWith("Button is in the core", StringComparison.Ordinal) && problem.Contains("index"));
+        withBarrel.Should().Contain(problem => problem.Contains("index sits among the twins"));
+
+        RuntimeMetafile.Parse(Metafile(barrel: false, twice: true)).InputsInTwoOutputs()
+            .Should().ContainSingle().Which.Should().Contain("Card.ts in ./runtime.js, ./Card.js");
+    }
+
+    private static HashSet<string> LibraryInterfaces()
+    {
+        using var library = JsonDocument.Parse(File.ReadAllText(Library));
+        return library.RootElement.GetProperty("typeOnly").EnumerateArray().Select(name => name.GetString()!).ToHashSet(StringComparer.Ordinal);
+    }
+}

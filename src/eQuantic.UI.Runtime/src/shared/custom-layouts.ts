@@ -14,7 +14,7 @@
  */
 
 import { num } from './css-values';
-import type { Element as Position } from './runtime-exports';
+import type { Element as Position } from './components/Element';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
 import { roomOf } from './layout-builders';
 import { reportUncaught } from './after-write';

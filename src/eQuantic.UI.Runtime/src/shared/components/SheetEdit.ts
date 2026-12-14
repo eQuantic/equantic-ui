@@ -1,4 +1,8 @@
-import { $SheetEditKindValue, CellRef, SheetCellSnapshot, SheetRange, SheetSelection } from "../runtime-exports";
+import { $SheetEditKindValue } from "../runtime-exports";
+import { CellRef } from "./CellRef";
+import { SheetCellSnapshot } from "./SheetCellSnapshot";
+import { SheetRange } from "./SheetRange";
+import { SheetSelection } from "./SheetSelection";
 
 export class SheetEdit {
     constructor() {

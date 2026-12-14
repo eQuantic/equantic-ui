@@ -1,4 +1,8 @@
-import { $eq, CodePosition, CodeSnippet, CodeSnippetPart, CodeSnippetPlace, StringBuilder } from "../runtime-exports";
+import { $eq, StringBuilder } from "../runtime-exports";
+import { CodePosition } from "./CodePosition";
+import { CodeSnippet } from "./CodeSnippet";
+import { CodeSnippetPart } from "./CodeSnippetPart";
+import { CodeSnippetPlace } from "./CodeSnippetPlace";
 
 export class CodeSnippetExpansion {
     constructor(variable: (value: string) => string | null, indent: string, step: string) {

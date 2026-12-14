@@ -17,13 +17,16 @@ namespace EQuanticNativeApp;
 /// </summary>
 public sealed class AppShell : StatefulComponent
 {
-    // The curated Icons enum is small on purpose — add an icon package (Lucide, Heroicons, Tabler)
-    // and reach the rest with Icon(...) too — a pack glyph converts like a curated one.
-    private static readonly NavItem[] Destinations =
+    // A destination's icon is a node, written as Flutter writes it: Icon(Icons.Search). The curated Icons
+    // enum is small on purpose — add an icon package (Lucide, Heroicons, Tabler) and reach the rest
+    // the same way, Icon(Lucide.House): a pack glyph is a destination's icon like a curated one.
+    // A method, not a static list: both arms of the adaptive shell are mounted, and a node belongs to ONE
+    // tree, so each arm is handed destinations of its own.
+    private static NavItem[] Destinations() =>
     [
-        new(Icons.Notifications, "Activity"),
-        new(Icons.Search, "Search"),
-        new(Icons.Person, "Profile"),
+        new(Icon(Icons.Notifications), "Activity"),
+        new(Icon(Icons.Search), "Search"),
+        new(Icon(Icons.Person), "Profile"),
     ];
 
     private int _destination;
@@ -40,7 +43,7 @@ public sealed class AppShell : StatefulComponent
         // A node belongs to ONE tree, so both variants below build their own — the same body twice,
         // never the same instance hung in two places.
         VisualNode Screen() => new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill }
-            .With(AppBar(Destinations[_destination].Label))
+            .With(AppBar(Destinations()[_destination].Label))
             .With(Flexible(_destination switch
             {
                 1 => new SearchScreen { GlobalKey = _screen },
@@ -51,11 +54,11 @@ public sealed class AppShell : StatefulComponent
         var phone = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill }
             .With(Flexible(Screen()))
             .With(Box(new BoxStyle { Width = SizeValue.Fill, Background = theme.Surface },
-                SafeArea(BottomNavigation(Destinations, _destination, Go), SafeEdges.Bottom)));
+                SafeArea(BottomNavigation(Destinations(), _destination, Go), SafeEdges.Bottom)));
 
         // The rail brings its own fill and its own trailing edge — nothing to wrap it in.
         var wide = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill }
-            .With(SafeArea(NavigationRail(Destinations, _destination, Go),
+            .With(SafeArea(NavigationRail(Destinations(), _destination, Go),
                 SafeEdges.Start | SafeEdges.Bottom))
             .With(Flexible(Screen()));
 

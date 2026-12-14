@@ -8,8 +8,9 @@
 #
 #   ./scripts/check-publish-packages.sh
 #
-# PUBLISH_BASH  the shell the script under test runs in (`bash`). The tag's pipeline publishes on
-#               macos-latest, whose /bin/bash is 3.2: PUBLISH_BASH=/bin/bash on a Mac proves that.
+# PUBLISH_BASH  the shell the script under test runs in (`bash`). Both workflows publish on Linux
+#               (#2184), and the script keeps to bash 3.2 for a person who runs it on a Mac, whose
+#               /bin/bash that is: PUBLISH_BASH=/bin/bash on a Mac proves it.
 #
 # The stub `dotnet` records every push and answers from a plan written per package: one outcome a
 # line (ok, 409, 500, 403, and taken-500 for a push nuget.org took before it answered 500), the

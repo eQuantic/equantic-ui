@@ -155,10 +155,13 @@ public static class ModuleGraph
             File.WriteAllText(Path.Combine(shim, "index.js"), $"export * from '{ConformanceRunner.RuntimeJsUrl()}';\n");
 
             var driver = Path.Combine(dir, "run.mjs");
+            // Each case is a function of its own module, as every method of a static class that holds no state is (#2196).
+            var imports = string.Concat(Enumerable.Range(0, count).Select(i =>
+                $"import {{ {Cases}$case{i} }} from '{importDir}/{Cases}$case{i}.js';\n"));
             File.WriteAllText(driver,
-                $"import {{ {Cases} }} from '{importDir}/{Cases}.js';\n"
+                imports
                 + "const answer = (read) => { try { const value = read(); return value === undefined ? null : value; } catch (e) { return 'threw'; } };\n"
-                + $"console.log(JSON.stringify([{string.Join(", ", Enumerable.Range(0, count).Select(i => $"answer(() => {Cases}.case{i}())"))}]));\n");
+                + $"console.log(JSON.stringify([{string.Join(", ", Enumerable.Range(0, count).Select(i => $"answer(() => {Cases}$case{i}())"))}]));\n");
             var (code, stdout, stderr) = JsExecutor.RunProcess(bun, ["run", driver], 30000);
             code.Should().Be(0, $"the emitted modules load and run:\n{stderr}\n{stdout}\n"
                 + string.Join("\n", modules.Select(module => $"// {module.ComponentName}\n{module.TypeScript}")));

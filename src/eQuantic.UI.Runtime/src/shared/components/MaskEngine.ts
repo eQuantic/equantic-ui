@@ -1,4 +1,5 @@
-import { $eq, $MaskCaseConversionValue, $MaskResultHintValue, MaskCharDescriptor } from "../runtime-exports";
+import { $eq, $MaskCaseConversionValue, $MaskResultHintValue } from "../runtime-exports";
+import { MaskCharDescriptor } from "./MaskCharDescriptor";
 
 export class MaskEngine {
     constructor(mask: string, allowPromptAsInput: boolean = true, promptChar: string = '_', passwordChar: string = '\u0000', asciiOnly: boolean = false) {

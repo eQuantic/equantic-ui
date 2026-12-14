@@ -44,9 +44,8 @@ public static class PatternConverter
                 // `state switch { ClosedGate => … }` — a bare TYPE name PARSES as a constant
                 // pattern but BINDS as a type pattern. Emitted as `=== ClosedGate` it compared the
                 // value to the class object itself: always false, and the arm silently dead.
-                if (constant.Expression is TypeSyntax bareType
-                    && context.SemanticHelper.GetSymbol(constant.Expression) is INamedTypeSymbol)
-                    return TypeCheck(bareType, access, context);
+                if (TestsAType(constant, context))
+                    return TypeCheck(constant.Expression, access, context);
                 return ConstantMatch(constant, constant.Expression, access, context);
 
             case RelationalPatternSyntax relational:
@@ -359,7 +358,19 @@ public static class PatternConverter
         context.SemanticHelper.GetOperation(relational) is IPatternOperation { InputType: { } input }
         && (input.IsNullableValue() || !input.IsValueType);
 
-    public static string TypeCheck(TypeSyntax typeSyntax, string access, ConversionContext context)
+    /// <summary>
+    /// Whether a constant pattern or a case label, which PARSES as a constant because a type name and a constant
+    /// read alike (<c>case Circle:</c>, <c>Outer.Inner =&gt;</c>), BINDS as a type pattern: asked of the bound tree,
+    /// never of the spelling, so a qualified name and a name a constant could also be are told apart by what they
+    /// are. Emitted as a constant it compared the value with the class object itself, never true (#2222).
+    /// </summary>
+    internal static bool TestsAType(SyntaxNode label, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(label) is ITypePatternOperation
+            or IPatternCaseClauseOperation { Pattern: ITypePatternOperation };
+
+    /// <summary>The test that <paramref name="access"/> is a <paramref name="typeSyntax"/>: a type's name, or the
+    /// expression a type pattern's label parsed as when the name is qualified.</summary>
+    public static string TypeCheck(ExpressionSyntax typeSyntax, string access, ConversionContext context)
     {
         // A type the platform represents by a value of its own, read off the SYMBOL: the spelling
         // missed `Int32` and `System.Int64`, and asked a long, which is a BigInt here, whether it was
@@ -537,9 +548,7 @@ public static class PatternConverter
     {
         if (!type.Locations.Any(location => location.IsInSource)) return false;
         if (type.TypeKind == TypeKind.Class) return true;
-        return !Services.RuntimeProvidedTypeScanner.IsRuntimeProvidedNamespace(
-                   type.ContainingNamespace?.ToDisplayString() ?? "")
-               && RecordTypeEmitter.EmitsTwin(type);
+        return !type.IsRuntimeProvided() && RecordTypeEmitter.EmitsTwin(type);
     }
 
     /// <summary>
@@ -551,9 +560,7 @@ public static class PatternConverter
     /// </summary>
     private static bool LowersToAJsClass(INamedTypeSymbol type)
     {
-        if (Services.RuntimeProvidedTypeScanner.IsTranspiledNamespace(
-                type.ContainingNamespace?.ToDisplayString() ?? "")
-            || type.TwinIsTranspiled())
+        if (type.IsTranspiledRuntime() || type.TwinIsTranspiled())
             return true;
         for (var baseType = type.BaseType; baseType != null; baseType = baseType.BaseType)
         {
