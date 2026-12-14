@@ -196,8 +196,8 @@ public class HostOnlyFrameworkTypeTests
     /// </summary>
     [Theory]
     [InlineData("var face = ((IAppTheme)null!).Type(TypeRole.BodyM).WithThemeFace((IAppTheme)null!);")]
-    [InlineData("var style = new Text(\"hi\").Resolve((IAppTheme)null!, null);")]
-    [InlineData("Func<IAppTheme, ContentStyle?, TypeStyle> resolve = new Text(\"hi\").Resolve;")]
+    [InlineData("var style = new Text(\"hi\").Resolve((IAppTheme)null!, (IAppTheme)null!, null);")]
+    [InlineData("Func<IAppTheme, IAppTheme, ContentStyle?, TypeStyle> resolve = new Text(\"hi\").Resolve;")]
     public void AnExtensionOnAHostOnlyHome_IsNamingTheHome(string statement)
     {
         Diagnostics(statement).Should().Contain(d => d.Code == "EQ2010" && d.Message.Contains("HOST ONLY"));

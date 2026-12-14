@@ -5,13 +5,11 @@ CultureOption.Flag  text  kept: a flag's emoji, a glyph every target draws as te
 CultureOption.Label  text  kept: the language's name in itself, an option's name and its accessible name
 CultureOption.Name  text  kept: the culture's name, an identifier
 CultureOption.Short  text  kept: the two or three letters the closed control says
-CultureSwitcher.Icon  glyph  #2091: the menu trigger's content, a node (Flutter's PopupMenuButton.icon)
 Currency.Code  text  kept: the currency's ISO 4217 code, an identifier
 Currency.Symbol  text  kept: part of the amount, drawn beside it and announced with the field's name (#1764)
 DatePicker(semanticLabel)  text  kept: the field's accessible name, never drawn, for a form that draws its label in a cell of its own (#1609)
 DateTimePicker(dateSemanticLabel)  text  kept: the field's accessible name, never drawn, for a form that draws its label in a cell of its own (#1609)
 DateTimePicker(timeSemanticLabel)  text  kept: the field's accessible name, never drawn, for a form that draws its label in a cell of its own (#1609)
-FormInput.Leading  glyph  #2091: the field's leading content, a node as its trailing is (Flutter's InputDecoration.prefixIcon)
 FormInput.Name  text  kept: the form field's name, the key its value is posted under
 FormInput.Placeholder  text  kept: a text field's placeholder is drawn by the field itself, as text
 FormInput.Prefix  text  kept: part of the value, drawn beside it and announced with the field's name, as Stepper.Suffix is (#1761)
@@ -31,7 +29,6 @@ Select(options)  text  kept: an option's name, its accessible name, typeahead ke
 Select(semanticLabel)  text  kept: the field's accessible name, never drawn, for a form that draws its label in a cell of its own (#1609)
 Stepper.Label  text  kept: what the stepper counts, its accessible name
 Stepper.Suffix  text  kept: part of the value, written and announced with the number
-TextInput(leading)  glyph  #2091: the field's leading content, a node as its trailing is (Flutter's InputDecoration.prefixIcon)
 TextInput(placeholder)  text  kept: a text field's placeholder is drawn by the field itself, as text
 TextInput(prefix)  text  kept: part of the value, drawn beside it and announced with the field's name, as Stepper.Suffix is (#1761)
 TextInput(semanticLabel)  text  kept: the field's accessible name, never drawn, for a form that draws its label in a cell of its own (#1609)

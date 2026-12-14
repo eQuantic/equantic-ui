@@ -57,12 +57,13 @@ public sealed class SheetFormulaBar : ICodeSurfaceModel
     public void RequestFocus() => _focusVersion++;
 
     /// <summary>Makes the bar the view that holds the entry's caret, beginning an entry in Edit mode from the
-    /// active cell's value when none is open, as a press in Excel's formula bar does.</summary>
-    private void Take()
+    /// active cell's value when none is open, as a press in Excel's formula bar does. A key keeps a reference being
+    /// pointed (<paramref name="keepPoint"/>), so an arrow moves it as it does from the cell (#989).</summary>
+    private void Take(bool keepPoint = false)
     {
         if (!_sheet.Editing) _sheet.BeginEdit(_sheet.Document.Entered(_sheet.ActiveCell), SheetEditMode.Edit);
-        // The bar is always in Edit mode: its arrows move the caret, as Excel's do.
-        _sheet.EnterEditMode();
+        // The bar is always in Edit mode but while it points: its arrows move the caret, as Excel's do.
+        if (!keepPoint || _sheet.EditMode != SheetEditMode.Point) _sheet.EnterEditMode();
         _sheet.HoldEntryIn(SheetEntryView.FormulaBar);
     }
 
@@ -72,7 +73,7 @@ public sealed class SheetFormulaBar : ICodeSurfaceModel
         // At rest the bar's Tab and Escape are the host's: nothing is being edited from here.
         if (!_sheet.Editing && key is "Tab" or "Escape") return false;
         if (SheetKeymap.IsModifierKey(key)) return false;
-        Take();
+        Take(keepPoint: true);
         var claimed = SheetKeymap.Handle(_sheet, key, modifiers, convention, clipboard);
         // The edit ended here (Enter, Tab, Escape, a fill of the selection): the grid takes the keyboard.
         if (!_sheet.Editing) _sheet.RequestFocus();
@@ -136,8 +137,14 @@ public sealed class SheetFormulaBar : ICodeSurfaceModel
     /// <inheritdoc />
     public void FocusChanged(bool focused)
     {
+        if (focused || !HoldsTheCaret) return;
+        // A press on the grid moves the keyboard off the bar before the sheet hears it, and the entry's blur closes the
+        // hint of the call being written. Where that press would point a reference into the call, the hint stays: the
+        // call is the one still being written, as it is when the same press is made from the cell (#989).
+        var explained = _sheet.Entry.SignatureHelp.IsOpen && _sheet.PointsByPress();
         // Leaving the bar cancels a composition and keeps the entry open, as leaving the grid does.
-        if (!focused && HoldsTheCaret) _sheet.Entry.FocusChanged(false);
+        _sheet.Entry.FocusChanged(false);
+        if (explained) _sheet.Entry.SignatureHelp.Invoke();
     }
 
     /// <inheritdoc />

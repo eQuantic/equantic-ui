@@ -16,9 +16,10 @@ namespace eQuantic.UI.Components;
 public sealed class Button : StatelessComponent
 {
     public Button(VisualNode child, Variant variant = Variant.Primary, SizeVariant size = SizeVariant.Medium,
-        Action? onPressed = null, ButtonTheme? style = null)
+        Action? onPressed = null, ButtonTheme? style = null, VisualNode? leading = null)
     {
         Child = child;
+        Leading = leading;
         Variant = variant;
         Size = size;
         OnPressed = onPressed;
@@ -51,9 +52,13 @@ public sealed class Button : StatelessComponent
     /// rule for a confirm dialog: the SAFE action takes it, so Enter on reflex cancels.</summary>
     public bool InitialFocus { get; init; }
 
-    /// <summary>Optional LEADING icon (spec A12's icon+label form) — sized from the size table,
-    /// tinted with the label.</summary>
-    public IconGlyph? Leading { get; init; }
+    /// <summary>
+    /// What leads the label (spec A12's icon and label form): <c>Icon(Icons.Plus)</c>, or a node of the developer's own
+    /// (#2091). It is drawn in the row whose box states the button's icon size and the label's colour, so an
+    /// <see cref="Icon"/> that names neither is drawn as the leading glyph always was, and one that names its own keeps
+    /// it. A loading button shows its spinner here instead.
+    /// </summary>
+    public VisualNode? Leading { get; }
 
     /// <summary>
     /// WORK IN FLIGHT: a spinner takes the leading slot and presses are swallowed, while the LABEL
@@ -120,7 +125,7 @@ public sealed class Button : StatelessComponent
             Cross = CrossAlign.Center,
         };
         if (Loading) content.Add(new Spinner(iconSize, textColor));
-        else if (Leading is { } leading) content.Add(new Icon(leading, size: iconSize, color: textColor));
+        else if (Leading is { } leading) content.Add(leading);
         content.Add(Child);
 
         // Pressed (§01/A12): filled variants swap Base→Pressed on the same rrect; Outline/Ghost gain

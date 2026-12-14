@@ -6,7 +6,7 @@
  * twins are SheetEntryTests, SpreadsheetTextDoorTests and SpreadsheetBarsTests, on Photon.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lowerVisualNode, type LoweringContext } from './lowering';
 import { photonTheme } from './design-system.generated';
 import { SheetController } from './components/SheetController';
@@ -16,10 +16,15 @@ import { Spreadsheet } from './components/Spreadsheet';
 import { FormulaBar } from './components/FormulaBar';
 import { NameBox } from './components/NameBox';
 import { SizeValue } from './value-types';
+import { $eq } from './runtime-exports';
 import { Reconciler } from '../dom/reconciler';
 import { commitFocusTraps, resetFocusTraps } from '../dom/focus-trap';
 import { commitShortcuts, resetShortcuts } from '../dom/shortcuts';
 import type { HtmlNode } from '../core/types';
+import { TestFormulaCalculator } from './test-formula-assist';
+import { SheetTheme } from './sheet-theme';
+import { effectiveStyle } from './style-atomizer';
+import { tokenValue } from './css-values';
 
 type Handler = (event: Event) => void;
 
@@ -27,7 +32,7 @@ const B2 = new CellRef(1, 1);
 
 function surfaceFor(sheet: SheetController): HtmlNode {
   return lowerVisualNode(
-    { nodeKind: 'sheetSurface', child: { nodeKind: 'column', children: [] }, model: sheet, onChanged: () => {} } as never,
+    { nodeKind: 'sheetSurface', child: { nodeKind: 'column', children: [] }, model: sheet, onChanged: () => {}, notes: [] } as never,
     { textPrimary: photonTheme.textPrimary } as LoweringContext,
   );
 }
@@ -183,6 +188,143 @@ describe("the spreadsheet's text door", () => {
  * A sheet at either end of a dialog (#732): the trap cycles a Tab the sheet left to it after Escape, as
  * it does a code editor's (`code-editor.spec.ts`), and never one the sheet took.
  */
+/**
+ * A formula written with help through the web's door (#989, 7d, task 3.8): the keys, the text, the composition and the
+ * presses a browser sends reach the controller, which points, cycles, completes and hints. The help is the spec's own,
+ * `test-formula-assist.ts`, over a fixed grammar: these cases prove what carries it. The real help is the formula
+ * package's `FormulaEntryAssist`, proved twin against .NET by FormulaEntryAssistConformanceTests, and the same scenarios
+ * run on Photon with it in SpreadsheetFormulaDoorTests.
+ */
+describe('a formula written with help, through the door', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  function formulaSheet(a1: string): { sheet: SheetController; node: HtmlNode } {
+    const sheet = new SheetController(50, 8, new TestFormulaCalculator());
+    sheet.selection = new SheetRange(CellRef.parseA1(a1)!);
+    return { sheet, node: surfaceFor(sheet) };
+  }
+
+  it('points a reference with an arrow, Shift stretching it, and Enter commits it into the edited cell', () => {
+    const { sheet, node } = formulaSheet('D5');
+    input(node, '=');
+
+    expect(key(node, 'ArrowDown').defaultPrevented, 'the sheet took the arrow').toBe(true);
+    expect(sheet.entry.document.text).toBe('=D6');
+    expect(sheet.editMode).toBe('point');
+    key(node, 'ArrowDown', { shiftKey: true });
+    expect(sheet.entry.document.text).toBe('=D6:D7');
+    expect(sheet.entryReferences.map((mark) => mark.tint)).toEqual([0]);
+
+    key(node, 'Enter');
+    expect(sheet.document.getCell(CellRef.parseA1('D5')!)).toBe('=D6:D7');
+  });
+
+  it('cycles the anchors with F4, and with ⌘T on a Mac', () => {
+    const { sheet, node } = formulaSheet('D5');
+    for (const typed of '=A1') input(node, typed);
+
+    key(node, 'F4');
+    expect(sheet.entry.document.text).toBe('=$A$1');
+
+    // The door reads the platform's keyboard as it is lowered.
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
+    const mac = formulaSheet('D5');
+    for (const typed of '=A1') input(mac.node, typed);
+    expect(key(mac.node, 't', { metaKey: true }).defaultPrevented, 'the sheet took the chord').toBe(true);
+    expect(mac.sheet.entry.document.text).toBe('=$A$1');
+  });
+
+  it('writes the name Tab accepts, and opens its hint at once', async () => {
+    vi.useFakeTimers();
+    const { sheet, node } = formulaSheet('D5');
+    for (const typed of '=su') input(node, typed);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sheet.entry.completion.isOpen).toBe(true);
+
+    expect(key(node, 'Tab').defaultPrevented, 'Tab is the list\'s, not the browser\'s').toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(sheet.entry.document.text).toBe('=SUM(');
+    expect(sheet.editing).toBe(true);
+    expect(sheet.entry.signatureHelp.isOpen, 'Tab writing the name opens its hint, as Excel does').toBe(true);
+    expect(sheet.entry.signatureHelp.signature!.label).toBe('SUM(number1, [number2], ...)');
+    input(node, '1');
+    input(node, ',');
+    await vi.advanceTimersByTimeAsync(200);
+    expect(sheet.entry.signatureHelp.activeParameter, 'the comma moved the hint to the second argument').toBe(1);
+  });
+
+  it('leaves Point mode when a paste brings text, and the next arrow moves from where it left the caret', () => {
+    const { sheet, node } = formulaSheet('B1');
+    input(node, '=');
+    key(node, 'ArrowDown');
+    expect(sheet.entry.document.text).toBe('=B2');
+    expect(sheet.editMode).toBe('point');
+
+    const paste = new Event('paste', { cancelable: true }) as ClipboardEvent;
+    Object.defineProperty(paste, 'clipboardData', { value: { getData: () => '*2' } });
+    on(node)['paste'](paste);
+
+    expect(sheet.entry.document.text).toBe('=B2*2');
+    expect(sheet.editMode).toBe('enter');
+    expect(sheet.pointed).toBeNull();
+    key(node, 'ArrowDown');
+    expect(sheet.document.getCell(new CellRef(0, 1)), 'the arrow committed what was typed, and rewrote no reference').toBe('=B2*2');
+  });
+
+  it("helps with the calculator the document holds when it is asked: one set after the controller, and none after it is taken away", async () => {
+    vi.useFakeTimers();
+    const sheet = new SheetController(50, 8);
+    sheet.selection = new SheetRange(CellRef.parseA1('D5')!);
+    const node = surfaceFor(sheet);
+    sheet.document.calculator = new TestFormulaCalculator();
+
+    for (const typed of '=su') input(node, typed);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sheet.entry.completion.isOpen, 'the calculator set late completes').toBe(true);
+
+    key(node, 'Escape');
+    key(node, 'Escape');
+    sheet.document.calculator = null;
+    for (const typed of '=su') input(node, typed);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sheet.entry.completion.isOpen, 'with none, nothing completes').toBe(false);
+  });
+
+  it("claims the list's arrows while a list of one name shows, so the textarea's caret stays with the model's", async () => {
+    vi.useFakeTimers();
+    const { sheet, node } = formulaSheet('D5');
+    for (const typed of '=su') input(node, typed);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sheet.entry.completion.items.length, 'the spec\'s catalogue holds one name that starts so').toBe(1);
+
+    for (const name of ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'])
+      expect(key(node, name).defaultPrevented, `${name} is the list's, though it has nowhere to move`).toBe(true);
+    expect(sheet.entry.document.text).toBe('=su');
+    expect(sheet.editing).toBe(true);
+  });
+
+  it("keeps a reference's tone through a composition inside the formula's text", () => {
+    const { sheet, node } = formulaSheet('A2');
+    input(node, '=');
+    key(node, 'ArrowRight');
+    expect(sheet.entry.document.text).toBe('=B2');
+    input(node, '&');
+    input(node, '"');
+
+    composing(node, 'あ');
+    composed(node, 'あ');
+    input(node, '"');
+
+    expect(sheet.entry.document.text).toBe('=B2&"あ"');
+    expect(sheet.editMode).toBe('enter');
+    expect(sheet.entryReferences.map((mark) => [sheet.entry.document.textIn(mark.span), mark.tint])).toEqual([['B2', 0]]);
+  });
+});
+
 describe('a sheet at either end of a dialog', () => {
   afterEach(() => {
     document.body.innerHTML = '';
@@ -252,7 +394,7 @@ describe('a sheet in a dialog, with a cell being edited', () => {
     const render = () => {
       const dialog = {
         nodeKind: 'shortcut',
-        child: { nodeKind: 'sheetSurface', child: { nodeKind: 'column', children: [] }, model: sheet, onChanged: () => {} },
+        child: { nodeKind: 'sheetSurface', child: { nodeKind: 'column', children: [] }, model: sheet, onChanged: () => {}, notes: [] },
         chord: { key: 'Escape' },
         onPressed: () => dialogClosed++,
       };
@@ -313,8 +455,8 @@ describe('the formula bar and the name box beside a sheet', () => {
     window.requestAnimationFrame = requestFrame;
   });
 
-  async function mount() {
-    const sheet = new SheetController(50, 8);
+  async function mount(calculator: TestFormulaCalculator | null = null) {
+    const sheet = new SheetController(50, 8, calculator);
     sheet.selection = new SheetRange(B2);
     const box = document.createElement('div');
     const bar = document.createElement('div');
@@ -371,5 +513,129 @@ describe('the formula bar and the name box beside a sheet', () => {
     expect(door.hasAttribute('aria-invalid')).toBe(false);
     expect(door.hasAttribute('aria-describedby')).toBe(false);
     expect(status.textContent).toBe('');
+  });
+  // ---- a formula written with help, drawn (#989, 7d, task 6.5) ------------------------------------------------------
+  // The help is the spec's own (test-formula-assist.ts): these cases prove the family draws the references, the
+  // pointed range, the list and the hint from what the controller holds. The real help is the formula package's,
+  // proved twin against .NET by FormulaEntryAssistConformanceTests; Photon draws the same from it in
+  // SpreadsheetFormulaEditingRenderTests.
+
+  const tones = SheetTheme.referencesOf(photonTheme);
+  const styleOf = (element: Element) =>
+    effectiveStyle({ attributes: { class: element.getAttribute('class') ?? '', style: element.getAttribute('style') ?? undefined } });
+  /** The grid's door as the page holds it now: the element a browser's keys reach. */
+  const doorOf = (grid: HTMLElement) => grid.querySelector('.eq-sheet-surface textarea.eq-code-input') as HTMLTextAreaElement;
+  const typeInto = async (grid: HTMLElement, text: string) => {
+    for (const typed of text) {
+      doorOf(grid).dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: typed, bubbles: true, cancelable: true }));
+      await settle();
+    }
+  };
+  const press = async (grid: HTMLElement, name: string, init: KeyboardEventInit = {}) => {
+    doorOf(grid).dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init }));
+    await settle();
+  };
+  /** The runs drawn with `text`, in `root`. */
+  const runs = (root: Element, text: string) => [...root.querySelectorAll('span')].filter((span) => span.textContent === text);
+
+  it('draws each reference in its tone, in the cell and in the bar, and outlines it on the grid', async () => {
+    const { grid, bar } = await mount(new TestFormulaCalculator());
+    await typeInto(grid, '=A1+B2:C3+A1');
+
+    for (const view of [grid, bar]) {
+      const first = runs(view, 'A1');
+      expect(first, 'both A1 are drawn').toHaveLength(2);
+      for (const run of first) expect(styleOf(run)).toContain(`color: ${tokenValue(tones[0])}`);
+      expect(styleOf(runs(view, 'B2:C3')[0])).toContain(`color: ${tokenValue(tones[1])}`);
+    }
+    const outlined = (tone: number) =>
+      [...grid.querySelectorAll('*')].filter((element) => styleOf(element).includes(`solid ${tokenValue(tones[tone])}`));
+    expect(outlined(0), 'A1 is outlined once, in the first tone').toHaveLength(1);
+    expect(outlined(1), 'B2:C3 in the second').toHaveLength(1);
+
+    // The same frame without the state: an entry that is no formula draws no tone and no outline (PROVING.md §8).
+    const plain = await mount(new TestFormulaCalculator());
+    await typeInto(plain.grid, 'A1+B2:C3+A1');
+    const toned = [...plain.grid.querySelectorAll('*')].filter((element) =>
+      tones.some((tone) => styleOf(element).includes(tokenValue(tone))));
+    expect(toned, 'no reference is marked in a plain entry').toHaveLength(0);
+  });
+
+  it("stands the bar's hint under its list, both under the bar, where the window above the bar has no room (#989)", async () => {
+    const { sheet, bar } = await mount(new TestFormulaCalculator());
+    // The hint of a typed `(` waits its delay, as the Photon test's does not.
+    sheet.entry.signatureHelp.delay = $eq.time.timeSpan.zero;
+    for (const typed of '=SUM(su') sheet.formulaBar.handleText(typed);
+    sheet.refresh();
+    await settle();
+
+    const panels = [...bar.querySelectorAll<HTMLElement>('.eq-anchor-panel')];
+    const list = panels.find((panel) => panel.querySelector('[role="option"]'));
+    const hint = panels.find((panel) => panel.textContent?.includes('SUM(number1'));
+    expect(list, 'the list shows').toBeDefined();
+    expect(hint, 'and so does the hint of SUM').toBeDefined();
+    const top = (panel: HTMLElement) => parseFloat(/(?:^|[ ;])top: (-?[\d.]+)px/.exec(styleOf(panel))![1]);
+    expect(top(list!), 'the list stands under the bar').toBeGreaterThan(0);
+    expect(top(hint!), 'the hint stands under the bar too, never above it').toBeGreaterThan(0);
+    expect(top(hint!), 'and under the list, neither over the other').toBeGreaterThan(top(list!));
+  });
+
+  it('dashes the range an arrow points, in its tone', async () => {
+    const { sheet, grid } = await mount(new TestFormulaCalculator());
+    await typeInto(grid, '=');
+    await press(grid, 'ArrowDown');
+    await press(grid, 'ArrowDown', { shiftKey: true });
+
+    expect(sheet.entry.document.text).toBe('=B3:B4');
+    const dashes = [...grid.querySelectorAll('*')].filter((element) =>
+      styleOf(element).includes(`background-color: ${tokenValue(tones[0])}`));
+    expect(dashes.length, 'the pointed range is drawn as dashes, not a solid outline').toBeGreaterThan(8);
+  });
+
+  it("dashes the range an arrow points at after the grid scrolled to reveal it, and again when the wheel scrolls (#989)", async () => {
+    const { sheet, grid } = await mount(new TestFormulaCalculator());
+    // The window the page gives the grid: happy-dom lays nothing out, so the table's element says how big it is.
+    const view = [...grid.querySelectorAll<HTMLElement>('*')].find((element) => '__eqTableState' in element)!;
+    Object.defineProperty(view, 'clientWidth', { value: 900, configurable: true });
+    Object.defineProperty(view, 'clientHeight', { value: 600, configurable: true });
+    sheet.selection = new SheetRange(CellRef.parseA1('D5')!);
+    await settle();
+    await typeInto(grid, '=');
+    const dashes = () =>
+      [...grid.querySelectorAll('*')].filter((element) => styleOf(element).includes(`background-color: ${tokenValue(tones[0])}`)).length;
+
+    // From D5 down to D30, past the window's last row: the grid scrolls to reveal it, after the build that drew it.
+    for (let step = 0; step < 25; step++) await press(grid, 'ArrowDown');
+
+    expect(sheet.entry.document.text).toBe('=D30');
+    expect(sheet.grid!.scroll.offset.down, 'the grid scrolled to reveal D30').toBeGreaterThan(0);
+    expect(dashes(), 'the pointed D30 is dashed, where the grid scrolled to').toBeGreaterThan(8);
+
+    // The wheel scrolls it away and back: the outline follows the window, not the window it was built for.
+    view.dispatchEvent(new WheelEvent('wheel', { deltaY: -100000.5, bubbles: true, cancelable: true }));
+    await settle();
+    expect(dashes(), 'D30 is out of the window after a scroll to the top: nothing of it is drawn').toBe(0);
+  });
+
+  it('lists the names under the cell, and Tab writes one and draws its hint', async () => {
+    const { sheet, grid } = await mount(new TestFormulaCalculator());
+    await typeInto(grid, '=su');
+
+    const options = [...grid.querySelectorAll('[role="option"]')];
+    expect(options.map((option) => option.getAttribute('aria-label'))).toEqual(['SUM']);
+    expect(doorOf(grid).getAttribute('aria-activedescendant'), 'the door points at the highlighted name').toBe(options[0].id);
+
+    await press(grid, 'Tab');
+
+    expect(sheet.entry.document.text).toBe('=SUM(');
+    expect(grid.querySelectorAll('[role="option"]')).toHaveLength(0);
+    expect(grid.textContent).toContain('SUM(number1, [number2], ...)');
+
+    // The same frame without the state: a plain entry is offered no name and explained by no hint (PROVING.md §8).
+    const plain = await mount(new TestFormulaCalculator());
+    await typeInto(plain.grid, 'su');
+    expect(plain.grid.querySelectorAll('[role="option"]')).toHaveLength(0);
+    await typeInto(plain.grid, 'm(');
+    expect(plain.grid.textContent).not.toContain('number1');
   });
 });

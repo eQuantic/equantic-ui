@@ -49,21 +49,28 @@ internal static class TestFont
 
     /// <summary>A TrueType file in <paramref name="family"/>, at <paramref name="weight"/>, italic or not,
     /// and flagged OBLIQUE rather than ITALIC when <paramref name="oblique"/> says so, its names written
-    /// as <paramref name="names"/> says.</summary>
+    /// as <paramref name="names"/> says. Every glyph is <paramref name="advance"/> wide, unless
+    /// <paramref name="advanceOf"/> gives a printable character its own advance, in units of the 1000-unit em;
+    /// <paramref name="advance"/> is then the <c>.notdef</c> glyph's.</summary>
     public static byte[] Build(string family, int weight = 400, bool italic = false, int advance = 1000,
         (int Min, int Max)? weightAxis = null, bool oblique = false, NameRecords names = NameRecords.Windows,
-        IReadOnlyList<StatPosition>? stat = null, (int Lightest, int Heaviest)? axisAdvances = null)
+        IReadOnlyList<StatPosition>? stat = null, (int Lightest, int Heaviest)? axisAdvances = null,
+        Func<char, int>? advanceOf = null)
     {
         var glyphCount = 1 + (Last - First + 1);
-        var (glyf, loca) = Glyphs(glyphCount, advance);
+        var advances = Enumerable.Range(0, glyphCount)
+            .Select(glyph => glyph == 0 || advanceOf is null ? advance : advanceOf((char)(First + glyph - 1)))
+            .ToArray();
+        var widest = advances.Max();
+        var (glyf, loca) = Glyphs(advances);
         var tables = new SortedDictionary<string, byte[]>(StringComparer.Ordinal)
         {
-            ["OS/2"] = Os2(weight, italic, advance, oblique),
+            ["OS/2"] = Os2(weight, italic, (int)advances.Average(), oblique),
             ["cmap"] = Cmap(),
             ["glyf"] = glyf,
-            ["head"] = Head(italic, weight >= 700, advance),
-            ["hhea"] = Hhea(glyphCount, advance),
-            ["hmtx"] = Hmtx(glyphCount, advance),
+            ["head"] = Head(italic, weight >= 700, widest),
+            ["hhea"] = Hhea(glyphCount, widest),
+            ["hmtx"] = Hmtx(advances),
             ["loca"] = loca,
             ["maxp"] = Maxp(glyphCount),
             ["name"] = Name(family, italic, weight >= 700, names),
@@ -204,12 +211,12 @@ internal static class TestFont
         return w.ToArray();
     }
 
-    private static byte[] Hmtx(int glyphCount, int advance)
+    private static byte[] Hmtx(int[] advances)
     {
         var w = new Writer();
-        for (var i = 0; i < glyphCount; i++)
+        for (var i = 0; i < advances.Length; i++)
         {
-            w.U16(advance);
+            w.U16(advances[i]);
             w.I16(i == 1 ? (short)0 : (short)50);
         }
         return w.ToArray();
@@ -242,15 +249,15 @@ internal static class TestFont
     /// Glyph 0 and every printable character a box, the space empty. Each box is on the em's
     /// baseline and stands 700 units tall, set 50 in from either side of its advance.
     /// </summary>
-    private static (byte[] Glyf, byte[] Loca) Glyphs(int glyphCount, int advance)
+    private static (byte[] Glyf, byte[] Loca) Glyphs(int[] advances)
     {
         var glyf = new Writer();
         var loca = new Writer();
-        for (var glyph = 0; glyph < glyphCount; glyph++)
+        for (var glyph = 0; glyph < advances.Length; glyph++)
         {
             loca.U32(glyf.Length);
             if (glyph == 1) continue;   // the space: no outline at all
-            short left = 50, right = (short)(advance - 50), top = 700;
+            short left = 50, right = (short)(advances[glyph] - 50), top = 700;
             glyf.I16(1);
             glyf.I16(left); glyf.I16(0); glyf.I16(right); glyf.I16(top);
             glyf.U16(3);                // the last point of the one contour

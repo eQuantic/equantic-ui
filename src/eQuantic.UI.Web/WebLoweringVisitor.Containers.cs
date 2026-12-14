@@ -316,6 +316,10 @@ internal sealed partial class WebLoweringVisitor
             ? $"eq-panel-{StyleAtomizer.Hash(TextContentOf(anchored.Panel))}"
             : null;
 
+        // The name a listbox takes from the textarea it completes (TS twin): a combobox names the list it controls,
+        // and a textbox does not, so the list is named after the field, as a web autocomplete labels its listbox by
+        // its input.
+        string? listName = null;
         if (Lower(anchored.Anchor, horizontalAxis: null, LoweringPath.Child) is { } anchor)
         {
             // What a screen reader reads AFTER the control's name — whether or not the panel is
@@ -336,11 +340,17 @@ internal sealed partial class WebLoweringVisitor
                     AnchorPanelRole.Dialog => "dialog",
                     _ => "menu",
                 };
-                // A Select's FIELD is the combobox — the role rides the trigger, not the panel.
-                if (anchored.PanelRole == AnchorPanelRole.Listbox) keyed.Role = "combobox";
+                // A Select's FIELD is the combobox — the role rides the trigger, not the panel. A textarea stays
+                // the textbox it is: HTML allows it no other role, so neither the combobox role nor the
+                // aria-expanded only a combobox takes. The list it controls and the option it points at say one is
+                // showing, as a code surface's own options make its door say (TS twin).
+                var textarea = keyed is RealizedElement { Tag: "textarea" };
+                if (anchored.PanelRole == AnchorPanelRole.Listbox && !textarea) keyed.Role = "combobox";
+                if (anchored.PanelRole == AnchorPanelRole.Listbox && keyed is RealizedElement { Tag: "textarea" } field)
+                    listName = field.AriaLabel ?? field.RawAttributes?.GetValueOrDefault("aria-label");
                 // A text control has no Pressable to say whether its list shows, so it says so here; a trigger
                 // says it itself (Pressable.Expanded).
-                if (anchored.PanelRole == AnchorPanelRole.Listbox && !ReferenceEquals(keyed, anchor))
+                if (anchored.PanelRole == AnchorPanelRole.Listbox && !ReferenceEquals(keyed, anchor) && !textarea)
                     keyed.AriaExpanded = anchored.Open;
                 if (anchored.Open)
                 {
@@ -350,6 +360,11 @@ internal sealed partial class WebLoweringVisitor
                     if (anchored.ActiveIndex >= 0)
                         keyed.AriaActiveDescendant = $"{panelId}-{anchored.ActiveIndex}";
                 }
+                // A code surface's door a listbox hangs from (a formula bar's field, whose list stands outside its
+                // clip, #989): while its list shows, a field that completes from it (TS twin).
+                if (anchored.PanelRole == AnchorPanelRole.Listbox && !ReferenceEquals(keyed, anchor) && anchored.Open
+                    && keyed is RealizedElement { ClassName: "eq-code-input", RawAttributes: { } door })
+                    door["aria-autocomplete"] = "list";
             }
             // A painted scrim dims the PAGE, never its own anchor — the anchor lifts above it.
             // Snap panels gate the class on Open (position+z the closed state shouldn't pay for);
@@ -417,6 +432,7 @@ internal sealed partial class WebLoweringVisitor
                 _ => "menu",
             };
             openPanel.Id = panelId;
+            if (listName is { Length: > 0 }) openPanel.AriaLabel = listName;
             // Number the item rows IN TREE ORDER — the ids aria-activedescendant points at. Tree
             // order is the one thing both producers agree on without sharing any state.
             var next = 0;
@@ -919,15 +935,25 @@ internal sealed partial class WebLoweringVisitor
         return wrapper;
     }
 
+    /// <summary>
+    /// The class every layout box carries, a Box and a Row or Column alike: its rule in the theme's stylesheet says
+    /// `box-sizing: border-box` and `pointer-events: auto`, the two declarations every box made (#2283). A box that
+    /// paints nothing outranks the second with an atomic `pointer-events: none`. The TypeScript twin writes the same
+    /// name (<c>LAYOUT_BOX</c>).
+    /// </summary>
+    internal const string LayoutBox = "eq-box";
+
     private HtmlElement LowerBox(Box box)
     {
         var style = box.Style;
         var element = new RealizedElement("div")
         {
+            // Photon borders draw INSIDE the bounds, so border-box is the CSS-parity contract, and a box
+            // that paints is a target: both are what every box declares, stated once by the class every
+            // layout box carries (ThemeStylesheet, #2283) rather than as two atomic classes on each.
+            ClassName = LayoutBox,
             Style = new HtmlStyle
             {
-                // Photon borders draw INSIDE the bounds — border-box is the CSS-parity contract.
-                BoxSizing = "border-box",
                 // A CAP with no decided height bounds the child, as the layout engine does: as a
                 // flex column, a child that may shrink (a scroller, a Fill box, both `min-height:
                 // 0`) takes the capped height and scrolls, and any other child keeps the content
@@ -1006,8 +1032,9 @@ internal sealed partial class WebLoweringVisitor
                 // "Draw nothing" means intercept nothing — see PaintsNothing. And the other
                 // half, which the transparent-layout rule makes necessary: a box that DOES paint
                 // has to say it is a target, because `none` inherits and any ancestor row may now
-                // be carrying it. Targets declare themselves; everything else is passed through.
-                PointerEvents = PaintsNothing(box) ? "none" : "auto",
+                // be carrying it. Targets declare themselves, through the layout box's class (which
+                // says `auto`); everything else is passed through, by an atomic `none` that outranks it.
+                PointerEvents = PaintsNothing(box) ? "none" : null,
             },
         };
         // Layers compose like CSS: the FIRST entry paints on top, so a gradient sits over the glow and
@@ -1325,9 +1352,10 @@ internal sealed partial class WebLoweringVisitor
         var horizontal = flex is Row;
         var element = new RealizedElement("div")
         {
+            // border-box, and a target when it paints, by the layout box's class (#2283), as a Box.
+            ClassName = LayoutBox,
             Style = new HtmlStyle
             {
-                BoxSizing = "border-box",
                 Display = Display.Flex,
                 FlexDirection = horizontal ? FlexDirection.Row : FlexDirection.Column,
                 // Spec S3 wrap: CSS gap is "row-gap column-gap" — the RUN gap rides the axis the
@@ -1370,7 +1398,7 @@ internal sealed partial class WebLoweringVisitor
                 // clicks meant for what is behind it — the reason a page had to reach for
                 // `pointer-events` by hand and could not, because the vocabulary has no such word
                 // and must not: it has to mean the same on a target with no CSS at all.
-                PointerEvents = flex.Background is null ? "none" : "auto",
+                PointerEvents = flex.Background is null ? "none" : null,
                 BorderRadius = flex.CornerRadius.IsZero ? null : TokenCss.Radius(flex.CornerRadius),
             },
         };

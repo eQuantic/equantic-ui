@@ -12,6 +12,7 @@ import type { ContentStyleValue, TextEntryNode, TextNode, TypeStyleValue } from 
 import type { TextEntryKindValue } from '../enums.generated';
 import { writtenDestination } from '../../utils/link-scheme';
 import { declareFamily } from '../face-declarations';
+import { MONO_STACK, SANS_STACK } from '../face-stacks';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { element, gradientValue, prependClass, px, textControlOf, transitionValue, type StyleEntries } from './styles';
 import { warmsOnHover } from './interaction';
@@ -178,25 +179,10 @@ export function textLeaf(content: string): HtmlNode {
 }
 
 /**
- * The monospaced face, behind `--eq-font-mono`: the theme's code face (C# `IAppTheme.MonoFamily`),
- * which the theme's stylesheet declares on `:root` when the theme names one, in front of the stack.
- *
- * A mono Text lands on an atomic class, and an atomic class beats a `body { font-family }` rule, so
- * the face reaches it through the variable: the class name is a content hash that moves between
- * builds, which is no hook at all.
- *
- * The measurer reads the SAME variable (see photon-context) — measuring with a different face than
- * the one that draws is how a code editor's caret ends up beside the character it is on.
- */
-const MONO_STACK =
-  "var(--eq-font-mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace)";
-
-const SANS_STACK = 'var(--eq-font-family, system-ui, -apple-system, sans-serif)';
-
-/**
  * Mono as the NODE said it, which is the only half the client can know: a mono ROLE rides its
- * `.eq-type-*` class, because the lowering's component context is opaque and cannot be asked for
- * the theme's type scale. C# twin: `WebRealizer.LowerText`.
+ * `.eq-type-*` class, which the app theme's stylesheet writes once, because the lowering's component
+ * context is opaque and cannot be asked for the theme's type scale. The faces of a section's theme
+ * reach the text through the scope its Theme writes (#2300). C# twin: `WebRealizer.LowerText`.
  */
 function nodeMono(text: TextNode): boolean {
   return text.mono === true || text.styleOverride?.mono === true;

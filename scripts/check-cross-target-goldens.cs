@@ -23,9 +23,22 @@
 // A scene that does not match fails the run, naming the scene, its worst pixel and where the browser's picture and an
 // amplified diff were written.
 //
+// The sheet's formula scenes (#989, 7.2) are held to their goldens the same way, on /sheet-goldens, in a face as wide on
+// both targets as Photon's measurer measures (tests/Shared/ApproximateFace.cs), so what is placed by measured text, a list's
+// panel, a hint, a line's end, lands on the same pixels:
+//
+//   sheet-formula-*   five scenes, the three references' also in the dark (the browser asks for it, as a person's does),
+//                     each photographed by its id. The glyphs are masked: every text box, Photon's and the browser's, is
+//                     left out of the comparison of pixels, since the Reference backend draws text as bars. The rest is
+//                     compared as the hero is, with its own bounds. And the text boxes themselves are compared: the DOM
+//                     rect of each run of text against the box Photon laid it in (Goldens/<scene>.text.txt, written
+//                     beside the PNG), at the same bound, so a list that stands a few pixels off fails in both its pixels
+//                     and its box, named.
+//
 // usage: dotnet run scripts/check-cross-target-goldens.cs [-- --out <dir>] [--url <base>]
 //   --url    compare a dashboard already served there instead of starting one
 //   --out    where the pictures go on a failure (default obj/cross-target-goldens)
+//   --self-check   only try the comparison on a picture it must refuse, which every run does first; no browser
 // Needs Google Chrome (EQ_CHROME names another one) and the dashboard built (dotnet build samples/DefaultUIDashboard).
 #:property PublishAot=false
 using System.Buffers.Binary;
@@ -54,6 +67,29 @@ const int HeroEdge = 8;
 // ...and a slab's, the arc of its rounded corner, where Chrome's coverage and Photon's differ most near 45 degrees: the
 // worst measured was 10/255 in Chrome 157, on the quote's top end corner, so 11 leaves one step of rounding.
 const int SlabEdge = 11;
+// The sheet's scenes (#989, 7.2), outside the text boxes, as measured on the first run (Chrome 157, Apple silicon, six
+// comparisons: five scenes and the first one in the dark):
+//   at 99% of pixels within SheetTolerance: the share beyond 4/255 was 0.00% to 0.08% of a scene, and 0.64% of the formula bar's
+//     list, whose panel's shadow the two rasterizers blur alike but not identically;
+//   at every pixel within SheetEdge, which is the outer corner of an outline (a selection, an editor, a reference's mark):
+//     Photon rounds it by a pixel and the browser's border is square, so 158/255 (132/255 in the dark) is the worst, and
+//     nothing else was beyond 32/255;
+//   those corners are SheetBigShare of a scene's pixels at the most beyond SheetBig: 12 pixels of 777,488 (0.0015%), the
+//     scene with three outlines, four corners each, and a share of 0.003% allows one outline more. A reference drawn in
+//     another tone, or an outline a pixel off, is far past it;
+//   and every text box within TextBoxBound dp of Photon's on each of its numbers: the worst measured was 0.012 dp (a
+//     width the browser's layout keeps in sixty-fourths of a pixel), and a list or a hint that stands a pixel off is 0.5 dp at least.
+const int SheetTolerance = 4;
+const double SheetShare = 0.99;
+const int SheetBig = 32;
+const double SheetBigShare = 0.00003;
+const int SheetEdge = 160;
+const double TextBoxBound = 0.25;
+// The scenes, each the id of its golden, and the one that is compared in the dark as well.
+string[] SheetScenes = ["sheet-formula-three-references", "sheet-formula-pointed-range", "sheet-formula-hint",
+    "sheet-formula-list", "sheet-formula-bar-list"];
+const string SheetDarkScene = "sheet-formula-three-references";
+const string SheetFace = "eQuantic Approximate Face";
 // A viewport tall enough for the whole page, so no scroller moves a scene and every scene is on the surface the capture
 // reads: a scene past its bottom is photographed as the page's ground, so that is a failure of its own.
 const int ViewportWidth = 1600;
@@ -63,12 +99,14 @@ string[] Slabs = ["azulejo-quote", "azulejo-pre-registration", "azulejo-get-star
 
 string? url = null;
 string? outDir = null;
+var selfCheckOnly = false;
 for (var i = 0; i < args.Length; i++)
 {
     switch (args[i])
     {
         case "--url" when i + 1 < args.Length: url = args[++i].TrimEnd('/'); break;
         case "--out" when i + 1 < args.Length: outDir = Path.GetFullPath(args[++i]); break;
+        case "--self-check": selfCheckOnly = true; break;
         default:
             Console.Error.WriteLine($"check-cross-target-goldens: unknown argument {args[i]}");
             return 2;
@@ -88,6 +126,21 @@ Process? chrome = null;
 Cdp? page = null;
 var failures = new List<string>();
 
+// The comparison is tried on the picture it must refuse before it judges the browser's, since an instrument that was
+// only ever run on pictures it passes is right in every condition anyone tried and wrong in the one it exists for
+// (docs/PROVING.md, 4).
+CheckTheComparisonRefusesAScenePassedByMasking();
+if (failures.Count > 0)
+{
+    foreach (var failure in failures) Console.WriteLine($"::error::{failure}");
+    return 1;
+}
+if (selfCheckOnly)
+{
+    Console.WriteLine("The comparison refuses a scene whose every pixel is masked, and passes a picture identical to its golden.");
+    return 0;
+}
+
 try
 {
     if (url is null)
@@ -99,8 +152,8 @@ try
     await WaitForAnswer($"{url}/azulejo", TimeSpan.FromMinutes(3));
 
     (chrome, page) = await OpenBrowser();
-    // The viewport, at the device scale the PNGs were drawn at.
-    await page.Send("Emulation.setDeviceMetricsOverride", new { width = ViewportWidth, height = ViewportHeight, deviceScaleFactor = DeviceScale, mobile = false });
+    // The viewport's size; its device scale is the one the browser was started with (0 leaves it).
+    await page.Send("Emulation.setDeviceMetricsOverride", new { width = ViewportWidth, height = ViewportHeight, deviceScaleFactor = 0, mobile = false });
     await page.Send("Page.enable");
     await page.Send("Page.navigate", new { url = $"{url}/azulejo" });
     var scenes = string.Join(" && ", new[] { "fade-probe", "azulejo-hero" }.Concat(Slabs)
@@ -116,6 +169,8 @@ try
     Compare("azulejo-hero", hero, Golden("azulejo-hero"), alpha: false, edge: HeroEdge);
     foreach (var slab in Slabs)
         Compare(slab, await Photograph(page, slab), Golden(slab), alpha: false, edge: SlabEdge);
+
+    await CheckSheetScenes();
 }
 catch (Exception ex) when (ex is TimeoutException or InvalidOperationException or HttpRequestException)
 {
@@ -163,7 +218,8 @@ async Task<Image> Photograph(Cdp cdp, string scene)
     return Png.Decode(Convert.FromBase64String(shot["data"]!.GetValue<string>()));
 }
 
-void Compare(string scene, Image web, Image golden, bool alpha, int edge)
+void Compare(string scene, Image web, Image golden, bool alpha, int edge, bool[]? ignored = null,
+    int tolerance = HeroTolerance, double share = HeroShare, int big = 0, double bigShare = 0)
 {
     if ((web.Width, web.Height) != (golden.Width, golden.Height))
     {
@@ -174,31 +230,51 @@ void Compare(string scene, Image web, Image golden, bool alpha, int edge)
     var worst = 0;
     var worstAt = 0;
     var beyond = 0;
+    var beyondBig = 0;
+    var compared = 0;
     var diff = new byte[web.Rgba.Length];
     for (var i = 0; i < web.Rgba.Length; i += 4)
     {
+        // A pixel inside a text box is the glyphs', which the Reference draws as bars: left out, and shown as blue.
+        if (ignored?[i / 4] == true)
+        {
+            (diff[i], diff[i + 1], diff[i + 2], diff[i + 3]) = (0, 0, 96, 255);
+            continue;
+        }
+        compared++;
         var d = 0;
         if (alpha)
             d = Math.Abs(web.Rgba[i] - golden.Rgba[i + 3]);
         else
             for (var c = 0; c < 3; c++) d = Math.Max(d, Math.Abs(web.Rgba[i + c] - golden.Rgba[i + c]));
         if (d > worst) (worst, worstAt) = (d, i / 4);
-        if (d > (alpha ? ProbeTolerance : HeroTolerance)) beyond++;
+        if (d > (alpha ? ProbeTolerance : tolerance)) beyond++;
+        if (big > 0 && d > big) beyondBig++;
         var shown = (byte)Math.Min(255, d * 8);
         (diff[i], diff[i + 1], diff[i + 2], diff[i + 3]) = (shown, shown, shown, 255);
     }
 
-    var pixels = web.Rgba.Length / 4;
-    var share = beyond / (double)pixels;
+    // A scene with no pixel left to compare was not compared: its share beyond the tolerance is 0 / 0, which is NaN, and
+    // every comparison with NaN is false, so it would pass for any picture the browser drew. It fails, by name.
+    if (compared == 0)
+    {
+        failures.Add($"{scene}: every pixel of the {web.Width}x{web.Height} picture is masked, so nothing was compared and the "
+            + "scene proves nothing; a mask that covers the whole scene is a defect of the scene or of the mask");
+        return;
+    }
+
+    var shareBeyond = beyond / (double)compared;
     var (x, y) = (worstAt % web.Width, worstAt / web.Width);
     var said = alpha
         ? $"the mask {web.Rgba[worstAt * 4]} in the browser, {golden.Rgba[worstAt * 4 + 3]} in the golden"
         : $"rgb({web.Rgba[worstAt * 4]}, {web.Rgba[worstAt * 4 + 1]}, {web.Rgba[worstAt * 4 + 2]}) in the browser, "
           + $"rgb({golden.Rgba[worstAt * 4]}, {golden.Rgba[worstAt * 4 + 1]}, {golden.Rgba[worstAt * 4 + 2]}) in the golden";
-    var measured = $"{scene}: worst {worst}/255 at ({x}, {y}), {said}; {beyond} of {pixels} pixels ({share:P2}) beyond "
-        + $"{(alpha ? ProbeTolerance : HeroTolerance)}/255";
+    var measured = $"{scene}: worst {worst}/255 at ({x}, {y}), {said}; {beyond} of {compared} pixels ({shareBeyond:P2}) beyond "
+        + $"{(alpha ? ProbeTolerance : tolerance)}/255"
+        + (big > 0 ? $", {beyondBig} ({beyondBig / (double)compared:P3}) beyond {big}/255" : "");
 
-    var fails = alpha ? worst > ProbeTolerance : share > 1 - HeroShare || worst > edge;
+    var fails = alpha ? worst > ProbeTolerance
+        : shareBeyond > 1 - share || worst > edge || big > 0 && beyondBig / (double)compared > bigShare;
     if (!fails)
     {
         Console.WriteLine(measured);
@@ -212,8 +288,212 @@ void Compare(string scene, Image web, Image golden, bool alpha, int edge)
     File.WriteAllBytes(diffPath, Png.Encode(web.Width, web.Height, diff));
     var bound = alpha
         ? $"the mask within {ProbeTolerance}/255 at every pixel"
-        : $"within {HeroTolerance}/255 at {HeroShare:P0} of pixels and {edge}/255 at any";
+        : $"within {tolerance}/255 at {share:P0} of pixels"
+          + (big > 0 ? $", {big}/255 at {1 - bigShare:P3}" : "") + $" and {edge}/255 at any";
     failures.Add($"{measured}, where it must be {bound}. The browser's picture: {webPath}; the diff (x8): {diffPath}");
+}
+
+// A scene whose every pixel is masked has nothing to compare, and the comparison must fail it and name it, where it
+// passed it (its share beyond the tolerance was 0 / 0, which is NaN, and nothing is greater than NaN). The same
+// picture with no mask is the one it must still pass.
+void CheckTheComparisonRefusesAScenePassedByMasking()
+{
+    var picture = new Image(4, 4, new byte[4 * 4 * 4]);
+    var masked = new bool[4 * 4];
+    Array.Fill(masked, true);
+
+    Compare("self-check: a scene masked whole", picture, picture, alpha: false, edge: HeroEdge, masked);
+    var refused = failures.Count == 1 && failures[0].StartsWith("self-check: a scene masked whole:", StringComparison.Ordinal)
+        && failures[0].Contains("masked", StringComparison.Ordinal);
+    failures.Clear();
+
+    Compare("self-check: a scene drawn as its golden", picture, picture, alpha: false, edge: HeroEdge);
+    var passed = failures.Count == 0;
+    failures.Clear();
+
+    if (!refused) failures.Add("The comparison passed a scene with every pixel masked, so nothing was compared.");
+    if (!passed) failures.Add("The comparison refused a picture identical to its golden.");
+}
+
+// ---- the sheet's formula scenes -----------------------------------------------------------------
+
+// Opens /sheet-goldens in the colour scheme asked for and waits until the page has settled: the face loaded, every scene
+// there, and what the scenes draw unchanged for a second. The scenes put themselves in their state, and the sessions
+// that answer a list and a hint do it a few frames after the page is built.
+async Task OpenSheetGoldens(bool dark)
+{
+    await page!.Send("Emulation.setEmulatedMedia", new { features = new[] { new { name = "prefers-color-scheme", value = dark ? "dark" : "light" } } });
+    await page.Send("Page.navigate", new { url = $"{url}/sheet-goldens" });
+    var ids = string.Join(",", SheetScenes.Select(scene => $"'{scene}'"));
+    var snapshot = $$"""
+        (() => {
+          const ids = [{{ids}}];
+          const scenes = ids.map(id => document.getElementById(id));
+          const face = [...document.fonts].find(f => f.family.replace(/"/g, '') === '{{SheetFace}}');
+          return JSON.stringify({
+            there: document.readyState === 'complete' && scenes.every(scene => scene !== null),
+            face: face ? face.status : 'not declared',
+            drawn: scenes.map(scene => scene ? scene.innerHTML.length + ':' + scene.querySelectorAll('*').length : '').join('|'),
+          });
+        })()
+        """;
+    string? before = null;
+    var stable = 0;
+    var clock = Stopwatch.StartNew();
+    while (stable < 5)
+    {
+        if (clock.Elapsed > TimeSpan.FromSeconds(60))
+            throw new TimeoutException($"/sheet-goldens did not settle in 60s (last: {before})");
+        await Task.Delay(200);
+        var now = (await page.Evaluate(snapshot))?.GetValue<string>() ?? "";
+        var state = JsonNode.Parse(now)!;
+        if (!state["there"]!.GetValue<bool>() || state["face"]!.GetValue<string>() != "loaded") { stable = 0; before = now; continue; }
+        stable = now == before ? stable + 1 : 0;
+        before = now;
+    }
+    // Two frames more, so what the page drew is on the surface the capture reads.
+    await page.Evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))", awaitPromise: true);
+}
+
+async Task CheckSheetScenes()
+{
+    await WaitForAnswer($"{url}/sheet-goldens", TimeSpan.FromMinutes(1));
+    await OpenSheetGoldens(dark: false);
+    foreach (var scene in SheetScenes) await CompareSheetScene(scene, scene, dark: false);
+    await OpenSheetGoldens(dark: true);
+    await CompareSheetScene(SheetDarkScene, SheetDarkScene + "-dark", dark: true);
+}
+
+// One scene against its golden: the pixels outside the text boxes, and then the text boxes.
+async Task CompareSheetScene(string id, string golden, bool dark)
+{
+    var web = await Photograph(page!, id);
+    var picture = Golden(golden);
+    var boxes = ReadTextBoxes(golden);
+    var runs = await TextRunsOf(id);
+
+    // Every text box of either target, in device pixels with a pixel round it, is left out of the comparison of pixels.
+    var ignored = new bool[web.Width * web.Height];
+    foreach (var (x, y, w, h) in boxes.Select(box => (box.X, box.Y, box.Width, box.Height))
+        .Concat(runs.Where(run => run.Visible).Select(run => (run.X, run.Y, run.Width, run.Height))))
+    {
+        var (left, top) = (Math.Max(0, (int)Math.Floor(x * DeviceScale) - 1), Math.Max(0, (int)Math.Floor(y * DeviceScale) - 1));
+        var (right, bottom) = (Math.Min(web.Width, (int)Math.Ceiling((x + w) * DeviceScale) + 1), Math.Min(web.Height, (int)Math.Ceiling((y + h) * DeviceScale) + 1));
+        for (var row = top; row < bottom; row++)
+            for (var col = left; col < right; col++) ignored[row * web.Width + col] = true;
+    }
+    Compare(golden, web, picture, alpha: false, edge: SheetEdge, ignored, SheetTolerance, SheetShare, SheetBig, SheetBigShare);
+    CompareTextBoxes(golden, web, boxes, runs);
+}
+
+TextBox[] ReadTextBoxes(string golden)
+{
+    var path = Path.Combine(goldens, golden + ".text.txt");
+    if (!File.Exists(path))
+        throw new InvalidOperationException($"{golden}: no text boxes at {path}. SpreadsheetGoldenTests writes them (EQ_UPDATE_GOLDENS=1).");
+    return File.ReadAllLines(path).Where(line => line.Length > 0 && line[0] != '#').Select(line =>
+    {
+        var tab = line.IndexOf('\t');
+        var n = line[..tab].Split(' ').Select(v => double.Parse(v, CultureInfo.InvariantCulture)).ToArray();
+        return new TextBox(n[0], n[1], n[2], n[3], UnescapedText(line[(tab + 1)..]));
+    }).ToArray();
+}
+
+// SceneTextBoxes escapes a backslash first and a line feed after it, so the text is read back in ONE pass from the left:
+// a backslash and the character after it are one escape, and a literal backslash then n (a path, `C:\new`) is not a line feed.
+static string UnescapedText(string written)
+{
+    var text = new StringBuilder(written.Length);
+    for (var i = 0; i < written.Length; i++)
+    {
+        if (written[i] != '\\' || i + 1 == written.Length)
+        {
+            text.Append(written[i]);
+            continue;
+        }
+        i++;
+        text.Append(written[i] == 'n' ? '\n' : written[i]);
+    }
+    return text.ToString();
+}
+
+// Each run of text the scene holds: the outermost <span> of a text node's, as the web lowers a Text, in dp from the scene's
+// top start corner. Text inside the hidden door (the textarea) and the hidden descriptions is no run.
+async Task<TextBox[]> TextRunsOf(string id)
+{
+    var runs = await page!.Evaluate($$"""
+        (() => {
+          const scene = document.getElementById('{{id}}');
+          const origin = scene.getBoundingClientRect();
+          const isRun = el => el.tagName === 'SPAN' && /\beq-type-/.test(el.className);
+          const found = new Set();
+          const walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
+          for (let node; (node = walker.nextNode());) {
+            if (!node.data.trim() || node.parentElement.closest('textarea,[hidden]')) continue;
+            let run = node.parentElement;
+            for (let up = run; up && scene.contains(up); up = up.parentElement) if (isRun(up)) run = up;
+            found.add(run);
+          }
+          return [...found].map(run => {
+            const r = run.getBoundingClientRect();
+            return [r.x - origin.x, r.y - origin.y, r.width, r.height, run.textContent, run.getClientRects().length > 0 && r.width > 0];
+          });
+        })()
+        """);
+    return runs!.AsArray().Select(run => run!.AsArray()).Select(r => new TextBox(r[0]!.GetValue<double>(), r[1]!.GetValue<double>(),
+        r[2]!.GetValue<double>(), r[3]!.GetValue<double>(), r[4]!.GetValue<string>(), r[5]!.GetValue<bool>())).ToArray();
+}
+
+// The DOM rect of each run against the box Photon laid it in: each of Photon's boxes takes the nearest run of the same
+// text, and every number of the pair must be within TextBoxBound dp. A box no run answers, and a run inside the scene no box
+// answers, fail by name.
+void CompareTextBoxes(string scene, Image web, TextBox[] boxes, TextBox[] runs)
+{
+    var (sceneWidth, sceneHeight) = (web.Width / (double)DeviceScale, web.Height / (double)DeviceScale);
+    var taken = new HashSet<int>();
+    var worst = 0.0;
+    var worstSaid = "";
+    var faults = new List<string>();
+    foreach (var box in boxes)
+    {
+        var best = -1;
+        var near = double.MaxValue;
+        for (var i = 0; i < runs.Length; i++)
+        {
+            if (taken.Contains(i) || runs[i].Text.Trim() != box.Text.Trim()) continue;
+            var d = Math.Abs(runs[i].X - box.X) + Math.Abs(runs[i].Y - box.Y);
+            if (d < near) (best, near) = (i, d);
+        }
+        if (best < 0)
+        {
+            faults.Add($"'{box.Text}' stands at ({box.X}, {box.Y}) {box.Width}x{box.Height} in Photon and the browser has no run of that text left");
+            continue;
+        }
+        taken.Add(best);
+        var run = runs[best];
+        var off = new[] { run.X - box.X, run.Y - box.Y, run.Width - box.Width, run.Height - box.Height };
+        var largest = off.Max(Math.Abs);
+        if (largest > worst)
+        {
+            worst = largest;
+            worstSaid = $"'{box.Text}': Photon ({box.X}, {box.Y}) {box.Width}x{box.Height}, the browser ({run.X:0.##}, {run.Y:0.##}) {run.Width:0.##}x{run.Height:0.##}";
+        }
+        if (largest > TextBoxBound)
+            faults.Add($"'{box.Text}': Photon ({box.X}, {box.Y}) {box.Width}x{box.Height}, the browser ({run.X:0.##}, {run.Y:0.##}) {run.Width:0.##}x{run.Height:0.##}, off by "
+                + $"({off[0]:0.##}, {off[1]:0.##}, {off[2]:0.##}, {off[3]:0.##})");
+    }
+    for (var i = 0; i < runs.Length; i++)
+        if (!taken.Contains(i) && runs[i].Visible && runs[i].X < sceneWidth && runs[i].Y < sceneHeight && runs[i].X + runs[i].Width > 0 && runs[i].Y + runs[i].Height > 0)
+            faults.Add($"the browser has a run '{runs[i].Text}' at ({runs[i].X:0.##}, {runs[i].Y:0.##}) {runs[i].Width:0.##}x{runs[i].Height:0.##} that Photon laid out no box for");
+
+    var summary = $"{scene}: {boxes.Length} text boxes, worst {worst:0.###} dp ({worstSaid})";
+    if (faults.Count == 0)
+    {
+        Console.WriteLine(summary);
+        return;
+    }
+    failures.Add($"{scene}: text boxes beyond {TextBoxBound} dp of Photon's ({faults.Count}): " + string.Join("; ", faults.Take(8))
+        + (faults.Count > 8 ? $"; and {faults.Count - 8} more" : "") + $". Worst: {summary}");
 }
 
 // ---- the server and the browser ---------------------------------------------------------------
@@ -260,6 +540,9 @@ async Task<(Process, Cdp)> OpenBrowser()
     // sRGB as the output's colour space, whatever display the machine has: the PNG is sRGB.
     foreach (var argument in new[] { "--headless=new", "--remote-debugging-port=0", $"--user-data-dir={profile}",
         "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--force-color-profile=srgb",
+        // The device scale is the browser's own, so a border of half a pixel is one device pixel as on a screen of that
+        // density: the emulated scale of DevTools lays the page out at 1 and rounds such a border up to a whole one.
+        $"--force-device-scale-factor={DeviceScale}",
         $"--window-size={ViewportWidth},{ViewportHeight}", "about:blank" })
         start.ArgumentList.Add(argument);
     var process = Process.Start(start) ?? throw new InvalidOperationException($"{executable} did not start");
@@ -316,6 +599,9 @@ static void Stop(Process? process)
     process.WaitForExit(10_000);
     process.Dispose();
 }
+
+/// <summary>A run of text's box, in dp from its scene's top start corner, with the text.</summary>
+sealed record TextBox(double X, double Y, double Width, double Height, string Text, bool Visible = true);
 
 /// <summary>A picture: its size and its pixels as 8-bit RGBA, row after row.</summary>
 sealed record Image(int Width, int Height, byte[] Rgba);
