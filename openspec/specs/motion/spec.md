@@ -49,8 +49,8 @@ full duration of its `motion`. A build that hands the same `value` SHALL leave t
 
 With `repeat: Restart` or `Reverse`, an `AnimatedBuilder` SHALL move from `from` to `value` again without end, from the
 start or back and forth. A repeat SHALL need a `from`, and a node that asks for one without it SHALL be refused when it
-is made. A repeat with nothing to move, a `from` at its `value` or a motion of no duration, SHALL ask for no frame. A run
-that comes to rest SHALL tell `onEnd` once, after the frame that drew the resting value.
+is made. A repeat with nothing to move, a `from` at its `value` or a motion of no duration, SHALL ask for no frame after
+the one that draws its `value`. A run that comes to rest SHALL tell `onEnd` once, after the frame that drew the resting value.
 
 #### Scenario: A restarting run loops
 
@@ -61,7 +61,7 @@ that comes to rest SHALL tell `onEnd` once, after the frame that drew the restin
 #### Scenario: A repeat with no `from` is refused
 
 - **WHEN** an `AnimatedBuilder` is made with `repeat: Reverse` and no `from`
-- **THEN** it throws an `ArgumentException` naming `from`, and the browser's node throws too
+- **THEN** it throws an `ArgumentException` naming `from`, and the browser's node refuses it as well
 
 #### Scenario: A repeat with nothing to move asks for no frame
 
