@@ -17,7 +17,7 @@
   run the runtime's suite (`dotnet build src/eQuantic.UI.Runtime -t:TestRuntime`), whose spec replays the fixture
   through the browser's lowering. If the served runtime's budget moves, record it with `EQ_UPDATE_RUNTIME_BUDGET=1` and
   say by how much.
-- [ ] 1.4 Prove 1.2 against the most plausible wrong fix: the look stated on the row's `Grid`'s parent `Column` instead
+- [x] 1.4 Prove 1.2 against the most plausible wrong fix: the look stated on the row's `Grid`'s parent `Column` instead
   of the row's box (it reaches the header too, so the heading test fails), and the wrapper kept for a non-`Text`
   content (the icon cell of 1.1 fails). Run `TableBuildersTests`, `Wave3GoldenTests` (the table's Photon pixels, which
   must not move: no builder there), `ListsAndTablesStyleRealizerTests`, `ListsAndTablesStyleTests`, `ThemeSlotsTests`
@@ -33,7 +33,7 @@
 - [ ] 2.1 With the benchmark harness, measure the `/grid` document's bytes before and after group 1, cold, and the
   first working click under the weak 4G profile. The expected saving is at least 25 bytes for each of 6,000 cells,
   about 146 KB of the 1,503.5 KB document. That figure is an estimate until this measurement replaces it.
-- [ ] 2.2 Run `DocumentBudgetTests` and confirm it moves no route: no dashboard page uses `Table`.
+- [x] 2.2 Run `DocumentBudgetTests` and confirm it moves no route: no dashboard page uses `Table`.
 
 ## 3. Document and archive
 
