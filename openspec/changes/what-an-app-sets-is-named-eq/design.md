@@ -26,9 +26,16 @@ absent binds as defaults: renaming a section in .NET is a silent change unless s
 **.NET MAUI** prefixes with the product and marks the internal with an underscore
 (`_MauiUsingDefaultRuntimeIdentifier`, in `src/Workload/Microsoft.Maui.Sdk/Sdk/Microsoft.Maui.Sdk.Before.targets`,
 as the review found). Its app template (`src/Templates/src/templates/maui-mobile/MauiApp.1.csproj`)
-writes `<UseMaui>true</UseMaui>`, `<ApplicationId>`, and, decisive for one row of the table below,
+writes `<UseMaui>true</UseMaui>`, `<ApplicationId>`, and
 `<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />`: the product's
-version is a PUBLIC property an app reads. **Aspire** (`microsoft/aspire`,
+version is a public property every app has to read and repeat. The **.NET SDK itself** answered the
+same need better, and that answer is the one taken here (D2): `Microsoft.NET.Sdk.DefaultItems.Shared.targets`
+(dotnet/sdk, `src/Tasks/Microsoft.NET.Build.Tasks/targets/`) has a target, `ApplyImplicitVersions`,
+`BeforeTargets="_CheckForInvalidConfigurationAndPlatform;CollectPackageReferences;ProcessFrameworkReferences"`,
+that gives a `PackageReference` the SDK knows (`Microsoft.AspNetCore.App`, `Microsoft.NETCore.App`) the
+version the SDK carries, from `ImplicitPackageReferenceVersion` items, and reports NETSDK1071 when the
+project wrote a version of its own (unless `AllowExplicitVersion`). The app writes the id; the SDK
+supplies what it knows. **Aspire** (`microsoft/aspire`,
 `src/Components/Aspire.Npgsql/AspirePostgreSqlNpgsqlExtensions.cs`) puts every component's settings
 under one product root, `DefaultConfigSectionName = "Aspire:Npgsql"`: the shape chosen here.
 
@@ -57,8 +64,13 @@ See `proposal.md`, Why. What the tree holds today, measured on `origin/main` at 
 - No sample's csproj and no template sets any of these properties; no sample's `appsettings` holds an
   `EQuantic` section. The e2e configuration sets two through the environment, and five scripts and CI
   pass `--Photon:…` or `Photon__…` keys to the Photon apps they drive.
-- The wiki names them in 82 files (17 pages, each in its five languages), `$(EQuanticUIVersion)` 113
-  times, 45 of them as `Version="$(EQuanticUIVersion)"` on an opt-in package reference.
+- The wiki names them in 82 files (17 pages, each in its five languages). 45 of its lines write
+  `Version="$(EQuanticUIVersion)"` on an opt-in package reference (`PackageArchitecture`, 8 per
+  language, and `BuildFlow`, 1 per language), and `BuildFlow` writes `Version="(the SDK's version)"`
+  once per language. No template and no sample writes a version on an `eQuantic.UI.*` reference: the
+  samples reference the opt-in projects with `ProjectReference`, beside the source tree.
+- The SDK's own references carry `Version="$(EQuanticUIVersion)"`; an opt-in reference without a version
+  fails restore today with NU1015 (measured, below).
 - `AGENTS.md` names none of them (only `CLAUDE.md` does, outside the shared Workflow section).
 
 ## Goals / Non-Goals
@@ -77,8 +89,8 @@ See `proposal.md`, Why. What the tree holds today, measured on `origin/main` at 
 - Package ids, assembly names, namespaces (`eQuantic.UI.*`), the templates' placeholder namespaces
   (`EQuanticApp`, `EQuanticNativeApp`, which `dotnet new` replaces with the app's own name) and eqc's
   `EQ` diagnostic ids: none is a name an app writes in a csproj or an `appsettings`.
-- Choosing .NET's own names where one exists for a native setting (`ApplicationId` for `EqBundleId`,
-  `CodesignKey` for `EqSigningIdentity`): an open question below, not this rename.
+- .NET's own names for the native settings (`ApplicationId`, `CodesignKey`): decided against by Edgar.
+  The native settings are `EqBundleId` and `EqSigningIdentity`, named like every other `Eq…` setting.
 
 ## Decisions
 
@@ -99,12 +111,12 @@ mechanical rule is `EQuantic` → `Eq`, with four names worded rather than trans
 | `EQuanticImplicitFactoryUsing` | `EqImplicitFactoryUsing` | web, native | yes |
 | `EQuanticOutputPath` | `EqOutputPath` | web | yes |
 | `EQuanticSourceMaps` | `EqSourceMaps` | web | yes |
-| `EQuanticUIVersion` | `EqVersion` | web, native | yes (D2) |
+| `EQuanticUIVersion` | `_EqVersion` (an app writes no version, D2) | web, native | **leaves** |
 | `EQuanticVectorsFile` | `EqVectorsFile` | web, native | yes |
 | `EQuanticVectorsNamespace` | `EqVectorsNamespace` | web, native | yes |
 | `EnableEQuanticUICompilation` | `EqEnableCompilation` | web | yes |
 | `EqcCliPath` | `EqcCliPath` (unchanged: `eqc` is the tool) | web | yes |
-| `IsEQuanticDevMode` | `_EqDevMode` | web, native | **leaves** |
+| `IsEQuanticDevMode` | `_EqSourceTree`, the switch the targets already had (D7) | web, native | **leaves** |
 | `EQuanticBundleId` | `EqBundleId` | native | yes |
 | `EQuanticConsole` | `EqConsole` | native | yes |
 | `EQuanticGeneratedAssetsDir` | `EqGeneratedAssetsDir` | native | yes |
@@ -139,18 +151,66 @@ Why `EqEnableCompilation`: the product prefix first, then .NET's verb, as Blazor
 `_Eq` for the targets an app could order against (`EqCompile`, `EqVectors`): visibility is not this
 change's to decide, and a target without the underscore is one an app may hook today.
 
-### D2. `EQuanticUIVersion` becomes `EqVersion` and stays public (a correction to the review)
+### D2. The SDK versions an opt-in package itself; `EQuanticUIVersion` becomes `_EqVersion`
 
-The review and the brief class it as the SDK's own, which it is for WRITING: the SDK reads it from its
-own package, and EQ4010 refuses another value. But an app READS it: the wiki tells it to reference an
-opt-in package (an icon pack, Charts.ChartJs) with `Version="$(EQuanticUIVersion)"`, 45 times. An
-underscore would tell the app never to read a name its documentation tells it to write. MAUI's template
-answers the same need with a public `$(MauiVersion)`. So: `EqVersion`, on the surface, with EQ4010 kept.
+Settled by Edgar: an app references an opt-in package by its id alone,
+`<PackageReference Include="eQuantic.UI.Lucide" />`, and the SDK gives it its own version, as it
+already gives its own references. The SDK knows the version (it reads it from its package, #1788); the
+product principle says the app does not state what the SDK can derive. The property is then nobody's
+but the SDK's: `_EqVersion`, off the surface. An app that still writes
+`Version="$(EQuanticUIVersion)"` hands the target an empty version, which it fills: that reference keeps
+working, and the Upgrading entry tells the app to drop the attribute. An app that SETS
+`EQuanticUIVersion` meets EQ4011 (D4), whose row says the version is the SDK's and to remove it.
 
-Alternative weighed: the SDK fills the version of every `eQuantic.UI.*` `PackageReference` that has none
-(a target before `CollectPackageReferences`, where EQ4010 already runs), and the property becomes
-`_EqVersion`. Better for the app (it writes no version at all), but it is new behaviour, interacts with
-Central Package Management (NU1008), and is not a rename. Left as an open question for a follow-up.
+**The mechanism, measured.** On the pinned SDK (.NET SDK 10.0.301), with a local feed holding
+`eQuantic.UI.Fake` 1.0.0 and 2.0.0, a stand-in SDK at 2.0.0 imported after the project body, and
+restore read back from `obj/project.assets.json`, each case run with `RestoreUseStaticGraphEvaluation`
+off and on (the answers were the same in both modes):
+
+| Way | Versionless reference | Explicit `1.0.0` | Central Package Management | Verdict |
+|---|---|---|---|---|
+| nothing | NU1015, no restore | 1.0.0 | NU1010 | today's failure |
+| `Update` in `Sdk.props` (before the body) | NU1015: the `Include` comes later, so the `Update` matched nothing | — | — | the plausible wrong fix |
+| `Update="@(PackageReference)"` with an item `Condition` on `%(Version)` | MSB4191, metadata not allowed in that condition | — | — | does not evaluate |
+| `Update="@(PackageReference)"` with a metadata-level `<Version Condition="'%(Version)' == '' And …">` in `Sdk.targets` | 2.0.0 | kept 1.0.0 (could be refused) | sets `Version` on the reference (NU1008, as the glob shows) | works, but only outside CPM |
+| `Update="eQuantic.UI.*" Version="…"` in `Sdk.targets` (the glob matches item ids, a lower-case id too) | 2.0.0 | **silently rewritten to 2.0.0** | NU1008 | rejected: an instrument that rewrites |
+| a target before `CollectPackageReferences` (and `CollectCentralPackageVersions`) that sets `Version`, or adds a `PackageVersion` under CPM | 2.0.0 | refused with EQ4010 | 2.0.0 through an added `PackageVersion`; an app's own `PackageVersion` 1.0.0 or `VersionOverride="1.0.0"` refused with EQ4010 | **chosen** |
+
+The chosen way is .NET's own (`ApplyImplicitVersions`, Prior art): a target, hooked before
+`CollectPackageReferences`, which is the target restore runs to read the references in both its
+modes (measured: the static-graph restore honoured it too) and the one an IDE's nomination runs (not
+measured: Visual Studio and Rider were not driven). Being a target, it sees every reference whatever
+file declared it (`Directory.Build.targets` included), which an evaluation-time `Update` placed in
+`Sdk.targets` does not. Each SDK's `Sdk.targets` holds it, `_EqApplyImplicitVersions`:
+
+- the `eQuantic.UI.*` references (case-insensitive, as NuGet ids are) without a version get
+  `Version="$(_EqVersion)"`; under CPM (`ManagePackageVersionsCentrally`), where a `Version` on the
+  reference is NU1008, the target adds a `PackageVersion` instead, for each id the app did not list;
+- **the developer's explicit version never wins and is not silently replaced: it is refused when it
+  differs.** A `Version`, a `VersionOverride` or a central `PackageVersion` of an `eQuantic.UI.*` id that
+  is not the SDK's fails with EQ4010, naming the package, its version and the SDK's. One version per
+  app is EQ4010's whole point today (packages of one version under an SDK of another "built and then
+  failed in odd ways"), so the diagnostic keeps its id and its idea, and moves from the retired property
+  to the references. A version EQUAL to the SDK's is accepted: it is redundant, not wrong, and refusing
+  it would fail an app for writing the truth. .NET warns (NETSDK1071) where this fails because .NET lets
+  an app pin a newer patch; nothing here may differ from the SDK;
+- the SDK's own references (`Primitives`, `Components`, the bun packages, …) keep their explicit
+  `Version="$(_EqVersion)"`, equal by construction, so the check passes over them unchanged.
+
+**Beside the source tree** (`_EqSourceTree`, D7) there is no package and no version: `_EqVersion` falls
+back to `*` (web) or `*-*` (native) today, and filling an opt-in reference with that would restore the
+latest package from a feed under projects of the tree, mixing versions silently. So the target does not
+fill there: a versionless `eQuantic.UI.*` `PackageReference` beside the source tree fails with EQ4012,
+saying that beside the tree an opt-in package is referenced as its project (`ProjectReference`), as the
+samples already do. Swapping it for the project automatically is not done: the folder of a pack does not
+always carry its id (`eQuantic.UI.FontAwesome6.Solid` builds `eQuantic.UI.FontAwesome6Solid.csproj`).
+
+Measured with the stand-in (`m3` in the session's scratchpad), every row reproduced by task 4.4's tests:
+versionless → 2.0.0; lower-case id → 2.0.0; `Version="2.0.0"` → 2.0.0; `Version="1.0.0"` → EQ4010;
+CPM with `Directory.Packages.props` and no `PackageVersion` → 2.0.0; CPM with the app's
+`PackageVersion` 1.0.0 → EQ4010; `VersionOverride="1.0.0"` → EQ4010. CPM switched on in the project body
+instead of `Directory.Packages.props` gave NU1015 even for the app's own `PackageVersion`, so the test
+writes CPM the way NuGet documents it.
 
 ### D3. One root, `Eq`
 
@@ -229,6 +289,10 @@ changes how every section binds; it belongs with #2367's binding rule.
   MSBuild file name under `src/` and in the root `Directory.Build.*`, `EqRetiredNames.targets` exempt.
   This is the "test that fails on the old shape" the issue's Done-when asks for.
 - `RetiredNamesAreRefusedTests` (new) and `ARetiredConfigurationRootFailsTheStartTests` (new) prove D4.
+- `AnOptInPackageTakesTheSdksVersionTests` replaces `OneSdkVersionTests` and proves D2 through a real
+  restore of a consumer of the packed SDK with an opt-in pack and no `Version`, in both restore modes,
+  with the explicit-version, CPM and source-tree cases, and the two wrong fixes of D2's table as the
+  cases that must fail. `TheSourceTreeIsOneSwitchTests` proves D7.
 - `ARenamedSettingTakesEffectTests` (new) is the end-to-end proof, the narrowest that runs the real path:
   the real `samples/DefaultUIDashboard`, restored and evaluated by the real source-tree SDK, runs the
   shipped `_EqCompilerArguments` target with `-p:EqSourceMaps=external` in Release, and eqc's own
@@ -250,24 +314,40 @@ changes how every section binds; it belongs with #2367's binding rule.
   `ContentSecurityPolicyTests`, `FrameHostTests`, `ServerEventsTests`; the fixture
   `tests/HydrationSite/HydrationSite.csproj`; the e2e `playwright.config.ts`.
 
-### D6. One pull request, five commits
+### D6. One pull request, six groups
 
 The SDKs compare their own targets with each other (`VectorCatalogOnBothSdksTests`), so the two are
 renamed in one commit; the scanner learns both spellings one commit before, and drops the old one in
 the rename's commit; the refusal follows the rename (it refuses names that must already be gone); the
-configuration root is last and alone, because it moves C#, the public API and the instruments.
+opt-in versioning follows the refusal, because the retired `EQuanticUIVersion` row and the new EQ4010
+are two halves of one change of meaning; the configuration root is last and alone, because it moves
+C#, the public API and the instruments.
 `tasks.md` is that order. One pull request holds it: the rename is a table applied by a script, and
 splitting the MSBuild half from the configuration half would publish two migration entries for one
 idea.
+
+### D7. `IsEQuanticDevMode` and `_EqSourceTree` are one switch
+
+Both mean "this SDK file is the one in the repository's `src/`": `IsEQuanticDevMode` (in `Sdk.props`)
+probes `$(MSBuildThisFileDirectory)../../eQuantic.UI.Primitives/eQuantic.UI.Primitives.csproj`, and
+`_EqSourceTree` (in `Sdk.targets`) probes `../../eQuantic.Build/eQuantic.Build.csproj` (web) or
+`../../eQuantic.UI.Native.Build/eQuantic.UI.Native.Build.csproj` (native), from the same directory.
+Measured: on `samples/DefaultUIDashboard` and `samples/PhotonDesktop` both are `true`; with each SDK's
+`Sdk` folder copied into a package's layout (`…/equantic.ui.sdk/9.9.9/Sdk/` beside a nuspec) and a
+project importing it, both are empty and the version reads 9.9.9. Same question, same answers, two
+names. So they become one: `_EqSourceTree`, defined once in each SDK's `Sdk.props` (where the
+references are chosen, the earliest reader) on the `Primitives` probe, and the second definition in
+`Sdk.targets` goes. No `_EqDevMode` is introduced; `IsEQuanticDevMode` is in the retired table, whose row
+says the switch is the SDK's own and is to be removed.
 
 ## Risks / Trade-offs
 
 - [A guard whose literal is the old prefix passes vacuously after the rename:
   `NativeSdkEvaluationTests` asserts `CollectAppManifestsDependsOn` does `NotContain("EQuantic")`] →
-  task 2.6 rewrites it to name the targets it keeps off that door; the review of the diff greps every
+  task 2.7 rewrites it to name the targets it keeps off that door; the review of the diff greps every
   `"EQuantic"` literal left in `tests/`.
 - [An instrument still passes `--Photon:MaxFrames` and the app never exits] → the start check fails
-  `Build()` on it, so the instrument fails at once instead of waiting for its timeout; task 4.3 lists
+  `Build()` on it, so the instrument fails at once instead of waiting for its timeout; task 5.3 lists
   every one.
 - [A secret in a CI environment (`EQuanticNotaryPassword`) is ignored and an app ships un-notarized] →
   EQ4011 refuses environment values too (measured).
@@ -280,49 +360,41 @@ idea.
   the message names the key, and the case is unlikely enough to accept (an app's own section belongs
   under its own name).
 - [The refusal table outlives its use] → the 2.0 trip wire.
+- [An IDE restores through a path that skips `CollectPackageReferences`] → .NET's own implicit versions
+  ride the same target, so an IDE that skipped it would break ASP.NET's too; not measured here, and
+  task 4.4's test is a command-line restore.
+- [An app in CPM lists an `eQuantic.UI.*` `PackageVersion` at the SDK's version] → accepted, as an
+  explicit equal version is; it goes stale at the next upgrade and EQ4010 then names it.
+- [An app beside the source tree writes a `PackageReference` to an opt-in package] → EQ4012 names the
+  `ProjectReference` to write; no sample does today.
 
 ## Migration Plan
 
-The Upgrading page is written in English and Portuguese (the other three languages have no Upgrading
-page); the entry goes under "To 0.3.0-preview.2" in both, and the text for all five is here for the day
-the page is written in them.
+The Upgrading page exists in English and Portuguese, and CLAUDE.md says a page changes in the languages
+it is written in, so the entry goes under "To 0.3.0-preview.2" in those two. Its mark is the form
+`WikiVersionMarkTests` accepts, a search text a release's files can be counted for:
+`*Since **0.3.0-preview.2***  <!-- eq:since 0.3.0-preview.2 symbol="EQ4011" src="src/eQuantic.UI.Sdk/Sdk" -->`
+(no release's SDK folder holds `EQ4011` before this change, so it reads as the promise of the next one;
+a mark with no `symbol` fails that guard's second test).
 
-- **en.** *The SDK's names are `Eq…`.* Rename every `EQuantic…` property in your csproj and
-  `Directory.Build.props` to `Eq…` (`EQuanticSourceMaps` → `EqSourceMaps`, `EnableEQuanticUICompilation` →
-  `EqEnableCompilation`, `EQuanticUIVersion` → `EqVersion`), `EQuanticFont="true"` to `EqFont="true"`, and
-  delete `IsEQuanticDevMode`. Move the `"EQuantic"` and `"Photon"` sections of `appsettings` under one
-  root, `"Eq"` (`EQuantic__X` → `Eq__X` and `--Photon:X` → `--Eq:Photon:X`). A build that still names an
-  old property fails with EQ4011, and an app that still has an old section stops at start; both name
-  what to write instead.
-- **pt-BR.** *Os nomes do SDK são `Eq…`.* Renomeie toda propriedade `EQuantic…` do seu csproj e do
-  `Directory.Build.props` para `Eq…` (`EQuanticSourceMaps` → `EqSourceMaps`, `EnableEQuanticUICompilation`
-  → `EqEnableCompilation`, `EQuanticUIVersion` → `EqVersion`), `EQuanticFont="true"` para `EqFont="true"`, e
-  apague `IsEQuanticDevMode`. Mova as seções `"EQuantic"` e `"Photon"` do `appsettings` para uma raiz só,
-  `"Eq"` (`EQuantic__X` → `Eq__X` e `--Photon:X` → `--Eq:Photon:X`). Um build que ainda nomeia uma
-  propriedade antiga falha com EQ4011, e um app que ainda tem uma seção antiga para na partida; os dois
-  dizem o que escrever no lugar.
-- **es.** *Los nombres del SDK son `Eq…`.* Renombre cada propiedad `EQuantic…` de su csproj y de
-  `Directory.Build.props` a `Eq…` (`EQuanticSourceMaps` → `EqSourceMaps`, `EnableEQuanticUICompilation` →
-  `EqEnableCompilation`, `EQuanticUIVersion` → `EqVersion`), `EQuanticFont="true"` a `EqFont="true"`, y
-  borre `IsEQuanticDevMode`. Mueva las secciones `"EQuantic"` y `"Photon"` de `appsettings` bajo una sola
-  raíz, `"Eq"` (`EQuantic__X` → `Eq__X` y `--Photon:X` → `--Eq:Photon:X`). Un build que todavía nombra una
-  propiedad antigua falla con EQ4011, y una app que todavía tiene una sección antigua se detiene al
-  arrancar; ambos dicen qué escribir en su lugar.
-- **fr.** *Les noms du SDK sont `Eq…`.* Renommez chaque propriété `EQuantic…` de votre csproj et de
-  `Directory.Build.props` en `Eq…` (`EQuanticSourceMaps` → `EqSourceMaps`, `EnableEQuanticUICompilation` →
-  `EqEnableCompilation`, `EQuanticUIVersion` → `EqVersion`), `EQuanticFont="true"` en `EqFont="true"`, et
-  supprimez `IsEQuanticDevMode`. Déplacez les sections `"EQuantic"` et `"Photon"` d'`appsettings` sous une
-  seule racine, `"Eq"` (`EQuantic__X` → `Eq__X` et `--Photon:X` → `--Eq:Photon:X`). Un build qui nomme
-  encore une ancienne propriété échoue avec EQ4011, et une app qui a encore une ancienne section s'arrête
-  au démarrage ; les deux disent quoi écrire à la place.
-- **de.** *Die Namen des SDK heißen `Eq…`.* Benennen Sie jede `EQuantic…`-Eigenschaft in Ihrer csproj und
-  in `Directory.Build.props` in `Eq…` um (`EQuanticSourceMaps` → `EqSourceMaps`,
-  `EnableEQuanticUICompilation` → `EqEnableCompilation`, `EQuanticUIVersion` → `EqVersion`),
-  `EQuanticFont="true"` in `EqFont="true"`, und löschen Sie `IsEQuanticDevMode`. Verschieben Sie die
-  Abschnitte `"EQuantic"` und `"Photon"` der `appsettings` unter eine Wurzel, `"Eq"` (`EQuantic__X` →
-  `Eq__X` und `--Photon:X` → `--Eq:Photon:X`). Ein Build, der noch eine alte Eigenschaft nennt, schlägt
-  mit EQ4011 fehl, und eine App mit einem alten Abschnitt bricht beim Start ab; beide nennen, was
-  stattdessen zu schreiben ist.
+- **en.** *The SDK's names are `Eq…`, and an opt-in package takes the SDK's version.* Rename every
+  `EQuantic…` property in your csproj and `Directory.Build.props` to `Eq…` (`EQuanticSourceMaps` →
+  `EqSourceMaps`, `EnableEQuanticUICompilation` → `EqEnableCompilation`), `EQuanticFont="true"` to
+  `EqFont="true"`, and delete `IsEQuanticDevMode` and `EQuanticUIVersion`. Drop the `Version` of every
+  `eQuantic.UI.*` reference: `<PackageReference Include="eQuantic.UI.Lucide" />`. Move the `"EQuantic"`
+  and `"Photon"` sections of `appsettings` under one root, `"Eq"` (`EQuantic__X` → `Eq__X`,
+  `--Photon:X` → `--Eq:Photon:X`). A build that still names an old property fails with EQ4011, one that
+  names another version of an `eQuantic.UI` package fails with EQ4010, and an app that still has an
+  old section stops at start; each names what to write instead.
+- **pt-BR.** *Os nomes do SDK são `Eq…`, e um pacote opcional leva a versão do SDK.* Renomeie toda
+  propriedade `EQuantic…` do seu csproj e do `Directory.Build.props` para `Eq…` (`EQuanticSourceMaps` →
+  `EqSourceMaps`, `EnableEQuanticUICompilation` → `EqEnableCompilation`), `EQuanticFont="true"` para
+  `EqFont="true"`, e apague `IsEQuanticDevMode` e `EQuanticUIVersion`. Tire o `Version` de toda
+  referência `eQuantic.UI.*`: `<PackageReference Include="eQuantic.UI.Lucide" />`. Mova as seções
+  `"EQuantic"` e `"Photon"` do `appsettings` para uma raiz só, `"Eq"` (`EQuantic__X` → `Eq__X`,
+  `--Photon:X` → `--Eq:Photon:X`). Um build que ainda nomeia uma propriedade antiga falha com EQ4011,
+  um que nomeia outra versão de um pacote `eQuantic.UI` falha com EQ4010, e um app que ainda tem uma
+  seção antiga para na partida; cada um diz o que escrever no lugar.
 
 The release notes' breaks: the five `*REMOVED*` `SectionName` lines of `eQuantic.UI.Server`, the
 `[EQX0001]` one of `eQuantic.UI.Native.Hosting`, and the `developer-surface.baseline.txt` diff. A target
@@ -334,18 +406,7 @@ Rollback is the revert of the pull request; nothing is migrated at runtime.
 
 ## Open Questions
 
-- **The version an app reads (D2).** Edgar's brief put `EQuanticUIVersion` among the SDK's own; this
-  design keeps it public as `EqVersion` because the wiki has apps read it. If the SDK should instead fill
-  the version of an opt-in `eQuantic.UI.*` reference itself, that is a follow-up issue, after which
-  `EqVersion` can become `_EqVersion` (the table of D4 would then gain the row).
-- **.NET's own names for the native settings.** `EqBundleId` duplicates what MAUI and the .NET for iOS and
-  Android SDKs call `ApplicationId`, and `EqSigningIdentity` what they call `CodesignKey`. Adopting
-  .NET's names (§3) is a design of its own on the experimental track; this change only renames.
-- **`_EqDevMode` beside `_EqSourceTree`.** Both say "built beside the SDK's source tree", probed on
-  different project files (`Sdk.props` and `Sdk.targets`). Folding them into one is a structural fix
-  worth its own small change; this one only renames.
-- **The Upgrading page's other three languages.** CLAUDE.md speaks of "both languages" for the page; the
-  texts are ready above should Edgar want the page in all five.
-- **The `eq:since` marker.** The Upgrading entries carry an `eq:since` marker with a C# `symbol`; for an
-  entry about MSBuild and configuration names the engineer follows whatever form the wiki guard accepts
-  (the `SectionName` constants are symbols and can carry it).
+- **An IDE's restore.** The command line's two restore modes were measured; Visual Studio's and Rider's
+  nominations were not. Both run `CollectPackageReferences`, the target .NET's own implicit versions
+  ride; the engineer confirms in one IDE before the pull request, and nothing in the design changes if
+  it holds.

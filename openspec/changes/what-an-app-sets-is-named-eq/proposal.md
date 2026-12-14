@@ -5,8 +5,8 @@ Closes #2375, a Task under #2353 (the 1.0 architecture review's findings), findi
 carries the company's name, that the SDK's short identity is `Eq`, and that the names from before the
 rule "are owed a rename". They are still owed: 32 of the 36 MSBuild properties pinned in
 `developer-surface.baseline.txt` begin with `EQuantic`, five of the six configuration sections live
-under `EQuantic:` and the sixth under `Photon`, and a pinned property (`IsEQuanticDevMode`, which the
-SDK sets when it sees its own source tree) is not an app's to write at all. At 1.0
+under `EQuantic:` and the sixth under `Photon`, and two pinned properties are not an app's to write at all: `IsEQuanticDevMode`, which the SDK sets
+when it sees its own source tree, and `EQuanticUIVersion`, which it reads from its own package. At 1.0
 `DeveloperSurfaceContractTests` makes every pinned line permanent, so the rename is free now and a
 break an app meets as a setting silently ignored after the tag.
 
@@ -17,15 +17,20 @@ constants:
 
 - **BREAKING** Every MSBuild property an app sets starts with `Eq`: `<EqSourceMaps>external</EqSourceMaps>`
   where it was `<EQuanticSourceMaps>`, `EqSigningIdentity`, `EqBundleId`, `EqAssetsDir` and the rest
-  (the full table is in `design.md`). `EnableEQuanticUICompilation` becomes `EqEnableCompilation`,
-  `EQuanticUIVersion` becomes `EqVersion`, the version an app reads to reference an opt-in package
-  (`Version="$(EqVersion)"`, as MAUI's apps write `$(MauiVersion)`); the review counted it among the
-  SDK's own, and `design.md` (D2) says why it stays public. `EqcCliPath` already follows the
-  rule and stays.
-- **BREAKING** The SDK's own switch `IsEQuanticDevMode` becomes `_EqDevMode` and leaves the pinned
-  surface. Every other name the SDKs define for themselves (properties, targets, item metadata) loses
-  `EQuantic` too: `_EQuanticSdkVersion` is `_EqSdkVersion`, the target `CompileEQuanticUI` is `EqCompile`,
-  and the item metadata `EQuanticFont` an app may put on a font is `EqFont`.
+  (the full table is in `design.md`). `EnableEQuanticUICompilation` becomes `EqEnableCompilation`.
+  `EqcCliPath` already follows the rule and stays.
+- **An opt-in package takes the SDK's version by itself.** An app writes
+  `<PackageReference Include="eQuantic.UI.Lucide" />` with no `Version`, and the SDK gives it its own,
+  as .NET's SDK gives `Microsoft.AspNetCore.App` its version; with Central Package Management too.
+  **BREAKING** A different version of an `eQuantic.UI` package (on the reference, as a `VersionOverride`
+  or as a central `PackageVersion`) fails with EQ4010, so an app never mixes versions; the same version
+  is accepted. `EQuanticUIVersion` becomes the SDK's own `_EqVersion` and leaves the pinned surface.
+- **BREAKING** The SDK's own switch `IsEQuanticDevMode` goes: it asked the same question as the
+  targets' `_EqSourceTree` (measured: the same answer from the source tree and from a package's layout),
+  which now answers it alone, from `Sdk.props`. Every other name the SDKs define for themselves
+  (properties, targets, item metadata) loses `EQuantic` too: `_EQuanticSdkVersion` is `_EqSdkVersion`,
+  the target `CompileEQuanticUI` is `EqCompile`, and the item metadata `EQuanticFont` an app may put on a
+  font is `EqFont`.
 - **BREAKING** Every configuration section the SDK binds lives under one root, `Eq`:
   `Eq:ServerActions`, `Eq:FrameHost`, `Eq:ServerEvents`, `Eq:Uploads`, `Eq:ContentSecurityPolicy` and
   `Eq:Photon`. The `SectionName` constants of the five server options classes and of `PhotonOptions`
@@ -38,7 +43,8 @@ constants:
 - A guard refuses `EQuantic` in any MSBuild name the repository's SDKs and packages ship, so the rule
   of §8 is held by a test and the next name cannot reintroduce it.
 
-The one migration line: rename `EQuantic…` to `Eq…` in the csproj and `"EQuantic": { … }` to
+The one migration line: rename `EQuantic…` to `Eq…` in the csproj, drop the `Version` of every
+`eQuantic.UI.*` reference, and `"EQuantic": { … }` to
 `"Eq": { … }` in `appsettings` (`EQuantic__X` to `Eq__X` in the environment), and move a `"Photon"`
 section under `"Eq"`; the build and the start name every one left behind.
 
@@ -54,7 +60,9 @@ section under `"Eq"`; the build and the start name every one left behind.
 
 - `release-contract`: the developer surface's stable-version rule names the new spelling and the
   `Eq:Photon` section of the native track.
-- `sdk-version`: the property an app reads is `EqVersion`.
+- `sdk-version`: an app writes no version on an `eQuantic.UI` reference; the SDK fills it, and refuses a
+  different one (EQ4010, moved from the property to the references) and a versionless one beside the
+  source tree (EQ4012).
 - `generated-files`: the compiler's switch is `EqEnableCompilation`.
 - `vector-catalog`: the assets folder, the catalog's file and namespace are `EqAssetsDir`,
   `EqVectorsFile`, `EqVectorsNamespace`, and the shared targets lose `EQuantic`.
@@ -80,11 +88,13 @@ section under `"Eq"`; the build and the start name every one left behind.
   lines removed and added with the new values), `eQuantic.UI.Native.Hosting/PublicAPI.Unshipped.txt`
   (`[EQX0001]` `PhotonOptions.SectionName`).
 - **Developer surface moves:** `tests/eQuantic.UI.Web.Tests/developer-surface.baseline.txt`, every
-  `msbuild` and `config` line, `IsEQuanticDevMode` leaving it and the font metadata joining it.
+  `msbuild` and `config` line, `IsEQuanticDevMode` and `EQuanticUIVersion` leaving it and the font
+  metadata joining it.
 - **Not reached:** eqc's translation, the runtime, the web realizer, the Photon shells, the templates
   (they set none of these names) and the samples' csproj files (they set none either).
-- **Docs:** `CLAUDE.md`, `docs/DIAGNOSTICS.md` (EQ4011, and EQ4010's text), `docs/PRINCIPLES.md` §8,
-  the wiki's 17 pages that name them in every language they are written in, and the Upgrading page.
+- **Docs:** `CLAUDE.md`, `docs/DIAGNOSTICS.md` (EQ4011 and EQ4012 new, EQ4010 moved to the references), `docs/PRINCIPLES.md` §8,
+  the wiki's 17 pages that name them in every language they are written in (the 50 versions written on an
+  opt-in reference are dropped, not renamed), and the Upgrading page in English and Portuguese.
 
 Principles followed: §8 (the project's words), §3 (named like .NET's own: product prefix, underscore
 for the private, a product root for sections), §9 (the instrument that fails), §13 (break freely: the

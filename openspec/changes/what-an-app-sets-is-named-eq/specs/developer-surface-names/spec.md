@@ -39,20 +39,21 @@ MSBuild SHALL contain `EQuantic`, the one exception being the table of retired n
 ### Requirement: The SDK's own names begin with an underscore and are no app's surface
 
 An MSBuild property, target or item metadata that the SDK sets for itself and an app has no reason to
-set SHALL begin with `_Eq`, and SHALL NOT appear in `developer-surface.baseline.txt`. The property an
-app reads but never sets, the SDK's version, SHALL be public as `EqVersion`.
+set SHALL begin with `_Eq`, and SHALL NOT appear in `developer-surface.baseline.txt`. The SDK's version
+and whether it is built beside its source tree are such names, and the SDK SHALL answer each question
+with ONE name.
 
 #### Scenario: The SDK sees its own source tree
 
 - **WHEN** a sample builds beside the SDK's source tree
-- **THEN** the SDK sets `_EqDevMode` to `true` and references the framework's projects, and the baseline
-  holds no line for `_EqDevMode`
+- **THEN** the SDK sets `_EqSourceTree` to `true` in its props and references the framework's projects,
+  no other property answers the same question, and the baseline holds no line for it
 
-#### Scenario: An opt-in package at the SDK's version
+#### Scenario: The SDK from a package
 
-- **WHEN** an app references `<PackageReference Include="eQuantic.UI.Lucide" Version="$(EqVersion)" />`
-  with an SDK package of version 9.9.9-preview.1
-- **THEN** the reference restores eQuantic.UI.Lucide 9.9.9-preview.1
+- **WHEN** a project imports the SDK's `Sdk.props` and `Sdk.targets` from a package's layout beside its
+  nuspec of version 9.9.9
+- **THEN** `_EqSourceTree` is empty and `_EqVersion` is 9.9.9, and the baseline holds no line for either
 
 ### Requirement: A retired MSBuild name fails the build and names its replacement
 
@@ -88,6 +89,17 @@ SDK's own, that it is to be removed). The SDK SHALL NOT read the retired name's 
 
 - **WHEN** a project sets `IsEQuanticDevMode`
 - **THEN** the build fails with EQ4011 saying the switch is the SDK's own and is to be removed
+
+#### Scenario: A version stated by property
+
+- **WHEN** a project sets `EQuanticUIVersion`
+- **THEN** the build fails with EQ4011 saying the SDK's version is its package's, and that an
+  `eQuantic.UI` reference carries no `Version`
+
+#### Scenario: A reference that still reads the old property
+
+- **WHEN** a project sets nothing and references `<PackageReference Include="eQuantic.UI.Lucide" Version="$(EQuanticUIVersion)" />`
+- **THEN** the empty version is the SDK's to fill, and the package restores at the SDK's version
 
 ### Requirement: The SDK's configuration lives under one root, Eq
 

@@ -2,25 +2,60 @@
 
 ### Requirement: An app states the SDK's version once
 
-Each SDK SHALL read its own version from its package and pin the eQuantic.UI packages it references to
-it, whether or not the project sets `EqVersion`, and SHALL default `EqVersion` to it. A
-project whose `EqVersion` is another version SHALL fail with EQ4010, naming the SDK, its version
-and the other one, before a restore collects the packages and before a build. Beside the source tree,
-where the SDK has no package, nothing SHALL be compared.
+Each SDK SHALL read its own version from its package and pin every eQuantic.UI package it references
+to it. An app SHALL state that version only once, in `global.json`, and SHALL write no version on an
+`eQuantic.UI` package reference: an opt-in package referenced by its id alone (`<PackageReference
+Include="eQuantic.UI.Lucide" />`) SHALL be restored at the SDK's version, with or without Central
+Package Management, and whatever file of the project declares the reference. A version of an
+`eQuantic.UI` package other than the SDK's, written as the reference's `Version`, its `VersionOverride`
+or a central `PackageVersion`, SHALL fail with EQ4010 before a restore collects the packages, naming the
+package, that version and the SDK's; the same version as the SDK's SHALL be accepted. Beside the source
+tree, where the SDK has no package, nothing SHALL be filled in or compared, and a versionless
+`eQuantic.UI` `PackageReference` SHALL fail with EQ4012, naming the project reference to write instead.
 
 #### Scenario: A project that sets nothing
 
-- **WHEN** a project builds with an SDK package of version 9.9.9-preview.1 and sets no `EqVersion`
-- **THEN** `EqVersion` evaluates to 9.9.9-preview.1
+- **WHEN** a project builds with an SDK package of version 9.9.9-preview.1 and writes no version anywhere
+- **THEN** the packages the SDK references itself restore at 9.9.9-preview.1
+
+#### Scenario: An opt-in package with no version
+
+- **WHEN** an app built with an SDK package of version 9.9.9-preview.1 references
+  `<PackageReference Include="eQuantic.UI.Lucide" />`
+- **THEN** its restore resolves eQuantic.UI.Lucide 9.9.9-preview.1, and so does a restore with
+  `RestoreUseStaticGraphEvaluation=true`
+
+#### Scenario: An id written in another case
+
+- **WHEN** the reference is written `equantic.ui.lucide`
+- **THEN** it resolves at 9.9.9-preview.1 too
 
 #### Scenario: A second version in the project
 
-- **WHEN** the same project sets `EqVersion` to 9.9.8-preview.4, in its body or before the SDK's
-  props (as `Directory.Build.props` does)
-- **THEN** collecting its packages fails with EQ4010, naming `eQuantic.UI.Sdk 9.9.9-preview.1` and
-  9.9.8-preview.4, and a restore fails with that error alone
+- **WHEN** the reference is `<PackageReference Include="eQuantic.UI.Lucide" Version="9.9.8-preview.4" />`,
+  in the project's body or in `Directory.Build.props`
+- **THEN** collecting its packages fails with EQ4010, naming eQuantic.UI.Lucide, 9.9.8-preview.4 and the
+  SDK's 9.9.9-preview.1, and a restore fails with that error alone
 
 #### Scenario: The same version stated twice
 
-- **WHEN** the project sets `EqVersion` to the SDK's own version
-- **THEN** it builds, with no EQ4010
+- **WHEN** the reference carries `Version="9.9.9-preview.1"`
+- **THEN** it restores at 9.9.9-preview.1, with no EQ4010
+
+#### Scenario: Central Package Management
+
+- **WHEN** the app's `Directory.Packages.props` sets `ManagePackageVersionsCentrally` and lists no
+  `PackageVersion` for eQuantic.UI.Lucide
+- **THEN** the reference resolves at 9.9.9-preview.1, with no NU1010 and no NU1008
+
+#### Scenario: Another version kept centrally
+
+- **WHEN** that `Directory.Packages.props` lists `<PackageVersion Include="eQuantic.UI.Lucide" Version="9.9.8-preview.4" />`,
+  or the reference carries `VersionOverride="9.9.8-preview.4"`
+- **THEN** collecting its packages fails with EQ4010, naming the package and both versions
+
+#### Scenario: The source tree
+
+- **WHEN** a project built beside the SDK's source tree writes `<PackageReference Include="eQuantic.UI.Lucide" />`
+- **THEN** it fails with EQ4012, saying that beside the source tree an opt-in package is referenced as
+  its project
