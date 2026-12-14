@@ -24,6 +24,32 @@ public class MapLauncherTests
     }
 
     [Fact]
+    public async Task AnAndroidWithNoMapApp_OpensGoogleMapsOnTheWeb()
+    {
+        var door = new Door("https");
+        var maps = new AndroidMaps(door);
+
+        await maps.SearchAsync("Lisbon");
+        await maps.ShowAsync(38.7077, -9.1365, "Shop");
+
+        door.Handed.Should().Equal(
+            "https://www.google.com/maps/search/?api=1&query=Lisbon",
+            "https://www.google.com/maps/search/?api=1&query=38.7077,-9.1365");
+    }
+
+    /// <summary>A point within metres of the equator or of Greenwich is written in plain decimals: .NET's
+    /// round-trip format writes 0.00005 as 5E-05, which no map link reads.</summary>
+    [Fact]
+    public async Task APointBesideTheEquator_IsWrittenInPlainDecimals()
+    {
+        var door = new Door("geo");
+
+        await new AndroidMaps(door).ShowAsync(0.00005, -0.0);
+
+        door.Handed.Should().Equal("geo:0.00005,0?q=0.00005,0");
+    }
+
+    [Fact]
     public async Task Android_ShowsAPoint_NamedInParentheses()
     {
         var door = new Door("geo");

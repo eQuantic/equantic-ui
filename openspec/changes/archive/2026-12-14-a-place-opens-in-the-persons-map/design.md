@@ -46,8 +46,9 @@ Directions (MAUI's navigation mode) are left out: no issue asks for them yet.
 4. **The app's link first, the web's second, asked in the query form.** `MapLauncher` hands over the first link
    something claims. A missing map app costs no dialog, and a device with neither answers false. `IsAvailable` is the
    same question about a search's links.
-5. **Coordinates are written with the invariant culture**, with every digit .NET needs to read the number back. A
-   Portuguese culture writes `38,7077`, which every map reads as two numbers.
+5. **Coordinates are written in plain decimals with the invariant culture.** A Portuguese culture writes `38,7077`,
+   which every map reads as two numbers, and the round-trip format writes a point within metres of the equator as
+   `5E-05`, which no map link reads (found by the review).
 6. **Windows asks for a command or an app id.** A program installed the classic way has a command for its protocol. An
    app from the Store has an app id and no command, and Maps is one. Asking for the command alone, as `CanOpen` did,
    answered false for `bingmaps` and `mailto` on a machine where both open (measured with `AssocQueryString` on Windows

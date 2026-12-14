@@ -54,9 +54,14 @@ public abstract class MapLauncher(SystemLinks system) : IMaps
     /// <summary>A text as one part of a link's query, escaped.</summary>
     protected static string Escaped(string text) => Uri.EscapeDataString(text);
 
-    /// <summary>A coordinate as every map reads it: a point for the decimals, whatever the person's
-    /// culture writes, and every digit .NET needs to read the same number back.</summary>
-    protected static string Degrees(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+    /// <summary>
+    /// A coordinate as every map reads it: plain decimals with a point, whatever the person's culture
+    /// writes, to a precision far below a millimetre. Not the round-trip format, which writes a point
+    /// within metres of the equator or of Greenwich with an exponent (<c>5E-05</c>), and not a negative
+    /// zero.
+    /// </summary>
+    protected static string Degrees(double value) =>
+        (value == 0 ? 0 : value).ToString("0.###############", CultureInfo.InvariantCulture);
 
     private ValueTask<bool> Open(IEnumerable<Uri> links)
     {

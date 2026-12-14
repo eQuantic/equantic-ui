@@ -12,7 +12,7 @@ Every Photon shell (macOS, Windows, iOS, Android) SHALL register an `IMaps`.
 - `IsAvailable` SHALL answer whether something claims one of the shell's links, opening nothing.
 - A blank query SHALL throw `ArgumentException`. A latitude outside -90 to 90 or a longitude outside -180 to 180, NaN
   included, SHALL throw `ArgumentOutOfRangeException`. Either way the system SHALL never be asked.
-- Coordinates SHALL be written with a point for the decimals in every culture.
+- Coordinates SHALL be written in plain decimals with a point, in every culture, with no exponent and no negative zero.
 - The links SHALL NOT pass the app's `OpenUrlPolicy`, and the app SHALL declare nothing for them.
 - The server's render and the browser SHALL register an `IMaps` whose `IsAvailable` is false and whose calls answer
   false, so a page that takes one constructs there.

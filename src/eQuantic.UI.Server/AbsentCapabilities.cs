@@ -149,9 +149,7 @@ internal static class AbsentCapabilities
             new(BiometricResult.Unavailable);
     }
 
-    /// <summary>No ceremony on a server: the authenticator that would create or sign is the
-    /// visitor's, and the relying party this server is verifies the answer rather than giving
-    /// one.</summary>
+    /// <summary>No map app on a server: opening a place is the visitor's device's.</summary>
     internal sealed class Maps : IMaps
     {
         public bool IsAvailable => false;
@@ -161,6 +159,9 @@ internal static class AbsentCapabilities
         public ValueTask<bool> ShowAsync(double latitude, double longitude, string? label = null) => new(false);
     }
 
+    /// <summary>No ceremony on a server: the authenticator that would create or sign is the
+    /// visitor's, and the relying party this server is verifies the answer rather than giving
+    /// one.</summary>
     internal sealed class Passkeys : IPasskeys
     {
         public bool IsAvailable => false;
