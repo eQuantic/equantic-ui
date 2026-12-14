@@ -33,8 +33,8 @@ Flag, as a defect:
 - A claim about what .NET does (rounding, formatting, parsing, ordering) that the change relies on
   without having measured it: .NET is the oracle.
 - A change that adds a feature or changes how one works whose OpenSpec design has no Prior art
-  section: the docs/FLUTTER-PARITY.md row where one applies, how Flutter, Blazor and .NET MAUI solve the
-  same problem, read in their documentation and source (docs/PRIOR-ART.md), and what this design does better or differently. And code taken from
+  section: the docs/FLUTTER-PARITY.md row where one applies, how Flutter (first), Blazor and .NET MAUI solve
+  the same problem, read in their documentation and source (docs/PRIOR-ART.md), and what this design does better or differently. And code taken from
   those projects instead of the idea written again in this SDK's terms.
 - The word "widget" for our types or in prose (the term is component), and a new identifier that
   carries the company's name (the short identity is Eq: eqc, $eq, EQ diagnostics).
