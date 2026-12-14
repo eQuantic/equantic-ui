@@ -247,6 +247,20 @@
       ]
     },
     {
+      "name": "Unfocus before the write cancels the node's own request, and the focus stays where it is",
+      "nodes": { "a": { }, "b": { } },
+      "frame": { "stops": [["A", "a"], ["B", "b"]] },
+      "steps": [
+        { "focused": "A", "heard": ["a.changed", "a.onFocusChange true"], "focus": "A", "hasFocus": ["a"], "primary": "a" },
+        { "request": "b", "heard": ["asked"] },
+        { "unfocus": "b", "heard": ["asked"] },
+        { "apply": true, "move": "none" },
+        { "request": "b", "heard": ["asked"] },
+        { "unfocus": "a", "heard": ["asked"] },
+        { "apply": true, "move": "clear", "heard": ["a.changed", "a.onFocusChange false"], "focus": null, "hasFocus": [], "primary": null }
+      ]
+    },
+    {
       "name": "a request made before the first build is honoured when the first build shows the node",
       "nodes": { "a": { }, "b": { } },
       "steps": [
@@ -323,6 +337,14 @@
       "frame": { "stops": [["A", "a"], ["B", "b"]], "autofocus": ["a", "b"] },
       "steps": [
         { "apply": true, "move": "to A", "heard": ["a.changed", "a.onFocusChange true"], "focus": "A", "hasFocus": ["a"], "primary": "a" }
+      ]
+    },
+    {
+      "name": "of several autofocus nodes shown together, the first in the frame's order takes the focus",
+      "nodes": { "a": { }, "b": { }, "c": { } },
+      "frame": { "stops": [["A", "a"], ["B", "b"], ["C", "c"]], "autofocus": ["b", "c"] },
+      "steps": [
+        { "apply": true, "move": "to B", "heard": ["b.changed", "b.onFocusChange true"], "focus": "B", "hasFocus": ["b"], "primary": "b" }
       ]
     },
     {

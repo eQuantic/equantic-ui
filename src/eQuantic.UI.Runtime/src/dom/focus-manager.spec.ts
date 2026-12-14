@@ -461,6 +461,53 @@ describe('the focus manager on the web', () => {
     tab();
     expect(focusedName()).toBe('B');
   });
+
+  it('lands a request where the stop is, and brings the stop a walk reaches into view', async () => {
+    // Flutter's requestFocus scrolls nothing, and its traversal brings the stop into view (#1897): a tree given the
+    // keyboard back after a rename stays where the person was, as the composite's own focus did with preventScroll.
+    const page = new Scoped('parentScope');
+    mount(page);
+    await nextFrame();
+    named('A').focus();
+    const asked: (FocusOptions | undefined)[] = [];
+    const focus = HTMLElement.prototype.focus;
+    const spy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement, options?: FocusOptions) {
+      asked.push(options);
+      focus.call(this, options);
+    });
+    try {
+      page.nodes.C.requestFocus();
+      await until(() => focusedName() === 'C');
+      expect(asked, 'a request scrolls nothing').toEqual([{ preventScroll: true }]);
+      asked.length = 0;
+      tab(true);
+      expect(focusedName()).toBe('B');
+      expect(asked, 'Tab brings the stop into view, as the browser’s own does').toEqual([undefined]);
+      asked.length = 0;
+      expect(page.nodes.B.nextFocus()).toBe(true);
+      await until(() => focusedName() === 'C');
+      expect(asked, 'NextFocus walks, as Tab does').toEqual([undefined]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('makes no stop of a Focus around no control that may not take the focus', async () => {
+    class Refused extends StatefulComponent {
+      build(): never {
+        const page = new Column(4);
+        page.add(control('A') as never);
+        page.add(
+          new Focus(new Box(new BoxStyle({ width: 80, height: 24 }), new Text('Preview', 'bodyM', photonTheme.textPrimary)), null, false, null, false) as never,
+        );
+        return page as never;
+      }
+    }
+    mount(new Refused());
+    await nextFrame();
+    const host = document.querySelector('[data-eq-focus="node"]') as HTMLElement;
+    expect(host.hasAttribute('tabindex'), 'a press would focus a host that carried one').toBe(false);
+  });
 });
 
 describe('a page with no focus node', () => {

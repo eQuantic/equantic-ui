@@ -90,14 +90,16 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>Puts the focus where the manager's answer says: on its stop, whatever kind it is, or nowhere, which is
-    /// what a modal layer with nothing to stop on holds the keyboard by and what an unfocus asks for.</summary>
+    /// what a modal layer with nothing to stop on holds the keyboard by and what an unfocus asks for. The stop is brought
+    /// into view when the answer is a walk's (<see cref="FocusMove.Reveals"/>), and a request leaves the scroll where it
+    /// is: a tree given the keyboard back after a rename stays where the person was.</summary>
     private bool LandOn(FocusMove move)
     {
         if (move.To is FocusPlace place)
         {
             var stops = _lastFrame!.FocusStops;
             for (var i = 0; i < stops.Count; i++)
-                if (stops[i].Id == place.Id) return Land(stops[i]);
+                if (stops[i].Id == place.Id) return Land(stops[i], move.Reveals);
             return false;
         }
         EndEditing();

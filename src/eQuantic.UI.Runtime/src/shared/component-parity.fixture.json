@@ -1185,6 +1185,28 @@
       ]
     }
   ],
+  "focus-that-may-not-take-the-focus": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-akjizx",
+        "data-eq-focus": "node"
+      },
+      "events": [
+        "eq-focus"
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-5ew4ww eq-akjizx eq-bo3n4y eq-box eq-cl6mtg eq-kngwsg"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
   "opacity-mask-linear": [
     {
       "tag": "div",

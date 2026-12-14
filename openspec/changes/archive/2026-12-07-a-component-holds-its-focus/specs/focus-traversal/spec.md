@@ -9,9 +9,9 @@ decides where Tab, Shift+Tab and a request land on the web and on Photon.
 
 A `FocusNode` held by a component and handed to a `Focus` around any child SHALL stand for that child's
 focus on the web and on Photon: `RequestFocus()` SHALL give the keyboard to the child's first traversable
-stop, `Unfocus()` SHALL take it away when the node has it, `HasPrimaryFocus` SHALL be true while a stop the
-node owns holds the keyboard, and `HasFocus` while any stop under the `Focus` does. A stop is owned by the
-innermost `Focus` above it.
+stop, `Unfocus()` SHALL take it away when the node has it, and SHALL cancel the node's own `RequestFocus()` that
+has not landed yet, `HasPrimaryFocus` SHALL be true while a stop the node owns holds the keyboard, and `HasFocus`
+while any stop under the `Focus` does. A stop is owned by the innermost `Focus` above it.
 
 #### Scenario: A button asked for the keyboard from code
 
@@ -25,6 +25,11 @@ innermost `Focus` above it.
 - **WHEN** the node that has the keyboard calls `Unfocus()`
 - **THEN** no control has the keyboard, and the node answers `HasFocus` false
 
+#### Scenario: Unfocus before the request lands
+
+- **WHEN** a handler calls `RequestFocus()` on a node, then `Unfocus()` on the same node, before any write
+- **THEN** the keyboard stays where it was, as Flutter's `unfocus` clears a node marked for focus
+
 #### Scenario: A group around a field and a button
 
 - **WHEN** a `Focus` with a held node wraps a column holding a field and a button, and the button has the
@@ -36,7 +41,10 @@ innermost `Focus` above it.
 
 A `RequestFocus()` SHALL take effect after the next write of the tree, so a control the same state change
 removes is gone before the keyboard moves. A request made on a node that no `Focus` has shown yet SHALL be
-honoured when one first shows it. Of two requests made before one write, the later SHALL win.
+honoured when one first shows it. Of two requests made before one write, the later SHALL win. A request SHALL NOT
+scroll, as Flutter's `requestFocus` scrolls nothing: its stop takes the keyboard where it is, and only a text field
+brings its caret into view, as it does whenever it takes the keyboard. A walk (Tab, Shift+Tab, `NextFocus`,
+`PreviousFocus`) SHALL bring the stop it reaches into view.
 
 #### Scenario: A rename field closes and the tree takes the keyboard
 
@@ -55,6 +63,13 @@ honoured when one first shows it. Of two requests made before one write, the lat
 
 - **WHEN** a handler calls `RequestFocus()` on node A, then on node B, before any write
 - **THEN** B's stop has the keyboard, and A never had it
+
+#### Scenario: A request below the fold
+
+- **WHEN** a scrolling page holds a button below what is shown, wrapped in `Focus` with a held node, and a handler
+  calls `RequestFocus()` on that node
+- **THEN** the button has the keyboard and the page has not scrolled, on the web as on Photon, and a Tab that
+  reaches the same button brings it into view
 
 ### Requirement: One traversal decides Tab, Shift+Tab, NextFocus and PreviousFocus
 
@@ -131,7 +146,8 @@ focusables, an `iframe`, a native form control) SHALL stay reachable by Tab in t
 ### Requirement: A Focus around no control makes its child a stop
 
 A `Focus` whose child holds no control SHALL make the child a stop of its own on both targets, which Tab
-reaches in its tree order and a `FocusScoped` shortcut inside it answers for.
+reaches in its tree order and a `FocusScoped` shortcut inside it answers for. A node that may not take the
+keyboard SHALL make no stop the browser could focus: no press SHALL give it the keyboard.
 
 #### Scenario: A focusable panel
 
@@ -169,10 +185,17 @@ removed while `Changed` is being raised SHALL take effect from the next change, 
 ### Requirement: Autofocus asks once per position
 
 A `Focus` or `FocusScope` with `autofocus: true` SHALL ask for the keyboard once, when its position is first
-built, and SHALL NOT take it when a stop inside its nearest scope already has it.
+built, and SHALL NOT take it when a stop inside its nearest scope already has it. Of several positions first built
+together, the first in the tree's order SHALL take it, as Flutter's first `autofocus` added to the tree and the
+browser's own `autofocus` do.
 
 #### Scenario: A search field's panel opens
 
 - **WHEN** a panel is built with a `Focus(autofocus: true)` around its first button, and is built again
 - **THEN** the button has the keyboard after the first write, and a Tab away from it is not undone by the
   second build
+
+#### Scenario: Two fields ask for the keyboard
+
+- **WHEN** a form is first built with two fields, each wrapped in a `Focus(autofocus: true)`
+- **THEN** the first field has the keyboard after the first write

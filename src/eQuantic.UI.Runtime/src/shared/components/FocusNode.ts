@@ -37,7 +37,8 @@ export class FocusNode {
     }
 
     unfocus() {
-        if (this.hasFocus) this.ask('unfocus');
+        let manager: any; 
+        if (this.hasFocus || (manager = this.manager) != null && manager.requests(this)) this.ask('unfocus');
     }
 
     nextFocus() {

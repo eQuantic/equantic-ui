@@ -147,6 +147,9 @@ public class ComponentParityFixtureTests
         ("focus", new Focus(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 })), NoPresses),
         ("focus-around-a-control", new Focus(new Pressable(new Box(new BoxStyle { Width = 40, Height = 40 }), () => { })), NoPresses),
         ("focus-scope", new FocusScope(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 })), NoPresses),
+        // A node that may not take the focus around no control is no stop: a press would focus a host with a tabindex.
+        ("focus-that-may-not-take-the-focus",
+            new Focus(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }), canRequestFocus: false), NoPresses),
         // A subtree faded along a gradient (#1938): the one wrapper with its mask-image, for each kind and each
         // size of an ellipse, a single stop (written twice), stops CSS moves up (written resolved), a hard step,
         // and a Fill child whose 100% and cap the wrapper carries. The strings are written by the server's OpacityGradientCss

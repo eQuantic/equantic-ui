@@ -96,7 +96,11 @@ export class FocusManager {
         }
         if (pending != null && (this._request == null || pending.ticket > this._request.ticket)) this._request = pending;
         if (this._request != null || wanting == null) return;
-        for (const node of $eq.collections.listWalk(wanting)) if (!this.focusIsInside(node.enclosingScope) && this.landing(node) >= 0) this._request = new FocusRequest('focus', node, 0);
+        for (const node of $eq.collections.listWalk(wanting)) {
+            if (this.focusIsInside(node.enclosingScope) || this.landing(node) < 0) continue;
+            this._request = new FocusRequest('focus', node, 0);
+            return;
+        }
     }
 
     focused(position: any) {
@@ -123,11 +127,11 @@ export class FocusManager {
         }
         if (entering) {
             let enter = forward ? this.nextTraversable(scope, -1) : this.previousTraversable(scope, $eq.collections.count(this._stops));
-            if (enter >= 0) return new FocusMove($eq.collections.item(this._stops, enter).position, false);
-            return new FocusMove(scope != null && (scope === this._modal) ? this._modalPosition : null, false);
+            if (enter >= 0) return new FocusMove($eq.collections.item(this._stops, enter).position, false, true);
+            return new FocusMove(scope != null && (scope === this._modal) ? this._modalPosition : null, false, true);
         }
         let next = forward ? this.nextTraversable(scope, at) : this.previousTraversable(scope, at);
-        if (next >= 0) return new FocusMove($eq.collections.item(this._stops, next).position, false);
+        if (next >= 0) return new FocusMove($eq.collections.item(this._stops, next).position, false, true);
         return this.pastEdge(scope, forward ? this.lastUnder(scope) : this.firstUnder(scope), forward, from, at);
     }
 
@@ -138,17 +142,21 @@ export class FocusManager {
     }
 
     moveOf(request: FocusRequest) {
-        if (request.kind === 'unfocus') return request.node.hasFocus ? new FocusMove(null, false) : null;
+        if (request.kind === 'unfocus') return request.node.hasFocus ? new FocusMove(null, false, false) : null;
         if (request.kind === 'focus') {
             let at = this.landing(request.node);
             if (at < 0) return null;
             let position = $eq.collections.item(this._stops, at).position;
-            return (position === this._primary) ? null : new FocusMove(position, false);
+            return (position === this._primary) ? null : new FocusMove(position, false, false);
         }
         let move = this.traverseFrom(request.chained ? request.from : this._primary, request.kind === 'next');
         if (move.leavesView) return null;
         if (move.to == null) return this._primary == null ? null : move;
         return (move.to === this._primary) ? null : move;
+    }
+
+    requests(node: FocusNode) {
+        return this._request != null && this._request.kind === 'focus' && (this._request.node === node);
     }
 
     ask(request: FocusRequest) {
@@ -243,22 +251,22 @@ export class FocusManager {
 
     pastEdge(scope: FocusScopeNode | null, edge: number, forward: boolean, from: any, at: number): FocusMove {
         if (scope == null) {
-            if (this._leavesViewAtRoot) return new FocusMove(null, true);
+            if (this._leavesViewAtRoot) return new FocusMove(null, true, true);
             return this.wrapped(null, forward, from);
         }
         let behavior: $TraversalEdgeBehaviorValue = scope.traversalEdgeBehavior;
         if ((scope === this._modal)) behavior = 'closedLoop';
-        if (behavior === 'stop') return new FocusMove(from, false);
+        if (behavior === 'stop') return new FocusMove(from, false, true);
         if (behavior === 'closedLoop') return this.wrapped(scope, forward, from);
         let outer = FocusManager.scopeOutside($eq.collections.item(this._stops, at).chain, scope);
         let next = forward ? this.nextTraversable(outer, edge) : this.previousTraversable(outer, edge);
-        if (next >= 0) return new FocusMove($eq.collections.item(this._stops, next).position, false);
+        if (next >= 0) return new FocusMove($eq.collections.item(this._stops, next).position, false, true);
         return this.pastEdge(outer, forward ? this.lastUnder(outer) : this.firstUnder(outer), forward, from, at);
     }
 
     wrapped(scope: FocusScopeNode | null, forward: boolean, from: any) {
         let at = forward ? this.nextTraversable(scope, -1) : this.previousTraversable(scope, $eq.collections.count(this._stops));
-        return at >= 0 ? new FocusMove($eq.collections.item(this._stops, at).position, false) : new FocusMove(from, false);
+        return at >= 0 ? new FocusMove($eq.collections.item(this._stops, at).position, false, true) : new FocusMove(from, false, true);
     }
 
     chainOf(position: any) {

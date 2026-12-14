@@ -86,8 +86,9 @@ public sealed class FocusManager
     /// The frame's stops, in the order of the realizer's tree. The nodes' tree is made from their chains; a node a
     /// frame no longer shows leaves it, and a stop that held the focus and is gone leaves nothing focused, which
     /// notifies. A node shown for the first time with <c>autofocus</c> asks for the focus once, unless the focus is
-    /// already inside its nearest scope and unless an ask is waiting; a node asked for before it was shown has its
-    /// ask kept now, the later of them standing. A position is compared by identity.
+    /// already inside its nearest scope and unless an ask is waiting, and of several shown together the first in the
+    /// frame's order asks; a node asked for before it was shown has its ask kept now, the later of them standing. A
+    /// position is compared by identity.
     /// </summary>
     /// <param name="stops">The frame's stops.</param>
     /// <param name="modal">The scope of the topmost modal layer the frame shows, or null: the walk keeps inside it
@@ -159,12 +160,16 @@ public sealed class FocusManager
         }
         if (pending != null && (_request == null || pending.Ticket > _request.Ticket)) _request = pending;
 
-        // Autofocus asks only while nothing else has, and the last of the positions shown now stands, of those whose
-        // ask would land: one that may not take the focus, or stands behind the modal scope, takes no earlier one's place.
+        // Autofocus asks only while nothing else has, and the first of the positions shown now takes it, in the frame's
+        // order, of those whose ask would land: Flutter's "the first one added to the tree will get focus", and the
+        // browser's own autofocus. One that may not take the focus, or stands behind the modal scope, is passed over.
         if (_request != null || wanting == null) return;
         foreach (var node in wanting)
-            if (!FocusIsInside(node.EnclosingScope) && Landing(node) >= 0)
-                _request = new FocusRequest(FocusRequestKind.Focus, node, 0);
+        {
+            if (FocusIsInside(node.EnclosingScope) || Landing(node) < 0) continue;
+            _request = new FocusRequest(FocusRequestKind.Focus, node, 0);
+            return;
+        }
     }
 
     /// <summary>
@@ -213,12 +218,12 @@ public sealed class FocusManager
         if (entering)
         {
             var enter = forward ? NextTraversable(scope, -1) : PreviousTraversable(scope, _stops.Count);
-            if (enter >= 0) return new FocusMove(_stops[enter].Position, false);
+            if (enter >= 0) return new FocusMove(_stops[enter].Position, false, true);
             // A modal scope with no stop holds the keyboard: nothing behind it takes it.
-            return new FocusMove(scope != null && ReferenceEquals(scope, _modal) ? _modalPosition : null, false);
+            return new FocusMove(scope != null && ReferenceEquals(scope, _modal) ? _modalPosition : null, false, true);
         }
         var next = forward ? NextTraversable(scope, at) : PreviousTraversable(scope, at);
-        if (next >= 0) return new FocusMove(_stops[next].Position, false);
+        if (next >= 0) return new FocusMove(_stops[next].Position, false, true);
         return PastEdge(scope, forward ? LastUnder(scope) : FirstUnder(scope), forward, from, at);
     }
 
@@ -240,19 +245,24 @@ public sealed class FocusManager
     private FocusMove? MoveOf(FocusRequest request)
     {
         if (request.Kind == FocusRequestKind.Unfocus)
-            return request.Node.HasFocus ? new FocusMove(null, false) : null;
+            return request.Node.HasFocus ? new FocusMove(null, false, false) : null;
         if (request.Kind == FocusRequestKind.Focus)
         {
             var at = Landing(request.Node);
             if (at < 0) return null;
             var position = _stops[at].Position;
-            return ReferenceEquals(position, _primary) ? null : new FocusMove(position, false);
+            return ReferenceEquals(position, _primary) ? null : new FocusMove(position, false, false);
         }
         var move = TraverseFrom(request.Chained ? request.From : _primary, request.Kind == FocusRequestKind.Next);
         if (move.LeavesView) return null;
         if (move.To == null) return _primary == null ? null : move;
         return ReferenceEquals(move.To, _primary) ? null : move;
     }
+
+    /// <summary>Whether the ask waiting for the next write is <paramref name="node"/>'s ask for the focus: Flutter's
+    /// <c>_markedForFocus</c>, which an <see cref="FocusNode.Unfocus"/> before the write cancels.</summary>
+    internal bool Requests(FocusNode node) =>
+        _request != null && _request.Kind == FocusRequestKind.Focus && ReferenceEquals(_request.Node, node);
 
     /// <summary>A node asked, and the later ask stands.</summary>
     internal void Ask(FocusRequest request)
@@ -387,18 +397,18 @@ public sealed class FocusManager
     {
         if (scope == null)
         {
-            if (_leavesViewAtRoot) return new FocusMove(null, true);
+            if (_leavesViewAtRoot) return new FocusMove(null, true, true);
             return Wrapped(null, forward, from);
         }
         var behavior = scope.TraversalEdgeBehavior;
         // A modal scope is the end of the walk: nothing beyond it, so it wraps whatever it says. It is the SDK's own
         // scope of a modal layer, which is a closed loop already; the clamp says so rather than trusting it.
         if (ReferenceEquals(scope, _modal)) behavior = TraversalEdgeBehavior.ClosedLoop;
-        if (behavior == TraversalEdgeBehavior.Stop) return new FocusMove(from, false);
+        if (behavior == TraversalEdgeBehavior.Stop) return new FocusMove(from, false, true);
         if (behavior == TraversalEdgeBehavior.ClosedLoop) return Wrapped(scope, forward, from);
         var outer = ScopeOutside(_stops[at].Chain, scope);
         var next = forward ? NextTraversable(outer, edge) : PreviousTraversable(outer, edge);
-        if (next >= 0) return new FocusMove(_stops[next].Position, false);
+        if (next >= 0) return new FocusMove(_stops[next].Position, false, true);
         return PastEdge(outer, forward ? LastUnder(outer) : FirstUnder(outer), forward, from, at);
     }
 
@@ -407,7 +417,7 @@ public sealed class FocusManager
     private FocusMove Wrapped(FocusScopeNode? scope, bool forward, object? from)
     {
         var at = forward ? NextTraversable(scope, -1) : PreviousTraversable(scope, _stops.Count);
-        return at >= 0 ? new FocusMove(_stops[at].Position, false) : new FocusMove(from, false);
+        return at >= 0 ? new FocusMove(_stops[at].Position, false, true) : new FocusMove(from, false, true);
     }
 
     /// <summary>The chain the focus stands under at <paramref name="position"/>: a stop's, the modal scope's when the

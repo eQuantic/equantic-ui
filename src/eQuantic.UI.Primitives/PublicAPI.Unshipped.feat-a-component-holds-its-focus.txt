@@ -26,10 +26,10 @@ eQuantic.UI.Primitives.FocusManager.PrimaryFocus.get -> eQuantic.UI.Primitives.F
 eQuantic.UI.Primitives.FocusManager.PrimaryPosition.get -> object?
 eQuantic.UI.Primitives.FocusManager.Attach(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.TraversalStop>! stops, eQuantic.UI.Primitives.FocusScopeNode? modal = null, object? modalPosition = null) -> void
 eQuantic.UI.Primitives.FocusMove
-eQuantic.UI.Primitives.FocusMove.Deconstruct(out object? To, out bool LeavesView) -> void
+eQuantic.UI.Primitives.FocusMove.Deconstruct(out object? To, out bool LeavesView, out bool Reveals) -> void
 eQuantic.UI.Primitives.FocusMove.Equals(eQuantic.UI.Primitives.FocusMove other) -> bool
 eQuantic.UI.Primitives.FocusMove.FocusMove() -> void
-eQuantic.UI.Primitives.FocusMove.FocusMove(object? To, bool LeavesView) -> void
+eQuantic.UI.Primitives.FocusMove.FocusMove(object? To, bool LeavesView, bool Reveals) -> void
 override eQuantic.UI.Primitives.FocusMove.GetHashCode() -> int
 static eQuantic.UI.Primitives.FocusMove.operator !=(eQuantic.UI.Primitives.FocusMove left, eQuantic.UI.Primitives.FocusMove right) -> bool
 static eQuantic.UI.Primitives.FocusMove.operator ==(eQuantic.UI.Primitives.FocusMove left, eQuantic.UI.Primitives.FocusMove right) -> bool
@@ -39,6 +39,8 @@ eQuantic.UI.Primitives.FocusMove.To.get -> object?
 eQuantic.UI.Primitives.FocusMove.To.init -> void
 eQuantic.UI.Primitives.FocusMove.LeavesView.get -> bool
 eQuantic.UI.Primitives.FocusMove.LeavesView.init -> void
+eQuantic.UI.Primitives.FocusMove.Reveals.get -> bool
+eQuantic.UI.Primitives.FocusMove.Reveals.init -> void
 eQuantic.UI.Primitives.FocusNode
 eQuantic.UI.Primitives.FocusNode.FocusNode() -> void
 eQuantic.UI.Primitives.FocusNode.Changed -> System.Action?

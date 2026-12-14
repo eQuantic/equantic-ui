@@ -678,11 +678,13 @@ public sealed partial class PhotonHost
     /// reader's activate, because landing somewhere is one behaviour and not two: a field that
     /// starts editing when Tab reaches it has to start editing when TalkBack's double tap does.
     /// </summary>
-    private bool Land(FocusStop stop)
+    private bool Land(FocusStop stop, bool reveal = true)
     {
         // Bring it into view BEFORE it takes focus: a caret blinking somewhere off screen is the
-        // same as no caret at all.
-        ScrollIntoView(stop);
+        // same as no caret at all. A field does so whatever brought the keyboard, as Flutter's text
+        // field shows its caret whenever it takes the focus; any other stop only when the focus was
+        // walked to it, since a request scrolls nothing (FocusMove.Reveals, #1897).
+        if (reveal || stop.Entry is not null) ScrollIntoView(stop);
 
         if (stop.Entry is not null)
         {

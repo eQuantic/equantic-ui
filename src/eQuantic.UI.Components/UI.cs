@@ -1109,7 +1109,8 @@ public static class UI
     /// on the child's first stop, tells when the child has it, and Tab reaches it in the tree's order. A child with no
     /// control of its own becomes a stop itself. Given no node, the realizer keeps one at this position.
     /// <paramref name="autofocus"/> asks for the keyboard once, when it first appears, unless it is already inside the
-    /// nearest <see cref="FocusScope"/>; <paramref name="onFocusChange"/> hears <see cref="FocusNode.HasFocus"/> when
+    /// nearest <see cref="FocusScope"/>, and of several the first in the tree's order takes it;
+    /// <paramref name="onFocusChange"/> hears <see cref="FocusNode.HasFocus"/> when
     /// it changes; <paramref name="canRequestFocus"/> and <paramref name="skipTraversal"/> are written onto the node
     /// at every build when given.
     /// </summary>

@@ -19,7 +19,8 @@ public sealed class Focus : SingleChildNode
     /// <param name="child">What the node stands for.</param>
     /// <param name="focusNode">The node the app holds, or null for one the realizer keeps at this position.</param>
     /// <param name="autofocus">Whether it asks for the keyboard once, when this position first appears, unless the
-    /// keyboard is already inside its nearest scope: Flutter's <c>autofocus</c>.</param>
+    /// keyboard is already inside its nearest scope: Flutter's <c>autofocus</c>. Of several that first appear together,
+    /// the first in the tree's order takes it.</param>
     /// <param name="onFocusChange">Called with <see cref="FocusNode.HasFocus"/> when it changes: Flutter's
     /// <c>onFocusChange</c>.</param>
     /// <param name="canRequestFocus">Written onto the node at every build when given: Flutter's

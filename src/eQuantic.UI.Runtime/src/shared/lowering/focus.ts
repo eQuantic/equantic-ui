@@ -1,5 +1,5 @@
 /**
- * The lowering of a focus node and of a focus scope (C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerFocus` and
+ * The lowering of a focus node and of a focus scope (C# twin: `WebLoweringVisitor.Focus.cs`, `LowerFocus` and
  * `LowerFocusScope`).
  */
 
@@ -18,19 +18,23 @@ import { capsAt, fills } from './containers';
  * focus manager's driver (dom/focus-manager.ts), which asks it through `eq-focus` for the node it stands for, its
  * `onFocusChange` and its autofocus, as the gesture arena asks a detector for its recognizers. Given no node, the one
  * kept at its position stands (Flutter's `Focus` makes one in its `State`); a knob given a value is written onto the
- * node at every build. Around a child that lowered to nothing Tab reaches, the host is a stop of its own.
+ * node at every build. Around a child that lowered to nothing Tab reaches, the host is a stop of its own, unless the
+ * node may not take the focus: then it is no stop, and a press does not focus it either.
  */
 export function lowerFocus(node: FocusValueNode, context: LoweringContext, path: string): HtmlNode {
   const host = focusHost(node.child, 'node');
+  // What the server's lowering reads too (C# `LowerFocus`), so the markup it writes is the markup this hydrates.
+  let mayTakeFocus = node.canRequestFocus ?? node.focusNode?.canRequestFocus ?? true;
   if (typeof document !== 'undefined') {
     const focusNode = nodeStateFor(positionOf(context.frame, node), FocusNodeState).nodeFor(node.focusNode);
     if (node.canRequestFocus != null) focusNode.canRequestFocus = node.canRequestFocus;
     if (node.skipTraversal != null) focusNode.skipTraversal = node.skipTraversal;
     answerFocus(host, new FocusAttachment(focusNode, node.onFocusChange ?? null, node.autofocus === true));
+    mayTakeFocus = focusNode.canRequestFocus;
   }
   const child = lowerNode(node.child, context, null, path + '/0');
   if (child) host.children.push(child);
-  if (!child || !takesFocus(child)) host.attributes['tabindex'] = '0';
+  if ((!child || !takesFocus(child)) && mayTakeFocus) host.attributes['tabindex'] = '0';
   return host;
 }
 
@@ -111,12 +115,12 @@ function takesFocusItself(node: HtmlNode): boolean {
 }
 
 /**
- * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerFocus`.
+ * C# twin: `WebLoweringVisitor.Focus.cs`, `LowerFocus`.
  */
 const focusStrategy: LoweringStrategy<'focus'> = { lower: (node, context, _horizontalAxis, path) => lowerFocus(node, context, path) };
 
 /**
- * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerFocusScope`.
+ * C# twin: `WebLoweringVisitor.Focus.cs`, `LowerFocusScope`.
  */
 const focusScopeStrategy: LoweringStrategy<'focusScope'> = { lower: (node, context, _horizontalAxis, path) => lowerFocusScope(node, context, path) };
 

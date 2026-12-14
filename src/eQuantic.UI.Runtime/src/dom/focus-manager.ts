@@ -338,11 +338,16 @@ function besideTheFocus(snapshot: Snapshot, frame: Element, forward: boolean): b
   return at === (forward ? from + 1 : from - 1);
 }
 
-/** Focuses `element` as the driver's own move, reported once it is made; false when the browser refused it. */
-function focusOn(element: HTMLElement): boolean {
+/**
+ * Focuses `element` as the driver's own move, reported once it is made; false when the browser refused it. A walk's
+ * move brings the element into view, as the browser's own Tab does; a request's leaves the scroll where it is
+ * (`FocusMove.reveals`, as Flutter's `requestFocus` scrolls nothing), unless the element is a text field, which shows
+ * its caret whenever it takes the keyboard (C# twin: PhotonHost's `Land`).
+ */
+function focusOn(element: HTMLElement, reveal = true): boolean {
   moving = true;
   try {
-    element.focus();
+    element.focus(reveal || showsItsCaret(element) ? undefined : { preventScroll: true });
   } finally {
     moving = false;
   }
@@ -380,12 +385,22 @@ function holdOutOfTheWalk(forward: boolean, from: Element | null): void {
   }, 0);
 }
 
-/** Applies what a node asked for: its stop focused, or the focus taken away. */
+/** The input types that hold no text a caret stands in. */
+const NO_CARET = new Set(['button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit']);
+
+/** Whether `element` is a text field, whose caret is brought into view whatever gave it the keyboard. */
+function showsItsCaret(element: HTMLElement): boolean {
+  if (element instanceof HTMLTextAreaElement) return true;
+  if (element instanceof HTMLInputElement) return !NO_CARET.has(element.type);
+  return element.isContentEditable === true;
+}
+
+/** Applies what a node asked for: its stop focused, brought into view when a walk asked for it, or the focus taken away. */
 function apply(move: FocusMove | null): void {
   if (move === null) return;
   const to = move.to as HTMLElement | null;
   if (to !== null) {
-    focusOn(to);
+    focusOn(to, move.reveals);
     return;
   }
   const active = focusedElement() as HTMLElement | null;

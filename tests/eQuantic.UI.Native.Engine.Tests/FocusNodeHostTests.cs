@@ -375,6 +375,30 @@ public class FocusNodeHostTests
     }
 
     [Fact]
+    public void ARequestLandsWhereTheStopIs_AndTabBringsItIntoView()
+    {
+        // Flutter's requestFocus scrolls nothing, and its traversal brings the stop it reaches into view (#1897): a tree
+        // given the keyboard back after a rename stays where the person was, where AdoptCompositeFocus scrolled nothing.
+        var far = new FocusNode();
+        var column = Controls(Button("A"));
+        for (var i = 0; i < 20; i++) column.Add(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(40) }));
+        column.Add(new Focus(Button("Far"), focusNode: far));
+        var host = Settle(Host(new ScrollView(column)));
+        float Offset() => host.ScrollOffsetOf(host.LastFrame!.ScrollRegions.Single(r => r.MaxOffset > 0).Element);
+        Offset().Should().Be(0);
+
+        far.RequestFocus();
+        Frame(host);
+        Frame(host);
+        Held(host).Should().Be("Far");
+        Offset().Should().Be(0, "a request lands where the stop is, and scrolls nothing");
+
+        Tab(host, 1, KeyModifiers.Shift).Should().Equal(["A"]);
+        Tab(host, 1).Should().Equal(["Far"]);
+        Offset().Should().BeGreaterThan(0, "Tab brings the stop it reaches into view");
+    }
+
+    [Fact]
     public void AStopEdge_PastAPressedButton_ShowsItsRing_AndMovesNothing()
     {
         // A Tab the edge keeps is the keyboard's, and the ring follows the keyboard: the button the pointer focused shows

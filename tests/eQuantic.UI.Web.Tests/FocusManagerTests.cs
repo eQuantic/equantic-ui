@@ -29,7 +29,7 @@ public class FocusManagerTests
         node.RequestFocus();
 
         asked.Should().Be(1, "the node stands in this manager's latest frame, so its ask is this manager's");
-        mine.TakeRequest().Should().Be(new FocusMove(here, false));
+        mine.TakeRequest().Should().Be(new FocusMove(here, false, false));
     }
 
     [Fact]
@@ -52,7 +52,28 @@ public class FocusManagerTests
         node.RequestFocus();
 
         asked.Should().Be(1, "the manager that shows the node hears its ask");
-        other.TakeRequest().Should().Be(new FocusMove(there, false));
+        other.TakeRequest().Should().Be(new FocusMove(there, false, false));
+    }
+
+    [Fact]
+    public void AWalkRevealsWhereItLands_AndARequestDoesNot()
+    {
+        // Flutter's traversal policy brings the stop it lands on into view, and requestFocus scrolls nothing: a composite
+        // given the keyboard back after a field inside it closed stays where the person was (#1897).
+        var a = new FocusNode();
+        var b = new FocusNode();
+        var manager = new FocusManager(leavesViewAtRoot: false);
+        object first = "A", second = "B";
+        manager.Attach([new TraversalStop(first, Under(a)), new TraversalStop(second, Under(b))]);
+        manager.Focused(first);
+
+        manager.Traverse(forward: true).Should().Be(new FocusMove(second, false, true), "Tab reveals the stop it reaches");
+
+        b.RequestFocus();
+        manager.TakeRequest().Should().Be(new FocusMove(second, false, false), "a request lands where the stop is");
+
+        a.NextFocus();
+        manager.TakeRequest().Should().Be(new FocusMove(second, false, true), "NextFocus walks, as Tab does");
     }
 
     [Fact]
