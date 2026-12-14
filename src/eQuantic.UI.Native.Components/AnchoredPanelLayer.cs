@@ -9,6 +9,8 @@ namespace eQuantic.UI.Native.Components;
 /// where no control of it does: a hint's text, or a list's padding, whose press would otherwise reach what the panel stands
 /// over, a sheet's cell that points a reference into the formula. A control of the panel is a hit region registered at a
 /// position built under <paramref name="Panel"/>, and a region registered after <paramref name="AfterHit"/> stands over it.
-/// The cursor regions the page registered before the layer, up to <paramref name="FirstCursor"/>, are the ones it covers.
+/// The cursor, text, link, code and sheet regions registered before <paramref name="From"/> are what the panel covers: a
+/// field, a link, a code surface or a sheet of the panel's own is registered from it on, and takes the press and the
+/// pointer where it is, with or without a scrim, as the web's element does.
 /// </summary>
-internal readonly record struct AnchoredPanelLayer(Rect Bounds, Element Panel, int AfterHit, int FirstCursor);
+internal readonly record struct AnchoredPanelLayer(Rect Bounds, Element Panel, int AfterHit, RegionMark From);

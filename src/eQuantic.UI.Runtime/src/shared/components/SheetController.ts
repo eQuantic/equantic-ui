@@ -67,6 +67,7 @@ export class SheetController {
         this._pointFocus = CellRef.$zero();
         this._pointBand = null;
         this._pointing = false;
+        this._hintAtPress = false;
         this.now = () => $eq.time.dateTime.now();
         this._copy = null;
         this.fillSource = null;
@@ -136,6 +137,7 @@ export class SheetController {
     _pointFocus!: CellRef;
     _pointBand!: $SheetAxisValue | null;
     _pointing!: boolean;
+    _hintAtPress!: boolean;
     now!: () => DateTime;
     _copy!: SheetCopy | null;
     fillSource!: SheetRange | null;
@@ -831,7 +833,12 @@ export class SheetController {
         return this.assisted && (this.editMode === 'point' || !(this.pointSlot() == null));
     }
 
+    pressBegins() {
+        return this._hintAtPress = this.entryView === 'formulaBar' && this.entry.signatureHelp.isOpen;
+    }
+
     pointByPress(band: $SheetAxisValue | null, cell: CellRef, stretch: boolean) {
+        let resume = this._hintAtPress;
         if (this.editMode !== 'point' || this._pointSpan == null) {
             this.startPoint($eq.nullable.value(this.pointSlot()!), cell, cell, band);
         } else {
@@ -844,6 +851,7 @@ export class SheetController {
         }
         this._pointing = true;
         if (this.entryView === 'formulaBar') this.formulaBar.requestFocus();
+        if (resume) this.entry.signatureHelp.invoke();
     }
 
     cycleAnchor() {
@@ -1416,6 +1424,12 @@ export class SheetController {
     }
 
     handlePointer(phase: $PointerPhaseValue, position: Point, modifiers: number, clicks: number, kind: $PointerKindValue) {
+        let changed = this.pointerAt(phase, position, modifiers, clicks, kind);
+        if ((phase === 'up' || phase === 'cancel')) this._hintAtPress = false;
+        return changed;
+    }
+
+    pointerAt(phase: $PointerPhaseValue, position: Point, modifiers: number, clicks: number, kind: $PointerKindValue) {
         switch (phase) {
             case 'down':
                 {
