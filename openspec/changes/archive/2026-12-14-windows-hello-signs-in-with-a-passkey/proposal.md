@@ -15,7 +15,7 @@ Part of #1020 (D38, Passkeys on Windows). This change realizes `IPasskeys` in th
 - **`PasskeyJson`** reads the relying party's JSON into what the API asks, with the specification's defaults, and writes the `RegistrationResponseJSON` and `AuthenticationResponseJSON` back from what it answers.
   - The client data is written as a browser writes it, with `https://` and the relying party's id as its origin.
   - Options that name no relying party id are refused: there is no page whose domain stands in.
-- **The ceremony** runs on a thread of its own with the app's window as the prompt's owner, so the window keeps drawing. A process with no window gives the prompt the window in front, or the desktop, since the API refuses a ceremony with no owner. A cancelled token cancels the ceremony the API runs.
+- **The ceremony** runs on a thread of its own with the app's window as the prompt's owner, so the window keeps drawing. A process with no window gives the prompt the window in front, since the API refuses a ceremony with no owner, and never the desktop or the shell's window, over which the API ignores a cancellation. A cancelled token answers the caller at once, as a browser's promise rejects when its signal aborts, and asks the API to end its ceremony.
 - **The outcomes** keep their web meaning, read from the name the API gives its error: `NotAllowedError` is `Cancelled`, and `InvalidStateError` from a creation is `AlreadyRegistered`.
 
 ## Capabilities

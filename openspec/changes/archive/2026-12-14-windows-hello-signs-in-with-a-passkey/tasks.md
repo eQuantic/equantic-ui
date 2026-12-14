@@ -16,11 +16,12 @@
 - [x] 2.1 `WebAuthn`: the header transcribed, and `WindowsPasskeys` over it, registered in `WindowsCapabilities`. Verify: `WindowsPasskeysTests`, against the real API:
   - it is available;
   - bad options and an already cancelled token ask nothing of the person;
-  - a creation and a request whose prompt the system opened end `Cancelled` through the token, after it, not before.
+  - with `EQ_PERSON_PRESENT=1`, since the prompt is drawn on the screen of whoever runs the suite, a creation and a request whose prompt the system opened end `Cancelled` through the token, after it, not before, and the system then ends its call.
 
   A field added to the creation options' layout crashes the call (0xC0000005), so the test passes only on the header's layout
 - [x] 2.2 A person creates a passkey and signs with it, and the signature verifies with the key the creation returned: `APasskey_IsCreatedAndSignsTheRelyingPartysChallenge`, run with `EQ_PERSON_PRESENT=1` and answered at Windows Hello on 2026-12-14 (API version 9)
-- [x] 2.3 The prompt always has an owner, even in a process with no window: the API refuses a ceremony with none before it prompts, which the first run of 2.2 met. Verify: `ThePromptAlwaysHasAnOwner_EvenInAProcessWithNoWindow` fails without the fallback
+- [x] 2.3 The prompt's owner in a process with no window is the window in front: the API refuses a ceremony with none before it prompts, which the first run of 2.2 met. Never the desktop or the shell's window: over either the API ignored the cancellation and the prompt stayed on the screen. Verify: `ThePromptsOwner_IsTheAppsWindow_ElseTheWindowInFront_NeverTheDesktop`
+- [x] 2.4 A cancelled token answers the caller at once: a run of the whole suite waited eight hours on a creation whose cancellation the system logged and never ended. Verify: `ASystemThatNeverEndsTheCeremony_StillAnswersTheCancelledToken` times out without the immediate answer
 
 ## 3. Documentation
 

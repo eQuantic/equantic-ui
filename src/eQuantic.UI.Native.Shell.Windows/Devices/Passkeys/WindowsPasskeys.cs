@@ -9,10 +9,10 @@ namespace eQuantic.UI.Native.Shell.Windows;
 /// JSON goes in and comes back as it does on the web, read and written in one place (<see cref="PasskeyJson"/>).
 /// <para>
 /// The API blocks its caller until the person finishes, so each ceremony runs on a thread of its own, with the app's
-/// window as the prompt's owner, and the window's own thread keeps drawing. A cancelled token cancels the ceremony the
-/// API is running. The outcomes keep their web meaning, read from the name the API gives its error: a refusal or a
-/// lapse is <see cref="PasskeyOutcome.Cancelled"/>, a credential the relying party excluded is
-/// <see cref="PasskeyOutcome.AlreadyRegistered"/>.
+/// window as the prompt's owner, and the window's own thread keeps drawing. A cancelled token answers the caller at
+/// once and asks the API to end its ceremony. The outcomes keep their web meaning, read from the name the API gives
+/// its error: a refusal or a lapse is <see cref="PasskeyOutcome.Cancelled"/>, a credential the relying party excluded
+/// is <see cref="PasskeyOutcome.AlreadyRegistered"/>.
 /// </para>
 /// </summary>
 internal sealed unsafe class WindowsPasskeys : IPasskeys
@@ -50,7 +50,18 @@ internal sealed unsafe class WindowsPasskeys : IPasskeys
         _ => PasskeyOutcome.Failed,
     };
 
-    private ValueTask<PasskeyResult> Ceremony<T>(CancellationToken cancellationToken, T? request,
+    /// <summary>
+    /// The system's call of the last ceremony this instance started, which ends when the API returns: after the
+    /// person answers or after the API honours a cancellation, which can be later than the caller's answer.
+    /// </summary>
+    internal Task SystemCall { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
+    /// A ceremony, <paramref name="run"/> calling the API on a thread of its own. A cancelled token answers the caller
+    /// at once, as a browser's promise rejects when its signal aborts, and asks the API to end the ceremony: a system
+    /// that does not, or not yet, leaves that thread waiting, never the app.
+    /// </summary>
+    internal ValueTask<PasskeyResult> Ceremony<T>(CancellationToken cancellationToken, T? request,
         Func<T, IntPtr, Guid, PasskeyResult> run) where T : class
     {
         if (!IsAvailable) return new(new PasskeyResult(PasskeyOutcome.Unavailable, null));
@@ -60,29 +71,38 @@ internal sealed unsafe class WindowsPasskeys : IPasskeys
         var cancellation = CancellationId();
         var owner = _owner();
         var done = new TaskCompletionSource<PasskeyResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var called = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        SystemCall = called.Task;
         // The API runs the ceremony on the calling thread and blocks it until the person finishes: never the window's.
         var thread = new Thread(() =>
         {
             try
             {
-                done.SetResult(run(request, owner, cancellation));
+                // A token cancelled before the call would ask the API to cancel a ceremony it has not started yet.
+                if (!cancellationToken.IsCancellationRequested) done.TrySetResult(run(request, owner, cancellation));
             }
             catch (Exception error)
             {
-                done.SetException(error);
+                done.TrySetException(error);
+            }
+            finally
+            {
+                called.SetResult();
             }
         })
         {
             IsBackground = true,
             Name = "Passkey ceremony",
         };
-        var registration = cancellation == Guid.Empty
-            ? default
-            : cancellationToken.Register(() =>
+        var registration = cancellationToken.Register(() =>
+        {
+            if (cancellation != Guid.Empty)
             {
                 var id = cancellation;
                 _ = WebAuthn.WebAuthNCancelCurrentOperation(&id);
-            });
+            }
+            done.TrySetResult(new PasskeyResult(PasskeyOutcome.Cancelled, null));
+        });
         thread.Start();
         return new(Finish(done.Task, registration));
     }
@@ -252,22 +272,31 @@ internal sealed unsafe class WindowsPasskeys : IPasskeys
         }
     }
 
-    /// <summary>
-    /// The prompt's owner, never none, which the API refuses before it opens a prompt: the window in front when it is
-    /// this app's, as it is when a press starts the ceremony, or else one of this app's visible windows, or else, for a
-    /// process with no window of its own, the window in front or the desktop.
-    /// </summary>
+    /// <summary>The prompt's owner in this process now, by <see cref="OwnerOf"/>'s rule.</summary>
     internal static IntPtr OwnerWindow()
     {
         var process = (uint)Environment.ProcessId;
         var front = Win32.GetForegroundWindow();
-        if (front != IntPtr.Zero && Win32.GetWindowThreadProcessId(front, out var owner) != 0 && owner == process)
-            return front;
+        var frontIsOurs = front != IntPtr.Zero && Win32.GetWindowThreadProcessId(front, out var owner) != 0
+            && owner == process;
+        if (frontIsOurs) return front;
         var found = new FoundWindow { Process = process };
         _ = Win32.EnumWindows(&VisibleWindowOf, (nint)(&found));
-        if (found.Window != IntPtr.Zero) return found.Window;
-        return front != IntPtr.Zero ? front : Win32.GetDesktopWindow();
+        return OwnerOf(front, frontIsOurs, found.Window, Win32.GetShellWindow(), Win32.GetDesktopWindow());
     }
+
+    /// <summary>
+    /// The prompt's owner: the window in front when it is this app's, as it is when a press starts the ceremony, or
+    /// else one of this app's visible windows, or else, for a process with no window of its own, the window in front.
+    /// Never the <paramref name="shell"/>'s window or the <paramref name="desktop"/>: the API opens its prompt over
+    /// either and then ignores the cancellation, leaving the prompt on the screen (measured, #1020). With no other
+    /// window the owner is none, which the API refuses before it prompts.
+    /// </summary>
+    internal static IntPtr OwnerOf(IntPtr front, bool frontIsOurs, IntPtr ourVisible, IntPtr shell, IntPtr desktop) =>
+        frontIsOurs ? front
+        : ourVisible != IntPtr.Zero ? ourVisible
+        : front == shell || front == desktop ? IntPtr.Zero
+        : front;
 
     /// <summary>What <see cref="VisibleWindowOf"/> looks for and what it found.</summary>
     private struct FoundWindow

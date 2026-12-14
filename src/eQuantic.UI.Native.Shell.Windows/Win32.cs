@@ -383,6 +383,9 @@ internal static unsafe partial class Win32
     public static partial IntPtr GetForegroundWindow();
 
     [LibraryImport(User32)]
+    public static partial IntPtr GetShellWindow();
+
+    [LibraryImport(User32)]
     public static partial IntPtr GetDesktopWindow();
 
     [LibraryImport(User32)]

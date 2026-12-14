@@ -13,9 +13,10 @@ namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
 /// The platform's Web Authentication API, called for real (#1020): the system has it, options that are not the
-/// relying party's JSON and a token already cancelled ask nothing of the person, and a ceremony the system opened its
+/// relying party's JSON and a token already cancelled ask nothing of the person, and a cancelled token answers the
+/// caller even when the system never ends its call. With a person at the screen, a ceremony the system opened its
 /// prompt for ends as a cancellation when the token is cancelled, which also proves the API took every structure as
-/// written: a structure it could not read is refused before any prompt opens.
+/// written (a structure it could not read is refused before any prompt opens), and the system then ends its call.
 /// </summary>
 public class WindowsPasskeysTests(ITestOutputHelper output)
 {
@@ -51,10 +52,20 @@ public class WindowsPasskeysTests(ITestOutputHelper output)
         new WindowsPasskeys().IsAvailable.Should().BeTrue();
     }
 
-    [WindowsFact]
-    public void ThePromptAlwaysHasAnOwner_EvenInAProcessWithNoWindow() =>
-        // This test's process draws no window: the API refuses a ceremony with no owner before it prompts, as Failed.
-        WindowsPasskeys.OwnerWindow().Should().NotBe(IntPtr.Zero);
+    [Fact]
+    public void ThePromptsOwner_IsTheAppsWindow_ElseTheWindowInFront_NeverTheDesktop()
+    {
+        IntPtr front = 0x10, ours = 0x20, shell = 0x30, desktop = 0x40;
+
+        WindowsPasskeys.OwnerOf(front, frontIsOurs: true, ours, shell, desktop).Should().Be(front);
+        WindowsPasskeys.OwnerOf(front, frontIsOurs: false, ours, shell, desktop).Should().Be(ours);
+        // A process with no window of its own, as this test's: the API refuses a ceremony with no owner as Failed.
+        WindowsPasskeys.OwnerOf(front, frontIsOurs: false, IntPtr.Zero, shell, desktop).Should().Be(front);
+        // Over the desktop or the shell's window the API ignores the cancellation and its prompt stays on the screen.
+        WindowsPasskeys.OwnerOf(shell, frontIsOurs: false, IntPtr.Zero, shell, desktop).Should().Be(IntPtr.Zero);
+        WindowsPasskeys.OwnerOf(desktop, frontIsOurs: false, IntPtr.Zero, shell, desktop).Should().Be(IntPtr.Zero);
+        WindowsPasskeys.OwnerOf(IntPtr.Zero, frontIsOurs: false, IntPtr.Zero, shell, desktop).Should().Be(IntPtr.Zero);
+    }
 
     [WindowsFact]
     public async Task OptionsThatAreNotTheRelyingPartysJson_FailWithoutAPrompt()
@@ -76,11 +87,11 @@ public class WindowsPasskeysTests(ITestOutputHelper output)
         (await passkeys.AuthenticateAsync(Request, cancelled.Token)).Outcome.Should().Be(PasskeyOutcome.Cancelled);
     }
 
-    [WindowsFact]
+    [PersonAtWindowsFact]
     public async Task ACreationTheSystemPrompted_IsCancelledThroughTheToken() =>
         await CancelledAfterThePrompt(passkeys => token => passkeys.CreateAsync(Creation, token));
 
-    [WindowsFact]
+    [PersonAtWindowsFact]
     public async Task ARequestTheSystemPrompted_IsCancelledThroughTheToken() =>
         await CancelledAfterThePrompt(passkeys => token => passkeys.AuthenticateAsync(Request, token));
 
@@ -141,9 +152,41 @@ public class WindowsPasskeysTests(ITestOutputHelper output)
 
     private static byte[] RandomBytes(int count) => System.Security.Cryptography.RandomNumberGenerator.GetBytes(count);
 
+    /// <summary>
+    /// A system that never ends the ceremony it was asked to cancel, as Windows once did in this suite (its log has the
+    /// cancellation and no end): the caller still has its answer when the token is cancelled, and only the ceremony's
+    /// own thread waits for the system.
+    /// </summary>
+    [WindowsFact]
+    public async Task ASystemThatNeverEndsTheCeremony_StillAnswersTheCancelledToken()
+    {
+        var passkeys = new WindowsPasskeys(() => IntPtr.Zero);
+        using var calling = new ManualResetEventSlim();
+        using var released = new ManualResetEventSlim();
+        using var cancel = new CancellationTokenSource();
+        var pending = passkeys.Ceremony(cancel.Token, PasskeyJson.ReadRequest(Request), (_, _, _) =>
+        {
+            calling.Set();
+            released.Wait();
+            return new PasskeyResult(PasskeyOutcome.Succeeded, "{}");
+        }).AsTask();
+        calling.Wait(TimeSpan.FromSeconds(10)).Should().BeTrue("the ceremony's thread called the system");
+
+        await cancel.CancelAsync();
+
+        (await pending.WaitAsync(TimeSpan.FromSeconds(10))).Should().Be(new PasskeyResult(PasskeyOutcome.Cancelled, null));
+        passkeys.SystemCall.IsCompleted.Should().BeFalse("the system has not returned");
+        released.Set();
+        await passkeys.SystemCall.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    /// <summary>
+    /// The system's prompt on the screen for three seconds, its owner chosen by the app's own rule. It needs nobody to
+    /// answer it, and still waits for <c>EQ_PERSON_PRESENT=1</c>: it draws on the screen of whoever runs the suite.
+    /// </summary>
     private async Task CancelledAfterThePrompt(Func<WindowsPasskeys, Func<CancellationToken, ValueTask<PasskeyResult>>> ceremony)
     {
-        var passkeys = new WindowsPasskeys(Win32.GetForegroundWindow);
+        var passkeys = new WindowsPasskeys();
         using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(3));
         var clock = Stopwatch.StartNew();
 
@@ -153,5 +196,8 @@ public class WindowsPasskeysTests(ITestOutputHelper output)
         result.Should().Be(new PasskeyResult(PasskeyOutcome.Cancelled, null));
         clock.Elapsed.Should().BeGreaterThan(TimeSpan.FromSeconds(2.5),
             "the system held the ceremony open, its prompt up, until the token cancelled it");
+        var ended = await Task.WhenAny(passkeys.SystemCall, Task.Delay(TimeSpan.FromSeconds(30))) == passkeys.SystemCall;
+        output.WriteLine($"the system ended its call {clock.Elapsed.TotalSeconds:0.0}s in");
+        ended.Should().BeTrue("the system ends the ceremony it was asked to cancel, and its prompt closes");
     }
 }
