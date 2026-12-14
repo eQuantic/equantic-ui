@@ -15,7 +15,8 @@
 
 - [ ] 3.1 The generated stylesheet carries `eq-scale` and `eq-fade` beside `eq-slide-x`, under the same Reduce Motion rule
 - [ ] 3.2 The C# lowering and the runtime's twin write the effect's keyframe, the curve as `cubic-bezier()`, the phase as a negative delay and `Reverse` as `alternate`, pinned identical by the parity fixture
-- [ ] 3.3 Prove it in a browser: a sample's live dot pulses and its typing dots fade in turn, and `prefers-reduced-motion` stills them
+- [ ] 3.3 A pin on `Curve`'s shape (a struct of exactly four `float` control points) fails naming this design if it widens, and a parity test enumerates every `Curve` the vocabulary exposes by reflection (the presets and every `MotionSpec` preset's curve), parses the `cubic-bezier()` a loop on it lowers to, evaluates it with an independent CSS timing reference and compares it with `CurveSimulation` at sampled times within a tolerance, against a baseline of curves that may differ that may only shrink and starts empty
+- [ ] 3.4 Prove it in a browser: a sample's live dot pulses and its typing dots fade in turn, and `prefers-reduced-motion` stills them
 
 ## 4. Parity, samples and documentation
 

@@ -48,6 +48,17 @@ answers at the frame's time plus `phase` of the period.
   at 700 ms
 - **THEN** its opacity is `new CurveSimulation(0, 1, 400, Curve.Standard, AnimationRepeat.Reverse).X(0.8)`
 
+### Requirement: The web runs a loop on the same curve
+
+On the web a loop SHALL run on its curve's own control points, as `cubic-bezier(x1, y1, x2, y2)`, so that at every time
+the value it draws is the value `CurveSimulation` answers on Photon, for every curve the vocabulary exposes.
+
+#### Scenario: Every curve agrees on both targets
+
+- **WHEN** a loop is lowered on each `Curve` the vocabulary exposes, found by reflection, and the `cubic-bezier()` it
+  writes is evaluated at sampled times
+- **THEN** each value is within the tolerance of `CurveSimulation`'s at the same time, and no curve is outside it
+
 ### Requirement: Reduce Motion stills every loop
 
 With Reduce Motion on, a loop SHALL draw its child unmoved, unscaled and opaque, or not at all where `hideAtRest` is

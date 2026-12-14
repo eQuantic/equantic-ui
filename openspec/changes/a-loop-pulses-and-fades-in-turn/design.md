@@ -81,7 +81,31 @@ included, which is the value `CurveSimulation` gives for `Reverse`, so the two t
 A `Scale` wrapper scales about its own centre (`transform-origin` is centred by default). A `Fade` wrapper animates its
 own `opacity`, which composites its subtree as one group, as Photon's layer does.
 
-### 5. Reduce Motion, on every frame
+### 5. Every curve a loop takes is a cubic Bézier, by its type
+
+`cubic-bezier()` is exact only for a curve that is a cubic Bézier. One that is not, an elastic, a bounce, steps or a
+curve defined as a function, would run on the web as something else than Photon's `CurveSimulation`, and nothing would
+say so. Two answers were open: sample such a curve into keyframes (CSS `linear()` stops), or refuse it on a loop at
+build time. This design takes the refusal, and the type gives it: a loop's `curve:` is a `Curve`, and a `Curve` is a
+`readonly record struct` of four control points, so every value of it is a cubic Bézier and the web's timing is the
+same curve, not an approximation. A non-Bézier easing cannot reach a loop without a type of its own, which the
+parameter does not take, so the day one is added the compiler refuses it on a loop until a change decides how the web
+draws it (the sampled keyframes being the way open then). #1560's spring, friction and gravity are `Simulation`s, not
+`Curve`s, and do not reach a loop either.
+
+Two instruments hold it:
+
+- **A pin on the curve's shape.** A test reads `Curve` by reflection and fails if it is anything but a struct of exactly
+  four `float` control points, naming this decision, so a change that widens it meets the question here first.
+- **The web and Photon agree on every curve, enumerated.** A test finds every `Curve` the vocabulary exposes by
+  reflection (the `Curve` presets, and the curve of every `MotionSpec` preset), lowers a loop on it, parses the
+  `cubic-bezier()` the lowering wrote, evaluates it with the CSS timing-function definition (an independent reference
+  written in the test, solving x(s) = t in double precision), and compares it with `CurveSimulation`'s value at sampled
+  times within a tolerance. The curves that may differ are a baseline that may only shrink, and it starts empty. A real
+  browser measures the same samples once for the proof, through the Web Animations API (`currentTime` set, the
+  computed `transform` and `opacity` read).
+
+### 6. Reduce Motion, on every frame
 
 The web's generated rule (`.eq-loop { animation: none; }`, and `visibility: hidden` for `eq-loop-rest-hidden`) applies
 to the new keyframes with no change, and the browser applies a media query the moment it changes. Photon reads
@@ -89,6 +113,9 @@ to the new keyframes with no change, and the browser applies a media query the m
 1, or nothing where `hideAtRest:` asks. A pulse ring is `hideAtRest: true`, so Reduce Motion shows the dot alone.
 
 ## Rejected
+
+- **Sampled keyframes for every curve.** Exact sampling needs as many stops as the curve has bends, and every curve a
+  loop takes is a Bézier that `cubic-bezier()` draws exactly. It stays the way open for a non-Bézier easing.
 
 - **A `Pulse` effect.** A product of effects, where composition already gives every pair.
 - **An `Interval`.** A window squeezes a child's motion and stills it for the rest of the period, which no case asks
