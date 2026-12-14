@@ -1088,10 +1088,10 @@ public sealed class CodeEditor : StatefulComponent
         var row = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
         row.Add(new Box(new BoxStyle { Width = 168 }, new TextEntry(_findText,
             value => SetState(() => _findText = value),
-            placeholder: SdkStrings.Find,
             label: SdkStrings.Find,
-            autofocus: true,
-            onSubmit: () => Step(true))));
+            placeholder: SdkStrings.Find,
+            onSubmit: () => Step(true),
+            autofocus: true)));
         row.Add(new Text(matches.Count == 0 ? (_findText.Length == 0 ? "" : "0") : $"{index}/{matches.Count}",
             TypeRole.LabelSmall, theme.TextMuted, maxLines: 1)
         {

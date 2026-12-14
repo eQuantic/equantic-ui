@@ -240,19 +240,19 @@ public sealed class TextInput : StatefulComponent
             Value = value;
             OnChanged?.Invoke(value);
         },
-            placeholder: Placeholder,
             label: named ? AccessibleName(SemanticLabel!) : null,
-            kind: Kind,
-            formatter: Formatter,
-            invalid: hasError,
+            placeholder: Placeholder,
             disabled: Disabled,
             obscure: Obscure,
-            autofocus: Autofocus,
+            invalid: hasError,
             onFocusChanged: focused =>
             {
                 SetState(() => _focused = focused);
                 OnFocusChanged?.Invoke(focused);
-            }), 1));
+            },
+            kind: Kind,
+            formatter: Formatter,
+            autofocus: Autofocus), 1));
         if (Suffix is { Length: > 0 } suffix) row.Add(Affix(suffix, theme));
         if (Trailing is { } trailing)
         {

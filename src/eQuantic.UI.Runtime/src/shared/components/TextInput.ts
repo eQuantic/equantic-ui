@@ -114,14 +114,13 @@ export class TextInput extends StatefulComponent {
         }
         let prefix: any; 
         if ((($0) => (($0 != null && $0.length > 0) && (prefix = $0, true)))(this.prefix)) row.add(TextInput.affix(prefix, theme));
-        let $n2: any; let $n3: any; let $n4: any; let $n5: any; let $n6: any; let $n7: any; let $n8: any; let $n9: any; let $n10: any; let $n11: any; 
-        row.add(new Flexible(new TextEntry(($n2 = this.value, $n3 = this.onChanged == null ? null : (value: string) => {
+        row.add(new Flexible(new TextEntry(this.value, this.onChanged == null ? null : (value: string) => {
             this.value = value;
             this.onChanged?.(value);
-        }, $n4 = this.placeholder, $n5 = named ? this.accessibleName(this.semanticLabel!) : null, $n6 = this.kind, $n7 = this.formatter, $n8 = hasError, $n9 = this.disabled, $n10 = this.obscure, $n11 = this.autofocus, $n2), $n3, $n5, $n4, $n9, $n10, null, $n8, null, (focused: boolean) => {
+        }, named ? this.accessibleName(this.semanticLabel!) : null, this.placeholder, this.disabled, this.obscure, null, hasError, null, (focused: boolean) => {
             this.setState(() => this._focused = focused);
             this.onFocusChanged?.(focused);
-        }, $n6, $n7, 'bodyL', $n11), 1));
+        }, this.kind, this.formatter, 'bodyL', this.autofocus), 1));
         let suffix: any; 
         if ((($0) => (($0 != null && $0.length > 0) && (suffix = $0, true)))(this.suffix)) row.add(TextInput.affix(suffix, theme));
         let trailing: any; 
