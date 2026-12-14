@@ -1,4 +1,21 @@
-import { $CodeCompletionTriggerValue, $eq, CancellationToken, CancellationTokenSource, CodeChange, CodeChoiceProvider, CodeCompletionAnswer, CodeCompletionContext, CodeCompletionItem, CodeCompletionList, CodeCompletionMatch, CodeCompletionOffer, CodeCompletionRequest, CodeDocument, CodeEdit, CodeEditorController, CodeFuzzyMatch, CodePosition, CodeRange, ProviderRequest, UiThread } from "../runtime-exports";
+import { $CodeCompletionTriggerValue, $eq, CancellationToken, CancellationTokenSource } from "../runtime-exports";
+import { CodeChange } from "./CodeChange";
+import { CodeChoiceProvider } from "./CodeChoiceProvider";
+import { CodeCompletionAnswer } from "./CodeCompletionAnswer";
+import { CodeCompletionContext } from "./CodeCompletionContext";
+import { CodeCompletionItem } from "./CodeCompletionItem";
+import { CodeCompletionList } from "./CodeCompletionList";
+import { CodeCompletionMatch } from "./CodeCompletionMatch";
+import { CodeCompletionOffer } from "./CodeCompletionOffer";
+import { CodeCompletionRequest } from "./CodeCompletionRequest";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEdit } from "./CodeEdit";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeFuzzyMatch } from "./CodeFuzzyMatch";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
+import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
+import { UiThread$run } from "./UiThread$run";
 
 export class CodeCompletion {
     constructor(editor: CodeEditorController) {
@@ -155,7 +172,7 @@ export class CodeCompletion {
                 failure = error;
             }
         }
-        UiThread.run(() => {
+        UiThread$run(() => {
             if (!(failure == null)) this.failed?.(failure);
             this.deliver(request, new CodeCompletionAnswer(request.provider, request.word, asked, list));
         });
@@ -344,13 +361,22 @@ export class CodeCompletion {
         let caret = this._editor.caret;
         let snippet: any; 
         if ((snippet = offer.item.snippet) != null && range.start.line === caret.line && range.end.line === caret.line) return this._editor.insertSnippetAround(snippet, caret.column - range.start.column | 0, range.end.column - caret.column | 0);
-        if (this._editor.hasOtherCarets && range.start.line === caret.line && range.end.line === caret.line) return this._editor.replaceAroundEveryCaret(caret.column - range.start.column | 0, range.end.column - caret.column | 0, text);
+        if (this._editor.hasOtherCarets && range.start.line === caret.line && range.end.line === caret.line) {
+            let replaced = this._editor.replaceAroundEveryCaret(caret.column - range.start.column | 0, range.end.column - caret.column | 0, text);
+            if (replaced) this.written(text);
+            return replaced;
+        }
         if (this._editor.document.textIn(range) === text) {
             this._editor.selection = new CodeRange(range.end);
             return true;
         }
         this._editor.apply(range, text);
+        this.written(text);
         return true;
+    }
+
+    written(text: string) {
+        if (text.length > 0) this._editor.signatureHelp.typed(text[text.length - 1 | 0]);
     }
 
     acceptsOn(typed: string) {
@@ -385,7 +411,7 @@ export class CodeCompletion {
     }
 
     cancel(source: CancellationTokenSource | null) {
-        return ProviderRequest.cancel(source, this.failed);
+        return ProviderRequest$cancel(source, this.failed);
     }
 
     resolveSelected() {
@@ -405,11 +431,11 @@ export class CodeCompletion {
             if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
                 return;
             } else {
-                UiThread.run(() => this.failed?.(error));
+                UiThread$run(() => this.failed?.(error));
                 return;
             }
         }
-        UiThread.run(() => {
+        UiThread$run(() => {
             if (!this._active || (resolved === offer.item)) return;
             offer.item = resolved;
             let at = $eq.collections.indexOf(this._shown, offer, 'item');

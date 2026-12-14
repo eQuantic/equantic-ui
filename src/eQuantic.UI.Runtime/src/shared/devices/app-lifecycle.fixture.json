@@ -1,0 +1,91 @@
+{
+  "detached": {
+    "detached": [],
+    "resumed": [
+      "resumed"
+    ],
+    "inactive": [
+      "inactive"
+    ],
+    "hidden": [
+      "hidden"
+    ],
+    "paused": [
+      "paused"
+    ]
+  },
+  "resumed": {
+    "detached": [
+      "inactive",
+      "hidden",
+      "paused",
+      "detached"
+    ],
+    "resumed": [],
+    "inactive": [
+      "inactive"
+    ],
+    "hidden": [
+      "inactive",
+      "hidden"
+    ],
+    "paused": [
+      "inactive",
+      "hidden",
+      "paused"
+    ]
+  },
+  "inactive": {
+    "detached": [
+      "hidden",
+      "paused",
+      "detached"
+    ],
+    "resumed": [
+      "resumed"
+    ],
+    "inactive": [],
+    "hidden": [
+      "hidden"
+    ],
+    "paused": [
+      "hidden",
+      "paused"
+    ]
+  },
+  "hidden": {
+    "detached": [
+      "paused",
+      "detached"
+    ],
+    "resumed": [
+      "inactive",
+      "resumed"
+    ],
+    "inactive": [
+      "inactive"
+    ],
+    "hidden": [],
+    "paused": [
+      "paused"
+    ]
+  },
+  "paused": {
+    "detached": [
+      "detached"
+    ],
+    "resumed": [
+      "hidden",
+      "inactive",
+      "resumed"
+    ],
+    "inactive": [
+      "hidden",
+      "inactive"
+    ],
+    "hidden": [
+      "hidden"
+    ],
+    "paused": []
+  }
+}

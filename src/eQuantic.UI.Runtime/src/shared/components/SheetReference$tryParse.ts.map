@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SheetReference$tryParse.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Sheet/Document/SheetReference.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAmBI;IAAA;IAAA;QAEI;QACA;QACA,0BAAyB;QACzB;QACA;QACA;QAEA;YAEI;YAAA,iHAAiE;YACjE;YACA;;QAGJ;QAAA;YAEI,wFAA0D;YAC1D;YACA;;QAEJ;QAAA;YAEI,mCAAmC;YACnC;YACA;;QAEJ;QAAA;YAEI,mCAAmC;YACnC;YACA;;QAEJ;KAlCJ;IAAA"
+}

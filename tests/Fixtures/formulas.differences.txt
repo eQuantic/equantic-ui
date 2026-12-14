@@ -1,0 +1,9 @@
+# The fixture's cases whose value is not yet Excel's (#989), each with its id and the reason, one to a line.
+# This list may only shrink: FormulaExcelAgreementTests fails on a difference that is not here and on a line
+# whose case agrees now. EQ_UPDATE_FORMULA_DIFFERENCES=1 removes those; a new line is written by hand, with its reason.
+dates.serial	DATE is tier 3, delivered by 7f (#2212): tier 1 answers #NAME? for it
+dates.add	DATE is tier 3, delivered by 7f (#2212): tier 1 answers #NAME? for it
+dates.sub	DATE is tier 3, delivered by 7f (#2212): tier 1 answers #NAME? for it
+dates.concat	DATE is tier 3, delivered by 7f (#2212): tier 1 answers #NAME? for it
+dates.leap	DATE is tier 3, delivered by 7f (#2212): tier 1 answers #NAME? for it
+dates.rollover	DATE is tier 3, delivered by 7f (#2212): tier 1 answers #NAME? for it

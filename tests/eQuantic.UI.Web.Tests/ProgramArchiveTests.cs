@@ -321,9 +321,15 @@ public class ProgramArchiveTests
         {
             var file = File.ReadAllText(Path.Combine(root, "src", project));
             file.Should().Contain("../Shared/EmbeddedBun.targets");
-            file.Should().Contain("<RunProgram Program=\"$(_BunPath)\"").And.NotContain("&quot;$(_BunPath)&quot;",
+            file.Should().NotContain("&quot;$(_BunPath)&quot;",
                 "the user's cache is a path a shell would read: `$b` in an XDG_CACHE_HOME was expanded before bun was found");
         }
+        // The runtime's tests start the bun themselves, and the Server hands it to eqc, which builds the runtime's set and
+        // starts it with a list of arguments, never a shell (#2196).
+        File.ReadAllText(Path.Combine(root, "src", "eQuantic.UI.Runtime", "eQuantic.UI.Runtime.csproj"))
+            .Should().Contain("<RunProgram Program=\"$(_BunPath)\"");
+        File.ReadAllText(Path.Combine(root, "src", "eQuantic.UI.Server", "eQuantic.UI.Server.csproj"))
+            .Should().Contain("Option=\"--bun\" Value=\"$(_BunPath)\"");
         File.ReadAllText(Path.Combine(root, "src", "eQuantic.UI.Sdk", "Sdk", "Sdk.targets")).Should().Contain("<UnpackProgram ");
     }
 }

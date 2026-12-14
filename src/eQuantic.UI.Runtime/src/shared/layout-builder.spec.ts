@@ -8,9 +8,10 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
-import { Column, LayoutBuilder, Pressable, Row, Text } from './vocabulary';
+import { Column, Pressable, Row, Text } from './vocabulary';
+import { LayoutBuilder } from './layout-builder-node';
 import type { BoxConstraints } from './value-types';
-import type { Element as Position } from './runtime-exports';
+import type { Element as Position } from './components/Element';
 import { commitLayoutBuilders, declareLayoutBuilder } from './layout-builders';
 import type { VisualNodeValue } from './nodes';
 

@@ -1,4 +1,5 @@
-import { $eq, Box, BoxStyle, BuildContext, ContentStyle, Crumb, Icon, IconGlyph, Link, NavigationTheme, Row, StatelessComponent, Text, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, ContentStyle, Icon, IconGlyph, Link, NavigationTheme, Row, StatelessComponent, Text, VisualNode } from "../runtime-exports";
+import { Crumb } from "./Crumb";
 
 export class Breadcrumb extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Breadcrumb';

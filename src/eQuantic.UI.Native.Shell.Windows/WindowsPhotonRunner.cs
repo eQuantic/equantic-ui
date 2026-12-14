@@ -66,6 +66,8 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
             options.Chrome, options.Resizable, options.MinWidth, options.MinHeight, options.SmoothScroll)
         {
             OnCopyData = text => relay.Offer(text),
+            // The same relay the container hands a component as IAppLifecycle (#1566).
+            Lifecycle = WindowsAppLifecycle.Relay,
         };
         // The concrete controller only — an app that registered its own IThemeController has
         // taken over the switch, and this attach quietly steps aside.

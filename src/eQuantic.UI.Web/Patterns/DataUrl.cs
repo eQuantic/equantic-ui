@@ -5,7 +5,7 @@ namespace eQuantic.UI.Web;
 /// <summary>
 /// How a tile's image is written into a <c>background-image</c> layer (#1937), by ONE explicit table
 /// that the runtime's twin transcribes character for character (<c>dataUrlText</c> and
-/// <c>cssUrl</c> in lowering.ts), so the server and the browser hash the same declaration to the same
+/// <c>cssUrl</c> in tile-artwork.ts), so the server and the browser hash the same declaration to the same
 /// atomic class.
 /// <para>
 /// Neither language's own escaping can be the shared rule: .NET's <c>Uri.EscapeDataString</c> escapes

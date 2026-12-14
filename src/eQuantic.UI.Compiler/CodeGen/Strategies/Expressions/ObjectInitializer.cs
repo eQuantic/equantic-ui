@@ -224,9 +224,8 @@ internal static class ObjectInitializer
     /// writes (declared in the source, or in a namespace it transpiles whole), or a vocabulary node's.</summary>
     private static bool TwinCarries(INamedTypeSymbol type)
     {
-        var ns = type.ContainingNamespace?.ToDisplayString() ?? "";
         return type.Locations.Any(location => location.IsInSource)
-            || Services.RuntimeProvidedTypeScanner.IsTranspiledNamespace(ns)
-            || Services.RuntimeProvidedTypeScanner.IsVocabularyNamespace(ns);
+            || type.IsTranspiledRuntime()
+            || type.IsVocabulary();
     }
 }

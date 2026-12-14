@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SortWords$fill.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Sorting/SortWords.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAkBI;IAEI;IACA;IACA;QAEI;QACA;QACA;YAEI;YACA;YACA;;QAEJ;QACA;;IAEJ"
+}

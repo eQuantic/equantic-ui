@@ -15,7 +15,7 @@ import type { GestureRecognizer } from './components/GestureRecognizer';
 import { ArenaProbe } from './__fixtures__/ArenaProbe';
 import { ArenaMember } from './__fixtures__/ArenaMember';
 import { HoldThenDrag } from './__fixtures__/HoldThenDrag';
-import { FactoryTypeChange } from './__fixtures__/FactoryTypeChange';
+import { FactoryTypeChange$run } from './__fixtures__/FactoryTypeChange$run';
 import { Point, PointerEvent } from './value-types';
 import type { PointerPhaseValue } from './enums.generated';
 
@@ -199,6 +199,6 @@ describe('a place whose factory changes type', () => {
   // was marked with: eqc marks GestureRecognizerFactoryWithHandlers<ArenaProbe> and <HoldThenDrag>, here and in an
   // app, which reads the framework from metadata (AGestureRecognizerOfTheAppsOwnTests).
   it('makes a new recognizer, and never hands the old one to the new initialize', () => {
-    expect(FactoryTypeChange.run()).toEqual(['probe.create', 'probe.initialize', 'drag.create', 'drag.initialize its own', 'made new']);
+    expect(FactoryTypeChange$run()).toEqual(['probe.create', 'probe.initialize', 'drag.create', 'drag.initialize its own', 'made new']);
   });
 });

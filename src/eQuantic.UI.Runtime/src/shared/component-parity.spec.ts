@@ -21,6 +21,7 @@ import { lowerVisualNode } from './lowering';
 import { measurePhotonText, setPhotonTheme } from './photon-context';
 import type { HtmlNode } from '../core/types';
 import { TAKES_KEY_FIRST } from '../dom/shortcuts';
+import { VisualNodeComponent } from './visual-node-component';
 import {
   AdaptiveNode,
   Anchored,
@@ -29,10 +30,6 @@ import {
   Column,
   ContextTarget,
   Directionality,
-  Listener,
-  RawGestureDetector,
-  Sortable,
-  SortableItem,
   Draggable,
   Drawing,
   DropTarget,
@@ -55,6 +52,7 @@ import {
   OpacityMask,
   OpacityStop,
   MergeSemantics,
+  Semantics,
   ExcludeSemantics,
   VisualNode,
   Overlay,
@@ -71,16 +69,20 @@ import {
   Spacer,
   Stack,
   StyleDiff,
-  TableViewCell,
   Text,
   TextEntry,
   TextRun,
+  Theme,
   TransitionSpec,
   VectorDrawing,
   VectorPaint,
   VectorShape,
 } from './vocabulary';
-import { Color, ColorToken, EdgeInsets, Point, SizeValue, SortAnnouncements, StyleChannels, TableRange, Transform2D } from './value-types';
+import { Listener } from './listener-node';
+import { RawGestureDetector } from './raw-gesture-detector-node';
+import { Sortable, SortableItem } from './sortable-nodes';
+import { TableViewCell } from './table-nodes';
+import { Color, ColorToken, EdgeInsets, FontFamily, Point, SizeValue, SortAnnouncements, StyleChannels, TableRange, Transform2D, type AppTheme } from './value-types';
 import { Accordion } from './components/Accordion';
 import { AccordionItem } from './components/AccordionItem';
 import { ContextMenu } from './components/ContextMenu';
@@ -154,7 +156,12 @@ setPhotonTheme(photonTheme);
 installCulture('en-US', 'en-US', {}, calendarFormat(calendarNames['en-US']));
 
 const lower = (node: unknown): HtmlNode =>
-  lowerVisualNode(node as never, {
+  // A bridge renders itself, in its own theme, as the C# `VisualNodeComponent.Render` does (review of #2315).
+  node instanceof VisualNodeComponent
+    ? node.render()
+    : node instanceof InDocument
+      ? node.render()
+      : lowerVisualNode(node as never, {
     textPrimary: photonTheme.textPrimary,
     // The runtime's own measurer, as every page's context carries it: a spreadsheet sizes its row
     // numbers with it (happy-dom has no canvas, so it answers 0 and the column keeps its floor).
@@ -168,6 +175,20 @@ const lower = (node: unknown): HtmlNode =>
  * same way. A component with no presses is one frame.
  */
 /** A sheet whose B2 is being edited from its value, with part of the entry selected (C# twin: Editing). */
+/** The C# `NamedNothing`: a name box given the keyboard, B0 typed into it and Enter pressed. */
+function namedNothing(): SheetController {
+  const sheet = new SheetController(30, 6);
+  const box = sheet.nameBox as unknown as {
+    focusChanged(focused: boolean): void;
+    handleText(text: string): boolean;
+    handleKey(key: string, modifiers: number, convention: string, clipboard: unknown): boolean;
+  };
+  box.focusChanged(true);
+  box.handleText('B0');
+  box.handleKey('Enter', 0, 'standard', null);
+  return sheet;
+}
+
 function editing(): SheetController {
   const sheet = new SheetController(30, 6);
   sheet.document.setCell(new CellRef(1, 1), 'Budget');
@@ -823,6 +844,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'two-calendars': still(column(8, new Calendar(dateOnly(2026, 7, 17)), new Calendar(dateOnly(2026, 7, 17)))),
     'formula-bar': still(new FormulaBar(editing())),
     'name-box': still(new NameBox(editing())),
+    'name-box-invalid': still(new NameBox(namedNothing())),
     'status-bar': still(new StatusBar(summing())),
     'status-bar-general': still(new StatusBar(summing('123456789012', '1', '2'))),
     'status-bar-small': still(new StatusBar(summing('0.0000000001', '-0.0000000003', 'text'))),
@@ -952,6 +974,29 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         false,
         new Pressable(new Box(new BoxStyle({ width: 22, height: 22 })), () => {}, { role: 'checkbox', selected: true }),
         new LabelPart(new Text('I accept', 'bodyM', photonTheme.textPrimary)),
+      ),
+    ),
+    'part-named-by-its-author': still(
+      line(
+        false,
+        new Semantics(
+          line(false, new Icon(IconGlyph.fromIcons('mail')), new Box(new BoxStyle({ width: 8, height: 8 }))),
+          { label: 'Inbox' },
+        ),
+        new Text('Shown', 'bodyM', photonTheme.textPrimary),
+      ),
+    ),
+    'part-with-no-name': still(new Semantics(new Text('Draft', 'bodyM', photonTheme.textPrimary))),
+    'merge-a-named-part': still(
+      new MergeSemantics(
+        line(
+          false,
+          new Semantics(
+            line(false, new Icon(IconGlyph.fromIcons('warning')), new Box(new BoxStyle({ width: 8, height: 8 }))),
+            { label: 'Warning' },
+          ),
+          new Text('Disk almost full', 'bodyM', photonTheme.textPrimary),
+        ),
       ),
     ),
     'sortable-column': still(
@@ -1151,6 +1196,48 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     // A subtree that reads right to left (C# twin, #1568).
     'directionality-rtl': still(new Directionality('rightToLeft', startAndEnd())),
     'directionality-ltr': still(new Directionality('leftToRight', startAndEnd())),
+    // A section that names its own faces (C# twin, #2300).
+    'theme-faces-differ': still(new Theme(section(), facedLines())),
+    'theme-faces-equal': still(new Theme({ ...photonTheme, textFamily: undefined, monoFamily: undefined } as AppTheme, facedLines())),
+    'theme-faces-nested': still(
+      new Theme(
+        section(),
+        new Theme(
+          { ...photonTheme, textFamily: new FontFamily('Newsreader'), monoFamily: new FontFamily('Victor Mono') } as AppTheme,
+          new Text('Pricing', 'bodyM', photonTheme.textPrimary),
+        ),
+      ),
+    ),
+    'theme-faces-mono-child': still(new Theme(section(), new Text('let x = 1;', 'bodyM', photonTheme.textPrimary, null, null, true))),
+    // Bridges drawn in a theme of their own (C# twin: `BridgeCases`, review of #2315).
+    'bridge-faces-differ': still(
+      new VisualNodeComponent(facedLines() as never, { ...photonTheme, monoFamily: new FontFamily('Victor Mono') } as AppTheme),
+    ),
+    'bridge-faces-equal': still(new VisualNodeComponent(facedLines() as never, { ...photonTheme } as AppTheme)),
+    'bridge-themeless-in-a-faced-document': still(
+      new InDocument(facedDocument(), new VisualNodeComponent(new Theme(facedDocument(), facedLines()) as never)),
+    ),
+    'bridge-styled-list': still(
+      new VisualNodeComponent(
+        new List([new ListItem(VisualNode.fromString('Inbox'))], true, new ListTheme({ itemHeight: 61 })) as never,
+        { ...photonTheme, monoFamily: new FontFamily('Victor Mono') } as AppTheme,
+      ),
+    ),
+    // Sections on different elements (C# twin, #2300).
+    'theme-faces-nested-apart': still(
+      new Theme(
+        section(),
+        column(
+          8,
+          new Theme(
+            { ...photonTheme, textFamily: undefined, monoFamily: undefined } as AppTheme,
+            column(8, new Text('inside', 'bodyM', photonTheme.textPrimary)),
+          ),
+          new Text('after', 'bodyM', photonTheme.textPrimary),
+          new Theme(section(), new Text('again', 'bodyM', photonTheme.textPrimary)),
+        ),
+      ),
+    ),
     'shifted-centre': still(
       new Stack()
         .with(new Box(new BoxStyle({ width: 200, height: 100 })))
@@ -1174,6 +1261,41 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ),
     ),
   };
+}
+
+/** A bridge rendered in a document of another theme (C# twin: `Bridged`'s `document`), the page's put back after it. */
+class InDocument {
+  constructor(
+    readonly document: AppTheme,
+    readonly bridge: VisualNodeComponent,
+  ) {}
+
+  render(): HtmlNode {
+    setPhotonTheme(this.document);
+    try {
+      return this.bridge.render();
+    } finally {
+      setPhotonTheme(photonTheme);
+    }
+  }
+}
+
+/** A document whose text face is its own (C# twin: `FacedDocument`). */
+function facedDocument(): AppTheme {
+  return { ...photonTheme, textFamily: new FontFamily('Atkinson Hyperlegible Next') } as AppTheme;
+}
+
+/** The section the face cases place, Photon's theme with its own faces (C# twin: `SubtreeFacesTheme.Section`). */
+function section(): AppTheme {
+  return { ...photonTheme, textFamily: new FontFamily('Fraunces'), monoFamily: new FontFamily('Victor Mono') } as AppTheme;
+}
+
+/** A paragraph and a line of code (C# twin: `FacedLines`). */
+function facedLines(): Column {
+  const lines = new Column(8);
+  lines.add(new Text('Pricing', 'bodyM', photonTheme.textPrimary) as never);
+  lines.add(new Text('let x = 1;', 'bodyM', photonTheme.textPrimary, null, null, true) as never);
+  return lines;
 }
 
 /** The stack of the directionality cases (C# twin: `StartAndEnd`). */
@@ -1327,9 +1449,11 @@ function canonical(node: HtmlNode): unknown {
   const result: Record<string, unknown> = { tag: node.tag };
   // A code surface's door is keyed by the surface's position id (#1012, #1454), so the reconciler
   // keeps the one element the keyboard is in whatever carets and notes stand around it: an id, like
-  // the surface's own data-eq-code above, that only the client has. The server writes none.
-  const idKeyedDoor = node.tag === 'textarea' && node.attributes?.['class'] === 'eq-code-input'
-    && typeof node.key === 'string' && node.key.endsWith('/input');
+  // the surface's own data-eq-code above, that only the client has. The server writes none. Its
+  // description twin is keyed beside it for the same reason (#1078).
+  const idKeyedDoor = typeof node.key === 'string'
+    && ((node.tag === 'textarea' && node.attributes?.['class'] === 'eq-code-input' && node.key.endsWith('/input'))
+      || (node.tag === 'span' && node.attributes?.['class'] === 'eq-desc' && node.key.endsWith('/description')));
   if (node.key !== undefined && node.key !== null && !idKeyedDoor) result.key = node.key;
   if (node.textContent !== undefined && node.textContent !== null) result.text = node.textContent;
   result.attrs = attrs;

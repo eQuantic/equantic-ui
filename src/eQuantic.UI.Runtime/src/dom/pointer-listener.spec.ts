@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { photonTheme } from '../shared/design-system.generated';
 import { setPhotonTheme } from '../shared/photon-context';
-import { Box, BoxStyle, Listener } from '../shared/vocabulary';
+import { Box, BoxStyle } from '../shared/vocabulary';
+import { Listener } from '../shared/listener-node';
 import type { PointerEvent as HeardPointer } from '../shared/value-types';
 import { installPointerListener, isSolid, resetPointerListener } from './pointer-listener';
 

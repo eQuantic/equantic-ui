@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Flexible, Row, Spacer, Text } from '../index';
-import { UI } from './components/UI';
+import { UI$flexible } from './components/UI$flexible';
+import { UI$spacer } from './components/UI$spacer';
 import { photonTheme } from './design-system.generated';
 import { lowerVisualNode } from './lowering';
 import type { LoweringContext } from './lowering';
@@ -26,7 +27,7 @@ function styleOf(flexible: Flexible): string {
 
 describe('a Flexible of weight zero (C# cross-pin)', () => {
   it('is written as zero and keeps its basis', () => {
-    expect(styleOf(UI.flexible(new Text('t'), 0, 540))).toContain('flex: 0 1 540px');
+    expect(styleOf(UI$flexible(new Text('t'), 0, 540))).toContain('flex: 0 1 540px');
     expect(styleOf(new Flexible(new Text('t'), 0, 540, 0))).toContain('flex: 0 0 540px');
   });
 
@@ -49,7 +50,7 @@ describe('the Flexible twin refuses what the C# refuses', () => {
     const doors: (() => Flexible)[] = [
       () => new Flexible(new Text('t'), -1),
       () => new Flexible(new Text('t'), 1, 0, 1, { flex: -1 }),
-      () => UI.flexible(new Text('t'), -1),
+      () => UI$flexible(new Text('t'), -1),
       () => new Flexible(new Text('t'), 1, -20),
       () => new Flexible(new Text('t'), 1, 0, 1, { basis: -20 }),
       () => new Flexible(new Text('t'), 1, 0, -2),
@@ -83,7 +84,7 @@ describe('the Spacer twin refuses a weight below one (C# cross-pin: SpacerWeight
       () => new Spacer(0),
       () => new Spacer(-3),
       () => new Spacer(0.5),
-      () => UI.spacer(0),
+      () => UI$spacer(0),
       () => new Spacer(1, { flex: 0 }),
     ];
     for (const door of doors) expect(door).toThrow(RangeError);

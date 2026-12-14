@@ -20,6 +20,23 @@ if (args is ["compose-map", var bundleMap, "--names-from", var namesFrom])
     }
 }
 
+// The Server's build writes the runtime's set, which the page loads one module at a time (#2196): the core, the dev
+// runtime and the modules the core does not carry, in one bun build, with the manifest eqc imports by.
+if (args is ["runtime-set", .. var setArguments])
+{
+    try
+    {
+        new RuntimeSetBuild(RuntimeSetOptions.FromArguments(setArguments)).Run();
+        return 0;
+    }
+    catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException
+        or InvalidOperationException or System.Text.Json.JsonException or FormatException)
+    {
+        Console.Error.WriteLine($"eqc: the runtime's set could not be built: {ex.Message}");
+        return 1;
+    }
+}
+
 // The SDK hands its arguments in a file, `@<file>`, one a line, so no shell reads a path or a name
 // on its way here (#836). A run by hand may still write them out.
 IReadOnlyList<string> arguments;
@@ -35,6 +52,7 @@ catch (Exception ex) when (ex is ArgumentException or IOException or Unauthorize
     Console.Error.WriteLine("Usage: eqc <source-dir>[;<source-dir>...] <output-dir> [--refs <file>] [--projects <file> --project-assets <file>] [--assembly-name <name>] [--ref-sources <file>] [--generated <dir>] [--bun <path>] [--source-maps full|external|none] [--serve]");
     Console.Error.WriteLine("       eqc @<file>, the same arguments one a line");
     Console.Error.WriteLine("       eqc compose-map <map> --names-from <dir>");
+    Console.Error.WriteLine("       eqc runtime-set --bun <path> --runtime-source <dir> --boot <file> --boot-dev <file> --modules <file> --output <dir> --scratch <dir> --names-from <dir>");
     return 1;
 }
 

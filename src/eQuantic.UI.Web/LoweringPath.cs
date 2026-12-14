@@ -4,7 +4,7 @@ namespace eQuantic.UI.Web;
 
 /// <summary>
 /// A node's place in the tree as both producers spell it: the browser's lowering threads it through every node
-/// (<c>lowering.ts</c>, its <c>path</c>), and the server's follows the same steps (<see cref="WebLoweringVisitor"/>).
+/// (<c>lowering/walk.ts</c>, its <c>path</c>), and the server's follows the same steps (<see cref="WebLoweringVisitor"/>).
 /// Each container names the step to each child by one of these segments, the same one on both sides, so what a
 /// node is scoped by is the same on the server's first pass and after hydration, with nothing counted.
 /// <para>

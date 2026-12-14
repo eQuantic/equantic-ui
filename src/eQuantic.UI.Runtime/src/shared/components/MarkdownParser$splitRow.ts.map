@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "MarkdownParser$splitRow.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/MarkdownParser.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAgTI;IAEI;IACA;IACA,kCAAiC;IACjC,6CAAkC;IAElC;IACA;IACA;QAEI;QACA,gBAAe;QAEf;YAEI;YACA;YACA;;QAEJ;;IAEJ;IACA"
+}

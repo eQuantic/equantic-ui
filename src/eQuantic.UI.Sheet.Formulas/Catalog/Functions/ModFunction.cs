@@ -1,0 +1,18 @@
+using eQuantic.UI.Sheet;
+
+namespace eQuantic.UI.Sheet.Formulas;
+
+/// <summary><c>MOD</c>: what is left of a number divided by another, with the divisor's sign: <c>MOD(-3,2)</c> is 1, where C#'s <c>%</c> gives -1. A divisor of 0 is <c>#DIV/0!</c>.</summary>
+internal static class ModFunction
+{
+    public static FormulaFunction Create() =>
+        new("MOD", [new FormulaParameter("number"), new FormulaParameter("divisor")], Evaluate, FormulaCategory.Math);
+
+    private static SheetValue Evaluate(FormulaArguments args)
+    {
+        var number = args.Number(0);
+        var divisor = args.Number(1);
+        if (divisor == 0) return SheetValue.FromError(SheetError.DivideByZero);
+        return SheetValue.FromNumber(number - divisor * Math.Floor(number / divisor));
+    }
+}

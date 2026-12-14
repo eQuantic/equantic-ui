@@ -19,7 +19,7 @@ public sealed class TextInput : StatefulComponent
 
     public TextInput(string value, Action<string>? onChanged = null, VisualNode? title = null,
         string? placeholder = null, VisualNode? helper = null, VisualNode? error = null,
-        Icons? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
+        VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null)
     {
@@ -79,7 +79,12 @@ public sealed class TextInput : StatefulComponent
     /// in the destructive colour when it names none, it describes the entry in the helper's place.</summary>
     public VisualNode? Error { get; private set; }
 
-    public Icons? Leading { get; private set; }
+    /// <summary>
+    /// What leads the row inside the field's box: <c>Icon(Icons.Search)</c>, or a node of the developer's own, a flag
+    /// beside a dialling code (#2091). It is drawn in a box that states the slot's icon size and the muted text colour
+    /// (spec B9), so an <see cref="Icon"/> that names neither is drawn as the leading glyph always was.
+    /// </summary>
+    public VisualNode? Leading { get; private set; }
 
     /// <summary>
     /// What sits at the end of the row, INSIDE the field's box — a slot rather than a glyph,
@@ -216,7 +221,12 @@ public sealed class TextInput : StatefulComponent
         var row = new Row(gap: slot?.Gap ?? 10) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
         if (Leading is { } leading)
         {
-            row.Add(new Icon(leading, slot?.IconSize ?? IconSize.Dense, theme.TextMuted)); // spec B9: 20dp leading glyph
+            // Spec B9: the 20dp leading glyph in the muted colour, stated for whatever the node is (#2091).
+            row.Add(new Box(new BoxStyle
+            {
+                Foreground = theme.TextMuted,
+                Content = new ContentStyle { IconSize = slot?.IconSize ?? IconSize.Dense },
+            }, leading));
         }
         if (Prefix is { Length: > 0 } prefix) row.Add(Affix(prefix, theme));
         // The field keeps what was typed on its position until the page builds it again (#996), and

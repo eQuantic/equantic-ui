@@ -7,11 +7,11 @@ import { dictionary } from '../utils/dictionary';
 /**
  * The browser's half of "one door per node".
  *
- * `nodeKind` is a GENERATED union now (`node-kinds.generated.ts`) rather than `string`, and
- * `lowerNodeKind` ends in `assertNever` — so a kind the vocabulary declares with no case in the
- * switch stops `tsc`, which is the runtime's own build. That guarantee is a COMPILE-time one and
- * cannot be asserted from a test; what a test can hold is the two runtime behaviours the change
- * moved, and they are what this file is for.
+ * `nodeKind` is a GENERATED union now (`node-kinds.generated.ts`) rather than `string`, and the table of
+ * lowerings (`lowering/strategies.ts`) is typed over it, so a kind the vocabulary declares with no entry stops
+ * `tsc`, which is the runtime's own build. That guarantee is a COMPILE-time one and cannot be asserted from a
+ * test; `lowering-strategies.spec.ts` walks the generated list of kinds for the entry written past the types.
+ * What this file holds is the two runtime behaviours of the walk's door, the mixing seam and the unknown kind.
  */
 const context = { textPrimary: { light: { r: 0, g: 0, b: 0, a: 255 }, dark: { r: 255, g: 255, b: 255, a: 255 } } };
 

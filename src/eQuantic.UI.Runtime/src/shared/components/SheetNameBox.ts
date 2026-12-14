@@ -1,4 +1,11 @@
-import { $KeyboardConventionValue, $PointerPhaseValue, CodeDocument, CodeEditorController, CodeGrid, CodePosition, CodeRange, Point, Rect, SheetController, SheetEntryLanguage, TextReading } from "../runtime-exports";
+import { $KeyboardConventionValue, $PointerPhaseValue, Point, Rect, TextReading } from "../runtime-exports";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeGrid } from "./CodeGrid";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
+import { SheetController } from "./SheetController";
+import { SheetEntryLanguage } from "./SheetEntryLanguage";
 
 export class SheetNameBox {
     constructor(sheet: SheetController) {

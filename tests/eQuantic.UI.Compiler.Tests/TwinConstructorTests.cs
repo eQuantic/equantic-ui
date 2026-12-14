@@ -259,7 +259,7 @@ public class TwinConstructorTests
         // With the project's compilation, where an exception class is a module (#611).
         var results = ProjectProbe.Compile(SerializationCalls);
 
-        results.Single(result => result.ComponentName == name).Errors.Should().Contain(error =>
+        ProjectProbe.Module(results, name).Errors.Should().Contain(error =>
             error.Code == "EQ1009" && error.Message.StartsWith(called + " is no constructor the browser has"),
             "the twin has no branch for it, so the call would run another constructor");
         results.Where(result => result.ComponentName is "Snap" or "Base").SelectMany(result => result.Errors)

@@ -14,6 +14,12 @@ namespace eQuantic.UI.Web;
 internal sealed partial class WebLoweringVisitor
 {
     /// <summary>
+    /// The class every pressable carries, enabled or not, whose rule in the theme's stylesheet neutralizes the
+    /// user agent's button (#2283): the TypeScript twin writes the same name (<c>PRESSABLE_RESET</c>).
+    /// </summary>
+    internal const string PressableReset = "eq-press";
+
+    /// <summary>
     /// Draws the subtree in the given states. The web cannot force <c>:hover</c> or
     /// <c>:focus-visible</c> from CSS — nothing can, which is the point of the pseudo-class — so
     /// the diffs those rules carry are folded into the BASE style instead. What the reader sees is
@@ -273,7 +279,7 @@ internal sealed partial class WebLoweringVisitor
     /// way an Adjustable is built, and a guard that enumerates components leaves
     /// <c>new Adjustable(child, onAdjust)</c> and <c>UI.Adjustable(...)</c> free to emit the invalid
     /// pair — which is exactly what they did. The TS twin derives it the same way
-    /// (<c>lowerAdjustable</c> in lowering.ts).
+    /// (<c>lowerAdjustable</c> in lowering/interaction.ts).
     /// </para>
     /// </summary>
     private static string AriaRole(AdjustableRole role, RangeValue? value) => role switch
@@ -499,6 +505,7 @@ internal sealed partial class WebLoweringVisitor
         Group group => CapsAt(group.Child),
         MergeSemantics merge => CapsAt(merge.Child),
         ExcludeSemantics exclude => CapsAt(exclude.Child),
+        Semantics part => CapsAt(part.Child),
         Flexible flexible => CapsAt(flexible.Child),
         LoopMotion motion => CapsAt(motion.Child),
         Link link => CapsAt(link.Child),
@@ -582,24 +589,17 @@ internal sealed partial class WebLoweringVisitor
         var treeItem = pressable.Role == PressableRole.TreeItem;
         var element = new RealizedElement(treeItem ? "div" : wrapping ? "span" : "button")
         {
-            // Neutralize UA button chrome — the child carries ALL visuals (same as native).
+            // The UA button's chrome neutralized, so the child carries ALL visuals (as native), by the
+            // class every pressable carries: the reset is the same on every one of them, so the theme's
+            // stylesheet states it once (ThemeStylesheet.PressableReset) instead of each button naming its
+            // seven atomic classes (#2283). A control is a target by definition, and the reset says so
+            // because `none` inherits from any transparent row above it.
+            ClassName = PressableReset,
             Style = new HtmlStyle
             {
-                Padding = "0",
-                Border = "none",
-                Background = "none",
-                FontFamily = "inherit",
-                // The user agent's buttontext would stand between the text and icons inside and the
-                // foreground they inherit (#614).
-                Color = "inherit",
-                Cursor = pressable.Disabled ? null : "pointer",
-                TextAlign = TextAlign.Start,
                 // A Fill child needs the 100% chain to pass through the button (scrim et al.).
                 Width = fills.Width ? "100%" : null,
                 MaxWidth = Size(cap),
-                // A control is a target by definition, and says so because `none` inherits from
-                // any transparent row above it.
-                PointerEvents = "auto",
                 Height = fills.Height ? "100%" : null,
             },
             Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,
@@ -621,7 +621,7 @@ internal sealed partial class WebLoweringVisitor
             // substituted, so a simulated control still behaves like the control it is picturing. A
             // simulated PRESS needs no marker: its boxes lay their Pressed diff inline.
             element.ClassName = "eq-pressable"
-                + (pictured.HasFlag(SimulatedState.Focused) ? " eq-focused" : "");
+                + (pictured.HasFlag(SimulatedState.Focused) ? " eq-focused" : "") + " " + PressableReset;
             if (child is not null) LiftThroughBoxlessWrappers(child);
         }
 
@@ -786,7 +786,7 @@ internal sealed partial class WebLoweringVisitor
     /// protocol-relative, which is the line <see cref="RenderChannels.ResolveDestination"/> draws too.
     /// <c>//cdn.example.com</c> starts with a slash and is somebody else's server, and it was warmed.
     /// One rule for a <see cref="Link"/> and a run that links, and its TypeScript twin
-    /// (<c>warmsOnHover</c> in <c>lowering.ts</c>) answers the same.
+    /// (<c>warmsOnHover</c> in <c>lowering/interaction.ts</c>) answers the same.
     /// </summary>
     private static bool WarmsOnHover(string destination) =>
         destination.StartsWith('/') && !destination.StartsWith("//", StringComparison.Ordinal);

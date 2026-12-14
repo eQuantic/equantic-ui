@@ -5,6 +5,7 @@ using System.Text.Json;
 using eQuantic.UI.Components;
 using eQuantic.UI.Web;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Tests;
 using FluentAssertions;
 
 namespace eQuantic.UI.Web.Tests;
@@ -222,6 +223,24 @@ public class ComponentParityFixtureTests
         // physical shorthand, and a child positioned at its start is measured from the inline start.
         ("directionality-rtl", new Directionality(TextDirection.RightToLeft, StartAndEnd()), NoPresses),
         ("directionality-ltr", new Directionality(TextDirection.LeftToRight, StartAndEnd()), NoPresses),
+        // A section that names its own faces (#2300): its theme writes a face scope on its child's own element, the
+        // marker class and the two face variables as atomic classes, and nothing where its faces are the ones in
+        // effect. Of two sections on one element the inner one is written, and a mono text keeps its own face.
+        ("theme-faces-differ", new Primitives.Theme(SubtreeFacesTheme.Section(Theme), FacedLines()), NoPresses),
+        ("theme-faces-equal", new Primitives.Theme(new SubtreeFacesTheme(Theme, text: null, mono: null), FacedLines()), NoPresses),
+        ("theme-faces-nested", new Primitives.Theme(SubtreeFacesTheme.Section(Theme),
+            new Primitives.Theme(new SubtreeFacesTheme(Theme, new FontFamily("Newsreader"), SubtreeFacesTheme.VictorMono),
+                new Text("Pricing", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        ("theme-faces-mono-child", new Primitives.Theme(SubtreeFacesTheme.Section(Theme),
+            new Text("let x = 1;", TypeRole.BodyM, Theme.TextPrimary, mono: true)), NoPresses),
+        // Sections on different elements (#2300): one going back to the app's faces inside a branded one writes its
+        // scope back to them, and after it the branded faces are in effect again, so a section naming them writes nothing.
+        ("theme-faces-nested-apart", new Primitives.Theme(SubtreeFacesTheme.Section(Theme), Stack(Space.S2,
+            new Primitives.Theme(new SubtreeFacesTheme(Theme, text: null, mono: null),
+                Stack(Space.S2, new Text("inside", TypeRole.BodyM, Theme.TextPrimary))),
+            new Text("after", TypeRole.BodyM, Theme.TextPrimary),
+            new Primitives.Theme(SubtreeFacesTheme.Section(Theme), new Text("again", TypeRole.BodyM, Theme.TextPrimary)))),
+            NoPresses),
         // A child centred by a start at half the stack and a shift of half itself back: the shift moves
         // toward the end through the token sheet's --eq-inline, so it stays centred in both directions.
         ("shifted-centre", ShiftedCentre(), NoPresses),
@@ -370,6 +389,8 @@ public class ComponentParityFixtureTests
             new eQuantic.UI.Components.Calendar(new DateOnly(2026, 7, 17))), NoPresses),
         ("formula-bar", new eQuantic.UI.Spreadsheets.FormulaBar(Editing()), NoPresses),
         ("name-box", new eQuantic.UI.Spreadsheets.NameBox(Editing()), NoPresses),
+        // A Go To that named nothing (#1078): the box invalid and described, and the message in the panel's region.
+        ("name-box-invalid", new eQuantic.UI.Spreadsheets.NameBox(NamedNothing()), NoPresses),
         ("status-bar", new eQuantic.UI.Spreadsheets.StatusBar(Summing()), NoPresses),
         ("status-bar-general", new eQuantic.UI.Spreadsheets.StatusBar(Summing("123456789012", "1", "2")), NoPresses),
         ("status-bar-small", new eQuantic.UI.Spreadsheets.StatusBar(Summing("0.0000000001", "-0.0000000003", "text")), NoPresses),
@@ -445,6 +466,16 @@ public class ComponentParityFixtureTests
                 Selected = true,
             },
             new LabelPart(new Text("I accept", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        // A part named by its author (#1935): a host with role="img" and its label over a glyph and a dot, written alike
+        // by both producers; with no label, a host with no role; inside a merge, one part the stop is named by, its
+        // hidden glyph notwithstanding.
+        ("part-named-by-its-author", Line(false,
+            new Semantics(Line(false, new Icon(Icons.Mail), new Box(new BoxStyle { Width = 8, Height = 8 }))) { Label = "Inbox" },
+            new Text("Shown", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
+        ("part-with-no-name", new Semantics(new Text("Draft", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
+        ("merge-a-named-part", new MergeSemantics(Line(false,
+            new Semantics(Line(false, new Icon(Icons.Warning), new Box(new BoxStyle { Width = 8, Height = 8 }))) { Label = "Warning" },
+            new Text("Disk almost full", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         // A LIST A POINTER SORTS (#1535): no element of its own, its column marked, and the reports the
         // browser's controller dispatches declared by the server. Its words (#1564) are attributes both sides
         // write, escaped alike.
@@ -772,6 +803,18 @@ public class ComponentParityFixtureTests
 
     /// <summary>A sheet whose B2 is being edited from its value, with part of the entry selected: the cell's
     /// editor draws the entry, the band under the selection and the caret.</summary>
+    /// <summary>A sheet whose name box was given the keyboard, B0 typed into it and Enter pressed: a Go To that
+    /// names nothing, so the box keeps B0 and is invalid.</summary>
+    private static eQuantic.UI.Sheet.SheetController NamedNothing()
+    {
+        var sheet = new eQuantic.UI.Sheet.SheetController(rows: 30, cols: 6);
+        var box = (eQuantic.UI.Primitives.ICodeSurfaceModel)sheet.NameBox;
+        box.FocusChanged(true);
+        box.HandleText("B0");
+        box.HandleKey("Enter", KeyModifiers.None, eQuantic.UI.Primitives.KeyboardConvention.Standard, null);
+        return sheet;
+    }
+
     private static eQuantic.UI.Sheet.SheetController Editing()
     {
         var sheet = new eQuantic.UI.Sheet.SheetController(rows: 30, cols: 6);
@@ -838,6 +881,38 @@ public class ComponentParityFixtureTests
         }],
     };
 
+    /// <summary>
+    /// The bridges under parity (review of #2315), each a <see cref="VisualNodeComponent"/> in a theme of its own: one
+    /// whose code face differs from the document's carries the scope on its root, a styled list inside one is scoped
+    /// once, and one whose faces are the document's writes nothing. The twin renders its own bridge in the same theme.
+    /// </summary>
+    private static IEnumerable<(string Name, VisualNode Node, IAppTheme? Theme, IAppTheme? Document)> BridgeCases() =>
+    [
+        ("bridge-faces-differ", FacedLines(), new SubtreeFacesTheme(Theme, text: null, SubtreeFacesTheme.VictorMono), null),
+        ("bridge-faces-equal", FacedLines(), new SubtreeFacesTheme(Theme, text: null, mono: null), null),
+        ("bridge-styled-list", new List([new ListItem("Inbox")], style: new ListTheme { ItemHeight = 61 }),
+            new SubtreeFacesTheme(Theme, text: null, SubtreeFacesTheme.VictorMono), null),
+        // A bridge with no theme of its own, in a document whose text face is not Photon's, holding a section with
+        // the document's faces: both producers draw the bridge in the document's theme, and the section writes nothing.
+        ("bridge-themeless-in-a-faced-document", new Primitives.Theme(FacedDocument, FacedLines()), null, FacedDocument),
+    ];
+
+    /// <summary>A document whose text face is its own: Photon's theme with "Atkinson Hyperlegible Next".</summary>
+    private static readonly IAppTheme FacedDocument =
+        new SubtreeFacesTheme(Theme, new FontFamily("Atkinson Hyperlegible Next"), mono: null);
+
+    /// <summary><paramref name="node"/> drawn by a bridge in <paramref name="theme"/>, or in none of its own, in a render
+    /// whose document is <paramref name="document"/>'s, or <see cref="Theme"/>'s, atomized as the server writes it.</summary>
+    private static HtmlNode Bridged(VisualNode node, IAppTheme? theme, IAppTheme? document)
+    {
+        using (RenderChannels.BridgeWith(new RenderChannels(document ?? Theme)))
+            return new VisualNodeComponent(node, theme).Render();
+    }
+
+    /// <summary>The text and the code of the face cases: a column of a paragraph and a line of code.</summary>
+    private static VisualNode FacedLines() => Stack(Space.S2, new Text("Pricing", TypeRole.BodyM, Theme.TextPrimary),
+        new Text("let x = 1;", TypeRole.BodyM, Theme.TextPrimary, mono: true));
+
     private static VisualNode Stack(float gap, params VisualNode[] children)
     {
         var column = new Column(gap);
@@ -874,6 +949,9 @@ public class ComponentParityFixtureTests
                     : null;
                 json[name] = JsonValue.List(Frames(node, presses, linkPolicy).Select(Canonical));
             }
+            // A bridge drawn in a theme of its own, in a render whose document is Photon's (#2300, review of #2315).
+            foreach (var (name, node, theme, document) in BridgeCases())
+                json[name] = JsonValue.List([Canonical(Bridged(node, theme, document))]);
         }
         finally
         {
@@ -927,7 +1005,7 @@ public class ComponentParityFixtureTests
 
                 var host = new MarkupHost(Theme);
                 host.Build(framed);
-                var frame = HtmlRenderer.RenderNode(host.Lower(new RenderChannels()).Render());
+                var frame = HtmlRenderer.RenderNode(host.Lower(new RenderChannels(Theme)).Render());
                 host.EndFrame();
                 host.Owner.UnmountAll();
 
@@ -955,7 +1033,7 @@ public class ComponentParityFixtureTests
         HtmlElement Lower()
         {
             if (linkPolicy is null) return WebRealizer.Lower(node, Theme, 1f, new StyleSink());
-            var channels = new RenderChannels(linkPolicy: linkPolicy);
+            var channels = new RenderChannels(Theme, linkPolicy: linkPolicy);
             var lowered = MarkupHost.DrawOnce(node, Theme, 1f, channels);
             // A render declares its paint servers beside the page, where the twin writes them inline:
             // a case in a language compares its links, so it paints with none.

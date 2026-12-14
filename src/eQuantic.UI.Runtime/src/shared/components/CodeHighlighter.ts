@@ -1,4 +1,6 @@
-import { $eq, CodeDocument, CodeToken } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeDocument } from "./CodeDocument";
+import { CodeToken } from "./CodeToken";
 
 export class CodeHighlighter {
     constructor(language: any) {

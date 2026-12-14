@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "BarChartLayout$maxThickness.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Charts/BarChartLayout.cs"
+    ],
+    "names" : [],
+    "mappings" : "AA2CuB"
+}

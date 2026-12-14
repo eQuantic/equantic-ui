@@ -207,6 +207,81 @@ public class SpreadsheetBarsTests
     private static int NameBoxStop(PhotonHost host) =>
         host.Semantics().Single(node => node.Label == SdkStrings.NameBox).Id;
 
+    /// <summary>The name box's field as a reader meets it.</summary>
+    private static SemanticNode NameBoxField(PhotonHost host) =>
+        host.Semantics().Single(node => node.Label == SdkStrings.NameBox);
+
+    /// <summary>Every text a frame draws, the overlay layers' included, where an anchored panel's stands.</summary>
+    private static List<string> TextsDrawn(RealizeResult frame) =>
+        [.. new[] { frame.Root }.Concat(frame.OverlayRoots).SelectMany(Descendants)
+            .Select(node => node.Source).OfType<Text>().Select(text => text.Content)];
+
+    /// <summary>A Go To that names nothing, the box given the keyboard by F5 and B0 typed into it, Enter pressed and
+    /// one frame drawn after it; what the grid said before it is drained.</summary>
+    private static (PhotonHost Host, SheetController Sheet) GoneToNothing()
+    {
+        var (host, sheet) = Open();
+        Click(host, sheet, B2, 32);
+        host.KeyDown("F5");
+        Frame(host, 48);
+        host.TextInput("B0");
+        Frame(host, 64);
+        host.TakeAnnouncements();
+        host.KeyDown("Enter");
+        Frame(host, 2000);
+        return (host, sheet);
+    }
+
+    [Fact]
+    public void ANameThatNamesNothing_IsSaidUnderTheBox_InThePagesLanguage_AndAnnouncedOnce()
+    {
+        InCulture("pt-BR", () =>
+        {
+            var (host, _) = GoneToNothing();
+            var said = host.TakeAnnouncements();
+
+            NameBoxField(host).Should().Match<SemanticNode>(node =>
+                node.Invalid && node.Description == "A referência não é válida" && node.Value == "B0");
+            TextsDrawn(host.LastFrame!).Should().Contain("A referência não é válida", "the words are drawn");
+            var box = NameBoxField(host).Bounds;
+            var words = host.LastFrame!.OverlayRoots.SelectMany(Descendants)
+                .Single(node => node.Source is Text { Content: "A referência não é válida" }).Bounds;
+            words.Y.Should().BeGreaterThanOrEqualTo(box.Y + box.Height, "under the box");
+            // From the box's start, or the window's margin where the box stands at the window's edge.
+            words.X.Should().BeInRange(box.X, box.X + box.Width, "beneath the box");
+            said.Where(each => each.Text == "A referência não é válida").Should().ContainSingle(
+                "the words are announced when they appear");
+            Frame(host, 4000);
+            Frame(host, 6000);
+            host.TakeAnnouncements().Should().NotContain(each => each.Text == "A referência não é válida", "and only once");
+            return 0;
+        });
+    }
+
+    [Fact]
+    public void TypingAgain_TakesTheMessageAway()
+    {
+        var (host, _) = GoneToNothing();
+
+        host.TextInput("7");
+        Frame(host, 2100);
+
+        NameBoxField(host).Should().Match<SemanticNode>(node => !node.Invalid && node.Description == null);
+        TextsDrawn(host.LastFrame!).Should().NotContain(SdkStrings.InvalidReference);
+    }
+
+    [Fact]
+    public void Escape_TakesTheMessageAway_AndPutsTheAddressBack()
+    {
+        var (host, _) = GoneToNothing();
+
+        host.KeyDown("Escape");
+        Frame(host, 2100);
+
+        NameBoxField(host).Should().Match<SemanticNode>(node => !node.Invalid && node.Description == null && node.Value == "B2");
+        TextsDrawn(host.LastFrame!).Should().NotContain(SdkStrings.InvalidReference);
+    }
+
     [Fact]
     public void TabThenEnter_GivesTheNameBoxTheKeyboard_AndItGoesWhereItIsTold()
     {

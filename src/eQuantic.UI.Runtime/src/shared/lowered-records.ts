@@ -22,7 +22,7 @@
  */
 
 import type { HtmlNode } from '../core/types';
-import type { Element as Position } from './runtime-exports';
+import type { Element as Position } from './components/Element';
 import { isAtomicClass } from './style-atomizer';
 
 /** The root of a lowering as the component's own lowering left it, before any parent acted on it. */
@@ -134,7 +134,9 @@ export function keep(record: LoweredRecord, lowered: HtmlNode | null): void {
   record.snapshot = lowered ? snapshotOf(lowered) : null;
   record.reachedInto = false;
   byPosition.set(record.position, record);
-  if (lowered) byRoot.set(lowered, record);
+  // The INNERMOST record names a root: a component whose build returns another shares its root with it, and
+  // the outer one is kept last, after the one inside it, which must stay reachable (review of #2315).
+  if (lowered && !byRoot.has(lowered)) byRoot.set(lowered, record);
 }
 
 /**
@@ -144,8 +146,10 @@ export function keep(record: LoweredRecord, lowered: HtmlNode | null): void {
  */
 export function reachedInto(node: HtmlNode | null | undefined): void {
   if (!node) return;
-  const record = byRoot.get(node);
-  if (record) record.reachedInto = true;
+  // Every component whose root it is, from the innermost out: each would otherwise be lowered alone past a
+  // decision its own lowering fed.
+  for (let record = byRoot.get(node) ?? null; record && record.root === node; record = record.parent)
+    record.reachedInto = true;
 }
 
 /**

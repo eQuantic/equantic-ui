@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using eQuantic.UI.Compiler.CodeGen.Strategies;
+using eQuantic.UI.Compiler.CodeGen;
 using eQuantic.UI.Compiler.Services;
 using FluentAssertions;
 using Microsoft.CodeAnalysis;
@@ -74,7 +75,7 @@ public class VocabularyConversionTests
             foreach (var type in Types(assembly.GlobalNamespace))
             {
                 if (type.DeclaredAccessibility != Accessibility.Public) continue;
-                if (!RuntimeProvidedTypeScanner.IsRuntimeProvidedNamespace(type.ContainingNamespace.ToDisplayString())) continue;
+                if (!type.IsRuntimeProvided()) continue;
                 foreach (var conversion in type.GetMembers().OfType<IMethodSymbol>()
                              .Where(m => m.MethodKind == MethodKind.Conversion))
                     yield return (type, conversion);

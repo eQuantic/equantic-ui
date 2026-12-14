@@ -242,6 +242,55 @@ public class TruncationContractTests
     }
 
     /// <summary>
+    /// The same on CoreText (#2174). <c>LineAt</c> rebuilds the last line a cut block shows so CoreText can put its
+    /// mark on a line that overflows; rebuilt from where it starts to the end of the CONTENT, a line that ends its
+    /// paragraph at a hard break ran the next paragraph into it, and the Mac drew "shortsec…" where the web, Android
+    /// and Windows draw "short". It is rebuilt to the end of its own paragraph, and a line that ends it is the frame's.
+    /// </summary>
+    [Fact]
+    public void ALineThatEndsItsParagraph_IsNotCut_OnCoreText()
+    {
+        if (!OperatingSystem.IsMacOS()) return;
+        var service = new eQuantic.UI.Native.Shell.Apple.CoreTextService();
+        const string Text = "short\nthe second paragraph";
+
+        var cut = service.Measure(Text, Style, 1f, maxWidth: 160, maxLines: 1);
+        var alone = service.Measure("short", Style, 1f, maxWidth: 160, maxLines: 0);
+
+        cut.Lines.Should().ContainSingle();
+        cut.Lines[0].Ellipsized.Should().BeFalse("nothing of the first paragraph was cut, and no mark was drawn");
+        cut.Lines[0].Width.Should().BeApproximately(alone.Lines[0].Width, 0.01f,
+            "the line is its own paragraph, not that paragraph run into the next one");
+
+        var raster = service.Rasterize(Text, Style, 1f, maxWidth: 160, maxLines: 1, scale: 1f, TextAlignment.Start);
+        var drawnAlone = service.Rasterize("short", Style, 1f, maxWidth: 160, maxLines: 0, scale: 1f, TextAlignment.Start);
+        raster!.Width.Should().Be(drawnAlone!.Width, "the raster is as wide as the first paragraph alone");
+        raster.Alpha.Should().Equal(drawnAlone.Alpha, "the raster draws the first paragraph and nothing after it");
+    }
+
+    /// <summary>
+    /// A line cut inside its paragraph is cut there and nowhere after it (#2174): rebuilt to the end of its own
+    /// paragraph, its mark comes before the hard break, and the next paragraph is not drawn on it.
+    /// </summary>
+    [Fact]
+    public void ACutLine_StopsAtItsParagraphEnd_OnCoreText()
+    {
+        if (!OperatingSystem.IsMacOS()) return;
+        var service = new eQuantic.UI.Native.Shell.Apple.CoreTextService();
+        var first = Paragraph + " " + Paragraph;
+
+        var cut = service.Measure(first + "\nX", Style, 1f, maxWidth: 160, maxLines: 1);
+        var alone = service.Measure(first, Style, 1f, maxWidth: 160, maxLines: 1);
+
+        cut.Lines.Should().ContainSingle().Which.Ellipsized.Should().BeTrue("the first paragraph runs past the line");
+        cut.Lines[0].Width.Should().BeApproximately(alone.Lines[0].Width, 0.01f,
+            "the line is cut out of its own paragraph, whatever follows the break");
+        var raster = service.Rasterize(first + "\nX", Style, 1f, maxWidth: 160, maxLines: 1, scale: 1f, TextAlignment.Start);
+        var drawnAlone = service.Rasterize(first, Style, 1f, maxWidth: 160, maxLines: 1, scale: 1f, TextAlignment.Start);
+        raster!.Alpha.Should().Equal(drawnAlone!.Alpha, "the cut line draws the same glyphs with or without a paragraph after it");
+    }
+
+    /// <summary>
     /// WHICH SIDE survives — the half the rest of this file never asked about, and the half that
     /// was wrong for a whole release.
     ///

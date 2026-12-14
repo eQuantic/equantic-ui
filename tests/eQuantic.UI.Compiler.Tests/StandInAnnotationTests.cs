@@ -132,8 +132,7 @@ public class StandInAnnotationTests
             """;
         var compiler = new ComponentCompiler();
         compiler.SetProjectCompilation(GeneratedProject.Of(helper, "Measures.cs"));
-        var twin = compiler.CompileSource(helper, "Measures.cs")
-            .Single(result => result.ComponentName == "Measures").TypeScript;
+        var twin = ProjectProbe.Module(compiler.CompileSource(helper, "Measures.cs"), "Measures").TypeScript;
 
         twin.Should().Contain("lineOf(context: BuildContext, ");
         twin.Should().MatchRegex(@"import \{[^}]*\bBuildContext\b[^}]*\} from");
@@ -161,8 +160,7 @@ public class StandInAnnotationTests
             """;
         var compiler = new ComponentCompiler();
         compiler.SetProjectCompilation(GeneratedProject.Of(helper, "Contexts.cs"));
-        var twin = compiler.CompileSource(helper, "Contexts.cs")
-            .Single(result => result.ComponentName == "Contexts").TypeScript;
+        var twin = ProjectProbe.Module(compiler.CompileSource(helper, "Contexts.cs"), "Contexts").TypeScript;
 
         twin.Should().Contain("new ComponentContext(theme)");
         twin.Should().MatchRegex(@"import \{[^}]*\bComponentContext\b[^}]*\} from", "the construction names the class");
@@ -190,8 +188,7 @@ public class StandInAnnotationTests
             """;
         var compiler = new ComponentCompiler();
         compiler.SetProjectCompilation(GeneratedProject.Of(helper, "Positions.cs"));
-        var twin = compiler.CompileSource(helper, "Positions.cs")
-            .Single(result => result.ComponentName == "Positions").TypeScript;
+        var twin = ProjectProbe.Module(compiler.CompileSource(helper, "Positions.cs"), "Positions").TypeScript;
 
         twin.Should().Contain("new ComponentContext(position)");
         twin.Should().MatchRegex(@"import \{[^}]*\bComponentContext\b[^}]*\} from", "the construction names the class");
@@ -215,8 +212,7 @@ public class StandInAnnotationTests
             """;
         var compiler = new ComponentCompiler();
         compiler.SetProjectCompilation(GeneratedProject.Of(helper, "BuildContext.cs"));
-        var twin = compiler.CompileSource(helper, "BuildContext.cs")
-            .Single(result => result.ComponentName == "BuildContext").TypeScript;
+        var twin = ProjectProbe.Module(compiler.CompileSource(helper, "BuildContext.cs"), "BuildContext").TypeScript;
 
         twin.Should().Contain("class BuildContext");
         twin.Should().NotMatchRegex(@"import \{[^}]*\bBuildContext\b[^}]*\} from ""@equantic/runtime""");

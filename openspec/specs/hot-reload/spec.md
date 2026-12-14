@@ -549,9 +549,12 @@ written. A bundle with no maps SHALL be the bytes bun's command line writes with
 
 A build of the eqc the server keeps running SHALL compile again only the files whose text changed,
 the files whose last compile read one of them, and the files whose last compile failed, when the text
-outside every body of each changed file is the same as before the save. It SHALL compile every file
-when the text outside a body changed. Every module it writes SHALL be byte for byte what a cold build
-writes after the same edit.
+outside every body of each changed file is the same as before the save. It SHALL keep, in the same way,
+what it compiled each type of a project the app references to, and compile such a type again only when
+its last compile read a file the save changed or failed: a save of a page that reaches no type of a
+referenced project SHALL compile none. It SHALL compile every file and every referenced type when the
+text outside a body changed, and when the registrations of the app's container changed. Every module
+it writes SHALL be byte for byte what a cold build writes after the same edit.
 
 #### Scenario: A body of one screen changed
 
@@ -576,6 +579,19 @@ writes after the same edit.
 
 - **WHEN** a file that reads a resource string is not compiled again
 - **THEN** the culture catalogs the build writes still hold that string
+
+#### Scenario: A page that reaches no referenced type
+
+- **WHEN** an app references a source package whose types its other page imports, and a save changes
+  a text inside a page that reaches none of them
+- **THEN** the build compiles no type of the package, and every module and catalog is what a cold
+  build writes
+
+#### Scenario: A registration changed inside a body
+
+- **WHEN** a save changes a service's lifetime inside the method that registers it
+- **THEN** the build compiles every file again, and the module of the component that asks for the
+  service holds the lifetime the registration says now
 
 ### Requirement: A host that is not an eQuantic.UI app says once that hot reload is off
 
@@ -622,3 +638,22 @@ When `dotnet watch` exits before the sample answers, the measurement SHALL start
 
 - **WHEN** `dotnet watch` exits once before the app answers, and the second start answers
 - **THEN** the run warns with the first exit's cause and goes on to time the edits
+
+### Requirement: A hot reload imports every SDK module under its one URL
+
+A hot reload SHALL import each module of the runtime's set under the URL the set's hash gives it,
+the same before and after the reload, so that an owner module registers its lowering once per
+document. A second lowering registered for a kind SHALL still throw.
+
+#### Scenario: A page that shows a code surface reloads
+
+- **WHEN** the dashboard sample runs under hot reload, `/code` is open, and `CodeScreen`'s C# is
+  edited and saved
+- **THEN** the page reloads showing the edit, it hydrates, no error is thrown, and the code surface's
+  owner module is fetched under the same URL as before the save
+
+#### Scenario: An owner module evaluated under a second URL
+
+- **WHEN** the code surface's owner module is evaluated a second time under another URL in one
+  document
+- **THEN** its registration throws, naming the kind, and the earlier strategy stays in place

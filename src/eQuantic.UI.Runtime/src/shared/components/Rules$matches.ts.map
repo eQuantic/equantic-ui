@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "Rules$matches.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Forms/FormModel.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAwEI;IACI"
+}

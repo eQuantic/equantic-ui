@@ -69,7 +69,21 @@ internal sealed class FrameRegions
         _sorts?.Clear();
         _transformed?.Clear();
         _notes?.Clear();
+        _panels?.Clear();
         return this;
+    }
+
+    /// <summary>Moves the entries of <paramref name="list"/> from <paramref name="from"/> to its end so they stand at
+    /// <paramref name="to"/>, in their order, and answers how many moved: a subtree emitted later than its place
+    /// returning what it registered there (<see cref="InputSink.ReturnToDocument"/>).</summary>
+    internal static int MoveTail<T>(List<T> list, int from, int to)
+    {
+        var count = list.Count - from;
+        if (count <= 0 || from == to) return Math.Max(count, 0);
+        var tail = list.GetRange(from, count);
+        list.RemoveRange(from, count);
+        list.InsertRange(to, tail);
+        return count;
     }
 
     public List<HitRegion> Hits { get; }
@@ -182,4 +196,15 @@ internal sealed class FrameRegions
         (IReadOnlyList<CodeNoteLayer>?)_notes ?? Array.Empty<CodeNoteLayer>();
 
     private List<CodeNoteLayer>? _notes;
+
+    /// <summary>
+    /// The anchored panels shown in the frame, as the hit regions see them. LAZY like the notes: most frames show none.
+    /// </summary>
+    public List<AnchoredPanelLayer> Panels => _panels ??= [];
+
+    /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
+    public IReadOnlyList<AnchoredPanelLayer> PanelsOrEmpty =>
+        (IReadOnlyList<AnchoredPanelLayer>?)_panels ?? Array.Empty<AnchoredPanelLayer>();
+
+    private List<AnchoredPanelLayer>? _panels;
 }

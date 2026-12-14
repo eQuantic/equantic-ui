@@ -180,7 +180,7 @@ public class FormControlSlotsTests
         [
             new IconButton(new Icon(Icons.Search), "Search", size: SizeVariant.Small),
             new IconButton(new Icon(Icons.Search), "Search", size: SizeVariant.XLarge),
-            new TextInput("ana", _ => { }, title: "Email", leading: Icons.Mail),
+            new TextInput("ana", _ => { }, title: "Email", leading: new Icon(Icons.Mail)),
             new SearchField("harbour", _ => { }),
             new TimePicker(new TimeOnly(9, 30), _ => { }),
             new Stepper(2, _ => { }),

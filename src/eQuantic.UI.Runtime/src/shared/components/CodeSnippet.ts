@@ -1,4 +1,5 @@
-import { CodeSnippetParser, CodeSnippetPart } from "../runtime-exports";
+import { CodeSnippetParser } from "./CodeSnippetParser";
+import { CodeSnippetPart } from "./CodeSnippetPart";
 
 export class CodeSnippet {
     constructor(body: string, parts: CodeSnippetPart[]) {

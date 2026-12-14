@@ -1,0 +1,7 @@
+import { CalendarTheme, DateOnly } from "../runtime-exports";
+import { Calendar } from "./Calendar";
+
+export function UI$calendar(selected: DateOnly | null = null, onChanged: ((dateOnly: DateOnly) => void) | null = null, min: DateOnly | null = null, max: DateOnly | null = null, style: CalendarTheme | null = null, firstDayOfWeek: string | null = null) {
+    return new Calendar(selected, onChanged, min, max, style, firstDayOfWeek);
+}
+

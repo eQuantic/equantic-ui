@@ -15,6 +15,8 @@ public sealed class AndroidCapabilities : IPhotonCapabilities
         services.TryAddSingleton<IPhotoLibrary, AndroidPhotoLibrary>();
         services.TryAddSingleton<IBiometrics, AndroidBiometrics>();
         services.TryAddSingleton<INetworkStatus, AndroidNetworkStatus>();
+        // Whether the activity is in front, in view or in the background, which it reports into this relay (#1566).
+        services.TryAddSingleton<IAppLifecycle>(_ => AndroidAppLifecycle.Relay);
         services.TryAddSingleton<IMotionSensor, AndroidMotionSensor>();
         services.TryAddSingleton<ILocation, AndroidLocation>();
         services.TryAddSingleton<ICamera, AndroidCamera>();

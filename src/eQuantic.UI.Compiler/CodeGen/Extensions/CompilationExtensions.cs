@@ -69,7 +69,7 @@ internal static class CompilationExtensions
             }
 
             if (member is not INamedTypeSymbol type) continue;
-            var ofTheRuntime = Services.RuntimeProvidedTypeScanner.IsRuntimeProvidedNamespace(space.ToDisplayString());
+            var ofTheRuntime = type.IsRuntimeProvided();
             if (ofTheRuntime == source) continue;
             Types(type, names, source);
         }

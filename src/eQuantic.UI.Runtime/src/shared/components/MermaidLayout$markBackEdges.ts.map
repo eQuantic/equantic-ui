@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "MermaidLayout$markBackEdges.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/MermaidLayout.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAkOI;IAEI;IACA;IACA,0CAAgC;IAChC;QAEI;QAGA;QACA,yCAA4B,qBACvB;;IAIT;IACA;IACA;IACA;QAEI,uBAAsB;QACtB;QACA;QACA;QACA;YAEI;YACA;YACA;gBAEI;gBACA;gBACA;gBACA;;YAEJ;YACA;YACA;YACA,qBAAoB,qBACf;gBAED;gBACA;gBACA;;;;IAIZ"
+}

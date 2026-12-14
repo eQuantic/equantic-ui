@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "MarkdownParser$inline.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/MarkdownParser.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA6VI;IAEI;IACA,WAAgC;IAEhC;IACA;IACA;QAEI;QAEA;YAEI;YACA;gBAEI;gBACA;gBAAA;gBACA;gBACA;;eAGH;YAID;YACA;gBAEI;gBACA;gBACA;gBACA;;eAGH;YAED;YACA;gBAEI;gBACA;gBACA;gBACA;;eAGH;YAED;YACA;gBAEI;gBACA;oBAEI;oBACA;;gBAEJ;gBACA;;eAGH;YAID;YACA;gBAEI,wBAAuB;gBACvB;oBAEI;oBACA;;gBAEJ;gBACA;;YAGJ;gBAEI;gBACA;oBAEI;oBACA;;gBAEJ;gBACA;;;QAIR;QACA;;IAGJ;IACA"
+}

@@ -1,4 +1,25 @@
-import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, CodeBlock, CodeCompletion, CodeCompletionView, CodeDecoration, CodeDiagnostic, CodeEditorController, CodeFold, CodeGoToView, CodeGrid, CodeGutterMarker, CodeHoverCard, CodeKeyBinding, CodeKeywordCompletionProvider, CodeLanguages, CodeLocation, CodeNoteBuilder, CodeRange, CodeSignatureCard, CodeSurface, CodeWordCompletionProvider, CornerRadii, Directionality, EdgeInsets, Flexible, Icon, IconButton, IconGlyph, KeyChord, Point, Positioned, Rect, Row, ScrollView, SdkStrings, Shortcut, Size, SizeValue, Stack, StatefulComponent, Text, TextEntry, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, CornerRadii, Directionality, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, Point, Positioned, Rect, Row, ScrollView, Shortcut, Size, SizeValue, Stack, StatefulComponent, Text, TextEntry, UiComponent, VisualNode } from "../runtime-exports";
+import { CodeBlock } from "./CodeBlock";
+import { CodeCompletion } from "./CodeCompletion";
+import { CodeDecoration } from "./CodeDecoration";
+import { CodeDiagnostic } from "./CodeDiagnostic";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeFold } from "./CodeFold";
+import { CodeGoToView$build } from "./CodeGoToView$build";
+import { CodeGoToView$lists } from "./CodeGoToView$lists";
+import { CodeGrid } from "./CodeGrid";
+import { CodeGutterMarker } from "./CodeGutterMarker";
+import { CodeHoverCard$severityColor } from "./CodeHoverCard$severityColor";
+import { CodeKeyBinding } from "./CodeKeyBinding";
+import { CodeKeywordCompletionProvider } from "./CodeKeywordCompletionProvider";
+import { CodeLanguages } from "./CodeLanguages";
+import { CodeLocation } from "./CodeLocation";
+import { CodeOffers } from "./CodeOffers";
+import { CodeRange } from "./CodeRange";
+import { CodeWordCompletionProvider } from "./CodeWordCompletionProvider";
+import { IconButton } from "./IconButton";
+import { SdkStrings } from "./SdkStrings";
+import { CodeSurface } from "../code-surface-node";
 
 export class CodeEditor extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CodeEditor';
@@ -9,9 +30,7 @@ export class CodeEditor extends StatefulComponent {
     _viewport: number = 0;
     _viewportWidth: number = 0;
     _scrollX: number = 0;
-    _listTop: number = 0;
-    _listColumns: number = 0;
-    _measured: any = null;
+    _offers: CodeOffers = new CodeOffers();
     _goToTop: number = 0;
     _handed: any = null;
     _handedAny: boolean = false;
@@ -121,62 +140,13 @@ export class CodeEditor extends StatefulComponent {
         let [first, last] = shown?.linesIn(firstRow, lastRow) ?? [firstRow, lastRow];
         let matches = this.matchesOf(editor, this.needle);
         let block = new CodeBlock('', null, { document: editor.document, language: highlighter.language, decorations: this.marks(editor, matches, first, last, context.theme), showLineNumbers: this.showLineNumbers, firstLineNumber: this.firstLineNumber, standalone: false, size: this.size, inverse: this.inverse, gutterMarkers: this.gutter(editor, first, last), onGutterPressed: this.onGutterPressed, rows: shown, folds: folds, foldedLines: CodeEditor.foldedLines(editor, folds), onFoldPressed: (line: number) => editor.folding.toggle(line), highlighter: highlighter, metrics: metrics, viewportOffset: this._offset, viewportHeight: this._viewport, viewportWidth: this._viewportWidth, activeLines: editor.caretLinesIn(first, last), selectionBands: editor.selectionBandsIn(first, last), selections: editor.selectionsIn(first, last), widestLine: editor.widestLine });
-        let completion = editor.completion;
-        let offered: VisualNode | null = null;
-        let offeredAt = Point.zero;
-        let highlighted = -1;
-        let listAbove: boolean | null = null;
         let codeHeight = Math.fround(Math.fround(2 * metrics.contentTop) + Math.fround(Math.fround(rowCount) * metrics.lineHeight));
         let surfaceHeight = bounded ? Math.max(codeHeight, this._viewport) : codeHeight;
         let viewTop = windowed ? this._offset : 0;
         let viewBottom = windowed && this._viewport > 0 ? Math.min(Math.fround(this._offset + this._viewport), surfaceHeight) : surfaceHeight;
         this.reportView(editor, windowed);
-        if (completion.isOpen && completion.selected >= 0) {
-            let items = completion.items;
-            if (!(items === this._measured)) {
-                this._measured = items;
-                this._listColumns = Math.max(this._listColumns, CodeCompletionView.columnsOf(items));
-            }
-            this._listColumns = Math.max(this._listColumns, CodeCompletionView.entryColumns($eq.collections.item(items, completion.selected).item));
-            let width = CodeCompletionView.widthOf(metrics, this._listColumns);
-            if (this._viewportWidth > 0) width = Math.min(width, this._viewportWidth);
-            let documentation = $eq.collections.item(items, completion.selected).item.documentation;
-            let documentationLines = (documentation != null && documentation.length > 0) ? CodeCompletionView.documentationLinesOf(context, metrics, documentation, width) : 0;
-            let [x, y, rows, above, documentationShown] = CodeCompletionView.place(metrics, editor.caretRect(completion.start), viewTop, viewBottom, this._scrollX, this._viewportWidth, Math.min(12, $eq.collections.count(items)), width, documentationLines, CodeCompletionView.documentationLineOf(context, metrics));
-            let selected = completion.selected;
-            if (selected < this._listTop) this._listTop = selected;
-            if (selected >= (this._listTop + rows | 0)) this._listTop = (selected - rows | 0) + 1 | 0;
-            this._listTop = Math.max(0, Math.min(this._listTop, $eq.collections.count(items) - rows | 0));
-            completion.pageSize = rows;
-            offered = CodeCompletionView.build(context, completion, metrics, this._listTop, rows, width, above, documentation, documentationShown, (index: number) => this.pick(editor, index));
-            offeredAt = new Point(x, y);
-            highlighted = selected - this._listTop | 0;
-            listAbove = above;
-        } else {
-            this._listTop = 0;
-            this._listColumns = 0;
-            this._measured = null;
-        }
-        let notes: Positioned[] = [];
-        let hover = editor.hover;
-        if (hover.isOpen && offered == null) {
-            let [card, cardWidth, cardHeight] = CodeHoverCard.build(context, hover, metrics, this._viewportWidth);
-            let at: any; 
-            if ((at = CodeNoteBuilder.place(editor.caretRect(hover.range.start), viewTop, viewBottom, this._scrollX, this._viewportWidth, cardWidth, cardHeight, null)) != null) $eq.collections.listAdd(notes, new Positioned(card, at.y, null, null, at.x));
-        }
-        let nothing: any; 
-        if ((nothing = editor.goTo.notFound) != null && !hover.isOpen && offered == null) {
-            let [said, saidWidth, saidHeight] = CodeHoverCard.message(context, metrics, CodeGoToView.notFoundText(nothing), this._viewportWidth);
-            let at: any; 
-            if ((at = CodeNoteBuilder.place(editor.caretRect(nothing.at), viewTop, viewBottom, this._scrollX, this._viewportWidth, saidWidth, saidHeight, null)) != null) $eq.collections.listAdd(notes, new Positioned(said, at.y, null, null, at.x));
-        }
-        let signatures = editor.signatureHelp;
-        if (signatures.isOpen && !(signatures.signature == null) && !hover.isOpen) {
-            let [panel, panelWidth, panelHeight] = CodeSignatureCard.build(context, signatures, metrics, this._viewportWidth);
-            let at: any; 
-            if ((at = CodeNoteBuilder.place(editor.caretRect(editor.caret), viewTop, viewBottom, this._scrollX, this._viewportWidth, panelWidth, panelHeight, listAbove)) != null) $eq.collections.listAdd(notes, new Positioned(panel, at.y, null, null, at.x));
-        }
-        let surface: VisualNode = new CodeSurface(block, editor, { autofocus: this.autofocus, label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offered, optionsOrigin: offeredAt, highlightedOption: highlighted, notes: notes });
+        let offers = this._offers.build(context, editor, metrics, viewTop, viewBottom, this._scrollX, this._viewportWidth, true, false, null, null, (index: number) => this.pick(editor, index));
+        let surface: VisualNode = new CodeSurface(block, editor, { autofocus: this.autofocus, label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3] });
         let viewport: VisualNode = new ScrollView(surface, 'horizontal', { width: SizeValue.fill, fillViewport: true, onViewportChanged: (width: number) => {
             if (Math.abs(Math.fround(width - this._viewportWidth)) < 1) return;
             this.setState(() => this._viewportWidth = width);
@@ -219,7 +189,7 @@ export class CodeEditor extends StatefulComponent {
             this._goToTop = Math.max(0, Math.min(this._goToTop, $eq.collections.count(goTo.entries) - 10 | 0));
             goTo.pageSize = 10;
             let centred = new Row(0, 'center', 'center', false, null, null, { width: SizeValue.fill });
-            centred.add(CodeGoToView.build(context, editor, metrics, width, this._goToTop, (typed: string) => this.setState(() => goTo.query = typed), () => this.setState(() => {
+            centred.add(CodeGoToView$build(context, editor, metrics, width, this._goToTop, (typed: string) => this.setState(() => goTo.query = typed), () => this.setState(() => {
                 if (goTo.accept()) this.notify(editor);
             }), () => this.setState(() => goTo.dismiss()), (index: number) => this.setState(() => {
                 goTo.select(index);
@@ -233,11 +203,11 @@ export class CodeEditor extends StatefulComponent {
         keyed = this.goToKey(keyed, 'PageDown', goTo.isOpen, () => goTo.selectNextPage());
         keyed = this.goToKey(keyed, 'PageUp', goTo.isOpen, () => goTo.selectPreviousPage());
         keyed = this.goToKey(keyed, 'Escape', goTo.isOpen, () => goTo.close());
-        let placesShown = goTo.isOpen && CodeGoToView.lists(goTo.mode);
+        let placesShown = goTo.isOpen && CodeGoToView$lists(goTo.mode);
         keyed = this.goToKey(keyed, 'F4', placesShown, () => goTo.nextPlace());
-        keyed = new Shortcut(keyed, new KeyChord('F4', 1), () => this.setState(() => goTo.previousPlace()), { focusScoped: true, enabled: placesShown });
-        let closable = new Shortcut(keyed, KeyChord.escape, () => this.closeFind(editor), { focusScoped: true, enabled: this._findOpen });
-        let findable = new Shortcut(closable, new KeyChord('f', 4), () => this.setState(() => this._findOpen = true), { focusScoped: true });
+        keyed = new Shortcut(keyed, new KeyChord('F4', 1), () => this.setState(() => goTo.previousPlace()), true, placesShown);
+        let closable = new Shortcut(keyed, KeyChord.escape, () => this.closeFind(editor), true, this._findOpen);
+        let findable = new Shortcut(closable, new KeyChord('f', 4), () => this.setState(() => this._findOpen = true), true);
         return new Directionality('leftToRight', new Box(new BoxStyle({ width: SizeValue.fill, height: this.height, maxHeight: capped ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), findable));
     }
 
@@ -483,7 +453,7 @@ export class CodeEditor extends StatefulComponent {
         for (const problem of $eq.collections.sequenceWalk(problems)) {
             if (problem.range.end.line < first || problem.range.start.line > last) continue;
             let $n7: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n7 = new CodeDecoration(problem.range, problem.severity === 'hint' ? 'dots' : 'squiggle'), $n7.color = CodeHoverCard.severityColor(theme, problem.severity), $n7));
+            $eq.collections.listAdd(marks, ($n7 = new CodeDecoration(problem.range, problem.severity === 'hint' ? 'dots' : 'squiggle'), $n7.color = CodeHoverCard$severityColor(theme, problem.severity), $n7));
         }
         let composition: any; 
         if ((composition = editor.composition) != null) $eq.collections.listAdd(marks, new CodeDecoration(composition, 'underline'));
@@ -558,7 +528,7 @@ export class CodeEditor extends StatefulComponent {
     }
 
     goToKey(child: VisualNode, key: string, open: boolean, act: () => boolean) {
-        return new Shortcut(child, new KeyChord(key, 0), () => this.setState(() => act()), { focusScoped: true, enabled: open });
+        return new Shortcut(child, new KeyChord(key, 0), () => this.setState(() => act()), true, open);
     }
 
     reportView(editor: CodeEditorController, windowed: boolean) {
@@ -596,9 +566,9 @@ export class CodeEditor extends StatefulComponent {
         let row = new Row(8, 'start', 'center', false, null, null, { cross: 'center' });
         row.add(new Box(new BoxStyle({ width: 168 }), new TextEntry(this._findText, (value: string) => this.setState(() => this._findText = value), { placeholder: SdkStrings.find, label: SdkStrings.find, autofocus: true, onSubmit: () => step(true) })));
         row.add(new Text($eq.collections.count(matches) === 0 ? this._findText.length === 0 ? '' : '0' : `${$eq.text.format(index, null, undefined, undefined, 'int32')}/${$eq.text.format($eq.collections.count(matches), null, undefined, undefined, 'int32')}`, 'labelSmall', theme.textMuted, 1, null, false, false, null, 0, { tabular: true }));
-        row.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousMatch, 'standard', 'medium', null, null, { size: 'small', onPressed: () => step(false) }));
-        row.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextMatch, 'standard', 'medium', null, null, { size: 'small', onPressed: () => step(true) }));
-        row.add(new IconButton(new Icon(IconGlyph.fromIcons('close')), SdkStrings.closeFind, 'standard', 'medium', null, null, { size: 'small', onPressed: () => this.closeFind(editor) }));
+        row.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousMatch, 'standard', 'medium', null, null, null, { size: 'small', onPressed: () => step(false) }));
+        row.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextMatch, 'standard', 'medium', null, null, null, { size: 'small', onPressed: () => step(true) }));
+        row.add(new IconButton(new Icon(IconGlyph.fromIcons('close')), SdkStrings.closeFind, 'standard', 'medium', null, null, null, { size: 'small', onPressed: () => this.closeFind(editor) }));
         return new Box(new BoxStyle({ background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('medium')), padding: EdgeInsets.symmetric(8, 4), shadow: theme.elevation(2) }), row);
     }
 }

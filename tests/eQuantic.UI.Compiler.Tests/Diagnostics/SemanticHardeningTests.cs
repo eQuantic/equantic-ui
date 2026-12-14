@@ -159,7 +159,7 @@ public class SemanticHardeningTests
         var probe = Compile(source, withProjectCompilation: true, component: "Probe");
 
         Assert.True(probe.Success, string.Join("\n", probe.Errors.Select(e => e.Message)));
-        Assert.Contains("Array$.reverse('ab')", probe.TypeScript);
+        Assert.Contains("Array$$reverse('ab')", probe.TypeScript);
         Assert.DoesNotContain("'ab'.reverse", probe.TypeScript);
     }
 

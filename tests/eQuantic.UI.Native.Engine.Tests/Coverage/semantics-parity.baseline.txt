@@ -5,6 +5,8 @@
 # This list may ONLY SHRINK. An entry is written BY HAND, with its reason after two spaces.
 # Regenerate with EQ_UPDATE_SEMANTICS_PARITY_BASELINE=1 after a REMOVAL: it keeps every reason
 # already written and never adds an entry.
+eQuantic.UI.Spreadsheets.FormulaBar: EditableComboBox "Formula bar" is announced on Photon only  the web's door is a textarea, which HTML allows no role but the textbox it is, so it completes from its list as a textbox does (aria-autocomplete, aria-controls, aria-activedescendant, #989); Photon's field is the platform's editable combo box
+eQuantic.UI.Spreadsheets.FormulaBar: TextField "Formula bar" is announced on the web only  the web's door is a textarea, which HTML allows no role but the textbox it is, so it completes from its list as a textbox does (aria-autocomplete, aria-controls, aria-activedescendant, #989); Photon's field is the platform's editable combo box
 eQuantic.UI.Spreadsheets.Spreadsheet: Group "" is announced on the web only  waits on #1444: a spreadsheet's moves are announced by a status region of their own on the web and by the field itself on Photon
 eQuantic.UI.Spreadsheets.Spreadsheet: StaticText "A1, blank" is announced on the web only  waits on #1444: a spreadsheet's moves are announced by a status region of their own on the web and by the field itself on Photon
 eQuantic.UI.Spreadsheets.Spreadsheet: TextField "Spreadsheet" is announced on Photon only  waits on #1444: a spreadsheet's moves are announced by a status region of their own on the web and by the field itself on Photon

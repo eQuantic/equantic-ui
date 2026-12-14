@@ -1,4 +1,0 @@
-{
-  "deltaBytes": -160,
-  "bought": "Navigation takes the developer\u0027s own content (#1611): the bar, the rail and the app bar stop building their own glyph and title text and stop refusing a fourth action, which costs less than the heading merge\u0027s phrasing check and level guard add"
-}

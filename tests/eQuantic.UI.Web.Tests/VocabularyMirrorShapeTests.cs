@@ -30,14 +30,10 @@ public class VocabularyMirrorShapeTests
 
     /// <summary>
     /// Every HAND-WRITTEN mirror. The transpiled modules are not here: they are emitted from the
-    /// same C# they mirror and cannot disagree with it. These four are typed by a person, which is
+    /// same C# they mirror and cannot disagree with it. These are typed by a person, which is
     /// the only way the two declarations ever drift apart.
     /// </summary>
-    private static string[] MirrorPaths() =>
-        new[] { "vocabulary.ts", "value-types.ts", "primitive-values.ts", "route-values.ts" }
-            .Select(name => Path.Combine(RepoRoot(),
-                "src", "eQuantic.UI.Runtime", "src", "shared", name))
-            .ToArray();
+    private static string[] MirrorPaths() => HandWrittenMirrors.Paths(RepoRoot());
 
     /// <summary>Each `export class X { … }` in the mirror, as its own text. Brace-counted rather
     /// than regex-matched: a class body is full of braces, and a lazy match stopped at the first

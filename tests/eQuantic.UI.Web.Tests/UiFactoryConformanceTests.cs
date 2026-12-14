@@ -520,4 +520,100 @@ public class UiFactoryConformanceTests
             .Children.Should().HaveCount(1);
         Stack(Alignment.Center, children: [Text("y")]).Children.Should().HaveCount(1);
     }
+
+    /// <summary>
+    /// The other half of the tail rule (#2074): every knob a node takes at construction, an init-only property its type
+    /// declares (its own bases included), is reached by its factory, as a constructor parameter the factory mirrors or
+    /// as a tail of its own. The tail rule ALLOWED such a parameter and never REQUIRED one, so
+    /// <c>Shortcut.FocusScoped</c> could only be set as <c>new Shortcut(…) { FocusScoped = true }</c>, against the
+    /// rule that trees are written with factories. The knobs <see cref="VisualNode"/> and <see cref="SingleChildNode"/>
+    /// carry for every node (<c>Key</c>, <c>Bookmark</c>, <c>AlignSelf</c>, <c>Child</c>…) are the whole vocabulary's
+    /// and are not counted here.
+    /// <para>
+    /// The knobs no factory reached when the rule arrived are a LIST rather than a waiver,
+    /// <c>Coverage/factory-knobs.baseline.txt</c>, which may ONLY SHRINK, each line with its reason. A knob that is not
+    /// on it fails here: reach it from its factory. The regenerator (<c>EQ_UPDATE_FACTORY_KNOBS_BASELINE=1</c>) is for
+    /// a removal: it keeps every reason and every line still measured, and writes no line for a new knob.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public void EveryInitOnlyKnob_IsReachedByItsFactory()
+    {
+        var measured = UnreachedKnobs();
+        var committed = CommittedKnobs();
+
+        if (Environment.GetEnvironmentVariable(KnobsUpdateVariable) == "1")
+        {
+            File.WriteAllText(KnobsBaselinePath(),
+                string.Join("\n", File.ReadAllLines(KnobsBaselinePath()).TakeWhile(line => line.StartsWith('#')))
+                + "\n" + string.Join("\n", committed.Where(entry => measured.Contains(entry.Key))
+                    .OrderBy(entry => entry.Key, StringComparer.Ordinal)
+                    .Select(entry => $"{entry.Key}  {entry.Value}")) + "\n");
+            return;
+        }
+
+        var unlisted = measured.Where(knob => !committed.ContainsKey(knob)).Order(StringComparer.Ordinal).ToList();
+        Assert.True(unlisted.Count == 0,
+            "A factory reaches every knob its type takes at construction: a constructor parameter it mirrors, or an "
+            + "optional tail named like the knob. The baseline is for the knobs measured when the rule arrived, never a "
+            + "new one. Not reached:\n  " + string.Join("\n  ", unlisted));
+
+        var stale = committed.Keys.Where(knob => !measured.Contains(knob)).Order(StringComparer.Ordinal).ToList();
+        Assert.True(stale.Count == 0,
+            $"These knobs are reached now, or gone: regenerate the baseline ({KnobsUpdateVariable}=1) so the removal "
+            + "is on record:\n  " + string.Join("\n  ", stale));
+
+        var unexplained = committed.Where(entry => entry.Value.Length == 0).Select(entry => entry.Key)
+            .Order(StringComparer.Ordinal).ToList();
+        Assert.True(unexplained.Count == 0,
+            "A baseline line says why its knob is there:\n  " + string.Join("\n  ", unexplained));
+    }
+
+    private const string KnobsUpdateVariable = "EQ_UPDATE_FACTORY_KNOBS_BASELINE";
+
+    /// <summary>The init-only knobs each factory's type declares, its own bases included and the node bases left
+    /// out, that no parameter of the factory carries by name, as <c>Factory.Knob</c>.</summary>
+    private static HashSet<string> UnreachedKnobs()
+    {
+        var everyNodes = new HashSet<Type> { typeof(VisualNode), typeof(SingleChildNode) };
+        var unreached = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var factory in Factories)
+        {
+            var parameters = factory.GetParameters().Select(parameter => parameter.Name!)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var property in factory.ReturnType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (property.DeclaringType is null || everyNodes.Contains(property.DeclaringType)) continue;
+                if (property.SetMethod is not { IsPublic: true } setter
+                    || !setter.ReturnParameter.GetRequiredCustomModifiers()
+                        .Any(modifier => modifier.FullName == "System.Runtime.CompilerServices.IsExternalInit"))
+                    continue;
+                if (!parameters.Contains(property.Name)) unreached.Add($"{factory.Name}.{property.Name}");
+            }
+        }
+
+        return unreached;
+    }
+
+    private static Dictionary<string, string> CommittedKnobs()
+    {
+        var committed = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var line in File.ReadAllLines(KnobsBaselinePath()))
+        {
+            if (line.Length == 0 || line.StartsWith('#')) continue;
+            var fields = line.Split("  ", 2, StringSplitOptions.TrimEntries);
+            committed[fields[0]] = fields.Length > 1 ? fields[1] : "";
+        }
+
+        return committed;
+    }
+
+    private static string KnobsBaselinePath()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "eQuantic.UI.sln")))
+            directory = directory.Parent;
+        return Path.Combine(directory?.FullName ?? throw new InvalidOperationException("repository root not found"),
+            "tests", "eQuantic.UI.Web.Tests", "Coverage", "factory-knobs.baseline.txt");
+    }
 }

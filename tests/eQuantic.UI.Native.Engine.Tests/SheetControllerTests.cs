@@ -330,15 +330,23 @@ public class SheetControllerTests
         sheet.FillTarget.Should().Be(new SheetRange(new CellRef(0, 2), new CellRef(0, 4)));
 
         sheet.CommitFill().Should().BeTrue();
-        sheet.Document.GetCell(new CellRef(0, 2)).Should().Be("r0c0", "the block tiles");
-        sheet.Document.GetCell(new CellRef(0, 3)).Should().Be("r0c1");
-        sheet.Document.GetCell(new CellRef(0, 4)).Should().Be("r0c0");
+        sheet.Document.GetCell(new CellRef(0, 2)).Should().Be("r0c2", "a text's number counts on, as Excel's handle does (#987)");
+        sheet.Document.GetCell(new CellRef(0, 3)).Should().Be("r0c3");
+        sheet.Document.GetCell(new CellRef(0, 4)).Should().Be("r0c4");
         sheet.Selection.Should().Be(new SheetRange(new CellRef(0, 0), new CellRef(0, 4)),
             "the selection grows over source + fill, Excel's way");
 
         sheet.Undo();
         sheet.Document.GetCell(new CellRef(0, 2)).Should().Be("", "the whole drag is ONE inverse");
         sheet.Document.GetCell(new CellRef(0, 4)).Should().Be("");
+
+        sheet.Selection = new SheetRange(new CellRef(0, 0), new CellRef(0, 1));
+        sheet.BeginFill();
+        sheet.UpdateFill(new CellRef(0, 4));
+        sheet.CommitFill(swapped: true).Should().BeTrue();
+        sheet.Document.GetCell(new CellRef(0, 2)).Should().Be("r0c0", "the copy swapped in tiles the block");
+        sheet.Document.GetCell(new CellRef(0, 3)).Should().Be("r0c1");
+        sheet.Document.GetCell(new CellRef(0, 4)).Should().Be("r0c0");
     }
 
     [Fact]

@@ -1,4 +1,5 @@
-import { $eq, $SheetAxisValue, SheetDocument, TableSpans } from "../runtime-exports";
+import { $eq, $SheetAxisValue, TableSpans } from "../runtime-exports";
+import { SheetDocument } from "./SheetDocument";
 
 export class SheetSpans extends TableSpans {
     constructor(document: SheetDocument, axis: $SheetAxisValue) {

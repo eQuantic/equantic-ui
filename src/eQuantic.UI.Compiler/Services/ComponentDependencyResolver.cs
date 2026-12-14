@@ -23,6 +23,11 @@ public class ComponentDependencyResolver
     /// own module, so a component referencing <c>X.Foo()</c> imports it.</summary>
     private readonly HashSet<string> _staticHelpers = new();
 
+    /// <summary>The functions of the static classes that cross as functions (<see cref="StaticFunctions"/>, #2196), each
+    /// a module of its own named <c>Class$member</c>. Such a class has no module, and a name that reaches one of its
+    /// members imports the function.</summary>
+    private readonly HashSet<string> _staticFunctions = new(StringComparer.Ordinal);
+
     /// <summary>The interfaces whose twin the parser writes (<see cref="CodeGen.InterfaceTwin"/>, #1878), each a module a
     /// type parameter's constraint imports.</summary>
     private readonly HashSet<string> _interfaceTwins = new(StringComparer.Ordinal);
@@ -217,7 +222,15 @@ public class ComponentDependencyResolver
             {
                 if (PlainClassModule.OwnersCross(classDecl) && !PlainClassModule.IsServerOnlyDeclaration(classDecl)
                     && !(SymbolOf(classDecl) is { } helper && PlainClassModule.OwnerKeptOut(helper)))
-                    _staticHelpers.Add(classDecl.TwinTypeName());
+                {
+                    // A class that holds no state is a module for each of its functions, and none for itself.
+                    if (SymbolOf(classDecl) is { } stateless && stateless.CrossesAsFunctions())
+                    {
+                        foreach (var member in stateless.GetMembers().Where(member => member.HasFunction()))
+                            _staticFunctions.Add(member.FunctionName());
+                    }
+                    else _staticHelpers.Add(classDecl.TwinTypeName());
+                }
             }
 
             // A component is a module of its own, as the parser writes one for every component it
@@ -364,6 +377,7 @@ public class ComponentDependencyResolver
     public bool IsModule(string name) =>
         _recordTypes.Contains(name)
         || _staticHelpers.Contains(name)
+        || _staticFunctions.Contains(name)
         || _interfaceTwins.Contains(name)
         || _componentLike.Contains(name)
         || PlainClasses().Contains(name);

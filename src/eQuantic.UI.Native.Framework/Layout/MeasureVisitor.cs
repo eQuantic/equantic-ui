@@ -55,9 +55,20 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     /// </summary>
     private ContentStyle? _content;
 
+    /// <summary>
+    /// The theme whose faces are in effect where the node being measured stands (#2300): the nearest
+    /// <see cref="Theme"/> above it, and the host's at the root. A text, a run or a field that names no face
+    /// is measured in this theme's, while its ROLE is cut by the host's (<see cref="LayoutContext.Theme"/>).
+    /// A field beside <see cref="_content"/>, for the same reasons: it changes only where a <see cref="Theme"/>
+    /// stands, it is set around that node's child and restored after it, and a root measured on its own
+    /// starts from the theme where it stands (<see cref="MeasureRoot"/>).
+    /// </summary>
+    private IAppTheme _faces;
+
     internal MeasureVisitor(LayoutContext context)
     {
         _ctx = context;
+        _faces = context.Theme;
         // Tallied on the context so a test can say "one pass, nine layers" — see PassesBuilt.
         context.CountPass();
     }
@@ -97,7 +108,12 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     internal LayoutNode MeasureRoot(VisualNode root, LayoutConstraints constraints, Element? at, ContentStyle? around)
     {
         var outer = _content;
+        var outerFaces = _faces;
         _content = around;
+        // The faces where the root stands, read from the element tree as Theme.of(context) is (#2300): a layer
+        // shown in a section is measured in the section's faces, where the web lowers it in place, inside the
+        // section's scope. The page's root stands under no Theme.
+        _faces = at?.ThemeAbove() ?? _ctx.Theme;
         try
         {
             return Measure(root, constraints, _ctx, at);
@@ -105,6 +121,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         finally
         {
             _content = outer;
+            _faces = outerFaces;
         }
     }
 
@@ -220,17 +237,30 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     //
     // Its NOTES (what it explains, a hover card) are laid the same way after the options, each at its
     // start and top: a card over a line must not lengthen the code either.
-    public LayoutNode Visit(CodeSurface node, MeasureState s)
+    public LayoutNode Visit(CodeSurface node, MeasureState s) =>
+        Offering(MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At), node.Options, node.OptionsOrigin,
+            node.Notes, s);
+
+    // A sheet's surface offers and explains over its grid as a code surface does over its code (#989): the same
+    // layout, its list and its notes taking no room.
+    public LayoutNode Visit(SheetSurface node, MeasureState s) =>
+        Offering(MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At), node.Options, node.OptionsOrigin,
+            node.Notes, s);
+
+    /// <summary>What a surface offers (<paramref name="options"/>, at <paramref name="origin"/>) and the notes it
+    /// explains with, laid after its child, each at the size it asks for and where it stands in the surface's
+    /// coordinates: the options its second child, the notes the children after them.</summary>
+    private LayoutNode Offering(LayoutNode result, VisualNode? options, Point origin, IReadOnlyList<Positioned> notes,
+        MeasureState s)
     {
-        var result = MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
         var slot = 1;
-        if (node.Options is { } options)
+        if (options is not null)
         {
             var offered = Measure(options, LayoutConstraints.Unbounded, _ctx, s.At?.ChildAt(slot++));
-            offered.Bounds = offered.Bounds with { X = node.OptionsOrigin.X, Y = node.OptionsOrigin.Y };
+            offered.Bounds = offered.Bounds with { X = origin.X, Y = origin.Y };
             result.Adopt(offered);
         }
-        foreach (var note in node.Notes)
+        foreach (var note in notes)
         {
             var noted = Measure(note, LayoutConstraints.Unbounded, _ctx, s.At?.ChildAt(slot++));
             noted.Bounds = noted.Bounds with { X = note.Start ?? 0, Y = note.Top ?? 0 };
@@ -238,9 +268,6 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         }
         return result;
     }
-
-    public LayoutNode Visit(SheetSurface node, MeasureState s) =>
-        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
     // Pointer presence is layout-transparent (S5 programmable hover — the child owns visuals).
     public LayoutNode Visit(Hoverable node, MeasureState s) =>
@@ -329,6 +356,10 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     public LayoutNode Visit(DescriptionPart node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
 
+    // A part named by its author is the web's semantics host as well (`LowerSemantics`, #1935), laid out the same way.
+    public LayoutNode Visit(Semantics node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
+
     // INLINED like the three wrappers above it, and the reason this comment once said otherwise is
     // worth keeping: "a progress bar reports across whatever it is given" sounds right and is not
     // what the other target does. `LowerProgress` gives the host `fit-content` when the child does
@@ -396,9 +427,22 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     /// </summary>
     public LayoutNode Visit(UiComponent node, MeasureState s) => MeasureComponent(node, s.Constraints, _ctx, s.At);
 
-    /// <summary>A value for a subtree measures as the wrapper it is.</summary>
-    public LayoutNode Visit(InheritedComponent node, MeasureState s) =>
-        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+    /// <summary>A value for a subtree measures as the wrapper it is. A <see cref="Theme"/> sets the faces its
+    /// subtree is measured in, and puts the ones around it back after it (#2300).</summary>
+    public LayoutNode Visit(InheritedComponent node, MeasureState s)
+    {
+        if (node is not Theme theme) return MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        var outer = _faces;
+        _faces = theme.Value;
+        try
+        {
+            return MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        }
+        finally
+        {
+            _faces = outer;
+        }
+    }
 
     // ---- what every wrapper does ----------------------------------------------------------------
 

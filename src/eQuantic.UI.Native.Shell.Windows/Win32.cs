@@ -49,6 +49,7 @@ internal static unsafe partial class Win32
     public const uint WM_CLOSE = 0x0010;
     public const uint WM_QUIT = 0x0012;
     public const uint WM_ERASEBKGND = 0x0014;
+    public const uint WM_SHOWWINDOW = 0x0018;
     public const uint WM_SETTINGCHANGE = 0x001A;
     public const uint WM_SETCURSOR = 0x0020;
     public const uint WM_GETMINMAXINFO = 0x0024;
@@ -90,7 +91,12 @@ internal static unsafe partial class Win32
     public const nuint SC_CLOSE = 0xF060;
     public const nuint SC_RESTORE = 0xF120;
 
+    public const nuint SIZE_RESTORED = 0;
     public const nuint SIZE_MINIMIZED = 1;
+    public const nuint SIZE_MAXIMIZED = 2;
+
+    /// <summary>WM_ACTIVATE's low word when the window is being deactivated.</summary>
+    public const nuint WA_INACTIVE = 0;
 
     // ---- Hit testing --------------------------------------------------------------------------
 

@@ -1,4 +1,4 @@
-import { GestureRecognizer } from "../runtime-exports";
+import { GestureRecognizer } from "./GestureRecognizer";
 
 export abstract class GestureRecognizerFactory {
     constructor() {}

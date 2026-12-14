@@ -110,9 +110,9 @@ public class S8ShortcutNativeTests
         var log = new List<string>();
         var page = new Column(gap: Space.S2);
         page.Add(new Shortcut(new Button("first", onPressed: () => { }), new KeyChord("F7"),
-            () => log.Add("first")) { FocusScoped = true });
+            () => log.Add("first"), focusScoped: true));
         page.Add(new Shortcut(new Button("second", onPressed: () => { }), new KeyChord("F7"),
-            () => log.Add("second")) { FocusScoped = true });
+            () => log.Add("second"), focusScoped: true));
         var host = Host(page);
 
         host.KeyDown("F7").Should().BeFalse("the keyboard is in neither");
@@ -152,14 +152,14 @@ public class S8ShortcutNativeTests
     {
         var log = new List<string>();
         var inner = new Shortcut(new Box(new BoxStyle { Width = 60, Height = 30 }), KeyChord.Escape,
-            () => log.Add("inner")) { Enabled = false };
+            () => log.Add("inner"), enabled: false);
         var host = Host(new Shortcut(inner, KeyChord.Escape, () => log.Add("dialog")));
 
         host.KeyDown("Escape").Should().BeTrue();
         log.Should().Equal("dialog");
 
-        Host(new Shortcut(new Box(new BoxStyle { Width = 60, Height = 30 }), KeyChord.Escape, () => { })
-            { Enabled = false }).KeyDown("Escape").Should().BeFalse("nothing else takes it");
+        Host(new Shortcut(new Box(new BoxStyle { Width = 60, Height = 30 }), KeyChord.Escape, () => { },
+            enabled: false)).KeyDown("Escape").Should().BeFalse("nothing else takes it");
     }
 
     [Fact]

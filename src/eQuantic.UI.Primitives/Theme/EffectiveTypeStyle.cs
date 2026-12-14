@@ -31,14 +31,17 @@ namespace eQuantic.UI.Primitives;
 public static class EffectiveTypeStyle
 {
     /// <summary>
-    /// The role's style with the node's overrides applied. <paramref name="theme"/> supplies both
-    /// the role and the code face; <paramref name="around"/> is the look the boxes above the text
-    /// state (<see cref="BoxStyle.Content"/>, #1577), which supplies the role and the type style the
-    /// text names none of (<see cref="Text.Under"/>). It is required on purpose: a producer that
-    /// walks a tree has a look in effect, <c>null</c> where no box states one, and a default here is
-    /// how a producer would forget to carry it.
+    /// The role's style with the node's overrides applied. <paramref name="theme"/> cuts the role;
+    /// <paramref name="faces"/> is the theme whose faces are in effect where the text stands, the
+    /// nearest <see cref="Theme"/> above it or the app's (#2300), and supplies the text and code faces
+    /// the role and the node named none of. <paramref name="around"/> is the look the boxes above the
+    /// text state (<see cref="BoxStyle.Content"/>, #1577), which supplies the role and the type style
+    /// the text names none of (<see cref="Text.Under"/>). Both are required on purpose: a producer that
+    /// walks a tree has a look and a theme in effect, and a default here is how a producer would forget
+    /// to carry them. A section's theme set the faces of nothing on any target while the face came from
+    /// the theme the realizer was handed at its root.
     /// </summary>
-    public static TypeStyle Resolve(this Text text, IAppTheme theme, ContentStyle? around)
+    public static TypeStyle Resolve(this Text text, IAppTheme theme, IAppTheme faces, ContentStyle? around)
     {
         var look = text.Under(around);
         // WHERE the style came from, kept before it is flattened. `WithThemeFace` steps aside for a
@@ -65,21 +68,23 @@ public static class EffectiveTypeStyle
         // the role was not code itself, and the node is what made this monospaced.
         if (!chosen && !roleIsCode && text.Mono) style = style with { Family = null };
 
-        return style.WithThemeFace(theme);
+        return style.WithThemeFace(faces);
     }
 
     /// <summary>
-    /// The style a <see cref="TextEntry"/> is set in: its role, and the theme's face when the role
-    /// named none. The field's twin of <see cref="Resolve(Text, IAppTheme, ContentStyle)"/>: four places measured,
-    /// drew and hit-tested a field's text from the role alone, so a theme's text face would have
-    /// reached every label and missed the field a person types into.
+    /// The style a <see cref="TextEntry"/> is set in: its role, cut by <paramref name="theme"/>, and the
+    /// face of <paramref name="faces"/>, the theme in effect where the field stands, when the role named
+    /// none. The field's twin of <see cref="Resolve(Text, IAppTheme, IAppTheme, ContentStyle)"/>: four
+    /// places measured, drew and hit-tested a field's text from the role alone, so a theme's text face
+    /// would have reached every label and missed the field a person types into.
     /// </summary>
-    public static TypeStyle Resolve(this TextEntry entry, IAppTheme theme) =>
-        theme.Type(entry.Role).WithThemeFace(theme);
+    public static TypeStyle Resolve(this TextEntry entry, IAppTheme theme, IAppTheme faces) =>
+        theme.Type(entry.Role).WithThemeFace(faces);
 
     /// <summary>
     /// The style a RUN inside a paragraph is set in: the paragraph's, plus what the run said, plus
-    /// the theme's faces. The run-level twin of <see cref="Resolve(Text, IAppTheme, ContentStyle)"/>, and here
+    /// the faces of <paramref name="theme"/>, the theme in effect where the paragraph stands, as its
+    /// paragraph took them. The run-level twin of <see cref="Resolve(Text, IAppTheme, IAppTheme, ContentStyle)"/>, and here
     /// for the reason that function exists at all — this merge was written out by hand in the layout
     /// engine and got the family wrong, which is what a second voice does.
     ///

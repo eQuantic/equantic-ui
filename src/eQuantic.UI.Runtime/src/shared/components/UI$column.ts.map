@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "UI$column.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/UI.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAkCI;IAKI;IACA,sBACI,8BACI;IACR"
+}

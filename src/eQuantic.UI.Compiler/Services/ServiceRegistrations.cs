@@ -74,6 +74,16 @@ internal sealed class ServiceRegistrations
     /// with none be called a mistake: a build that read nothing knows nothing.</summary>
     public bool WasRead => !ReferenceEquals(this, None);
 
+    /// <summary>
+    /// What the registrations say, by text, so two reads of the app's container are equal when they register
+    /// the same classes for the same services with the same lifetimes: a served build takes a compile of the
+    /// build before as it is only where the container it compiled against is the one it has (#2224).
+    /// </summary>
+    public string Fingerprint => string.Join('\n', _byKey
+        .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+        .SelectMany(pair => pair.Value.Select(registration =>
+            $"{pair.Key}|{registration.Service.ToDisplayString()}|{registration.Implementation?.ToDisplayString()}|{registration.Lifetime}|{registration.OnlyIfAbsent}")));
+
     /// <summary>Every registration of the service whose key is <paramref name="key"/>.</summary>
     public IReadOnlyList<ServiceRegistration> All(string key) =>
         _byKey.TryGetValue(key, out var registrations) ? registrations : [];

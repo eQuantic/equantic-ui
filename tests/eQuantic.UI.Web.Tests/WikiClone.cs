@@ -122,7 +122,7 @@ internal static class WikiClone
         {
             // A minute for a rev-parse that answers in milliseconds: a git that hangs fails the guard
             // that asked rather than holding the test host (#971).
-            var (exitCode, output, _) = ChildProcess.Run("git", ["-C", Location!, "rev-parse", .. arguments], TimeSpan.FromMinutes(1));
+            var (exitCode, output, _) = ChildProcess.Git(["-C", Location!, "rev-parse", .. arguments], TimeSpan.FromMinutes(1));
             output = output.Trim();
             return exitCode == 0 && output.Length > 0 ? output : "?";
         }

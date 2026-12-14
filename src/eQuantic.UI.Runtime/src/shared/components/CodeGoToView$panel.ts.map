@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CodeGoToView$panel.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/CodeGoToView.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAgKI;IAAwE"
+}

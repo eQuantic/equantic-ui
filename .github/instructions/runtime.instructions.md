@@ -14,3 +14,4 @@ Flag, as a defect:
 - An atomic class or style decision made in only one of C# and TypeScript: the two produce the same classes byte for byte.
 - A string a person reads hardcoded in a component, an accessibility label included: it comes from the culture's catalog, as .NET's resx would.
 - A component state field read in Build and changed without SetState: the web rebuilds only what was marked dirty, so it goes stale there while Photon, which builds every frame, hides the bug.
+- Code written in two files of the runtime (a list of exports, a config type that copies its wire shape, a pointer or keyboard carry): one implementation both use, and a pair added to repeated-code.baseline.txt only by hand, with its reason.

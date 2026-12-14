@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SortPlacement$keyDepth.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Sorting/SortPlacement.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAmLI;IAEI;IACA;IACA"
+}

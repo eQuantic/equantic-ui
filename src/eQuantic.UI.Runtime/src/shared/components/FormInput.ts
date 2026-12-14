@@ -1,4 +1,6 @@
-import { $SizeVariantValue, $TextEntryKindValue, Box, BuildContext, FormController, StatelessComponent, TextInput, VisualNode } from "../runtime-exports";
+import { $SizeVariantValue, $TextEntryKindValue, Box, BuildContext, StatelessComponent, VisualNode } from "../runtime-exports";
+import { FormController } from "./FormController";
+import { TextInput } from "./TextInput";
 
 export class FormInput extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.FormInput';

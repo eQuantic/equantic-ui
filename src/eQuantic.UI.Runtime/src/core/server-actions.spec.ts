@@ -135,7 +135,8 @@ describe('a server action refused by its arguments throws the server validation 
   afterEach(() => vi.unstubAllGlobals());
 
   it('carries every path and message, in the order the server wrote them', async () => {
-    const { FieldError, ServerValidationException } = await import('../shared/runtime-exports');
+    const { FieldError } = await import('../shared/components/FieldError');
+    const { ServerValidationException } = await import('../shared/components/ServerValidationException');
     const { is } = await import('../utils/exceptions');
     answer(
       400,

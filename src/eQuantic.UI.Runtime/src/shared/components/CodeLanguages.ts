@@ -1,4 +1,10 @@
-import { $eq, CSharpLanguage, JsonLanguage, PlainTextLanguage, PythonLanguage, TypeScriptLanguage, XmlLanguage } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CSharpLanguage } from "./CSharpLanguage";
+import { JsonLanguage } from "./JsonLanguage";
+import { PlainTextLanguage } from "./PlainTextLanguage";
+import { PythonLanguage } from "./PythonLanguage";
+import { TypeScriptLanguage } from "./TypeScriptLanguage";
+import { XmlLanguage } from "./XmlLanguage";
 
 export class CodeLanguages {
     static $slots: any = null;

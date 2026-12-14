@@ -112,7 +112,7 @@ public class TypeImportScopeTests
             resolver.ScanSourceDirectories([dir]);
             var compiler = new ComponentCompiler { SymbolsAreAuthoritative = false };
             compiler.SetDependencyResolver(resolver);
-            return compiler.CompileFile(path).Single(result => result.ComponentName == component);
+            return ProjectProbe.Module(compiler.CompileFile(path), component);
         }
         finally
         {
@@ -131,7 +131,7 @@ public class TypeImportScopeTests
         var compiler = new ComponentCompiler();
         compiler.SetProjectCompilation(compilation);
         compiler.SetDependencyResolver(ComponentDependencyResolver.From(compilation));
-        return compiler.CompileSource(source, path).Single(result => result.ComponentName == component);
+        return ProjectProbe.Module(compiler.CompileSource(source, path), component);
     }
 
     private static IEnumerable<MetadataReference> VocabularyReferences() =>
@@ -151,6 +151,6 @@ public class TypeImportScopeTests
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         var compiler = new ComponentCompiler { SymbolsAreAuthoritative = false };
         compiler.SetProjectCompilation(compilation);
-        return compiler.CompileSource(source, path).Single(result => result.ComponentName == component);
+        return ProjectProbe.Module(compiler.CompileSource(source, path), component);
     }
 }

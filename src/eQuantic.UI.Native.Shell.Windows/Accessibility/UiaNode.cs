@@ -55,6 +55,8 @@ internal readonly record struct UiaNode(SemanticNode Node)
         UiaPattern.RangeValue => Node.Range is not null,
         UiaPattern.Grid => Node.Role is SemanticRole.Table or SemanticRole.Grid && Node.Extent is not null,
         UiaPattern.GridItem => Node.Place is not null,
+        // A field's text, and where its caret stands in it (#2180): what Narrator reads a caret's move through.
+        UiaPattern.Text => IsField && Node.Value is not null,
         _ => false,
     };
 
@@ -118,6 +120,9 @@ internal readonly record struct UiaNode(SemanticNode Node)
             : UiaValue.Empty,
         // aria-invalid, as Chromium answers it: a field whose value fails says so, any other says nothing.
         UiaProperty.IsDataValidForForm => Node.Invalid ? UiaValue.Of(false) : UiaValue.Empty,
+        // A password's field, as Chromium answers type="password" (#2256): Narrator names it so and does not echo what
+        // is typed. Any other node says nothing, which UI Automation reads as false.
+        UiaProperty.IsPassword => Node.Obscured ? UiaValue.Of(true) : UiaValue.Empty,
         // Where the user IS: UI Automation has no property of its own for aria-current, and Chromium and
         // Narrator carry it in the ARIA properties' own words.
         UiaProperty.AriaProperties => Node.Current ? UiaValue.Of("current=page") : UiaValue.Empty,
@@ -149,6 +154,8 @@ internal readonly record struct UiaNode(SemanticNode Node)
         UiaProperty.ToggleState,
         UiaProperty.ExpandCollapseState,
         UiaProperty.SelectionItemIsSelected,
+        // A field whose dots are shown and hidden again (#2256): Narrator stops echoing as it becomes a password's.
+        UiaProperty.IsPassword,
     ];
 
     /// <summary>

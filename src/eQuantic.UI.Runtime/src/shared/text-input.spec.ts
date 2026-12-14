@@ -18,7 +18,7 @@ import { setPhotonTheme } from './photon-context';
 import { Column, Text, TextEntry } from './vocabulary';
 import { TextInput } from './components/TextInput';
 import { SearchField } from './components/SearchField';
-import { UI } from './components/UI';
+import { UI$textInput } from './components/UI$textInput';
 
 setPhotonTheme(photonTheme);
 
@@ -238,6 +238,53 @@ class UncontrolledHost extends StatefulComponent {
   }
 }
 
+describe('an entry that selects on focus (#2219)', () => {
+  /** The entry's handlers, run against a real input the way the browser delivers focus, a press and a blur. */
+  const entryOf = (config: Record<string, unknown>) => {
+    const { input: lowered } = entryParts(lower(new TextEntry('rename me', null, config)) as HtmlNode);
+    const element = document.createElement('input');
+    element.value = 'rename me';
+    const fire = (type: string) =>
+      (lowered.events[type] as unknown as ((event: unknown) => void) | undefined)?.({ type, target: element });
+    return { element, fire, lowered };
+  };
+
+  it('selects all when the keyboard brings the focus back after a press made while it was held', () => {
+    const { element, fire } = entryOf({ selectOnFocus: true });
+
+    // A press inside an entry that already holds the focus: no `focus` follows it.
+    fire('pointerdown');
+    // The focus leaves, and Tab brings it back with no render between.
+    fire('blur');
+    element.setSelectionRange(3, 3);
+    fire('focus');
+
+    expect([element.selectionStart, element.selectionEnd]).toEqual([0, 'rename me'.length]);
+  });
+
+  it('keeps the caret where a press put it when the press is what brought the focus', () => {
+    const { element, fire } = entryOf({ selectOnFocus: true });
+
+    fire('pointerdown');
+    element.setSelectionRange(3, 3);
+    fire('focus');
+
+    expect([element.selectionStart, element.selectionEnd]).toEqual([3, 3]);
+  });
+
+  it('hears the focus leave only when the page asked to', () => {
+    const heard: boolean[] = [];
+    const { fire } = entryOf({ selectOnFocus: true, onFocusChanged: (focused: boolean) => heard.push(focused) });
+    fire('focus');
+    fire('blur');
+    expect(heard).toEqual([true, false]);
+
+    const silent = entryOf({ selectOnFocus: true });
+    expect(silent.lowered.events['blur']).toBeDefined();
+    expect(() => silent.fire('blur')).not.toThrow();
+  });
+});
+
 describe('A field shows what the page holds (#1026)', () => {
   const type = (control: HTMLInputElement | HTMLTextAreaElement, text: string): void => {
     control.value = text;
@@ -425,7 +472,7 @@ describe('a text input hands its formatter to its entry (#1974)', () => {
     const second = formatter();
     // Through the factory a page calls, which hands the formatter on as the C# one does.
     const field = (formatter: unknown) =>
-      UI.textInput('', () => {}, Text.fromString('CPF') as never, null, null, null, null, 'large', null, 'text', null, null, null, null, formatter);
+      UI$textInput('', () => {}, Text.fromString('CPF') as never, null, null, null, null, 'large', null, 'text', null, null, null, null, formatter);
     const kept = field(first);
     expect(entryOf(kept).formatter).toBe(first);
     kept.adoptConfig(field(second));

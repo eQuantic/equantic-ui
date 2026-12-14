@@ -1,4 +1,8 @@
-import { $eq, CancellationToken, CodeDocument, CodeEditorController, CodeSymbol, UiThread } from "../runtime-exports";
+import { $eq, CancellationToken } from "../runtime-exports";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeSymbol } from "./CodeSymbol";
+import { UiThread$run } from "./UiThread$run";
 
 export class CodeSymbols {
     constructor(editor: CodeEditorController) {
@@ -30,7 +34,7 @@ export class CodeSymbols {
             if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
                 return [];
             } else {
-                UiThread.run(() => this.failed?.(error));
+                UiThread$run(() => this.failed?.(error));
                 return [];
             }
         }

@@ -27,12 +27,26 @@ public sealed class SheetController : ISheetSurfaceModel
     /// in add mode, set aside as they add a range. Empty when one range is selected.</summary>
     private readonly List<SheetRange> _others = new();
 
-    public SheetController(int rows = 1000, int cols = 26)
+    /// <summary>
+    /// A controller over a sheet of <paramref name="rows"/> by <paramref name="cols"/>. A <paramref name="calculator"/>
+    /// computes the inputs it claims, <c>=1+1</c> a formula engine's, and recalculates once per command; without one,
+    /// every input is read as typed (#989).
+    /// </summary>
+    public SheetController(int rows = 1000, int cols = 26, ISheetCalculator? calculator = null)
     {
         Document = new SheetDocument(rows, cols);
+        Document.Calculator = calculator;
         Entry = new CodeEditorController("", new SheetEntryLanguage());
         // A cell's entry draws every line it holds (EntryLines), so nothing in it folds (#1119).
         Entry.Folding.Enabled = false;
+        // A formula's names complete and its calls are hinted by the assist of the calculator the document holds when
+        // each is asked (#989), which answers nothing for a text it does not claim, so a plain entry types as it always
+        // did, and a calculator set later, taken away or replaced is the one that helps. The two sessions answer later
+        // than the key that asked, and every view builds again when they do.
+        Entry.Completion.Providers.Add(new SheetEntryCompletion(Document));
+        Entry.SignatureHelp.Providers.Add(new SheetEntrySignatures(Document));
+        Entry.Completion.Changed += Refresh;
+        Entry.SignatureHelp.Changed += Refresh;
         FormulaBar = new SheetFormulaBar(this);
         NameBox = new SheetNameBox(this);
     }
@@ -65,6 +79,11 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         if (_selection != _refreshedSelection && !_selection.IsSingleCell) Moved = SheetMove.ActiveRange;
         else if (_active != _refreshedActive) Moved = SheetMove.ActiveCell;
+        var circular = Circular;
+        if (circular is null) CircularNoticed = false;
+        else if (circular != _refreshedCircular) CircularNoticed = true;
+        else if (_active != _refreshedActive || _selection != _refreshedSelection) CircularNoticed = false;
+        _refreshedCircular = circular;
         _refreshedActive = _active;
         _refreshedSelection = _selection;
         Refreshed?.Invoke();
@@ -78,6 +97,29 @@ public sealed class SheetController : ISheetSurfaceModel
     /// </summary>
     public SheetMove Moved { get; private set; }
 
+    /// <summary>
+    /// A cell of the circular reference the sheet holds, the first of its cells in reading order, or null when no cell
+    /// reads itself, directly or through others (#989). What the status bar writes, with the page's words. The cells of a
+    /// circular reference hold 0, as Excel shows them, until it is broken.
+    /// </summary>
+    public CellRef? Circular
+    {
+        get
+        {
+            if (Document.Calculator is not { } calculator) return null;
+            var cells = calculator.Circular;
+            return cells.Count == 0 ? null : cells[0];
+        }
+    }
+
+    /// <summary>
+    /// Whether the circular reference was found since the selection last moved, which is when a view that announces the
+    /// grid says it, once (#989): the words are the same until the selection moves or the cycle changes, however often
+    /// the view builds, so a reader hears them once.
+    /// </summary>
+    public bool CircularNoticed { get; private set; }
+
+    private CellRef? _refreshedCircular;
     private CellRef _refreshedActive = new(0, 0);
     private SheetRange _refreshedSelection = new(new CellRef(0, 0));
 
@@ -381,41 +423,43 @@ public sealed class SheetController : ISheetSurfaceModel
         return false;
     }
 
-    /// <summary>The ranges, the document's version and the culture's way of writing a number <see cref="Summary"/>
-    /// was last read at, and what it answered.</summary>
+    /// <summary>The ranges and the document's version <see cref="Summary"/> was last read at, and what it
+    /// answered.</summary>
     private readonly List<SheetRange> _summaryRanges = new();
     private int _summaryAt = -1;
-    private string _summaryCulture = "";
     private SheetSummary _summary;
 
     /// <summary>
     /// What a status bar shows of the selection: the cells in use the ranges cover, counted once however many
-    /// ranges cover them, and of those the ones whose text reads as a plain number in the page's culture (a
-    /// sign, digits, the culture's decimal separator, an exponent, no thousands separator), with their sum and
-    /// their average; no sum and no average where the sum passes what a decimal holds. Values are text until
-    /// slice 5 types them. Read from the cells the ranges cover or from the cells in use, whichever are fewer,
-    /// so a whole sheet costs what it holds and a range dragged over a large sheet costs what it covers, and
-    /// read again only when the ranges, the document or the culture change.
+    /// ranges cover them, and of those the ones whose value is a number or a date (#987), with their sum and their
+    /// average; no sum and no average where the sum passes what a decimal holds. Read from the cells the ranges
+    /// cover or from the cells in use, whichever are fewer, so a whole sheet costs what it holds and a range dragged
+    /// over a large sheet costs what it covers, and read again only when the ranges or the document change: a value
+    /// was read in the culture it was written in, so a change of culture changes no sum.
     /// </summary>
     public SheetSummary Summary
     {
         get
         {
             var ranges = Ranges;
-            // What reading a number in the culture depends on, its minus and its decimal separator, as the culture
-            // writes them: a page holds its culture's name nowhere the browser's twin can read it.
-            var culture = (-1.5m).ToString(CultureInfo.CurrentCulture);
-            if (_summaryAt == Document.Version && _summaryCulture == culture && SameRanges(ranges)) return _summary;
+            if (_summaryAt == Document.Version && SameRanges(ranges)) return _summary;
             var count = 0;
             var numbers = 0;
             var sum = 0m;
             var fits = true;
-            void Read(string value)
+            void Read(SheetValue value)
             {
                 count++;
-                if (!decimal.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out var number)) return;
+                if (!value.IsNumeric) return;
                 numbers++;
                 if (!fits) return;
+                // A decimal holds less than 8e28; a double past it, or one that is no number, ends the sum.
+                if (!(Math.Abs(value.Number) < 7.9228e28))
+                {
+                    fits = false;
+                    return;
+                }
+                var number = (decimal)value.Number;
                 if (number > 0 ? sum > decimal.MaxValue - number : sum < decimal.MinValue - number) fits = false;
                 else sum += number;
             }
@@ -432,15 +476,14 @@ public sealed class SheetController : ISheetSurfaceModel
                         {
                             var cell = new CellRef(row, col);
                             if (CoveredBefore(ranges, i, cell)) continue;
-                            var value = Document.GetCell(cell);
-                            if (value.Length > 0) Read(value);
+                            if (Document.HasValue(cell)) Read(Document.GetValue(cell));
                         }
                     }
                 }
             }
             else
             {
-                foreach (var (key, value) in Document.Cells)
+                foreach (var (key, value) in Document.Values)
                 {
                     if (CoveredBefore(ranges, ranges.Count, CellRef.FromKey(key))) Read(value);
                 }
@@ -448,7 +491,6 @@ public sealed class SheetController : ISheetSurfaceModel
             decimal? total = fits ? sum : null;
             _summary = new SheetSummary(count, numbers, total, fits && numbers > 0 ? sum / numbers : null);
             _summaryAt = Document.Version;
-            _summaryCulture = culture;
             _summaryRanges.Clear();
             _summaryRanges.AddRange(ranges);
             return _summary;
@@ -645,8 +687,19 @@ public sealed class SheetController : ISheetSurfaceModel
     /// </summary>
     public CodeEditorController Entry { get; }
 
-    /// <summary>What the arrows do while editing: commit and move, or move the caret.</summary>
-    public SheetEditMode EditMode { get; private set; }
+    private SheetEditMode _editMode;
+
+    /// <summary>What the arrows do while editing: commit and move, move the caret, or move the reference being pointed.
+    /// Leaving <see cref="SheetEditMode.Point"/> forgets the reference pointed, whose text stays written.</summary>
+    public SheetEditMode EditMode
+    {
+        get => _editMode;
+        private set
+        {
+            _editMode = value;
+            if (value != SheetEditMode.Point) _pointSpan = null;
+        }
+    }
 
     /// <summary>Which view of the entry holds its caret: the cell's editor or the formula bar.</summary>
     public SheetEntryView EntryView { get; private set; }
@@ -697,7 +750,7 @@ public sealed class SheetController : ISheetSurfaceModel
     public bool GoTo(string reference)
     {
         if (!SheetReference.TryParse(reference, Document.Rows, Document.Cols, out var range)) return false;
-        if (Editing) CommitEdit();
+        if (!CloseEntry()) return false;
         _others.Clear();
         _selection = range;
         _active = range.TopLeft;
@@ -710,19 +763,62 @@ public sealed class SheetController : ISheetSurfaceModel
     /// shows the size of while it lasts.</summary>
     public bool Selecting => _selecting && !_selection.IsSingleCell;
 
-    /// <summary>F2 while editing: Enter mode becomes Edit mode, and back.</summary>
+    /// <summary>F2 while editing: Enter mode becomes Edit mode, Edit mode Enter mode, and Point mode Edit mode, where the
+    /// next arrow moves the caret and writes nothing.</summary>
     public void ToggleEditMode()
     {
-        if (Editing) EditMode = EditMode == SheetEditMode.Enter ? SheetEditMode.Edit : SheetEditMode.Enter;
+        if (Editing) EditMode = EditMode == SheetEditMode.Edit ? SheetEditMode.Enter : SheetEditMode.Edit;
     }
 
-    /// <summary>The entry becomes the cell's value (one undo step). Answers whether it changed.</summary>
+    /// <summary>
+    /// The entry becomes the cell's value (one undo step), in the form the calculator stores it. An entry the calculator
+    /// claims and cannot read is not committed: the entry stays open, marked (<see cref="EntryProblem"/>), until it is
+    /// corrected or cancelled. Answers whether the cell changed.
+    /// </summary>
     public bool CommitEdit()
     {
         if (!Editing) return false;
-        var changed = SetCell(ActiveCell, Entry.Document.Text);
+        if (!Accept(Entry.Document.Text, out var input)) return false;
+        var changed = SetCell(ActiveCell, input);
         EndEdit();
         return changed;
+    }
+
+    /// <summary>Commits the entry when one is open, and answers whether none is open now: false when the calculator
+    /// refused it, in which case whatever asked for the entry to close (a press elsewhere, a key that moves) waits.</summary>
+    private bool CloseEntry()
+    {
+        if (Editing) CommitEdit();
+        return !Editing;
+    }
+
+    private string _refused = "";
+    private SheetEntryProblem _refusal;
+
+    /// <summary>
+    /// Why the entry being typed cannot be committed, after a commit was refused, and until the text changes: the
+    /// problem the calculator named, which the component says in the page's words and marks the entry invalid for.
+    /// <see cref="SheetEntryProblem.None"/> otherwise.
+    /// </summary>
+    public SheetEntryProblem EntryProblem =>
+        Editing && _refusal != SheetEntryProblem.None && _refused == Entry.Document.Text ? _refusal : SheetEntryProblem.None;
+
+    /// <summary>What an entry the person typed is stored as, asking the calculator of an entry it claims; false, with
+    /// the refusal kept, when it cannot be read.</summary>
+    private bool Accept(string typed, out string input)
+    {
+        input = typed;
+        _refusal = SheetEntryProblem.None;
+        if (Document.Calculator is not { } calculator || !calculator.Claims(typed)) return true;
+        var reading = calculator.Store(typed);
+        if (reading.Problem == SheetEntryProblem.None)
+        {
+            input = reading.Input;
+            return true;
+        }
+        _refused = typed;
+        _refusal = reading.Problem;
+        return false;
     }
 
     /// <summary>Excel's Escape: the entry is discarded and the cell keeps what it had.</summary>
@@ -738,16 +834,246 @@ public sealed class SheetController : ISheetSurfaceModel
     public bool FillSelectionWithEntry()
     {
         if (!Editing) return false;
-        var value = Entry.Document.Text;
+        if (!Accept(Entry.Document.Text, out var value)) return false;
         EndEdit();
         return FillSelection(value);
     }
 
     private void EndEdit()
     {
+        EndCopy();
+        LeavePoint();
         Editing = false;
+        _refusal = SheetEntryProblem.None;
         EntryView = SheetEntryView.Cell;
         Entry.Document = CodeDocument.FromText("");
+    }
+
+    // ---- a formula, written with help (#989, 7d) ----------------------------------------------------
+    //
+    // An entry the calculator claims is edited with its assist: each reference it holds is coloured and outlined
+    // (EntryReferences), an arrow or a press where an operand may start points a reference from the grid (Point mode,
+    // Pointed), F4 cycles a reference's anchors, and the entry's two sessions complete the catalogue's names and hint
+    // the call being typed. Every rule is here, so the web's door and Photon's host carry it with no code of their own.
+
+    /// <summary>What the calculator offers the entry, or null for a sheet with none.</summary>
+    private ISheetEntryAssist? Assist => Document.Calculator?.Assist;
+
+    /// <summary>Whether a cell is edited with text the calculator claims and helps with.</summary>
+    private bool Assisted =>
+        Editing && Document.Calculator is { } calculator && calculator.Assist is not null
+        && calculator.Claims(Entry.Document.Text);
+
+    /// <summary>The entry's document <see cref="EntryReferences"/> was last read for, and what it answered.</summary>
+    private CodeDocument? _referencesOf;
+    private IReadOnlyList<SheetReferenceMark> _references = [];
+
+    /// <summary>
+    /// The references of the entry being typed (#989): where each stands in the text, the range it names and its tint,
+    /// the same for the same range and in order of first appearance. What the cell's editor and the formula bar colour
+    /// and the grid outlines, read once per text. Empty while nothing is edited, for a text the calculator does not
+    /// claim, and for a sheet whose calculator offers no help.
+    /// </summary>
+    public IReadOnlyList<SheetReferenceMark> EntryReferences
+    {
+        get
+        {
+            if (!Editing || Assist is not { } assist) return [];
+            var document = Entry.Document;
+            if (!ReferenceEquals(document, _referencesOf))
+            {
+                _referencesOf = document;
+                _references = assist.References(document.Text);
+            }
+            return _references;
+        }
+    }
+
+    /// <summary>
+    /// Where the name of the innermost call around the entry's caret starts (#989): the call the hint explains, which a
+    /// view stands the hint under. Null while nothing is edited, outside a call, and for a sheet whose calculator offers
+    /// no help.
+    /// </summary>
+    public CodePosition? EntryCallStart =>
+        Editing && Assist is { } assist ? assist.CallStart(Entry.Document.Text, Entry.Caret) : null;
+
+    /// <summary>Where the pointed reference's text stands in the entry while one is pointed; null otherwise.</summary>
+    private CodeRange? _pointSpan;
+
+    /// <summary>The pointed range's fixed end and its moving end: a Shift+arrow, a Shift+press and a drag move the
+    /// second.</summary>
+    private CellRef _pointAnchor;
+    private CellRef _pointFocus;
+
+    /// <summary>Whole columns or whole rows when a header was pressed; null for cells.</summary>
+    private SheetAxis? _pointBand;
+
+    /// <summary>Whether the press in flight points a reference, so its drag stretches it.</summary>
+    private bool _pointing;
+
+    /// <summary>
+    /// The range being pointed while the entry is in <see cref="SheetEditMode.Point"/> mode (#989), which the grid
+    /// outlines dashed; null in any other mode.
+    /// </summary>
+    public SheetRange? Pointed =>
+        Editing && EditMode == SheetEditMode.Point && _pointSpan is not null ? PointedRange() : null;
+
+    private SheetRange PointedRange() => _pointBand switch
+    {
+        SheetAxis.Cols => ColumnBand(_pointAnchor.Col, _pointFocus.Col),
+        SheetAxis.Rows => RowBand(_pointAnchor.Row, _pointFocus.Row),
+        _ => new SheetRange(_pointAnchor, _pointFocus),
+    };
+
+    /// <summary>The pointed reference as it is written, relative and in A1: <c>B2</c>, <c>B2:B3</c>, <c>F:F</c>,
+    /// <c>3:3</c>.</summary>
+    private string PointedText()
+    {
+        var range = PointedRange();
+        var bottomRight = new CellRef(range.BottomRow, range.RightCol);
+        return _pointBand switch
+        {
+            SheetAxis.Cols => CellRef.ColumnName(range.LeftCol) + ":" + CellRef.ColumnName(range.RightCol),
+            SheetAxis.Rows => (range.TopRow + 1) + ":" + (range.BottomRow + 1),
+            _ => range.IsSingleCell ? range.TopLeft.ToA1() : range.TopLeft.ToA1() + ":" + bottomRight.ToA1(),
+        };
+    }
+
+    /// <summary>Writes the pointed reference over its span, the caret after it.</summary>
+    private void WritePointed()
+    {
+        var span = _pointSpan!.Value;
+        Entry.Apply(span, PointedText());
+        _pointSpan = new CodeRange(span.Start, Entry.Caret);
+    }
+
+    /// <summary>Points a reference into <paramref name="slot"/>, from <paramref name="anchor"/> to
+    /// <paramref name="focus"/>: the entry is in Point mode from now on.</summary>
+    private void StartPoint(CodeRange slot, CellRef anchor, CellRef focus, SheetAxis? band)
+    {
+        EditMode = SheetEditMode.Point;
+        _pointSpan = slot;
+        _pointAnchor = anchor;
+        _pointFocus = focus;
+        _pointBand = band;
+        WritePointed();
+    }
+
+    /// <summary>Point mode ends, the reference written: the cell's editor goes back to Enter mode, and the formula bar,
+    /// which is in Edit mode but while it points, to Edit mode.</summary>
+    private void LeavePoint()
+    {
+        if (EditMode == SheetEditMode.Point)
+            EditMode = EntryView == SheetEntryView.FormulaBar ? SheetEditMode.Edit : SheetEditMode.Enter;
+    }
+
+    /// <summary>The cell one step from <paramref name="from"/>, or the data's edge that way, held to the grid.</summary>
+    private CellRef Stepped(CellRef from, int dRow, int dCol, bool dataEdge) =>
+        Document.Clamp(dataEdge ? DataEdge(from, dRow, dCol) : new CellRef(from.Row + dRow, from.Col + dCol));
+
+    /// <summary>
+    /// An arrow while a formula is entered (#989), Excel's Point mode: in Enter mode with the caret where an operand may
+    /// start and no list open, it writes the reference of the cell one step from the EDITED cell at the caret, or with
+    /// <paramref name="extend"/> the range from the edited cell to it, and the entry is in Point mode; in Point mode it
+    /// moves the pointed cell, or with <paramref name="extend"/> stretches the range from its anchor, and rewrites the
+    /// reference. <paramref name="dataEdge"/> moves to the data's edge, as Ctrl does at rest. The grid reveals the pointed
+    /// cell. Answers false, doing nothing, where the arrow is not the point's.
+    /// </summary>
+    internal bool PointByKey(int dRow, int dCol, bool extend, bool dataEdge)
+    {
+        if (!Editing) return false;
+        if (EditMode == SheetEditMode.Point && _pointSpan is not null)
+        {
+            var landed = Stepped(_pointFocus, dRow, dCol, dataEdge);
+            _pointBand = null;
+            if (!extend) _pointAnchor = landed;
+            _pointFocus = landed;
+            WritePointed();
+        }
+        else
+        {
+            if (EditMode != SheetEditMode.Enter || !Assisted || Entry.Completion.IsOpen) return false;
+            if (PointSlot() is not { } slot) return false;
+            var edited = ActiveCell;
+            var first = Stepped(edited, dRow, dCol, dataEdge);
+            StartPoint(slot, extend ? edited : first, first, null);
+        }
+        RevealVersion++;
+        RevealCell = _pointFocus;
+        return true;
+    }
+
+    /// <summary>
+    /// Where a reference pointed on the grid goes: the entry's selection when it starts where an operand may, which the
+    /// pointed reference replaces as Excel replaces a selected reference, whichever way it was selected, or else the
+    /// caret's own slot. Null where the entry offers none.
+    /// </summary>
+    private CodeRange? PointSlot()
+    {
+        var selection = Entry.Selection;
+        if (Assist!.ReferenceSlot(Entry.Document.Text, selection.Start) is not { } slot) return null;
+        return selection.IsEmpty ? slot : new CodeRange(selection.Start, selection.End);
+    }
+
+    /// <summary>Whether a press on the grid points a reference into the entry rather than committing it: an assisted
+    /// entry in Point mode, or one whose caret stands where an operand may start, in any mode.</summary>
+    internal bool PointsByPress() =>
+        Assisted && (EditMode == SheetEditMode.Point
+            || PointSlot() is not null);
+
+    /// <summary>
+    /// A press that points (#989): the pressed cell, or with <paramref name="band"/> its whole column or row, becomes
+    /// the pointed reference, written at the caret's slot when none was pointed and over the pointed one when one was;
+    /// with <paramref name="stretch"/> (Shift) the pointed one stretches to it from its anchor. The entry keeps the
+    /// keyboard, in whichever view held it.
+    /// </summary>
+    private void PointByPress(SheetAxis? band, CellRef cell, bool stretch)
+    {
+        if (EditMode != SheetEditMode.Point || _pointSpan is null)
+        {
+            StartPoint(PointSlot()!.Value, cell, cell, band);
+        }
+        else
+        {
+            if (!stretch || _pointBand != band)
+            {
+                _pointBand = band;
+                _pointAnchor = cell;
+            }
+            _pointFocus = cell;
+            WritePointed();
+        }
+        _pointing = true;
+        if (EntryView == SheetEntryView.FormulaBar) FormulaBar.RequestFocus();
+    }
+
+    /// <summary>
+    /// F4, and ⌘T on Apple's keyboards, while a formula is entered (#989): every cell reference the entry's selection
+    /// touches, or the one its caret is in or stands right after, or in Point mode the pointed one whole, cycles its
+    /// anchors, as ONE edit of the entry, which its own undo takes back; the references changed are left selected, so a
+    /// second F4 cycles them again and typing replaces them. Claimed only while an assisted entry is edited.
+    /// </summary>
+    internal bool CycleAnchor()
+    {
+        if (!Assisted) return false;
+        var before = Entry.Document.Text;
+        var pointed = EditMode == SheetEditMode.Point ? _pointSpan : null;
+        var (text, selected) = Assist!.CycleAnchor(before, pointed ?? Entry.Selection);
+        if (text == before) return true;
+        UseView();
+        // The edit covers what changed, from the first character that differs to the last.
+        var start = 0;
+        while (start < before.Length && start < text.Length && before[start] == text[start]) start++;
+        var end = 0;
+        while (end < before.Length - start && end < text.Length - start
+               && before[before.Length - 1 - end] == text[text.Length - 1 - end])
+            end++;
+        var document = Entry.Document;
+        Entry.Apply(new CodeRange(document.PositionOf(start), document.PositionOf(before.Length - end)),
+            text.Substring(start, text.Length - end - start));
+        Entry.Selection = selected;
+        if (pointed is not null) _pointSpan = selected;
+        return true;
     }
 
     /// <summary>The clock the date and time chords read. A test names its own moment.</summary>
@@ -762,13 +1088,20 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         var text = Now().ToString(time ? "t" : "d", CultureInfo.CurrentCulture);
         if (!Editing) BeginEdit(text, SheetEditMode.Enter);
-        else Entry.Insert(text);
+        else
+        {
+            // Text the entry takes that no pointing wrote leaves the pointed reference written, and Point mode.
+            LeavePoint();
+            Entry.Insert(text);
+        }
     }
 
     /// <summary>Alt+Enter: a line break inside the entry.</summary>
     public void BreakLine()
     {
-        if (Editing) Entry.Insert("\n");
+        if (!Editing) return;
+        LeavePoint();
+        Entry.Insert("\n");
     }
 
     // ---- cell edits ------------------------------------------------------------------------------
@@ -777,18 +1110,21 @@ public sealed class SheetController : ISheetSurfaceModel
     public bool SetCell(CellRef cell, string value)
     {
         cell = Document.Clamp(cell);
-        var old = Document.GetCell(cell);
-        if (old == value) return false;
+        var old = Document.Snapshot(cell);
+        if (old.Input == value) return false;
         var selected = Selected();
+        using (Document.BeginStep())
+        {
+            Document.SetCell(cell, value);
+        }
         var edit = new SheetEdit
         {
             Kind = SheetEditKind.SetCells,
-            Before = new List<SheetCellSnapshot> { new(cell, old) },
-            After = new List<SheetCellSnapshot> { new(cell, value) },
+            Before = new List<SheetCellSnapshot> { old },
+            After = new List<SheetCellSnapshot> { Document.Snapshot(cell) },
             SelectionBefore = selected,
             SelectionAfter = selected,
         };
-        Document.SetCell(cell, value);
         Commit(edit);
         return true;
     }
@@ -798,35 +1134,23 @@ public sealed class SheetController : ISheetSurfaceModel
     public bool ClearSelection() => FillRanges("");
 
     /// <summary>Every cell of every range gets <paramref name="value"/>, as one undo step: Excel's Ctrl+Enter
-    /// over several ranges.</summary>
+    /// over several ranges. A formula is written as if it had been typed into the active cell and copied to each
+    /// cell, its relative references moved by the distance from it (<c>=A1</c> over B1:B3 is <c>=A1</c>,
+    /// <c>=A2</c>, <c>=A3</c>).</summary>
     public bool FillSelection(string value) => FillRanges(value);
 
     private bool FillRanges(string value)
     {
         var selected = Selected();
-        var edit = new SheetEdit
+        var write = new SheetWrite(Document, selected);
+        using (Document.BeginStep())
         {
-            Kind = SheetEditKind.SetCells,
-            SelectionBefore = selected,
-            SelectionAfter = selected,
-        };
-        foreach (var range in Ranges)
-        {
-            for (var row = range.TopRow; row <= range.BottomRow; row++)
-            {
-                for (var col = range.LeftCol; col <= range.RightCol; col++)
-                {
-                    var cell = new CellRef(row, col);
-                    var old = Document.GetCell(cell);
-                    if (old == value) continue;
-                    edit.Before.Add(new SheetCellSnapshot(cell, old));
-                    edit.After.Add(new SheetCellSnapshot(cell, value));
-                    Document.SetCell(cell, value);
-                }
-            }
+            foreach (var range in Ranges) write.PutRange(range, value, _active);
         }
-        if (edit.Before.Count == 0) return false;
-        Commit(edit);
+        if (write.IsEmpty) return false;
+        write.Settle();
+        write.Edit.SelectionAfter = selected;
+        Commit(write.Edit);
         return true;
     }
 
@@ -835,37 +1159,47 @@ public sealed class SheetController : ISheetSurfaceModel
     public void Insert(SheetAxis axis, int at, int count = 1)
     {
         if (count < 1) return;
-        var selectionBefore = Selected();
-        if (axis == SheetAxis.Rows) Document.ShiftRows(at, count);
-        else Document.ShiftCols(at, count);
-        Commit(new SheetEdit
-        {
-            Kind = axis == SheetAxis.Rows ? SheetEditKind.InsertRows : SheetEditKind.InsertCols,
-            At = at,
-            Count = count,
-            SelectionBefore = selectionBefore,
-            SelectionAfter = Selected(),
-        });
+        Restructure(axis, at, count);
     }
 
     public void Delete(SheetAxis axis, int at, int count = 1)
     {
         if (count < 1) return;
-        var selectionBefore = Selected();
-        var removed = axis == SheetAxis.Rows ? Document.ShiftRows(at, -count) : Document.ShiftCols(at, -count);
-        // Re-clamped into the smaller grid, every range.
-        for (var i = 0; i < _others.Count; i++)
-            _others[i] = new SheetRange(Document.Clamp(_others[i].Anchor), Document.Clamp(_others[i].Focus));
-        SetActiveRange(_selection);
-        Commit(new SheetEdit
+        Restructure(axis, at, -count);
+    }
+
+    /// <summary>
+    /// Inserts (<paramref name="delta"/> above zero) or deletes lines as one undo step. The references of the formulas
+    /// follow, as Excel's do (#989): the document asks the calculator, and the edit records the formulas it rewrote
+    /// as they were and are, which is what undo and redo put back.
+    /// </summary>
+    private void Restructure(SheetAxis axis, int at, int delta)
+    {
+        EndCopy();
+        var inserting = delta > 0;
+        var edit = new SheetEdit
         {
-            Kind = axis == SheetAxis.Rows ? SheetEditKind.DeleteRows : SheetEditKind.DeleteCols,
+            Kind = axis == SheetAxis.Rows
+                ? inserting ? SheetEditKind.InsertRows : SheetEditKind.DeleteRows
+                : inserting ? SheetEditKind.InsertCols : SheetEditKind.DeleteCols,
             At = at,
-            Count = count,
-            Removed = removed,
-            SelectionBefore = selectionBefore,
-            SelectionAfter = Selected(),
-        });
+            Count = Math.Abs(delta),
+            SelectionBefore = Selected(),
+        };
+        using (Document.BeginStep())
+        {
+            Document.Shift(axis, at, delta, edit);
+        }
+        Document.Settle(edit);
+        if (!inserting)
+        {
+            // Re-clamped into the smaller grid, every range.
+            for (var i = 0; i < _others.Count; i++)
+                _others[i] = new SheetRange(Document.Clamp(_others[i].Anchor), Document.Clamp(_others[i].Focus));
+            SetActiveRange(_selection);
+        }
+        edit.SelectionAfter = Selected();
+        Commit(edit);
     }
 
     public void Resize(SheetAxis axis, int index, float size)
@@ -890,16 +1224,44 @@ public sealed class SheetController : ISheetSurfaceModel
 
     /// <summary>The selection as TSV — hand it to the platform clipboard and Excel pastes it. While a cell
     /// is being edited, the entry's selected text, and nothing when nothing is selected in it.</summary>
-    public string CopyText() =>
-        Editing ? Entry.Document.TextIn(Entry.Selection) : TsvCodec.Serialize(Document, _selection);
+    public string CopyText() => Editing ? Entry.Document.TextIn(Entry.Selection) : Copy(false);
+
+    /// <summary>The selection's text for the clipboard, what its cells SHOW, and, for a sheet that calculates, what the
+    /// sheet remembers of it: the inputs and where they stood, so that a paste of this text is the sheet's own and keeps
+    /// the formulas (<see cref="SheetCopy"/>). A cut remembers its formulas as they are, which a paste does not move.</summary>
+    private string Copy(bool cut)
+    {
+        var text = TsvCodec.Serialize(Document, _selection);
+        _copy = Remembered(text, cut);
+        return text;
+    }
+
+    /// <summary>What the sheet remembers of the selection it copies: nothing for a sheet with no calculator.</summary>
+    private SheetCopy? Remembered(string text, bool cut) =>
+        Document.Calculator is null ? null : new SheetCopy(Document, _selection, text, cut);
+
+    private SheetCopy? _copy;
+
+    /// <summary>Ends the copy the sheet remembers, as Excel ends its copy mode: a paste is text from now on.</summary>
+    internal void EndCopy() => _copy = null;
 
     /// <summary>A copy that also empties what it took, as one undo step. Answers the text for the
     /// clipboard.</summary>
     public string Cut()
     {
-        if (Editing) return Entry.Selection.IsEmpty ? "" : Entry.Cut();
-        var text = CopyText();
+        if (Editing)
+        {
+            if (Entry.Selection.IsEmpty) return "";
+            // The text cut may be the pointed reference itself, selected where F4 left it: its span is gone, and Point
+            // mode ends as it does for every other edit the entry did not make by pointing (#989).
+            LeavePoint();
+            return Entry.Cut();
+        }
+        var text = TsvCodec.Serialize(Document, _selection);
+        var cut = Remembered(text, true);
+        // The clear is the cut's own edit and does not end it, as every other edit of the sheet does.
         ClearSelection();
+        _copy = cut;
         return text;
     }
 
@@ -917,15 +1279,27 @@ public sealed class SheetController : ISheetSurfaceModel
 
     /// <summary>
     /// Pastes a TSV grid with its top-left at the selection's top-left (growing the sheet if it
-    /// must), selects the pasted rectangle, and records ONE undo step.
+    /// must), selects the pasted rectangle, and records ONE undo step. The text this sheet copied pastes as the cells
+    /// it copied, a formula with its relative references moved by the distance it travelled; any other text is
+    /// written as it was typed.
     /// </summary>
     public bool Paste(string text)
     {
         // While editing, the clipboard's text is TEXT: it goes in at the caret, tabs and line breaks as
         // they are, as one step of the entry's undo.
-        if (Editing) return Entry.Paste(text);
-        var grid = TsvCodec.Parse(text);
+        if (Editing)
+        {
+            LeavePoint();
+            return Entry.Paste(text);
+        }
+        // The text this sheet copied is its own: what it remembers is written, its formulas moved to where they land.
+        var copy = _copy is not null && _copy.Matches(text) ? _copy : null;
+        // A cut is spent: Excel empties its clipboard with the first paste, so another paste of that text does nothing.
+        if (copy is { Consumed: true }) return false;
+        var grid = copy is null ? TsvCodec.Parse(text) : copy.Inputs;
         if (grid.Count == 0) return false;
+        copy?.Consume();
+        _copy = copy;
         var origin = _selection.TopLeft;
 
         var maxCols = 0;
@@ -933,36 +1307,78 @@ public sealed class SheetController : ISheetSurfaceModel
         if (origin.Row + grid.Count > Document.Rows) Document.Rows = origin.Row + grid.Count;
         if (origin.Col + maxCols > Document.Cols) Document.Cols = Math.Min(origin.Col + maxCols, CellRef.MaxCols);
 
-        var edit = new SheetEdit
+        var write = new SheetWrite(Document, Selected());
+        using (Document.BeginStep())
         {
-            Kind = SheetEditKind.SetCells,
-            SelectionBefore = Selected(),
-        };
-        for (var r = 0; r < grid.Count; r++)
-        {
-            var line = grid[r];
-            for (var c = 0; c < line.Count; c++)
+            for (var r = 0; r < grid.Count; r++)
             {
-                var cell = new CellRef(origin.Row + r, origin.Col + c);
-                if (!InBounds(cell)) continue;
-                var old = Document.GetCell(cell);
-                if (old == line[c]) continue;
-                edit.Before.Add(new SheetCellSnapshot(cell, old));
-                edit.After.Add(new SheetCellSnapshot(cell, line[c]));
-                Document.SetCell(cell, line[c]);
+                var line = grid[r];
+                for (var c = 0; c < line.Count; c++)
+                {
+                    var cell = new CellRef(origin.Row + r, origin.Col + c);
+                    if (InBounds(cell)) write.Put(cell, copy is null ? line[c] : copy.Written(Document, r, c, cell));
+                }
             }
         }
-        _others.Clear();
-        _selection = new SheetRange(origin,
-            Document.Clamp(new CellRef(origin.Row + grid.Count - 1, origin.Col + maxCols - 1)));
         // The active cell is where the paste landed, as in Excel: one left elsewhere in the old range could
         // fall outside the pasted one, and a redo brings back the active cell the edit recorded.
-        _active = origin;
+        return Landed(write, new SheetRange(origin,
+            Document.Clamp(new CellRef(origin.Row + grid.Count - 1, origin.Col + maxCols - 1))), origin);
+    }
+
+    /// <summary>
+    /// Ends a command that wrote cells and leaves the selection on what it wrote, the active cell at
+    /// <paramref name="active"/>: a paste, a move. Records the write as one undo step, unless it changed nothing.
+    /// </summary>
+    private bool Landed(SheetWrite write, SheetRange selection, CellRef active)
+    {
+        write.Settle();
+        _others.Clear();
+        _selection = selection;
+        _active = active;
         Reveal();
-        if (edit.Before.Count == 0) return false;
-        edit.SelectionAfter = Selected();
-        Commit(edit);
+        if (write.IsEmpty) return false;
+        write.Edit.SelectionAfter = Selected();
+        var kept = _copy;
+        Commit(write.Edit);
+        // The paste of a live copy is no edit that ends it: Excel's copy mode serves more than one paste.
+        _copy = kept;
         return true;
+    }
+
+    /// <summary>
+    /// Moves the cells of <paramref name="source"/> so that its top-left is at <paramref name="to"/>, as one undo step,
+    /// and selects where they landed (#989, 7c). The inputs and values move as they are, a formula keeping its text, and
+    /// every reference to the moved cells follows them, as Excel's cut and paste moves them; what the range lands on is
+    /// overwritten. A move whose range would leave the sheet, or that goes nowhere, changes nothing and answers false.
+    /// No gesture calls it yet: cut and paste, and the drag of the selection's border, are bound to it by a later slice.
+    /// </summary>
+    public bool MoveRange(SheetRange source, CellRef to)
+    {
+        var target = new SheetRange(to, new CellRef(to.Row + source.RowCount - 1, to.Col + source.ColCount - 1));
+        if (to == source.TopLeft || !InBounds(to) || !InBounds(target.Focus)) return false;
+        EndCopy();
+
+        // What each cell the move writes holds afterwards: the cells it leaves are empty, then the moved inputs land,
+        // then the formulas the calculator rewrote (the moved ones among them, at their new place).
+        var inputs = new Dictionary<long, string>();
+        // Only the cells the sheet holds move or are overwritten, so a move of a whole column costs what the column holds.
+        var moving = Document.HeldIn(source);
+        foreach (var cell in moving) inputs[cell.Key] = "";
+        foreach (var cell in Document.HeldIn(target)) inputs[cell.Key] = "";
+        foreach (var cell in moving)
+            inputs[new CellRef(cell.Row + to.Row - source.TopRow, cell.Col + to.Col - source.LeftCol).Key] = Document.GetCell(cell);
+        if (Document.Calculator is { } calculator)
+        {
+            foreach (var formula in calculator.Move(source.OnTheGrid(Document.Rows, Document.Cols), to)) inputs[formula.Cell.Key] = formula.Input;
+        }
+
+        var write = new SheetWrite(Document, Selected());
+        using (Document.BeginStep())
+        {
+            foreach (var (key, input) in inputs) write.Put(CellRef.FromKey(key), input);
+        }
+        return Landed(write, target, to);
     }
 
     // ---- the fill handle (Excel's little square) ---------------------------------------------
@@ -974,6 +1390,10 @@ public sealed class SheetController : ISheetSurfaceModel
     /// source, and always a straight extension of it (Excel picks ONE axis per drag).</summary>
     public SheetRange? FillTarget { get; private set; }
 
+    /// <summary>The cells a release would clear: the handle dragged back into its own selection shades the cells it
+    /// leaves, as Excel does (#987). Never set beside a <see cref="FillTarget"/>.</summary>
+    public SheetRange? FillClear { get; private set; }
+
     public bool Filling => FillSource is not null;
 
     /// <summary>The drag grabbed the little square: the current selection becomes the source.</summary>
@@ -981,6 +1401,7 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         FillSource = _selection;
         FillTarget = null;
+        FillClear = null;
     }
 
     /// <summary>
@@ -995,9 +1416,18 @@ public sealed class SheetController : ISheetSurfaceModel
             : at.Row > source.BottomRow ? at.Row - source.BottomRow : 0;
         var dCol = at.Col < source.LeftCol ? at.Col - source.LeftCol
             : at.Col > source.RightCol ? at.Col - source.RightCol : 0;
+        FillClear = null;
         if (dRow == 0 && dCol == 0)
         {
             FillTarget = null;
+            // Back inside the source: the rows or the columns after the pointer's are the ones a release clears,
+            // along the axis the pointer went furthest back on, and never the first.
+            var rows = source.BottomRow - at.Row;
+            var cols = source.RightCol - at.Col;
+            if (rows > 0 && rows >= cols)
+                FillClear = new SheetRange(new CellRef(at.Row + 1, source.LeftCol), new CellRef(source.BottomRow, source.RightCol));
+            else if (cols > 0)
+                FillClear = new SheetRange(new CellRef(source.TopRow, at.Col + 1), new CellRef(source.BottomRow, source.RightCol));
             return;
         }
         FillTarget = Math.Abs(dRow) >= Math.Abs(dCol)
@@ -1014,15 +1444,20 @@ public sealed class SheetController : ISheetSurfaceModel
     }
 
     /// <summary>
-    /// Release: the source tiles across the target (one undo step) and the selection grows to
-    /// cover both — exactly what Excel leaves selected after the handle drops.
+    /// Release: the source continues across the target as a series (one undo step) and the selection grows to
+    /// cover both — exactly what Excel leaves selected after the handle drops. <paramref name="swapped"/>, Ctrl or ⌥
+    /// held at the release, asks for the other of a series and a copy. A release back inside the source clears the
+    /// cells it shaded, and the selection shrinks to what is left.
     /// </summary>
-    public bool CommitFill()
+    public bool CommitFill(bool swapped = false)
     {
         var source = FillSource;
         var target = FillTarget;
+        var clear = FillClear;
         FillSource = null;
         FillTarget = null;
+        FillClear = null;
+        if (source is { } kept && clear is { } gone) return ClearBack(kept, gone);
         if (source is null || target is null) return false;
         var selectionBefore = Selected();
         _others.Clear();
@@ -1032,7 +1467,51 @@ public sealed class SheetController : ISheetSurfaceModel
             new CellRef(Math.Max(source.Value.BottomRow, target.Value.BottomRow),
                 Math.Max(source.Value.RightCol, target.Value.RightCol)));
         _active = source.Value.TopLeft;
-        return Fill(source.Value, target.Value, selectionBefore);
+        return Fill(source.Value, target.Value, selectionBefore, series: true, swapped: swapped);
+    }
+
+    /// <summary>The cells of <paramref name="source"/> the handle was dragged back over empty, as one undo step, and
+    /// the selection is what is left of it.</summary>
+    private bool ClearBack(SheetRange source, SheetRange gone)
+    {
+        var write = new SheetWrite(Document, Selected());
+        using (Document.BeginStep()) write.PutRange(gone, "");
+        write.Settle();
+        _others.Clear();
+        _selection = gone.TopRow > source.TopRow
+            ? new SheetRange(source.TopLeft, new CellRef(gone.TopRow - 1, source.RightCol))
+            : new SheetRange(source.TopLeft, new CellRef(source.BottomRow, gone.LeftCol - 1));
+        _active = source.TopLeft;
+        Reveal();
+        if (write.IsEmpty)
+        {
+            Refresh();
+            return false;
+        }
+        write.Edit.SelectionAfter = Selected();
+        Commit(write.Edit);
+        return true;
+    }
+
+    /// <summary>
+    /// A double-click on the fill handle: the selection fills down to the last row of the block of data the column
+    /// to its left holds from the selection's first row, or the column to its right when the left one holds nothing
+    /// there, as a drag of the handle to that row would (#987).
+    /// </summary>
+    public bool FillToData()
+    {
+        var source = _selection;
+        var beside = source.LeftCol > 0 && Document.HasValue(new CellRef(source.TopRow, source.LeftCol - 1))
+            ? source.LeftCol - 1
+            : source.RightCol + 1;
+        if (beside >= Document.Cols || !Document.HasValue(new CellRef(source.TopRow, beside))) return false;
+        var last = source.TopRow;
+        while (last + 1 < Document.Rows && Document.HasValue(new CellRef(last + 1, beside))) last++;
+        if (last <= source.BottomRow) return false;
+        FillSource = source;
+        FillTarget = new SheetRange(new CellRef(source.BottomRow + 1, source.LeftCol), new CellRef(last, source.RightCol));
+        FillClear = null;
+        return CommitFill();
     }
 
     /// <summary>The drag left the surface without releasing over a target.</summary>
@@ -1040,46 +1519,72 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         FillSource = null;
         FillTarget = null;
+        FillClear = null;
     }
 
     /// <summary>
-    /// The fill ENGINE the handle and ⌘D/⌘R share: the source block tiles across the target as one
-    /// undo step. Wrap-around indexing keeps the pattern in phase in all four directions.
+    /// The fill ENGINE the handle and ⌘D/⌘R share, as one undo step. A copy (⌘D, ⌘R) tiles the source block across
+    /// the target, wrap-around indexing keeping the pattern in phase in all four directions. A
+    /// <paramref name="series"/> (the handle) continues each line of the source along the fill, as
+    /// <see cref="SheetSeries"/> reads it, and <paramref name="swapped"/> asks it for the other of a series and a copy.
     /// </summary>
-    public bool Fill(SheetRange source, SheetRange target, SheetSelection? selectionBefore = null)
+    public bool Fill(SheetRange source, SheetRange target, SheetSelection? selectionBefore = null, bool series = false,
+        bool swapped = false)
     {
-        var edit = new SheetEdit
-        {
-            Kind = SheetEditKind.SetCells,
-            SelectionBefore = selectionBefore ?? Selected(),
-        };
+        var down = target.TopRow > source.BottomRow || target.BottomRow < source.TopRow;
+        var lines = new Dictionary<int, SheetSeries?>();
+        var write = new SheetWrite(Document, selectionBefore ?? Selected());
         var sourceRows = source.BottomRow - source.TopRow + 1;
         var sourceCols = source.RightCol - source.LeftCol + 1;
-        for (var row = target.TopRow; row <= target.BottomRow; row++)
+        using (Document.BeginStep())
         {
-            for (var col = target.LeftCol; col <= target.RightCol; col++)
+            for (var cell = target.TopLeft; target.Contains(cell); cell = target.After(cell))
             {
-                var cell = new CellRef(row, col);
                 if (!InBounds(cell) || source.Contains(cell)) continue;
+                var line = down ? cell.Col : cell.Row;
+                if (series && !lines.ContainsKey(line)) lines[line] = Line(source, line, down, swapped);
+                var run = series ? lines[line] : null;
+                if (run is not null)
+                {
+                    write.Put(cell, run.At(down ? cell.Row - source.TopRow : cell.Col - source.LeftCol));
+                    continue;
+                }
+                // A copy, which is what a line of formulas always is: each formula as it reads at the cell it lands on.
                 var from = new CellRef(
-                    source.TopRow + Mod(row - source.TopRow, sourceRows),
-                    source.LeftCol + Mod(col - source.LeftCol, sourceCols));
-                var value = Document.GetCell(from);
-                var old = Document.GetCell(cell);
-                if (old == value) continue;
-                edit.Before.Add(new SheetCellSnapshot(cell, old));
-                edit.After.Add(new SheetCellSnapshot(cell, value));
-                Document.SetCell(cell, value);
+                    source.TopRow + Mod(cell.Row - source.TopRow, sourceRows),
+                    source.LeftCol + Mod(cell.Col - source.LeftCol, sourceCols));
+                write.Put(cell, Document.Relocated(Document.GetCell(from), from, cell));
             }
         }
-        if (edit.Before.Count == 0) return false;
-        edit.SelectionAfter = Selected();
-        Commit(edit);
+        if (write.IsEmpty) return false;
+        write.Settle();
+        write.Edit.SelectionAfter = Selected();
+        Commit(write.Edit);
         Reveal();
         return true;
     }
 
     private static int Mod(int value, int size) => ((value % size) + size) % size;
+
+    /// <summary>One line of <paramref name="source"/> along the fill — a column filled down or up, a row filled
+    /// across — as the series it continues. Null for a line that holds a formula, which is copied and never continued as
+    /// a series of its results: Excel copies a formula, with its relative references moved to the cell it lands on.</summary>
+    private SheetSeries? Line(SheetRange source, int line, bool down, bool swapped)
+    {
+        var inputs = new List<string>();
+        var values = new List<SheetValue>();
+        var first = down ? source.TopRow : source.LeftCol;
+        var last = down ? source.BottomRow : source.RightCol;
+        for (var at = first; at <= last; at++)
+        {
+            var cell = down ? new CellRef(at, line) : new CellRef(line, at);
+            var input = Document.GetCell(cell);
+            if (Document.Claims(input)) return null;
+            inputs.Add(input);
+            values.Add(Document.GetValue(cell));
+        }
+        return new SheetSeries(inputs, values, Document.Reader, !swapped);
+    }
 
     /// <summary>⌘D: the selection's first row pours down through the rest of it. A single-row
     /// selection takes from the row ABOVE instead — Excel's exact reading.</summary>
@@ -1369,8 +1874,69 @@ public sealed class SheetController : ISheetSurfaceModel
         TabReleased = false;
         if (!Editing) BeginEdit("", SheetEditMode.Enter);
         UseCellView();
-        return Entry.HandleText(text);
+        // Text typed after a pointed reference leaves it written, and Point mode for Enter mode.
+        LeavePoint();
+        if (!Entry.HandleText(text)) return false;
+        Complete();
+        return true;
     }
+
+    /// <summary>How many cells above and below the active one AutoComplete reads for the column's texts.</summary>
+    private const int CompletionReach = 10_000;
+
+    /// <summary>
+    /// Excel's AutoComplete (#987): while a cell is entered with its caret at the end, when what was typed starts
+    /// exactly one text the column holds in the cells above and below without a gap, the entry shows that text, its
+    /// rest selected after the caret. Typing on replaces the rest, Backspace takes it away, and a commit takes the
+    /// whole. A start that two texts share, or a number, offers nothing.
+    /// </summary>
+    private void Complete()
+    {
+        var document = Entry.Document;
+        var end = document.End;
+        if (document.LineCount != 1 || Entry.Selection != new CodeRange(end, end)) return;
+        var typed = document.Text;
+        if (typed.Trim().Length == 0 || Document.Reader.Read(typed).IsNumeric) return;
+        // A formula being typed is never completed, as Excel turns AutoComplete off for an entry that starts with =.
+        if (Document.Calculator is { } calculator && calculator.Claims(typed)) return;
+        string? found = null;
+        foreach (var candidate in ColumnTexts(ActiveCell))
+        {
+            if (candidate.Length <= typed.Length || !candidate.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (found is null) found = candidate;
+            else if (!string.Equals(found, candidate, StringComparison.OrdinalIgnoreCase)) return;
+        }
+        if (found is null) return;
+        Entry.Apply(new CodeRange(CodePosition.Start, end), found);
+        Entry.Selection = new CodeRange(new CodePosition(0, typed.Length), Entry.Document.End);
+    }
+
+    /// <summary>The texts of the cells above and below <paramref name="cell"/> in its column, as far as the first
+    /// empty cell each way.</summary>
+    private List<string> ColumnTexts(CellRef cell)
+    {
+        var texts = new List<string>();
+        for (var row = cell.Row - 1; row >= 0 && cell.Row - row <= CompletionReach; row--)
+        {
+            var at = new CellRef(row, cell.Col);
+            if (!Document.HasValue(at)) break;
+            if (IsWord(at)) texts.Add(Document.GetCell(at));
+        }
+        for (var row = cell.Row + 1; row < Document.Rows && row - cell.Row <= CompletionReach; row++)
+        {
+            var at = new CellRef(row, cell.Col);
+            if (!Document.HasValue(at)) break;
+            if (IsWord(at)) texts.Add(Document.GetCell(at));
+        }
+        return texts;
+    }
+
+    /// <summary>Whether <paramref name="at"/> holds a word AutoComplete may offer: a text, and never a formula's, whose
+    /// value is text while its input is the formula.</summary>
+    private bool IsWord(CellRef at) =>
+        Document.GetValue(at).Kind == SheetValueKind.Text
+        && !(Document.Calculator is { } calculator && calculator.Claims(Document.GetCell(at)));
 
     /// <inheritdoc />
     public bool SetComposition(string text)
@@ -1382,6 +1948,7 @@ public sealed class SheetController : ISheetSurfaceModel
             BeginEdit("", SheetEditMode.Enter);
         }
         UseCellView();
+        if (text.Length > 0) LeavePoint();
         return Entry.SetComposition(text);
     }
 
@@ -1481,7 +2048,10 @@ public sealed class SheetController : ISheetSurfaceModel
             _entryKeysFor = convention;
         }
         UseView();
-        return Entry.HandleKey(key, modifiers, convention, null);
+        var claimed = Entry.HandleKey(key, modifiers, convention, null);
+        // A key the entry takes (Backspace, Delete, a move of the caret) ends Point mode, the reference written.
+        if (claimed) LeavePoint();
+        return claimed;
     }
 
     /// <summary>
@@ -1511,6 +2081,7 @@ public sealed class SheetController : ISheetSurfaceModel
                 _tapped = null;
                 _tappedHeader = null;
                 _entryPressed = false;
+                _pointing = false;
                 if (Filling) CancelFill();
                 var header = HeaderAt(position);
                 // The resize grip's press is the grip's: it resizes, and selects nothing.
@@ -1522,9 +2093,18 @@ public sealed class SheetController : ISheetSurfaceModel
                     else _tapped = CellAt(position);
                     return false;
                 }
+                var stretch = (modifiers & KeyModifiers.Shift) != 0;
                 if (onHeader)
                 {
-                    if (Editing) CommitEdit();
+                    // A header pressed while a formula is pointed into writes its whole column or row (#989).
+                    if (header.Axis is { } band && PointsByPress())
+                    {
+                        PointByPress(band, BandCell(band, header.Index), stretch);
+                        _headerDrag = band;
+                        _dragAt = position;
+                        return true;
+                    }
+                    if (!CloseEntry()) return true;
                     PressHeader(header.Axis, header.Index, header.Corner, modifiers);
                     _selecting = !header.Corner;
                     _headerDrag = header.Axis;
@@ -1541,9 +2121,21 @@ public sealed class SheetController : ISheetSurfaceModel
                     Entry.HandlePointer(PointerPhase.Down, position, modifiers, clicks);
                     return true;
                 }
-                if (Editing) CommitEdit();
+                // A cell pressed while a formula is pointed into writes its reference instead of committing (#989).
+                if (PointsByPress())
+                {
+                    PointByPress(null, CellAt(position), stretch);
+                    _dragAt = position;
+                    return true;
+                }
+                if (!CloseEntry()) return true;
                 if (OnFillHandle(position))
                 {
+                    if (clicks >= 2)
+                    {
+                        FillToData();
+                        return true;
+                    }
                     BeginFill();
                     _dragAt = position;
                     return true;
@@ -1560,7 +2152,7 @@ public sealed class SheetController : ISheetSurfaceModel
                     UseCellView();
                     return Entry.HandlePointer(PointerPhase.Move, position, modifiers, clicks);
                 }
-                if (!Filling && !_selecting) return false;
+                if (!Filling && !_selecting && !_pointing) return false;
                 // A drag along the headers reads only its own axis: the column headers stand over the cells,
                 // and their height would read as a pointer past the cells' top edge.
                 position = AlongTheHeaders(position);
@@ -1576,7 +2168,9 @@ public sealed class SheetController : ISheetSurfaceModel
             {
                 // A drag that drew a range ends here, and what shows its size changes with it.
                 var wasSelecting = Selecting;
+                var wasPointing = _pointing;
                 StopDrag();
+                if (wasPointing) return true;
                 if (_entryPressed)
                 {
                     _entryPressed = false;
@@ -1587,7 +2181,14 @@ public sealed class SheetController : ISheetSurfaceModel
                 if (_tappedHeader is { } tappedHeader)
                 {
                     _tappedHeader = null;
-                    if (Editing) CommitEdit();
+                    // A finger that lifts on a header while a formula is pointed writes its column or row, as a press does.
+                    if (tappedHeader.Axis is { } tappedBand && PointsByPress())
+                    {
+                        PointByPress(tappedBand, BandCell(tappedBand, tappedHeader.Index), (modifiers & KeyModifiers.Shift) != 0);
+                        StopDrag();
+                        return true;
+                    }
+                    if (!CloseEntry()) return true;
                     PressHeader(tappedHeader.Axis, tappedHeader.Index, tappedHeader.Corner, modifiers);
                     return true;
                 }
@@ -1602,12 +2203,22 @@ public sealed class SheetController : ISheetSurfaceModel
                         Entry.Selection = new CodeRange(Entry.PositionAt(position));
                         return true;
                     }
-                    if (Editing) CommitEdit();
+                    // A finger that lifts on a cell while a formula is pointed writes its reference, as a press does. The
+                    // finger is up, so no drag is left in flight to stretch it.
+                    if (PointsByPress())
+                    {
+                        PointByPress(null, tapped, (modifiers & KeyModifiers.Shift) != 0);
+                        StopDrag();
+                        return true;
+                    }
+                    if (!CloseEntry()) return true;
                     Press(tapped, position, modifiers, clicks);
                     return true;
                 }
                 if (!Filling) return wasSelecting;
-                CommitFill();
+                // Ctrl swaps a series and a copy, and ⌥ on a Mac; a browser reports Ctrl as the platform's
+                // command key, so any of the three does.
+                CommitFill((modifiers & (KeyModifiers.Command | KeyModifiers.Control | KeyModifiers.Alt)) != 0);
                 return true;
             }
             case PointerPhase.Cancel:
@@ -1638,7 +2249,11 @@ public sealed class SheetController : ISheetSurfaceModel
     /// keeps reaching the cells that scroll in under it. Answers whether the selection or the fill's
     /// preview changed; with no drag in flight it changes nothing.
     /// </summary>
-    public bool Follow() => _dragAt is { } at && (Filling || _selecting) && Drag(at);
+    public bool Follow() => _dragAt is { } at && (Filling || _selecting || _pointing) && Drag(at);
+
+    /// <summary>The cell a whole column or row is pointed from: the first of the column, or of the row.</summary>
+    private static CellRef BandCell(SheetAxis band, int index) =>
+        band == SheetAxis.Cols ? new CellRef(0, index) : new CellRef(index, 0);
 
     /// <summary>A press that selects: the cell, the active range stretched to it with Shift, the cell added as a
     /// range of its own with ⌘ or Ctrl or in add mode, and the second press of a double click editing it in
@@ -1649,7 +2264,7 @@ public sealed class SheetController : ISheetSurfaceModel
         else if (Adds(modifiers)) AddRange(new SheetRange(cell));
         else Select(new SheetRange(cell));
         if (clicks < 2) return;
-        BeginEdit(Document.GetCell(cell), SheetEditMode.Edit);
+        BeginEdit(Document.Entered(cell), SheetEditMode.Edit);
         UseCellView();
         Entry.Selection = new CodeRange(Entry.PositionAt(position));
     }
@@ -1660,6 +2275,20 @@ public sealed class SheetController : ISheetSurfaceModel
     private bool Drag(Point position)
     {
         var cell = CellAt(InsideTheCells(position));
+        if (_pointing)
+        {
+            // The pointed reference stretches from where the press began to the cell, or the column or row, under it.
+            var focus = _pointBand switch
+            {
+                SheetAxis.Cols => new CellRef(0, cell.Col),
+                SheetAxis.Rows => new CellRef(cell.Row, 0),
+                _ => cell,
+            };
+            if (focus == _pointFocus) return false;
+            _pointFocus = focus;
+            WritePointed();
+            return true;
+        }
         if (_headerDrag is { } axis)
         {
             // The band stretches from the anchor's row or column to the one under the pointer; the active
@@ -1764,6 +2393,7 @@ public sealed class SheetController : ISheetSurfaceModel
     private void StopDrag()
     {
         _selecting = false;
+        _pointing = false;
         _headerDrag = null;
         if (_dragAt is null) return;
         _dragAt = null;
@@ -1776,7 +2406,11 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         var edit = History.PopUndo();
         if (edit is null) return false;
-        Apply(edit, forward: false);
+        EndCopy();
+        using (Document.BeginStep())
+        {
+            Apply(edit, forward: false);
+        }
         Restore(edit.SelectionBefore);
         Reveal();
         Changed?.Invoke(edit);
@@ -1787,7 +2421,11 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         var edit = History.PopRedo();
         if (edit is null) return false;
-        Apply(edit, forward: true);
+        EndCopy();
+        using (Document.BeginStep())
+        {
+            Apply(edit, forward: true);
+        }
         Restore(edit.SelectionAfter);
         Reveal();
         Changed?.Invoke(edit);
@@ -1800,31 +2438,15 @@ public sealed class SheetController : ISheetSurfaceModel
         {
             case SheetEditKind.SetCells:
                 var cells = forward ? edit.After : edit.Before;
-                foreach (var snapshot in cells) Document.SetCell(snapshot.Cell, snapshot.Value);
+                foreach (var snapshot in cells) Document.Restore(snapshot);
                 break;
             case SheetEditKind.InsertRows:
-                if (forward) Document.ShiftRows(edit.At, edit.Count);
-                else Document.ShiftRows(edit.At, -edit.Count);
-                break;
             case SheetEditKind.DeleteRows:
-                if (forward) Document.ShiftRows(edit.At, -edit.Count);
-                else
-                {
-                    Document.ShiftRows(edit.At, edit.Count);
-                    foreach (var snapshot in edit.Removed) Document.SetCell(snapshot.Cell, snapshot.Value);
-                }
+                Restructured(edit, SheetAxis.Rows, forward);
                 break;
             case SheetEditKind.InsertCols:
-                if (forward) Document.ShiftCols(edit.At, edit.Count);
-                else Document.ShiftCols(edit.At, -edit.Count);
-                break;
             case SheetEditKind.DeleteCols:
-                if (forward) Document.ShiftCols(edit.At, -edit.Count);
-                else
-                {
-                    Document.ShiftCols(edit.At, edit.Count);
-                    foreach (var snapshot in edit.Removed) Document.SetCell(snapshot.Cell, snapshot.Value);
-                }
+                Restructured(edit, SheetAxis.Cols, forward);
                 break;
             case SheetEditKind.ResizeRow:
                 Document.SetRowHeight(edit.At, forward ? edit.NewSize : edit.OldSize);
@@ -1835,8 +2457,35 @@ public sealed class SheetController : ISheetSurfaceModel
         }
     }
 
+    /// <summary>
+    /// An insert or a delete done again or undone. The lines move WITHOUT the references following (they followed once,
+    /// when the user asked), and the formulas the step rewrote are put back as the edit recorded them: after the lines
+    /// have moved on redo, and before they move back on undo, since the snapshots stand where the cells stood after
+    /// the step. The cells a delete removed are restored where they stood.
+    /// </summary>
+    private void Restructured(SheetEdit edit, SheetAxis axis, bool forward)
+    {
+        var deleting = edit.Kind == SheetEditKind.DeleteRows || edit.Kind == SheetEditKind.DeleteCols;
+        var grows = deleting != forward;
+        if (!forward)
+        {
+            foreach (var snapshot in edit.Before) Document.Restore(snapshot);
+        }
+        Document.Shift(axis, edit.At, grows ? edit.Count : -edit.Count, null);
+        if (forward)
+        {
+            foreach (var snapshot in edit.After) Document.Restore(snapshot);
+        }
+        else if (deleting)
+        {
+            foreach (var snapshot in edit.Removed) Document.Restore(snapshot);
+        }
+    }
+
     private void Commit(SheetEdit edit)
     {
+        // An edit of the cells ends Excel's copy mode; the size of a row or a column does not touch them.
+        if (edit.Kind != SheetEditKind.ResizeRow && edit.Kind != SheetEditKind.ResizeCol) EndCopy();
         History.Push(edit);
         Changed?.Invoke(edit);
     }

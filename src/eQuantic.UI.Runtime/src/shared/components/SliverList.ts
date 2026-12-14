@@ -1,4 +1,6 @@
-import { $eq, Column, SizeValue, SliverConstraints, SliverGeometry, Spacer, VisualNode } from "../runtime-exports";
+import { $eq, Column, SizeValue, Spacer, VisualNode } from "../runtime-exports";
+import { SliverConstraints } from "./SliverConstraints";
+import { SliverGeometry } from "./SliverGeometry";
 import { Sliver } from "./Sliver";
 
 export class SliverList extends Sliver {

@@ -13,18 +13,21 @@ import {
   Box,
   BoxStyle,
   Directionality,
-  DragItem,
-  DropZone,
   Positioned,
   Row,
   Stack,
   Text,
 } from '../shared/vocabulary';
+import { DragItem, DropZone } from '../shared/zone-nodes';
 import type { TextDirectionValue } from '../shared/enums.generated';
 import { Rect, Size, ZoneAnnouncements, type ZoneDrop } from '../shared/value-types';
 import { SdkStrings } from '../shared/components/SdkStrings';
-import { SortPlacement } from '../shared/components/SortPlacement';
-import { ZonePlacement } from '../shared/components/ZonePlacement';
+import { SortPlacement$holdMs } from '../shared/components/SortPlacement$holdMs';
+import { ZonePlacement$furthest } from '../shared/components/ZonePlacement$furthest';
+import { ZonePlacement$keyStep } from '../shared/components/ZonePlacement$keyStep';
+import { ZonePlacement$neighbour } from '../shared/components/ZonePlacement$neighbour';
+import { ZonePlacement$place } from '../shared/components/ZonePlacement$place';
+import { ZonePlacement$snap } from '../shared/components/ZonePlacement$snap';
 import { resetDropZoneController } from './drop-zone';
 import { resetSortableController } from './sortable';
 
@@ -169,14 +172,14 @@ const place = (drop: ZoneDrop | null | undefined) =>
 
 describe('ZonePlacement, the twin both targets run (#2117)', () => {
   it('snaps a place to the steps and keeps it inside the zone, the last step that fits at the far edge', () => {
-    expect(ZonePlacement.snap(98, 480, 48, 24)).toBe(96);
-    expect(ZonePlacement.snap(110, 480, 48, 24)).toBe(120);
-    expect(ZonePlacement.snap(-30, 480, 48, 24)).toBe(0);
-    expect(ZonePlacement.furthest(470, 48, 24)).toBe(408);
-    expect(ZonePlacement.snap(900, 470, 48, 24)).toBe(408);
+    expect(ZonePlacement$snap(98, 480, 48, 24)).toBe(96);
+    expect(ZonePlacement$snap(110, 480, 48, 24)).toBe(120);
+    expect(ZonePlacement$snap(-30, 480, 48, 24)).toBe(0);
+    expect(ZonePlacement$furthest(470, 48, 24)).toBe(408);
+    expect(ZonePlacement$snap(900, 470, 48, 24)).toBe(408);
     // An axis without a step takes whole pixels.
-    expect(ZonePlacement.snap(40.4, 300, 100, 0)).toBe(40);
-    const at = ZonePlacement.place(
+    expect(ZonePlacement$snap(40.4, 300, 100, 0)).toBe(40);
+    const at = ZonePlacement$place(
       140,
       98,
       new Size(100, 48),
@@ -187,24 +190,24 @@ describe('ZonePlacement, the twin both targets run (#2117)', () => {
   });
 
   it('moves a key one step, and answers null past the edge or on an axis without a step', () => {
-    expect(ZonePlacement.keyStep(48, 1, 480, 48, 24)).toBe(72);
-    expect(ZonePlacement.keyStep(0, -1, 480, 48, 24)).toBeNull();
-    expect(ZonePlacement.keyStep(432, 1, 480, 48, 24)).toBeNull();
-    expect(ZonePlacement.keyStep(10, 1, 480, 48, 0)).toBeNull();
+    expect(ZonePlacement$keyStep(48, 1, 480, 48, 24)).toBe(72);
+    expect(ZonePlacement$keyStep(0, -1, 480, 48, 24)).toBeNull();
+    expect(ZonePlacement$keyStep(432, 1, 480, 48, 24)).toBeNull();
+    expect(ZonePlacement$keyStep(10, 1, 480, 48, 0)).toBeNull();
     // A start between two steps moves to the next one.
-    expect(ZonePlacement.keyStep(50, 1, 480, 48, 24)).toBe(72);
+    expect(ZonePlacement$keyStep(50, 1, 480, 48, 24)).toBe(72);
   });
 
   it('takes the nearest zone that way, preferring one in line', () => {
     const days = [new Rect(0, 0, 100, 480), new Rect(100, 0, 100, 480), new Rect(200, 0, 100, 480)];
-    expect(ZonePlacement.neighbour(days, 0, 1, 0)).toBe(1);
-    expect(ZonePlacement.neighbour(days, 1, -1, 0)).toBe(0);
-    expect(ZonePlacement.neighbour(days, 2, 1, 0)).toBe(-1);
-    expect(ZonePlacement.neighbour(days, 0, 0, 1)).toBe(-1);
+    expect(ZonePlacement$neighbour(days, 0, 1, 0)).toBe(1);
+    expect(ZonePlacement$neighbour(days, 1, -1, 0)).toBe(0);
+    expect(ZonePlacement$neighbour(days, 2, 1, 0)).toBe(-1);
+    expect(ZonePlacement$neighbour(days, 0, 0, 1)).toBe(-1);
     // A second week below: across stays on the same week before it drops to the next.
     const weeks = [...days, new Rect(0, 500, 100, 480)];
-    expect(ZonePlacement.neighbour(weeks, 0, 1, 0)).toBe(1);
-    expect(ZonePlacement.neighbour(weeks, 0, 0, 1)).toBe(3);
+    expect(ZonePlacement$neighbour(weeks, 0, 1, 0)).toBe(1);
+    expect(ZonePlacement$neighbour(weeks, 0, 0, 1)).toBe(3);
   });
 });
 
@@ -406,12 +409,12 @@ describe('items carried over a zone', () => {
     // A finger that travels first is scrolling the week.
     pointer(dentist, 'pointerdown', 10, 60, 'touch');
     pointer(document, 'pointermove', 10, 100, 'touch');
-    vi.advanceTimersByTime(SortPlacement.holdMs + 10);
+    vi.advanceTimersByTime(SortPlacement$holdMs + 10);
     pointer(document, 'pointerup', 10, 100, 'touch');
     expect(hovered).toHaveLength(0);
     // A finger that holds still picks the event up, and carries it.
     pointer(dentist, 'pointerdown', 10, 60, 'touch');
-    vi.advanceTimersByTime(SortPlacement.holdMs + 10);
+    vi.advanceTimersByTime(SortPlacement$holdMs + 10);
     expect(dentist.style.opacity).toBe('0.4');
     pointer(document, 'pointermove', 150, 110, 'touch');
     pointer(document, 'pointerup', 150, 110, 'touch');

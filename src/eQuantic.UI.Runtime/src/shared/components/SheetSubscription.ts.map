@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SheetSubscription.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Spreadsheets/SheetSubscription.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;;IAgBA;QAE4B;QACkB;QACA;QAGjB;QASrB;QACA;QACA;;;IAhBoB;IACkB;IACA;IAGjB;;IAezB;QAEI,sCAA6C;QAC7C;YAEI;YACA;;QAEJ;QACA,wBAAwB;QACxB;QACA;;;IAKJ;QAEI,gCAA4B;;;IAxCpC"
+}

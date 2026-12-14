@@ -1,4 +1,4 @@
-import { GestureRecognizer } from "../runtime-exports";
+import { GestureRecognizer } from "./GestureRecognizer";
 
 export class GestureRecognizerMember {
     static $interfaces = ['eQuantic.UI.Primitives.IGestureArenaMember'];

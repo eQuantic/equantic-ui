@@ -40,7 +40,7 @@ public class LayerSeamTests
     {
         var stack = new Stack();
         stack.Add(new Box(new BoxStyle { Width = WidthDp, Height = HeightDp, Background = new ColorToken(Page) }));
-        stack.Add(new Positioned(new SwipeableRow(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 78 }), "Dispute", Icons.Warning),
+        stack.Add(new Positioned(new SwipeableRow(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 78 }), "Dispute", new Icon(Icons.Warning)),
             top: 0, start: 0, end: 0));
         return stack;
     }

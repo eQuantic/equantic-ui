@@ -60,9 +60,8 @@ internal static class InterfaceTests
             return "JavaScript erases its type arguments, so the test could not tell its constructions apart";
         if (IsDisposable(contract)) return null;
         if (contract.Locations.Any(location => location.IsInSource)) return null;
-        var space = contract.ContainingNamespace?.ToDisplayString() ?? string.Empty;
-        if (RuntimeProvidedTypeScanner.IsTranspiledNamespace(space)) return null;
-        return RuntimeProvidedTypeScanner.IsRuntimeProvidedNamespace(space)
+        if (contract.IsTranspiledRuntime()) return null;
+        return contract.IsRuntimeProvided()
             ? "the runtime writes the classes that implement it by hand, and they declare no interface"
             : "values the browser holds as its own, a string, a number or an array, may implement it, and none of them could say so";
     }

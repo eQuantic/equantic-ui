@@ -74,6 +74,27 @@
   <data name="NameBox" xml:space="preserve">
     <value>Cuadro de nombres</value>
   </data>
+  <data name="InvalidReference" xml:space="preserve">
+    <value>La referencia no es válida</value>
+  </data>
+  <data name="FormulaProblemMisplaced" xml:space="preserve">
+    <value>Esta fórmula tiene algo que falta o está fuera de lugar</value>
+  </data>
+  <data name="FormulaProblemParentheses" xml:space="preserve">
+    <value>Los paréntesis de esta fórmula no coinciden</value>
+  </data>
+  <data name="FormulaProblemText" xml:space="preserve">
+    <value>Un texto de esta fórmula no está cerrado</value>
+  </data>
+  <data name="FormulaProblemSize" xml:space="preserve">
+    <value>Esta fórmula es demasiado larga o está demasiado anidada</value>
+  </data>
+  <data name="SheetTrue" xml:space="preserve">
+    <value>VERDADERO</value>
+  </data>
+  <data name="SheetFalse" xml:space="preserve">
+    <value>FALSO</value>
+  </data>
   <data name="RangeSize" xml:space="preserve">
     <value>{0}F x {1}C</value>
   </data>
@@ -106,6 +127,9 @@
   </data>
   <data name="StatusCount" xml:space="preserve">
     <value>Recuento: {0}</value>
+  </data>
+  <data name="StatusCircular" xml:space="preserve">
+    <value>Referencia circular: {0}</value>
   </data>
   <data name="AddToSelection" xml:space="preserve">
     <value>Agregar a la selección</value>

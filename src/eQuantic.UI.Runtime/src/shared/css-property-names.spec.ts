@@ -1,7 +1,7 @@
 /**
  * Every declaration the lowering emits carries a REAL CSS property name.
  *
- * The keys of the style objects in `lowering.ts` are the property names themselves — no conversion
+ * The keys of the style objects in `lowering/` are the property names themselves — no conversion
  * happens between there and the stylesheet — so a key written in camelCase produces
  * `.eq-9sbvjs{borderWidth:0 1px 0 0}`. Two things then go wrong at once, and the second is the
  * expensive one:

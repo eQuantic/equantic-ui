@@ -99,9 +99,9 @@ internal static class MenuPanel
     /// </summary>
     public static VisualNode WithKeys(VisualNode menu, bool live, Action down, Action up, Action enter)
     {
-        menu = new Shortcut(menu, KeyChord.ArrowDown, down) { Enabled = live };
-        menu = new Shortcut(menu, KeyChord.ArrowUp, up) { Enabled = live };
-        return new Shortcut(menu, KeyChord.Enter, enter) { Enabled = live };
+        menu = new Shortcut(menu, KeyChord.ArrowDown, down, enabled: live);
+        menu = new Shortcut(menu, KeyChord.ArrowUp, up, enabled: live);
+        return new Shortcut(menu, KeyChord.Enter, enter, enabled: live);
     }
 
     /// <summary>The first enabled item, where the highlight starts.</summary>

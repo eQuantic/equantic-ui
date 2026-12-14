@@ -8,6 +8,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { lowerVisualNode, type LoweringContext } from './lowering';
+import './web-frame-node';
 import type { WebFrameNode } from './nodes';
 import { commitFrameChannels } from './frame-channels';
 import { writeFrameEnvelope } from './frame-envelope';

@@ -23,6 +23,17 @@ internal sealed partial class SemanticsVisitor
     public bool Visit(DescriptionPart node, LayoutNode laidOut) => Wraps;
 
     /// <summary>
+    /// A part named by its author (#1935): one stop, a picture named by its label at the part's bounds, and nothing it
+    /// holds heard besides, as the web's <c>role="img"</c> host makes its children presentational
+    /// (<c>LowerSemantics</c>). With no label it is a wrapper and what it holds speaks for itself. Inside a merge it is
+    /// one of the stops the merge joins, as a labelled icon is.
+    /// </summary>
+    public bool Visit(Semantics node, LayoutNode laidOut) =>
+        node.Label is { Length: > 0 } label
+            ? Announce(new(SemanticRole.Image, IdOf(laidOut), laidOut.Bounds, label, null, false))
+            : Wraps;
+
+    /// <summary>
     /// ONE STOP for the subtree: its stops are collected as they would be heard, and joined. When a control
     /// is among them the stop is the FIRST control, with its role, value, states and identity, so the
     /// bridge's activate presses it, named by every stop's name in reading order, its own in its place. A
