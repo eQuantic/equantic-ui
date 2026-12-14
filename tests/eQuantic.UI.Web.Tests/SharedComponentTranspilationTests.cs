@@ -723,7 +723,7 @@ public class SharedComponentTranspilationTests
     [Fact]
     public void NoSourceMapIsCommitted()
     {
-        var (exitCode, output, error) = ChildProcess.Run("git", ["ls-files", "--", "*.ts.map", "*.js.map"],
+        var (exitCode, output, error) = ChildProcess.Git(["ls-files", "--", "*.ts.map", "*.js.map"],
             TimeSpan.FromMinutes(1), RepoRoot());
 
         exitCode.Should().Be(0, error);
