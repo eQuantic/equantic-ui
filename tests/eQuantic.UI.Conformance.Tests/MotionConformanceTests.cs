@@ -74,6 +74,18 @@ public class MotionConformanceTests
             + " value.Retarget(40, null, Motion.State, AnimationRepeat.None, false, 100);"
             + " return before + \"|\" + Runs.Value(value, 100) + \"|\" + Runs.Value(value, 150)"
             + " + \"|\" + value.TakeEnd(150) + \"|\" + Runs.Value(value, 1000) + \"|\" + value.TakeEnd(1000) + \"|\" + value.TakeEnd(1000);"),
+        ("Reduce Motion turned on mid-run",
+            "var value = new ValueAnimation(1, 0, Motion.State, AnimationRepeat.None, false, 0);"
+            + " var before = Runs.Value(value, 50);"
+            + " value.Retarget(1, 0, Motion.State, AnimationRepeat.None, true, 60);"
+            + " var repeating = new ValueAnimation(1, 0, Motion.State, AnimationRepeat.Reverse, false, 0);"
+            + " repeating.Retarget(1, 0, Motion.State, AnimationRepeat.Reverse, true, 60);"
+            + " return before + \"|\" + Runs.Value(value, 60) + \"|\" + value.TakeEnd(60) + \"|\" + Runs.Value(repeating, 60)"
+            + " + \"|\" + repeating.TakeEnd(60);"),
+        ("a repeat with nothing to move",
+            "var still = new ValueAnimation(1, 1, Motion.State, AnimationRepeat.Restart, false, 0);"
+            + " var instant = new ValueAnimation(1, 0, new MotionSpec(0, Curve.Standard), AnimationRepeat.Reverse, false, 0);"
+            + " return Runs.Value(still, 50) + \"|\" + Runs.Value(instant, 50) + \"|\" + still.TakeEnd(50) + \"|\" + instant.TakeEnd(50);"),
         ("a value under Reduce Motion",
             "var value = new ValueAnimation(100, 0, Motion.State, AnimationRepeat.None, true, 0);"
             + " return Runs.Value(value, 0) + \"|\" + value.TakeEnd(0) + \"|\" + value.TakeEnd(16);"),

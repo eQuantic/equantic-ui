@@ -30,7 +30,10 @@ export class ValueAnimation {
     retarget(target: number, from: number | null, motion: MotionSpec, repeat: $AnimationRepeatValue, reduced: boolean, nowMs: number) {
         this.motion = motion;
         this.from = from;
-        if (target === this.target && repeat === this.repeat) return;
+        if (target === this.target && repeat === this.repeat) {
+            if (reduced) this._run = null;
+            return;
+        }
         let position = this.valueAt(nowMs);
         this.target = target;
         this.repeat = repeat;
@@ -70,7 +73,7 @@ export class ValueAnimation {
             this._endOwed = this.repeat === 'none';
             return;
         }
-        if (this.repeat === 'none' && position === this.target) {
+        if (position === this.target || this.repeat !== 'none' && this.motion.durationMs <= 0) {
             this._run = null;
             this._endOwed = false;
             return;

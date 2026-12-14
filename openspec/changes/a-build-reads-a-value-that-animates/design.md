@@ -153,6 +153,9 @@ specs a spring role is with Edgar (principle 7). #1560 owns the answer and bring
 - **The served runtime grows** by the lowering's entry for the node and the walk that lowers its child again, and the
   budget records it. The simulations, the curve evaluator and the builder module are entries of the module set, which a
   page loads when it shows the node.
+- **The web lays the parent out per build, not per frame.** A parent reads the fill and the cap of the child built for
+  the value the node appears at, where Photon, which lays out every frame, reads the child it shows. The two agree
+  while a builder answers a child of the same fill and cap for every value, which the node's documentation asks.
 - **A frame lowers the child as a component's re-lowering does**, with the same two gaps: a lifecycle hook of a
   component mounted inside the child runs at the next pass rather than on the frame, and an enclosing disabled control
   is not read again on a frame.

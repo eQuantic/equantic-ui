@@ -19,6 +19,11 @@ namespace eQuantic.UI.Primitives;
 /// With Reduce Motion on, the value is at its target at once and a repeating value holds there. A value is a number:
 /// anything else moves by a progress from 0 to 1 that the builder turns into what it draws.
 /// </para>
+/// <para>
+/// The browser lays the parent out when the component above builds, not on each frame, so the fill and the cap a
+/// parent reads are those of the child built for the value the node appears at. A builder answers a child of the
+/// same fill and cap for every value, and moves what it draws inside it.
+/// </para>
 /// </summary>
 public sealed class AnimatedBuilder : VisualNode
 {
@@ -28,13 +33,18 @@ public sealed class AnimatedBuilder : VisualNode
     /// <param name="from">The value the node appears at, or null to appear at <paramref name="value"/> and move only
     /// when a later build hands another one.</param>
     /// <param name="repeat">Whether a run starts again at its end, from <paramref name="from"/> to
-    /// <paramref name="value"/>.</param>
+    /// <paramref name="value"/>. A repeat needs a <paramref name="from"/>.</param>
     /// <param name="onEnd">Told once when a run comes to rest, after the frame that drew it. A repeating run never
     /// ends.</param>
     public AnimatedBuilder(double value, Func<double, VisualNode> builder, MotionSpec? motion = null,
         double? from = null, AnimationRepeat repeat = AnimationRepeat.None, Action? onEnd = null)
     {
         ArgumentNullException.ThrowIfNull(builder);
+        // A repeat runs from `from` to `value`, and with no `from` it has nowhere to start: the node would sit at its
+        // value, which no reader of `repeat:` expects.
+        if (repeat != AnimationRepeat.None && from is null)
+            throw new ArgumentException("A repeating AnimatedBuilder needs a from: each run goes from it to the value.",
+                nameof(from));
         Value = value;
         Builder = builder;
         Motion = motion ?? Primitives.Motion.State;

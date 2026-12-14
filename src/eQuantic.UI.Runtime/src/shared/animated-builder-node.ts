@@ -31,6 +31,9 @@ export class AnimatedBuilder extends VisualNode {
   ) {
     super();
     if (typeof builder !== 'function') throw new TypeError('An AnimatedBuilder needs a builder.');
+    // C# twin: a repeat runs from `from` to `value`, and with no `from` it has nowhere to start.
+    if (repeat !== 'none' && from === null)
+      throw new RangeError('A repeating AnimatedBuilder needs a from: each run goes from it to the value.');
     this.motion = motion ?? Motion.state;
     if (config) Object.assign(this, config);
   }

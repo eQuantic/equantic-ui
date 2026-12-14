@@ -51,15 +51,22 @@ public sealed class ValueAnimation
 
     /// <summary>
     /// Takes what a new build hands the node. A different target, or another repeat, starts a new run from where the
-    /// value is at <paramref name="nowMs"/>. The same target and repeat leave the run as it is, and a new motion waits
-    /// for the next run.
+    /// value is at <paramref name="nowMs"/>. The same target and repeat leave the run as it is: a new motion waits for
+    /// the next run, and a repeating run, which has no next one, keeps the motion and the start it began with until
+    /// its target or its repeat changes. Reduce Motion turned on while a run moves brings it to its target at once.
     /// </summary>
     public void Retarget(double target, double? from, MotionSpec motion, AnimationRepeat repeat, bool reduced,
         double nowMs)
     {
         Motion = motion;
         From = from;
-        if (target == Target && repeat == Repeat) return;
+        if (target == Target && repeat == Repeat)
+        {
+            // The reader asked for less motion while the value moved: it is at its target now, as a new target would
+            // be, and a run that would have ended still owes its end.
+            if (reduced) _run = null;
+            return;
+        }
         var position = ValueAt(nowMs);
         Target = target;
         Repeat = repeat;
@@ -108,7 +115,9 @@ public sealed class ValueAnimation
             return;
         }
 
-        if (Repeat == AnimationRepeat.None && position == Target)
+        // Nothing to move: a run that is already at its target, or a repeat with no time to move in, which would ask
+        // for a frame forever and draw the same value in each.
+        if (position == Target || (Repeat != AnimationRepeat.None && Motion.DurationMs <= 0))
         {
             _run = null;
             _endOwed = false;

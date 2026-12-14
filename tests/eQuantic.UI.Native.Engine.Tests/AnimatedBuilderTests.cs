@@ -228,6 +228,75 @@ public class AnimatedBuilderTests
         page.Ends.Should().Be(0, "a repeat holds, and has no end to tell");
     }
 
+    /// <summary>
+    /// Reduce Motion turned on while the value moves brings it to its target at the next frame, and a run that would
+    /// have ended tells its end: the build hands the same target, which used to leave the run as it was, so the
+    /// value went on moving for a reader who had just asked it not to (found in the review of #1559).
+    /// </summary>
+    [Fact]
+    public void ReduceMotionTurnedOnMidRun_BringsTheValueToItsTarget()
+    {
+        var page = new Page(1, from: 0);
+        var host = OpenPage(page);
+        Frame(host, page, 0);
+        Frame(host, page, 50).Should().BeLessThan(1);
+
+        host.ReducedMotion = true;
+        Frame(host, page, 60).Should().Be(1, "the reader asked for less motion while the value moved");
+        Frame(host, page, 70);
+        host.NeedsRender.Should().BeFalse("nothing moves any more");
+        page.Ends.Should().Be(1, "the run that would have ended still tells its end");
+    }
+
+    /// <summary>
+    /// …and a repeating run holds at its target from that frame, with no frame asked for after it, and no end, since a
+    /// repeat has none.
+    /// </summary>
+    [Fact]
+    public void ReduceMotionTurnedOnMidRepeat_HoldsTheValueAtItsTarget()
+    {
+        var page = new Page(1, from: 0, new MotionSpec(100, Curve.Standard), AnimationRepeat.Restart);
+        var host = OpenPage(page);
+        Frame(host, page, 0);
+        Frame(host, page, 50);
+
+        host.ReducedMotion = true;
+        Frame(host, page, 60).Should().Be(1);
+        Frame(host, page, 160).Should().Be(1, "a repeat holds where Reduce Motion put it");
+        host.NeedsRender.Should().BeFalse();
+        page.Ends.Should().Be(0);
+    }
+
+    /// <summary>
+    /// A repeat needs somewhere to start each run, and without a <c>from</c> it had none: the node sat at its value,
+    /// with no word, for a developer who had asked it to loop (found in the review of #1559).
+    /// </summary>
+    [Fact]
+    public void ARepeatWithNoFrom_IsRefused()
+    {
+        var made = () => new AnimatedBuilder(1, _ => new Spacer(), repeat: AnimationRepeat.Reverse);
+
+        made.Should().Throw<ArgumentException>().Which.ParamName.Should().Be("from");
+    }
+
+    /// <summary>
+    /// A repeat with nothing to move, a <c>from</c> already at the value or a motion of no duration, asks for no
+    /// frame: its run never ends, and it asked for a frame forever to draw the same value in each.
+    /// </summary>
+    [Theory]
+    [InlineData(1.0, 200)]
+    [InlineData(0.0, 0)]
+    public void ARepeatWithNothingToMove_AsksForNoFrame(double from, int durationMs)
+    {
+        var page = new Page(1, from, new MotionSpec(durationMs, Curve.Standard), AnimationRepeat.Restart);
+        var host = OpenPage(page);
+        Frame(host, page, 0);
+        Frame(host, page, 50).Should().Be(1);
+
+        host.NeedsRender.Should().BeFalse("a value that cannot move asks for no frame");
+        page.Ends.Should().Be(0);
+    }
+
     // ---- What a frame builds ------------------------------------------------------------------------
 
     [Fact]
