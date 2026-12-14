@@ -10,6 +10,7 @@
 - [x] 2.1 `RuntimeTwins` in the compiler, the twins' test going through it, `eqc twin-maps`, `WriteTwinMaps` in the runtime's project, the Server's edge to it, and the runtime's set composed with `--twin-maps`. Verify: a clean worktree builds
 - [x] 2.2 The maps leave the tree, `.gitattributes` and `.gitignore`, the guard `NoSourceMapIsCommitted`. Verify: the guard fails with the maps committed
 - [x] 2.3 The Server built from main and from this change. Verify: every served file of the runtime's set byte for byte the same, its 301 maps included
+- [x] 2.4 The maps are written again when the compiler beside eqc changes, which leaves eqc.dll as it was (author review). Verify: after a comment in the compiler, `WriteTwinMaps` is skipped with the old inputs and runs with the new
 
 ## 3. Proof
 

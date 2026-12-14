@@ -62,7 +62,8 @@ if (args is ["twin-maps", "--src", var srcRoot, "--refs", var refsFile, "--out",
         }
         return 0;
     }
-    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
+        or BadImageFormatException or InvalidOperationException)
     {
         Console.Error.WriteLine($"eqc: the twins' maps could not be written into {mapsOut}: {ex.Message}");
         return 1;
