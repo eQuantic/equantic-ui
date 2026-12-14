@@ -161,4 +161,18 @@ public class PinnedHeaderLayoutTests
 
         TopsAt(content, offset).Should().Equal(top);
     }
+
+    [Theory]
+    [InlineData(0f, 0f, 0f)]
+    [InlineData(300f, 0f, -300f)]
+    [InlineData(300f, 144f, -300f)]
+    [InlineData(1000f, 144f, -400f)]
+    public void AHeaderThatIsTheWholeContent_GoesWithTheContent_AsTheWebsStickyDoes(float offset, float collapse, float top)
+    {
+        // Measured in chromium and in firefox: a sticky box that is the scroll view's only child is its own containing
+        // block, so it has no room to move and scrolls away, whatever its Offset and its collapse extent. Photon holds to it:
+        // pinning it would draw a lone header where the browser does not (the content is 1000 tall in a view of 600, which
+        // scrolls by 400).
+        TopsAt(new Pinned(Block(1000)) { CollapseExtent = collapse }, offset).Should().Equal(top);
+    }
 }

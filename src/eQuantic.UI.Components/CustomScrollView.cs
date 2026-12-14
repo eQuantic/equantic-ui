@@ -106,9 +106,12 @@ public sealed class CustomScrollView : StatefulComponent
         foreach (var sliver in laid) built.Add(sliver.Geometry);
         _built = built;
 
-        // One sliver is the scroll view's content as it stands; several are stacked along the axis in order.
-        var content = Slivers.Count == 1 ? Slivers[0].Build(laid[0].Constraints, sliverContext)
-            : _sequence.Build(laid, sliverContext);
+        // Always a column of the slivers, even for one, as a group's is: a header is held by the node that holds it, and
+        // the scroll view's own content is held by nothing. A lone header that was the content was never given the
+        // fraction it has collapsed by on Photon (its pin reads what the content holds, never the content), while the web
+        // publishes it from where the header is drawn. Measured in a browser: a pinned header that is the whole content
+        // has no room to move, with the column or without it, so what the column settles is that both targets agree.
+        var content = _sequence.Build(laid, sliverContext);
 
         return new ScrollView(content)
         {

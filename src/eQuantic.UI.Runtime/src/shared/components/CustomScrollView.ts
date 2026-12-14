@@ -65,7 +65,7 @@ export class CustomScrollView extends StatefulComponent {
         let built: SliverGeometry[] = [];
         for (const sliver of $eq.collections.listWalk(laid)) $eq.collections.listAdd(built, sliver[1]);
         this._built = built;
-        let content = $eq.collections.count(this.slivers) === 1 ? $eq.collections.item(this.slivers, 0).build(laid[0][0], sliverContext) : this._sequence.build(laid, sliverContext);
+        let content = this._sequence.build(laid, sliverContext);
         return new ScrollView(content, 'vertical', { width: this.width, height: this.height, onScrolled: $eq.delegates.bound(this, this.onScrolled).bind(this), onViewportChanged: $eq.delegates.bound(this, this.onViewportChanged).bind(this) });
     }
 

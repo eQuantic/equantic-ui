@@ -450,11 +450,12 @@ public class SliverAppBarTests
 
     // ---- a bar that is the whole content --------------------------------------------------------
 
-    private static IEnumerable<(LayoutNode Node, float Top)> WithTops(LayoutNode node, float top = 0)
+    /// <summary>Every node of a frame, in tree order; a frame's bounds are absolute, from the window's origin.</summary>
+    private static IEnumerable<LayoutNode> Nodes(LayoutNode node)
     {
-        yield return (node, top);
+        yield return node;
         foreach (var child in node.Children)
-        foreach (var below in WithTops(child, top + child.Bounds.Y)) yield return below;
+        foreach (var below in Nodes(child)) yield return below;
     }
 
     /// <summary>A pinned bar that is the whole content has no room to move: it goes with the content, on the web (measured,
@@ -479,11 +480,11 @@ public class SliverAppBarTests
         host.RenderFrame(new DisplayListBuilder(), 32);
         host.RenderFrame(new DisplayListBuilder(), 48);
 
-        var drawn = WithTops(host.RenderFrame(new DisplayListBuilder(), 64).Root).ToList();
-        var bar = drawn.Single(entry => entry.Node.Source is Pinned { CollapseExtent: > 0 });
-        bar.Top.Should().Be(-100, "it goes with the content: nothing follows it for it to be held against");
-        bar.Node.CollapseFraction.Should().BeApproximately(100f / 144, 1e-4f, "the fraction the web publishes from where it is drawn");
-        var toolbar = drawn.Single(entry => entry.Node.Source is Pinned { CollapseExtent: 0 });
-        toolbar.Top.Should().Be(0, "the toolbar stays at the viewport's start, pinned inside the bar");
+        var drawn = Nodes(host.RenderFrame(new DisplayListBuilder(), 64).Root).ToList();
+        var bar = drawn.Single(node => node.Source is Pinned { CollapseExtent: > 0 });
+        bar.Bounds.Y.Should().Be(-100, "it goes with the content: nothing follows it for it to be held against");
+        bar.CollapseFraction.Should().BeApproximately(100f / 144, 1e-4f, "the fraction the web publishes from where it is drawn");
+        var toolbar = drawn.Single(node => node.Source is Pinned { CollapseExtent: 0 });
+        toolbar.Bounds.Y.Should().Be(0, "the toolbar stays at the viewport's start, pinned inside the bar");
     }
 }

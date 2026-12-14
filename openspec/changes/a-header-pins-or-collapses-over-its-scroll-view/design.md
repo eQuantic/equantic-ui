@@ -366,6 +366,12 @@ floating design below in #2158's body.
   values and two inner lists of equal content compare **not equal** (`False`), two without an inner list compare equal
   (`True`). So the view's "did a built range move" cannot be record equality once `Inner` exists; it compares
   recursively (task 3.2).
+- A pinned header that is the scroll view's WHOLE content, in chromium and firefox, with a column around it or without
+  one: the sticky box is its own containing block, so it has no room to move and goes with the content (a 1000 tall one
+  in a view of 400 reads -300 at a scroll of 300; a 200 tall bar in a view of 100 reads -100). The web never pinned it.
+  Photon agrees on the position, and the one thing that differed was the fraction: the pin walks what the content
+  holds, never the content, so a lone bar published none. A `CustomScrollView` therefore always builds its slivers into
+  the sequence's column, as a group does, and a lone header is held by a node on both targets.
 - Nothing else here is a claim about .NET. Every claim about a browser this change relies on was marked UNMEASURED
   where it was made and is now MEASURED by tasks 4.3 and 5.6 in chromium and firefox; the two still marked UNMEASURED
   (scroll-driven animations, `scrollend`) belong to designs this change does not build.
