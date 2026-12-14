@@ -111,6 +111,57 @@ public class SliverAppBarTests
         TheBar(pinned).Style.Height.Should().Be(SizeValue.Fixed(56));
     }
 
+    /// <summary>No extent to collapse is a bar that has collapsed already, as Flutter draws it: its
+    /// <c>FlexibleSpaceBar</c> takes <c>clampDouble(1 - (current - min) / delta, 0, 1)</c>, and <c>clampDouble</c> answers the
+    /// maximum for NaN, which is what a delta of zero makes of the quotient. The title is the toolbar's, at its own size and
+    /// as the screen's one heading, and the flexible region and the background, whose look fades out at the end of a
+    /// collapse in every mode, are not drawn: there is no fraction to publish for them to follow.</summary>
+    [Theory]
+    [InlineData(0f, CollapseMode.Parallax)]
+    [InlineData(0f, CollapseMode.Pin)]
+    [InlineData(0f, CollapseMode.None)]
+    [InlineData(40f, CollapseMode.Parallax)]
+    [InlineData(56f, CollapseMode.Parallax)]
+    public void ABarWithNothingToCollapse_IsDrawnFullyCollapsed_ItsTitleTheToolbarsAtScaleOne(float expandedHeight,
+        CollapseMode mode)
+    {
+        var bar = Bar(expandedHeight: expandedHeight, flexibleSpace: new FlexibleSpaceBar(Cover(), mode));
+
+        var pinned = BuiltPinned(bar);
+
+        pinned.CollapseExtent.Should().Be(0);
+        var drawn = Walk(pinned).ToList();
+        var heading = drawn.OfType<MergeSemantics>().Should().ContainSingle("one level-1 heading").Subject;
+        heading.HeadingLevel.Should().Be(1);
+        ToolbarRow(pinned).Children.Should().Contain(node => Walk(node).Contains(heading), "the heading is the toolbar's");
+        TheColumn(pinned).Children.Should().ContainSingle("the toolbar, and no flexible region under it")
+            .Which.Should().BeOfType<Pinned>();
+        drawn.OfType<Box>().Should().OnlyContain(box => box.Style.Transform == null, "nothing is scaled: the title is at 1");
+        TheStack(pinned).Children.Should().ContainSingle().Which.Should().BeOfType<Column>("no background is drawn");
+    }
+
+    [Fact]
+    public void ABarWithNothingToCollapse_DrawsTheSameTreeWithOrWithoutAFlexibleSpace()
+    {
+        var plain = BuiltPinned(Bar(expandedHeight: 0));
+        var flexible = BuiltPinned(Bar(expandedHeight: 0, flexibleSpace: new FlexibleSpaceBar(Cover())));
+
+        Walk(flexible).Select(node => node.GetType()).Should().Equal(Walk(plain).Select(node => node.GetType()));
+    }
+
+    [Fact]
+    public void ABarWhoseExpandedHeightIsNotAHeight_IsRefusedWhereItIsWritten()
+    {
+        var nan = () => new SliverAppBar("Field guide", expandedHeight: float.NaN);
+        var negative = () => new SliverAppBar("Field guide", expandedHeight: -1);
+        var infinite = () => new SliverAppBar("Field guide", expandedHeight: float.NegativeInfinity);
+
+        nan.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("expandedHeight");
+        negative.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("expandedHeight");
+        infinite.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("expandedHeight");
+        new SliverAppBar("Field guide", expandedHeight: 0).ExpandedHeight.Should().Be(0, "zero is a bar with nothing to collapse");
+    }
+
     [Fact]
     public void ABarThatIsNotPinned_BuildsASpacerOfItsExtent_WherePastTheCache()
     {

@@ -115,6 +115,61 @@ describe('a pinned bar, transpiled', () => {
   });
 });
 
+describe('a bar with nothing to collapse, transpiled', () => {
+  // Flutter's FlexibleSpaceBar takes clampDouble(1 - (current - min) / delta, 0, 1), which answers the maximum for the NaN a
+  // delta of zero makes of the quotient: the bar is drawn fully collapsed.
+  it.each([
+    [0, 'parallax'],
+    [0, 'pin'],
+    [0, 'none'],
+    [40, 'parallax'],
+    [56, 'parallax'],
+  ] as const)(
+    'is drawn fully collapsed at an expanded height of %d (mode %s): the toolbar\'s title at scale 1, no region, no background',
+    (expandedHeight, mode) => {
+      const pinned = built(
+        bar({ expandedHeight, flexibleSpace: new FlexibleSpaceBar(cover(), mode as never) }),
+      );
+
+      expect(pinned.collapseExtent).toBe(0);
+      const drawn = walk(pinned);
+      const headings = drawn.filter((node) => node instanceof MergeSemantics) as MergeSemantics[];
+      expect(headings).toHaveLength(1);
+      expect(headings[0].headingLevel).toBe(1);
+      expect(walk(toolbarRow(pinned))).toContain(headings[0]);
+      expect(theColumn(pinned).children).toHaveLength(1);
+      expect(theColumn(pinned).children[0]).toBeInstanceOf(Pinned);
+      for (const box of drawn.filter((node) => node instanceof Box) as Box[])
+        expect(box.style.transform ?? null).toBeNull();
+      expect(theStack(pinned).children).toHaveLength(1);
+      expect(theStack(pinned).children[0]).toBeInstanceOf(Column);
+    },
+  );
+
+  it('draws the same tree with a flexible space as without one', () => {
+    const kinds = (node: unknown) => walk(node).map((each) => (each as object).constructor.name);
+
+    expect(kinds(built(bar({ expandedHeight: 0, flexibleSpace: new FlexibleSpaceBar(cover()) })))).toEqual(
+      kinds(built(bar({ expandedHeight: 0 }))),
+    );
+  });
+
+  it('refuses an expanded height that is not a height, where it is written', () => {
+    const refusal = (expandedHeight: number) => {
+      try {
+        bar({ expandedHeight });
+      } catch (error) {
+        return error as Error & { paramName?: string };
+      }
+      throw new Error('the bar was not refused');
+    };
+
+    for (const bad of [Number.NaN, -1, Number.NEGATIVE_INFINITY])
+      expect(refusal(bad).paramName).toBe('expandedHeight');
+    expect(bar({ expandedHeight: 0 }).expandedHeight).toBe(0);
+  });
+});
+
 describe('a bar that is not pinned, transpiled', () => {
   it.each([
     [0, 200, 0, 0],
