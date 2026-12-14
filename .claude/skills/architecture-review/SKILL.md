@@ -16,7 +16,9 @@ principle, the vocabulary rule, the bar for a decision) and `docs/PRINCIPLES.md`
 those win. A person's explicit instruction wins over this file: name the conflict in one line and do as asked.
 
 The arguments are the version the review is for and the number of the review's feature issue: `$ARGUMENTS`. Below,
-`<version>` is the first and `#<feature>` the second. If either is missing, ask for it before anything else.
+`<version>` is the first and `#<feature>` the second. If either is missing, ask for it before anything else. Check both
+before they reach a command, a path or a branch name: the version must match `^[0-9]+(\.[0-9]+)*(-[0-9A-Za-z.]+)?$`
+(`1.0`, `2.0.0-preview.1`) and the feature must be a number. Refuse anything else, and say why.
 
 ## 1. Before starting
 
@@ -46,18 +48,20 @@ committed beside the report, so the next review diffs them against its own.
 
 1. **Build the solution in Release.** This machine is shared: every build goes through the host's lock, which waits
    in the order the waiters arrived and says so every minute, and the build leaves no compiler server or build node
-   running. The wait can be long, so run it in the background or with the longest timeout the tool allows, and never
-   read a wait as a failure.
+   running. So does every run of the two instruments below: compiling a script is a build, and the inventory asks
+   MSBuild about any project it does not find built. One lock per step: take it for one command, never hold it while
+   waiting for another. The wait can be long, so run each step in the background or with the longest timeout the tool
+   allows, and never read a wait as a failure.
 
    ```bash
    export MSBUILDDISABLENODEREUSE=1
    python3 scripts/one-build-at-a-time.py -- dotnet build eQuantic.UI.sln --configuration Release -p:UseSharedCompilation=false
    ```
 
-2. **Take the surface inventory.** Compiling the script is a small build, which may run outside the lock.
+2. **Take the surface inventory.**
 
    ```bash
-   dotnet run scripts/surface-inventory.cs -- --configuration Release --out docs/architecture-review/<version>/inventory.md
+   python3 scripts/one-build-at-a-time.py -- dotnet run scripts/surface-inventory.cs -p:UseSharedCompilation=false -- --configuration Release --out docs/architecture-review/<version>/inventory.md
    ```
 
    It reads the assemblies the build stamped `contract` (`Directory.Build.targets`, #899) and writes what the
@@ -69,19 +73,21 @@ committed beside the report, so the next review diffs them against its own.
    `CancellationToken`; the tuples in public signatures; the extension methods by the type they extend; and per
    assembly the public types no sample, template or wiki page for app authors names. Add `--experimental` to read the
    native track too, which 1.0 does not promise (#324): review it, but file its findings after the release unless the
-   person says otherwise. It fails, naming them, when a contract project was not built or the wiki is not there.
+   person says otherwise. It fails, naming them, when a contract project was not built or is older than its sources, or
+   when the wiki is not there.
 
 3. **Take the registration probe.**
 
    ```bash
-   dotnet run scripts/registration-probe.cs -- --configuration Release --out docs/architecture-review/<version>/registrations.md
+   python3 scripts/one-build-at-a-time.py -- dotnet run scripts/registration-probe.cs -p:UseSharedCompilation=false -- --configuration Release --out docs/architecture-review/<version>/registrations.md
    ```
 
    It calls every public extension method on `IServiceCollection` of the contract assemblies, `AddUI` alone and every
    other one after it, on the services of `WebApplication.CreateBuilder` in Development. It writes what one call adds,
    what a second call adds and removes, whether every service resolves, and whether an app's own registration made
-   first is the one resolved. Every resolution has a timeout, so a hang is reported rather than waited out, and the
-   probe exits 1 when anything hung or threw.
+   first is the one resolved. Every call, `Build()` and resolution has a timeout, so a hang is reported rather than
+   waited out. The probe exits 1 when a contract project was not read, an extension was not called or failed, or a
+   `Build()` or a resolution hung or threw.
 
 4. **Diff against the last review.** When a review ran before, `git diff` its folder's two readings against this one's.
    What moved since is where to look first.
