@@ -979,13 +979,26 @@ public class WikiClaimsCompile
             ContextMenu(child, items, onSelect, enabled: false),
         ]);
 
+    /// <summary>Components' "A button's, a field's or an action's icon is the app's own node", and Upgrading's calls for
+    /// it (#2091).</summary>
+    private static VisualNode GlyphSlotsTakeTheAppsNode(Action create, Action toggle, string phone, Action<string> onChanged,
+        VisualNode row, Action archive) =>
+        Column(children: [
+            Button("New invoice", onPressed: create, leading: Icon(Icons.Plus)),
+            IconButton(Icon(Icons.Heart), "Favourite", onPressed: toggle, selectedIcon: Icon(Icons.HeartFilled)),
+            TextInput(phone, onChanged, "Phone", leading: Row(gap: 4, children: [Text("+55")])),
+            TextInput(phone, onChanged, "Email", leading: Icon(Icons.Mail)),
+            CultureSwitcher([new CultureOption("en", "English")], icon: Icon(Icons.Search)),
+            new SwipeableRow(row, actionTitle: "Archive", Icon(Icons.Check), onAction: archive),
+        ]);
+
     /// <summary>Components' "A list row, a section or an action shows the app's own content", and Upgrading's call that
     /// names what moved (#1615).</summary>
     private static VisualNode ListsShowTheAppsOwnContent(Action open, VisualNode details, VisualNode row, Action archive) =>
         Column(children: [
             ListItem(Row(gap: Space.S1, children: [Text("Inbox"), Badge(3)]), "3 new", onPressed: open),
             new Accordion([new AccordionItem(Row(gap: Space.S2, children: [Icon(Icons.Info), Text("Shipping")])) { Content = details }]),
-            new SwipeableRow(row, actionTitle: "Archive", Icons.Check, onAction: archive),
+            new SwipeableRow(row, actionTitle: "Archive", Icon(Icons.Check), onAction: archive),
         ]);
 
     /// <summary>Components' "A style of your own for lists, cards and tables", and Upgrading's calls for it (#1614).</summary>

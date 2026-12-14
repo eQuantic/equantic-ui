@@ -18,6 +18,7 @@ import { SortPlacement$tilt } from '../shared/components/SortPlacement$tilt';
 import { SortPlacement$tiltMax } from '../shared/components/SortPlacement$tiltMax';
 import { SortPlacement$tiltRestMs } from '../shared/components/SortPlacement$tiltRestMs';
 import { num, tokenValue } from '../shared/css-values';
+import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from '../shared/face-stacks';
 import { getPhotonTheme } from '../shared/photon-context';
 import type { SortableTheme } from '../shared/theme-slots';
 import type { ClickGuards } from './click-guard';
@@ -68,6 +69,12 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
     // never makes the copy trail the pointer.
     transition: 'rotate 0.1s ease-out',
   });
+  // The face variables too, which the mono text and the named faces inside read where they are used: a section's
+  // scope declares them on an element above the item (#2300), and outside it they would read the document's.
+  for (const variable of [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE]) {
+    const value = inherited.getPropertyValue(variable).trim();
+    if (value) copy.style.setProperty(variable, value);
+  }
   item.ownerDocument.body.appendChild(copy);
   return copy;
 }

@@ -13,5 +13,12 @@
         <IsPackable>false</IsPackable>
     </PropertyGroup>
 
+    <ItemGroup>
+        <!-- The face BrandedPage's section ships (#2300): the tests' own, embedded and catalogued as a font
+             under an app's Assets folder is, without a second copy of the file. -->
+        <EmbeddedResource Include="../Shared/Fonts/TestFace-Regular.ttf" EQuanticFont="true"
+            LogicalName="eQuantic.UI.Fonts/TestFace-Regular.ttf" />
+    </ItemGroup>
+
     <Import Project="../../src/eQuantic.UI.Sdk/Sdk/Sdk.targets" />
 </Project>

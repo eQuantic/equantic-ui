@@ -73,15 +73,20 @@ internal sealed partial class EmitVisitor
         // the shared component, so web and native cannot drift. This node registers the input region and
         // paints the one mark that blinks, the entry's caret, over everything the child drew, as a code
         // surface paints its own.
-        s.Input.Add(new SheetRegion(s.Node.Bounds, sheetSurface, PositionOf(s.Node)));
+        // What it offers and explains over its grid (#989) is its own, as a code surface's: a press there never reaches
+        // the grid.
+        var (offered, notes) = OffersOf(s.Node, sheetSurface.Options is not null);
+        s.Input.Add(new SheetRegion(s.Node.Bounds, sheetSurface, PositionOf(s.Node), Offered: offered, Notes: notes));
         // What the grid says now is announced as a polite live region's text is, recorded here because this
         // walk runs once a frame (#1081, the Visit(LiveRegion) arm says why); the semantics walk makes the
         // surface's field the region a shell marks live.
         s.Input.Add(new LiveRegionMark(PositionOf(s.Node), "", LiveRegionUrgency.Polite, s.Node,
             sheetSurface.Announcement));
-        foreach (var child in s.Node)
-            Emit(s with { Node = child });
+        var children = s.Node.Children;
+        if (children.Count > 0) Emit(s with { Node = children[0] });
         EmitCarets(s.Node, sheetSurface.Model.Carets, sheetSurface.CaretColor, s.Theme, s.Mode, s.Contrast, s.Builder, s.Press);
+        // The list and the notes over the carets, and registered last, so a press on a row lands on the row.
+        for (var i = 1; i < children.Count; i++) Emit(s with { Node = children[i] });
     }
 
     // An Overlay queues for the viewport pass — nothing renders in the page flow. Its child is

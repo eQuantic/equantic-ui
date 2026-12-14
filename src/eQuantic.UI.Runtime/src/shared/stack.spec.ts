@@ -69,7 +69,8 @@ describe('Stack (spec A3) client lowering', () => {
     expect(effectiveStyle(cells[1])).toContain('pointer-events: none');
     expect(effectiveStyle(cells[2])).toContain('pointer-events: none');
     expect(effectiveStyle(cells[3])).toContain('pointer-events: none');
-    expect(effectiveStyle(cells[3].children[0])).toContain('pointer-events: auto');
+    // By the reset every pressable's class states, whose rule says `pointer-events: auto` (#2283).
+    expect(cells[3].children[0].attributes['class']?.split(' ')).toContain('eq-press');
     expect(effectiveStyle(cells[4])).not.toContain('pointer-events');
   });
 

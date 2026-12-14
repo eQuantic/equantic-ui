@@ -60,7 +60,7 @@ public class ListsTakeTheDevelopersContentTests
     public void ARevealedActionWhoseTitleIsAComponent_IsNamedByIt_OnBothTargets()
     {
         var swipeable = () => new SwipeableRow(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 60 }),
-            new Words("Archive"), Icons.Check, onAction: () => { });
+            new Words("Archive"), new Icon(Icons.Check), onAction: () => { });
         OnTheWeb(swipeable()).Where(stop => stop.Role == SemanticRole.Button).Select(stop => stop.Name)
             .Should().Contain("Archive");
         OnPhoton(swipeable()).Where(stop => stop.Role == SemanticRole.Button).Select(stop => stop.Label)

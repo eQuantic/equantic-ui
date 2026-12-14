@@ -59,8 +59,9 @@ public class StackRealizerTests
         cells[1].Attributes["style"].Should().Contain("pointer-events: none", "a mask around a box that paints nothing");
         cells[2].Attributes["style"].Should().Contain("pointer-events: none", "and through two wrappers");
         cells[3].Attributes["style"].Should().Contain("pointer-events: none", "the cell of a pressable's empty box");
-        cells[3].Children[0].Attributes["style"].Should().Contain("pointer-events: auto",
-            "while the pressable takes the press over its own box");
+        cells[3].Children[0].Attributes["class"]!.Split(' ').Should().Contain("eq-press",
+            "while the pressable takes the press over its own box, by the reset every pressable's class states (#2283)");
+        ThemeStylesheet.Generate(PhotonTheme.Instance).Should().MatchRegex(@"\n\.eq-press \{[^}]*pointer-events: auto;");
         cells[4].Attributes["style"].Should().NotContain("pointer-events", "a mask around a box that paints");
     }
 

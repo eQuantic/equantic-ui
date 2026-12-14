@@ -126,7 +126,7 @@ public class TextEntryTests
     public void TextInputForms_Golden(ThemeMode mode, string golden)
     {
         var column = new Column(gap: Space.S3) { Padding = EdgeInsets.All(Space.S2) };
-        column.Add(new TextInput("ana@equantic", title: "Email", leading: Icons.Mail,
+        column.Add(new TextInput("ana@equantic", title: "Email", leading: new Icon(Icons.Mail),
             helper: "We never share it."));
         column.Add(new TextInput("", title: "Company", placeholder: "eQuantic",
             error: "Required."));

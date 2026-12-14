@@ -125,8 +125,10 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
     expect(node.tag).toBe('div');
     // CROSS-PIN: this literal is asserted verbatim by WebRealizerTests.Box_ExactStyleString_CrossPin.
     expect(effectiveStyle(node)).toBe(
-      'background-color: light-dark(#0050a0, #76baff); border-radius: 10px; border: 1px solid light-dark(#c9ced6, #4c5664); box-sizing: border-box; flex-shrink: 0; height: 40px; padding: 0 16px 0 16px; pointer-events: auto; width: 120px',
+      'background-color: light-dark(#0050a0, #76baff); border-radius: 10px; border: 1px solid light-dark(#c9ced6, #4c5664); flex-shrink: 0; height: 40px; padding: 0 16px 0 16px; width: 120px',
     );
+    // border-box and a target by the layout box's class, whose rule the theme's stylesheet states once (#2283).
+    expect(node.attributes['class']?.split(' ')[0]).toBe('eq-box');
   });
 
   it('Row lowers to flex with spec defaults (cross center) and gap', () => {
@@ -253,9 +255,12 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
     const node = lowerVisualNode(pressable, ctx);
     expect(node.tag).toBe('button');
     expect(node.attributes['aria-label']).toBe('Go');
-    expect(effectiveStyle(node)).toContain('background: none');
-    expect(effectiveStyle(node)).toContain('border: none');
-    expect(effectiveStyle(node)).toContain('cursor: pointer');
+    // The button's reset is the class every pressable carries, whose rule the theme's stylesheet states once, and the
+    // pointer an enabled one's (#2283): none of it is an atomic declaration of the element's (C# twin, WebRealizerTests).
+    expect(node.attributes['class']).toBe('eq-pressable eq-press');
+    expect(effectiveStyle(node)).not.toContain('background');
+    expect(effectiveStyle(node)).not.toContain('border');
+    expect(effectiveStyle(node)).not.toContain('cursor');
 
     (node.events['click'] as () => void)();
     expect(fired).toBe(true);
