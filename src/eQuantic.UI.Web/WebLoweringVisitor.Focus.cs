@@ -100,7 +100,7 @@ internal sealed partial class WebLoweringVisitor
     /// reads a <c>tabindex</c> and the TypeScript twin's <c>parseInt</c> does: leading whitespace skipped, an optional
     /// sign, the digits, and whatever follows them ignored (<c>"-1x"</c> is -1). Null when no digit begins it.
     /// </summary>
-    private static long? HtmlInteger(string value)
+    internal static long? HtmlInteger(string value)
     {
         var at = 0;
         while (at < value.Length && value[at] is ' ' or '\t' or '\n' or '\f' or '\r') at++;
