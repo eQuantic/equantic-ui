@@ -1,2 +1,0 @@
-#nullable enable
-[EQX0001]override eQuantic.UI.Native.Shell.Android.PhotonActivity.OnPause() -> void

@@ -113,22 +113,23 @@ public class ThemeBridgeTests
     }
 
     /// <summary>
-    /// The spreadsheet's slot crosses as the data palette does (#995): absent from the wire when the
-    /// theme answers none, which is every theme the SDK ships, and with the members it names when it
-    /// answers one, so the browser draws the grid the server drew.
+    /// The spreadsheet's slot crosses as the data palette does (#995), with the members it names, so the browser
+    /// draws the grid the server drew. A theme that answers no slot, which is every theme the SDK ships, crosses none,
+    /// as it names none: the browser derives the tones a formula's references are drawn in from its series, as Photon
+    /// does (#989), so `theme.Sheet is null` is the same answer on both targets.
     /// </summary>
     [Fact]
-    public void TheSheetSlot_CrossesWithTheMembersItNames_AndIsAbsentWhenThereIsNone()
+    public void TheSheetSlot_CrossesWithTheMembersItNames_AndNoneForAThemeThatNamesNone()
     {
-        ThemeBridge.SerializeJson(PhotonTheme.Instance).Should().NotContain("\"sheet\"");
+        var bare = System.Text.Json.JsonDocument.Parse(ThemeBridge.SerializeJson(PhotonTheme.Instance)).RootElement;
+        bare.TryGetProperty("sheet", out _).Should().BeFalse("Photon names no spreadsheet slot");
 
         var gridline = new ColorToken(Color.FromRgb(0x12, 0x34, 0x56), Color.FromRgb(0x65, 0x43, 0x21));
         var json = ThemeBridge.SerializeJson(new SheetSlotTheme(PhotonTheme.Instance, new SheetTheme { Gridline = gridline }));
 
         var sheet = System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("sheet");
-        sheet.EnumerateObject().Select(p => p.Name).Should().Equal("gridline");
+        sheet.EnumerateObject().Select(p => p.Name).Should().Equal(["gridline"], "the tones are not resolved for a slot");
         sheet.GetProperty("gridline")[0].EnumerateArray().Select(v => v.GetDouble()).Take(3)
             .Should().Equal(0x12, 0x34, 0x56);
     }
 }
-

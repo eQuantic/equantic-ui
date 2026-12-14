@@ -244,7 +244,7 @@ public class DraggableTests
     [Fact]
     public void SwipeableRow_PutsItsActionBehindTheSurface()
     {
-        var row = new SwipeableRow(new Text("Marcos"), "Dispute", Icons.Warning);
+        var row = new SwipeableRow(new Text("Marcos"), "Dispute", new Icon(Icons.Warning));
         var stack = ((Box)row.Build(Ctx)).Child.Should().BeOfType<Stack>().Subject;
 
         stack.Children[0].Should().BeOfType<Positioned>("the action is revealed, not pushed");
@@ -260,7 +260,7 @@ public class DraggableTests
     public void SwipeableRow_OpensPastHalfTheAction_AndSpringsBackShortOfIt()
     {
         bool? opened = null;
-        var row = new SwipeableRow(new Text("Marcos"), "Dispute", Icons.Warning)
+        var row = new SwipeableRow(new Text("Marcos"), "Dispute", new Icon(Icons.Warning))
         {
             OnOpenChanged = value => opened = value,
         };
@@ -276,7 +276,7 @@ public class DraggableTests
     [Fact]
     public void SwipeableRow_WhenOpen_RestsAtTheActionsWidth()
     {
-        var row = new SwipeableRow(new Text("Marcos"), "Dispute", Icons.Warning) { Open = true };
+        var row = new SwipeableRow(new Text("Marcos"), "Dispute", new Icon(Icons.Warning)) { Open = true };
         var draggable = (Draggable)((Stack)((Box)row.Build(Ctx)).Child!).Children[1];
 
         draggable.RestOffset.Should().Be(-PhotonTheme.Instance.List!.SwipeActionWidth!.Value);

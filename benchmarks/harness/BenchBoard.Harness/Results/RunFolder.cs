@@ -19,6 +19,9 @@ public sealed class RunFolder(string path)
 
     public string ReportFile => System.IO.Path.Combine(Path, "REPORT.md");
 
+    /// <summary>The run's report for a program to read: the figures of <see cref="ReportFile"/> with their units.</summary>
+    public string ReportJsonFile => System.IO.Path.Combine(Path, "REPORT.json");
+
     public string Screenshots => System.IO.Path.Combine(Path, "screenshots");
 
     public string Logs => System.IO.Path.Combine(Path, "logs");

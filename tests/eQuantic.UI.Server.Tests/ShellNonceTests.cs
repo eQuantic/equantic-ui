@@ -27,6 +27,10 @@ namespace eQuantic.UI.Server.Tests;
 /// The document is read the way a browser's policy reads it: every <c>&lt;script&gt;</c> and every
 /// <c>&lt;style&gt;</c> start tag, wherever it is, and no exception for one the test expects.
 /// </para>
+/// <para>
+/// The nonce is the policy's, so an app that writes none is served none (#2283): the attribute admitted nothing
+/// there, and was sent on every script, style and preload of every page.
+/// </para>
 /// </summary>
 public class ShellNonceTests
 {
@@ -48,13 +52,16 @@ public class ShellNonceTests
         public override VisualNode Build(ComponentContext context) => new Text("client", TypeRole.BodyM);
     }
 
-    private static async Task<WebApplication> StartAsync(string environment, Action<UIOptions> configure)
+    /// <summary>An app under a Content-Security-Policy, the one that reads the nonce, unless <paramref name="policy"/>
+    /// says it writes none.</summary>
+    private static async Task<WebApplication> StartAsync(string environment, Action<UIOptions> configure, bool policy = true)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseTestServer();
         builder.Services.AddUI(options =>
         {
             options.ScanAssembly(Assembly.GetExecutingAssembly());
+            if (policy) options.UseContentSecurityPolicy();
             configure(options);
         });
         var app = builder.Build();
@@ -99,6 +106,32 @@ public class ShellNonceTests
             "a strict policy refuses every script and style without the request's nonce");
         elements.Select(element => element.Nonce).Distinct().Should().ContainSingle(
             "one request has one nonce");
+    }
+
+    /// <summary>
+    /// With no policy written, nothing reads a nonce, and none is written: not on the shell's elements, the app's, an
+    /// integration's or the page's assets (#2283). The runtime stamps the nonce it finds on the style elements it
+    /// adds, and finds none.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Pages))]
+    public async Task AnAppWithNoPolicy_IsServedNoNonce(string environment, string path)
+    {
+        await using var app = await StartAsync(environment, options =>
+        {
+            options.UseGtm("GTM-ABC1234");
+            options.ConfigureHtmlShell(shell => shell
+                .AddStyles("body { margin: 0; }")
+                .AddScript(new Uri("https://cdn.example/app.js"))
+                .AddHeadTag(HtmlTag.InlineScript("window.__appHead = true;", defer: false)));
+        }, policy: false);
+
+        using var response = await app.GetTestClient().GetAsync(path);
+        var document = await response.Content.ReadAsStringAsync();
+
+        ElementsOf(document).Should().HaveCountGreaterThan(5, "the shell, the app and GTM still write their elements");
+        document.Should().NotContain(" nonce=", "no policy reads it");
+        response.Headers.Contains("Content-Security-Policy").Should().BeFalse();
     }
 
     [Fact]

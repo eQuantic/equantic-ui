@@ -22,12 +22,20 @@ public sealed class RenderChannels
 {
     private static readonly AsyncLocal<RenderChannels?> Bridging = new();
 
-    /// <summary>The channels of a render, with new sinks, the scope it expands components into, the
-    /// density the browser reported, the link policy and the route of the request, and the error boundary
-    /// of its tree.</summary>
-    public RenderChannels(ComponentExpansionScope? expansion = null, Density density = Density.Comfortable,
+    /// <summary>The channels of a render, with new sinks, the theme of the document it is drawn into, the scope it
+    /// expands components into, the density the browser reported, the link policy and the route of the request, and
+    /// the error boundary of its tree.</summary>
+    /// <param name="theme">The theme of the document the render is drawn into (<see cref="Theme"/>), or null for a
+    /// render with no document. Required, so a path that renders bridges says which.</param>
+    /// <param name="expansion">The scope the render expands components into.</param>
+    /// <param name="density">The density the browser reported.</param>
+    /// <param name="linkPolicy">The policy an in-app destination is written through.</param>
+    /// <param name="route">The route of the request.</param>
+    /// <param name="boundary">The error boundary of the render's tree.</param>
+    public RenderChannels(IAppTheme? theme, ComponentExpansionScope? expansion = null, Density density = Density.Comfortable,
         Func<string, string>? linkPolicy = null, RouteValues? route = null, ComponentBoundary? boundary = null)
     {
+        Theme = theme;
         Expansion = expansion;
         Density = density;
         LinkPolicy = linkPolicy;
@@ -42,6 +50,15 @@ public sealed class RenderChannels
     /// <summary>The error boundary of the tree the render draws (#1452): a write-once bridge inside an
     /// escape-hatch page expands through it, so what fails there is reported and counted with the page.</summary>
     public ComponentBoundary Boundary { get; }
+
+    /// <summary>
+    /// The theme of the document the render is drawn into, whose stylesheet declares its faces on <c>:root</c>
+    /// (#2300): a bridge with no theme of its own is drawn in it, as the browser draws one in the page's, and a bridge
+    /// drawn in a theme of its own whose faces differ from it carries the face scope of its own on its root, as a
+    /// <see cref="Primitives.Theme"/>'s child does. Null for a render with no document, where nothing is scoped at a
+    /// bridge's root and a bridge with no theme is drawn in Photon's.
+    /// </summary>
+    public IAppTheme? Theme { get; }
 
     /// <summary>The atomic rules the render's markup references, which the server writes beside it.</summary>
     public StyleSink Styles { get; } = new();

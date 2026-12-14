@@ -135,7 +135,7 @@ both, not merely equal.
 | Formulas: references, ranges, `$` anchors, operators, a function catalogue | ✓ | ✓ | ✓ (first tier) | 7 | an opt-in package; functions an app adds in C#; the first tier's 42 functions delivered, 7a and 7b, #2207 and #2208; references that follow the grid, 7c, #2209 |
 | Incremental recalculation, circular references, `#REF!` and its siblings | ✓ | ✓ | ✓ | 7 | delivered, 7b, #2208; a deleted reference turning into `#REF!`, 7c, #2209 |
 | References that follow inserts, deletes, fills and copies | ✓ | ✓ | ✓ | 7 | delivered, 7c, #2209; a moved range takes its references along, and #986 binds the gestures |
-| Formula editing: coloured references on the grid, point mode, F4, function completion and argument hints | ✓ | ✓ | ✗ | 7 | the code editor's completion and signature help |
+| Formula editing: coloured references on the grid, point mode, F4, function completion and argument hints | ✓ | ✓ | ✓ | 7 | delivered, 7d, #2210: the code editor's list and hint, shared, in the cell and under the formula bar |
 | Merged cells, hidden gridlines | ✓ | ✓ | ✗ | 8 | |
 | Sort, filter from the header, find and replace | ✓ | ✓ | ✗ | 9 | |
 | Data validation (lists, checkboxes), conditional formatting, notes, links | ✓ | ✓ | ✗ | 9 | |
@@ -497,6 +497,20 @@ Each slice proposes, implements and archives its change in its own pull request.
   cell's input, shown text and value compared after each step (`FormulaStructureTwinTests`). The same pull request
   folds the sheet's repeated code ([#2239](https://github.com/eQuantic/equantic-ui/issues/2239)). Still to come: the
   editing experience (7d), the other tiers (7e, 7f) and the names in the culture (7g).
+
+- **7d, delivered (2026-12-12, [#2210](https://github.com/eQuantic/equantic-ui/issues/2210), of
+  [#989](https://github.com/eQuantic/equantic-ui/issues/989)).** The third of four pull requests of slice 7. A formula
+  is written with help: each reference is drawn in a tone in the cell's editor and the formula bar and its range
+  outlined on the grid in the same tone, dashed while it is being pointed; Point mode writes a reference from an arrow,
+  a click, a drag or a header wherever an operand may start; F4 (⌘T in a Photon app on a Mac) cycles the anchors; the
+  catalogue's names complete by prefix, Tab writing `NAME(` and opening an argument hint that expands a repeating
+  argument as Excel does. The tones are `SheetTheme.References`, or, by default, the theme's data series moved in OKLCH
+  lightness until each reads at 4.5:1 against the cell. The list and the hint are the code editor's, moved into one
+  shared `CodeOffers`, and the sheet's surface owns the door so a reader hears the list. Measured: the rules in Excel
+  for the web (what it could not show is marked in the change's design), the assist in .NET and the twin in four
+  cultures (`FormulaEntryAssistConformanceTests`), the scenarios through Photon's host with the real calculator and
+  through the web's door, six goldens on Photon's reference renderer, and the dashboard's `/sheet` in Chromium. Still
+  to come: the other tiers (7e, 7f) and the names in the culture (7g).
 
 ## Fenced, on purpose
 

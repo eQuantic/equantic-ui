@@ -21,6 +21,6 @@
 - [x] 3.2 The lists-and-tables catalog baseline is regenerated, and only `ListDetail.ListTitle` and `ListDetail.Title`
       leave it
 - [x] 3.3 The ledger entry, as a file under `docs/ledger/`
-- [x] 3.4 The wiki's Components page in five languages, and the Upgrading migration under "To 0.2.0-preview.81" in
+- [x] 3.4 The wiki's Components page in five languages, and the Upgrading migration under "To 0.3.0-preview.2" in
       English and Portuguese
 - [x] 3.5 `openspec archive` before the merge

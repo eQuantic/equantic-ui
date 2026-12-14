@@ -245,7 +245,7 @@ public sealed class ComponentTester : IDisposable
         _host.Build(_root!, rebuildAll);
         // Inside a render of its own, as the server lowers: the style sink is what knows which of a
         // node's classes hide it, an adaptive arm's gate among them.
-        var channels = new RenderChannels(density: Density);
+        var channels = new RenderChannels(Theme, density: Density);
         _frame = _host.Lower(channels).Render();
         _styles = channels.Styles;
         _host.EndFrame();
@@ -264,7 +264,7 @@ public sealed class ComponentTester : IDisposable
         using var culture = new CultureScope(Culture);
         var scope = new ComponentExpansionScope();
         _host.Build(page);
-        _host.Lower(new RenderChannels(scope, Density));
+        _host.Lower(new RenderChannels(Theme, scope, Density));
         return scope;
     }
 

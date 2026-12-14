@@ -42,7 +42,7 @@ defect #366 measured. Passing would mean narrowing the guard, and a guard does n
   factory mirrors the constructor, so it takes `listTitle` and `title` too.
 - **The `equantic-native` template's list-detail shell** sets its titles through builders, in the same pull request.
 - **Documentation**: the wiki's Components page (five languages) shows the builder form, and Upgrading (English and
-  Portuguese) carries the migration under "To 0.2.0-preview.81", the release after the one this change missed:
+  Portuguese) carries the migration under "To 0.3.0-preview.2", the release after the one this change missed:
   `ListDetail(list, detail, back) { ListTitle = "Inbox" }` becoming `ListDetail(list, detail, listTitle: () => "Inbox",
   onBack: back)`.
 

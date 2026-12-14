@@ -238,7 +238,7 @@ public class GradientShimmerRealizerTests
     [Fact]
     public void FittedBothWays_IsRound() =>
         Style(new DrawingPattern(Square, 40) { HorizontalRepeat = TileRepeat.Fitted, VerticalRepeat = TileRepeat.Fitted })
-            .Should().Contain("background-repeat: round;");
+            .Should().MatchRegex("background-repeat: round(;|$)");
 
     [Fact]
     public void AnAnchorWithAnOffset_IsACalcOnEachAxis() =>

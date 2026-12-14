@@ -10,18 +10,26 @@ namespace eQuantic.UI.Web;
 /// <see cref="WebRealizer"/> (SSR); client-side the transpiled call resolves to the runtime's mirror
 /// class, which lowers with the ambient theme — the two productions are the hydration-parity pair
 /// the cross-pinned suites guarantee. The DOM stays MODE-FREE (light-dark()), so SSR needs no theme
-/// mode — only the token source, defaulting to <see cref="PhotonTheme.Instance"/>.
+/// mode — only the token source: the bridge's own theme, else the document's in a render the server
+/// armed, as the browser's mirror reads the page's, else <see cref="PhotonTheme.Instance"/>.
+/// <para>
+/// A bridge drawn in a theme of its own is a themed subtree, as Photon draws a frame in its theme (#2300): where
+/// its faces differ from the document's, its root carries their face scope and its text is set in them. Drawn on
+/// its own, outside a render the server armed, there is no document to compare with: it writes no scope, and its
+/// text is set in the faces of the page it is placed in.
+/// </para>
 /// </summary>
 [Primitives.RuntimeProvided]
 public sealed class VisualNodeComponent : HtmlElement
 {
-    private readonly IAppTheme _theme;
+    /// <summary>The bridge's own theme, or null for one drawn in the document's (#2300).</summary>
+    private readonly IAppTheme? _theme;
     private readonly float _typeScale;
 
     public VisualNodeComponent(VisualNode node, IAppTheme? theme = null, float typeScale = 1f)
     {
         Node = node;
-        _theme = theme ?? PhotonTheme.Instance;
+        _theme = theme;
         _typeScale = typeScale;
     }
 
@@ -41,8 +49,12 @@ public sealed class VisualNodeComponent : HtmlElement
         // An escape-hatch page renders this from inside an HtmlElement's Render(), which takes no
         // parameter, so the render's channels are found where the server armed them (#1404).
         if (RenderChannels.Bridge is not { } channels)
-            return WebRealizer.Lower(Node, _theme, _typeScale, Styles).Render();
+            return WebRealizer.Lower(Node, _theme ?? PhotonTheme.Instance, _typeScale, Styles).Render();
 
-        return MarkupHost.DrawOnce(Node, _theme, _typeScale, channels).Render();
+        // With no theme of its own, the bridge is drawn in the document's, as the browser draws it in the page's, and
+        // a section inside it is compared with the document's faces. With one, it is a themed subtree, as Photon draws
+        // it in its frame's theme: where its faces differ from the document's, its root carries their scope (#2300).
+        return MarkupHost.DrawOnce(Node, _theme ?? channels.Theme ?? PhotonTheme.Instance, _typeScale, channels,
+            channels.Theme).Render();
     }
 }

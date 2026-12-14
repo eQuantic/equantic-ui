@@ -4,13 +4,17 @@ using BenchBoard.Harness.Results;
 namespace BenchBoard.Harness.Reporting;
 
 /// <summary>
-/// Writes a run's report: always into the run's own folder, and, when the run is to be published, into
-/// <c>benchmarks/REPORT.md</c> and the root README's benchmark section as well. It commits nothing: the files
-/// are in the working tree for a person to read and commit.
+/// Writes a run's report, as Markdown and as JSON: always into the run's own folder, and, when the run is to be
+/// published, into <c>benchmarks/REPORT.md</c>, <c>benchmarks/REPORT.json</c> and the root README's benchmark section
+/// as well. It commits nothing: the files are in the working tree for a person to read and commit.
 /// </summary>
 public sealed class ReportPublisher(string repositoryRoot, FrameworkCatalog catalog)
 {
     private readonly ReportWriter _writer = new(catalog);
+
+    private readonly ReportJsonWriter _json = new(catalog);
+
+    private string Benchmarks => Path.Combine(repositoryRoot, "benchmarks");
 
     private string ResultsFolder => Path.Combine(repositoryRoot, "benchmarks", "results");
 
@@ -32,22 +36,28 @@ public sealed class ReportPublisher(string repositoryRoot, FrameworkCatalog cata
     {
         var summary = new RunSummary(folder.Load());
         File.WriteAllText(folder.ReportFile, _writer.Render(summary, []));
+        File.WriteAllText(folder.ReportJsonFile, _json.Render(summary, RawData(folder)));
     }
 
     /// <summary>Writes the latest run as the published report and fills the root README's section.</summary>
     public void Publish(RunFolder folder)
     {
         var summary = new RunSummary(folder.Load());
-        File.WriteAllText(Path.Combine(repositoryRoot, "benchmarks", "REPORT.md"), _writer.Render(summary, History()));
+        File.WriteAllText(Path.Combine(Benchmarks, "REPORT.md"), _writer.Render(summary, History()));
+        File.WriteAllText(Path.Combine(Benchmarks, "REPORT.json"), _json.Render(summary, RawData(folder)));
         FillReadme(summary);
     }
 
     /// <summary>Writes the pending report and README section: what is committed before any run is published.</summary>
     public void WritePending()
     {
-        File.WriteAllText(Path.Combine(repositoryRoot, "benchmarks", "REPORT.md"), _writer.Render(RunSummary.Empty, []));
+        File.WriteAllText(Path.Combine(Benchmarks, "REPORT.md"), _writer.Render(RunSummary.Empty, []));
+        File.WriteAllText(Path.Combine(Benchmarks, "REPORT.json"), _json.Render(RunSummary.Empty, null));
         FillReadme(RunSummary.Empty);
     }
+
+    /// <summary>Where a run's raw data is, relative to <c>benchmarks/</c>, as the report's history names it: <c>results/&lt;run&gt;</c>.</summary>
+    public string RawData(RunFolder folder) => Path.GetRelativePath(Benchmarks, folder.Path).Replace('\\', '/');
 
     private void FillReadme(RunSummary summary)
     {

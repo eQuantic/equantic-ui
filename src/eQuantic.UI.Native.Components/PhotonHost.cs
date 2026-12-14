@@ -1099,7 +1099,8 @@ public sealed partial class PhotonHost
         var value = TextOf(field);
         if (value.Length == 0 || localX <= 0) return 0;
         var measurer = _measurer ?? ApproximateTextMeasurer.Instance;
-        var style = entry.Resolve(_theme).AtWindow(this.Width);
+        // In the faces the field was measured and painted in, its nearest Theme's (#2300).
+        var style = entry.Resolve(_theme, field.Element.ThemeAbove() ?? _theme).AtWindow(this.Width);
 
         float Width(int count) => count <= 0 ? 0
             : measurer.Measure(Shown(entry, value[..count]), style, _typeScale, float.PositiveInfinity, 1)
@@ -1756,7 +1757,7 @@ public sealed partial class PhotonHost
             if (!ReferenceEquals(fields[i].Element, _textAt)) continue;
             var bounds = fields[i].Bounds;
             var entry = fields[i].Entry;
-            var style = entry.Resolve(_theme).AtWindow(this.Width);
+            var style = entry.Resolve(_theme, fields[i].Element.ThemeAbove() ?? _theme).AtWindow(this.Width);
             var text = TextOf(fields[i]);
             var caretInValue = Math.Min(CaretIndex, text.Length);
             var composed = _marked.Length > 0 ? text.Insert(caretInValue, _marked) : text;
@@ -2640,6 +2641,8 @@ public sealed partial class PhotonHost
         for (var i = cursors.Count - 1; i >= 0; i--)
         {
             if (!Covers(cursors, i, cursors[i].Bounds, point)) continue;
+            // What an anchored panel stands over has none of the pointer where the panel is (#989).
+            if (CursorCoveredByPanel(i, point)) continue;
             return ShapeOf(cursors[i].Cursor);
         }
 
@@ -2649,18 +2652,26 @@ public sealed partial class PhotonHost
 
         // A disabled control says so: the pointer is the only warning before the click that does
         // nothing.
-        if (HitAt(hits, point) is var hit and >= 0)
+        var hit = HitAt(hits, point);
+        // What an anchored panel shows is what the pointer is over, where no control of it is (#989).
+        if (CoveredByPanel(hit, point)) return CursorShape.Default;
+        if (hit >= 0)
         {
             // A note painted over the control is what the pointer is over.
             if (CoveredByNote(hit, point, out _)) return CursorShape.Default;
             return hits[hit].Node.Disabled ? CursorShape.NotAllowed : CursorShape.Pointer;
         }
         // Over a sheet the sheet answers, as it answers a press there: a crosshair where a press would
-        // grab the fill handle.
+        // grab the fill handle. Over what it offers or explains over its grid, where no row is, the pointer is the
+        // list's and the note's, as a press there is (#989).
         var sheets = _lastFrame.SheetRegions;
         for (var i = sheets.Count - 1; i >= 0; i--)
+        {
+            if (OnOffered(sheets, i, sheets[i].Offered, point) || OnNote(sheets, i, sheets[i].Notes, point))
+                return CursorShape.Default;
             if (Covers(sheets, i, sheets[i].Visible ?? sheets[i].Bounds, point))
                 return ShapeOf(sheets[i].Surface.Model.CursorAt(ToLocal(sheets, i, sheets[i].Bounds, point)));
+        }
         for (var i = fields.Count - 1; i >= 0; i--)
             if (Covers(fields, i, fields[i].Visible ?? fields[i].Bounds, point))
                 return fields[i].Entry.Disabled ? CursorShape.NotAllowed : CursorShape.Text;
@@ -2897,7 +2908,7 @@ public sealed partial class PhotonHost
         Element? swallowedBy = null;
         // A note a code surface painted over the control under the point covers it: the press is the
         // note's, which moves no caret, as a press on a card over a button is the card's on the web.
-        if (CoveredByNote(HitAt(regions, point), point, out _))
+        if (CoveredByNote(HitAt(regions, point), point, out _) || CoveredByPanel(HitAt(regions, point), point))
         {
             _pressSwallowed = true;
             return true;
@@ -2997,6 +3008,14 @@ public sealed partial class PhotonHost
         var sheetRegions = _lastFrame.SheetRegions;
         for (var i = sheetRegions.Count - 1; i >= 0; i--)
         {
+            // A press on what the sheet offers or explains over its grid while a formula is typed, that none of the
+            // list's rows took, is theirs (#989): it reaches no cell, whose press would commit the entry.
+            if (OnOffered(sheetRegions, i, sheetRegions[i].Offered, point)
+                || OnNote(sheetRegions, i, sheetRegions[i].Notes, point))
+            {
+                _pressSwallowed = true;
+                return true;
+            }
             if (!Covers(sheetRegions, i, sheetRegions[i].Visible ?? sheetRegions[i].Bounds, point)) continue;
             BeginSheetEditing(sheetRegions[i].Element, sheetRegions[i].Surface);
             var claimed = sheetRegions[i].Surface.Model.HandlePointer(PointerPhase.Down,
@@ -3494,9 +3513,15 @@ public sealed partial class PhotonHost
     /// as <see cref="Covers"/> tests the surface: the box around a turned list holds corners no row is
     /// drawn in, and the code drawn there lost its presses and its beam to the list.
     /// </summary>
-    private bool OnOffered(IReadOnlyList<CodeRegion> surfaces, int index, Point point)
+    private bool OnOffered(IReadOnlyList<CodeRegion> surfaces, int index, Point point) =>
+        OnOffered(surfaces, index, surfaces[index].Offered, point);
+
+    /// <summary>Whether <paramref name="point"/> lands on what the <paramref name="index"/>th surface of
+    /// <paramref name="surfaces"/> offers, drawn in <paramref name="offered"/> on screen: a code surface's list over its
+    /// code, and a sheet's over its grid (#989).</summary>
+    private bool OnOffered(object surfaces, int index, Rect? offered, Point point)
     {
-        if (surfaces[index].Offered is not { } offered || !offered.Contains(point)) return false;
+        if (offered is not { } drawn || !drawn.Contains(point)) return false;
         return TransformedAt(surfaces, index) is not { LocalOffered: { } local } region
             || local.Contains(region.Inverse.Transform(point));
     }
@@ -3505,17 +3530,51 @@ public sealed partial class PhotonHost
     /// Whether <paramref name="point"/> lands on a note the <paramref name="index"/>th code surface
     /// draws over its code (<see cref="CodeSurface.Notes"/>): inside the box on screen the note is drawn
     /// in and, for a surface a transform drew, inside the note itself once the point is taken back into
-    /// the surface's space, as <see cref="OnOffered"/> tests the list.
+    /// the surface's space, as <see cref="OnOffered(IReadOnlyList{CodeRegion}, int, Point)"/> tests the list.
     /// </summary>
-    private bool OnNote(IReadOnlyList<CodeRegion> surfaces, int index, Point point)
+    private bool OnNote(IReadOnlyList<CodeRegion> surfaces, int index, Point point) =>
+        OnNote(surfaces, index, surfaces[index].Notes, point);
+
+    /// <summary>Whether <paramref name="point"/> lands on a note the <paramref name="index"/>th surface of
+    /// <paramref name="surfaces"/> draws, in <paramref name="notes"/> on screen: a code surface's over its code, and a
+    /// sheet's over its grid (#989).</summary>
+    private bool OnNote(object surfaces, int index, IReadOnlyList<Rect>? notes, Point point)
     {
-        if (surfaces[index].Notes is not { } notes) return false;
+        if (notes is null) return false;
         for (var note = 0; note < notes.Count; note++)
         {
             if (!notes[note].Contains(point)) continue;
             if (TransformedAt(surfaces, index) is not { LocalNotes: { } local } region
                 || local[note].Contains(region.Inverse.Transform(point))) return true;
         }
+        return false;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="point"/> lands inside an anchored panel the frame shows, on no control of it, with the hit
+    /// region at <paramref name="hit"/> (an index into the frame's hit regions, or -1) painted before the panel or none:
+    /// the pointer and a press there are the panel's, as the web's panel element takes them, and not the hint's, the
+    /// list's or the page's under it (#989). A control of the panel, or one a later layer shows over it, is not covered.
+    /// </summary>
+    private bool CoveredByPanel(int hit, Point point)
+    {
+        if (_lastFrame is not { } frame) return false;
+        foreach (var layer in frame.PanelLayers)
+        {
+            if (hit >= layer.AfterHit || !layer.Bounds.Contains(point)) continue;
+            if (hit >= 0 && Encloses(layer.Panel, frame.HitRegions[hit].Element)) continue;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Whether the <paramref name="cursor"/>th cursor region of the frame was registered before an anchored panel
+    /// whose box holds <paramref name="point"/>: the panel stands over it (<see cref="CoveredByPanel"/>).</summary>
+    private bool CursorCoveredByPanel(int cursor, Point point)
+    {
+        if (_lastFrame is not { } frame) return false;
+        foreach (var layer in frame.PanelLayers)
+            if (cursor < layer.FirstCursor && layer.Bounds.Contains(point)) return true;
         return false;
     }
 

@@ -41,7 +41,7 @@ overload or conversion is added for the bare string: one shape, as the preview r
 ## Risks / Trade-offs
 
 - [A call site that wrote `Title = "Inbox"` stops compiling] → CS0029 names the line, and the Upgrading page carries
-  the migration under 0.2.0-preview.81.
+  the migration under 0.3.0-preview.2.
 - [The constructor takes the titles after `detail`, so an `onBack` passed by position now lands on `listTitle`] → a
   lambda that returns nothing does not convert to `Func<VisualNode>`, so most such calls stop compiling. One does not:
   an expression lambda whose value is a string, such as `() => _openId = null` over a `string?` field, converts

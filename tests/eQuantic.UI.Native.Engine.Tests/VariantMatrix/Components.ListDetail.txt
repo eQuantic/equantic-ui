@@ -2,25 +2,25 @@
 ### web
 <div class="eq-1y88iiz">
 <div class="eq-vc840">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-1gudvpj">
 <span class="eq-type-bodyl eq-16x7aca">Message</span>
 </div>
 </div>
 </div>
 <div class="eq-vx840">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-1b44vdm eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-bo3n4y eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1b44vdm eq-1gudvpj eq-1jjc6f6 eq-bo3n4y">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-1gudvpj">
 <span class="eq-type-bodyl eq-16x7aca">Inbox</span>
 </div>
 </div>
 </div>
-<div class="eq-1eb13m5 eq-1gudvpj eq-1h3pxaa eq-1jjc6f6 eq-bo3n4y eq-g7fowl eq-yjvyu6">
+<div class="eq-box eq-1gudvpj eq-1h3pxaa eq-1jjc6f6 eq-bo3n4y eq-yjvyu6">
 </div>
 <div class="eq-168ghzj eq-5ew4ww">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-1gudvpj">
 <span class="eq-type-bodyl eq-16x7aca">Message</span>
 </div>
@@ -34,7 +34,6 @@
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-1b44vdm{width:360px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1h3pxaa{width:1px}
 .eq-1jjc6f6{height:100%}
@@ -45,7 +44,6 @@
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
@@ -68,25 +66,25 @@ ListDetail 0 0 480x800
 ### web
 <div class="eq-1y88iiz">
 <div class="eq-vc840">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-1gudvpj">
 <span class="eq-type-bodyl eq-16x7aca">Message</span>
 </div>
 </div>
 </div>
 <div class="eq-vx840">
-<div class="eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-1b44vdm eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-bo3n4y eq-g7fowl">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1b44vdm eq-1gudvpj eq-1jjc6f6 eq-bo3n4y">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-1gudvpj">
 <span class="eq-type-bodyl eq-16x7aca">Inbox</span>
 </div>
 </div>
 </div>
-<div class="eq-1eb13m5 eq-1gudvpj eq-1h3pxaa eq-1jjc6f6 eq-bo3n4y eq-g7fowl eq-yjvyu6">
+<div class="eq-box eq-1gudvpj eq-1h3pxaa eq-1jjc6f6 eq-bo3n4y eq-yjvyu6">
 </div>
 <div class="eq-168ghzj eq-5ew4ww">
-<div class="eq-11yg588 eq-1eb13m5 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-11yg588 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-1gudvpj">
 <span class="eq-type-bodyl eq-16x7aca">Message</span>
 </div>
@@ -100,7 +98,6 @@ ListDetail 0 0 480x800
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-1b44vdm{width:360px}
-.eq-1eb13m5{box-sizing:border-box}
 .eq-1gudvpj{min-height:0}
 .eq-1h3pxaa{width:1px}
 .eq-1jjc6f6{height:100%}
@@ -111,7 +108,6 @@ ListDetail 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-g7fowl{pointer-events:auto}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}

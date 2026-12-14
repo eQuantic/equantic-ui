@@ -87,13 +87,13 @@ export class CodeNoteBuilder {
         return lines;
     }
 
-    static place(line: Rect, viewTop: number, viewBottom: number, viewLeft: number, viewWidth: number, width: number, height: number, aboveTaken: boolean | null) {
+    static place(line: Rect, viewTop: number, viewBottom: number, viewLeft: number, viewWidth: number, width: number, height: number, aboveTaken: boolean | null, aboveFirst: boolean) {
         let above = Math.fround(line.y - height);
         let below = Math.fround(line.y + line.height);
         let roomAbove = above >= viewTop;
         let roomBelow = Math.fround(below + height) <= viewBottom;
         let y = null;
-        if (aboveTaken == null) y = roomAbove ? above : below; else if (aboveTaken === false) {
+        if (aboveTaken == null) y = aboveFirst ? roomAbove ? above : below : roomBelow ? below : above; else if (aboveTaken === false) {
             if (!roomAbove) return null;
             y = above;
         } else {
