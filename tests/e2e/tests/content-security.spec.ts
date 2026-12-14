@@ -39,11 +39,11 @@ async function violationsOf(page: Page): Promise<string[]> {
 
 /**
  * The cultures the dashboard serves, read from the app rather than written here: its culture switcher offers each one,
- * choosing an option writes the request culture's cookie through the app's own culture controller, and the first load
- * that follows names the culture it was served in (`<html lang>`). A page served in another culture goes through the
- * server's localization, its strings and the cookie, so a policy proved on the default page proves nothing about it
- * (#2346, #2356). The culture each option chose is the one its cookie names (`uic=`), and `onEach` hears it with what
- * the switch itself raised while the runtime re-rendered the open page into it.
+ * and choosing an option writes the request culture's cookie through the app's own culture controller. The culture an
+ * option chose is the one that cookie names (`uic=`); `onEach` hears it with what the switch itself raised while the
+ * runtime re-rendered the open page into it, and the caller's load asserts the page it serves next is in it. A page
+ * served in another culture goes through the server's localization, its strings and the cookie, so a policy proved on
+ * the default page proves nothing about it (#2346, #2356).
  */
 async function culturesThroughTheSwitcher(
   page: Page,
