@@ -45,6 +45,9 @@ Zero-sized and out of flow, never display:none: a paint server that is not rende
 before the boot module below reads it. --}}
 {{?ThemeData}}<script src="{{ThemeData}}"{{NonceAttribute}}></script>
 {{/ThemeData}}
+{{!-- A named format culture's data, the same for every page in it: run before boot installs it (#2292). --}}
+{{?CultureFormatData}}<script src="{{CultureFormatData}}"{{NonceAttribute}}></script>
+{{/CultureFormatData}}
 <script{{NonceAttribute}}>
 window.__EQ_CONFIG = {{ConfigJson}};
 {{#if IsDevelopment}}

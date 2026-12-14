@@ -1269,6 +1269,7 @@ public static class UIExtensions
                .Set("ConfigJson", configJson)
                .SetOrEmpty("InitialState", serializedState != null ? $"window.__INITIAL_STATE__ = {serializedState};" : null)
                .SetOrEmpty("ThemeData", resources.ThemeDataUrl)
+               .SetOrEmpty("CultureFormatData", resources.CultureDataUrl(formatCulture))
                .SetOrEmpty("CultureData", $"window.__EQ_CULTURE__ = {CultureBridge.BuildCultureData(context, uiCulture, formatCulture, ModulesOf(page, options))};");
 
             // Conditions

@@ -53,12 +53,13 @@ public class CultureBridgeTests
     }
 
     /// <summary>
-    /// The invariant culture's format is the runtime's own (<c>INVARIANT_FORMAT</c>, which <c>format-subset.spec.ts</c>
-    /// compares with what <c>CultureFormatBridge</c> writes for it) and the one a page boots in, so a page in it is not
-    /// sent it (#2283), while a named culture's always travels.
+    /// The shell writes no format data into a document. The invariant culture's is the runtime's own
+    /// (<c>INVARIANT_FORMAT</c>, which <c>format-subset.spec.ts</c> compares with what <c>CultureFormatBridge</c> writes
+    /// for it) and the one a page boots in (#2283), and a named culture's travels in the file the shell links for it,
+    /// the same for every page in that culture (#2292).
     /// </summary>
     [Fact]
-    public void TheInvariantCulturesFormat_IsNotSent_AndANamedOnesIs()
+    public void TheShellWritesNoFormatData_ForAnyCulture()
     {
         var context = new Microsoft.AspNetCore.Http.DefaultHttpContext
         {
@@ -72,8 +73,9 @@ public class CultureBridgeTests
 
         plain.RootElement.GetProperty("formatName").GetString().Should().BeEmpty();
         plain.RootElement.TryGetProperty("format", out _).Should().BeFalse("the runtime boots in the invariant format");
-        named.RootElement.GetProperty("format").GetProperty("numberFormat").GetProperty("numberDecimalSeparator")
-            .GetString().Should().Be(",", "a named culture's format is the one the browser cannot know");
+        named.RootElement.GetProperty("formatName").GetString().Should().Be("pt-BR");
+        named.RootElement.TryGetProperty("format", out _).Should().BeFalse(
+            "a named culture's format is the file the shell links, not text every document repeats");
     }
 
     [Fact]
@@ -193,7 +195,9 @@ public class CultureBridgeTests
         var data = CultureData(html);
         data.GetProperty("formatName").GetString().Should().Be("pt-BR");
         data.TryGetProperty("strings", out _).Should().BeFalse("an app with no resx has no strings to send");
-        var format = data.GetProperty("format");
+        data.TryGetProperty("format", out _).Should().BeFalse("the format culture's data is the file the page links");
+        html.Should().NotContain("\"numberFormat\"", "no document carries a culture's format data (#2292)");
+        var format = await LinkedFormat(client, html, "pt-BR");
         format.GetProperty("numberFormat").GetProperty("currencySymbol").GetString().Should().Be("R$");
         format.GetProperty("numberFormat").GetProperty("numberDecimalSeparator").GetString().Should().Be(",");
         format.GetProperty("dateTimeFormat").GetProperty("shortDatePattern").GetString().Should().Be("dd/MM/yyyy");
@@ -207,11 +211,13 @@ public class CultureBridgeTests
         var (app, client, _) = await StartAppAsync();
         await using var _1 = app;
 
-        var data = CultureData(await (await GetWithLanguage(client, "fr")).Content.ReadAsStringAsync());
+        var html = await (await GetWithLanguage(client, "fr")).Content.ReadAsStringAsync();
+        var data = CultureData(html);
+        var format = await LinkedFormat(client, html, "fr");
 
         var culture = System.Globalization.CultureInfo.GetCultureInfo("fr");
-        data.GetProperty("format").GetRawText().Should().Be(eQuantic.UI.Web.CultureFormatBridge.SerializeJson(culture));
-        data.GetProperty("format").GetProperty("numberFormat").GetProperty("currencySymbol").GetString().Should().Be("¤",
+        format.GetRawText().Should().Be(eQuantic.UI.Web.CultureFormatBridge.SerializeJson(culture));
+        format.GetProperty("numberFormat").GetProperty("currencySymbol").GetString().Should().Be("¤",
             "a neutral culture has no currency of its own, and .NET writes the generic ¤ for it");
         data.GetProperty("strings").GetProperty("Strings/Hero.Title").GetString().Should().StartWith("Build products");
     }
@@ -282,6 +288,56 @@ public class CultureBridgeTests
     }
 
     /// <summary>The object the shell assigns to <c>window.__EQ_CULTURE__</c>.</summary>
+    /// <summary>
+    /// A named format culture's data travels as a file under the shell's folder (#2292): linked by the page before its boot
+    /// module, answered immutable, the same address on any instance of the app, whether or not that instance rendered the
+    /// culture, and not found for a hash that is not the file's or a culture .NET does not know.
+    /// </summary>
+    [Fact]
+    public async Task ANamedCulturesFormat_IsAFileTheShellLinks_AnsweredByAnyInstance()
+    {
+        var (app, client, _) = await StartAppAsync(withCatalogs: false);
+        await using var _1 = app;
+        var (other, otherClient, _) = await StartAppAsync(withCatalogs: false);
+        await using var _2 = other;
+
+        var html = await (await GetWithLanguage(client, "pt-BR")).Content.ReadAsStringAsync();
+        var url = ShellSheet.CultureDataUrl(html);
+        url.Should().MatchRegex("^/_equantic/shell/culture\\.pt-BR\\.[0-9a-f]{16}\\.js$");
+        html.IndexOf(url!, StringComparison.Ordinal).Should().BeLessThan(html.IndexOf("import { boot }", StringComparison.Ordinal),
+            "the data has run before the boot module installs it");
+        html.IndexOf(url!, StringComparison.Ordinal).Should().BeGreaterThan(html.IndexOf("<div id=\"app\"", StringComparison.Ordinal),
+            "after the content, so the first paint waits for nothing");
+
+        var response = await client.GetAsync(url);
+        response.StatusCode.Should().Be(System.Net.HttpStatusCode.OK);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("text/javascript");
+        response.Headers.CacheControl!.ToString().Should().Be("public, max-age=31536000, immutable");
+        var text = await response.Content.ReadAsStringAsync();
+        (await otherClient.GetStringAsync(url)).Should().Be(text, "an instance that never rendered pt-BR writes the same file");
+
+        foreach (var missing in new[]
+                 {
+                     "/_equantic/shell/culture.pt-BR.0123456789abcdef.js",
+                     "/_equantic/shell/culture.xx-XX.0123456789abcdef.js",
+                     url!.Replace("pt-BR", "pt-br", StringComparison.Ordinal),
+                 })
+            (await client.GetAsync(missing)).StatusCode.Should().Be(System.Net.HttpStatusCode.NotFound, missing);
+    }
+
+    /// <summary>The format the file the page links hands the browser, for the culture it says it is for.</summary>
+    private static async Task<JsonElement> LinkedFormat(HttpClient client, string html, string culture)
+    {
+        var url = ShellSheet.CultureDataUrl(html);
+        url.Should().NotBeNull("a page in a named culture links that culture's data");
+        const string marker = "window.__EQ_CULTURE_FORMAT__ = ";
+        var text = await client.GetStringAsync(url);
+        text.Should().StartWith(marker);
+        using var document = JsonDocument.Parse(text[marker.Length..].TrimEnd().TrimEnd(';'));
+        document.RootElement.GetProperty("name").GetString().Should().Be(culture);
+        return document.RootElement.GetProperty("format").Clone();
+    }
+
     private static JsonElement CultureData(string html)
     {
         const string marker = "window.__EQ_CULTURE__ = ";

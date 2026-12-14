@@ -1,5 +1,8 @@
+using System.Collections.Concurrent;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Server.Assets;
 using eQuantic.UI.Web;
@@ -11,8 +14,8 @@ namespace eQuantic.UI.Server;
 /// <summary>
 /// What every page of an app carries and no request changes, served once beside the document instead of
 /// inside it (#2283): the stylesheet a page is drawn from (the shell's frame, the faces the theme and the
-/// app's catalogs ship, and the theme's sheet in the mode the request paints in) and, for a theme the
-/// runtime does not already carry, the theme's data.
+/// app's catalogs ship, and the theme's sheet in the mode the request paints in), for a theme the runtime does not
+/// already carry, the theme's data, and for a named format culture, that culture's format data (#2292).
 /// <para>
 /// Each is linked from the document by the hash of its text and answered from that address compressed and
 /// immutable, as the runtime's set is, so a browser reads it once for every page it visits. Written into
@@ -31,8 +34,8 @@ namespace eQuantic.UI.Server;
 /// it is written: without it every page carries the sheet.
 /// </para>
 /// <para>
-/// Every text is a function of the app's options alone, so any instance of the app answers any address
-/// another instance wrote, and a hash nothing here writes is not found.
+/// Every text is a function of the app's options, or of a culture its address names, so any instance of the app answers
+/// any address another instance wrote, and a hash nothing here writes is not found.
 /// </para>
 /// </summary>
 internal sealed class ShellResources
@@ -72,6 +75,13 @@ internal sealed class ShellResources
     private readonly ServedFonts _fonts;
     private readonly Lazy<Resource>[] _sheets;
     private readonly Lazy<Resource?> _themeData;
+
+    /// <summary>A file per format culture a page was rendered or asked in. Only a culture .NET knows has one, so the set is
+    /// bounded by .NET's own list.</summary>
+    private readonly ConcurrentDictionary<string, Resource> _cultures = new(StringComparer.Ordinal);
+
+    /// <summary>The name a culture's file starts with, before the culture's own name and the hash.</summary>
+    private const string CulturePrefix = "culture.";
 
     public ShellResources(UIOptions options, ServedFonts fonts)
     {
@@ -114,10 +124,43 @@ internal sealed class ShellResources
     /// </summary>
     public string? ThemeDataUrl => _themeData.Value?.Url;
 
+    /// <summary>
+    /// The address of the script that hands the browser a named format culture's data before the page hydrates, or null
+    /// for the invariant culture, whose format the runtime boots in. The script sets <c>window.__EQ_CULTURE_FORMAT__</c>
+    /// to the culture's name and its format, from .NET's own data (<see cref="CultureFormatBridge"/>): the same for every
+    /// page and visitor in the culture, so it is linked rather than written into every document (#2292).
+    /// </summary>
+    public string? CultureDataUrl(CultureInfo culture) => culture.Name.Length == 0 ? null : CultureData(culture).Url;
+
     /// <summary>The resource a file name under <see cref="Route"/> names, or null when none has that name.</summary>
     public Resource? Find(string file) =>
-        _sheets.Select(sheet => sheet.Value).Append(_themeData.Value)
+        _sheets.Select(sheet => sheet.Value).Append(_themeData.Value).Append(CultureFile(file))
             .FirstOrDefault(resource => resource is not null && resource.File == file);
+
+    /// <summary>The culture file <paramref name="file"/> names: <c>culture.&lt;name&gt;.&lt;hash&gt;.js</c>, for a culture .NET
+    /// knows. The caller compares the whole name, so a hash that is not the file's is not found.</summary>
+    private Resource? CultureFile(string file)
+    {
+        if (!file.StartsWith(CulturePrefix, StringComparison.Ordinal) || !file.EndsWith(".js", StringComparison.Ordinal))
+            return null;
+        var named = file[CulturePrefix.Length..^".js".Length];
+        var dot = named.LastIndexOf('.');
+        if (dot <= 0) return null;
+        try
+        {
+            return CultureData(CultureInfo.GetCultureInfo(named[..dot], predefinedOnly: true));
+        }
+        catch (CultureNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    private Resource CultureData(CultureInfo culture) => _cultures.GetOrAdd(culture.Name, _ =>
+        // The serializer's encoder escapes every code unit a script cannot carry, `<` among them, as the theme's does.
+        Resource.Of($"window.__EQ_CULTURE_FORMAT__ = {{\"name\":{JsonSerializer.Serialize(culture.Name)},"
+            + $"\"format\":{CultureFormatBridge.SerializeJson(culture)}}};\n", "js", "text/javascript; charset=utf-8",
+            CulturePrefix + culture.Name + "."));
 
     private static int Slot(ThemeMode? mode) => mode switch { ThemeMode.Light => 1, ThemeMode.Dark => 2, _ => 0 };
 
@@ -139,10 +182,10 @@ internal sealed class ShellResources
         /// <summary>Where a page links it.</summary>
         public string Url => $"{Route}/{File}";
 
-        internal static Resource Of(string text, string extension, string contentType)
+        internal static Resource Of(string text, string extension, string contentType, string prefix = "")
         {
             var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];
-            return new Resource(text, hash, $"{hash}.{extension}", contentType);
+            return new Resource(text, hash, $"{prefix}{hash}.{extension}", contentType);
         }
     }
 }

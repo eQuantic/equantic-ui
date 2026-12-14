@@ -51,12 +51,11 @@ internal static class CultureBridge
         // The catalog file is the build's own System.Text.Json output (default encoder escapes
         // '<', '>' and '&'), so inlining it RAW inside a <script> is safe by construction; the
         // culture names and the format data serialize through the encoder too.
-        // The invariant culture's format is the runtime's own (INVARIANT_FORMAT, which format-subset.spec.ts
-        // compares with what CultureFormatBridge writes for it), and the culture a page boots in: a format
-        // culture with no name installs it without being sent it (#2283).
+        // The format culture's data is not written here. The invariant culture's is the runtime's own (INVARIANT_FORMAT,
+        // which format-subset.spec.ts compares with what CultureFormatBridge writes for it), and a named culture's is the
+        // file the shell links for it (ShellResources.CultureDataUrl), the same for every page in it (#2283, #2292).
         return $"{{\"name\":{JsonSerializer.Serialize(uiCulture.Name)}," +
             $"\"formatName\":{JsonSerializer.Serialize(formatCulture.Name)}," +
-            (formatCulture.Name.Length == 0 ? "" : $"\"format\":{Web.CultureFormatBridge.SerializeJson(formatCulture)},") +
             $"\"rightToLeft\":{RightToLeft(uiCulture)}" +
             (catalog is null ? "" : $",\"strings\":{catalog}") +
             $",\"catalogs\":{written}" + "}";
