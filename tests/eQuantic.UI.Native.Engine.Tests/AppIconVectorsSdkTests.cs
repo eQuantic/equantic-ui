@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 using FluentAssertions;
 using Xunit;
@@ -86,7 +87,10 @@ public sealed class AppIconVectorsSdkTests : IDisposable
         CentreOf(Mipmap("xxxhdpi")).Should().Be((79, 70, 229), "the icon restore draws is Vectors.Launcher too");
     }
 
-    /// <summary>The Windows executable's icon, written before the compiler embeds it.</summary>
+    /// <summary>
+    /// The Windows executable's icon, written before the compiler embeds it: its 256-pixel image, the one that
+    /// travels as a PNG inside the <c>.ico</c>, is the indigo of the SVG.
+    /// </summary>
     [Fact]
     public void OnWindows_TheExecutablesIconIsDrawnFromTheCatalog()
     {
@@ -94,7 +98,26 @@ public sealed class AppIconVectorsSdkTests : IDisposable
 
         var ico = Path.Combine(_dir, "obj", "eQuantic", "Acme.Probe.ico");
         File.Exists(ico).Should().BeTrue("the executable's icon is written");
-        new FileInfo(ico).Length.Should().BePositive();
+        Centre(LargestImageOf(File.ReadAllBytes(ico))).Should().Be((79, 70, 229),
+            "the executable's icon draws Vectors.Launcher");
+    }
+
+    /// <summary>
+    /// The 256-pixel image of an <c>.ico</c>, a PNG inside it. Each entry of the directory after the six bytes of the
+    /// header is sixteen bytes, its width first (0 for 256), its length at eight and its offset at twelve.
+    /// </summary>
+    private static byte[] LargestImageOf(byte[] ico)
+    {
+        var count = BinaryPrimitives.ReadUInt16LittleEndian(ico.AsSpan(4));
+        for (var i = 0; i < count; i++)
+        {
+            var entry = ico.AsSpan(6 + 16 * i, 16);
+            if (entry[0] != 0) continue;
+            var length = BinaryPrimitives.ReadInt32LittleEndian(entry[8..]);
+            var offset = BinaryPrimitives.ReadInt32LittleEndian(entry[12..]);
+            return ico.AsSpan(offset, length).ToArray();
+        }
+        throw new Xunit.Sdk.XunitException("the .ico holds no 256-pixel image");
     }
 
     private string Mipmap(string bucket) =>
@@ -104,7 +127,13 @@ public sealed class AppIconVectorsSdkTests : IDisposable
     private static (int R, int G, int B) CentreOf(string path)
     {
         File.Exists(path).Should().BeTrue($"{path} is written");
-        var (width, height, rgba) = PngCodec.Decode(File.ReadAllBytes(path));
+        return Centre(File.ReadAllBytes(path));
+    }
+
+    /// <summary>The colour at the centre of the PNG <paramref name="png"/>, as red, green and blue.</summary>
+    private static (int R, int G, int B) Centre(byte[] png)
+    {
+        var (width, height, rgba) = PngCodec.Decode(png);
         var at = ((height / 2) * width + width / 2) * 4;
         return (rgba[at], rgba[at + 1], rgba[at + 2]);
     }

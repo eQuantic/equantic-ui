@@ -10,6 +10,7 @@
 - [x] 2.1 `AppIconVectorsSdkTests`: an `Assets/AppIcon.cs` drawing `Vectors.Launcher` from `Assets/launcher.svg`, each head's target run with this build's eqicon (iOS, Android, Windows, no target framework), and the centre of the drawn icon read back as the SVG's indigo. Verify: every case fails on main's native `Sdk.targets` and passes with the change
 - [x] 2.2 The macOS probe of `EveryProgramTheSdksStartTests`: an `AppIcon.cs` with a catalog beside it, and both of the bundle's icon calls hand both files. Verify: it fails on main's native `Sdk.targets`
 - [x] 2.3 The full local suites
+- [x] 2.4 The Windows case reads the colour of the `.ico`'s 256-pixel image back, as the other heads' do (review, round 1). The macOS icon drawn with the real eqicon is #2396
 
 ## 3. Documentation
 
