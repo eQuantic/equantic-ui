@@ -48,6 +48,8 @@ the Android emulator. The iOS simulator and the Mac stay on #916.
   constructed a shell's launcher itself constructs `new UrlLauncher(policy, links, logger)` instead. Nothing in this
   repository did outside the tests.
 - **The build** (`eqicon`): the Android `queries` fragment lists `geo`.
+- **The server and the runtime**: the server's render registers an absent `IMaps`, and the browser an unavailable
+  `WebMaps`, so a page that takes one constructs on the web. The served runtime grows by 33 bytes gzipped.
 - **The developer surface** does not move: no MSBuild property, configuration section or template parameter.
 
 ## Principles

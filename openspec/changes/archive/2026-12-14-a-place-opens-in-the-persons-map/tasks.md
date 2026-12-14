@@ -23,6 +23,9 @@
 - [x] 2.5 On Windows, a search and a labelled point open the Maps app, and `IsAvailable` answers true
 - [ ] 2.6 On the iOS simulator and on a Mac, a search and a point open Maps (left on #916)
 
+- [x] 2.7 The server's render and the browser register an unavailable `IMaps`. Verify:
+  `APageTakingMaps_RendersOnTheServer_WithNoneToOpen` and `maps.spec.ts`
+
 ## 3. Documentation
 
 - [x] 3.1 The wiki's Capabilities page, in its five languages: "A place in the person's map", under the mark of

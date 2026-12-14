@@ -14,6 +14,8 @@ Every Photon shell (macOS, Windows, iOS, Android) SHALL register an `IMaps`.
   included, SHALL throw `ArgumentOutOfRangeException`. Either way the system SHALL never be asked.
 - Coordinates SHALL be written with a point for the decimals in every culture.
 - The links SHALL NOT pass the app's `OpenUrlPolicy`, and the app SHALL declare nothing for them.
+- The server's render and the browser SHALL register an `IMaps` whose `IsAvailable` is false and whose calls answer
+  false, so a page that takes one constructs there.
 
 #### Scenario: A search on Android
 
@@ -40,6 +42,11 @@ Every Photon shell (macOS, Windows, iOS, Android) SHALL register an `IMaps`.
 
 - **WHEN** `SearchAsync("  ")` or `ShowAsync(91, 0)` is called
 - **THEN** it throws, and the system is never asked
+
+#### Scenario: A page that takes it on the web
+
+- **WHEN** a page whose constructor takes `IMaps` is rendered on the server
+- **THEN** it renders, `IsAvailable` is false, and both calls answer false
 
 ### Requirement: Windows sees the schemes an app from the Store claims
 

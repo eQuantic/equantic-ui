@@ -17,6 +17,10 @@ namespace eQuantic.UI.Primitives;
 /// shell opens the same place on a map's web page, in the browser.
 /// </para>
 /// <para>
+/// Every Photon shell realizes it. The server's render and the browser register one that is
+/// unavailable, so a page that takes it constructs there and shows its own link to a map's web page.
+/// </para>
+/// <para>
 /// As with <see cref="IUrlLauncher"/>, false is the system declining and an exception is the
 /// caller's mistake: a blank search, or coordinates that are no point on Earth.
 /// </para>

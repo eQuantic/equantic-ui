@@ -152,6 +152,15 @@ internal static class AbsentCapabilities
     /// <summary>No ceremony on a server: the authenticator that would create or sign is the
     /// visitor's, and the relying party this server is verifies the answer rather than giving
     /// one.</summary>
+    internal sealed class Maps : IMaps
+    {
+        public bool IsAvailable => false;
+
+        public ValueTask<bool> SearchAsync(string query) => new(false);
+
+        public ValueTask<bool> ShowAsync(double latitude, double longitude, string? label = null) => new(false);
+    }
+
     internal sealed class Passkeys : IPasskeys
     {
         public bool IsAvailable => false;
