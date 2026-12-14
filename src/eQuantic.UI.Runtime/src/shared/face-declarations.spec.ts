@@ -48,13 +48,30 @@ describe('the faces of a family a page names', () => {
   let fonts: FakeFonts;
   /** The files the server has no file for: a HEAD to one answers 404. */
   let missing: Set<string>;
+  /** The answers the declarations were handed, each with whether it was read to its end. */
+  let answers: { url: string; read: boolean }[];
+  /** Whether reading an answer fails, as a connection dropped after the status would. */
+  let unreadable: boolean;
 
   beforeEach(() => {
     vi.resetModules();
     fonts = new FakeFonts();
     missing = new Set();
+    answers = [];
+    unreadable = false;
     Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
-    vi.stubGlobal('fetch', (url: string) => Promise.resolve({ ok: !missing.has(url) }));
+    vi.stubGlobal('fetch', (url: string) => {
+      const answer = { url, read: false };
+      answers.push(answer);
+      return Promise.resolve({
+        ok: !missing.has(url),
+        text: () => {
+          if (unreadable) return Promise.reject(new TypeError('network error'));
+          answer.read = true;
+          return Promise.resolve('');
+        },
+      });
+    });
   });
 
   afterEach(() => {
@@ -223,6 +240,32 @@ describe('the faces of a family a page names', () => {
 
     expect(declaredRules()).toEqual([]);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('eQuantic.UI.Fonts/Probe-Italic.otf'));
+  });
+
+  /** Chromium cancels a request whose answer is left unread and reports it aborted, on a page that never
+   * left: every file's HEAD is read to its end, empty as it is, the missing file's too (#2385). */
+  it('reads the answer of every file it asks for to its end, a missing one included', async () => {
+    const { declareFamily } = await import('./face-declarations');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    missing.add('/_equantic/fonts/Acme.App/eQuantic.UI.Fonts/Probe-Italic.otf');
+
+    declareFamily(probe('Probe R'));
+    await settled();
+
+    expect(answers).toEqual([
+      { url: '/_equantic/fonts/Acme.App/eQuantic.UI.Fonts/Probe%20Sans.ttf', read: true },
+      { url: '/_equantic/fonts/Acme.App/eQuantic.UI.Fonts/Probe-Italic.otf', read: true },
+    ]);
+  });
+
+  it('judges an answer it could not read to its end by its status', async () => {
+    const { declareFamily } = await import('./face-declarations');
+    unreadable = true;
+
+    declareFamily(probe('Probe S'));
+    await settled();
+
+    expect(new Set(declaredRules().map(([family]) => family))).toEqual(new Set(['Probe S']));
   });
 
   it('rebuilds a page that measured before the family was declared, once it is', async () => {

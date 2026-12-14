@@ -45,8 +45,8 @@ const dependents = new Map<string, { pages: Set<WeakRef<() => void>>; known: Wea
  * or the document already has a face of it.
  *
  * WHOLE before it is used, as the server declares a family only when it can read every file of it: each
- * file is asked for first, a HEAD that carries no bytes, and the family is declared only when every one is
- * there. A browser asks for a cut only when text is set in it, so a missing italic on a page of upright
+ * file is asked for first, a HEAD that carries no bytes and whose answer is read to its end, and the family
+ * is declared only when every one is there. A browser asks for a cut only when text is set in it, so a missing italic on a page of upright
  * text would never fail, and the page the browser builds would draw a family the page the server rendered
  * refused. Once declared, the pages that measured text in it before it was there measure again.
  */
@@ -74,7 +74,12 @@ export function declareFamily(family: FontFamily | undefined): void {
   void Promise.all(
     family.files.map((file) =>
       fetch(fileUrl(file), { method: 'HEAD' }).then(
-        (answer) => answer.ok,
+        // Read to its end, empty as a HEAD's is: Chromium cancels a request whose answer is left unread
+        // and reports it aborted, on a page that never left (#2385). The status settles it either way.
+        (answer) => answer.text().then(
+          () => answer.ok,
+          () => answer.ok,
+        ),
         () => false,
       ),
     ),
