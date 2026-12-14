@@ -1,3 +1,65 @@
+## Prior art
+
+Read in each project's documentation and source, as `docs/PRIOR-ART.md` lists them for scrolling ("Scrolling, slivers
+and virtualization"). Only the ideas are taken, never their code.
+
+### Flutter
+
+The question is about two of Flutter's three trees, and keeping them apart decides the design.
+
+- **The render tree** (`RenderSliverPersistentHeader` and its subclasses `…Scrolling…`, `…Pinned…`, `…Floating…`,
+  `…FloatingPinned…`) owns the GEOMETRY per frame. `performLayout` takes the constraints' `scrollOffset` and answers
+  `scrollExtent = maxExtent`, a `paintExtent` of `max(minExtent, maxExtent - scrollOffset)` when pinned and
+  `maxExtent - scrollOffset` when not, `maxScrollObstructionExtent = minExtent` when pinned, and lays its child out at
+  the shrunk extent. A floating one keeps `_effectiveScrollOffset` and `_lastActualScrollOffset` ON THE RENDER OBJECT:
+  that is where the direction state lives.
+- **The widget tree** owns the LOOK: `SliverPersistentHeaderDelegate.build(context, shrinkOffset, overlapsContent)` is
+  called again on every frame the extent changes, and `FlexibleSpaceBar` reads `FlexibleSpaceBarSettings` (an
+  inherited widget the `SliverAppBar` places) to scale its title from `expandedTitleScale` to 1 and fade and move its
+  background by `CollapseMode` (`parallax`, `pin`, `none`). The look is a rebuild per frame.
+- **Sections**: `SliverMainAxisGroup` lays its slivers out as one, and a pinned header inside it is pushed off by the
+  group's end. A pinned header after another stacks under it through the constraints' `overlap`.
+- **The toolbar**: `SliverAppBar` keeps `NavigationToolbar` (leading, title, actions) at the top of the shrinking bar
+  and the flexible space behind it; `toolbarHeight` is the bar's `collapsedHeight` by default.
+
+Parity rows today: `RenderSliver`/`SliverConstraints`/`SliverGeometry` SAME (run in the build), `CustomScrollView`
+SAME, `SliverList` PARTIAL. There is no row for `SliverPersistentHeader`, `SliverAppBar`, `FlexibleSpaceBar` or
+`SliverMainAxisGroup` yet; this change adds them.
+
+Why it got there, and what it costs: the delegate's `build(shrinkOffset)` lets an app draw anything at any shrink, a
+different child included, and it is the reason a collapse rebuilds the header's subtree on every frame. On a target
+that scrolls on the compositor, as the web does, a rebuild per frame lags the geometry by at least one frame and diffs
+what did not change.
+
+### Blazor
+
+Blazor has no sliver, no pinned header and no collapsing bar. `Virtualize` (`Virtualize.cs`, `Virtualize.ts`) windows
+one list between two spacer elements (`SpacerElement`, a `div` or a `tr`) that an `IntersectionObserver` watches, and
+`QuickGrid`'s own stylesheet positions its column options but pins nothing. A header that stays at the top is the
+app's own CSS (`position: sticky`), a header that collapses is the app's own script, and both are written per page,
+outside the component model, with no answer for a second header that must stack under the first.
+
+### .NET MAUI
+
+MAUI has no pinned or collapsing header either. `CollectionView` groups items (`IsGrouped`, `GroupHeaderTemplate`) and
+draws each group's header in flow, where it scrolls away with its items; nothing in its grouping documentation pins it.
+The one collapse it offers is an iOS platform-specific: `NavigationPage.PrefersLargeTitles` and `Page.LargeTitleDisplay`
+ask UIKit for a large title that turns into a standard one as the content scrolls. It is the platform's own bar,
+on one platform only, with no flexible space, no look of the app's and nothing on Android, Windows or the Mac. The
+`ScrollView` design note describes one scrolling container and no header at all.
+
+### What this design does better or differently
+
+- **One vocabulary, every target.** A pinned header, a section header pushed off at its section's end, and an app
+  bar that collapses into its toolbar are written once in C# and drawn by the web's sticky and Photon's layout alike,
+  where Blazor leaves them to per-page CSS and script and MAUI to one platform's navigation bar.
+- **The geometry is the render tree's, as Flutter's is**, and the protocol carries Flutter's `overlap` and
+  `maxScrollObstructionExtent`, so a section header stacks under the bar with no arithmetic of the app's.
+- **The look is declared, not rebuilt** (`BoxStyle.Collapsed`, decision 2). Flutter's builder of the shrink offset is
+  not offered: a collapse writes one number per frame and rebuilds nothing, on the web through `--eq-collapse` and on
+  Photon through the fraction `PinSticky` publishes. What a builder could do that a diff cannot (a different child at a
+  shrink, a curve) is stated in the parity row, with the `Stack` of both children as the way to write the first.
+
 ## Context
 
 The general capability: **a header whose geometry and look follow the scroll of the view it is in**: it can stay at the
@@ -38,29 +100,6 @@ What the tree has (verified on this branch, stacked on #2154):
 - **`AppBar.Scrolled`**, "owner-driven until scroll linking". Scroll linking is #1770, which landed.
 - **`InheritedComponent`** exists (Flutter's `InheritedWidget`), but on the web and the server a context answers null
   until #1395 gives them an element per position.
-
-## How Flutter solves it
-
-The question is about two of Flutter's three trees, and keeping them apart decides the design.
-
-- **The render tree** (`RenderSliverPersistentHeader` and its subclasses `…Scrolling…`, `…Pinned…`, `…Floating…`,
-  `…FloatingPinned…`) owns the GEOMETRY per frame. `performLayout` takes the constraints' `scrollOffset` and answers
-  `scrollExtent = maxExtent`, a `paintExtent` of `max(minExtent, maxExtent - scrollOffset)` when pinned and
-  `maxExtent - scrollOffset` when not, `maxScrollObstructionExtent = minExtent` when pinned, and lays its child out at
-  the shrunk extent. A floating one keeps `_effectiveScrollOffset` and `_lastActualScrollOffset` ON THE RENDER OBJECT:
-  that is where the direction state lives.
-- **The widget tree** owns the LOOK: `SliverPersistentHeaderDelegate.build(context, shrinkOffset, overlapsContent)` is
-  called again on every frame the extent changes, and `FlexibleSpaceBar` reads `FlexibleSpaceBarSettings` (an
-  inherited widget the `SliverAppBar` places) to scale its title from `expandedTitleScale` to 1 and fade and move its
-  background by `CollapseMode` (`parallax`, `pin`, `none`). The look is a rebuild per frame.
-- **Sections**: `SliverMainAxisGroup` lays its slivers out as one, and a pinned header inside it is pushed off by the
-  group's end. A pinned header after another stacks under it through the constraints' `overlap`.
-- **The toolbar**: `SliverAppBar` keeps `NavigationToolbar` (leading, title, actions) at the top of the shrinking bar
-  and the flexible space behind it; `toolbarHeight` is the bar's `collapsedHeight` by default.
-
-Parity rows today: `RenderSliver`/`SliverConstraints`/`SliverGeometry` SAME (run in the build), `CustomScrollView`
-SAME, `SliverList` PARTIAL. There is no row for `SliverPersistentHeader`, `SliverAppBar`, `FlexibleSpaceBar` or
-`SliverMainAxisGroup` yet; this change adds them.
 
 ## Decisions
 
