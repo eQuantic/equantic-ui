@@ -6,14 +6,19 @@ source**. Flutter is where the vocabulary came from, Blazor is the .NET web fram
 see for years. Reading their internals is how we find the questions they already answered, the cases they found the
 hard way, and the shape that survived.
 
+Start from [FLUTTER-PARITY.md](FLUTTER-PARITY.md): our own verdict on each Flutter concept (SAME, DIFFERENT, PARTIAL,
+GAP), measured against this tree and pinned by `FlutterParityPinTests`. It answers "how does Flutter solve this?" for
+what we already compared. This page is the next step, where that answer stops: how the three projects built it, in
+their own source.
+
 The rule, in [PRINCIPLES.md](PRINCIPLES.md) §6:
 
 - **Inspiration, never copied code.** Flutter is BSD-3-Clause and Blazor and MAUI are MIT, with notices of their own.
   What we take is the idea, written again in this SDK's terms, never a file, a function or a test.
-- **A feature's design opens with its prior art.** It says what each project does, why it got there (the issue or the
-  design document behind it, when there is one), what that costs the people who use it, and what this design does
-  better or differently. "Flutter does X, so we do X" is not an argument. A deliberate difference is defended on its
-  merits.
+- **A feature's design opens with its prior art.** It cites the FLUTTER-PARITY row where one applies, and says what
+  each project does, why it got there (the issue or the design document behind it, when there is one), what that
+  costs the people who use it, and what this design does better or differently. "Flutter does X, so we do X" is not
+  an argument. A deliberate difference is defended on its merits.
 - **Read the source when the docs stop.** A link below names a file. For one file, `gh api` reads it. To walk a
   subsystem, a shallow sparse clone under `.tools/reference/` (`git clone --depth 1 --filter=blob:none --sparse`, then
   `git sparse-checkout set <folder>`) keeps it off the build.
